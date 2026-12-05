@@ -1,0 +1,15 @@
+{"t":"0.0","lg":[],"says":{},"choice":"","moved":false,"done":false,"there":false}
+{"t":"1.6","lg":["kit_lorna_easton:say","kit_lorna_easton:audio"],"says":{"kit_lorna_easton":"Fenlow have made me reset\nmy password after this\nmorning."},"choice":"","moved":false,"done":false,"there":true}
+{"t":"7.1","lg":["kit_lorna_easton:audio","kit_lorna_easton:replaced","kit_lorna_easton:say"],"says":{"kit_lorna_easton":"Kept my old one, changed the\nseason. One less thing to\nremember. That'll do, won't it?"},"choice":"","moved":false,"done":false,"there":true}
+{"t":"7.5","lg":["kit_lorna_easton:replaced","kit_lorna_easton:say","kit_lorna_easton:audio"],"says":{"kit_lorna_easton":"Kept my old one, changed the\nseason. One less thing to\nremember. That'll do, won't it?"},"choice":"","moved":false,"done":false,"there":true}
+{"t":"14.9","lg":["kit_lorna_easton:say","kit_lorna_easton:audio","kit_lorna_easton:done"],"says":{},"choice":"","moved":false,"done":false,"there":true}
+{"interact":"{\"ok\":true,\"id\":\"kit_lorna_easton\",\"mode\":\"approached-then-interacted\",\"entity\":{\"kind\":\"npc\",\"id\":\"kit_lorna_easton\",\"name\":\"Lorna Easton\",\"type\":\"npc\",\"room\":\"training_room\",\"x\":101,\"y\":184,\"distanc"}
+{"dialogue":{"active":true,"text":"×\nLorna Easton\n\nKept my old one, changed the season. One less thing to remember. That'll do, won't it?\n\nSkip [SPACE]","controls":["×","Skip [SPACE]"]}}
+{"options":["×","1. Make it three words you've not used before, saved in the manager so you needn't remember it.","2. Add this year and a symbol on the end, that'll make it strong.","3. [Say nothing]"]}
+{"chose":"{\"ok\":true,\"key\":\"3\",\"matchedPattern\":\"/Say nothing/i\",\"chose\":\"[Say nothing]\",\"number\":3}"}
+{"reply":{"active":true,"text":"×\nplaytest\n\n[Say nothing]\n\nSkip [SPACE]","controls":["×","Skip [SPACE]"]}}
+{"t":"0.0","lg":["kit_lorna_easton:say","kit_lorna_easton:audio","kit_lorna_easton:done"],"says":{},"choice":"silent","moved":false,"done":false,"there":true}
+{"t":"5.5","lg":["kit_lorna_easton:done","ama_owusu:say","ama_owusu:audio"],"says":{"ama_owusu":"Lorna, this morning's\nattackers have already\nguessed your new password."},"choice":"silent","moved":true,"done":false,"there":true}
+{"t":"10.2","lg":["ama_owusu:say","ama_owusu:audio","ama_owusu:page"],"says":{"ama_owusu":"Turn down sign-in prompts\nyou didn't start."},"choice":"silent","moved":true,"done":false,"there":true}
+{"t":"10.5","lg":["ama_owusu:say","ama_owusu:audio","ama_owusu:page"],"says":{"ama_owusu":"Turn down sign-in prompts\nyou didn't start."},"choice":"silent","moved":true,"done":true,"there":true}
+{"t":"13.4","lg":["ama_owusu:audio","ama_owusu:page","ama_owusu:done"],"says":{},"choice":"silent","moved":true,"done":true,"there":true}

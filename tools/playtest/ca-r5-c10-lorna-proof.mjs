@@ -29,6 +29,9 @@ log.push({ dialogue: dl });
 for (let i = 0; i < 6; i++) { await h.page.keyboard.press('Space'); await h.t(700); const c = await ev(h, () => window.__test.minigame.getState()?.controls?.length || 0); if (c > 2) break; }
 await shot(h, out, `ca18_lorna_${path}_options`);
 log.push({ options: await ev(h, () => (window.__test.minigame.getState()?.controls || []).map(c => c.label || c.text || String(c))) });
+// PRE_HOLD_MS sits on the open choice (choice 'asked') before picking, so the done backstop can flip it to 'silent' under the chat (R2 M1 path)
+for (let i = 0; i < Math.ceil(Number(process.env.PRE_HOLD_MS || 0) / 5000); i++) { await h.t(5000); const s = await sample(); log.push({ preHold: i * 5 + 5, choice: s.choice, done: s.done, moved: s.moved, says: s.says }); }
+if (process.env.PRE_HOLD_MS) await shot(h, out, `ca18_lorna_${path}_prehold_options`);
 const pat = { words: '^Make it three words', save: '^Add this year', silent: 'Say nothing' }[path];
 const ch = await ev(h, (p) => window.__test.minigame.choose(p), pat);
 log.push({ chose: JSON.stringify(ch).slice(0, 200) });
