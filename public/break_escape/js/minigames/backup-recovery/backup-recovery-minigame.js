@@ -110,7 +110,8 @@ export class BackupRecoveryMinigame extends MinigameScene {
         this.gameContainer.className += ' backup-recovery-game-container';
         this.headerElement.style.display = 'none';
 
-        this.baseSources = this.resolveSources().map((source) => this.applyWhenAvailable(source));
+        this.rawSources = this.resolveSources();
+        this.baseSources = this.rawSources.map((source) => this.applyWhenAvailable(source));
         this.view = this.computeView();
         this.sources = this.view.sources;
         const persistedSourceId = window.gameState?.globalVariables?.backup_recovery_source || null;
@@ -134,6 +135,98 @@ export class BackupRecoveryMinigame extends MinigameScene {
 
         this.bindEvents();
         this.updateUI();
+        this.subscribeLive();
+    }
+
+    /**
+     * Live refresh: the text on screen follows the globals while the console stays open
+     * (an arrest header lifting when the patient is back). Listens to the engine's
+     * global_variable_changed:* and drops the subscription in cleanup(). The confirm
+     * re-check and changedMessage are untouched: they still guard a console whose text
+     * went stale without an event (or a click racing a change).
+     */
+    subscribeLive() {
+        const dispatcher = typeof window !== 'undefined' ? window.eventDispatcher : null;
+        if (!dispatcher || typeof dispatcher.on !== 'function' || this._liveSub) {
+            return;
+        }
+        const fn = (data) => this.onLiveGlobalChange(data);
+        dispatcher.on('global_variable_changed:*', fn);
+        this._liveSub = { dispatcher, fn };
+        this._liveKey = this.liveKey();
+    }
+
+    unsubscribeLive() {
+        const sub = this._liveSub;
+        if (!sub) {
+            return;
+        }
+        this._liveSub = null;
+        try { sub.dispatcher.off?.('global_variable_changed:*', sub.fn); } catch (e) { /* gone */ }
+    }
+
+    cleanup() {
+        this.unsubscribeLive();
+        super.cleanup();
+    }
+
+    // Everything condition-driven that is drawn once: variants and header lines (the view
+    // signature), the key slots, and each source's availability / whenAvailable fields.
+    liveKey() {
+        const rawView = this.computeView();
+        const slots = this.getKeySlots().map((slot) => this.isSlotLoaded(slot));
+        const avail = (this.rawSources || []).map((source) => {
+            const shown = this.applyWhenAvailable(source);
+            return [this.isSourceAvailable(source), shown.status, shown.bannerText, shown.etaLabel,
+                (shown.bullets || []).length];
+        });
+        return JSON.stringify([rawView.signature, slots, avail]);
+    }
+
+    onLiveGlobalChange(data) {
+        if (this._liveBusy || this.outcomeShown || this.isSubmitting || this.choiceLocked) {
+            return;
+        }
+        if (data && typeof data === 'object' && 'oldValue' in data && data.value === data.oldValue) {
+            return;
+        }
+        this._liveBusy = true;
+        try {
+            this.baseSources = (this.rawSources || this.baseSources).map((source) => this.applyWhenAvailable(source));
+            const key = this.liveKey();
+            const drawnStale = key !== this._liveKey;
+            this._liveKey = key;
+            this.refreshView();
+            if (!drawnStale) {
+                // Same text: only the confirm block can have moved.
+                this.updateUI();
+                return;
+            }
+            const scrolls = this.captureScroll();
+            this.rerender();
+            this.restoreScroll(scrolls);
+        } finally {
+            this._liveBusy = false;
+        }
+    }
+
+    scrollTargets() {
+        const root = this.gameContainer;
+        return ['.backup-recovery-shell', '.backup-recovery-panel', '.backup-recovery-tiles']
+            .map((sel) => root.querySelector(sel));
+    }
+
+    captureScroll() {
+        return this.scrollTargets().map((el) => (el ? [el.scrollTop, el.scrollLeft] : null));
+    }
+
+    restoreScroll(saved) {
+        this.scrollTargets().forEach((el, i) => {
+            if (el && saved[i]) {
+                el.scrollTop = saved[i][0];
+                el.scrollLeft = saved[i][1];
+            }
+        });
     }
 
     bindEvents() {
@@ -172,7 +265,11 @@ export class BackupRecoveryMinigame extends MinigameScene {
      *       click.
      *   minigameData.changedMessage: shown when a confirm click finds the state has
      *       moved since the console was drawn.
-     * The display is frozen at open; it only refreshes on a confirm click.
+     * The display refreshes on a confirm click and, while the console is open, whenever a
+     * global changes (subscribeLive).
+     *   minigameData.placeholder: { banner, bullets }
+     *       Replaces the generic text shown before a source is picked. An empty bullets
+     *       array shows no bullets; an omitted key keeps the default for that part.
      */
     conditionHolds(condition, globals) {
         if (condition === undefined || condition === null || condition === '') {
@@ -642,11 +739,15 @@ export class BackupRecoveryMinigame extends MinigameScene {
 
     getPanelMarkup(source) {
         if (!source) {
+            const custom = this.getMinigameData().placeholder;
+            const hasCustom = custom && typeof custom === 'object';
             return {
                 header: 'CONSEQUENCE ASSESSMENT - SELECT SOURCE',
-                banner: 'Select a recovery source to assess risk and operational impact.',
+                banner: hasCustom && typeof custom.banner === 'string'
+                    ? custom.banner
+                    : 'Select a recovery source to assess risk and operational impact.',
                 bannerTone: 'neutral',
-                bullets: [
+                bullets: hasCustom && Array.isArray(custom.bullets) ? custom.bullets : [
                     'Data integrity risk varies by backup source.',
                     'Estimated restore time determines the duration of paper operations.',
                     'Malware reintroduction risk depends on source integrity and network isolation.',
