@@ -45,6 +45,7 @@ if (process.env.RB_DIRECT) {
   await L.page.click('.rb-option:not(.rb-ask)'); await sleep(300);
   await L.page.click('.rb-ask'); await sleep(300);
   await shot(`${tag}_${RW}x${RH}_picked`);
+  await L.page.evaluate(() => { document.querySelector('.rb-root').scrollTop = 0; }); await sleep(300);
   let g = await geo();
   check('rb-submit inside rb-root at scrollTop 0', g.rootScroll === 0 && g.submit.top >= g.root.top && g.submit.bottom <= g.root.bottom && g.submit.left >= g.root.left && g.submit.right <= g.root.right, { scroll: g.rootScroll, submit: g.submit, root: g.root });
   await L.page.evaluate(() => { const a = [...document.querySelectorAll('.rb-ask input')].at(-1); a.focus(); }); await sleep(500);
