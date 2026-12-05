@@ -98,7 +98,7 @@ gary_warning_email = "From: Gary Whitlock (IT Systems)\nTo: Dr. Sarah Kim (CTO)\
 
 board_reply_email = "From: Dr. Sarah Kim (CTO)\nTo: Gary Whitlock (IT Systems)\nDate: 12 November\nSubject: RE: URGENT -- ProFTPD backdoor on backup server\n\nGary,\n\nNoted, and I do understand. The board reviewed it on Tuesday. The position is that the imaging replacement takes precedence this cycle and infrastructure security is deferred to FY25.\n\nI would ask you not to escalate this again outside the department. It does not help either of us.\n\nSarah"
 
-recovery_instructions_encoded = rot13("SITE NOTE -- RECOVERY POSTURE. THEIR ESCROW COPY IS OFFLINE AND I CANNOT REACH IT. OFFLINE SET ALONE = 12 HOURS. OFFLINE SET PLUS MY KEY MATERIAL (CACHE, THIS RACK) = 4 HOURS. THEY WILL NOT WORK THAT OUT IN TIME, SO THEY WILL PAY.")
+recovery_instructions_encoded = rot13("SITE NOTE -- RECOVERY POSTURE. THEIR ESCROW COPY IS OFFLINE AND I CANNOT REACH IT. OFFLINE SET ALONE = 8 HOURS TO THE WARDS. OFFLINE SET PLUS MY KEY MATERIAL (CACHE, THIS RACK) = 4 HOURS. THEY WILL NOT WORK THAT OUT IN TIME, SO THEY WILL PAY.")
 
 # Board room door code -- written in Dr. Kim's desk diary. Kim refuses to say it.
 boardroom_pin = "0417"
@@ -107,7 +107,7 @@ boardroom_pin = "0417"
 wall_safe_pin = "5829"
 %>
 {
-  "scenario_brief": "St. Catherine's Regional went dark at 02:47. Every clinical system is encrypted, forty-seven patients are running on backup generators, and the board votes on paying ENTROPY's ransom in four hours. You are in as an emergency security consultant -- which buys you a paper badge and nothing else, because the ransomware took the access control server too. Nobody in this building can grant you access. You will have to earn every door.",
+  "scenario_brief": "St. Catherine's Regional went dark at 02:47. Every clinical system is encrypted, forty-seven patients are on generators, and the board votes at eight on paying ENTROPY's ransom. You're going in as the emergency security consultant their CTO asked for. Start at reception.",
 
   "show_scenario_brief": "once",
   "pcWallpaper": "assets/mini-games/desktop-wallpaper-m02.png",
@@ -238,8 +238,8 @@ wall_safe_pin = "5829"
   "objectives": [
     {
       "aimId": "infiltrate_hospital",
-      "title": "Talk Your Way In",
-      "description": "Your consultant booking gets you through the front door and no further. The access control server is encrypted with everything else, so nobody here can grant you anything. Work the people.",
+      "title": "Get Signed In",
+      "description": "You're the consultant Dr Kim asked for. Get signed in at reception, then through Ward 3 to IT.",
       "status": "active",
       "order": 0,
       "tasks": [
@@ -259,10 +259,11 @@ wall_safe_pin = "5829"
         },
         {
           "taskId": "meet_dr_kim",
-          "title": "Find Dr. Sarah Kim, the CTO who called you in",
+          "title": "Optional: see Dr Kim, the CTO who asked for you (north of the handover room)",
           "type": "npc_conversation",
           "targetNPC": "dr_sarah_kim",
-          "status": "active"
+          "status": "active",
+          "optional": true
         },
         {
           "taskId": "assess_the_ward",
@@ -284,7 +285,7 @@ wall_safe_pin = "5829"
     {
       "aimId": "access_it_systems",
       "title": "Get Into IT",
-      "description": "The IT department is on a mechanical override key since the badge readers died. Gary Whitlock is behind that door -- and he is holding the only card in the building that still opens the server room.",
+      "description": "The IT department is on a mechanical override key since the badge readers died. Gary Whitlock is in IT, and his card is the only one that still opens the server room.",
       "status": "locked",
       "order": 1,
       "unlockCondition": { "aimCompleted": "infiltrate_hospital" },
@@ -733,7 +734,7 @@ wall_safe_pin = "5829"
               "takeable": true,
               "opens_lock": "it_override_key",
               "keyPins": [35, 45, 25, 55],
-              "observations": "The mechanical override for the IT department door, kept on the reception key hook since the badge readers went down",
+              "observations": "The mechanical override for the IT department door, kept on the reception key hook",
               "puzzle_graph_role": "key",
               "puzzle_graph_unlocks": "it_department"
             }
@@ -829,7 +830,7 @@ wall_safe_pin = "5829"
           "timedMessages": [
             {
               "delay": 3000,
-              "message": "Hospital ransomware. 47 patients on life support. We have 12 hours. Message me if you need guidance.",
+              "message": "Hospital ransomware. 47 patients on life support. Fuel runs out mid-afternoon. Message me if you need guidance.",
               "type": "text",
               "waitForEvent": "conversation_closed:opening_briefing_cutscene"
             }
@@ -875,7 +876,7 @@ wall_safe_pin = "5829"
               "eventPattern": "conversation_closed:opening_briefing_cutscene",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true },
-              "sendTimedMessage": { "delay": 8000, "message": "No badge opens anything tonight. Get a person to open a door for you, or pick it yourself. People first. Ask if you want the lockpicking guide." }
+              "sendTimedMessage": { "delay": 8000, "message": "If you want the lockpicking guide, ask. Keep the picks out of sight of staff." }
             },
             {
               "eventPattern": "global_variable_changed:noticed_struck_booking",
@@ -886,7 +887,7 @@ wall_safe_pin = "5829"
             {
               "eventPattern": "objective_task_completed:sign_in_at_reception",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Signed in. That paper badge opens no internal doors. Kim called you in; her office is through the ward, past the handover room." }
+              "sendTimedMessage": { "delay": 1500, "message": "Signed in. Bernie's sent you through Ward 3 for the offline keys. IT is off the handover room." }
             },
             {
               "eventPattern": "global_variable_changed:decoded_ransomware_note",
@@ -965,7 +966,7 @@ wall_safe_pin = "5829"
               "eventPattern": "objective_task_completed:meet_dr_kim",
               "onceOnly": true,
               "setGlobal": { "dr_kim_met": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Kim can only vouch verbally. Gary Whitlock's next: IT, the right-hand door in the handover room, top of the main corridor. He holds the only working server-room card." }
+              "sendTimedMessage": { "delay": 1500, "message": "Kim's backing you. Gary's next: IT, the right-hand door in the handover room." }
             },
             {
               "eventPattern": "objective_task_completed:talk_to_gary",
@@ -1016,7 +1017,7 @@ wall_safe_pin = "5829"
               "eventPattern": "global_variable_changed:read_handover_board",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Friday's 'drill': doors on free egress, half two to three. The estate went dark at 02:47. Held open on a security override. Whose?" }
+              "sendTimedMessage": { "delay": 1500, "message": "Tonight's 'drill': doors on free egress, half two to three. The estate went dark at 02:47, inside that window. Held open on a security override. Whose?" }
             },
             {
               "eventPattern": "global_variable_changed:found_safe_pin_clue",
@@ -1024,7 +1025,7 @@ wall_safe_pin = "5829"
               "onceOnly": true,
               "setGlobal": { "escrow_safe_known": true },
               "completeTask": "gather_pin_clues",
-              "sendTimedMessage": { "delay": 1400, "message": "The escrow safe's PIN is the founding year. Flagged at three audits, never changed." }
+              "sendTimedMessage": { "delay": 1400, "message": "Snag list item nineteen is the store safe. Never reset." }
             },
 <%# The safe opening IS the code worked out, however the player got there -- the
     lobby plaque, the pin-cracker, a lucky guess. Without this, solving it from the
@@ -1261,7 +1262,7 @@ wall_safe_pin = "5829"
               "eventPattern": "global_variable_changed:offline_keys_recovered",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "The offline escrow keys. Your alternative to paying: twelve hours alone, four paired with Ghost's key material. The console takes them once it has a clean restore point." }
+              "sendTimedMessage": { "delay": 1000, "message": "The offline escrow keys. Your alternative to paying: eight hours to the wards alone, four paired with Ghost's key material. The console takes them once it has a clean restore point." }
             },
             {
               "eventPattern": "global_variable_changed:pin_cracker_found",
@@ -1614,7 +1615,7 @@ wall_safe_pin = "5829"
           "name": "Reception Desk Visitor Log",
           "takeable": false,
           "readable": true,
-          "text": "ST. CATHERINE'S REGIONAL -- NIGHT VISITOR LOG (PAPER FALLBACK)\n\n22:40  G. WHITLOCK (IT Systems) -- on site, no sign-out\n23:15  DR S. KIM (CTO) -- on site\n01:02  EXTERNAL SECURITY CONSULTANT -- emergency response -- auth: DR S. KIM  [struck through, different pen, no initials]\n       ^ struck through. Different biro. No initials against the amendment.\n03:20  SECURITY (nights) -- on post, not signed\n\nB.N. note in the margin: \"Who crossed this out? Not me.\"",
+          "text": "ST. CATHERINE'S REGIONAL -- NIGHT VISITOR LOG (PAPER FALLBACK)\n\n22:40  G. WHITLOCK (IT Systems) -- on site, no sign-out\n23:15  DR S. KIM (CTO) -- on site\n03:05  EXTERNAL SECURITY CONSULTANT -- emergency response -- auth: DR S. KIM  [struck through, different pen, no initials]\n       ^ struck through. Different biro. No initials against the amendment.\n03:20  SECURITY (nights) -- on post, not signed\n\nB.N. note in the margin: \"Who crossed this out? Not me.\"",
           "observations": "The paper fallback log. Your booking is on it -- and somebody has scored a line through it in different ink, with no initials against the change.",
           "observationDisplay": "gameDisplay",
           "onRead": { "setVariable": { "noticed_struck_booking": true } },
@@ -1666,7 +1667,7 @@ wall_safe_pin = "5829"
             "ransomAmount": "£150,000",
             "ransomBitcoin": "payable in BTC at prevailing rate",
             "walletAddress": "bc1q7cyrfmckn2ewz5m78ts6jt9lcfhfwcvzefm27k",
-            "timerHours": 12,
+            "timerHours": 10.6,
             "groupName": "Ransomware Incorporated",
             "supportPortal": "ransom1nc0rp0rated.onion",
             "extraLines": [
@@ -1695,7 +1696,7 @@ wall_safe_pin = "5829"
             "ransomAmount": "£150,000",
             "ransomBitcoin": "payable in BTC at prevailing rate",
             "walletAddress": "bc1q7cyrfmckn2ewz5m78ts6jt9lcfhfwcvzefm27k",
-            "timerHours": 12,
+            "timerHours": 10.6,
             "groupName": "Ransomware Incorporated",
             "supportPortal": "ransom1nc0rp0rated.onion",
             "extraLines": [
@@ -2032,7 +2033,7 @@ wall_safe_pin = "5829"
             "ransomAmount": "£150,000",
             "ransomBitcoin": "payable in BTC at prevailing rate",
             "walletAddress": "bc1q7cyrfmckn2ewz5m78ts6jt9lcfhfwcvzefm27k",
-            "timerHours": 12,
+            "timerHours": 10.6,
             "groupName": "Ransomware Incorporated",
             "supportPortal": "ransom1nc0rp0rated.onion",
             "extraLines": [
@@ -2111,7 +2112,7 @@ wall_safe_pin = "5829"
           "position": "as-type:rota_board",
           "takeable": false,
           "readable": true,
-          "text": "EMERGENCY OPERATIONS -- CURRENT STATUS\n\nPatients on backup power: 47\n  - Ventilators: 23\n  - ECMO (heart-lung support): 12\n  - Dialysis: 12\n\nBackup generator time remaining: 12 HRS\nStatistical fatality risk: 0.3% per hour\n\nALL STAFF: Paper MAR charts only. No electronic prescribing until systems restored.",
+          "text": "EMERGENCY OPERATIONS -- CURRENT STATUS\n\nPatients on backup power: 47\n  - Ventilators: 23\n  - ECMO (heart-lung support): 12\n  - Dialysis: 12\n\nGenerator fuel: until 14:47\nStatistical fatality risk: 0.3% per hour\n\nBAY B: 2 critical since before 02:47\nRENAL: 12 on dialysis, paper obs only\n\nALL STAFF: Paper MAR charts only. No electronic prescribing until systems restored.",
           "textVariants": [
             {
               "condition": "globalVars.ward_recovering",
@@ -2144,6 +2145,7 @@ wall_safe_pin = "5829"
       "locked": true,
       "lockType": "key",
       "requires": "it_override_key",
+      "lockedHint": "The badge reader's dark. This door needs the mechanical override key from reception.",
       "keyPins": [35, 45, 25, 55],
       "difficulty": "easy",
       "door_sign": "IT Department",
@@ -2251,7 +2253,7 @@ wall_safe_pin = "5829"
             "ransomAmount": "£150,000",
             "ransomBitcoin": "payable in BTC at prevailing rate",
             "walletAddress": "bc1q7cyrfmckn2ewz5m78ts6jt9lcfhfwcvzefm27k",
-            "timerHours": 12,
+            "timerHours": 10.6,
             "groupName": "Ransomware Incorporated",
             "supportPortal": "ransom1nc0rp0rated.onion",
             "extraLines": [
@@ -2449,6 +2451,7 @@ wall_safe_pin = "5829"
       "locked": true,
       "lockType": "rfid",
       "requires": "server_room_keycard",
+      "lockedHint": "This reader still has power. It wants a card that already exists.",
       "difficulty": "medium",
       "door_sign": "Server Room",
       "connections": {
@@ -2647,27 +2650,27 @@ wall_safe_pin = "5829"
                 "id": "offline_keys_only",
                 "name": "Offline Backup Keys (Physical Safe)",
                 "compromised": false,
-                "etaHours": 12,
+                "etaHours": 8,
                 "needs": ["manifest", "escrow"],
                 "outcomeTone": "warning",
                 "outcomeHeader": "RESTORE INITIATED -- OFFLINE KEY ESCROW",
-                "outcomeStatus": "MANUAL RESTORATION RUNNING -- ETA 12 HOURS",
+                "outcomeStatus": "MANUAL RESTORATION RUNNING -- ETA 8 HOURS TO THE WARDS",
                 "outcomeBullets": [
                   "Air-gapped keys accepted. The restore is clean -- nothing from the attacker touches this.",
-                  "Twelve hours of manual clinical operations, on generators, with the ward running on paper.",
+                  "Eight hours of manual clinical operations before the wards are back, on generators, with the ward running on paper.",
                   "ENTROPY is paid nothing and learns nothing.",
                   "The long way round. Everyone in this building will feel every hour of it.",
                   "Bed 4's countdown has started. Close this window with the X and get to the ward now."
                 ],
-                "status": "12 HOURS -- ESCROW KEYS",
-                "etaLabel": "12 hours manual restore",
+                "status": "8 HOURS TO THE WARDS -- ESCROW KEYS",
+                "etaLabel": "8 hours to the wards, manual restore",
                 "marker": "~",
                 "statusTone": "warning",
                 "bannerTone": "warning",
                 "bannerText": "CAUTION: LONG RESTORATION WINDOW",
                 "icon": "[KEY]",
                 "bullets": [
-                  "Recovery time: 12 hours -- manual restoration of encrypted patient records.",
+                  "Recovery time: 8 hours to ward monitoring, the rest of the estate after -- manual restoration of encrypted patient records.",
                   "Patient risk: Statistical -- 0.3% fatality per hour on life support.",
                   "Cost: £0 to ENTROPY -- denies ransom funding for future operations.",
                   "Prerequisite: the verified restore manifest, and the offline escrow keys from the emergency storage safe."
@@ -2754,14 +2757,14 @@ wall_safe_pin = "5829"
           "addToNotes": false,
           "takeable": false,
           "readable": true,
-          "text": "EMERGENCY POWER STATUS\n\nBackup Generator: ACTIVE\nTime Remaining: 12 HOURS\n\nCritical Systems on Backup:\n- 47 Life Support Patients\n- Emergency Lighting\n- Core Medical Equipment\n\nWARNING: Systems will fail when backup power depletes",
+          "text": "EMERGENCY POWER STATUS\n\nBackup Generator: ACTIVE\nFuel runs out: 14:47\n\nCritical Systems on Backup:\n- 47 Life Support Patients\n- Emergency Lighting\n- Core Medical Equipment\n\nWARNING: Systems will fail when backup power depletes",
           "textVariants": [
             {
               "condition": "globalVars.ward_recovering",
               "value": "EMERGENCY POWER STATUS\n\nBackup Generator: ACTIVE\nMains clinical systems: RESTORING\n\nCritical Systems returning to mains:\n- Patient monitoring\n- EHR / prescribing\n- Core Medical Equipment\n\nBackup load easing as systems come back online."
             }
           ],
-          "observations": "LED panel showing time pressure -- 12-hour window",
+          "observations": "LED panel showing time pressure -- fuel until 14:47",
           "observationVariants": [
             {
               "condition": "globalVars.ward_recovering",
@@ -2842,7 +2845,7 @@ wall_safe_pin = "5829"
               "name": "ENTROPY Key Material",
               "takeable": true,
               "readable": true,
-              "text": "RI // SITE KEY MATERIAL -- ST CATHERINE'S\nop: TRIAGE    operator: ghost\n\nper-host session keys, wrapped\n1,184\n\nmaster unwrap\nHELD BY SUPPORT PORTAL (off site)\n\nnote to self: on their own these are noise. the site's offline escrow set would let them verify host by host and skip the slow path -- twelve hours becomes four. the escrow set is the one thing in this building i could not reach. so they will pay.",
+              "text": "RI // SITE KEY MATERIAL -- ST CATHERINE'S\nop: TRIAGE    operator: ghost\n\nper-host session keys, wrapped\n1,184\n\nmaster unwrap\nHELD BY SUPPORT PORTAL (off site)\n\nnote to self: on their own these are noise. the site's offline escrow set would let them verify host by host and skip the slow path -- eight hours becomes four. the escrow set is the one thing in this building i could not reach. so they will pay.",
               "observations": "A ruggedised drive, taped to the inside of the cache lid. Ghost's own copy of the per-host keys -- the thing Ransomware Incorporated's 'support portal' would sell back to St. Catherine's for £150,000. Wrapped, and useless without the hospital's escrow set to unwrap them. With it, the recovery console can run the four-hour restore.",
               "puzzle_graph_role": "key",
               "puzzle_graph_unlocks": "hospital_recovery_console"
@@ -2985,7 +2988,7 @@ wall_safe_pin = "5829"
           "taskOnKO": "meet_dr_kim",
           "observations": "Dr. Kim is pacing behind her desk, phone in hand. She looks relieved to see you.",
           "puzzle_graph_actions": [
-            { "id": "meet_dr_kim", "label": "Get Kim's verbal authorisation", "unlocks_aim": "access_it_systems" }
+            { "id": "meet_dr_kim", "label": "Get Kim's countersignature", "unlocks_aim": "access_it_systems" }
           ],
           "itemsHeld": [
             {
@@ -2993,7 +2996,7 @@ wall_safe_pin = "5829"
               "id": "kim_countersigned_badge",
               "name": "Visitor Badge (Countersigned)",
               "takeable": true,
-              "observations": "Kim has signed your paper visitor badge herself and written her extension on it. It proves a person vouched for you. Bernie will honour it; no reader will."
+              "observations": "Kim has signed your paper visitor badge herself and written her extension on it. It proves a person vouched for you. Bernie will honour it."
                         },
             {
               "type": "notes",
@@ -3030,7 +3033,7 @@ wall_safe_pin = "5829"
             "ransomAmount": "£150,000",
             "ransomBitcoin": "payable in BTC at prevailing rate",
             "walletAddress": "bc1q7cyrfmckn2ewz5m78ts6jt9lcfhfwcvzefm27k",
-            "timerHours": 12,
+            "timerHours": 10.6,
             "groupName": "Ransomware Incorporated",
             "supportPortal": "ransom1nc0rp0rated.onion",
             "extraLines": [
@@ -3070,7 +3073,7 @@ wall_safe_pin = "5829"
           "name": "Patient Status Report",
           "takeable": true,
           "readable": true,
-          "text": "CRITICAL PATIENT STATUS REPORT\n\n47 patients on life support:\n- 23 ventilators\n- 12 ECMO (heart-lung support)\n- 12 dialysis\n\nBackup power: 12 hours remaining\nStatistical risk: 0.3% per hour fatality probability\n\nDr. Kim's note: 'These are real people. Families. We can't let them die.'",
+          "text": "CRITICAL PATIENT STATUS REPORT\n\n47 patients on life support:\n- 23 ventilators\n- 12 ECMO (heart-lung support)\n- 12 dialysis\n\nGenerator fuel: until 14:47\nStatistical risk: 0.3% per hour fatality probability\n\nDr. Kim's note: 'These are real people. Families. We can't let them die.'",
           "observations": "A printed status report on Kim's desk, with a line in her own hand at the bottom.",
           "observationDisplay": "gameDisplay"
         },
@@ -3298,6 +3301,7 @@ wall_safe_pin = "5829"
       "locked": true,
       "lockType": "key",
       "requires": "security_office_key",
+      "lockedHint": "Dead reader, and this override key isn't on reception's hook. Val Okonkwo keeps it.",
       "keyPins": [40, 30, 55, 35],
       "difficulty": "easy",
       "door_sign": "Security Office",
@@ -3329,7 +3333,7 @@ wall_safe_pin = "5829"
               "name": "Drill Override Authorisation",
               "takeable": true,
               "readable": true,
-              "text": "ESTATES -- FIRE DRILL / DOOR OVERRIDE REQUEST\n\nWindow: 02:30-03:00 (unannounced)\nArea: Ward 3, Exec corridor, north doors to comms relay\nDoors: FREE EGRESS for duration\nContractor escort: 2 (facilities)\n\nRequested by: G. REEVES, Night Security Supervisor\nApproved by: ________\n\nWard countersignature: ________\n\nStapled to the back, a second slip in the same hand: REPEAT -- Fri, same window, same doors. No escort.",
+              "text": "ESTATES -- FIRE DRILL / DOOR OVERRIDE REQUEST\n\nDate: Fri 4 Oct\nWindow: 02:30-03:00 (unannounced)\nArea: Ward 3, Exec corridor, north doors to comms relay\nDoors: FREE EGRESS for duration\nContractor escort: 2 (facilities)\n\nRequested by: G. REEVES, Night Security Supervisor\nApproved by: ________\n\nWard countersignature: ________\n\nStapled to the back, a second slip in the same hand: REPEAT -- Fri 15 Nov, same window, same doors. No escort.",
               "observations": "Two override requests in his name: the drill six weeks ago and Friday's repeat. Nobody approved either, and the ward never countersigned. He set both drills running on his own signature and kept the paperwork where nobody else would read it.",
               "observationDisplay": "gameDisplay",
               "onRead": { "setVariable": { "insider_evidence_partial": true, "reeves_known": true, "reeves_safe_opened": true } },
@@ -3367,12 +3371,12 @@ wall_safe_pin = "5829"
             "ransomAmount": "£150,000",
             "ransomBitcoin": "payable in BTC at prevailing rate",
             "walletAddress": "bc1q7cyrfmckn2ewz5m78ts6jt9lcfhfwcvzefm27k",
-            "timerHours": 12,
+            "timerHours": 10.6,
             "groupName": "Ransomware Incorporated",
             "supportPortal": "ransom1nc0rp0rated.onion",
             "extraLines": [
               "HOST  SEC-DESK-01 / security office",
-              "Badge issuing: DISABLED. Door groups: ENCRYPTED. Card mappings: ENCRYPTED.",
+              "Badge issuing: DISABLED. Door groups: OURS.",
               "Nobody in your building can open a door for anyone tonight. Except us."
             ]
           }
@@ -3543,7 +3547,7 @@ wall_safe_pin = "5829"
               "id": "val_notebook",
               "takeable": true,
               "readable": true,
-              "text": "NIGHT LOG -- V. OKONKWO\n\n22:40  Whitlock (IT) in. Told him to go home. He didn't.\n23:15  Dr Kim in. Looked through me.\n01:02  Ext. consultant expected -- Kim's authorisation, per reception.\n03:20  Reeves on his post again. Sensitive comms, apparently.\n       Not on my rota. Not on ANY rota I've ever been given.\n       Asked Sandra in Estates. She's never heard of him either.\n       Raised it twice. Told twice it's \"crisis protocol\".\n       Asked to see his badge for my log. He turned his lanyard round.\n\nNote to self: get that in writing before someone asks me why I let him stand there all night.",
+              "text": "NIGHT LOG -- V. OKONKWO\n\n22:40  Whitlock (IT) in. Told him to go home. He didn't.\n23:15  Dr Kim in. Looked through me.\n03:05  Ext. consultant expected -- Kim's authorisation, per reception.\n03:20  Reeves on his post again. Sensitive comms, apparently.\n       Not on my rota. Not on ANY rota I've ever been given.\n       Asked Sandra in Estates. She's never heard of him either.\n       Raised it twice. Told twice it's \"crisis protocol\".\n       Asked to see his badge for my log. He turned his lanyard round.\n\nNote to self: get that in writing before someone asks me why I let him stand there all night.",
               "observations": "Val's own notebook. She has been quietly logging Graham Reeves for weeks and nobody upstairs wants to hear it.",
               "observationDisplay": "gameDisplay",
               "onRead": { "setVariable": { "insider_evidence_partial": true, "reeves_known": true } },
@@ -3562,7 +3566,7 @@ wall_safe_pin = "5829"
           "position": "as-type:directory_sign",
           "takeable": false,
           "readable": true,
-          "text": "ST. CATHERINE'S -- CORRIDOR DIRECTORY\n\nNight Handover Room\nnorth off this corridor\n\nBoardroom\nthrough Handover, west (KEYPAD -- code held in the CTO's office)\n\nExecutive / CTO\nthrough Handover, north\n\nIT Systems\nthrough Handover, east (OVERRIDE KEY)\n\nSecurity Office\nwest end of this corridor\n\nServer Room\nthrough Security Office (RESTRICTED)\n\nWard 3 (Critical Care)\ndown the ward link, south\n\nEmergency Equipment Store\nfar end of Ward 3\n\nReception\nthrough Ward 3, ward approach\n\nHandwritten underneath, in biro: \"ALL READERS DOWN -- overrides at reception, sign them out, DO NOT PROP DOORS.\"",
+          "text": "ST. CATHERINE'S -- CORRIDOR DIRECTORY\n\nNight Handover Room\nnorth off this corridor\n\nBoardroom\nthrough Handover, west (KEYPAD -- code held in the CTO's office)\n\nExecutive / CTO\nthrough Handover, north\n\nIT Systems\nthrough Handover, east (OVERRIDE KEY)\n\nSecurity Office\nwest end of this corridor\n\nServer Room\nthrough Security Office (RESTRICTED)\n\nWard 3 (Critical Care)\ndown the ward link, south\n\nEmergency Equipment Store\nfar end of Ward 3\n\nReception\nthrough Ward 3, ward approach\n\nHandwritten underneath, in biro: \"Overrides at reception. Sign them out. DO NOT PROP DOORS.\"",
           "observations": "The corridor directory. Somebody has added the state of the access control system underneath in biro.",
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "map_orientation_and_confirmation_that_overrides_live_at_reception"
@@ -3692,7 +3696,7 @@ wall_safe_pin = "5829"
           "position": "as-type:rota_board",
           "takeable": false,
           "readable": true,
-          "text": "WARD 3 / EXEC -- NIGHT HANDOVER, WEEK COMMENCING MON\n\nMon  Quiet. Bed 4 unsettled, see notes.\nTue  Agency x2. Lift 2 still out.\nWed  Estates in re: store room. Didn't come.\nThu  Quiet.\nFri  02:30-03:00 FIRE DRILL, Ward 3 + Exec corridor.\n     Doors on free egress for the duration. Auth: SECURITY OVERRIDE.\n     NOBODY told the ward. Second time.\n\nSat  -- (this column left blank)\n\nAcross the bottom, in a different hand and pressed hard:\n\"02:47. Everything went at once. If you are reading this and the screens are still dead, we are on paper. Charts in the trolley, drug round by torch if the lights go. Do not wait for IT.\"",
+          "text": "WARD 3 / EXEC -- NIGHT HANDOVER, WEEK COMMENCING MON 11 NOV\n\nMon  Quiet. Bed 4 unsettled, see notes.\nTue  Agency x2. Lift 2 still out.\nWed  Estates in re: store room. Didn't come.\nThu  Quiet.\nFri 15 (TONIGHT) 02:30-03:00 FIRE DRILL, Ward 3 + Exec corridor.\n     Doors on free egress for the duration. Auth: SECURITY OVERRIDE.\n     NOBODY told the ward. Second time.\n\nSat  -- (this column left blank)\n\nAcross the bottom, in a different hand and pressed hard:\n\"02:47. Everything went at once. If you are reading this and the screens are still dead, we are on paper. Charts in the trolley, drug round by torch if the lights go. Do not wait for IT.\"",
           "observations": "A wipe-clean weekly grid, half of it rubbed out and rewritten. The bottom two lines are newer than the rest and were written by somebody in a hurry.",
           "onRead": { "setVariable": { "read_handover_board": true, "insider_evidence_partial": true } },
           "puzzle_graph_role": "clue",
