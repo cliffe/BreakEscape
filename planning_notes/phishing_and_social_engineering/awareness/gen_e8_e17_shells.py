@@ -829,7 +829,7 @@ EPISODES = {
                    'keywords': ['Malware', 'Ransomware', 'Software updates', 'Security awareness', 'Incident reporting']}],
         'defend': {
             'name': 'Malware and updates: the desk inbox',
-            'brief': "You're on a training day at Quayholt Insurance. You're covering a desk inbox this afternoon. Some of what turns up is ordinary, and some is trying to catch you out. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down. No real malware runs here.",
+            'brief': "You're on a training day at Quayholt Insurance. Sort the desk inbox this afternoon: report or check anything that doesn't sit right. No real malware runs here.",
             'endGoal': 'Sort the desk inbox at the training kiosk.',
             'aim': ('lock_the_doors_aim', 'Sort the desk inbox', 'Sort the items waiting at the desk at the training kiosk.'),
             'task': ('lock_the_doors', 'Sort the desk inbox'),

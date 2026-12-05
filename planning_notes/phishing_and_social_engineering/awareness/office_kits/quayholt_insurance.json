@@ -475,6 +475,10 @@
           "observations": "Niamh's workstation.",
           "observationVariants": [
             {
+              "condition": "globalVars.kit_ca19_out === true && globalVars.kit_key_caught !== true",
+              "value": "IT are rebuilding this one: whatever was on Leo's laptop reached Niamh's before anyone reported it, and a morning's work went with it."
+            },
+            {
               "condition": "globalVars.kit_ca19_out === true",
               "value": "IT are checking every laptop on the floor, so this one is off until they're done."
             }
@@ -565,7 +569,13 @@
             "elevation": 40
           },
           "revealOnGlobal": "kit_ca19_out",
-          "observations": "Pen and paper while IT check her laptop."
+          "observations": "Pen and paper while IT check her laptop.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.kit_key_caught !== true",
+              "value": "Pen and paper while IT rebuild her laptop."
+            }
+          ]
         }
       ],
       "timers": [

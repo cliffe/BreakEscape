@@ -27,15 +27,12 @@ for (const rel of [
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }
-// A snapshot of main's debrief-view.js (6c7ca62687), to prove the keys off draws the same HTML as before.
-writeFileSync(join(dir, 'minigames/episode-runner/debrief-view-main.js'), readFileSync(join(here, 'fixtures/debrief-view-main-snapshot.js.txt'), 'utf8'));
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
 window.gameState = { globalVariables: {} };
 const { renderDebrief } = await import(pathToFileURL(join(dir, 'minigames/episode-runner/debrief-view.js')).href);
-const { renderDebrief: renderMain } = await import(pathToFileURL(join(dir, 'minigames/episode-runner/debrief-view-main.js')).href);
 
 const phish = { id: 'p1', kind: 'email', from: { name: 'X', address: 'x@bad.example' }, to: 'me@x.example', subject: 'Update now', time: '09:00', body: 'b', links: [], attachments: [],
     truth: { isPhish: true, flags: ['sender', 'urgency'], ifTrusted: 'Someone outside got in.' } };
@@ -131,16 +128,29 @@ test('the "At work, that means" route line stays outside the fold on a right Rep
     assert.equal(card.querySelector('details.aw-card-fold .aw-card-route'), null);
 });
 
-test('no keys: the whole debrief HTML is identical to the explicit defaults and to main\'s renderer', () => {
+test('no keys: the whole debrief HTML is identical to the explicit defaults (both keys off)', () => {
     for (const res of [result, rightResult]) {
         const bare = draw({}, res).innerHTML;
         assert.equal(draw({ debriefCardsFold: false, sandboxRecapReason: true }, res).innerHTML, bare);
-        assert.equal(draw({}, res, {}, renderMain).innerHTML, bare, 'same HTML as main\'s debrief-view.js');
-        assert.equal(draw({}, res, { reportRoute: { configured: true, routeName: 'the IT helpdesk' } }, renderMain).innerHTML,
-            draw({}, res, { reportRoute: { configured: true, routeName: 'the IT helpdesk' } }).innerHTML);
         assert.doesNotMatch(bare, /aw-card-fold/);
         assert.match(bare, /LED_LINE/);
     }
+});
+
+// Replaces the frozen main snapshot (removed): instead of comparing against a copied file that goes
+// stale when main changes buildCard, prove the fold is only a re-parent. Render the same right card
+// with the fold off and on, and assert the card's content leaves (flag rows, verdict, route, score,
+// why-right and if-trusted lines) are byte-identical as a sorted outerHTML list. Nodes move into the
+// <details>, none is dropped or rewritten, so this holds whatever main later changes in the card body.
+test('the fold only re-parents: a folded card holds the same content leaves as the open one', () => {
+    const leafSel = 'li.aw-flag, .aw-card-title, .aw-card-verdict, .aw-card-route, .aw-why-fine, .aw-card-score, .aw-if-trusted';
+    const leaves = (card) => [...card.querySelectorAll(leafSel)].map((n) => n.outerHTML).sort();
+    const extra = { reportRoute: { configured: true, routeName: 'the IT helpdesk' } };
+    const off = draw({ debriefCardsFold: false }, rightResult, extra).querySelector('.aw-card');
+    const on = draw({ debriefCardsFold: true }, rightResult, extra).querySelector('.aw-card');
+    assert.ok(on.querySelector('details.aw-card-fold'), 'the right card folded');
+    assert.ok(on.querySelector('.aw-card-fold .aw-flag-caught'), 'a caught row moved into the fold');
+    assert.deepEqual(leaves(on), leaves(off), 'the folded card holds the same content leaves as the open card');
 });
 
 test('the card fold has the 44px pointer row and a square 2px focus outline in awareness-skin.css', () => {

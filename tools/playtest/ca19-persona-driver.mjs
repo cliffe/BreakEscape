@@ -1,4 +1,4 @@
-// Interactive persona driver for ca19 (one browser). Usage: node ca19-rerun-driver.mjs <gameId> <port> <outDir> < fifo
+// Interactive persona driver for ca19 (one browser). Usage: node ca19-persona-driver.mjs <gameId> <port> <outDir> < fifo
 // Reads one JS expression per line from stdin (async, with h, ev, shot, text, buttons, click, t in scope); prints results.
 import { start, shot as _shot, ev, clickText } from './ca-r5-l1c-lib.mjs';
 import { createInterface } from 'node:readline';
