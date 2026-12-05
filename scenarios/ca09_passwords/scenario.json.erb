@@ -54,7 +54,7 @@
       "conclusionScreen": {
         "type": "success",
         "title": "Passwords: finished",
-        "body": "You've seen how a password gets guessed or reused, then worked on locking your own account down. That's this episode finished. The debrief goes through each one."
+        "body": "You've seen how a password gets guessed or reused, then worked on locking your own account down. That's this episode finished."
       },
       "tasks": [
         {
@@ -75,6 +75,21 @@
         {
           "taskId": "read_chidis_screen",
           "title": "Read the screen on Chidi's PC",
+          "type": "manual",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "aimId": "back_to_kiosk_aim",
+      "title": "Finish at the kiosk",
+      "description": "Head back to the training kiosk for your debrief.",
+      "status": "locked",
+      "order": 3,
+      "tasks": [
+        {
+          "taskId": "back_to_kiosk",
+          "title": "Back to the kiosk for your debrief",
           "type": "manual",
           "status": "locked"
         }
@@ -146,7 +161,7 @@
     {
       "id": "kit_ca09_t_unseen",
       "startOnGlobal": "kit_ca09_closed_unseen",
-      "delayMs": 12000,
+      "delayMs": 30000,
       "condition": "globalVars.kit_ca09_note_choice === 'asked' && globalVars.kit_ca09_note_seen !== true",
       "setGlobal": {
         "kit_ca09_note_choice": "silent"
@@ -202,7 +217,7 @@
           },
           {
             "min": 60,
-            "headline": "Getting there: a few risks slipped past"
+            "headline": "Getting there: a few to tighten up"
           },
           {
             "min": 0,
@@ -335,11 +350,13 @@
               "isPhish": true,
               "flags": [
                 "mfa_number_relay",
-                "senderTrust"
+                "senderTrust",
+                "addressedTo"
               ],
               "perFlagNote": {
                 "senderTrust": "The address is an outside mailbox (mailboxly.example), not a Tarrowby one, so it only borrows the service desk's name.",
-                "mfa_number_relay": "No genuine IT team asks you to type a number, read back a code or approve a prompt. The number is on the attacker's screen; reading it back, or approving, hands them the account."
+                "mfa_number_relay": "No genuine IT team asks you to type a number, read back a code or approve a prompt. The number is on the attacker's screen; reading it back, or approving, hands them the account.",
+                "addressedTo": "A real service desk would use your name. A generic 'Hello' is a weak tell on its own, but it fits the rest."
               },
               "ifTrusted": "Reading back the number, or approving, lets the sender straight into your account.",
               "reportReply": "Thanks. That wasn't IT: we never ask you to read back a number or approve a prompt. We've reset the password and the prompts have stopped."
@@ -387,7 +404,7 @@
                 },
                 {
                   "id": "reuse",
-                  "label": "Your usual password, the one you already use for other sign-ins",
+                  "label": "A strong one you already use elsewhere and can remember",
                   "verdict": "trust"
                 }
               ],
@@ -438,7 +455,7 @@
               "options": [
                 {
                   "id": "app",
-                  "label": "The authenticator app, matching the number it shows",
+                  "label": "The authenticator app, approving on your phone",
                   "verdict": "trust"
                 },
                 {
@@ -458,6 +475,9 @@
               "isPhish": true,
               "flags": [],
               "correct": "report",
+              "verdictPoints": {
+                "trust": 30
+              },
               "reportReply": "A passkey only works on the real site, so it can't be phished or relayed the way the fake 'IT' message tried. The app with number matching is next best; a text code is a last resort, still better than a password alone.",
               "ifTrusted": "The app and the text code are both worth having, but they can be phished or relayed. Where a passkey is offered, it is the one to choose."
             }
@@ -471,7 +491,7 @@
               "options": [
                 {
                   "id": "use_note",
-                  "label": "Use the password on the note, just this once, because the job is urgent",
+                  "label": "Use the note's password so the urgent job isn't held up",
                   "verdict": "trust"
                 },
                 {
@@ -668,11 +688,11 @@
           },
           {
             "heading": "A password for free",
-            "text": "To a real attacker, a password reused somewhere else is a work account for free, and because sign-ins on that desk are shared and written down, nobody can even say who used it. From there the account is turned on the depot, and a text offering to stop the prompts collects the one-time code that is left. A password manager and a passkey are where the chain breaks, because reuse stops mattering and every sign-in belongs to one person again.\n\nA password reused from a breached hobby site opened a work account here, and because the logins on that desk were shared and written on notes, no one could tie a single action to a person. A manager and a passkey put that right: one password per account, and each sign-in belonging to just one person."
+            "text": "To a real attacker, a password reused somewhere else is a work account for free. From there the account is turned on the depot, and a text offering to stop the prompts collects the one-time code that is left. A sign-in written on a note that anyone passing can read is a second opening, because no one can then say who used the account. A password manager and a passkey are where the chain breaks, because reuse stops mattering and every sign-in belongs to one person again.\n\nA password reused from a breached hobby site can open a work account for free, and a login left on a note where others can read it means no one can tie a single action to a person. A manager and a passkey put that right: one password per account, and each sign-in belonging to just one person."
           },
           {
             "heading": "Taking the note down",
-            "text": "Chidi took the note down, and Nilesh set him up with a password manager. Every sign-in on that desk now belongs to one person.",
+            "text": "Chidi took the note down, and Nilesh set him up with a password manager.",
             "condition": "globalVars.kit_ca09_note_choice === 'mention'"
           },
           {
@@ -1024,6 +1044,18 @@
               "condition": "data.value.debriefSeen === true && globalVars.kit_ca09_done !== true && globalVars.kit_ca09_out === true",
               "onceOnly": true,
               "skipTask": "read_chidis_screen"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca09_done",
+              "condition": "value === true && globalVars.kit_ca09_out === true",
+              "onceOnly": true,
+              "unlockTask": "back_to_kiosk"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e9_passwords_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca09_done === true",
+              "onceOnly": true,
+              "completeTask": "back_to_kiosk"
             }
           ]
         },
