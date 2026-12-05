@@ -275,6 +275,9 @@ export class ObjectivesPanel {
     toggle?.setAttribute('aria-expanded', String(!this.isCollapsed));
   }
 
+  /** The folded pill's line when every aim is done or still locked (it used to go blank: ca05, ca13). */
+  static get NO_ACTIVE_TEXT() { return 'No active objectives'; }
+
   /** The phone layout (ui/hud-lanes.js isCompactViewport: under 900 px wide or 500 px tall). */
   static compactNow(win = (typeof window !== 'undefined' ? window : null)) {
     if (!win || !win.innerWidth) return false;
@@ -319,7 +322,7 @@ export class ObjectivesPanel {
     const held = !!window.endingCheck?.hasHeld?.();
     const compact = ObjectivesPanel.compactNow();
     const next = compact ? '' : ObjectivesPanel.nextTaskTitle(aims);
-    if (textEl) textEl.textContent = held ? 'Open to end the mission' : (sum ? (next || sum.title) : '');
+    if (textEl) textEl.textContent = held ? 'Open to end the mission' : (sum ? (next || sum.title) : ObjectivesPanel.NO_ACTIVE_TEXT);
     // The desktop toast carries the news aloud; only the phone pill announces itself
     el.setAttribute('aria-live', compact ? 'polite' : 'off');
     const header = this.container.querySelector('.objectives-header');

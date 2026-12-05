@@ -273,3 +273,20 @@ test('CSS: pixel rules, desktop height cap, folded summary shown', () => {
   assert.match(css, /\.objectives-panel\.collapsed \.objectives-pill-summary \{\s*display: flex/);
   assert.equal(/border-radius/.test(css), false, 'no radius');
 });
+
+test('the folded pill says so when no aim is active, instead of going blank (ca05 after the Darren beat)', () => {
+  const done = [{ aimId: 'd', title: 'See Darren at his desk', status: 'completed',
+    tasks: [{ taskId: 'x', title: 'See Darren at his workstation', status: 'completed' }] }];
+  const locked = [{ aimId: 'l', title: 'Later', status: 'locked', tasks: [] }];
+  for (const list of [done, locked, []]) {
+    const p = make();
+    p.updatePill(list);
+    const text = document.querySelector('.objectives-pill-text').textContent;
+    assert.equal(text, ObjectivesPanel.NO_ACTIVE_TEXT);
+    assert.ok(text.length > 0);
+    assert.equal(document.querySelector('.objectives-pill-count').hidden, true);
+  }
+  const p = make();
+  p.updatePill(aims);
+  assert.equal(document.querySelector('.objectives-pill-text').textContent, 'Two');
+});

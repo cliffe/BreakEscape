@@ -101,11 +101,12 @@ const IMPORT_NAMES = ['tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYie
 const body = [
     ...HELPERS.map(fnSource),
     stmtSource('const pendingTapUse = createPendingTapUse({'),
+    stmtSource('const pendingNpcTalk = createPendingTapUse({'),
     src.match(/^const RETRY_GRACE_MS = \d+;$/m)[0],
     'let overlapRetry = { stand: null, used: false };',
     stmtSource('const pendingOverlapWalk = createPendingTapUse({'),
     `const handler = ${handlerSource()};`,
-    'return { handler, pendingTapUse, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan };'
+    'return { handler, pendingTapUse, pendingNpcTalk, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan };'
 ].join('\n\n');
 // playerIsMoving is a live binding in game.js (imported from player.js); a destructured stub
 // would freeze it at false, so the cut text reads it from deps each time
@@ -184,9 +185,9 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         cameras: { main: { scrollX: 0, scrollY: 0 } },
         textures: { getPixelAlpha: (x, y, key) => (sprites.get(key)?.shape ? (sprites.get(key).shape(x, y) ? 255 : 0) : 255) }
     };
-    const { handler, pendingTapUse, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan } = factory.call(scene, deps);
+    const { handler, pendingTapUse, pendingNpcTalk, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan } = factory.call(scene, deps);
     const tap = (x, y) => handler.call(scene, { x, y, rightButtonDown: () => false, event: {} });
-    return { ovr, tap, log, state, pendingTapUse, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
+    return { ovr, tap, log, state, pendingTapUse, pendingNpcTalk, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan, win, deps };
 }
 const walkedTo = (log) => log.some(l => l.startsWith('walk:'));
 
@@ -1205,4 +1206,46 @@ test('seated NPC on a sofa: a tap on the free place away from her still sits', (
     const w = world({ player, objects: [sofa], npcs: [amara] });
     w.tap(120, 100);
     assert.ok(w.log.some(l => l === 'use:sofa' || l === 'sit:sofa'), w.log.join());
+});
+
+// ── ca13 m6: a far tap on a person talks on arrival, not on a second tap ──
+test('far NPC tap: the walk ends in reach and she is talked to, once', () => {
+    const player = { x: 100, y: 100 };
+    const graham = npc('graham', 220, 100, { depth: 50 });
+    const w = world({ player, npcs: [graham] });
+    w.ovr.out.add('graham');
+    w.tap(220, 100);
+    assert.ok(walkedTo(w.log), 'walks first: ' + w.log.join());
+    assert.equal(w.pendingNpcTalk.get()?.obj, graham, 'her talk is waiting on the walk');
+    assert.ok(!w.log.includes('talk:graham'), 'nothing opens before arrival');
+    w.pendingNpcTalk.update(Date.now());          // still walking
+    assert.ok(!w.log.includes('talk:graham'));
+    player.x = 200; w.state.moving = false; w.ovr.out.clear();    // arrived in reach
+    w.pendingNpcTalk.update(Date.now());
+    assert.equal(w.log.filter(l => l === 'talk:graham').length, 1, w.log.join());
+    assert.equal(w.pendingNpcTalk.get(), null);
+});
+
+test('far NPC tap: a hostile is walked towards but not struck on arrival', () => {
+    const player = { x: 100, y: 100 };
+    const guard = npc('guard', 220, 100, { depth: 50 });
+    const w = world({ player, npcs: [guard], hostile: ['guard'] });
+    w.ovr.out.add('guard');
+    w.tap(220, 100);
+    w.state.moving = false; w.ovr.out.clear();
+    w.pendingNpcTalk.update(Date.now());
+    assert.ok(!w.log.includes('talk:guard'), w.log.join());
+});
+
+test('far NPC tap: a new tap drops the pending talk', () => {
+    const player = { x: 100, y: 100 };
+    const graham = npc('graham', 220, 100, { depth: 50 });
+    const w = world({ player, npcs: [graham] });
+    w.ovr.out.add('graham');
+    w.tap(220, 100);
+    assert.ok(w.pendingNpcTalk.get());
+    w.pendingNpcTalk.clear();                     // what the scene's pointerdown does first
+    w.state.moving = false; w.ovr.out.clear();
+    w.pendingNpcTalk.update(Date.now());
+    assert.ok(!w.log.includes('talk:graham'));
 });
