@@ -520,7 +520,7 @@
         {
           "id": "kit_ca09_t_unseen",
           "startOnGlobal": "kit_ca09_closed_unseen",
-          "delayMs": 12000,
+          "delayMs": 30000,
           "condition": "globalVars.kit_ca09_note_choice === 'asked' && globalVars.kit_ca09_note_seen !== true",
           "setGlobal": {
             "kit_ca09_note_choice": "silent"
@@ -593,6 +593,20 @@
           "condition": "data.value.debriefSeen === true && globalVars.kit_ca09_done !== true && globalVars.kit_ca09_out === true",
           "onceOnly": true,
           "skipTask": "read_chidis_screen"
+        },
+        {
+          "_kitKey": "ca09_back_to_kiosk_unlock",
+          "eventPattern": "global_variable_changed:kit_ca09_done",
+          "condition": "value === true && globalVars.kit_ca09_out === true",
+          "onceOnly": true,
+          "unlockTask": "back_to_kiosk"
+        },
+        {
+          "_kitKey": "ca09_back_to_kiosk_complete",
+          "eventPattern": "global_variable_changed:episode_e9_passwords_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca09_done === true",
+          "onceOnly": true,
+          "completeTask": "back_to_kiosk"
         }
       ],
       "staff": {
