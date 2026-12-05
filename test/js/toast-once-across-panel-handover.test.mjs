@@ -143,10 +143,10 @@ test('warnings are not delayed by the settle window', () => {
     T.clearExpectedPanel();
 });
 
-// Code review R2 m1: the settle window and the two-toast limit together. Five task toasts
+// Code review R2 m1: the settle window and the two-toast limit together. Four task toasts (more fold into one, held-toast-burst.test.mjs)
 // held over a share-to-parent handover come out through the limit: each drawn once, in
 // order, and never more than three on screen.
-test('five toasts held over a handover come out through the limit, once each and in order', async () => {
+test('four toasts held over a handover come out through the limit, once each and in order', async () => {
     reset();
     slowMs = 450;
     let most = 0;
@@ -154,7 +154,7 @@ test('five toasts held over a handover come out through the limit, once each and
         most = Math.max(most, box.children.filter((c) => !c._toast?.closing).length);
     }, 20);
     MF.startMinigame('child', null, {});
-    const names = [1, 2, 3, 4, 5].map((n) => 'task ' + n);
+    const names = [1, 2, 3, 4].map((n) => 'task ' + n);
     names.forEach((m) => T.showNotification(m, 'success', 'Task Complete', 1500));
     MF.endMinigame(true, null);   // Close: the parent reopens a tick later
     await wait(150);
@@ -162,7 +162,7 @@ test('five toasts held over a handover come out through the limit, once each and
     MF.endMinigame(true, null);   // Close the parent
     await wait(1200);
     assert.equal(drawn.length, 2, 'two shown once the screen settles');
-    assert.equal(T.waitingToastCount(), 3, 'the rest wait their turn');
+    assert.equal(T.waitingToastCount(), 2, 'the rest wait their turn');
     while (T.waitingToastCount() > 0) await wait(100);
     clearInterval(sample);
     names.forEach((m) => assert.equal(count(m), 1, m + ' drawn once'));
