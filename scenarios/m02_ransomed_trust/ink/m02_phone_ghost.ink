@@ -61,7 +61,7 @@ EXTERNAL player_name()
 #speaker:ghost
 
 {ghost_proftpd_scene_seen or ghost_backup_scene_seen or flag_proftpd_submitted:
-    You found it at last. I've been texting you through the wall.
+    You found it at last. I've been sending you messages for a while.
 - else:
     You found it.
 }

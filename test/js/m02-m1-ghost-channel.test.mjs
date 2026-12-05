@@ -100,7 +100,7 @@ test('fix 2: late pickup reads in order, with no repeated intro or repeated keys
     assert.match(unsent.text, /You've already been in the ward store/);
     // a player Ghost has already texted about flag 2 is greeted as a late finder
     const late = open('start', { flag_proftpd_submitted: true });
-    assert.match(late.text, /You found it at last\. I've been texting you through the wall\./);
+    assert.match(late.text, /You found it at last\. I've been sending you messages for a while\./);
     assert.doesNotMatch(late.text, /You found it\.\s*\n/);
     assert.match(late.text, /Ask who authorised that drill\./);
     assert.ok(late.tags.includes('set_global:ghost_contacted_player:true'));
