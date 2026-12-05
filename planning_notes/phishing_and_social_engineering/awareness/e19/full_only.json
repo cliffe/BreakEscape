@@ -214,6 +214,11 @@
       "heading": "Darren's restart",
       "text": "Darren set his restart for tonight and left the laptop on, so the update goes in tonight. A few hours of waiting beats a weekend of it, though restarting at once shuts the hole sooner.",
       "condition": "globalVars.kit_ca19_restart_choice === 'tonight'"
+    },
+    {
+      "heading": "Niamh's laptop",
+      "text": "You reported the locked screen instead of trying to handle it yourself. That is what let IT catch Niamh's laptop and pull it off the network before whatever was on it could spread to other desks. Reporting fast is the part only you can do.",
+      "condition": "globalVars.kit_key_caught === true"
     }
   ],
   "sandbox": {
