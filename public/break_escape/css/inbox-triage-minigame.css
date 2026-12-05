@@ -489,6 +489,10 @@
 .tri-qr-cell.on { background: #111111; }
 .tri-qr-caption { margin: 0 0 8px; text-align: center; font-size: 16px; }
 .tri-qr-where { min-height: 44px; }
+/* ca06 m4: the opt-in in-play nudge toward the Where-does-this-code-go button, dim and centred
+   under it (set.labels.qrWhereNudge). It sits on the cream notice paper, so it uses the notice's
+   dark ink (not the pale UI dim text, which was unreadable on cream). */
+.tri-qr-where-nudge { margin: 6px 0 0; text-align: center; font-size: 16px; color: #3b3322; }
 
 /* Browser card */
 .tri-browser { max-width: 520px; background: #e9edf5; border: 2px solid #8792ad; color: #1d2333; }

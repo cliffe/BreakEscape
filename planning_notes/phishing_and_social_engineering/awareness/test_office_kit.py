@@ -1252,6 +1252,36 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertTrue(bark['whenPerceivable'] and 'askCue' not in bark)
         self.assertNotIn('whenPerceivable', other)
 
+    def _z_piece(self, **extra):
+        p = {'timers': [
+            {'id': 'kit_z_t_tail', 'startOnGlobal': 'kit_z_asked', 'delayMs': 20000,
+             'condition': "globalVars.kit_z_choice === ''", 'setGlobal': {'kit_z_choice': 'silent'}},
+            {'id': 'kit_z_t_done', 'startOnGlobal': 'kit_z_out', 'delayMs': 60000, 'setGlobal': {'kit_z_done': True}}],
+             'staff': {'p': {'eventMappings': [
+                 {'eventPattern': 'e', 'delayMs': 5500, 'setGlobal': {'kit_z_asked': True}}]}}}
+        p.update(extra)
+        return p
+
+    def test_tail_from_choice_counts_from_the_question_and_waits_for_idle(self):
+        """ca06: the tail starts from the choice key, only while it is 'asked', and is held while a chat is open."""
+        out = ok.step_away_defaults(self._z_piece(tailFromChoice=True))
+        by_id = {t['id']: t for t in out['timers']}
+        tail = by_id['kit_z_t_tail']
+        self.assertEqual(tail['startOnGlobal'], 'kit_z_choice')
+        self.assertEqual(tail['condition'], "globalVars.kit_z_choice === 'asked'")
+        self.assertIs(tail['waitUntilIdle'], True)
+        self.assertEqual(by_id['kit_z_t_done']['startOnGlobal'], 'kit_z_asked')
+        self.assertEqual(by_id['kit_z_t_done_out']['startOnGlobal'], 'kit_z_out')
+
+    def test_tail_without_the_flag_keeps_the_ask_start(self):
+        out = ok.step_away_defaults(self._z_piece())
+        by_id = {t['id']: t for t in out['timers']}
+        tail = by_id['kit_z_t_tail']
+        self.assertEqual(tail['startOnGlobal'], 'kit_z_asked')
+        self.assertNotIn('waitUntilIdle', tail)
+        self.assertEqual(tail['condition'], "globalVars.kit_z_choice === ''")
+        self.assertEqual(by_id['kit_z_t_done']['startOnGlobal'], 'kit_z_asked')
+
     def test_override_and_no_delay(self):
         out = ok.step_away_defaults(self.piece(replyMs=60000))
         self.assertEqual(out['timers'][0]['delayMs'], 60000)
@@ -1364,6 +1394,23 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertNotIn('askCueQuiet', ask)
         # the other staff record is not given a re-arm
         self.assertEqual(len(out['staff']['w']['eventMappings']), 1)
+
+    def test_rearm_guard_is_on_every_rearm_and_only_when_the_piece_sets_it(self):
+        """ca06: a reload after the debrief must not re-arm the bark, the ask or the marker."""
+        guard = 'globalVars.kit_x_debriefed !== true'
+        piece = self.full_piece()
+        piece['rearmGuard'] = guard
+        maps = ok.step_away_defaults(piece)['staff']['p']['eventMappings']
+        rearms = [m for m in maps if m['eventPattern'] == 'game_loaded']
+        self.assertEqual(len(rearms), 3)
+        for m in rearms:
+            self.assertEqual(m['condition'].count(guard), 1, m['condition'])
+            self.assertNotIn('(', m['condition'])   # the engine's condition evaluator rejects parentheses
+        # the first two (bark and ask) keep their own conditions apart from the re-arm ones
+        self.assertEqual(len(maps), 5)
+        # without the key every re-arm is unchanged
+        base = ok.step_away_defaults(self.full_piece())['staff']['p']['eventMappings']
+        self.assertFalse(any('debriefed' in m['condition'] for m in base))
 
     @staticmethod
     def closure(timers, start):

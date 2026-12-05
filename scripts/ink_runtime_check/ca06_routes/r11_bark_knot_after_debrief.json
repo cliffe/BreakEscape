@@ -1,0 +1,9 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_ca06_out": true, "kit_ca06_asked": true, "kit_ca06_notice_choice": "", "kit_ca06_debriefed": true, "kit_defend_done": true, "kit_ep": "ca06" },
+  "steps": [
+    { "note": "The bark's pending knot (ca06_notice) is entered after the debrief. The question is over, so she gives the recap and never asks it." },
+    { "talk": "zainab", "knot": "ca06_notice" },
+    { "said": ["scanning codes"], "notSaid": ["is it one of ours"] }
+  ]
+}
