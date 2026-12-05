@@ -15,9 +15,14 @@ test('debrief aim exists, locked at spawn, one custom task', { skip }, () => {
         [['go_through_debrief', 'custom', 'locked', 'Go through the debrief at the training kiosk']]);
 });
 
-test('the debrief mappings are the last two on Tomasz and use no ||', { skip }, () => {
+test('the debrief mappings are the last two before the skip backstop on Tomasz and use no ||', { skip }, () => {
     const m = npcsOf(scenario).find((x) => x.id === 'tomasz_wisniewski').eventMappings;
-    const [unlock, done] = m.slice(-2);
+    // The room-beat fix appended a debrief-done skip of see_printer_tray as the very last mapping (new mappings go last,
+    // the server keys them by index), so the two debrief mappings now sit just before it.
+    const last = m[m.length - 1];
+    assert.equal(last.skipTask, 'see_printer_tray');
+    assert.match(last.condition, /done\.includes\('debrief'\) && globalVars\.kit_ca11_done !== true/);
+    const [unlock, done] = m.slice(-3, -1);
     assert.equal(unlock.eventPattern, 'global_variable_changed:episode_e11_misdirected_data_defend_complete');
     assert.equal(unlock.unlockAim, 'debrief_aim');
     assert.equal(unlock.unlockTask, undefined, 'unlockAim already activates the first task');
