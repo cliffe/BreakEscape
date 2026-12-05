@@ -4891,6 +4891,7 @@
             "cardScore": {"type": "string", "description": "The per-message score line template, {score} filled in (default 'Score for this message: {score} of 100')"},
             "cardScoreNone": {"type": "string", "description": "The per-message score line when the score is 0 (default: cardScore, then the default line). A softer line so a zero does not read as a mark against the learner (ca17)"},
             "scoreLine": {"type": "string", "description": "The scored-round brief line (default 'Right call is most of the score; naming the flags is the rest.'). For a set where 'flags' collides with the compose meter's 'Red flags' (E8 weak-line #5)"},
+            "qrWhereNudge": {"type": "string", "description": "ca06 m4 (opt-in): one plain line shown under the 'Where does this code go?' button on every QR/notice item (genuine and phish alike, so it never says which this one is), nudging the learner toward checking the code's destination in play. Absent: nothing is drawn."},
             "queue": {
               "type": "object",
               "description": "The brief's wording by queue: inbox, call, push, callPush, voicemail, page, sms, choice, other",

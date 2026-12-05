@@ -120,7 +120,8 @@
     "kit_ca06_done": false,
     "kit_ca06_notice_choice": "",
     "kit_ca06_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca06_debriefed": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -147,12 +148,13 @@
     },
     {
       "id": "kit_ca06_t_tail",
-      "startOnGlobal": "kit_ca06_asked",
+      "startOnGlobal": "kit_ca06_notice_choice",
       "delayMs": 45000,
-      "condition": "globalVars.kit_ca06_notice_choice === ''",
+      "condition": "globalVars.kit_ca06_notice_choice === 'asked'",
       "setGlobal": {
         "kit_ca06_notice_choice": "silent"
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca06_t_done",
@@ -192,6 +194,12 @@
         "feedbackMode": "immediate",
         "headerPanel": "off",
         "glossary": "closed",
+        "labels": {
+          "qrWhereNudge": "Not sure a code is genuine? Check where it leads first."
+        },
+        "resultCopy": {
+          "stoppedNotReported": "Of those, {n} you deleted rather than reported. Deleting keeps a phish off your own phone; reporting or checking it is what warns the rest of the team."
+        },
         "channelTells": [
           "unexpected_qr",
           "smish_shortlink_urgency",
@@ -449,7 +457,7 @@
         "flipDefenderLine": "Kaylee was in the yard with a pallet truck when it buzzed. It named the parking permit she'd already been told to register for, so scanning it felt like getting a job off her list. Nobody who scans one of these is being careless: it was built to read as the notice she was waiting for.",
         "flipDefenderLineByChoice": {
           "pretext_qr_permit": "It named the parking permit Kaylee had been told to register for and pushed a Friday deadline, so scanning the code felt like getting a job off her list before the cut-off.",
-          "pretext_qr_permit_calm": "The easy 'when you get a chance' is what made it work. It matched the permit rollout she was expecting and carried no pressure to raise a flag, so scanning the code read as routine.",
+          "pretext_qr_permit_calm": "The easy 'when you get a chance' opening matched the permit rollout she was expecting, so the message read as routine housekeeping she'd act on without a second look.",
           "pretext_bulletin": "A monthly bulletin with 'no action needed' asks for nothing, so there was nothing to be caught by. It is the scan or the tap that bites, and a message with no ask has no hook."
         },
         "flipNoSend": "Your message didn't go out this time, so there's nothing of yours to show. Next, the same kind of message arrives on a Tarrowby work phone, and you're the one reading it.",
@@ -479,6 +487,11 @@
             "heading": "Where the code led",
             "text": "The code led to a lookalike parking page. Within the hour a card payment had gone through for a 'renewal', and a text from a new number was already asking for a code to 'link the permit'. That code was the way in to the work account.",
             "condition": "globalVars.kit_ca06_notice_choice === 'fine' || globalVars.kit_ca06_notice_choice === 'silent'"
+          },
+          {
+            "heading": "The notice nobody checked",
+            "text": "Nobody followed up the parking notice, so it stayed on the wall, code and all. A quick call to Facilities would have shown whether it was real before anyone scanned it.",
+            "condition": "globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === ''"
           }
         ]
       },
@@ -512,7 +525,7 @@
             "note": "Within the hour a 'renewal' is charged to her card, and this follow-up goes after the code to her work sign-in. The parking lure was the way in to the work account."
           }
         ],
-        "line": "One scan off a notice taped to a barrier, and you have her card and a live run at her work account."
+        "line": "One scan off the parking notice she was expecting, and you have her card and a live run at her work account."
       },
       "debrief": {
         "mondayCard": "slot:customer_report_route",
@@ -1040,13 +1053,13 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_done",
-              "condition": "value === true && globalVars.kit_ca06_out === true",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_debriefed !== true",
               "onceOnly": true,
               "completeTask": "read_parking_notice"
             },
             {
               "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
-              "condition": "data.value.debriefSeen === true && globalVars.kit_ca06_done !== true",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca06_done !== true && globalVars.kit_ca06_out === true",
               "onceOnly": true,
               "skipTask": "read_parking_notice"
             },
@@ -1054,14 +1067,35 @@
               "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_defend_complete",
               "condition": "value === true",
               "onceOnly": true,
-              "unlockAim": "debrief_aim",
-              "unlockTask": "go_through_debrief"
+              "unlockAim": "debrief_aim"
             },
             {
               "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
               "condition": "data.value.done.includes('debrief')",
               "onceOnly": true,
               "completeTask": "go_through_debrief"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca06_out === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca06_debriefed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+              "condition": "data.value.done.includes('debrief') && globalVars.kit_ca06_out === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca06_debriefed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+              "condition": "data.value.done.includes('debrief') && globalVars.kit_ca06_out === true && globalVars.kit_ca06_done !== true",
+              "onceOnly": true,
+              "skipTask": "read_parking_notice"
             }
           ]
         },
@@ -1219,7 +1253,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === ''",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
@@ -1228,7 +1262,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === ''",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_debriefed !== true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === ''",
               "onceOnly": true,
               "delayMs": 4000,
               "setGlobal": {
@@ -1267,7 +1301,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_done",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === 'asked'",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_asked === true && globalVars.kit_ca06_notice_choice !== 'check' && globalVars.kit_ca06_notice_choice !== 'fine' && globalVars.kit_ca06_notice_choice !== 'silent'",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca06_notice_choice": "silent"
@@ -1281,7 +1315,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_asked !== true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
@@ -1290,7 +1324,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_asked !== true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "setGlobal": {
@@ -1303,7 +1337,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_asked === true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked === true",
               "onceOnly": true,
               "delayMs": 4000,
               "askCue": true,

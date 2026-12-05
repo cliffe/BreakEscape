@@ -1,0 +1,10 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_ca06_out": true, "kit_ca06_notice_choice": "asked" },
+  "steps": [
+    { "note": "Question delivered once (notice_choice left at the transient 'asked'), player closed without choosing: reopening still shows it." },
+    { "talk": "zainab", "knot": "start" },
+    { "said": ["is it one of ours"] },
+    { "choices": { "has": ["Check it with Facilities", "Looks like ours", "Say nothing"], "count": 3 } }
+  ]
+}

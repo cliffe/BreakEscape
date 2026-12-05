@@ -82,6 +82,13 @@ function makeComposer(globals = {}, over = {}) {
 const entriesFor = (fx, globals) => heldProvides(heldFactIds(fx.intelFacts, globals), fx.intelFacts);
 const optionValues = (host) => [...host.querySelectorAll('.mail-picker-option')].map((li) => li.dataset.value);
 
+test('the composer root carries pixel-scroll, so a form taller than the phone frame shows the scroll cue (ca06 m1)', () => {
+    const { composer } = makeComposer();
+    assert.ok(composer.root.classList.contains('mail-composer'));
+    assert.ok(composer.root.classList.contains('pixel-scroll'),
+        'the shared pixel-art scrollbar is the "more below" cue when the Ask picker / flags toggle sit below the fold');
+});
+
 test('held facts come only from the true se_intel_* globals', () => {
     const fx = fixture();
     assert.deepEqual(heldFactIds(fx.intelFacts, grant('pierce_role')), ['pierce_role']);
