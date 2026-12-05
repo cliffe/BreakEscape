@@ -70,7 +70,7 @@ test('HaX does not predict what Ghost will say', () => {
 test('flag 4 text keeps the cache link inside 30 words', () => {
     const m = npc('agent_0x99').eventMappings.find(x => x.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && x.sendTimedMessage);
     assert.match(m.sendTimedMessage.message, /SC-4471/);
-    assert.match(m.sendTimedMessage.message, /staging cache is open: Ghost's keys/);
+    assert.match(m.sendTimedMessage.message, /staging cache is open, with Ghost's keys inside/);
     assert.ok(words(m.sendTimedMessage.message) <= 30);
 });
 test('sign-in text: skipped after a knock-out, IT errand first, keys as a side note, no setGlobal to lose', () => {

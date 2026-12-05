@@ -170,7 +170,7 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
         Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You cut their lead in IT, and Sister Doyle found the pump.
     }
     {ghost_keys_used:
-        Agent HaX: Taking his keys let him back into the servers anyway.
+        Agent HaX: Taking their keys let them back into the servers anyway.
     }
 }
 {bed2_arrested and not bed2_saved_at_bed and not bed2_found_by_doyle:
@@ -185,16 +185,16 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 }
 {ghost_clinical_cut and bed2_pump_hijacked and not bed2_found_by_doyle and (bed2_saved_at_bed or not bed2_arrested):
     {ghost_keys_used:
-        Agent HaX: His lead in the IT cabinet came out that night, but taking his keys let him back into the servers anyway.
+        Agent HaX: Their lead in the IT cabinet came out that night, but taking their keys let them back into the servers anyway.
     - else:
-        Agent HaX: His lead in the IT cabinet came out that night.
+        Agent HaX: Their lead in the IT cabinet came out that night.
     }
 }
 {ghost_clinical_cut and not bed2_pump_hijacked:
     {ghost_keys_used:
-        Agent HaX: You pulled his lead from the IT cabinet before he used it on Ward 3. Taking his keys let him back into the servers anyway.
+        Agent HaX: You pulled their lead from the IT cabinet before they used it on Ward 3. Taking their keys let them back into the servers anyway.
     - else:
-        Agent HaX: You pulled his lead from the IT cabinet before he used it on Ward 3.
+        Agent HaX: You pulled their lead from the IT cabinet before they used it on Ward 3.
     }
 }
 

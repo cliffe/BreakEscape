@@ -241,7 +241,7 @@ Front desk first. Then Gary in IT.
 ~ crisis_nudge_level = crisis_nudge_level + 1
 {
 - crisis_nudge_level == 1:
-    Ghost says it's a pump on Ward 3. Look at which patient is getting worse, and which of their pumps is still on the network.
+    Ghost says it's a pump on Ward 3. Look at which patient is getting worse, and which pump on the ward is still on the network.
 - crisis_nudge_level == 2:
     The ward keeps a device register at the nurses' station. It says what each drug is for.
 - else:

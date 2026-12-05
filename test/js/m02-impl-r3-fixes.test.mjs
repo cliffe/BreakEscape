@@ -93,7 +93,7 @@ test('Gary: every copy of the beat gate carries "not cover_restored"', () => {
 test('flag 4 text names the staging cache, at most 30 words', () => {
     const m = npc('agent_0x99').eventMappings.find(x => x.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && x.sendTimedMessage);
     assert.ok(!/key cache/.test(m.sendTimedMessage.message));
-    assert.match(m.sendTimedMessage.message, /The staging cache is open: Ghost's keys\./);
+    assert.match(m.sendTimedMessage.message, /The staging cache is open, with Ghost's keys inside\./);
     assert.ok(words(m.sendTimedMessage.message) <= 30);
 });
 
@@ -102,7 +102,7 @@ test('Ghost takes they/them in HaX ink, the debrief and the scenario texts', () 
     const bad = /\b(?:he|his|him|he's|himself)\b/i;
     const ink = inkSrc('m02_phone_agent0x99.ink').split('\n');
     for (const n of [148, 244, 248, 774, 973]) assert.ok(!bad.test(ink[n - 1]), `HaX ink line ${n}: ${ink[n - 1]}`);
-    assert.match(ink[243], /which of their pumps is still on the network/);
+    assert.match(ink[243], /which pump on the ward is still on the network/);
     const deb = inkSrc('m02_closing_debrief.ink').split('\n').filter(l => /Ghost turned Bed 2's noradrenaline/.test(l));
     assert.ok(deb.length >= 6);
     for (const l of deb) assert.ok(!bad.test(l), l);
