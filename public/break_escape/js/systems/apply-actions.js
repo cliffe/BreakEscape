@@ -440,9 +440,9 @@ export function applyActions(actions, options = {}) {
                     // click, so it skips the waiting line behind aim and task toasts. Hints from
                     // events and timers keep their place in it.
                     if (source === 'object_interact') window.gameAlert?.(action.message, 'info', action.title || 'Intelligence Received',
-                        Number.isFinite(hintMs) ? hintMs : 5000, { immediate: true });
-                    else if (Number.isFinite(hintMs)) window.gameAlert?.(action.message, 'info', action.title || 'Intelligence Received', hintMs);
-                    else window.gameAlert?.(action.message, 'info', action.title || 'Intelligence Received');
+                        Number.isFinite(hintMs) ? hintMs : 5000, { immediate: true, hint: true });
+                    else if (Number.isFinite(hintMs)) window.gameAlert?.(action.message, 'info', action.title || 'Intelligence Received', hintMs, { hint: true });
+                    else window.gameAlert?.(action.message, 'info', action.title || 'Intelligence Received', undefined, { hint: true });
                     console.log('[applyActions] hint:', action.message);
                 }
                 break;
