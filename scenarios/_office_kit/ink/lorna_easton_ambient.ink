@@ -89,7 +89,7 @@ Lorna Easton: It's all of us at our desks. Fine to post?
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.
 === ca18_reset ===
 { kit_ca18_moved:
-    -> bye
+    -> ca18_after_reset
 }
 { kit_ca18_reset_choice == "words" || kit_ca18_reset_choice == "save" || kit_ca18_reset_choice == "silent" || kit_ca18_done:
     -> ca18
@@ -112,6 +112,12 @@ Lorna Easton: Kept my old one, changed the season. One less thing to remember. T
     ~ kit_ca18_reset_choice = "silent"
     #exit_conversation
     -> DONE
+
+// After the wrong reset advice played out (moved): Lorna reports the consequence and that she has
+// put it right, so a second visit lands a clear outcome line, not a bare goodbye (persona R1205 m3).
+=== ca18_after_reset ===
+Lorna Easton: Fenlow locked me out. Whatever I tacked on the old password, this morning's lot had already tried it. I'm redoing it properly now: three words I've never used, saved in the manager.
+-> bye
 
 // Every knot ends on this choice: a knot that prints its line and ends at DONE with no
 // choice is reported as ended on that same continue, and person-chat then shows only
