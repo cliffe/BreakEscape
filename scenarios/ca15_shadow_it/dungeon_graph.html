@@ -135,15 +135,15 @@
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">2</td></tr>
-      <tr><th>Total tasks</th><td class="val">3</td></tr>
-      <tr><th>Optional tasks</th><td class="val">2 / 3</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">3</td></tr>
+      <tr><th>Total tasks</th><td class="val">4</td></tr>
+      <tr><th>Optional tasks</th><td class="val">2 / 4</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
       <tr><th>Rooms</th><td class="val">2</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">5 / 4</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">3 / 1</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">4 / 1</td></tr>
     </table>
   </div>
 
@@ -204,11 +204,12 @@
 
   aim_shortcuts_aim{{"Sort the shortcuts"}}
   aim_red_team_drop_aim{{"Try the attacker's side: the USB drop"}}
+  aim_debrief_aim{{"Go through the debrief"}}
   story_episode_world_beat>"episode world beat"]
 
   story_episode_world_beat -.->|unlockAim| aim_red_team_drop_aim
 
-  class aim_shortcuts_aim aim
+  class aim_shortcuts_aim,aim_debrief_aim aim
   class aim_red_team_drop_aim,story_episode_world_beat critical`,
       integrated: `flowchart TD
 
@@ -237,6 +238,7 @@
   open_plan("Open-Plan Office")
   aim_shortcuts_aim{{"Sort the shortcuts"}}
   aim_red_team_drop_aim{{"Try the attacker's side: the USB drop"}}
+  aim_debrief_aim{{"Go through the debrief"}}
   story_episode_world_beat>"episode world beat"]
 
   training_room -.->|ca15_drop_done| grant_ca15_session_note_quiet
@@ -247,7 +249,7 @@
 
   class grant_ca15_session_note_quiet,grant_ca15_session_note_found,grant_ca15_session_note item
   class training_room,open_plan room
-  class aim_shortcuts_aim aim
+  class aim_shortcuts_aim,aim_debrief_aim aim
   class aim_red_team_drop_aim,story_episode_world_beat critical
   class node_start start`,
       rooms:      `flowchart TD

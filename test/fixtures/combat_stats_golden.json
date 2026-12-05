@@ -4432,6 +4432,7 @@
   "test_timer_system": {
    "hostile": {},
    "defaultNpcs": [
+    "hax_phone",
     "timer_test_npc"
    ]
   },

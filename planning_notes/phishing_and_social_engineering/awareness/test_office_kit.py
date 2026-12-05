@@ -1203,7 +1203,7 @@ class CaRegateMinors(unittest.TestCase):
 
     def test_ca18_words_path_states_the_share_nothing_rule_in_the_pc_text_and_debrief(self):
         sh = self.shell('ca18_credential_attacks_at_scale')
-        rule = 'shares nothing with the old one'
+        rule = 'share nothing with the old one'
         panels = sh['social']['awarenessEpisode']['strings']['conceptPanel']
         words = [p for p in panels if p.get('condition') == "globalVars.kit_ca18_reset_choice === 'words'"]
         self.assertEqual(len(words), 1)
