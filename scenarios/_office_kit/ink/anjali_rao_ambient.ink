@@ -3,6 +3,8 @@ VAR kit_ep = ""
 VAR kit_key_caught = false
 VAR kit_ca05_moved = false
 VAR kit_ca10_moved = false
+VAR kit_ca03_choice = ""  // Synced scenario global
+VAR kit_ca03_done = false  // Synced scenario global
 
 === start ===
 { kit_defend_done:
@@ -20,6 +22,35 @@ Anjali Rao: Hello. Grab a drink from the cooler whenever you like.
     Anjali Rao: We've had a few callers pushing for password resets this week. Worth a second look.
 }
 -> bye
+
+// Reached from the ask bark. A bark's knot sticks, so a second entry never re-answers. Once an
+// answer is in or the beat is over, a click goes to the after-line in ca03.
+=== ca03_ask ===
+{ kit_ca03_choice == "stop" || kit_ca03_choice == "read" || kit_ca03_choice == "silent" || kit_ca03_done:
+    -> ca03
+}
+Anjali Rao: There's a caller saying he's from IT. He wants me to read him the number on this sign-in prompt, to clear the error. Should I?
+{ kit_ca03_choice == "":
+    ~ kit_ca03_choice = "asked"
+}
+- (menu)
++ [What's the risk in reading it out?]
+    Anjali Rao: If he isn't really from IT, that number is the one thing standing between him and the account. #delivery: thinking aloud, wary
+    -> menu
++ [Don't read it out. Hang up and report it.]
+    ~ kit_ca03_choice = "stop"
+    Anjali Rao: Right. Phone down, and I'll report it. #delivery: decisive
+    #exit_conversation
+    -> DONE
++ [Read it to him so the error clears.]
+    ~ kit_ca03_choice = "read"
+    Anjali Rao: Reading it out now. #delivery: helpful, unbothered
+    #exit_conversation
+    -> DONE
++ [\[Say nothing\]]
+    ~ kit_ca03_choice = "silent"
+    #exit_conversation
+    -> DONE
 
 === ca05 ===
 { kit_ca05_moved && kit_key_caught:

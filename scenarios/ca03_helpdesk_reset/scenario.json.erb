@@ -60,7 +60,7 @@
       "conclusionScreen": {
         "type": "success",
         "title": "Helpdesk reset: finished",
-        "body": "You've seen both sides of a helpdesk reset call and worked through the service desk queue. That's this episode finished. The debrief goes through each one."
+        "body": "You've seen both sides of a helpdesk reset call and worked through the service desk queue. That's this episode finished."
       },
       "tasks": [
         {
@@ -108,7 +108,9 @@
     "ca03_gordon_rang_back": false,
     "se_intel_quayholt_old_team": false,
     "se_intel_quayholt_old_head": false,
-    "se_intel_quayholt_other_staff_number": false
+    "se_intel_quayholt_other_staff_number": false,
+    "kit_ca03_asked": false,
+    "kit_ca03_choice": ""
   },
   "chatter": {
     "kit_quayholt": {
@@ -126,9 +128,27 @@
   "timers": [
     {
       "id": "kit_ca03_t_done",
-      "startOnGlobal": "kit_ca03_out",
-      "delayMs": 12000,
+      "startOnGlobal": "kit_ca03_asked",
+      "delayMs": 65000,
       "condition": "!globalVars.kit_ca03_done",
+      "setGlobal": {
+        "kit_ca03_done": true
+      }
+    },
+    {
+      "id": "kit_ca03_t_tail",
+      "startOnGlobal": "kit_ca03_asked",
+      "delayMs": 45000,
+      "condition": "globalVars.kit_ca03_choice === ''",
+      "setGlobal": {
+        "kit_ca03_choice": "silent"
+      }
+    },
+    {
+      "id": "kit_ca03_t_done_out",
+      "startOnGlobal": "kit_ca03_out",
+      "delayMs": 125000,
+      "condition": "!globalVars.kit_ca03_done && globalVars.kit_ca03_asked !== true",
       "setGlobal": {
         "kit_ca03_done": true
       }
@@ -575,7 +595,7 @@
         "defendIntro": "Now you're in Leila's seat. You started at 07:00 and it's mid-morning: three calls are waiting and a sign-in prompt from overnight is still on your phone. Take them one at a time.",
         "conceptPanel": {
           "heading": "Why the call and the prompts are hard to stop",
-          "text": "The caller had Gordon's name, team, manager and staff reference, and every one was findable online, so none of them proved who was on the line. Only a callback to the number already on file could tell the real Gordon from the impostor. A caller asking to move someone's sign-in app to a new phone is asking for a reset too. Ring back first.\n\nAn unrequested sign-in prompt is the same trick from another angle. Whoever has the password sends approval requests and leans on two things, when they arrive and how many, to wear a tired or distracted person down until one tap lets them in. The phone is where it stops: a prompt you didn't start is one to report rather than approve, number matching defeats a careless tap, and a rate limit chokes a flood.\n\nTo a real attacker, an approval won from the desk, or a prompt tapped through, is a staff account at an insurer, one that reaches claimants' personal and financial records and lets the intruder hide behind mailbox rules. Number matching is what breaks that chain, because an idle tap on a prompt nobody started then goes nowhere.\n\nWhen a prompt like this is approved, the account is taken, the claims mailbox is rebuilt and the whole team loses the afternoon locked out during the clean-up. An insurer's accounts hold health and other special-category data, so under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; claimants are told where the risk to them is high."
+          "text": "The caller had Gordon's name, team, manager and staff reference, and every one was findable online, so none of them proved who was on the line. A caller asking to move someone's sign-in app to a new phone is asking for the same thing as a reset. An unrequested sign-in prompt is the same trick from another angle: whoever has the password sends approval requests and leans on when they arrive and how many to wear a tired person down until one tap lets them in.\n\nTo an attacker, an approval won from the desk or a prompt tapped through is a staff account at an insurer, reaching claimants' personal and financial records. Number matching breaks that chain, because an idle tap on a prompt nobody started then goes nowhere. If a prompt like this is approved, the account is taken and the whole team loses the afternoon locked out during the clean-up. An insurer's accounts hold health and other special-category data, so under UK GDPR the organisation reports a qualifying breach to the ICO within 72 hours and tells claimants where the risk to them is high."
         }
       },
       "debrief": {
@@ -1217,20 +1237,30 @@
               }
             },
             {
-              "eventPattern": "global_variable_changed:kit_ca03_there",
-              "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true",
+              "eventPattern": "global_variable_changed:kit_ca03_choice",
+              "condition": "value === 'stop'",
               "onceOnly": true,
-              "delayMs": 4500,
+              "delayMs": 1500,
               "setGlobal": {
                 "kit_ca03_done": true
               },
-              "bark": "Someone's password got out, and whoever had it wanted to walk in as a name we'd all trust. That's why IT is signing everyone out."
+              "bark": "Good. She put the phone down. That number is the one thing standing between a stranger and the account, and she kept it to herself."
             },
             {
               "eventPattern": "global_variable_changed:pretext_quayholt_helpdesk_reset_outcome",
               "condition": "value === \"got_it\"",
               "onceOnly": true,
               "completeTask": "win_password_reset"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca03_choice",
+              "condition": "value !== '' && value !== 'asked' && value !== 'stop'",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "setGlobal": {
+                "kit_ca03_done": true
+              },
+              "bark": "That number has gone down the line. Whoever was on the other end is signing in as her right now, so I am having IT sign everyone out."
             }
           ]
         },
@@ -1330,16 +1360,72 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca03_there",
-              "condition": "value === true",
+              "condition": "value === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === ''",
               "onceOnly": true,
-              "needs": "resume",
-              "delayMs": 3000
+              "delayMs": 4000,
+              "bark": "There's a caller saying he's from IT. He wants me to read him the number on this sign-in prompt, to clear the error. Should I?",
+              "targetKnot": "ca03_ask",
+              "whenPerceivable": true
             },
             {
               "eventPattern": "global_variable_changed:kit_ca03_done",
               "condition": "value === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca03_there",
+              "condition": "value === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === ''",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "setGlobal": {
+                "kit_ca03_asked": true
+              },
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "kit_ca03_choice",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "conversation_closed:kit_anjali_rao",
+              "condition": "globalVars.kit_ca03_choice === 'asked'",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca03_choice": "silent"
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca03_there === true && globalVars.kit_ca03_out === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_asked !== true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "bark": "There's a caller saying he's from IT. He wants me to read him the number on this sign-in prompt, to clear the error. Should I?",
+              "targetKnot": "ca03_ask",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca03_there === true && globalVars.kit_ca03_out === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_asked !== true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "setGlobal": {
+                "kit_ca03_asked": true
+              },
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "kit_ca03_choice",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca03_there === true && globalVars.kit_ca03_out === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_asked === true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "kit_ca03_choice",
+              "askCueMs": 45000,
+              "askCueQuiet": true
             }
           ]
         },

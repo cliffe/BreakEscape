@@ -11,15 +11,21 @@
    {"k": "quiet_off_debrief", "h": "e2e4af55"},
    {"k": "quiet_off_debrief_seen", "h": "39047eee"},
    {"k": "step_away", "h": "49932740"},
-   {"k": "chg_ca03_there_sets_ca03_done", "h": "cdabc533"},
-   {"k": null, "h": "0a4f5338"}
+   {"k": "chg_ca03_there_sets_ca03_done", "h": "3312c57b"},
+   {"k": null, "h": "0a4f5338"},
+   {"k": "chg_ca03_choice_cost_sets_ca03_done", "h": "28054328"}
   ],
   "npc:kit_anjali_rao": [
    {"k": "chg_ca03_out", "h": "6fe4d521"},
    {"k": "chg_ca03_out_2", "h": "f5cf5dae"},
    {"k": "npc_arrived_anjali_rao_sets_ca03_there", "h": "85cb02de"},
-   {"k": "chg_ca03_there", "h": "6fb73813"},
-   {"k": "chg_ca03_done", "h": "390ed806"}
+   {"k": "chg_ca03_there", "h": "e3bd2538"},
+   {"k": "chg_ca03_done", "h": "390ed806"},
+   {"k": "chg_ca03_there_sets_asked", "h": "3363de57"},
+   {"k": "conversation_closed_anjali_rao_sets_ca03_choice", "h": "e0bdde54"},
+   {"k": "chg_ca03_there~rearm", "h": "5ced4d6a"},
+   {"k": "chg_ca03_there_sets_asked~rearm", "h": "454b2f1d"},
+   {"k": "chg_ca03_there_sets_asked~rearm_cue", "h": "6f20b684"}
   ],
   "npc:kit_niamh_doherty": [
    {"k": "chg_ca03_out", "h": "6fe4d521"},
