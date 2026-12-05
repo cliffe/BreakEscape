@@ -37,7 +37,9 @@ const { haulRows } = await import(pathToFileURL(join(dir, 'minigames/episode-run
 const scenario = JSON.parse(readFileSync(join(root, 'scenarios/ca19_malware_and_updates/scenario.json.erb'), 'utf8'));
 const haul = scenario.social.awarenessEpisode.flipHaul;
 
-for (const choice of ['', 'asked', 'monday', 'now', 'tonight', 'silent']) {
+// 'asked' is deliberately not covered: two eventMappings and the kit_ca19_t_tail timer turn it into
+// 'silent' before the haul, so no outcome row is conditioned on it.
+for (const choice of ['', 'monday', 'now', 'tonight', 'silent']) {
     test(`restart_choice ${JSON.stringify(choice)}: the target row plus exactly one outcome row`, () => {
         const rows = haulRows(haul, { kit_ca19_restart_choice: choice });
         assert.equal(rows[0].label, "The target you'd picked");
@@ -48,5 +50,5 @@ for (const choice of ['', 'asked', 'monday', 'now', 'tonight', 'silent']) {
 }
 
 test('the declared default for restart_choice is one of the covered values', () => {
-    assert.ok(['', 'asked', 'monday', 'now', 'tonight', 'silent'].includes(scenario.globalVariables.kit_ca19_restart_choice));
+    assert.ok(['', 'monday', 'now', 'tonight', 'silent'].includes(scenario.globalVariables.kit_ca19_restart_choice));
 });
