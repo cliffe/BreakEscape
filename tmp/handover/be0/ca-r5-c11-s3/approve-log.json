@@ -1,0 +1,1153 @@
+{
+  "result": {
+    "mode": "approve",
+    "gid": "16819",
+    "doneTrueWhileHeld": false,
+    "barkSeen": true,
+    "barkSeenDuringHold": false,
+    "moved": true,
+    "verdict": "PASS"
+  },
+  "steps": [
+    {
+      "t": 14.5,
+      "k": "episode",
+      "v": {
+        "id": "e5_signin_pages",
+        "stages": [
+          "brief",
+          "osint",
+          "build",
+          "write",
+          "flip",
+          "defend",
+          "debrief"
+        ]
+      }
+    },
+    {
+      "t": 14.5,
+      "k": "globals_start",
+      "v": {
+        "out": false,
+        "there": false,
+        "asked": false,
+        "choice": "",
+        "moved": false,
+        "done": false,
+        "defendDone": false
+      }
+    },
+    {
+      "t": 19,
+      "k": "step_away_click",
+      "v": true
+    },
+    {
+      "t": 21.9,
+      "k": "globals_after_step_away",
+      "v": {
+        "out": true,
+        "there": true,
+        "asked": false,
+        "choice": "",
+        "moved": false,
+        "done": false,
+        "defendDone": true
+      }
+    },
+    {
+      "t": 23.8,
+      "k": "move_to_darren",
+      "v": {
+        "ok": true,
+        "reason": null
+      }
+    },
+    {
+      "t": 25.2,
+      "k": "talk_interact",
+      "v": {
+        "ok": true,
+        "reason": null
+      }
+    },
+    {
+      "t": 27,
+      "k": "dialogue_before_choice",
+      "v": [
+        {
+          "turn": 0,
+          "line": "Password's in, and now my phone wants me to approve it. Fine to say yes?"
+        },
+        {
+          "turn": 1,
+          "options": [
+            "Deny it. Check voicemail the usual way, and report it now.",
+            "Approve it. The prompt's from Quayholt, so it's real.",
+            "[Say nothing]"
+          ]
+        }
+      ]
+    },
+    {
+      "t": 27,
+      "k": "globals_choices_shown",
+      "v": {
+        "out": true,
+        "there": true,
+        "asked": false,
+        "choice": "asked",
+        "moved": false,
+        "done": false,
+        "defendDone": true
+      }
+    },
+    {
+      "t": 27.3,
+      "k": "approve_click",
+      "v": {
+        "picked": "Approve it. The prompt's from Quayholt, so it's real.",
+        "chooseResult": true,
+        "t": 27.3
+      }
+    },
+    {
+      "t": 30.6,
+      "k": "first_chat_closed",
+      "v": {
+        "t": 30.6,
+        "choiceToClose": 3.3000000000000007
+      }
+    },
+    {
+      "t": 30.9,
+      "k": "reopen_interact",
+      "v": {
+        "ok": true,
+        "reason": null,
+        "t": 30.9
+      }
+    },
+    {
+      "t": 31.7,
+      "k": "reopened_open",
+      "v": true
+    },
+    {
+      "t": 52.1,
+      "k": "hold_20s",
+      "v": [
+        {
+          "t": 33.7,
+          "open": true,
+          "done": false,
+          "anjaliBubble": false
+        },
+        {
+          "t": 35.7,
+          "open": true,
+          "done": false,
+          "anjaliBubble": false
+        },
+        {
+          "t": 37.7,
+          "open": true,
+          "done": false,
+          "anjaliBubble": false
+        },
+        {
+          "t": 39.7,
+          "open": true,
+          "done": false,
+          "anjaliBubble": false
+        },
+        {
+          "t": 41.8,
+          "open": true,
+          "done": false,
+          "anjaliBubble": false
+        },
+        {
+          "t": 43.8,
+          "open": true,
+          "done": false,
+          "anjaliBubble": false
+        },
+        {
+          "t": 45.8,
+          "open": true,
+          "done": false,
+          "anjaliBubble": false
+        },
+        {
+          "t": 47.8,
+          "open": true,
+          "done": false,
+          "anjaliBubble": false
+        },
+        {
+          "t": 49.9,
+          "open": true,
+          "done": false,
+          "anjaliBubble": false
+        },
+        {
+          "t": 52.1,
+          "open": true,
+          "done": false,
+          "anjaliBubble": false
+        }
+      ]
+    },
+    {
+      "t": 60.6,
+      "k": "reopened_dialogue_states",
+      "v": [
+        {
+          "text": "Seen a few lookalike login pages doing the rounds. Hard to tell from the real th",
+          "choices": [
+            "See you later."
+          ]
+        },
+        {
+          "text": "Seen a few lookalike login pages doing the rounds. Hard to tell from the real th",
+          "choices": [
+            "See you later."
+          ]
+        },
+        {
+          "text": "Seen a few lookalike login pages doing the rounds. Hard to tell from the real th",
+          "choices": [
+            "See you later."
+          ]
+        },
+        {
+          "text": "Seen a few lookalike login pages doing the rounds. Hard to tell from the real th",
+          "choices": [
+            "See you later."
+          ]
+        },
+        {
+          "text": "Seen a few lookalike login pages doing the rounds. Hard to tell from the real th",
+          "choices": [
+            "See you later."
+          ]
+        },
+        {
+          "text": "Seen a few lookalike login pages doing the rounds. Hard to tell from the real th",
+          "choices": [
+            "See you later."
+          ]
+        },
+        {
+          "text": "Seen a few lookalike login pages doing the rounds. Hard to tell from the real th",
+          "choices": [
+            "See you later."
+          ]
+        },
+        {
+          "text": "Seen a few lookalike login pages doing the rounds. Hard to tell from the real th",
+          "choices": [
+            "See you later."
+          ]
+        }
+      ]
+    },
+    {
+      "t": 60.8,
+      "k": "close_fallback",
+      "v": {
+        "ok": true,
+        "stillOpen": false,
+        "nowActive": null,
+        "returnedToContainer": false
+      }
+    },
+    {
+      "t": 61.6,
+      "k": "second_chat_open_after_close",
+      "v": false
+    },
+    {
+      "t": 61.6,
+      "k": "second_chat_closed",
+      "v": {
+        "t": 61.6,
+        "held_s": 29.900000000000002
+      }
+    },
+    {
+      "t": 66.9,
+      "k": "bark_watch",
+      "v": {
+        "t": 66.8,
+        "after": 5.2
+      }
+    },
+    {
+      "t": 66.9,
+      "k": "console_engine",
+      "v": [
+        {
+          "t": 14.5,
+          "s": "⏭️ Skipping global_variable_changed:episode_e5_signin_pages_state for niamh_doherty: condition not met: data.value.stage === 'defend' {name: episode_e5_signin_pages_state, value: Object}"
+        },
+        {
+          "t": 14.5,
+          "s": "⏭️ Skipping global_variable_changed:episode_e5_signin_pages_state for niamh_doherty: condition not met: data.value.done.includes('debrief') {name: episode_e5_signin_pages_state, value: Object}"
+        },
+        {
+          "t": 14.5,
+          "s": "⏭️ Skipping global_variable_changed:episode_e5_signin_pages_state for niamh_doherty: condition not met: data.value.debriefSeen === true {name: episode_e5_signin_pages_state, value: Object}"
+        },
+        {
+          "t": 14.5,
+          "s": "⏭️ Skipping global_variable_changed:episode_e5_signin_pages_state for niamh_doherty: condition not met: data.value.debriefSeen === true && globalVars.kit_ca05_done !== true {name: episode_e5_signin_pages_state, value: Object}"
+        },
+        {
+          "t": 18.3,
+          "s": "⏭️ Skipping global_variable_changed:episode_e5_signin_pages_state for niamh_doherty: once-only handler already fired {name: episode_e5_signin_pages_state, value: Object}"
+        },
+        {
+          "t": 18.3,
+          "s": "⏭️ Skipping global_variable_changed:episode_e5_signin_pages_state for niamh_doherty: condition not met: data.value.stage === 'defend' {name: episode_e5_signin_pages_state, value: Object}"
+        },
+        {
+          "t": 18.3,
+          "s": "⏭️ Skipping global_variable_changed:episode_e5_signin_pages_state for niamh_doherty: condition not met: data.value.done.includes('debrief') {name: episode_e5_signin_pages_state, value: Object}"
+        },
+        {
+          "t": 18.3,
+          "s": "⏭️ Skipping global_variable_changed:episode_e5_signin_pages_state for niamh_doherty: condition not met: data.value.debriefSeen === true {name: episode_e5_signin_pages_state, value: Object}"
+        },
+        {
+          "t": 18.3,
+          "s": "⏭️ Skipping global_variable_changed:episode_e5_signin_pages_state for niamh_doherty: condition not met: data.value.debriefSeen === true && globalVars.kit_ca05_done !== true {name: episode_e5_signin_pages_state, value: Object}"
+        },
+        {
+          "t": 18.3,
+          "s": "🌐 Event setGlobal: kit_ca05_out = true"
+        },
+        {
+          "t": 18.3,
+          "s": "🎯 Event triggered: global_variable_changed:kit_ca05_out for NPC: kit_anjali_rao {name: kit_ca05_out, value: true, oldValue: false}"
+        },
+        {
+          "t": 18.3,
+          "s": "✅ Event global_variable_changed:kit_ca05_out conditions passed, triggering NPC reaction"
+        },
+        {
+          "t": 18.3,
+          "s": "🔍 Event config for global_variable_changed:kit_ca05_out: {conversationMode: undefined, npcType: person, knot: undefined, fullConfig: Object}"
+        },
+        {
+          "t": 18.3,
+          "s": "[NPCManager] Event 'global_variable_changed:kit_ca05_out' triggered for NPC 'kit_anjali_rao' → knot 'undefined'"
+        },
+        {
+          "t": 18.3,
+          "s": "⏳ global_variable_changed:kit_ca05_out for kit_anjali_rao fires in 1000ms (condition re-checked then)"
+        },
+        {
+          "t": 18.3,
+          "s": "⏳ global_variable_changed:kit_ca05_out for kit_darren_price fires in 1500ms (condition re-checked then)"
+        },
+        {
+          "t": 18.3,
+          "s": "⏳ global_variable_changed:kit_ca05_out for kit_darren_price fires in 1500ms (condition re-checked then)"
+        },
+        {
+          "t": 18.3,
+          "s": "[spriteVariant] event fired for kit_ca05_pc new texture: pc1"
+        },
+        {
+          "t": 18.3,
+          "s": "⏱️ Timer kit_ca05_t_there started (startOnGlobal: kit_ca05_out)"
+        },
+        {
+          "t": 18.3,
+          "s": "⏱️ Timer kit_ca05_t_done_out started (startOnGlobal: kit_ca05_out)"
+        },
+        {
+          "t": 19.3,
+          "s": "🎯 Event triggered: global_variable_changed:kit_ca05_out for NPC: kit_anjali_rao {name: kit_ca05_out, value: true, oldValue: false}"
+        },
+        {
+          "t": 19.3,
+          "s": "✅ Event global_variable_changed:kit_ca05_out conditions passed, triggering NPC reaction"
+        },
+        {
+          "t": 19.3,
+          "s": "🏥 [kit_anjali_rao] goToAndStay: heading to (236.8, 265.6) at speed 90"
+        },
+        {
+          "t": 19.3,
+          "s": "🚶 patrolOverride: kit_anjali_rao → tile(7.4,8.3) = world(236.8,265.6) @ 90px/s"
+        },
+        {
+          "t": 19.3,
+          "s": "🔍 Event config for global_variable_changed:kit_ca05_out: {conversationMode: undefined, npcType: person, knot: undefined, fullConfig: Object}"
+        },
+        {
+          "t": 19.3,
+          "s": "[NPCManager] Event 'global_variable_changed:kit_ca05_out' triggered for NPC 'kit_anjali_rao' → knot 'undefined'"
+        },
+        {
+          "t": 19.5,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 19.5,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 19.6,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 19.8,
+          "s": "🎯 Event triggered: global_variable_changed:kit_ca05_out for NPC: kit_darren_price {name: kit_ca05_out, value: true, oldValue: false}"
+        },
+        {
+          "t": 19.8,
+          "s": "✅ Event global_variable_changed:kit_ca05_out conditions passed, triggering NPC reaction"
+        },
+        {
+          "t": 19.8,
+          "s": "🌐 Event setGlobal: kit_ca05_there = true"
+        },
+        {
+          "t": 19.8,
+          "s": "⏳ global_variable_changed:kit_ca05_there for kit_darren_price fires in 5500ms (condition re-checked then)"
+        },
+        {
+          "t": 19.8,
+          "s": "⏳ global_variable_changed:kit_ca05_there for kit_darren_price fires in 5500ms (condition re-checked then)"
+        },
+        {
+          "t": 19.8,
+          "s": "🔍 Event config for global_variable_changed:kit_ca05_out: {conversationMode: undefined, npcType: person, knot: undefined, fullConfig: Object}"
+        },
+        {
+          "t": 19.8,
+          "s": "[NPCManager] Event 'global_variable_changed:kit_ca05_out' triggered for NPC 'kit_darren_price' → knot 'undefined'"
+        },
+        {
+          "t": 19.8,
+          "s": "🎯 Event triggered: global_variable_changed:kit_ca05_out for NPC: kit_darren_price {name: kit_ca05_out, value: true, oldValue: false}"
+        },
+        {
+          "t": 19.8,
+          "s": "✅ Event global_variable_changed:kit_ca05_out conditions passed, triggering NPC reaction"
+        },
+        {
+          "t": 19.8,
+          "s": "🔍 Event config for global_variable_changed:kit_ca05_out: {conversationMode: undefined, npcType: person, knot: undefined, fullConfig: Object}"
+        },
+        {
+          "t": 19.8,
+          "s": "💬 Showing bark with direct message: Voicemail's come through by email. Signing in to hear it."
+        },
+        {
+          "t": 19.8,
+          "s": "✅ NPC bark sound loaded from Phaser"
+        },
+        {
+          "t": 19.8,
+          "s": "[NPCManager] Event 'global_variable_changed:kit_ca05_out' triggered for NPC 'kit_darren_price' → knot 'undefined'"
+        },
+        {
+          "t": 21.6,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 21.6,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 21.7,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 22.3,
+          "s": "🔥 Timer fired: kit_ca05_t_there (delayMs: 4000)"
+        },
+        {
+          "t": 22.3,
+          "s": "ℹ️ Timer condition failed for kit_ca05_t_there, skipping execution"
+        },
+        {
+          "t": 22.3,
+          "s": "✅ Timer fired: kit_ca05_t_there, marked as complete"
+        },
+        {
+          "t": 23.7,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 23.7,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 23.8,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 24.1,
+          "s": "👥 Using global character registry with 4 characters: [player, niamh_doherty, kit_anjali_rao, kit_darren_price]"
+        },
+        {
+          "t": 24.2,
+          "s": "[barks] panel opened over a speaking bubble; line held with its voice: Voicemail's come through by email. Signing in to hear it."
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ep = ca05 to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ca05_out = true to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ca05_done = false to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ca05_asked = false to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ca05_moved = false to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ca05_prompt_choice =  to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ep = ca05 to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ca05_out = true to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ca05_done = false to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ca05_asked = false to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ca05_moved = false to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ca05_prompt_choice =  to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ep = ca05 to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ca05_out = true to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ca05_done = false to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ca05_asked = false to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ca05_moved = false to story"
+        },
+        {
+          "t": 24.4,
+          "s": "✅ Synced kit_ca05_prompt_choice =  to story"
+        },
+        {
+          "t": 24.4,
+          "s": "🌐 Global variable changed: kit_ca05_prompt_choice = asked (from kit_darren_price)"
+        },
+        {
+          "t": 24.4,
+          "s": "⏭️ Not scheduling global_variable_changed:kit_ca05_prompt_choice for kit_anjali_rao: condition not met: value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice !== 'stop"
+        },
+        {
+          "t": 24.4,
+          "s": "⏭️ Not scheduling global_variable_changed:kit_ca05_prompt_choice for kit_darren_price: condition not met: value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice !== 'st"
+        },
+        {
+          "t": 24.4,
+          "s": "⏭️ Not scheduling global_variable_changed:kit_ca05_prompt_choice for kit_darren_price: condition not met: value === 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done"
+        },
+        {
+          "t": 24.4,
+          "s": "[spriteVariant] event fired for kit_ca05_pc new texture: pc1"
+        },
+        {
+          "t": 25.7,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 25.7,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 25.7,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 27.2,
+          "s": "🌐 Global variable changed: kit_ca05_prompt_choice = approve (from kit_darren_price)"
+        },
+        {
+          "t": 27.2,
+          "s": "⏳ global_variable_changed:kit_ca05_prompt_choice for kit_anjali_rao fires in 8000ms (condition re-checked then)"
+        },
+        {
+          "t": 27.2,
+          "s": "⏳ global_variable_changed:kit_ca05_prompt_choice for kit_darren_price fires in 8000ms (condition re-checked then)"
+        },
+        {
+          "t": 27.2,
+          "s": "⏭️ Not scheduling global_variable_changed:kit_ca05_prompt_choice for kit_darren_price: condition not met: value === 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done"
+        },
+        {
+          "t": 27.2,
+          "s": "[spriteVariant] event fired for kit_ca05_pc new texture: pc1"
+        },
+        {
+          "t": 27.2,
+          "s": "💾 Saved variables for kit_darren_price: {kit_defend_done: true, kit_ep: ca05, kit_key_caught: false, kit_ca05_out: true, kit_ca05_asked: false}"
+        },
+        {
+          "t": 27.2,
+          "s": "💾 Saved global variables snapshot: {kit_ep: ca05, kit_quiet: true, kit_caught: false, kit_ca05_out: true, kit_ca05_done: false}"
+        },
+        {
+          "t": 27.7,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 27.7,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 27.7,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 29.4,
+          "s": "🔍 InkEngine.continue() - skipping empty line, continuing..."
+        },
+        {
+          "t": 29.4,
+          "s": "💾 Saved variables for kit_darren_price: {kit_defend_done: true, kit_ep: ca05, kit_key_caught: false, kit_ca05_out: true, kit_ca05_asked: false}"
+        },
+        {
+          "t": 29.4,
+          "s": "💾 Saved global variables snapshot: {kit_ep: ca05, kit_quiet: true, kit_caught: false, kit_ca05_out: true, kit_ca05_done: false}"
+        },
+        {
+          "t": 29.7,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 29.7,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 29.8,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 30.4,
+          "s": "💾 Saved variables for kit_darren_price: {kit_defend_done: true, kit_ep: ca05, kit_key_caught: false, kit_ca05_out: true, kit_ca05_asked: false}"
+        },
+        {
+          "t": 30.4,
+          "s": "💾 Saved global variables snapshot: {kit_ep: ca05, kit_quiet: true, kit_caught: false, kit_ca05_out: true, kit_ca05_done: false}"
+        },
+        {
+          "t": 30.4,
+          "s": "⏭️ Skipping conversation_closed:kit_darren_price for kit_darren_price: condition not met: globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true {npcId: kit_darren_price, timestamp: 1796433708955}"
+        },
+        {
+          "t": 30.4,
+          "s": "📣 Releasing 1 held bark(s)"
+        },
+        {
+          "t": 30.6,
+          "s": "🎯 Event triggered: global_variable_changed:kit_ca05_there for NPC: kit_darren_price {name: kit_ca05_there, value: true, oldValue: false}"
+        },
+        {
+          "t": 30.6,
+          "s": "⏭️ Skipping global_variable_changed:kit_ca05_there for kit_darren_price: condition not met: value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done {name: kit_ca05_there, v"
+        },
+        {
+          "t": 30.6,
+          "s": "🎯 Event triggered: global_variable_changed:kit_ca05_there for NPC: kit_darren_price {name: kit_ca05_there, value: true, oldValue: false}"
+        },
+        {
+          "t": 30.6,
+          "s": "⏭️ Skipping global_variable_changed:kit_ca05_there for kit_darren_price: condition not met: value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' {name: kit_ca05_there, v"
+        },
+        {
+          "t": 30.6,
+          "s": "👥 Using global character registry with 4 characters: [player, niamh_doherty, kit_anjali_rao, kit_darren_price]"
+        },
+        {
+          "t": 30.6,
+          "s": "[barks] panel opened over a speaking bubble; line held with its voice: Voicemail's come through by email. Signing in to hear it."
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ep = ca05 to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ca05_out = true to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ca05_done = false to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ca05_asked = false to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ca05_moved = false to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ca05_prompt_choice = approve to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ep = ca05 to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ca05_out = true to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ca05_done = false to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ca05_asked = false to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ca05_moved = false to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ca05_prompt_choice = approve to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ep = ca05 to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ca05_out = true to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ca05_done = false to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ca05_asked = false to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ca05_moved = false to story"
+        },
+        {
+          "t": 30.7,
+          "s": "✅ Synced kit_ca05_prompt_choice = approve to story"
+        },
+        {
+          "t": 31.8,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 31.8,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 31.8,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 33.8,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 33.8,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 33.8,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 35.9,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 35.9,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 35.9,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 37.9,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 37.9,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 37.9,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 39.9,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 39.9,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 40,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 42,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 42,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 42,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 44,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 44,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 44,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 46,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 46,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 46.1,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 48,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 48,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 48.1,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 50.1,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 50.1,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 50.1,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 52.1,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 52.1,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 52.2,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 54.1,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 54.1,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 54.2,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 56.2,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 56.2,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 56.2,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 58.2,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 58.2,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 58.3,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 60.3,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 60.3,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 60.3,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 60.7,
+          "s": "💾 Saved variables for kit_darren_price: {kit_defend_done: true, kit_ep: ca05, kit_key_caught: false, kit_ca05_out: true, kit_ca05_asked: false}"
+        },
+        {
+          "t": 60.7,
+          "s": "💾 Saved global variables snapshot: {kit_ep: ca05, kit_quiet: true, kit_caught: false, kit_ca05_out: true, kit_ca05_done: false}"
+        },
+        {
+          "t": 60.7,
+          "s": "⏭️ Skipping conversation_closed:kit_darren_price for kit_darren_price: condition not met: globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true {npcId: kit_darren_price, timestamp: 1796433739184}"
+        },
+        {
+          "t": 60.7,
+          "s": "📣 Releasing 1 held bark(s)"
+        },
+        {
+          "t": 60.9,
+          "s": "🎯 Event triggered: global_variable_changed:kit_ca05_prompt_choice for NPC: kit_anjali_rao {name: kit_ca05_prompt_choice, value: approve}"
+        },
+        {
+          "t": 60.9,
+          "s": "✅ Event global_variable_changed:kit_ca05_prompt_choice conditions passed, triggering NPC reaction"
+        },
+        {
+          "t": 60.9,
+          "s": "🔍 Event config for global_variable_changed:kit_ca05_prompt_choice: {conversationMode: undefined, npcType: person, knot: undefined, fullConfig: Object}"
+        },
+        {
+          "t": 60.9,
+          "s": "💬 Showing bark with direct message: Darren, that sign-in you just approved? A link's gone out from your account to the whole claims team."
+        },
+        {
+          "t": 60.9,
+          "s": "💬 conversation/minigame open — deferring bark: Darren, that sign-in you just approved? A link's gone out from your account to the whole claims team."
+        },
+        {
+          "t": 60.9,
+          "s": "[NPCManager] Event 'global_variable_changed:kit_ca05_prompt_choice' triggered for NPC 'kit_anjali_rao' → knot 'undefined'"
+        },
+        {
+          "t": 60.9,
+          "s": "🎯 Event triggered: global_variable_changed:kit_ca05_prompt_choice for NPC: kit_darren_price {name: kit_ca05_prompt_choice, value: approve}"
+        },
+        {
+          "t": 60.9,
+          "s": "✅ Event global_variable_changed:kit_ca05_prompt_choice conditions passed, triggering NPC reaction"
+        },
+        {
+          "t": 60.9,
+          "s": "🌐 Event setGlobal: kit_ca05_moved = true"
+        },
+        {
+          "t": 60.9,
+          "s": "⏳ global_variable_changed:kit_ca05_moved for kit_darren_price fires in 5000ms (condition re-checked then)"
+        },
+        {
+          "t": 60.9,
+          "s": "[spriteVariant] event fired for kit_ca05_pc new texture: pc1"
+        },
+        {
+          "t": 60.9,
+          "s": "🔍 Event config for global_variable_changed:kit_ca05_prompt_choice: {conversationMode: undefined, npcType: person, knot: undefined, fullConfig: Object}"
+        },
+        {
+          "t": 60.9,
+          "s": "[NPCManager] Event 'global_variable_changed:kit_ca05_prompt_choice' triggered for NPC 'kit_darren_price' → knot 'undefined'"
+        },
+        {
+          "t": 62.3,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 62.3,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 62.3,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 64.3,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 64.3,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 64.4,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 65.9,
+          "s": "[TTS] Playing for kit_anjali_rao: \"Darren, that sign-in you just approved? ...\" (6620ms)"
+        },
+        {
+          "t": 65.9,
+          "s": "🎯 Event triggered: global_variable_changed:kit_ca05_moved for NPC: kit_darren_price {name: kit_ca05_moved, value: true, oldValue: false}"
+        },
+        {
+          "t": 65.9,
+          "s": "✅ Event global_variable_changed:kit_ca05_moved conditions passed, triggering NPC reaction"
+        },
+        {
+          "t": 65.9,
+          "s": "🌐 Event setGlobal: kit_ca05_done = true"
+        },
+        {
+          "t": 65.9,
+          "s": "🎯 Event triggered: global_variable_changed:kit_ca05_done for NPC: niamh_doherty {name: kit_ca05_done, value: true, oldValue: false}"
+        },
+        {
+          "t": 65.9,
+          "s": "✅ Event global_variable_changed:kit_ca05_done conditions passed, triggering NPC reaction"
+        },
+        {
+          "t": 66,
+          "s": "🔍 Event config for global_variable_changed:kit_ca05_done: {conversationMode: undefined, npcType: person, knot: undefined, fullConfig: Object}"
+        },
+        {
+          "t": 66,
+          "s": "[NPCManager] Event 'global_variable_changed:kit_ca05_done' triggered for NPC 'niamh_doherty' → knot 'undefined'"
+        },
+        {
+          "t": 66,
+          "s": "🎯 Event triggered: global_variable_changed:kit_ca05_done for NPC: kit_anjali_rao {name: kit_ca05_done, value: true, oldValue: false}"
+        },
+        {
+          "t": 66,
+          "s": "✅ Event global_variable_changed:kit_ca05_done conditions passed, triggering NPC reaction"
+        },
+        {
+          "t": 66,
+          "s": "🔍 Event config for global_variable_changed:kit_ca05_done: {conversationMode: undefined, npcType: person, knot: undefined, fullConfig: Object}"
+        },
+        {
+          "t": 66,
+          "s": "[NPCManager] Event 'global_variable_changed:kit_ca05_done' triggered for NPC 'kit_anjali_rao' → knot 'undefined'"
+        },
+        {
+          "t": 66,
+          "s": "🎯 Event triggered: global_variable_changed:kit_ca05_done for NPC: kit_darren_price {name: kit_ca05_done, value: true, oldValue: false}"
+        },
+        {
+          "t": 66,
+          "s": "⏭️ Skipping global_variable_changed:kit_ca05_done for kit_darren_price: condition not met: value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === 'asked' {name: kit_ca05_done, value: true, oldValue: fals"
+        },
+        {
+          "t": 66,
+          "s": "🔍 Event config for global_variable_changed:kit_ca05_moved: {conversationMode: undefined, npcType: person, knot: undefined, fullConfig: Object}"
+        },
+        {
+          "t": 66,
+          "s": "[NPCManager] Event 'global_variable_changed:kit_ca05_moved' triggered for NPC 'kit_darren_price' → knot 'undefined'"
+        },
+        {
+          "t": 66.4,
+          "s": "🎯 [kit_anjali_rao] Waypoint mode: sequential, index 0 of 1"
+        },
+        {
+          "t": 66.4,
+          "s": "🗺️ [kit_anjali_rao] New waypoint target at (236, 268), dwell: 0ms"
+        },
+        {
+          "t": 66.4,
+          "s": "⚠️ [kit_anjali_rao] No path found to waypoint, will retry in 2s"
+        },
+        {
+          "t": 66.9,
+          "s": "🏥 [kit_anjali_rao] goToAndStay: heading to (276, 228) at speed 90"
+        }
+      ]
+    },
+    {
+      "t": 66.9,
+      "k": "RESULT",
+      "v": {
+        "mode": "approve",
+        "gid": "16819",
+        "doneTrueWhileHeld": false,
+        "barkSeen": true,
+        "barkSeenDuringHold": false,
+        "moved": true,
+        "verdict": "PASS"
+      }
+    }
+  ],
+  "_note": "timestamps are seconds from driver start; chat_closed / first_chat_closed are taken from dialogue polling at the moment of close"
+}
