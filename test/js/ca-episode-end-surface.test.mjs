@@ -474,6 +474,63 @@ test('CA reopen after "Keep looking around": the finished panel offers End the e
     EC._resetEndingCheck();
 });
 
+const reopenFinished = (ep) => {
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+    setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['brief', 'osint', 'write', 'flip', 'defend', 'debrief'] } });
+    open(ep);
+    assert.ok(q('.epr-finished'), 'the finished panel shows on reopen');
+};
+
+test('CA world with nothing held: the finished panel has no End the episode button (hasHeld guard, ca04-m2)', () => {
+    caOn();
+    EC._resetEndingCheck();
+    assert.equal(EC.caEpisodeHeld(), true, 'precondition: caHeld() alone is true in a fresh CA world');
+    assert.equal(EC.hasHeldEnding(), false, 'precondition: nothing is held');
+    const ep = plain();
+    reopenFinished(ep);
+    assert.equal(q('.epr-end-episode'), null, 'no button while no ending is held, even though caHeld() is true');
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+    EC._resetEndingCheck();
+});
+
+test('CA reopen after End the episode: the button is gone (hold spent, ca04-m2)', async () => {
+    caOn();
+    EC._resetEndingCheck();
+    const ep = plain();
+    playDefend(ep);
+    window.endingCheck.confirmCaEnd = (d) => EC.confirmCaEpisodeEnd({ ...d, ...fastDeps });
+    click('.stub-finish');
+    await tick(20);
+    document.getElementById('ending-check-keep').click();
+    reopenFinished(ep);
+    q('.epr-end-episode').click();
+    assert.equal(EC.caEpisodeEnded(), true);
+    reopenFinished(ep);
+    assert.equal(q('.epr-end-episode'), null, 'no button after the episode has ended');
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+    EC._resetEndingCheck();
+});
+
+test('CA world, a hold exists but the CA episode is not held: no End the episode button (caHeld guard, ca04-m2)', async () => {
+    caOn();
+    EC._resetEndingCheck();
+    const ep = plain();
+    playDefend(ep);
+    window.endingCheck.confirmCaEnd = (d) => EC.confirmCaEpisodeEnd({ ...d, ...fastDeps });
+    click('.stub-finish');
+    await tick(20);
+    document.getElementById('ending-check-keep').click();
+    assert.equal(EC.hasHeldEnding(), true, 'precondition: an ending is held');
+    // The CA release flag is set but the held ending remains (the shape a non-CA hold would take).
+    const real = window.endingCheck.caHeld;
+    window.endingCheck.caHeld = () => false;
+    reopenFinished(ep);
+    assert.equal(q('.epr-end-episode'), null, 'the button needs the CA hold, not just any hold');
+    window.endingCheck.caHeld = real;
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+    EC._resetEndingCheck();
+});
+
 test('a non-CA finished panel never shows the End the episode button', () => {
     caOn(false);
     EC._resetEndingCheck();

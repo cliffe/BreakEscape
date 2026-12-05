@@ -1,0 +1,13 @@
+{
+  "key": "e6e16f8fc82ab218696e7d0521c1237d",
+  "npc": "kit_lorna_easton",
+  "text": "You stopped the big one. A voicemail still slipped past, though, so it's worth a second look in the debrief.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca14_social_media",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T14:14:24Z"
+}

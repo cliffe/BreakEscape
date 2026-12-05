@@ -200,7 +200,7 @@
         "lorna_easton",
         "julian_sallow"
       ],
-      "setPiece": null,
+      "setPiece": "ca04_full",
       "attack": true,
       "stepAway": false,
       "keyMessage": "e4_boarding_payment",
