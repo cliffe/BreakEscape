@@ -154,7 +154,8 @@
     "ca16_ross_pass_to": "",
     "ca16_ross_notes_to": "",
     "ca16_craig_choice": "",
-    "ca16_list_to": ""
+    "ca16_list_to": "",
+    "kit_ca16_desk_visited": false
   },
   "ttsPregenerateChatter": true,
   "resources": {
@@ -954,7 +955,7 @@
         }
       },
       "strings": {
-        "stepAway": "Step away from the kiosk for a minute. Niamh Doherty, over in the open-plan office, wants a quick word at her desk. Press \"Go to Niamh's desk\"; your place on the kiosk is saved.",
+        "stepAway": "Go and see Niamh Doherty at her desk in the open-plan office for a minute. She wants a quick word. Your place on the kiosk is saved.",
         "stepAwayGo": "Go to Niamh's desk",
         "replayLine": "Want to see another path? A second go could turn out differently at Ross's desk, the cooler or the kiosk.",
         "worldBeatHeading": "Ross's desk",
@@ -1290,7 +1291,7 @@
       },
       "endAfter": [
         {
-          "global": "kit_ca16_done",
+          "global": "kit_ca16_desk_visited",
           "line": "Niamh Doherty still wants a quick word at her desk before you go."
         }
       ],
@@ -1334,7 +1335,7 @@
     "awareness": {
       "ruleOfThumb": {
         "heading": "The habit to keep",
-        "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. One concrete habit with insider risk: keep your own sign-in to yourself and send anyone who needs access to the service desk, and put a leaver's handover in the shared place, never a personal inbox. Taking a minute to confirm is always a fair thing to do."
+        "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
       }
     }
   },
@@ -2268,6 +2269,14 @@
               "condition": "data.value.debriefSeen === true && globalVars.kit_ca16_done !== true",
               "onceOnly": true,
               "skipTask": "see_colleague"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_done",
+              "condition": "value === true && globalVars.kit_ca16_out === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca16_desk_visited": true
+              }
             }
           ]
         },
