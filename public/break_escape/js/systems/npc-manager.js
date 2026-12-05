@@ -1182,7 +1182,7 @@ export default class NPCManager {
         if (this._endingModalOpen() && !window.MinigameFramework?.currentMinigame) {
           // The end-episode question opened during the start delay: wait for it to close
           this._scriptedCall = null;
-          if (conv.dropIfBusy) { if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue(); return; }
+          if (conv.dropIfBusy) { try { conv.onDrop?.(); } catch (e) { /* cosmetic */ } if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue(); return; }
           this._scriptedCallQueue.push(conv);
           this._pumpScriptedCallQueue();
           return;
@@ -1201,6 +1201,7 @@ export default class NPCManager {
           this._scriptedCall = null;
           if (conv.dropIfBusy) {
             console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: player is in a minigame (auto-challenge, re-fires on next sighting)`);
+            try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
             if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
             return;
           }
@@ -1217,6 +1218,7 @@ export default class NPCManager {
     // open/starting conversation, so drop it rather than stack it up; a scripted beat waits.
     if (conv.dropIfBusy) {
       console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: ${this._scriptedCall?.npcId || 'another'}'s conversation is starting or open (auto-challenge)`);
+      try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
       return;
     }
     console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) waits: ${this._scriptedCall?.npcId || 'another'}'s conversation is starting or open`);
@@ -1326,6 +1328,7 @@ export default class NPCManager {
 
   /** An auto-challenge met a fight: dropped, and its sighting is re-armed so it fires after the fight. */
   _dropForCombat(conv) {
+    try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
     console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: the player is in combat (auto-challenge)`);
     try { conv.undoTrigger?.(); } catch (e) { /* cosmetic */ }
     try { window.sightChallengeWatcher?.rearm?.(conv.npcId); } catch (e) { /* cosmetic */ }
@@ -1369,6 +1372,7 @@ export default class NPCManager {
         try { valid = conv.recheck() !== false; } catch (e) { valid = true; }
         if (!valid) {
           console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped at open: no longer valid after the wait`);
+          try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
           return false;
         }
         return inner ? inner() : undefined;
@@ -2208,6 +2212,8 @@ export default class NPCManager {
     // A ring mapping leaves it alone: the call knot is set when the call opens (the ringer
     // adapter's openCall), so a declined or missed ring never leaves the thread on it (A2b R2 M1).
     const knotToSet = config.targetKnot || config.knot;
+    // Remembered so a scripted scene this mapping opens can put it back if the scene is dropped
+    const knotMove = (knotToSet && !isRing) ? { from: npc.currentKnot, set: knotToSet } : null;
     if (knotToSet && !isRing) {
       npc.currentKnot = knotToSet;
       console.log(`📍 Updated ${npcId} current knot to: ${knotToSet}`);
@@ -2272,7 +2278,7 @@ export default class NPCManager {
     // The conversation a mapping opens, if it opens one (see _openMappingConversation)
     if (this._openMappingConversation(npcId, npc, eventPattern, config, eventData,
         { ownKOEvent, wasHostile, ownWrites, isRing, ringSetGlobalRestore, persistOnClose, eventKey,
-          prevLastTime, heldAsCall })) return;
+          prevLastTime, heldAsCall, knotMove })) return;
 
 
     // If bark text is provided, show it directly
@@ -2352,7 +2358,7 @@ export default class NPCManager {
    * held by a fight is re-derived from its mapping by resumeHeldConversations, with ctx.resumed.
    */
   _openMappingConversation(npcId, npc, eventPattern, config, eventData, ctx) {
-    const { ownKOEvent, wasHostile, ownWrites, isRing, ringSetGlobalRestore, persistOnClose, eventKey, heldAsCall } = ctx;
+    const { ownKOEvent, wasHostile, ownWrites, isRing, ringSetGlobalRestore, persistOnClose, eventKey, heldAsCall, knotMove } = ctx;
     // A challenge dropped by a fight never happened: give back the trigger count the event took, so
     // an onceOnly or maxTriggers mapping can fire when the sighting is re-armed (R2 m2). Only the
     // trigger count is given back, not the mapping's setGlobal: a challenge mapping must not latch
@@ -2464,6 +2470,10 @@ export default class NPCManager {
           sceneType: 'person-chat',
           dropIfBusy,
           dropInFight,
+          // A dropped scene never happened: the NPC's next talk must not enter its knot (m3)
+          onDrop: () => {
+            if (knotMove && npc.currentKnot === knotMove.set) npc.currentKnot = knotMove.from;
+          },
           ...heldCtx,
           startDelayMs: NPCManager.SCRIPTED_CALL_START_MS,
           beforeOpen: () => {
