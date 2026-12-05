@@ -251,10 +251,10 @@ function consoleCallsHold(G) {
 
 test('mappings: appended last on each owner list, in order, with the right guards', () => {
     // S7d appended three after the twin: two setter twins (lockpicking, keypad safe) and the port 17 text;
-    // S8 appended the two bed4_window_closed setters last
-    assert.deepEqual(tail(HAX, 11), ['bed2_saved_at_bed', 'bed2_found_by_doyle', 'bed2_back', 'bed2_crisis_over', 'ward3_lights_restored', 'bed2_back',
+    // S8 appended the two bed4_window_closed setters, S9 the night-rota nudge twin last
+    assert.deepEqual(tail(HAX, 11), ['bed2_found_by_doyle', 'bed2_back', 'bed2_crisis_over', 'ward3_lights_restored', 'bed2_back',
         'conversation_closed:opening_briefing_cutscene', 'room_entered:security_office', 'ghost_clinical_cut',
-        'bed4_manually_stabilised', 'patient_bed4_deceased']);
+        'bed4_manually_stabilised', 'patient_bed4_deceased', 'ransom_decision_made']);
     assert.deepEqual(tail(GHOST, 8), ['bed2_pump_hijacked', 'ghost_strike_go', 'ransom_decision_made', 'bed2_pump_isolated',
         'bed2_saved_at_bed', 'bed2_found_by_doyle', 'bed2_back', 'bed2_back']);
     // S8 appended five barks after the S7d lit twin: four route barks and Mrs Hargreaves's death
@@ -272,7 +272,7 @@ test('mappings: appended last on each owner list, in order, with the right guard
     // the two setters: on Ghost's list (registered at game start, never knocked out), no nurse guard
     for (const i of [GH.arrestKnown, GH.underway]) assert.doesNotMatch(NORM[GHOST][i].condition, /_ko\b/, 'setter has no knock-out guard');
     // the bed2_back pair splits on ransom_decision_made; the twins are the last on each list
-    assert.equal(H.backDecided, NORM[HAX].length - 6, "S7d added three and S8 two after the HaX twin");
+    assert.equal(H.backDecided, NORM[HAX].length - 7, "S7d added three, S8 two and S9 one after the HaX twin");
     assert.equal(GH.backDecided, NORM[GHOST].length - 1);
     assert.doesNotMatch(NORM[HAX][H.backDecided].sendTimedMessage.message, /eight hours/);
     assert.doesNotMatch(NORM[GHOST][GH.backDecided].sendTimedMessage.message, /eight hours/);
@@ -701,7 +701,7 @@ test('S8 checks: the Bed 2 death timer and the bed4_window_closed setters', () =
     }
     for (const c of closers) assert.match(c.condition || '', /slow_path_window_open/);
     // the setters are HaX's last two (registered at game start, never knocked out)
-    assert.deepEqual(NORM[HAX].slice(-2).map(m => [m.eventPattern, m.setGlobal]),
+    assert.deepEqual(NORM[HAX].slice(-3, -1).map(m => [m.eventPattern, m.setGlobal]),
         [[gv('bed4_manually_stabilised'), { bed4_window_closed: true }], [gv('patient_bed4_deceased'), { bed4_window_closed: true }]]);
     const after = TIMERS.restore_aftermath;
     assert.deepEqual([after.delayMs, after.startOnGlobal, after.setGlobal, after.showCountdown], [60000, 'ransom_decision_made', { restore_aftermath_shown: true }, false]);
@@ -1112,9 +1112,9 @@ test('S7d ambient gate: every HaX mapping that can speak during the clock is gat
 });
 
 test('S7d port 17 text: HaX says what is happening after a cut during the crisis, last of his texts, once, brisk', () => {
-    // last on his list until S8, which appended the two bed4_window_closed setters after it
+    // last on his list until S8, which appended the two bed4_window_closed setters after it, then S9 the rota nudge twin
     const I = NORM[HAX].findLastIndex(m => m.eventPattern === gv('ghost_clinical_cut'));
-    assert.equal(I, NORM[HAX].length - 3);
+    assert.equal(I, NORM[HAX].length - 4);
     const last = NORM[HAX][I];
     const msg = last.sendTimedMessage.message;
     assert.equal(msg, "Port 17's dead. The pump's still on Ghost's rate. Get to Bed 2, or Doyle finds it by hand.");
