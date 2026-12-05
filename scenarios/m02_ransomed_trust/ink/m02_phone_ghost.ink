@@ -33,6 +33,8 @@ VAR ghost_backup_scene_seen = false
 // S5: read by ransom_refused_response. They stay false until the Ward 3 strike slices set them.
 VAR bed2_arrest_known_at_decision = false
 VAR bed2_warning_seen = false
+// Impl review R1 finding 3: synced scenario global; Ghost speaks in the past tense only once she has died.
+VAR patient_bed2_deceased = false
 // S7a: set when the player pulled port 17 (the strike's source cut).
 VAR ghost_clinical_cut = false
 
@@ -372,7 +374,11 @@ That is what it took. Six months of him asking politely, and one night of me.
     I watched the restore counters go up for eight hours and I'll admit I did not think you'd finish.
 }
 {bed2_arrest_known_at_decision and bed2_warning_seen and not ward_recovering:
-    It cost Mrs Hargreaves her life. You knew before you chose.
+    {patient_bed2_deceased:
+        It cost Mrs Hargreaves her life. You knew before you chose.
+    - else:
+        It will cost Mrs Hargreaves her life. You knew before you chose.
+    }
 }
 
 It cost them a night they'll be answering questions about for two years. It cost me a fee.

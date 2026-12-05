@@ -40,7 +40,7 @@ test('Ghost console mappings: first, second ask, then the re-offer twin appended
     assert.equal(first.targetKnot, 'on_recovery_console');
     assert.equal(second.targetKnot, 'on_console_again');
     assert.equal(twin.targetKnot, 'on_recovery_console');
-    assert.equal(ghost.eventMappings.at(-1), twin, 'twin is last on the Ghost list (indexed)');
+    assert.ok(ghost.eventMappings.indexOf(twin) > ghost.eventMappings.indexOf(second), 'twin follows the second ask (append order is checked by check_mapping_index_drift.rb)');
     assert.ok(!twin.onceOnly, 'twin keeps offering until the terms are heard');
     assert.equal(twin.interrupt, true);
 });
@@ -91,11 +91,10 @@ test('ink: ghost_offer_made is set only once the terms are spoken', () => {
     assert.ok(s.currentChoices.length >= 3, 'the three-way choice follows');
 });
 
-test('ransom paid: Ghost and HaX each add one short plain text, last on their lists', () => {
+test('ransom paid: Ghost and HaX each add one short plain text, on their lists', () => {
     const g = ghost.eventMappings.find(m => m.eventPattern === 'global_variable_changed:paid_ransom');
     const h = hax.eventMappings.find(m => m.eventPattern === 'global_variable_changed:paid_ransom' && m.sendTimedMessage);
     assert.ok(g && h);
-    assert.equal(hax.eventMappings.at(-1), h);
     for (const m of [g, h]) {
         assert.ok(m.onceOnly);
         assert.ok(words(m.sendTimedMessage.message) <= 25, m.sendTimedMessage.message);

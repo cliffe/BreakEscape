@@ -71,8 +71,9 @@ const { ScenarioTimerDispatcher } = await import(dataUrl(readFileSync(join(js, '
     .split("'../systems/apply-actions.js'").join(`'${dataUrl('export function applyActions() {}')}'`)));
 const MGR = new NPCManager({ on() {}, off() {}, emit() {} }, null);
 loud();
-// Run 5 appended mappings after these lists' tails; they are pinned in m02-run5-fixes.test.mjs, so the older tail checks skip them
-const NORM = Object.fromEntries(Object.entries(NPCS).map(([id, n]) => [id, MGR._normalizeEventMappings(n.eventMappings.filter(m => !/^Run 5/.test(m._comment || '')))]));
+// Every mapping, in list order. Lookups below go by event and content, never by position from the tail,
+// so a later append does not break them. The append-only rule itself is checked by tools/check_mapping_index_drift.rb.
+const NORM = Object.fromEntries(Object.entries(NPCS).map(([id, n]) => [id, MGR._normalizeEventMappings(n.eventMappings)]));
 const evalCond = (cond, globals) => ScenarioTimerDispatcher.prototype._evaluateCondition.call({}, cond, globals);
 // S8: the recovery console's real variant logic (computeView) over the rendered minigameData
 const BRM_SRC = readFileSync(join(js, 'minigames/backup-recovery/backup-recovery-minigame.js'), 'utf8')
@@ -209,7 +210,6 @@ const stateKey = G => STATE_KEYS.map(k => (G[k] ? k : null)).filter(Boolean).joi
 const HAXI = NORM[HAX].findIndex(m => m.eventPattern === 'global_variable_changed:bed2_pump_hijacked' && /^Ward 3, now\./.test(m.sendTimedMessage?.message || ''));
 const HAX_BODY = NORM[HAX].filter((_, i) => i !== HAXI);
 const listOf = owner => (owner === HAX ? HAX_BODY : NORM[owner]);
-const tail = (owner, n) => listOf(owner).slice(-n).map(m => m.eventPattern.replace('global_variable_changed:', ''));
 const idx = (owner, pattern, pred = () => true) => {
     const i = NORM[owner].findIndex(m => m.eventPattern === pattern && pred(m));
     assert.ok(i >= 0, `${owner} has a mapping on ${pattern}`);
@@ -227,6 +227,7 @@ const GH = {
     strike: idx(GHOST, gv('bed2_pump_hijacked')), early: idx(GHOST, gv('ghost_strike_go')),
     arrestKnown: idx(GHOST, gv('ransom_decision_made'), m => m.setGlobal?.bed2_arrest_known_at_decision === true),
     underway: idx(GHOST, gv('bed2_pump_isolated'), m => m.setGlobal?.bed2_reset_underway === true),
+    bed3Free: idx(GHOST, gv('doyle_free_from_bed3')),
     saved: idx(GHOST, gv('bed2_saved_at_bed')), found: idx(GHOST, gv('bed2_found_by_doyle')),
     back: idx(GHOST, gv('bed2_back'), NOT_RDM), backDecided: idx(GHOST, gv('bed2_back'), RDM),
     consoleFirst: NORM[GHOST].findIndex(m => m.targetKnot === 'on_recovery_console'),
@@ -256,31 +257,41 @@ function consoleCallsHold(G) {
 
 // ================================================================ structure
 
-test('mappings: appended last on each owner list, in order, with the right guards', () => {
-    // S7d appended three after the twin: two setter twins (lockpicking, keypad safe) and the port 17 text;
-    // S8 appended the two bed4_window_closed setters, S9 the night-rota nudge twin last
-    assert.deepEqual(tail(HAX, 11), ['bed2_found_by_doyle', 'bed2_back', 'bed2_crisis_over', 'ward3_lights_restored', 'bed2_back',
+test('mappings: each owner list has its strike mappings, found by event and content, with the right guards', () => {
+    // Found by event, never by position from the tail: a later append must not break this test.
+    // That each was appended last (index order) is checked by tools/check_mapping_index_drift.rb.
+    const pat = e => (e.includes(':') ? e : gv(e));
+    const has = (owner, events) => { for (const e of events) idx(owner, pat(e)); };
+    has(HAX, ['bed2_found_by_doyle', 'bed2_back', 'bed2_crisis_over', 'ward3_lights_restored',
         'conversation_closed:opening_briefing_cutscene', 'room_entered:security_office', 'ghost_clinical_cut',
         'bed4_manually_stabilised', 'patient_bed4_deceased', 'ransom_decision_made']);
-    assert.deepEqual(tail(GHOST, 8), ['bed2_pump_hijacked', 'ghost_strike_go', 'ransom_decision_made', 'bed2_pump_isolated',
-        'bed2_saved_at_bed', 'bed2_found_by_doyle', 'bed2_back', 'bed2_back']);
-    // S8 appended five barks after the S7d lit twin: four route barks and Mrs Hargreaves's death
-    assert.deepEqual(tail(DOYLE, 13), ['room_entered:hospital_ward', 'bed2_pump_isolated', 'bed2_pump_isolated', 'bed3_pump_isolated', 'bed2_arrested', 'bed2_back', 'bed2_pump_hijacked', 'room_entered:hospital_ward',
-        'restore_aftermath_shown', 'restore_aftermath_shown', 'restore_aftermath_shown', 'restore_aftermath_shown', 'patient_bed2_deceased']);
-    assert.deepEqual(tail(RAVAL, 6), ['bed2_pump_hijacked', 'bed2_arrested', 'bed2_pump_isolated', 'bed2_pump_isolated', 'bed3_pump_isolated', 'room_entered:hospital_ward']);
-    for (const m of [...NORM[DOYLE].slice(-13, -7), ...NORM[DOYLE].slice(-6)]) assert.match(m.condition, /!globalVars\.ward_nurse_ko/, `Doyle ${m.eventPattern} is guarded`);
-    for (const m of NORM[RAVAL].slice(-6)) assert.match(m.condition, /!globalVars\.raval_ko/, `Raval ${m.eventPattern} is guarded`);
-    // the mapping before Doyle's last (the lit twin) is Raval's lights-bark setter: no bark, no guard, sets only raval_lights_bark_done
-    const setter = NORM[DOYLE].at(-7);
+    has(GHOST, ['bed2_pump_hijacked', 'ghost_strike_go', 'ransom_decision_made', 'bed2_pump_isolated',
+        'bed2_saved_at_bed', 'bed2_found_by_doyle', 'bed2_back']);
+    has(DOYLE, ['room_entered:hospital_ward', 'bed2_pump_isolated', 'bed3_pump_isolated', 'bed2_arrested', 'bed2_back',
+        'bed2_pump_hijacked', 'restore_aftermath_shown', 'patient_bed2_deceased']);
+    has(RAVAL, ['bed2_pump_hijacked', 'bed2_arrested', 'bed2_pump_isolated', 'bed3_pump_isolated', 'room_entered:hospital_ward']);
+    // Ward barks are guarded; the setters are not (they are on lists that never go quiet)
+    const STRIKE_EVENTS = ['bed2_pump_isolated', 'bed3_pump_isolated', 'bed2_arrested', 'bed2_back', 'bed2_pump_hijacked',
+        'restore_aftermath_shown', 'patient_bed2_deceased'].map(gv);
+    const doyleBarks = NORM[DOYLE].filter(m => m.bark && (STRIKE_EVENTS.includes(m.eventPattern) || /bed2_pump_hijacked|bed2_crisis/.test(m.condition || '')));
+    assert.ok(doyleBarks.length >= 8, 'Doyle strike and aftermath barks found');
+    for (const m of doyleBarks) assert.match(m.condition, /!globalVars\.ward_nurse_ko/, `Doyle ${m.eventPattern} is guarded`);
+    const ravalBarks = NORM[RAVAL].filter(m => m.bark && /bed2_|hospital_ward/.test(m.eventPattern));
+    assert.ok(ravalBarks.length >= 5, 'Raval strike barks found');
+    for (const m of ravalBarks) assert.match(m.condition, /!globalVars\.raval_ko/, `Raval ${m.eventPattern} is guarded`);
+    // Raval's lights-bark setter: no bark, no guard, sets only raval_lights_bark_done
+    const setters = NORM[DOYLE].filter(m => m.setGlobal && 'raval_lights_bark_done' in m.setGlobal);
+    assert.equal(setters.length, 1);
+    const setter = setters[0];
     assert.deepEqual(setter.setGlobal, { raval_lights_bark_done: true });
     assert.ok(!setter.bark && !setter.sendTimedMessage && !/_ko\b/.test(setter.condition));
     assert.ok(!NORM[RAVAL].some(m => m.setGlobal && 'raval_lights_bark_done' in m.setGlobal), 'no Raval bark sets the flag its own condition reads');
     assert.equal(DEFAULTS.raval_lights_bark_done, false);
     // the two setters: on Ghost's list (registered at game start, never knocked out), no nurse guard
-    for (const i of [GH.arrestKnown, GH.underway]) assert.doesNotMatch(NORM[GHOST][i].condition, /_ko\b/, 'setter has no knock-out guard');
-    // the bed2_back pair splits on ransom_decision_made; the twins are the last on each list
-    assert.equal(H.backDecided, HAX_BODY.length - 7, "S7d added three, S8 two and S9 one after the HaX twin");
-    assert.equal(GH.backDecided, NORM[GHOST].length - 1);
+    for (const i of [GH.arrestKnown, GH.underway, GH.bed3Free]) assert.doesNotMatch(NORM[GHOST][i].condition, /_ko\b/, 'setter has no knock-out guard');
+    // the bed2_back pair splits on ransom_decision_made
+    assert.notEqual(H.back, H.backDecided);
+    assert.notEqual(GH.back, GH.backDecided);
     assert.doesNotMatch(NORM[HAX][H.backDecided].sendTimedMessage.message, /eight hours/);
     assert.doesNotMatch(NORM[GHOST][GH.backDecided].sendTimedMessage.message, /eight hours/);
     // the flag-4 HaX mapping starts the strike: ghost_strike_go is its last setGlobal key
@@ -290,7 +301,7 @@ test('mappings: appended last on each owner list, in order, with the right guard
 });
 
 test("Ghost's reaction texts: value === true is the only positive term (bar the decided twin) and they sit last", () => {
-    const reactions = NORM[GHOST].slice(-4);
+    const reactions = [GH.saved, GH.found, GH.back, GH.backDecided].map(i => NORM[GHOST][i]);
     const positive = c => [...c.matchAll(/(!?)globalVars\.(\w+)/g)].filter(m => !m[1]).map(m => m[2]);
     for (const m of reactions.slice(0, 3)) {
         assert.match(m.condition, /^value === true\b/);
@@ -548,6 +559,37 @@ test('Bed 3 first: Doyle busy 45 s, a Bed 2 pull meanwhile takes the busy line a
     assert.equal(w.G.bed2_saved_at_bed, true);
 });
 
+test('Impl review R1 finding 2: Bed 3 first, Doyle frees up inside the last seconds of the clock; the clock cannot arrest her under his reset', () => {
+    const w = makeWorld();
+    w.strike();                       // the clock runs from 5 s and ends at 185 s
+    w.advance(132000);                // 138 s
+    assert.ok(w.pull3() && w.G.doyle_busy_bed3 === true);
+    assert.ok(w.pull2());
+    assert.equal(w.G.bed2_reset_underway, false, 'the busy case does not set underway at the pull');
+    w.advance(44000);                 // 182 s: Doyle frees at 183 s
+    w.advance(1000);
+    assert.equal(w.G.doyle_free_from_bed3, true);
+    assert.equal(w.G.bed2_reset_underway, true, 'the setter on Ghost\'s list marks the reset underway when Doyle frees');
+    assert.ok(w.said(GHOST, GH.bed3Free));
+    w.advance(20000);                 // past the 185 s clock and the 8 s reset
+    assert.equal(w.G.bed2_arrested, false, 'no arrest under Doyle\'s hands');
+    assert.equal(w.G.bed2_saved_at_bed, true);
+});
+
+test('Impl review R1 finding 2: the setter needs the crisis live and the Bed 2 lead pulled, and runs with the ward nurses down', () => {
+    const m = NORM[GHOST][GH.bed3Free];
+    assert.deepEqual(m.setGlobal, { bed2_reset_underway: true });
+    assert.doesNotMatch(m.condition, /_ko\b/);
+    const w = makeWorld({ ward: false });   // nobody on the ward is loaded: the setter still runs
+    w.strike();
+    w.pull3(); w.pull2();
+    w.advance(46000);
+    assert.equal(w.G.bed2_reset_underway, true);
+    // Bed 3 alone, Bed 2 never pulled: Doyle's freedom sets nothing
+    const a = makeWorld(); a.strike(); a.pull3(); a.advance(46000);
+    assert.equal(a.G.bed2_reset_underway, false);
+});
+
 test('a port-17 pull after a bedside save leaves bed2_found_by_doyle unset; the Estates text stays silent', () => {
     const w = makeWorld();
     w.strike();
@@ -707,8 +749,8 @@ test('S8 checks: the Bed 2 death timer and the bed4_window_closed setters', () =
         assert.equal(d.showCountdown, false);
     }
     for (const c of closers) assert.match(c.condition || '', /slow_path_window_open/);
-    // the setters are HaX's last two (registered at game start, never knocked out)
-    assert.deepEqual(HAX_BODY.slice(-3, -1).map(m => [m.eventPattern, m.setGlobal]),
+    // the setters are on HaX's list (registered at game start, never knocked out)
+    assert.deepEqual(NORM[HAX].filter(m => m.setGlobal && 'bed4_window_closed' in m.setGlobal).map(m => [m.eventPattern, m.setGlobal]),
         [[gv('bed4_manually_stabilised'), { bed4_window_closed: true }], [gv('patient_bed4_deceased'), { bed4_window_closed: true }]]);
     const after = TIMERS.restore_aftermath;
     assert.deepEqual([after.delayMs, after.startOnGlobal, after.setGlobal, after.showCountdown], [60000, 'ransom_decision_made', { restore_aftermath_shown: true }, false]);
@@ -1145,9 +1187,8 @@ test('S7d ambient gate: every HaX mapping that can speak during the clock is gat
 });
 
 test('S7d port 17 text: HaX says what is happening after a cut during the crisis, last of his texts, once, brisk', () => {
-    // last on his list until S8, which appended the two bed4_window_closed setters after it, then S9 the rota nudge twin
-    const I = NORM[HAX].findLastIndex(m => m.eventPattern === gv('ghost_clinical_cut'));
-    assert.equal(I, HAX_BODY.length - 4);
+    const I = NORM[HAX].findLastIndex(m => m.eventPattern === gv('ghost_clinical_cut') && m.sendTimedMessage);
+    assert.ok(I >= 0, 'the port 17 text mapping exists');
     const last = NORM[HAX][I];
     const msg = last.sendTimedMessage.message;
     assert.equal(msg, "Port 17's dead. The pump's still on Ghost's rate. Get to Bed 2, or Doyle finds it by hand.");
@@ -1166,17 +1207,17 @@ test('S7d port 17 text: HaX says what is happening after a cut during the crisis
 });
 
 test('Blind-run fix: HaX points at Ward 3 four seconds after the strike, last on his list, and stays silent after a port-17 cut', () => {
-    assert.equal(HAXI, NORM[HAX].length - 1, 'appended last');
+    assert.ok(HAXI >= 0, 'the pointer mapping exists');
     const m = NORM[HAX][HAXI];
     assert.equal(m.condition, 'value === true && !globalVars.ghost_clinical_cut');
     assert.equal(m.onceOnly, true);
-    assert.deepEqual(m.sendTimedMessage, { delay: 4000, message: "Ward 3, now. Find which pump he's on and pull it off the network." });
+    assert.deepEqual(m.sendTimedMessage, { delay: 5000, message: "Ward 3, now. Find which pump he's on and pull it off the network." });
     assert.doesNotMatch(m.sendTimedMessage.message, /register|monitor/i, 'the player works out which pump');
-    // Ghost's 1 s text lands first, this 4 s one after, 3 s apart
+    // Ghost's 1 s text lands first, this 5 s one after, 4 s apart (the validator's clustering floor)
     const ghostStrike = NORM[GHOST].find(g => g.eventPattern === gv('bed2_pump_hijacked'));
     assert.ok(ghostStrike.sendTimedMessage.delay < m.sendTimedMessage.delay);
     const w = makeWorld(); w.strike();
-    w.advance(4000);
+    w.advance(5000);
     assert.ok(w.said(HAX, HAXI), 'fires after the strike');
     assert.ok(w.said(GHOST, NORM[GHOST].indexOf(ghostStrike)));
     const a = makeWorld(); assert.ok(a.cut17()); a.strike(); a.advance(10000);

@@ -132,6 +132,7 @@ ops_board_after = lambda do |route_line, ward_lines|
   "EMERGENCY OPERATIONS -- RESTORE RUNNING\n\n#{route_line}\n\nWARD STATUS\n" + ward_lines.map { |l| "  - #{l}" }.join("\n")
 end
 ops_bay_b_two = "Bay B: 2 deteriorating, families called"
+ops_fast_bed2 = "Ward 3 Bed 2: post-arrest, holding"
 ops_escrow_bed2 = [
   ["globalVars.patient_bed2_deceased", "Ward 3 Bed 2: died"],
   ["globalVars.bed2_arrest_known_at_decision && globalVars.bed2_warning_seen && !globalVars.patient_bed2_deceased", "Ward 3 Bed 2: post-arrest, failing on paper obs"],
@@ -1194,7 +1195,7 @@ ops_escrow_bed4 = [
                   the badge first, then the cache. "Then the Recovery Console" moved to HaX's
                   post-strike pointer (on bed2_crisis_over). %>
               "setGlobal": { "flag_ghost_log_submitted": true, "backdoor_fully_exploited": true, "network_isolated": true, "ghost_strike_go": true },
-              "sendTimedMessage": { "delay": 1500, "message": "That's all four. Ghost's operational log names the badge that held the doors: SC-4471. 'A post, not a payroll,' it says. Find out whose before you name anybody." }
+              "sendTimedMessage": { "delay": 1500, "message": "All four. Ghost's log names the badge that held the doors: SC-4471, 'a post, not a payroll'. Find out whose before you name anybody. The staging cache has opened." }
             },
 <%# Flag-reward artefacts. The console reads the inventory for these items; the
     globals only drive HaX's lines, the console's observation text and the Ink. %>
@@ -1271,10 +1272,9 @@ ops_escrow_bed4 = [
               "onceOnly": true,
               "setGlobal": { "insider_badge_id_found": true },
               "unlockAim": "identify_inside_asset",
-              "completeTask": "unmask_ghost_badge",
-              <%# S7a: the second half of the flag-4 text, at 3 s, so it lands before the strike
-                  (arm 5 s after the flag, Ghost's message 1 s later). %>
-              "sendTimedMessage": { "delay": 3000, "message": "Ghost's key material is in the staging cache, which has just opened." }
+              <%# Impl review R1 finding 8: the second half of the flag-4 text (the staging cache) now
+                  sits in the 1.5 s message above, as the plan's merged text, so two toasts do not stack. %>
+              "completeTask": "unmask_ghost_badge"
             },
 <%# Playtest loop round 1 (A10): the player makes the deduction and HaX confirms
     nothing. The three texts that fired on the post log / badge / later evidence are
@@ -1617,7 +1617,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
               "condition": "value === true && !globalVars.ghost_clinical_cut",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Ward 3, now. Find which pump he's on and pull it off the network." }
+              "sendTimedMessage": { "delay": 5000, "message": "Ward 3, now. Find which pump he's on and pull it off the network." }
             },
             {
               "_comment": "Run 5: the ransom's cost shown in play, not only in the debrief. HaX names what the money now funds. Appended last (indexed).",
@@ -1798,6 +1798,14 @@ ops_escrow_bed4 = [
               "targetKnot": "on_recovery_console",
               "skipIfGlobal": "ransom_decision_made",
               "interrupt": true
+            },
+<%# Impl review R1 finding 2. Appended last: eventMappings are indexed. %>
+            {
+              "_comment": "Setter, no nurse guard: Bed 3's lead was pulled first, then Bed 2's while Doyle was busy, so bed2_reset_underway was never set. When Doyle frees up (bed2_reset_after_bed3 starts its 8 s), the clock must not arrest her under his hands, so the same flag is set here.",
+              "eventPattern": "global_variable_changed:doyle_free_from_bed3",
+              "condition": "value === true && globalVars.bed2_pump_isolated === true && globalVars.bed2_crisis_live === true",
+              "onceOnly": true,
+              "setGlobal": { "bed2_reset_underway": true }
             }
           ]
         },
@@ -2540,9 +2548,19 @@ ops_escrow_bed4 = [
     each route. First match wins, so these sit before the ward_recovering variant; escrow alone
     is a Bed 2 x Bed 4 grid generated from the ERB tables at the top. %>
           "textVariants": [
+<%# Impl review R1 finding 11: after an arrest, the fast routes print the same Bed 2 line as the
+    press terminal's ward status ("post-arrest, holding"), so the two screens agree. %>
+            {
+              "condition": "globalVars.restore_aftermath_shown && globalVars.ghost_keys_used && globalVars.bed2_arrested",
+              "value": <%= ops_board_after.call("Ghost's keys: wards back ~07:30", ["Bay B: 1 deteriorating, family called", "Bay B: 1 stable on returned monitoring", ops_fast_bed2]).to_json %>
+            },
             {
               "condition": "globalVars.restore_aftermath_shown && globalVars.ghost_keys_used",
               "value": <%= ops_board_after.call("Ghost's keys: wards back ~07:30", ["Bay B: 1 deteriorating, family called", "Bay B: 1 stable on returned monitoring"]).to_json %>
+            },
+            {
+              "condition": "globalVars.restore_aftermath_shown && globalVars.paid_ransom && globalVars.bed2_arrested",
+              "value": <%= ops_board_after.call("Ransom paid: wards back ~07:00", [ops_bay_b_two, ops_fast_bed2]).to_json %>
             },
             {
               "condition": "globalVars.restore_aftermath_shown && globalVars.paid_ransom",
@@ -2558,6 +2576,10 @@ ops_escrow_bed4 = [
             },
 <%   end
    end %>
+            {
+              "condition": "globalVars.restore_aftermath_shown && globalVars.ward_recovering && globalVars.bed2_arrested",
+              "value": <%= ops_board_after.call("Both key sets: wards back ~10:30", [ops_bay_b_two, ops_fast_bed2]).to_json %>
+            },
             {
               "condition": "globalVars.restore_aftermath_shown && globalVars.ward_recovering",
               "value": <%= ops_board_after.call("Both key sets: wards back ~10:30", [ops_bay_b_two]).to_json %>

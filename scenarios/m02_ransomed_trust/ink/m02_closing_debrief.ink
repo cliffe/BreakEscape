@@ -381,7 +381,7 @@ Agent HaX: Graham Reeves, badge SC-4471, the one Ghost planted inside. He author
     {exposed_hospital:
         Agent HaX: You named him publicly alongside the board. He'll stand next to their negligence in every story that runs.
     - else:
-        Agent HaX: You promised to name him publicly, but nothing was published. He walks out of this as a name in our files and nowhere else.
+        Agent HaX: You promised to name him publicly, but nothing was published. He's in custody, and he stays a name in our files and nowhere else.
     }
 }
 

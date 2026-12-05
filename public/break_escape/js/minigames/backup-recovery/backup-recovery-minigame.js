@@ -196,7 +196,20 @@ export class BackupRecoveryMinigame extends MinigameScene {
             const key = this.liveKey();
             const drawnStale = key !== this._liveKey;
             this._liveKey = key;
-            this.refreshView();
+            const wasBlocked = !!this.view?.block;
+            const textChanged = this.refreshView();
+            // Same confirm hold and notice as the click path (and a fresh open): a block that
+            // lifts, or text that changes under a selected source, gives the player time to read
+            // before the next click can confirm. Missions without a variant or a block see no change.
+            const sourceSelected = !!this.getSelectedSource();
+            const blockLifted = wasBlocked && !this.view?.block;
+            if (blockLifted || (sourceSelected && textChanged)) {
+                this.confirmHoldUntil = this.now() + this.confirmHoldMs;
+            }
+            if (sourceSelected && textChanged) {
+                this.changeNotice = this.getMinigameData().changedMessage
+                    || 'The situation has changed. Read the routes again, then confirm.';
+            }
             if (!drawnStale) {
                 // Same text: only the confirm block can have moved.
                 this.updateUI();

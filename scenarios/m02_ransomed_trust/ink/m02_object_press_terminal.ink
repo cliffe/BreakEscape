@@ -55,6 +55,9 @@ VAR paid_ransom = false
 VAR ghost_keys_used = false
 VAR slow_path_window_open = false
 VAR ward_recovering = false
+// Impl review R1 finding 1: Ghost's strike on Ward 3 (bed2_ward_busy, from the pump hijack to
+// the reset, the arrest and the revive) holds the relay, so the mission cannot end mid-strike.
+VAR bed2_ward_busy = false
 VAR bed4_manually_stabilised = false
 VAR patient_bed4_deceased = false
 VAR bed2_arrested = false
@@ -93,6 +96,9 @@ VAR pending = ""
 }
 {not backdoor_fully_exploited:
     -> relay_locked_investigation
+}
+{bed2_ward_busy:
+    -> relay_locked_ward
 }
 {not ransom_decision_made:
     -> relay_locked_incident
@@ -190,6 +196,25 @@ Finish working the backup server and recover the evidence. The archive will then
     #exit_conversation
     -> relay_locked_investigation_choices
 
+=== relay_locked_ward ===
+#speaker:computer
+
+>>> OUTGOING RELAY ON HOLD <<<
+
+Ward 3 has an emergency in progress.
+
+Go to Ward 3 and deal with it first. The relay opens again once the ward is stable.
+-> relay_locked_ward_choices
+
+// Re-checks the hold on a reopen: back to start once Ward 3 is clear.
+=== relay_locked_ward_choices ===
+{not bed2_ward_busy or mission_complete:
+    -> start
+}
++ [Step away from the terminal.]
+    #exit_conversation
+    -> relay_locked_ward_choices
+
 === relay_locked_incident ===
 #speaker:computer
 
@@ -221,6 +246,9 @@ Recover the patient systems and log the ransom decision at the recovery console 
 }
 {not backdoor_fully_exploited:
     -> relay_locked_investigation
+}
+{bed2_ward_busy:
+    -> relay_locked_ward
 }
 {not ransom_decision_made:
     -> relay_locked_incident

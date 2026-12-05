@@ -14,10 +14,25 @@ VAR patient_bed2_state = "stable"
 VAR bed2_saved_at_bed = false
 VAR bed2_found_by_doyle = false
 VAR patient_bed2_deceased = false
+// Impl review R1 finding 4: the strike (bed2_crisis_live, then the arrest until the revive). She
+// says nothing ordinary while it runs.
+VAR bed2_crisis_live = false
+VAR bed2_arrested = false
+VAR bed2_back = false
 
 === start ===
 {patient_bed2_deceased:
     Narrator: The curtain is drawn round Bed 2.
+    #exit_conversation
+    -> DONE
+}
+{bed2_arrested and not bed2_back:
+    Narrator: Doyle and Raval are working on her.
+    #exit_conversation
+    -> DONE
+}
+{bed2_crisis_live:
+    Mrs Hargreaves: Dizzy, love. Something's wrong. #delivery: faint, frightened
     #exit_conversation
     -> DONE
 }

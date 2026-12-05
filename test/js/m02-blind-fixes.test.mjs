@@ -94,7 +94,7 @@ test('empty containers use a scenario emptyText; the m02 safe and badge wording 
     const scn = readFileSync(join(root, 'scenarios/m02_ransomed_trust/scenario.json.erb'), 'utf8');
     assert.match(scn, /"emptyText": "Empty\. The escrow keys you took are in your notepad\."/);
     assert.doesNotMatch(scn, /Badge number: withheld in this log/);
-    assert.match(scn, /Ghost's operational log names the badge/);
+    assert.match(scn, /Ghost's log names the badge that held the doors: SC-4471/);
     for (const g of ['advised_board_time', 'reeves_stance', 'kim_has_escrow_keys']) assert.ok(scn.includes(`"${g}"`), g);
 });
 

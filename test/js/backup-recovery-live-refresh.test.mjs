@@ -153,3 +153,75 @@ test('the default placeholder text is unchanged without the key', () => {
         ]
     });
 });
+
+// Impl review R1 findings 5 and 6: a live refresh holds the confirm and shows the notice like the
+// click path, and a variant's setsGlobal written by a live redraw does not re-enter the handler.
+const blockCfg = {
+    ...config,
+    confirmBlockedWhen: { condition: 'globalVars.bed2_ward_busy', message: 'Ward 3 is busy.' }
+};
+
+test('a live refresh that lifts the confirm block holds the confirm for confirmHoldMs', () => {
+    const mg = open({ bed2_ward_busy: true }, blockCfg);
+    let clock = 10000;
+    mg.now = () => clock;
+    tile(mg, 'plain').click();
+    assert.ok(mg.view.block, 'blocked at open');
+    set('bed2_ward_busy', false);
+    assert.equal(mg.view.block, null, 'block lifted by the live refresh');
+    assert.equal(mg.confirmHoldUntil, clock + mg.confirmHoldMs);
+    clock += 100;
+    mg.handleConfirm();
+    assert.equal(window.gameState.globalVariables.backup_recovery_source, undefined, 'a click inside the hold confirms nothing');
+});
+
+test('a live refresh that changes the text under a selected source sets the notice and the hold', () => {
+    const mg = open({ bed2_arrested: true }, blockCfg);
+    mg.now = () => 20000;
+    tile(mg, 'plain').click();
+    assert.ok(!mg.changeNotice);
+    set('bed2_back', true);
+    assert.ok(mg.changeNotice, 'notice shown without waiting for a click');
+    assert.equal(mg.confirmHoldUntil, 20000 + mg.confirmHoldMs);
+    assert.equal(mg.gameContainer.querySelector('.backup-recovery-notice, [class*="notice"]')?.hidden ?? false, false);
+});
+
+test('a live refresh with no source selected sets neither notice nor hold', () => {
+    const mg = open({ bed2_arrested: true }, blockCfg);
+    mg.now = () => 30000;
+    set('bed2_back', true);
+    assert.ok(!mg.changeNotice);
+    assert.equal(mg.confirmHoldUntil, 0);
+});
+
+test('a live refresh that changes nothing the player reads sets no hold (other missions unchanged)', () => {
+    const mg = open({ bed2_arrested: true });
+    mg.now = () => 40000;
+    tile(mg, 'plain').click();
+    set('unrelated', 1);
+    assert.equal(mg.confirmHoldUntil, 0);
+    assert.ok(!mg.changeNotice);
+});
+
+test('a variant setsGlobal written during a live redraw is one write and one redraw', () => {
+    const cfg = {
+        backupRecoverySources: [
+            { id: 'escrow', name: 'Escrow', status: 'READY', bullets: ['b'], compromised: false, etaHours: 8,
+              variants: [{ condition: 'globalVars.bed2_arrested', status: 'WARNING', setsGlobal: { bed2_warning_seen: true } }] },
+            { id: 'plain', name: 'Plain', status: 'READY', bullets: ['b'], compromised: false, etaHours: 1 }
+        ]
+    };
+    const mg = open({}, cfg);
+    tile(mg, 'escrow').click();
+    const writes = [];
+    const base = window.npcManager.setGlobalVariable;
+    window.npcManager.setGlobalVariable = (k, v) => { writes.push(k); base(k, v); };
+    let renders = 0;
+    const rerender = mg.rerender.bind(mg);
+    mg.rerender = () => { renders += 1; rerender(); };
+    set('bed2_arrested', true);
+    assert.equal(window.gameState.globalVariables.bed2_warning_seen, true);
+    assert.equal(writes.filter((k) => k === 'bed2_warning_seen').length, 1, 'one write of the warning flag');
+    assert.equal(renders, 1, 'one redraw: the nested event is dropped by _liveBusy');
+    assert.match(tile(mg, 'escrow').textContent, /WARNING/);
+});

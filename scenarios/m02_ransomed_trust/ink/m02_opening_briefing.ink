@@ -29,7 +29,8 @@ EXTERNAL player_name()
 // ===========================================
 
 === start ===
-Narrator: A secure operations room. On the wall screen, a hospital floor plan with every room in red. At the head of the table, a tall man in a creased suit you know only by name.
+Narrator: A secure operations room. On the wall screen, a hospital floor plan with every room in red.
+Narrator: At the head of the table, a tall man in a creased suit you know only by name.
 
 Director Magnus Netherton: Agent 0x00. Magnus Netherton. I run this shop. There's a hospital running out of time, so I'll leave you with HaX.
 
