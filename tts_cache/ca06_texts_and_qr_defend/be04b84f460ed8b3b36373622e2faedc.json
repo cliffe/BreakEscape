@@ -1,0 +1,13 @@
+{
+  "key": "be04b84f460ed8b3b36373622e2faedc",
+  "npc": "kit_fatima_begum",
+  "text": "Panel's running late again.",
+  "voice": "Vindemiatrix",
+  "style": "Tarrowby's recruitment lead and owner of the recruitment inbox, in her 30s, friendly and organised. Speak with a consistent Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca06_texts_and_qr_defend",
+  "source": "copy",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T23:58:51Z"
+}
