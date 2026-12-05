@@ -581,12 +581,30 @@ module ValidateSocial
       tag = /#[ \t]*set_global[ \t]*:[ \t]*#{Regexp.escape(name)}(?![\w])/
       # An ink assignment `~ name = true` (also `+=`, `-=`, `++`, `--`) counts too: the engine syncs ink VARs to globals.
       assign = /^[ \t]*~[ \t]*#{Regexp.escape(name)}[ \t]*(?:=(?!=)|\+\+|--|\+=|-=)/
-      ValidateSocial.social_story_roots(ctx).any? do |root|
+      (ValidateSocial.social_story_roots(ctx) | room_npc_story_roots(ctx)).any? do |root|
         ValidateSocial.ink_files(root).any? do |f|
           text = File.read(f, encoding: 'UTF-8')
           text.match?(tag) || text.match?(assign)
         end
       end
+    end
+
+    # Ink sources of every room NPC's storyPath (rooms.*.npcs[]), so a global set only in a room NPC's ink counts as set.
+    def self.room_npc_story_roots(ctx)
+      roots = []
+      rooms = ctx.json['rooms']
+      rooms = {} unless rooms.is_a?(Hash)
+      rooms.each_value do |room|
+        next unless room.is_a?(Hash)
+
+        Array(room['npcs']).each do |npc|
+          next unless npc.is_a?(Hash)
+
+          src = ValidateSocial.ink_source_path(ctx.repo_root, npc['storyPath'])
+          roots << src if src && File.exist?(src)
+        end
+      end
+      roots.uniq
     end
 
     # ---- ink: ids, blanks and sticky choices ---------------------------------------
