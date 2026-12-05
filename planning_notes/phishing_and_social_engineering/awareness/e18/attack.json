@@ -85,7 +85,7 @@
       { "id": "merrin_social", "name": "Friendface", "url": "friendface.example", "type": "social",
         "profiles": [
           { "person": "thandiwe", "posts": [
-            { "id": "post_thandiwe_other", "text": "Models back from the workshop for the Calderbank Mills review. Long day, good one." } ] } ] }
+            { "id": "post_thandiwe_other", "text": "Models back from the workshop for the Calderbank Mills review. Long day, good one.", "note": "The Calderbank Mills project is named on the practice's own Projects page too." } ] } ] }
     ]
   }
 }
