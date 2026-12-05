@@ -2000,7 +2000,7 @@ test('wave 5: PC: three mirrored literal variant entries (moved, right answer, o
     assert.equal(pc.requiresItemHint, `${w.pcName}. It's ${w.pron} to sign in to.`, `${name}: base hint`);
     const conds = [`globalVars.kit_${w.ep}_moved === true`, `globalVars.${w.choice} === '${w.right}'`, `globalVars.kit_${w.ep}_out === true`];
     // ca14: a fourth variant ("Lorna is waiting to hear" only while the choice is still 'asked') sits before the plain out one
-    if (w.ep === 'ca14') conds.splice(2, 0, `globalVars.kit_ca14_out === true && globalVars.${w.choice} === 'asked'`);
+    if (w.ep === 'ca14') conds.splice(2, 0, `globalVars.kit_ca14_out === true && globalVars.${w.choice} === 'asked' && !globalVars.kit_ca14_done`);
     assert.deepEqual((pc.spriteVariants || []).map((v) => v.condition), conds, `${name}: spriteVariants conditions, in order`);
     assert.deepEqual((pc.spriteVariants || []).map((v) => v.value), conds.map((c, i) => (i === 0 ? w.movedSprite : 'pc1')), `${name}: spriteVariants values`);
     assert.deepEqual((pc.requiresItemHintVariants || []).map((v) => v.condition), conds, `${name}: hint variants mirror the sprite variants`);
@@ -2361,4 +2361,9 @@ test('wave 5: ca14 PC "Lorna is waiting to hear" only while the photo choice is 
   assert.equal(out.length, 2, 'asked variant then plain out variant');
   assert.ok(out[0].condition.includes("kit_ca14_photo_choice === 'asked'") && out[0].value.includes('Lorna is waiting to hear'), 'asked variant keeps the sentence');
   assert.ok(out[1].condition === 'globalVars.kit_ca14_out === true' && !out[1].value.includes('waiting to hear'), 'plain variant has no waiting sentence');
+  // R3 m1: once the task is done or skipped (kit_ca14_done) the asked variant must not match, in the hint and the mirrored sprite list
+  assert.ok(out[0].condition.includes('!globalVars.kit_ca14_done'), 'hint asked variant is off once the task is done');
+  const spr = pc.spriteVariants.filter((v) => v.condition.includes("kit_ca14_photo_choice === 'asked'"));
+  assert.equal(spr.length, 1);
+  assert.ok(spr[0].condition.includes('!globalVars.kit_ca14_done'), 'sprite asked variant mirrors the done guard');
 });
