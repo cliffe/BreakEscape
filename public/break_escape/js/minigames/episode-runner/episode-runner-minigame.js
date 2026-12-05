@@ -1020,7 +1020,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         // browser without noting a contact or a fact the message needs is otherwise stuck with
         // Send disabled and no route back — the one restart-or-nothing dead end (P1 B1 blocker,
         // E5-2). Research reopens as a child; closing it leaves the write stage where it was.
-        if (stage === 'write' && stagesFor(this.episode).includes('osint')) {
+        // The guess launch panel gets the same way back (A1): a learner who has not pinned a fact the
+        // list needs can go and find it, and the next open rebuilds the list from the current notes.
+        if ((stage === 'write' || stage === 'guess') && stagesFor(this.episode).includes('osint')) {
             // It opens on the first site, where a fresh visit starts, not on the last page seen:
             // a learner coming back for something they missed needs every source in reach
             // (E1-E4 P4-10: index-based clicks landed on Friendface or Events after a return).
@@ -1392,6 +1394,14 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         }
     }
 
+    /** { targetName } for the guesser's target line: the person's full (else first) name, or {} when unknown. */
+    _guessTargetParams(id) {
+        const people = Array.isArray(this.social?.people) ? this.social.people : [];
+        const p = isStr(id) ? people.find((x) => x?.id === id) : null;
+        const name = p?.forms?.full || p?.forms?.first || p?.name;
+        return isStr(name) ? { targetName: name } : {};
+    }
+
     _complete(stageId, patch = {}) {
         this._saveState(completeStage(this.episode, this._readState(), stageId, patch));
         this.pauseAfter = this.facilitated && this.state.stage ? stageId : null;
@@ -1452,6 +1462,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         } else if (spec.kind === 'guess') {
             child = this.launchChild(spec.sceneType, socialOverlayParams({
                 ...spec.params,
+                // The "Target: <name>" line: guess.target is a social.people id.
+                ...this._guessTargetParams(spec.params?.config?.target),
                 onComplete: (success, result) => {
                     // Advance only once the rig has been switched off after every guess; closing
                     // part-way stays on the stage. The scene has already written the landed global.

@@ -2686,8 +2686,18 @@ module ValidateSocial
           issues << err('awarenessEpisode.guess.commonList must be a list of short made-up strings')
         else
           issues << err("awarenessEpisode.guess.commonList has #{list.length} entries; keep it to #{GUESS_COMMON_MAX} (it is the starting point of the demonstration, not a list of passwords)") if list.length > GUESS_COMMON_MAX
-          list.each_with_index do |w, i|
-            issues << err("awarenessEpisode.guess.commonList[#{i}] must be a short string (#{GUESS_WORD_MAX} characters at most)") if !w.is_a?(String) || w.strip.empty? || w.length > GUESS_WORD_MAX
+          list.each_with_index do |entry, i|
+            w = "awarenessEpisode.guess.commonList[#{i}]"
+            # An entry is a short string, or { text, note }: the text keeps the same cap, the note is plain copy.
+            if entry.is_a?(Hash)
+              text = entry['text']
+              issues << err("#{w}.text must be a short string (#{GUESS_WORD_MAX} characters at most)") if !text.is_a?(String) || text.strip.empty? || text.length > GUESS_WORD_MAX
+              issues << err("#{w}.note must be a non-empty string") if entry.key?('note') && (!entry['note'].is_a?(String) || entry['note'].strip.empty?)
+              odd = entry.keys - %w[text note]
+              issues << err("#{w} has #{odd.map { |k| "'#{k}'" }.join(', ')}; an entry is { text, note }") unless odd.reject { |k| k.to_s.start_with?('_') }.empty?
+            elsif !entry.is_a?(String) || entry.strip.empty? || entry.length > GUESS_WORD_MAX
+              issues << err("#{w} must be a short string (#{GUESS_WORD_MAX} characters at most) or { text, note }")
+            end
           end
         end
       end
@@ -2706,9 +2716,17 @@ module ValidateSocial
       if g.key?('target') && (Mail.blank?(g['target']) || !people.include?(g['target']))
         issues << warn_("awarenessEpisode.guess.target '#{g['target']}' is not a social.people id; it is shown as the colleague the guesser runs against")
       end
+      if g.key?('targetFactId') && (Mail.blank?(g['targetFactId']) || !facts.include?(g['targetFactId']))
+        issues << err("awarenessEpisode.guess.targetFactId '#{g['targetFactId']}' is not a social.intelFacts id; the role is added to the target line only once that fact is held")
+      end
+      if g.key?('targetLabel') && (!g['targetLabel'].is_a?(String) || g['targetLabel'].strip.empty?)
+        issues << err('awarenessEpisode.guess.targetLabel must be a non-empty string')
+      end
+      issues << warn_('awarenessEpisode.guess.targetLabel is set without targetFactId, so it is never shown') if g.key?('targetLabel') && !g.key?('targetFactId')
+      issues << warn_('awarenessEpisode.guess.targetFactId is set without targetLabel, so it adds nothing to the target line') if g.key?('targetFactId') && !g.key?('targetLabel')
       slots = g['patternSlots']
       if g.key?('patternSlots') && !slots.is_a?(Array)
-        issues << err('awarenessEpisode.guess.patternSlots must be a list of { id, factId, word, template }')
+        issues << err('awarenessEpisode.guess.patternSlots must be a list of { id, factId or factIds, word, template }')
         slots = nil
       end
       ids = []
@@ -2725,7 +2743,22 @@ module ValidateSocial
           issues << err("#{w}.id '#{sid}' is used by an earlier slot") if ids.include?(sid)
           ids << sid
         end
-        issues << err("#{w}.factId '#{slot['factId']}' is not a social.intelFacts id; the guess is built only from a fact the learner collected") if Mail.blank?(slot['factId']) || !facts.include?(slot['factId'])
+        has_one = slot.key?('factId')
+        has_many = slot.key?('factIds')
+        if has_one == has_many
+          issues << err("#{w} needs exactly one of factId and factIds (#{has_one ? 'it has both' : 'it has neither'}); the guess is built only from facts the learner collected")
+        elsif has_one
+          issues << err("#{w}.factId '#{slot['factId']}' is not a social.intelFacts id; the guess is built only from a fact the learner collected") if Mail.blank?(slot['factId']) || !facts.include?(slot['factId'])
+        elsif !slot['factIds'].is_a?(Array) || slot['factIds'].empty?
+          issues << err("#{w}.factIds must be a non-empty list of social.intelFacts ids")
+        else
+          slot['factIds'].each do |fid|
+            issues << err("#{w}.factIds entry '#{fid}' is not a social.intelFacts id; the guess is built only from facts the learner collected") if Mail.blank?(fid) || !facts.include?(fid)
+          end
+        end
+        %w[sourceLabel label note].each do |k|
+          issues << err("#{w}.#{k} must be a non-empty string") if slot.key?(k) && (!slot[k].is_a?(String) || slot[k].strip.empty?)
+        end
         issues << err("#{w}.word is missing; it is the made-up word the fact stands for, put in the template's {#{sid}} token") if Mail.blank?(slot['word'])
         tpl = slot['template']
         if Mail.blank?(tpl)
@@ -2734,6 +2767,7 @@ module ValidateSocial
           tokens = tpl.scan(/\{([^}]*)\}/).flatten.uniq
           issues << err("#{w}.template uses #{tokens.map { |t| "{#{t}}" }.join(', ')}; a slot's template may use only its own {#{sid}} (tokens never cross slots)") unless (tokens - [sid]).empty?
           issues << warn_("#{w}.template has no {#{sid}} token, so the fact does not change the guess") unless tokens.include?(sid)
+          issues.concat(guess_unlisted_fact_warnings(ctx, slot, w, tpl))
           issues << err("#{w}.template is longer than #{GUESS_WORD_MAX * 2} characters; a guess is a short made-up string") if tpl.length > GUESS_WORD_MAX * 2
         end
       end
@@ -2744,6 +2778,9 @@ module ValidateSocial
         else
           issues << err("awarenessEpisode.guess.reuseStep.factId '#{reuse['factId']}' is not a social.intelFacts id; the reused password opens the account only if the learner found where it was reused") if Mail.blank?(reuse['factId']) || !facts.include?(reuse['factId'])
           issues << err('awarenessEpisode.guess.reuseStep.site is missing; the step has to name the other site the password came from') if Mail.blank?(reuse['site'])
+          %w[label sourceLabel note].each do |k|
+            issues << err("awarenessEpisode.guess.reuseStep.#{k} must be a non-empty string") if reuse.key?(k) && (!reuse[k].is_a?(String) || reuse[k].strip.empty?)
+          end
         end
       else
         # An exercise-station has no flip to show, so a guesser that cannot land is fine there
@@ -2751,6 +2788,20 @@ module ValidateSocial
       end
       issues.concat(guess_passphrase_checks(g))
       issues
+    end
+
+    # A slot's template that spells out another fact's value (a year, a word) without listing that fact in
+    # factIds builds a guess from something the learner may not hold. Cheap string check: a fact is compared
+    # only when it carries a `value` (or provides[].value) of three or more characters.
+    def self.guess_unlisted_fact_warnings(ctx, slot, where, tpl)
+      listed = slot.key?('factIds') && slot['factIds'].is_a?(Array) ? slot['factIds'] : [slot['factId']]
+      Mail.facts(ctx).each_with_object([]) do |(fid, fact), out|
+        next if listed.include?(fid) || !fact.is_a?(Hash)
+
+        vals = [fact['value'], *Array(fact['provides']).map { |p| p.is_a?(Hash) ? p['value'] : nil }].select { |v| v.is_a?(String) && v.length >= 3 }
+        hit = vals.find { |v| tpl.include?(v) }
+        out << warn_("#{where}.template spells out '#{hit}', which is the value of fact '#{fid}', but the slot does not list it in factIds; the row would build without that fact") if hit
+      end
     end
 
     # The passphrase hold-out (target and spray): game words that are still being tried when the rig stops.
