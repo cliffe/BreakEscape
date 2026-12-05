@@ -13,6 +13,7 @@ import { readFileSync, readdirSync, writeFileSync, mkdtempSync, statSync } from 
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -24,8 +25,8 @@ globalThis.window = { gameState: { globalVariables: {} } };
 globalThis.document = { querySelector: () => null };
 window.gameAlert = () => {};
 
-const { ObjectivesManager } = await import(dataUrl(read('systems/objectives-manager.js')));
-const panelSrc = read('ui/objectives-panel.js')
+const { ObjectivesManager } = await import(dataUrl(shimAim(read('systems/objectives-manager.js'))));
+const panelSrc = shimAim(read('ui/objectives-panel.js'))
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'./modal-stack.js'").join(`'${dataUrl('export const openModalCount = () => 0;')}'`)
     .split("'./hud-lanes.js'").join(`'${dataUrl(read('ui/hud-lanes.js'))}'`);

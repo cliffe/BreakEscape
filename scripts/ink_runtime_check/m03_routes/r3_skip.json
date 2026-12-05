@@ -1,6 +1,6 @@
 {"steps":[
 {"note":"R3 skip-all: skip briefing, straight to whiteboard (D3-21), bribe, Danny left, escape"},
-{"talk":"briefing","picks":["Skip the background","That's everything","Read the situation","I'm ready"]},
+{"talk":"briefing","picks":["What are my objectives","That's everything","Read the situation","I'm ready"]},
 {"set":{"briefing_played":true}},
 {"talk":"ffion","picks":["just sign and go"]},
 {"set":{"conference_reader_tried":true}},

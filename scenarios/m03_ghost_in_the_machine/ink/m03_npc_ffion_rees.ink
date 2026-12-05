@@ -56,11 +56,10 @@ VAR night_answer_quiet = false
 { mission_phase == "act2_infiltration":
     -> start
 }
-// D5-19: the directions once, not on the return from company_overview.
+// D5-19: the directions come once, in each sign-in branch below; the return from company_overview comes back to them.
 { not topic_company_history:
     Ffion Rees: Sign in for me, and I'll print you a badge.
     Narrator: She slides a clipboard across the desk.
-    Ffion Rees: Ms. Sterling's in the conference room. Straight up the hallway, first door on the left.
 - else:
     Ffion Rees: Anyway. Sign in when you're ready.
 }
@@ -70,7 +69,7 @@ VAR night_answer_quiet = false
     ~ receptionist_influence = receptionist_influence + 5
     # influence_increased
     Narrator: You sign the visitor log.
-    Ffion Rees: There you go. Keep it on show, or the guard has kittens.
+    Ffion Rees: There you go. Keep it on show.
     Ffion Rees: The conference room's behind the card reader on the left -- staff badges only. Ms. Sterling's strict about that. She doesn't come out to fetch people.
     -> first_impression_choice
 * [Before I go in, what's WhiteHat like?]

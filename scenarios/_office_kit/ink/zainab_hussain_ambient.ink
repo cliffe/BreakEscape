@@ -77,7 +77,13 @@ Zainab Hussain: This one says my parking permit needs renewing. Is it one of our
 // Every knot ends on this choice: a knot that prints its line and ends at DONE with no
 // choice is reported as ended on that same continue, and person-chat then shows only
 // "(End of conversation)" (GATE_A.md Diagnosis).
+// A talk closed with X rests on this choice, and a reopen re-enters this knot. If the permit
+// beat has gone live since (notice read, no final choice yet), ask it here. Unlike start's test,
+// kit_ca06_asked alone does not qualify: ca06_notice sends a final choice back here via ca06.
 === bye ===
+{ not kit_ca06_debriefed && (kit_ca06_asked || kit_ca06_out) && (kit_ca06_notice_choice == "" || kit_ca06_notice_choice == "asked"):
+    -> ca06_notice
+}
 + [See you later.]
     #exit_conversation
     -> DONE

@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -22,8 +23,8 @@ globalThis.document = { querySelector: () => null };
 const alerts = [];
 window.gameAlert = (msg, kind, title) => alerts.push(`${title}: ${msg}`);
 
-const { ObjectivesManager } = await import(dataUrl(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8')));
-const panelSrc = readFileSync(join(js, 'ui/objectives-panel.js'), 'utf8')
+const { ObjectivesManager } = await import(dataUrl(shimAim(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8'))));
+const panelSrc = shimAim(readFileSync(join(js, 'ui/objectives-panel.js'), 'utf8'))
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'./modal-stack.js'").join(`'${dataUrl('export const openModalCount = () => 0;')}'`)
     .split("'./hud-lanes.js'").join(`'${dataUrl(readFileSync(join(js, 'ui/hud-lanes.js'), 'utf8'))}'`);
@@ -235,6 +236,23 @@ test('(c) scenario without the opt-in, required task skipped: "Objective Complet
     assert.ok(alerts.some((a) => /^Objective Complete!: /.test(a)), JSON.stringify(alerts));
     assert.ok(!alerts.some((a) => /Objective Closed/.test(a)), JSON.stringify(alerts));
     assert.equal(sounds.length, 3, 'two task chimes plus the aim chime');
+}));
+
+test('(c2) scenario without the opt-in, aim closed purely by skip: "Objective Closed", no trophy, no sound', withToastSpies(async () => {
+    window.gameScenario = {};
+    window.gameState = { globalVariables: {}, objectives: null };
+    window.breakEscapeConfig = {};
+    alerts.length = 0;
+    const m = new ObjectivesManager(dispatcher());
+    m.initialize([{ aimId: 'esd', title: 'Shut Down Hall 1', status: 'active', order: 0,
+                    tasks: [task('press_esd')] }]);
+    await m.skipTask('press_esd');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(m.getAim('esd').status, 'completed');
+    assert.ok(alerts.some((a) => /^Objective Closed: Shut Down Hall 1 \(a task was skipped\)$/.test(a)), JSON.stringify(alerts));
+    assert.ok(!alerts.some((a) => /Objective Complete!/.test(a)), JSON.stringify(alerts));
+    assert.ok(alertCalls.every((c) => !/🏆/.test(c.msg)), 'no trophy line');
+    assert.equal(sounds.length, 0, 'no completion sound');
 }));
 
 test('(d) phone path: opted-in skip shows "Aim closed: <title>", info style, no sound', withToastSpies(async () => {
