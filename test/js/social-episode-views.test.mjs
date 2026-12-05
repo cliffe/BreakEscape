@@ -638,7 +638,11 @@ test('D286 debrief: debriefHostLineByHost draws the line for the chosen host; no
     assert.deepEqual(Object.keys(byHost).sort(), ['genuine', 'lookalike', 'unrelated']);
     assert.match(byHost.lookalike, /look-alike address.*no link.*own bookmark.*real site.*right-hand end/);
     assert.match(byHost.genuine, /broken into.*gave nothing away.*paste and run/);
-    assert.match(byHost.unrelated, /nothing to do with Fernside.*easiest sign/);
+    // R1205 delta (2026-12-05, M-A): the unrelated debrief line now tells the same never-reached-him
+    // story as the look-alike (no link, so Leo's bookmark goes to the real site), keeping the teaching
+    // point that an unrelated address is the weakest attacker choice; it no longer claims the address
+    // alone would have stopped him, which presumed he reached the page.
+    assert.match(byHost.unrelated, /nothing to do with Fernside.*no link.*own bookmark.*real site.*weakest choice/);
     const strings = { mondayCard: 'On Monday.', debriefHostLineByHost: byHost };
     for (const id of ['genuine', 'lookalike', 'unrelated']) {
         const h = host();
