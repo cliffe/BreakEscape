@@ -474,7 +474,7 @@ test('EC1 (d): held at defend-done, still held after Look up and a reopen, relea
     click('.stub-finish');
     assert.ok(stepAwayHoldNow() === false);
     assert.ok(SS.successScreenHeld() === false);
-    assert.ok(stored(ep.id).debriefSeen === undefined, 'Finish needs no marker');
+    assert.ok(stored(ep.id).debriefSeen === true, 'Finish carries the marker in its own save');
     const writes = stateEvents(ep.id).length;
     click('.se-overlay-close, .epr-kiosk-close');
     assert.ok(cur() === null);
@@ -670,7 +670,7 @@ test('EC1 6.1: closing the kiosk at the debrief without Finish lowers kit_quiet;
     assert.ok(g().kit_quiet === false);
 });
 
-test('EC1 6.1: Finish is unchanged: done gains debrief, the done global is written, kit_quiet is lowered, no debriefSeen', () => {
+test('EC1 6.1: Finish: done gains debrief, the done global is written, kit_quiet is lowered, debriefSeen rides in the same save', () => {
     const ep = fullEpisode({ doneGlobal: 'ep_fixture_done' });
     playDefendWithKit(ep);
     click('.epr-carry-on');
@@ -681,8 +681,28 @@ test('EC1 6.1: Finish is unchanged: done gains debrief, the done global is writt
     assert.ok(g().kit_quiet === false);
     const writes = stateEvents(ep.id).length;
     click('.se-overlay-close, .epr-kiosk-close');
-    assert.ok(('debriefSeen' in stored(ep.id)) === false, 'Finish needs no marker');
+    assert.ok(stored(ep.id).debriefSeen === true, 'Finish carries the marker');
     assert.ok(stateEvents(ep.id).length === writes, 'closing after Finish writes nothing');
+});
+
+test('debriefSeen on Finish: completeStage sets it for a step-away episode only, in the same save', () => {
+    const ep = fullEpisode({ doneGlobal: 'ep_fixture_done' });
+    const plain = fullEpisode({ stepAway: undefined, doneGlobal: 'ep_fixture_done' });
+    const at = { v: 1, done: [...ATTACK_DONE, 'defend'] };
+    assert.ok(M.completeStage(ep, at, 'debrief').debriefSeen === true);
+    assert.ok(M.completeStage(plain, at, 'debrief').debriefSeen === undefined);
+    assert.ok(M.completeStage(ep, at, 'defend').debriefSeen === undefined, 'only the debrief stage marks it');
+    // one finish save, carrying done and debriefSeen together (what a debriefSeen mapping reads)
+    playDefendWithKit(ep);
+    click('.epr-carry-on');
+    const before = stateEvents(ep.id).length;
+    click('.stub-finish');
+    assert.ok(stateEvents(ep.id).length === before + 1, 'one save for Finish');
+    const st = stored(ep.id);
+    assert.ok(st.done.includes('debrief') && st.debriefSeen === true);
+    // a state finished before this change has no marker until a debrief view closes (cleanup writes it once)
+    window.gameState.globalVariables[M.stateKey(ep.id)] = { v: 1, done: [...ATTACK_DONE, 'defend', 'debrief'] };
+    assert.ok(M.readState(ep, window.gameState.globalVariables[M.stateKey(ep.id)]).debriefSeen === undefined);
 });
 
 test('EC1 6.1: a close without Finish leaves done and the done global as a plain full shell does', () => {
