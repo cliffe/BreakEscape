@@ -25,6 +25,9 @@ VAR scene_quiet = false
 }
 Narrator: Eleven o'clock that night, you're back. The staff entrance takes the receptionist's badge without a murmur.
 Narrator: The main hallway is on its night lights. Somewhere off to the east, a guard's footsteps go round, and round again.
+{ not victoria_ko:
+    Narrator: Sterling has moved her laptop into the conference room tonight. The window there looks over the car park.
+}
 ~ scene_quiet = true
 #exit_conversation
 -> idle
