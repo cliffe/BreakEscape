@@ -172,6 +172,26 @@
 #bond-vis-overlay .bv-badge.red  { color: var(--bv-red);  border-color: var(--bv-red);  box-shadow: 2px 2px 0 var(--bv-red); }
 #bond-vis-overlay .bv-badge.gold { color: var(--bv-gold); border-color: var(--bv-gold); }
 
+/* Replay button — beside the close button, shown once the credits have finished */
+#bond-vis-overlay .bv-replay-btn {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  padding: 6px 10px;
+  border: 2px solid var(--bv-gold);
+  background: transparent;
+  color: var(--bv-gold);
+  cursor: pointer;
+  transition: all 0.1s;
+  margin-left: 16px;
+  flex-shrink: 0;
+}
+#bond-vis-overlay .bv-replay-btn[hidden] { display: none; }
+#bond-vis-overlay .bv-replay-btn:hover {
+  background: var(--bv-gold);
+  color: #000;
+  box-shadow: 2px 2px 0 var(--bv-gold);
+}
+
 /* Close button — top-right of header */
 #bond-vis-overlay .bv-close-btn {
   font-family: 'Press Start 2P', monospace;
@@ -239,6 +259,7 @@
      left-aligned and as wide as the window */
   #bond-vis-overlay .bv-logo { order: 1; flex: 1 1 0; }
   #bond-vis-overlay .bv-close-btn { order: 2; margin-left: 0; }
+  #bond-vis-overlay .bv-replay-btn { order: 2; margin-left: 0; }
   #bond-vis-overlay .bv-header > div[style] { order: 3; flex: 1 1 100%; flex-wrap: wrap; }
   #bond-vis-overlay .bv-status-block { order: 4; flex: 1 1 100%; text-align: left; }
 }

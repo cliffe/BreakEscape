@@ -253,6 +253,7 @@ function _buildOverlay() {
       <div class="bv-status-line"><span class="label">STATUS:</span><span class="val bv-blink" id="bv-status-val">MONITORING</span></div>
       <div class="bv-status-line"><span class="label">THREAT:</span><span class="val" id="bv-threat-level" style="color:var(--bv-green)">LOW</span></div>
     </div>
+    <button class="bv-replay-btn" id="bv-replay-btn" hidden title="Roll the credits again">↻ REPLAY</button>
     <button class="bv-close-btn" id="bv-close-btn">✕ CLOSE</button>
   </header>
 
@@ -1644,9 +1645,35 @@ function _unwatchCreditsBand() {
     if (_creditsResizeRaf) { cancelAnimationFrame(_creditsResizeRaf); _creditsResizeRaf = 0; }
 }
 
+let _creditLines = null;  // the lines the roll was started with, for REPLAY
+
+/** The REPLAY control beside the close button: shown only while the finished credits are held. */
+function _showReplay(on) {
+    const btn = document.getElementById('bv-replay-btn');
+    if (btn) btn.hidden = !on;
+}
+
+/**
+ * The roll has shown its last line: keep that frame up until the player closes the screen
+ * (EXIT MISSION or the close button) or presses REPLAY. Nothing fades.
+ */
+function _holdCreditsEnd() {
+    _creditsActive = false;
+    clearTimeout(_creditsTimerId);
+    _creditsTimerId = null;
+    _showReplay(true);
+}
+
+function _replayCredits() {
+    if (_creditsActive || !_creditLines?.length) return;
+    _startCredits(_creditLines);
+}
+
 function _startCredits(lines) {
     const overlay = document.getElementById('bv-credits-overlay');
     if (!overlay) return;
+    _creditLines = lines;
+    _showReplay(false);
 
     clearTimeout(_creditsTimerId);
     clearTimeout(_creditsHideTimer); // cancel any pending display:none from a prior _stopCredits
@@ -1687,7 +1714,7 @@ function _startCredits(lines) {
     function showNext() {
         if (!_creditsActive || idx >= items.length) {
             const finished = _creditsActive && idx >= items.length;
-            _stopCredits();
+            if (finished) _holdCreditsEnd(); else _stopCredits();
             // A forced (disableClose) credits screen waits for the track to end, which
             // a muted or headless browser may never report: the close control stayed
             // hidden for 12 minutes (m07 blind M1). Once the last line has shown, let
@@ -1697,7 +1724,7 @@ function _startCredits(lines) {
                 const closeBtn = document.getElementById('bv-close-btn');
                 if (closeBtn) closeBtn.style.display = '';
             }
-            // The credits fade away with the score line: leave the result in the STATUS row.
+            // The last frame stays up; the result also goes in the STATUS row.
             if (finished && _missionOver && _endNote) _writeEndNote();
             return;
         }
@@ -1776,6 +1803,7 @@ function _showCreditsHold(text) {
 
 function _stopCredits() {
     _creditsActive = false;
+    _showReplay(false);
     _unwatchCreditsBand();
     clearTimeout(_creditsTimerId);
     _creditsTimerId = null;
@@ -2167,6 +2195,7 @@ function _close_overlay() {
     clearTimeout(_creditsHideTimer); _creditsHideTimer = null;
     const creditsOverlay = document.getElementById('bv-credits-overlay');
     if (creditsOverlay) creditsOverlay.style.display = 'none';
+    _showReplay(false);
 
     // Resume Phaser
     if (window.game?.scene?.scenes?.[0]) {
@@ -2220,6 +2249,8 @@ function _init() {
         if (_missionOver) returnToMissions();
         else BondVisualiser.close();
     });
+
+    document.getElementById('bv-replay-btn').addEventListener('click', _replayCredits);
 
     // Skip / Pause
     document.getElementById('bv-skip-btn').addEventListener('click', () => MusicController.skip());
