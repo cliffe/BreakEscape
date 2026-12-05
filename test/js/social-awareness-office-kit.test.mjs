@@ -308,6 +308,15 @@ const hasBackstop = (sc) => (sc.timers || []).some((t) => /^kit_ca\d+_t_done_out
 const barkGateOk = (m, sc) => {
   const c = m.condition || '';
   if (m.targetKnot && hasBackstop(sc)) return !/kit_quiet/.test(c) && /!globalVars\.kit_ca\d+_done/.test(c) && /_choice === ''/.test(c);
+  // followThroughNoDone episodes (CA R5 C11, ca05 only so far): the choice-triggered follow-through bark drops !done so it
+  // still fires when the player lingers in the chat past the delay (the mapping waits for the chat to close, by which
+  // time done would be true). It must still read out, exclude the right answer (captured value and live choice) and not
+  // read kit_quiet; onceOnly keeps it to a single play.
+  const ft = Object.values(W56).find((w) => w.followThroughNoDone && m.eventPattern === `global_variable_changed:${w.choice}`);
+  // A right-answer bark (ca18's good-path Ama line, value === right) cannot misfire: nothing flips the choice back off the
+  // right answer, so it needs only out, no !done and no kit_quiet. Every other row on the choice is a wrong-answer bark.
+  if (ft && hasBackstop(sc) && c.includes(`value === '${ft.right}'`)) return !/kit_quiet/.test(c) && !/!globalVars\.kit_ca\d+_done/.test(c) && c.includes(`globalVars.kit_${ft.ep}_out === true`);
+  if (ft && hasBackstop(sc)) return !/kit_quiet/.test(c) && !/!globalVars\.kit_ca\d+_done/.test(c) && c.includes(`globalVars.kit_${ft.ep}_out === true`) && c.includes(`value !== '${ft.right}'`) && c.includes(`globalVars.${ft.choice} !== '${ft.right}'`);
   if (/^global_variable_changed:kit_ca\d+_\w+_choice$/.test(m.eventPattern) && hasBackstop(sc)) return /!globalVars\.kit_ca\d+_done/.test(c);
   return /globalVars\.kit_quiet === true/.test(c);
 };
@@ -452,8 +461,14 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // ca19's step-away panel and debrief name Darren Price on purpose, so the learner knows whom to see: CA0 regate, 4 Dec;
     // ca06's step-away cue names Zainab Hussain, who is by the notice, for the same reason: CA0 readiness r4, 4 Dec;
     // ca05's step-away sends the learner to Darren Price at his desk, so its stepAway strings name him on purpose too: CA0 R5 C3, 4 Dec;
+    // ca10's step-away sends the learner to Darren Price at his desk as well, so its stepAway strings name him on purpose too: CA0 R5 C5, 4 Dec;
     // ca16's step-away (full and defend twin) sends the learner to Niamh Doherty at her desk, so its stepAway strings name her on purpose too: CA R5 C6, 4 Dec)
-    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name.startsWith('ca16_insider_risk') && x.id === 'kit_niamh_doherty'))) {
+    // ca17 names Fatima Begum and Chidi Okeke on purpose (CA0 R5 C7 F4, 4 Dec): both are genuine Tarrowby colleagues
+    //   whose everyday asks are the unsafe ones (the personal lookup and the shared login), which is the acceptable-use
+    //   lesson, and Chidi's two o'clock run is the desk call the learner sets, so the episode names the people it is about)
+    // ca09's step-away cue names Chidi Okeke, whose screen the learner is sent to read, so the HUD task and the cue agree: CA0 R5 C7c, 5 Dec
+    // ca12's step-away prompt and its screen-choice debrief panel name Thandiwe Moyo, whose unlocked screen the learner is sent to watch and then sees paid off: CA R5 C2 R2, 4 Dec;
+    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_fatima_begum') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_chidi_okeke') && !(name === 'ca09_passwords' && x.id === 'kit_chidi_okeke') && !(name.startsWith('ca16_insider_risk') && x.id === 'kit_niamh_doherty') && !(name === 'ca10_downloads_and_fake_checks' && x.id === 'kit_darren_price') && !(name === 'ca12_visitor_tailgater' && x.id === 'kit_thandiwe_moyo'))) {
       assert.deepEqual(nameOffenders(sc.social, [n.displayName]), [], where(`${n.displayName} appears in social`));
     }
     // the shared stub diverts on kit_defend_done and kit_ep
@@ -910,7 +925,9 @@ const W5 = {
     partner: 'kit_agnieszka_duda', partnerStub: 'agnieszka_duda', partnerGuard: 'kit_ca13_moved && kit_key_caught', hostId: 'gwen_pritchard', hostSpeaks: false,
     there: 'kit_ca13_there', choice: 'kit_ca13_send_choice', silent: 'silent', knot: 'ca13_send', right: 'ring', wrong: 'send', values: ['ring', 'send', 'silent'],
     staffBarks: 3, hostBarks: 0, panelEntries: 5, extraReads: ['phish_assist_reader_landed', 'phish_assist_reader_plain_sent'], arrayWrap: true, walks: 1, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
-    pcName: "Graham's PC", pron: 'his', movedSprite: 'pc1', requestDelay: 5500 },
+    pcName: "Graham's PC", pron: 'his', movedSprite: 'pc1', requestDelay: 5500,
+    // CA lost-bark fix (Brightwell): as ca05, the follow-through pair drops !done and reads the live choice.
+    followThroughNoDone: true },
   ca14_social_media: { ep: 'ca14', company: 'merrin_sallow', setPiece: 'ca14_team_photo', colleague: 'kit_lorna_easton', stub: 'lorna_easton',
     partner: 'kit_delphine_arvanitis', partnerStub: 'delphine_arvanitis', partnerGuard: 'kit_ca14_moved', hostId: 'julian_sallow', hostSpeaks: false,
     there: 'kit_ca14_there', choice: 'kit_ca14_photo_choice', silent: 'silent', knot: 'ca14_photo', right: 'crop', wrong: 'post', values: ['crop', 'post', 'silent'],
@@ -920,7 +937,10 @@ const W5 = {
     partner: 'kit_anjali_rao', partnerStub: 'anjali_rao', partnerGuard: 'kit_ca05_moved && kit_key_caught', hostId: 'niamh_doherty', hostSpeaks: false,
     there: 'kit_ca05_there', choice: 'kit_ca05_prompt_choice', silent: 'silent', knot: 'ca05_prompt', right: 'stop', wrong: 'approve', values: ['stop', 'approve', 'silent'],
     staffBarks: 3, hostBarks: 0, panelEntries: 3, arrayWrap: true, walks: 1, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
-    pcName: "Darren's workstation", pron: 'his', movedSprite: 'pc1', requestDelay: 5500 },
+    pcName: "Darren's workstation", pron: 'his', movedSprite: 'pc1', requestDelay: 5500,
+    // CA R5 C11: the follow-through pair drops !done (a chat held open past the done backstop must not drop the bark) and
+    // reads the live choice instead, so a Deny picked after the backstop flipped the choice to silent plays no bark.
+    followThroughNoDone: true },
   ca02_cv_lures: { ep: 'ca02', company: 'tarrowby_logistics', setPiece: 'ca02_enable_editing', colleague: 'kit_chidi_okeke', stub: 'chidi_okeke',
     partner: 'kit_zainab_hussain', partnerStub: 'zainab_hussain', partnerGuard: 'kit_ca02_moved', hostId: 'fatima_begum', hostSpeaks: true,
     there: 'kit_ca02_there', choice: 'kit_ca02_cv_choice', silent: 'silent', knot: 'ca02_cv', right: 'report', wrong: 'enable', values: ['report', 'enable', 'silent'],
@@ -945,14 +965,18 @@ const W6 = {
     there: 'kit_ca07_there', choice: 'kit_ca07_call_choice', silent: 'silent', knot: 'ca07_call', right: 'ringback', wrong: 'pay', values: ['ringback', 'pay', 'silent'],
     askedFirst: 'kit_ca13_asked', kioskVariants: 1, requestDelay: 5500, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
     pcName: "Graham's PC", pron: 'his', movedSprite: 'pc1', panelEntries: 2, arrayWrap: true, walks: 1,
+    // CA lost-bark fix (Brightwell): as ca05, the follow-through pair drops !done and reads the live choice.
+    followThroughNoDone: true,
   },
   ca18_credential_attacks_at_scale: {
     ep: 'ca18', company: 'merrin_sallow', setPiece: 'ca18_reset_password', colleague: 'kit_lorna_easton', stub: 'lorna_easton', hostId: 'ama_owusu',
-    hostSpeaks: true, hostBarks: 1, staffBarks: 2,
+    hostSpeaks: true, hostBarks: 2, staffBarks: 2,
     partner: 'kit_delphine_arvanitis', partnerStub: 'delphine_arvanitis', partnerGuard: 'kit_ca18_moved && kit_key_caught',
     there: 'kit_ca18_there', choice: 'kit_ca18_reset_choice', silent: 'silent', knot: 'ca18_reset', right: 'words', wrong: 'save', values: ['words', 'save', 'silent'],
     askedFirst: 'kit_ca14_asked', kioskVariants: 1, requestDelay: 5500, spawn: { x: 3.9, y: 6 }, pcPos: { x: 3.28125, y: 6.96875, elevation: 24.2 },
     pcName: "Lorna's PC", pron: 'hers', movedSprite: 'pc1', panelEntries: 2, arrayWrap: false, walks: 1,
+    // CA R5 C10: both follow-through rows drop !done and read the live choice (same shape as ca05).
+    followThroughNoDone: true,
   },
 };
 // keyed by shell name (the map's own keys), not by `ep` as W5_WALK is
@@ -1829,20 +1853,29 @@ test('wave 5: follow-through pairing: rows 8 and 9 share trigger, delay and cond
   w56Each((name, w, sc) => {
     const c = w5Conds(w), cm = w5CM(sc, w), ep = w.ep;
     const trig = `global_variable_changed:${w.choice}`;
+    // followThroughNoDone (ca05, CA R5 C11): the pair drops !done so the bark still fires when the player lingers in the
+    // chat past the 8 s delay, and reads the live choice (not the captured value) so a late Deny cancels it.
+    const expCond = w.followThroughNoDone ? `${c.wrong} && ${c.O} && globalVars.${w.choice} !== '${w.right}'` : `${c.wrong} && ${c.O} && ${c.nD}`;
     const r9 = cm.find((m) => m.eventPattern === trig && m.setGlobal && m.setGlobal[`kit_${ep}_moved`] === true);
     assert.ok(r9 && r9.onceOnly === true, `${name}: row 9 sets moved`);
-    assert.deepEqual([r9.condition, r9.delayMs, r9.setGlobal], [`${c.wrong} && ${c.O} && ${c.nD}`, 8000, { [`kit_${ep}_moved`]: true }], `${name}: row 9`);
+    assert.deepEqual([r9.condition, r9.delayMs, r9.setGlobal], [expCond, 8000, { [`kit_${ep}_moved`]: true }], `${name}: row 9`);
     // row 8: the speaker's bark (ca02: a host mapping)
     const pool = w.hostSpeaks ? w3Maps(hostOf(sc)) : w5PM(sc, w);
     const r8 = pool.find((m) => m.eventPattern === trig && m.bark);
     assert.ok(r8 && r8.onceOnly === true, `${name}: row 8 is a bark on ${w.hostSpeaks ? 'the host' : w.partner}`);
     // the follow-through is not tied to kit_quiet (the debrief reopened and closed cleared it): row 8 is row 9's condition
-    assert.equal(r8.condition, `${c.wrong} && ${c.O} && ${c.nD}`, `${name}: row 8 condition`);
+    assert.equal(r8.condition, expCond, `${name}: row 8 condition`);
     assert.equal(r8.condition, r9.condition, `${name}: row 8 is row 9's condition (no quiet)`);
     assert.ok(!/kit_quiet/.test(r8.condition), `${name}: row 8 does not read kit_quiet`);
     assert.equal(r8.delayMs, r9.delayMs, `${name}: rows 8 and 9 share the delay`);
     assert.ok(!cm.some((m) => m.eventPattern === trig && m.bark), `${name}: the colleague does not speak the follow-through`);
-    if (w.hostSpeaks) assert.ok(r8.condition.includes(c.nD), `${name}: the host line reads !done`);
+    if (w.hostSpeaks && !w.followThroughNoDone) assert.ok(r8.condition.includes(c.nD), `${name}: the host line reads !done`);
+    if (w.followThroughNoDone) {
+      assert.ok(!r8.condition.includes(c.nD) && !r9.condition.includes(c.nD), `${name}: the flagged pair does not read !done`);
+      assert.ok(r8.condition.includes(c.O) && r8.condition.includes(`value !== '${w.right}'`) && r8.condition.includes(`globalVars.${w.choice} !== '${w.right}'`), `${name}: flagged row 8 reads out and excludes the right answer and the live right choice`);
+      assert.ok(r9.condition.includes(c.O) && r9.condition.includes(`value !== '${w.right}'`) && r9.condition.includes(`globalVars.${w.choice} !== '${w.right}'`), `${name}: flagged row 9 reads out and excludes the right answer and the live right choice`);
+      assert.ok(r8.onceOnly === true && r9.onceOnly === true && r8.delayMs === r9.delayMs, `${name}: flagged rows 8 and 9 stay onceOnly and equal`);
+    }
     const r10 = cm.find((m) => m.eventPattern === trig && m.setGlobal && m.setGlobal[`kit_${ep}_done`] === true);
     assert.ok(r10 && r10.onceOnly === true, `${name}: row 10 exists`);
     assert.deepEqual([r10.condition, r10.delayMs], [`value === '${w.right}' && ${c.O} && ${c.nD}`, 4000], `${name}: row 10 right answer, 4000`);
@@ -2190,7 +2223,7 @@ test('wave 6: host and speaker inks: out/done/moved VARs, the recap branches in 
     const c = w5Conds(w), hb = w3Maps(hostOf(sc)).filter((m) => m.bark && m.eventPattern === `global_variable_changed:${w.choice}`);
     assert.equal(hb.length, w.hostBarks, `${name}: host barks`);
     // no kit_quiet: reopening and closing the debrief clears it, and the follow-through must not depend on it
-    for (const m of hb) assert.ok([c.O, c.nD].every((t) => m.condition.includes(t)) && !m.condition.includes(c.Q), `${name}: host bark reads out and !done, not quiet`);
+    for (const m of hb) assert.ok([c.O, ...(w.followThroughNoDone ? [] : [c.nD])].every((t) => m.condition.includes(t)) && !m.condition.includes(c.Q), `${name}: host bark reads out and !done, not quiet`);
   });
 });
 

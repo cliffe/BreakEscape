@@ -1004,7 +1004,16 @@
                 "kit_quiet": false
               }
             }
-          }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "room_entered:training_room",
+              "condition": "globalVars.kit_attack_done !== true && globalVars.kit_defend_done !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "I've just sent Harlow's September carton invoice through to payments."
+            }
+          ]
         },
         {
           "id": "kit_gwen_pritchard",

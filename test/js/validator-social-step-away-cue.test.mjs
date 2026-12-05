@@ -226,6 +226,19 @@ test('m-A1: an ink assignment `~ name = true` counts as a setter for resumeAfter
   assert.equal(hasWarn(), 0, 'an assignment is');
 });
 
+test('C2: endAfter global set only in a room NPC storyPath ink is not flagged; an unset one still is', { skip }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'endafter-ink-'));
+  const j = mk();
+  ep(j).endAfter = [{ global: 'kit_x_said', line: 'Have a word with Darren.' }];
+  j.globalVariables = { ...(j.globalVariables || {}), kit_x_said: false };
+  j.rooms.ep_room.npcs = [{ id: 'darren', storyPath: 'darren.json' }];
+  const hasWarn = () => hits(lint(j, dir), /endAfter\[0\]\.global 'kit_x_said' is declared but nothing sets it/);
+  writeFileSync(join(dir, 'darren.ink'), 'VAR kit_x_said = false\n=== start ===\nHello.\n-> END\n');
+  assert.equal(hasWarn(), 1, 'truly unset warns');
+  writeFileSync(join(dir, 'darren.ink'), 'VAR kit_x_said = false\n=== start ===\nHello.\n~ kit_x_said = true\n-> END\n');
+  assert.equal(hasWarn(), 0, 'room-NPC ink assignment counts');
+});
+
 test('E1 nits: place names match whole words, and cafe matches Cafe with an accent', { skip }, () => {
   const j = mk('Check the label on the box and see what shall happen.');
   j.rooms.lab = { type: 'room_office', connections: {}, objects: [] };

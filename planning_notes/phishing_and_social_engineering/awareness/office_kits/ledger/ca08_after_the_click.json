@@ -20,7 +20,7 @@
   "npc:kit_darren_price": [
    {"k": "chg_ca08_out", "h": "92954cda"},
    {"k": "chg_ca08_out_2", "h": "33515114"},
-   {"k": "npc_arrived_darren_price_sets_ca08_there", "h": "7a53e38f"},
+   {"k": "npc_arrived_darren_price_sets_ca08_there", "h": "7d042f3e"},
    {"k": "chg_ca08_there", "h": "440c9b46"},
    {"k": "chg_ca08_done", "h": "507e0424"}
   ],

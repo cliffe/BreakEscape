@@ -63,6 +63,21 @@
           "status": "active"
         }
       ]
+    },
+    {
+      "aimId": "chidi_screen_aim",
+      "title": "A colleague's screen",
+      "description": "Optional: after the kiosk, go and read what is on Chidi's screen.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "read_chidis_screen",
+          "title": "Read the screen on Chidi's PC",
+          "type": "manual",
+          "status": "locked"
+        }
+      ]
     }
   ],
   "globalVariables": {
@@ -215,10 +230,12 @@
         "glossary": "closed",
         "channelTells": [
           "unrequested_mfa_push",
+          "odd_sign_in_place",
           "mfa_number_relay",
           "secrecy_or_bypass"
         ],
         "flagChips": {
+          "odd_sign_in_place": "A sign-in from an unfamiliar place or at an odd hour",
           "mfa_number_relay": "A message asking you to type or read back a sign-in number or code"
         },
         "genuineCopy": {
@@ -230,6 +247,7 @@
           "whyBothHalves": "Both halves matter: denying a prompt you didn't start stops the attack, and approving the ones you did keeps you working."
         },
         "skillNames": {
+          "odd_sign_in_place": "Unusual sign-in places",
           "mfa_number_relay": "Sign-in number requests",
           "unrequested_mfa_push": "Sign-in approval requests"
         },
@@ -271,12 +289,19 @@
               "location": "Unknown location, outside the UK",
               "device": "Windows PC"
             },
+            "factorStrings": {
+              "odd_sign_in_place": {
+                "redFlag": "A sign-in prompt at 02:40 from an unknown location outside the UK"
+              }
+            },
             "truth": {
               "isPhish": true,
               "flags": [
-                "unrequested_mfa_push"
+                "unrequested_mfa_push",
+                "odd_sign_in_place"
               ],
               "perFlagNote": {
+                "odd_sign_in_place": "Your own phone is in Leeds and it is the middle of the night. A prompt from an unknown place outside the UK, at that hour, is not you.",
                 "unrequested_mfa_push": "A sign-in prompt at 02:40, from a Windows PC outside the UK that is not yours, while you were asleep, means someone has your password and is hoping you will tap Approve. Deny it and report it; the service desk changes the password."
               },
               "ifTrusted": "Approving would let the sender into your Tarrowby account, with your access, from a computer you've never used.",
@@ -542,6 +567,9 @@
           ],
           "neverLands": true
         },
+        "strings": {
+          "passphraseIntro": "Three unrelated words are not on any list, and they are not built from a fact about the person. The rig has nothing to guess from, so this one never opens the account."
+        },
         "landedGlobal": "guess_e9_landed",
         "note": "No real password is typed here; every guess is made up."
       },
@@ -576,7 +604,7 @@
         ]
       },
       "strings": {
-        "stepAway": "Go and see a colleague at their desk for a minute. They may ask you something about what is on their screen. Your place on the kiosk is saved.",
+        "stepAway": "Go and see Chidi at his desk for a minute. He may ask you something about what is on his screen. Your place on the kiosk is saved.",
         "stepAwayGo": "Read the screen",
         "defendIntro": "Go through the sign-in prompts and password choices one at a time. Deny any prompt you didn't start, and pick the stronger option each time.",
         "teamLine": "By reporting or checking {n} of these rather than going along with them, you kept a risk away from the rest of your team.",
@@ -954,6 +982,25 @@
               "setGlobal": {
                 "kit_ca09_done": true
               }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "unlockAim": "chidi_screen_aim",
+              "unlockTask": "read_chidis_screen"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca09_done",
+              "condition": "value === true && globalVars.kit_ca09_out === true",
+              "onceOnly": true,
+              "completeTask": "read_chidis_screen"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e9_passwords_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca09_done !== true",
+              "onceOnly": true,
+              "skipTask": "read_chidis_screen"
             }
           ]
         },

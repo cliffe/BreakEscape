@@ -8,14 +8,14 @@ You're on a training day at Tarrowby Logistics. This one is about shadow IT: sta
 
 | Metric | Value |
 |---|---|
-| Story aims | 2 |
-| Total tasks | 3 (2 optional) |
+| Story aims | 3 |
+| Total tasks | 4 (2 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 2 |
 | Puzzle graph nodes / edges | 5 / 4 |
-| Story graph nodes / edges | 3 / 1 |
+| Story graph nodes / edges | 4 / 1 |
 
 ## Critical Path
 
@@ -109,11 +109,12 @@ flowchart TD
 
   aim_shortcuts_aim{{"Sort the shortcuts"}}
   aim_red_team_drop_aim{{"Try the attacker's side: the USB drop"}}
+  aim_debrief_aim{{"Go through the debrief"}}
   story_episode_world_beat>"episode world beat"]
 
   story_episode_world_beat -.->|unlockAim| aim_red_team_drop_aim
 
-  class aim_shortcuts_aim aim
+  class aim_shortcuts_aim,aim_debrief_aim aim
   class aim_red_team_drop_aim,story_episode_world_beat critical
 ```
 
@@ -149,6 +150,7 @@ flowchart TD
   open_plan("Open-Plan Office")
   aim_shortcuts_aim{{"Sort the shortcuts"}}
   aim_red_team_drop_aim{{"Try the attacker's side: the USB drop"}}
+  aim_debrief_aim{{"Go through the debrief"}}
   story_episode_world_beat>"episode world beat"]
 
   training_room -.->|ca15_drop_done| grant_ca15_session_note_quiet
@@ -159,7 +161,7 @@ flowchart TD
 
   class grant_ca15_session_note_quiet,grant_ca15_session_note_found,grant_ca15_session_note item
   class training_room,open_plan room
-  class aim_shortcuts_aim aim
+  class aim_shortcuts_aim,aim_debrief_aim aim
   class aim_red_team_drop_aim,story_episode_world_beat critical
   class node_start start
 ```
