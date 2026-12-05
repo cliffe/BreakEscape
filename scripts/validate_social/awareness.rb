@@ -1104,12 +1104,29 @@ module ValidateSocial
       else
         play_landed_global_checks(ctx, name, issues)
       end
+      play_caller_globals_checks(ctx, play, issues)
       issues << err('awarenessEpisode.flip.mode is set on an episode that plays before the flip; the play flip has no montage') if ep['flip'].is_a?(Hash) && ep['flip'].key?('mode')
       fp = strings['flipPlay']
       %w[landed missed].each do |k|
         issues << err("strings.flipPlay.#{k} is missing; the flip after the play stage needs both leads") unless fp.is_a?(Hash) && !Mail.blank?(fp[k])
       end
       issues << warn_("strings.flipHeading is missing; the flip heading would default to 'Your message, from the other side'") if Mail.blank?(strings['flipHeading'])
+    end
+
+    # sheet-marker params.callerGlobals { <column|name|first>: globalName }: each target must be a declared
+    # string global, or the value is not saved and the later {global:name|fallback} token always falls back.
+    def self.play_caller_globals_checks(ctx, play, issues)
+      map = play.is_a?(Hash) && play['params'].is_a?(Hash) ? play['params']['callerGlobals'] : nil
+      return if map.nil?
+      return issues << err('awarenessEpisode.play.params.callerGlobals must be an object { column: globalName }') unless map.is_a?(Hash)
+
+      map.each do |key, gname|
+        if !gname.is_a?(String) || !ctx.all_globals.key?(gname)
+          issues << err("awarenessEpisode.play.params.callerGlobals.#{key} '#{gname}' is not a declared global; an undeclared name is not saved (declare it \"\")")
+        elsif !ctx.all_globals[gname].is_a?(String)
+          issues << err("awarenessEpisode.play.params.callerGlobals.#{key} '#{gname}' must be declared as a string (\"\"), not #{ctx.all_globals[gname].inspect}")
+        end
+      end
     end
 
     def self.play_landed_global_checks(ctx, name, issues)

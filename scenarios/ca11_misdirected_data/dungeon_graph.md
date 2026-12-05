@@ -2,7 +2,7 @@
 
 # ca11_misdirected_data — Scenario Graph Reference
 
-You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, one of Carrholme's customers, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.
+You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a care home that sends Carrholme its laundry, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.
 
 ## Scenario Statistics
 
