@@ -1,5 +1,5 @@
 {
-  "_doc": "CA R5 E2: lines the debrief or flip may only say when the learner did something optional. Each entry: { episode (scenario dir), fragment (case-insensitive text), requires (a global condition), pending? (a note: the content batch that has not landed yet; the entry is listed but not enforced) }. test/js/ca-debrief-skip-path.test.mjs renders the real debrief and flip with the minimum-path globals (the scenario's declared defaults, nothing optional done) and fails if a fragment shows while its requires is false. Content batches add an entry as they make a line conditional.",
+  "_doc": "CA R5 E2: lines the debrief or flip may only say when the learner did something optional. Each entry: { episode (scenario dir), fragment (case-insensitive text), requires (a global condition), pending? (a note: the content batch that has not landed yet; the entry is listed but not enforced) }. test/js/ca-debrief-skip-path.test.mjs renders the real debrief and flip with the minimum-path globals (the scenario's declared defaults, nothing optional done) and fails if a fragment shows while its requires is false. Content batches add an entry as they make a line conditional. ca14 note: the calm-line contrast ('sort it today') is not listed: no global records the chosen pretext, and the rushed opener is on the composer list every sender sees, so the line cites what the player saw; its wording is checked against the live judge in test/js/ca-flip-haul.test.mjs.",
   "claims": [
     {
       "episode": "ca07_voice_ceo",
@@ -21,12 +21,6 @@
       "episode": "ca14_social_media",
       "fragment": "Thandiwe Moyo",
       "requires": "globalVars.se_intel_df_profile"
-    },
-    {
-      "episode": "ca14_social_media",
-      "fragment": "sort it today",
-      "requires": "globalVars.se_intel_df_leave",
-      "pending": "The calm-line contrast names the rushed opener 'sort it today' because the learner chose calm; there is no global that records the chosen pretext (the choice is a send template, read by the flip through templateId), so the claim cannot be gated on a global yet. Listed for the day an engine global exists; the wording is checked against the live judge in test/js/ca-flip-haul.test.mjs."
     }
   ]
 }

@@ -73,7 +73,7 @@
       "tasks": [
         {
           "taskId": "look_at_team_photo",
-          "title": "Go to Lorna's PC, look at the team photo on her screen, then the board behind it",
+          "title": "Look at the team photo on Lorna's PC, then tell Lorna whether to post it",
           "type": "manual",
           "status": "locked",
           "optional": true
@@ -409,7 +409,7 @@
       "flipHaul": [
         {
           "label": "What you walked away with",
-          "value": "Yasmin is setting up Dani's access for you, on the strength of one friendly note.",
+          "value": "Yasmin is setting up Dani's access for you, on the strength of one short message.",
           "next": "Next you'd use that access."
         },
         {
@@ -616,7 +616,7 @@
         "defendOnly": "A well-made message is built from scraps anyone could find online, and anyone can be pulled in by one. The ones you were caught out by are shown below, with what gave each one away.",
         "flipDefenderLineByChoice": {
           "df_pretext_access_now": "Yasmin read it between two things. It named Dani's leave, the new system and Thandiwe, so it fitted the week, and the rush left no room to check. When a message fits the week, a colleague acting on it is the ordinary thing to do.",
-          "df_pretext_access_calm": "It named a week she knew Dani was away and asked one easy favour, so Yasmin set the access up without a second thought. The ease is exactly what slipped it past her. The other opener on the list, 'sort it today', would have shown one sign: unexpected pressure to act fast."
+          "df_pretext_access_calm": "It named a week she knew Dani was away and asked one easy favour, so Yasmin set the access up without a second thought. The ease is exactly what slipped it past her. The other opener on the list, 'sort it today', would have shown a clear sign: unexpected pressure to act fast."
         }
       },
       "debrief": {
@@ -1405,16 +1405,22 @@
               "needs": "resume"
             },
             {
-              "eventPattern": "global_variable_changed:kit_ca14_photo_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'silent' && globalVars.kit_ca14_closed_unseen === true",
+              "eventPattern": "global_variable_changed:kit_ca14_seen",
+              "condition": "false",
               "onceOnly": true,
               "completeTask": "look_at_team_photo"
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_done",
-              "condition": "value === true && globalVars.kit_ca14_closed_unseen === true && globalVars.kit_ca14_photo_choice === 'silent'",
+              "condition": "value === true && globalVars.kit_ca14_closed_unseen === true && globalVars.kit_ca14_photo_choice !== 'crop' && globalVars.kit_ca14_photo_choice !== 'post'",
               "onceOnly": true,
               "skipTask": "look_at_team_photo"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca14_photo_choice",
+              "condition": "value !== '' && value !== 'asked' && value !== 'silent' && globalVars.kit_ca14_closed_unseen === true",
+              "onceOnly": true,
+              "completeTask": "look_at_team_photo"
             }
           ]
         }
@@ -1489,7 +1495,7 @@
             },
             {
               "condition": "globalVars.kit_ca14_out === true",
-              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its go-live dates."
+              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its handover date. Lorna is waiting to hear whether she can post it."
             }
           ],
           "position": {

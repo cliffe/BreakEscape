@@ -19,8 +19,9 @@
    {"k": "chg_out_2", "h": "9cb13e9c"},
    {"k": "chg_ca14_photo_choice", "h": "93617ca5"},
    {"k": "chg_ca14_done", "h": "cd890116"},
-   {"k": "chg_ca14_seen", "h": "b7184408"},
-   {"k": "chg_ca14_done_2", "h": "7ffcbaee"}
+   {"k": "chg_ca14_seen", "h": "548f320e"},
+   {"k": "chg_ca14_done_2", "h": "f17a3e95"},
+   {"k": "chg_ca14_photo_ticked", "h": "96088c47"}
   ],
   "npc:kit_lorna_easton": [
    {"k": "chg_out_sets_ca14_there", "h": "e7668104"},

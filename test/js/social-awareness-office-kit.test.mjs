@@ -1992,6 +1992,19 @@ test('wave 5: ca14 seen gate: two object_interacted host mappings, close needs s
   assert.ok(!w5Lines(body)[3].includes('"asked"'), 'the value guard does not divert on asked');
 });
 
+test('ca14 photo task: Delphine slot 4 keeps its original pattern, the tick is appended last, and the skip does not read the flipped choice', () => {
+  const sc = readShell('ca14_social_media');
+  const npc = sc.rooms.training_room.npcs.find((n) => n.id === 'kit_delphine_arvanitis');
+  const m = w3Maps(npc);
+  assert.equal(m[4].eventPattern, 'global_variable_changed:kit_ca14_seen', 'index 4 keeps its base eventPattern (mappings are index-keyed)');
+  const tick = m[m.length - 1];
+  assert.equal(tick.eventPattern, 'global_variable_changed:kit_ca14_photo_choice');
+  assert.equal(tick.completeTask, 'look_at_team_photo');
+  const skip = m.find((x) => x.skipTask === 'look_at_team_photo');
+  assert.ok(skip && !/=== 'silent'/.test(skip.condition) && !/\|\|/.test(skip.condition), 'skip is order-independent and has no ||');
+  assert.match(skip.condition, /photo_choice !== 'crop' && globalVars\.kit_ca14_photo_choice !== 'post'/);
+});
+
 test('wave 5: Graham, Niamh and Darren specifics: Graham\'s two-term guard, Niamh\'s stop branch and VAR, Darren\'s plain guard', () => {
   if ('ca13_ai_assistant' in W5) {
     const gk = w5Knot(w5Ink('graham_whitfield'), 'ca13_send');

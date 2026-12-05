@@ -79,8 +79,9 @@ const STRINGS_VALUE_EXEMPT = new Set(['defendIntro', 'conceptPanel']);
 //     the defend-only fragment has no flip. Keep it here until the ca12 shell uses it, then it stays: the defend twin never will.
 //   - flipPlay (caepfix): the landed and missed flip leads after a play stage; the defend twin drops play and flip.
 //   - flipHaulHeading (CA R5 C7b O2): the heading over the flip haul; only the full ca02 episode has a second-step haul, the defend twin has no flip.
-//   - allRight (ca14, Lane A): the full episode also has a sort drill and a privacy panel, so its inbox-only 'handled every message' line
-//     replaces the engine default; the defend twin keeps the default.
+//   - allRight (ca14, Lane A): the full episode's inbox-only 'handled every message' line replaces the engine default. The defend twin has
+//     the same sort drill and privacy panel, so it still shows the default ("Nothing to pick over here"); logged for AC0 (fix: allRight in
+//     e14/defend.json, which reaches the twin through the generator and needs the proof5 twin check).
 //   - stepAwayHeading, stepAway (ca12 fix 1A): the step-away panel copy lives only in the hand-written full shell,
 //     which has the panel; the defend-only fragment has none.
 //   - worldBeatHeading, worldBeat, worldBeatWaiting (ca15, plan E3): the copy for a mid-episode world beat in a `stepAways`

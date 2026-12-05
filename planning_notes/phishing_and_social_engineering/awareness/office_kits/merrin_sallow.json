@@ -860,7 +860,7 @@
             },
             {
               "condition": "globalVars.kit_ca14_out === true",
-              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its go-live dates."
+              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its handover date. Lorna is waiting to hear whether she can post it."
             }
           ],
           "position": {
@@ -1016,17 +1016,24 @@
             },
             {
               "_kitKey": "chg_ca14_seen",
-              "eventPattern": "global_variable_changed:kit_ca14_photo_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'silent' && globalVars.kit_ca14_closed_unseen === true",
+              "eventPattern": "global_variable_changed:kit_ca14_seen",
+              "condition": "false",
               "onceOnly": true,
               "completeTask": "look_at_team_photo"
             },
             {
               "_kitKey": "chg_ca14_done_2",
               "eventPattern": "global_variable_changed:kit_ca14_done",
-              "condition": "value === true && globalVars.kit_ca14_closed_unseen === true && globalVars.kit_ca14_photo_choice === 'silent'",
+              "condition": "value === true && globalVars.kit_ca14_closed_unseen === true && globalVars.kit_ca14_photo_choice !== 'crop' && globalVars.kit_ca14_photo_choice !== 'post'",
               "onceOnly": true,
               "skipTask": "look_at_team_photo"
+            },
+            {
+              "_kitKey": "chg_ca14_photo_ticked",
+              "eventPattern": "global_variable_changed:kit_ca14_photo_choice",
+              "condition": "value !== '' && value !== 'asked' && value !== 'silent' && globalVars.kit_ca14_closed_unseen === true",
+              "onceOnly": true,
+              "completeTask": "look_at_team_photo"
             }
           ]
         },

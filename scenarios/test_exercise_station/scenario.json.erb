@@ -15,6 +15,15 @@
     "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
   },
 
+  "timers": [
+    {
+      "_comment": "Test setup: the player already holds three research notes (team, role, forum) when the guess station opens, so the station shows built rows, source lines, the role on the target line and a reuse row beside a row that still needs the year. Real games hold facts by pinning them in research.",
+      "id": "ex_seed_notes",
+      "delayMs": 500,
+      "setGlobal": { "se_intel_ex_team": true, "se_intel_ex_role": true, "se_intel_ex_forum": true }
+    }
+  ],
+
   "objectives": [
     {
       "aimId": "stations",
@@ -314,6 +323,18 @@
                   "sourceLabel": "From your notes: her team and the year the depot opened",
                   "label": "Needs her team and the year the depot opened: go back to research",
                   "note": "A team and a year, both public."
+                },
+                {
+                  "id": "club", "factId": "ex_team", "word": "Rovers", "template": "{club}!",
+                  "sourceLabel": "From your note: her football team",
+                  "label": "Needs her football team: go back to research",
+                  "note": "One public fact, one guess."
+                },
+                {
+                  "id": "year", "factId": "ex_year", "word": "1994", "template": "Depot{year}",
+                  "sourceLabel": "From your note: the year the depot opened",
+                  "label": "Needs the year the depot opened: go back to research",
+                  "note": "The depot's name plus its opening year."
                 }
               ],
               "reuseStep": {
