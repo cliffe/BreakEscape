@@ -6,6 +6,27 @@
       "fragment": "voicemail",
       "requires": "globalVars.kit_ca07_call_choice",
       "pending": "C1 (brightwell) reviewed: the outcome-claim panels (conceptPanel 'Ringing back' / 'What the call bought') are already conditioned on kit_ca07_call_choice, so no unseen call outcome leaks on the skip path. The only 'voicemail' token the debrief renders on the minimum path is the mondayCard's general advice ('If a call or voicemail asks for money...'), which is correct take-home guidance shown to everyone and must not be gated. The engine stores no voicemail-heard global (triage-kinds.js: no play count, no player_state). This crude fragment cannot be enforced without wrongly flagging the mondayCard; owner to decide whether to drop the entry or refine it to a specific unseen-claim phrase. Left pending."
+    },
+    {
+      "episode": "ca14_social_media",
+      "fragment": "off all next week",
+      "requires": "globalVars.se_intel_df_leave"
+    },
+    {
+      "episode": "ca14_social_media",
+      "fragment": "finance system",
+      "requires": "globalVars.se_intel_df_system"
+    },
+    {
+      "episode": "ca14_social_media",
+      "fragment": "Thandiwe Moyo",
+      "requires": "globalVars.se_intel_df_profile"
+    },
+    {
+      "episode": "ca14_social_media",
+      "fragment": "sort it today",
+      "requires": "globalVars.se_intel_df_leave",
+      "pending": "The calm-line contrast names the rushed opener 'sort it today' because the learner chose calm; there is no global that records the chosen pretext (the choice is a send template, read by the flip through templateId), so the claim cannot be gated on a global yet. Listed for the day an engine global exists; the wording is checked against the live judge in test/js/ca-flip-haul.test.mjs."
     }
   ]
 }
