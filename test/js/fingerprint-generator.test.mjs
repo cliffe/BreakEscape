@@ -82,7 +82,7 @@ test('patternForOwner proportions land near 60/32/8 over 2,000 names', () => {
     assert.equal(typeof hashString('x'), 'number');
 });
 
-test('generatePrint at 128 runs in under 150 ms', () => {
+test('generatePrint at 128 runs stays within a load-scaled budget', () => {
     // Wall-clock guard that tolerates a loaded machine. Load only ever adds time, so
     // take the best of several warmed runs per pattern, then the median across patterns.
     // The budget is the nominal limit scaled by how slow a fixed CPU spin is right now
