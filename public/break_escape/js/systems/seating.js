@@ -428,17 +428,17 @@ const FRAME_S = 1 / 60;
 /**
  * Windowed progress check shared by the player's seat mount and step off and the NPC walk.
  * `rec` is { hist: [] }; call once a tick with the distance left `d`, the tick time `dt` (s) and the
- * commanded `speed` (px/s). Returns true when a full `window` of ticks covered under `fraction` of what
+ * commanded `speed` (px/s). Returns true when a full `span` of ticks covered under `fraction` of what
  * a free walk covers in it. A flat per tick floor misread slow ticks (a throttled 20 fps loop, a frame
  * that ran no physics step, a body grinding past the walker) as stuck; a window averages them out.
  */
-export function walkStalled(rec, d, dt, speed, window, fraction) {
+export function walkStalled(rec, d, dt, speed, span, fraction) {
     const hist = rec.hist || (rec.hist = []);
     hist.push(d);
-    if (hist.length > window + 1) hist.shift();
-    if (hist.length <= window) return false;
+    if (hist.length > span + 1) hist.shift();
+    if (hist.length <= span) return false;
     const expected = Math.min(speed * dt, d);
-    return hist[0] - d < window * expected * fraction;
+    return hist[0] - d < span * expected * fraction;
 }
 
 /** The player's progress check: walkStalled with the player's window and fraction. */
@@ -466,7 +466,9 @@ export function walkOrIdle(rec, player, f, dx, dy, dt) {
     const moved = !rec.pf || Math.hypot(f.x - rec.pf.x, f.y - rec.pf.y) >= MOVE_ANIM_PX;
     rec.pf = { x: f.x, y: f.y };
     rec.stillS = moved ? 0 : (rec.stillS || 0) + dt;
-    if (rec.stillS < STILL_STEPS / physicsFps(player) - 1e-6) playWalk(player, dx, dy);
+    rec.stillN = moved ? 0 : (rec.stillN || 0) + 1;
+    // Both: enough time (144 Hz frames with no step) and two still frames (a lagged first frame at 30 fps or less).
+    if (rec.stillN < 2 || rec.stillS < STILL_STEPS / physicsFps(player) - 1e-6) playWalk(player, dx, dy);
     else if (player.isMoving) { player.isMoving = false; playIdle(player); }
 }
 
@@ -541,7 +543,9 @@ function advanceMount() {
     m.frames++;
     m.elapsed += dt;
     if (stalled || m.elapsed > MOUNT_MAX_S) {
-        if (d <= (swivel ? SWIVEL_REACH_PX : STATIC_REACH_PX)) {
+        // Reach is judged by the closest the feet got in the window: at low frame rates the swivel
+        // mount swings past the seat and back, and this frame's d is just the swing's phase.
+        if (Math.min(d, ...m.hist) <= (swivel ? SWIVEL_REACH_PX : STATIC_REACH_PX)) {
             // A swivel driver goes the last few px onto the chair's own spot (the chair stood
             // there); a static one sits where the seat stopped it, the pose drawn on the seat.
             if (swivel) moveFeetTo(player, t.x, t.y);

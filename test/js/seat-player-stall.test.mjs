@@ -122,3 +122,20 @@ for (const hz of [20, 60, 144, 240]) {
         assert.equal(r.moving, false);
     });
 }
+
+// The sprite lags the body by a frame: velocity set in one frame shows as movement two reads later (frame 1
+// reads rest, frame 2 still reads rest, frame 3 reads the first step). The first still frame of a walk from
+// rest must not idle at 30 fps or below, where one frame is already the whole two-step time threshold.
+for (const hz of [10, 17, 20, 30, 60]) {
+    test(`a walk from rest with the sprite one frame late does not blink to idle at ${hz} fps`, () => {
+        const plays = [];
+        const player = { direction: 'down', isMoving: false,
+            anims: { currentAnim: null, play(k) { plays.push(k); this.currentAnim = { key: k }; }, animationManager: { exists: () => true } } };
+        const rec = {}, f = { x: 0, y: 0 };
+        for (let i = 0; i < 30; i++) {
+            if (i >= 2) f.y += 1.5 * 60 / hz;   // two frames at rest, then moving
+            walkOrIdle(rec, player, f, 0, 1, 1 / hz);
+        }
+        assert.deepEqual(plays, ['walk-down'], `plays: ${plays.join()}`);
+    });
+}

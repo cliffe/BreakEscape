@@ -3,7 +3,8 @@
 //   [THROTTLE=20] [BLOCKED=1] node tools/playtest/player-seat-stuck-proof.mjs <gameId> <port> [outDir]
 // THROTTLE=<fps> calls window.__test.throttleFps (unset or 0: unthrottled). BLOCKED=1 pins the player's feet in
 // the page (a body pushing against a wall) and expects the "Can't reach that seat"
-// alert promptly instead of a sit. The real loop rate is measured from loop.frame, not loop.actualFps.
+// alert promptly instead of a sit. SITS=<n> sits and step offs (default 3). The real loop rate is the game's own
+// 'step' event count (throttle.after, and measuredFps here); loop.frame and loop.actualFps count RAF ticks, skipped or not.
 // Drive only a game id new-game.rb printed in this run. Headless; BE_SPRITE pins the avatar at game creation.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -37,9 +38,11 @@ try {
     let thr = null;
     if (THROTTLE > 0) thr = await page.evaluate((n) => window.__test.throttleFps(n), THROTTLE);
     const fps = await page.evaluate(async () => {
-        const l = window.game.sys.game.loop; const f0 = l.frame, t0 = performance.now();
+        const g = window.game.sys.game, l = g.loop; let steps = 0; const onStep = () => { steps++; };
+        g.events.on('step', onStep); const t0 = performance.now();
         await new Promise(r => setTimeout(r, 3000));
-        return { measuredFps: Math.round((l.frame - f0) / ((performance.now() - t0) / 1000)), actualFps: Math.round(l.actualFps), physicsFps: window.game.physics.world.fps, targetFps: l.targetFps, delta: Math.round(l.delta * 10) / 10 };
+        g.events.off('step', onStep);
+        return { measuredFps: Math.round(steps / ((performance.now() - t0) / 1000) * 10) / 10, actualFps: Math.round(l.actualFps), physicsFps: window.game.physics.world.fps, targetFps: l.targetFps, delta: Math.round(l.delta * 10) / 10 };
     });
     console.log('throttle', JSON.stringify(thr), 'fps', JSON.stringify(fps));
     const shot = async name => page.screenshot({ path: `${outDir}/${name}.png` });
@@ -54,7 +57,8 @@ try {
     if (process.env.LIST_ONLY) { await browser.close(); process.exit(0); }
     const want = process.env.SEAT_ID || seats[0]?.id;
     const rows = [];
-    for (let n = 1; n <= 3; n++) {
+    const SITS = Number(process.env.SITS || 3);
+    for (let n = 1; n <= SITS; n++) {
         const row = { n };
         // stand a little away from the seat, on its open side, then sit
         const pos = await page.evaluate((id) => {
@@ -107,6 +111,13 @@ try {
     const bad = process.env.BLOCKED
         ? rows.filter(r => r.sit.seated || r.sit.mounting || r.sitAlerts.length !== 1 || r.sit.ms > 1500).length + errs.length
         : rows.filter(r => !r.sit.seated || r.sit.mounting || r.step.seated || r.step.driving).length + alerts.length + errs.length;
+    const summary = { sits: rows.length, falseAlerts: process.env.BLOCKED ? null : alerts.length,
+        blockedAlerts: process.env.BLOCKED ? rows.filter(r => r.sitAlerts.length === 1).length : null,
+        seated: rows.filter(r => r.sit.seated).length, stepsOff: rows.filter(r => r.step && !r.step.seated && !r.step.driving).length,
+        firstSampleIdle: rows.filter(r => /^idle/.test(r.sit.anims[0] || '')).length,
+        firstSampleAnims: rows.map(r => r.sit.anims[0] || 'none'), rateStepsPerSecond: thr?.after ?? fps.measuredFps, errs: errs.length };
+    fs.writeFileSync(`${outDir}/summary.json`, JSON.stringify(summary, null, 2));
+    console.log('SUMMARY', JSON.stringify(summary));
     code = bad ? 1 : 0;
 } catch (e) { console.error('PROOF ERROR', e); code = 2; }
 await browser.close();
