@@ -347,6 +347,7 @@ class MusicController {
         return {
             isLeader:      this.isLeader,
             paused:        this._paused,
+            playing:       !!this._currentSource,
             playlist:      this._currentPlaylistKey,
             playlistName:  playlist ? playlist.displayName : null,
             trackIndex,

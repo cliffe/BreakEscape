@@ -578,8 +578,7 @@
           "eventPattern": "episode_step_away",
           "condition": "globalVars.kit_defend_done === true",
           "onceOnly": true,
-          "unlockAim": "chidi_screen_aim",
-          "unlockTask": "read_chidis_screen"
+          "unlockAim": "chidi_screen_aim"
         },
         {
           "_kitKey": "ca09_screen_complete",
@@ -591,7 +590,7 @@
         {
           "_kitKey": "ca09_screen_skip",
           "eventPattern": "global_variable_changed:episode_e9_passwords_state",
-          "condition": "data.value.debriefSeen === true && globalVars.kit_ca09_done !== true",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca09_done !== true && globalVars.kit_ca09_out === true",
           "onceOnly": true,
           "skipTask": "read_chidis_screen"
         }
@@ -1332,14 +1331,14 @@
         {
           "_kitKey": "ca02_cv_aim_skip_unseen",
           "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
-          "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === ''",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_ca02_out === true",
           "onceOnly": true,
           "skipTask": "see_chidis_cv"
         },
         {
           "_kitKey": "ca02_cv_aim_skip_asked",
           "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
-          "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === 'asked'",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === 'asked' && globalVars.kit_ca02_out === true",
           "onceOnly": true,
           "skipTask": "see_chidis_cv"
         },
@@ -1380,8 +1379,7 @@
                 "eventPattern": "global_variable_changed:kit_ca02_there",
                 "condition": "value === true && globalVars.kit_ca02_out === true",
                 "onceOnly": true,
-                "unlockAim": "colleague_cv_aim",
-                "unlockTask": "see_chidis_cv"
+                "unlockAim": "colleague_cv_aim"
               },
               {
                 "_kitKey": "ca02_cv_aim_complete",

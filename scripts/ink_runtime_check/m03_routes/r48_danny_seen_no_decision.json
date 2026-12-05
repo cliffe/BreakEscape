@@ -1,0 +1,6 @@
+{"steps":[
+{"note":"R48 (m03 story fixes, review m6): a player who met Danny and walked out without deciding is not told he was never visited."},
+{"set":{"victoria_fate":"arrested","victoria_choice_made":true,"danny_scene_opened":true}},
+{"talk":"debrief","picks":[0,0,0,0,0,0,0,0,0,0,0,0]},
+{"said":["You saw Danny Foster and left him without a decision"],"notSaid":["You never went to see"]}
+]}

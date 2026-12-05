@@ -1,0 +1,13 @@
+{
+  "key": "3b1fbbb82965fb5294e1283edf4277e7",
+  "npc": "anjali_rao",
+  "text": "Take your time. Say hello to one of the team, then open the kiosk when you're ready.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca00_first_play",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T10:41:59Z"
+}

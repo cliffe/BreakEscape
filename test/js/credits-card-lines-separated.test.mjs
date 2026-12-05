@@ -24,7 +24,7 @@ test('the card loop in _startCredits puts whitespace between rows (extracted and
     const start = fn.indexOf("label.textContent = '';\n                for (const line of item.lines)");
     assert.ok(start >= 0, 'card loop found');
     const end = fn.indexOf('holdMs = cardHoldMs', start);
-    const body = fn.slice(start, end).replace(/if \(_themeDef\.logCredits\)[^\n]*\n/, '');
+    const body = fn.slice(start, end).replace(/if \(_themeDef\.logCredits[^\n]*\n/, '');
     const dom = new JSDOM('<div id="l"></div>');
     const document = dom.window.document;
     const label = document.getElementById('l');

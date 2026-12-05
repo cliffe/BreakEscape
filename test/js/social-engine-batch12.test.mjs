@@ -53,7 +53,7 @@ window.gameState = { globalVariables: {} };
 const mod = (rel) => import(pathToFileURL(join(dir, rel)));
 const { InboxTriageMinigame } = await mod('minigames/inbox-triage/inbox-triage-minigame.js');
 const { renderDebrief } = await mod('minigames/episode-runner/debrief-view.js');
-const { caughtHow, scoreTriage, deletedNotReportedText } = await mod('minigames/inbox-triage/triage-scoring.js');
+const { caughtHow, scoreTriage, notCaughtText } = await mod('minigames/inbox-triage/triage-scoring.js');
 const { verdictVerbOverride } = await mod('minigames/inbox-triage/triage-kinds.js');
 
 let current = null;
@@ -289,9 +289,9 @@ test('scoreTriage with deleteCountsAsCaught false feeds caughtHow: headline equa
     const how = caughtHow(result, () => 'email');
     assert.deepEqual(how, ['1 reported', '1 checked by another route']);
     assert.equal(how.reduce((n, t) => n + Number.parseInt(t, 10), 0), result.phishCaught);
-    assert.equal(deletedNotReportedText(result, { deleteCountsAsCaught: false }), '2 deleted without reporting');
-    assert.equal(deletedNotReportedText(result, null), '');
-    assert.equal(deletedNotReportedText(result, { deleteCountsAsCaught: true }), '');
+    assert.equal(notCaughtText(result, { deleteCountsAsCaught: false }), '2 deleted without reporting');
+    assert.equal(notCaughtText(result, null), '');
+    assert.equal(notCaughtText(result, { deleteCountsAsCaught: true }), '');
     const counted = withAnswers(scoreTriage({ messages: rtMessages, answers: rtAnswers }));
     assert.equal(counted.phishCaught, 4);
     assert.deepEqual(caughtHow(counted, () => 'email'), ['1 reported', '1 checked by another route', '2 deleted']);

@@ -264,23 +264,20 @@
             "truth": {
               "isPhish": true,
               "flags": [
-                "senderTrust",
-                "lookalike_domain",
                 "changed_bank_details"
               ],
               "flagAlternatives": [
                 [
-                  "senderTrust",
-                  "lookalike_domain"
+                  "changed_bank_details",
+                  "lookalike_domain",
+                  "senderTrust"
                 ]
               ],
               "perFlagNote": {
-                "senderTrust": "The sender line reads as Pennine, and nothing earlier in this inbox shows you their real address to compare it with, so the address alone can't settle it. A bank change from a supplier, however calm, gets checked on the number in your supplier file.",
-                "lookalike_domain": "This domain puts a hyphen between pennine and oatmills. Pennine's own mail comes from pennineoatmills.example, which you could only know from your supplier record, not from this inbox.",
-                "changed_bank_details": "A new bank account is the change invoice fraud depends on, and the calm 'no rush' tone does the work the urgency did in the other one: it keeps you from stopping to ring and check. Ring Pennine on the number in your supplier file before you pay the new account."
+                "changed_bank_details": "A supplier asking you to move their payment to a new account is the exact move invoice fraud turns on, and the calm 'no rush' does the work urgency does elsewhere: it keeps you from stopping to check. The address looks almost right and you can't settle it from this inbox, so ring Pennine on the number in your supplier file before you pay the new account."
               },
               "ifTrusted": "When Pennine's invoice for PO-4471 comes in, you'd pay it to the sender's account, and Pennine would still be waiting to be paid.",
-              "reportReply": "Thanks. That isn't Pennine's domain: pennine-oatmills adds a hyphen. We've rung them on the number on file, and their bank hasn't changed."
+              "reportReply": "Thanks. We rang Pennine on the number in our supplier file, and their bank hasn't changed, so this one was a fake. The address was made to look almost right, which is why the call settles it, not the look of the address."
             }
           },
           {
@@ -361,13 +358,13 @@
               "flags": ["senderTrust", "lookalike_domain", "changed_bank_details", "urgencyCalibrated"],
               "flagAlternatives": [["senderTrust", "lookalike_domain"]],
               "perFlagNote": {
-                "senderTrust": "It signs off as Derek Mason at Harlow, the supplier contact the team deals with, but the address only looks like Harlow's: it's harlow-packaging.example, with a hyphen. Harlow's own mail comes from harlowpackaging.example.",
-                "lookalike_domain": "Harlow's real domain is harlowpackaging.example; this one puts a hyphen between harlow and packaging.",
+                "senderTrust": "It signs off as Derek Mason at Harlow, but the address isn't the one Harlow really uses. Harlow's genuine invoice higher up this inbox comes from accounts@harlowpackaging.example; this one is close but not the same, so it doesn't match the sender you already have.",
+                "lookalike_domain": "Compare it with Harlow's genuine invoice in this same inbox, from accounts@harlowpackaging.example. This one is a near-copy, not the address you already hold for Harlow: it's the mismatch that gives it away, not any single character.",
                 "changed_bank_details": "A new bank account on the open invoice INV-2217 is the exact move invoice fraud turns on. Ring Harlow on the number in your supplier file before you change the payee.",
                 "urgencyCalibrated": "'Before this afternoon's payment run' and 'otherwise the payment will bounce' push you to change the account before you'd stop to ring Harlow and check."
               },
               "ifTrusted": "Harlow's payment for INV-2217 would go to an account the sender controls, and Harlow would still be waiting to be paid.",
-              "reportReply": "Thanks. That isn't Harlow's domain: harlow-packaging adds a hyphen. We've rung Derek on the number on file, and Harlow's bank hasn't changed."
+              "reportReply": "Thanks. That address isn't the one Harlow uses: their genuine invoice this morning is from accounts@harlowpackaging.example. We rang Derek on the number on file, and Harlow's bank hasn't changed."
             }
           }
         ]
@@ -416,12 +413,12 @@
       "strings": {
         "brief": "You're on a training day at Brightwell Foods. First you play the attacker: look at what's public about Brightwell and its supplier Harlow Packaging, then write one email to Adaeze, Brightwell's finance manager, that looks as if it came from Harlow. Then you swap seats and sort a payments inbox like the one your email landed in. Only the inbox is scored.",
         "flipHeading": "Now it lands on you",
-        "flipIntro": "This is the email you just sent, as the payments team at Brightwell would see it. The lines picked out below are what make it believable.",
-        "flipDefenderLine": "The payments team read it between the morning's invoices, with the payment run due at three. Derek's name is on it and the invoice number is real, so changing the payee details looked like the job in front of them. Anyone clearing a payment run acts on the one that checks out.",
+        "flipIntro": "This is the email you just sent, shown from the payments team's side of the desk. The lines picked out below are what make it believable.",
+        "flipDefenderLine": "The payments team read it between the morning's invoices, with the payment run due at three. Derek's name is on it and the invoice number is real, so changing the payee details looked like the job in front of them. Anyone clearing a payment run acts on the one that checks out. Next you sort a payments inbox where the same kind of message is waiting: one built like it, not this one, and this time you are the one reading it.",
         "flipDefenderLineByChoice": {
-          "pretext_bank_change": "With the three o'clock payment run due, the team read it quickly. Derek's name was on it, the invoice number was real, and it asked them to change the payee before releasing payment, so updating the bank details looked like the job in front of them.",
-          "pretext_bank_change_calm": "The 'no rush today' is what let it through. Derek's name, the real invoice number and a quiet note to update the payee before the next run read as ordinary housekeeping, so it went on the list to sort with everything else.",
-          "pretext_statement": "A monthly statement 'for your records' asks for nothing, so on its own there was nothing to act on. The From line was forged all the same, and it is the request to move money that turns a trusted-looking sender into a loss."
+          "pretext_bank_change": "With the three o'clock payment run due, the team read it quickly. Derek's name was on it, the invoice number was real, and it asked them to change the payee before releasing payment, so updating the bank details looked like the job in front of them. Next you sort a payments inbox where the same kind of message is waiting: one built like it, not this one, and this time you are the one reading it.",
+          "pretext_bank_change_calm": "The 'no rush today' is what let it through. Derek's name, the real invoice number and a quiet note to update the payee before the next run read as ordinary housekeeping, so it went on the list to sort with everything else. Next you sort a payments inbox where the same kind of message is waiting: one built like it, not this one, and this time you are the one reading it.",
+          "pretext_statement": "A monthly statement 'for your records' asks for nothing, so on its own there was nothing to act on. The From line was forged all the same, and it is the request to move money that turns a trusted-looking sender into a loss. Next you sort a payments inbox where the same kind of message is waiting: one built like it, not this one, and this time you are the one reading it."
         },
         "flipNoSend": "Your email didn't go out this time, so there's nothing of yours to show. Next, the same kind of message arrives in a payments inbox, and you're the one reading it.",
         "flipMissed": "The defence is the same either way: next, the same kind of message turns up in a payments inbox, and you're the one reading it.",
@@ -432,7 +429,7 @@
         "defendOnly": "These messages were written by people whose job is to make them look right, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
         "conceptPanel": {
           "heading": "Where that email leads",
-          "text": "To a real attacker, the change you sent to the payments inbox is a supplier payment redirected to an account they control. One believable email is all it takes to move a scheduled run. Within hours the money is drawn out and moved on through other accounts, long before the real supplier rings to ask where their payment is. The call back in this training is what breaks that chain. Ring a number you already hold before any change to a payee, and the new details never reach the file.\n\nWhen a change like this is saved instead, the run pays the wrong account (£6,412.80 on this invoice), and finance spend the next fortnight chasing the bank and the real supplier to put it right. Before you leave, take a look around the office and have a word with Adaeze."
+          "text": "To a real attacker, the change you sent is a supplier payment redirected to an account they control. The call back breaks that chain: ring a number you already hold before any change to a payee.\n\nIf it is saved instead, finance spend the next fortnight chasing the bank and the real supplier to put it right. Before you leave, take a look around the office and have a word with Adaeze."
         }
       },
       "debrief": {
@@ -641,6 +638,8 @@
     },
     "osint": {
       "profile": "awareness",
+      "leaveReminder": "You've left something here unnoted. To send your email you'll also need someone to write to, so note the people on the team page before you close.",
+      "leaveReminderTitle": "Not noted yet",
       "sites": [
         {
           "id": "brightwell_site",

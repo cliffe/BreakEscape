@@ -1,0 +1,13 @@
+{
+  "key": "19e74d1faac1241c028d89a72d5cb38c",
+  "npc": "kit_yusuf_demir",
+  "text": "Good. I'll ring Gwen on her desk line before anything leaves. One minute now against another wrong send.",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data_defend",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T10:50:05Z"
+}

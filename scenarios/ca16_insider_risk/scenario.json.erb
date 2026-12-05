@@ -1494,7 +1494,6 @@
                 "ca16_desk_show": true
               },
               "unlockAim": "leaver_desk_aim",
-              "unlockTask": "clear_ross_desk",
               "actions": [
                 {
                   "type": "set_costume",
@@ -2261,8 +2260,7 @@
               "eventPattern": "episode_step_away",
               "condition": "globalVars.kit_defend_done === true",
               "onceOnly": true,
-              "unlockAim": "colleague_visit_aim",
-              "unlockTask": "see_colleague"
+              "unlockAim": "colleague_visit_aim"
             },
             {
               "eventPattern": "global_variable_changed:kit_ca16_done",
@@ -2272,7 +2270,7 @@
             },
             {
               "eventPattern": "global_variable_changed:episode_e16_insider_risk_state",
-              "condition": "data.value.debriefSeen === true && globalVars.kit_ca16_done !== true",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca16_done !== true && globalVars.kit_ca16_out === true",
               "onceOnly": true,
               "skipTask": "see_colleague"
             },

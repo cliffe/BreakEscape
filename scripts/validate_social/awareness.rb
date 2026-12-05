@@ -2121,7 +2121,12 @@ module ValidateSocial
         copy = cue_fold(keys.map { |k| strings[k] }.select { |t| t.is_a?(String) }.join(' '))
         named = (places + people).any? { |n| cue_word_in?(copy, n) }
         issues << warn_("#{at}: strings.#{b[:prefix]} names no room and no NPC from this scenario; the learner is not told where to go (the engine's generic copy would show if it is missing)") unless named
-        tasks = maps.select { |m| cue_mapping_for_beat?(m, b) }.flat_map { |m| cue_task_ids(m['unlockTask']) }.uniq
+        # unlockAim opens its aim's first task itself (objectives-manager unlockAim), so an unlockAim counts too
+        first_task = lambda do |aim_id|
+          aim = Array(ctx.json['objectives']).find { |a| a.is_a?(Hash) && a['aimId'] == aim_id }
+          Array(aim && aim['tasks']).first&.dig('taskId')
+        end
+        tasks = maps.select { |m| cue_mapping_for_beat?(m, b) }.flat_map { |m| cue_task_ids(m['unlockTask']) + cue_task_ids(m['unlockAim']).map { |a| first_task.call(a) }.compact }.uniq
         if tasks.empty?
           issues << warn_("#{at}: no eventMapping on #{b[:event]} has an unlockTask; the objective list stays empty while the learner is out in the room (recipe: ca06 read_parking_notice)")
           next

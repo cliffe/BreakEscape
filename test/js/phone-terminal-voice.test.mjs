@@ -22,8 +22,10 @@ const realSetTimeout = globalThis.setTimeout, realClearTimeout = globalThis.clea
 // ---- phone-call-voice.js, real, from a temp copy (it imports phone-chat-speaker.js)
 const dir = mkdtempSync(join(tmpdir(), 'phone-terminal-voice-test-'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), readFileSync(join(chat, 'phone-chat-speaker.js'), 'utf8'));
+writeFileSync(join(dir, 'dialogue-pacing.mjs'), readFileSync(join(js, 'minigames/person-chat/dialogue-pacing.js'), 'utf8'));
 writeFileSync(join(dir, 'phone-call-voice.mjs'), readFileSync(join(chat, 'phone-call-voice.js'), 'utf8')
-    .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
+    .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
+    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'"));
 const V = await import(pathToFileURL(join(dir, 'phone-call-voice.mjs')).href);
 writeFileSync(join(dir, 'phone-chat-history.mjs'), readFileSync(join(chat, 'phone-chat-history.js'), 'utf8')
     .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));

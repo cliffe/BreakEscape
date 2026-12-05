@@ -1,0 +1,36 @@
+{
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca11",
+    "kit_ca11_at_tray": true,
+    "kit_ca11_out": true
+  },
+  "steps": [
+    {
+      "note": "Yusuf at the tray, Just send it"
+    },
+    {
+      "talk": "yusuf",
+      "picks": [
+        "Send them"
+      ]
+    },
+    {
+      "said": [
+        "That's what I told myself on Monday",
+        "Gwen came by",
+        "That address wasn't Payroll's",
+        "tell Tomasz"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca11_room_choice": "send",
+        "kit_ca11_done": true
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}
