@@ -689,6 +689,13 @@
         "reportAlwaysVisible": true,
         "stage": null
       },
+      "flipHaul": [
+        { "condition": "globalVars.ca12_entered === true", "label": "Onto the studio floor", "value": "Through the studio door without a badge, past desks with signed-in screens.", "next": "Next you would look for a client list or a plan set left open." },
+        { "condition": "globalVars.ca12_entered === true && globalVars.ca12_tailgated === true", "label": "How", "value": "Followed a member of staff through the door in the courier's hi-vis. Nobody asked, because you looked like you belonged." },
+        { "condition": "globalVars.ca12_entered === true && globalVars.ca12_desk_pass === true", "label": "How", "value": "The front desk let you through on a name and a parcel, so the door only had to open once." },
+        { "condition": "globalVars.ca12_entered !== true && globalVars.ca12_door_missed !== true", "label": "Stopped at", "value": "The desk or the door asked who you were there for. Against an attacker, that check is the one that works." },
+        { "condition": "globalVars.ca12_door_missed === true", "label": "Door held open", "value": "The desk said yes and held the studio door for you. The floor was a few seconds away.", "next": "Next time you would walk straight through while the door was still open." }
+      ],
       "strings": {
         "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker with Jo Fairweather of Northlight Security, who the practice has hired to test the building. You'll pull on a hi-vis jacket, pick up a parcel, and see how far a friendly courier gets. This is a booked test, signed off by the partners. The scope is the front desk and the studio door. If you're challenged, step back. That's a result too. The letter's in Jo's bag with the hi-vis. The whole point is never to need it. Then you swap seats: you're on reception yourself, and the same kinds of visitor arrive. Only the reception seat is scored. Nothing you do leaves the game.",
         "flipHeading": "Now you're the one on the desk",
@@ -739,9 +746,29 @@
             "text": "A parcel, a familiar name and a bit of hurry are all easy to supply, and none of them proves a visitor is expected. What stops it costs nothing: a glance at the day's list and walking the visitor to the desk instead of buzzing the door blind. To a real attacker, an unescorted visitor is time alone on the studio floor. A client list left on an open screen can be read and copied there, and a friendly \"she said to come straight up\" is often all it takes to get that far. At a practice like this, an earlier visitor was walked up without signing in while a screen sat unlocked. Nobody could say what had been seen, so the partners and reception spent an afternoon working out who had been on the floor."
           },
           {
+            "heading": "What the studio visitor tried",
+            "text": "The visitor at the studio door used the same three things as the courier in the training: a real name from the practice, a reason to be there, and the confidence to wait. Nobody asked who she was there for, so she stood in the doorway with a clear view of the studio before going off to reception. Walking her to the desk straight away would have closed that window.",
+            "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_visitor_there === true && globalVars.kit_ca12_door_choice === 'silent'"
+          },
+          {
             "heading": "What Camila tried",
-            "text": "Camila used the same three things as the courier in the training: a real name from the practice, a reason to be there, and the confidence to keep walking. She never needed a badge, only for nobody to stop and ask.",
-            "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_visitor_there === true"
+            "text": "The visitor at the studio door, Camila, used the same three things as the courier in the training: a real name from the practice, a reason to be there, and the confidence to keep walking. Nobody stopped to ask, so she got onto the floor without a badge.",
+            "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_visitor_there === true && globalVars.kit_ca12_door_choice === 'letin'"
+          },
+          {
+            "heading": "What Camila tried",
+            "text": "The visitor at the studio door, Camila, tried the same three things as the courier: a real name, a reason to be there, and confidence. You walked her to reception, and that check is all it took to stop her.",
+            "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_visitor_there === true && globalVars.kit_ca12_door_choice === 'reception'"
+          },
+          {
+            "heading": "Thandiwe's screen",
+            "text": "While Thandiwe was away, her screen stayed signed in with the Harbour job's client list open. Anyone passing could have read it or taken a photo. A quiet word when she came back would have got it locked.",
+            "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_sat === true && globalVars.kit_ca12_screen_choice !== 'mention'"
+          },
+          {
+            "heading": "Thandiwe's screen",
+            "text": "You told Thandiwe her screen was open, and she locked it. That one sentence is the whole habit.",
+            "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_screen_choice === 'mention'"
           }
         ],
         "stages": {
@@ -750,7 +777,7 @@
           }
         },
         "stepAwayHeading": "Before the debrief",
-        "stepAway": "Go and watch the studio for a couple of minutes. People come and go, and someone may ask you something. Your place on the kiosk is saved.",
+        "stepAway": "Go and watch the studio for a couple of minutes. Thandiwe is stepping away from her desk, and visitors come and go. Your place on the kiosk is saved.",
         "stepAwayGo": "Watch the studio",
         "defendIntro": "Now you're the one on the Merrin & Sallow desk. Visitors arrive one at a time: some are expected, some are not, and one or two will try to talk their way past a check. Take each as it comes; there's no clock on you here."
       },
