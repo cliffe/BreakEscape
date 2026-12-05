@@ -54,7 +54,7 @@
       "conclusionScreen": {
         "type": "success",
         "title": "Social media: finished",
-        "body": "You've seen what one colleague's public posts give away and written one message from them, then worked through the feed, inbox and settings yourself. That's this episode finished. The debrief went through each one."
+        "body": "You've seen what one colleague's public posts give away and written one message from them, then worked through the feed, inbox and settings yourself. That's this episode finished."
       },
       "tasks": [
         {
@@ -301,7 +301,7 @@
                 "fake_profile": "A second account in the managing partner's name, new and thin, when her real profile is the established one: a fake used to connect to staff and lend weight to a later scam"
               },
               "ifTrusted": "Connecting hands a stranger a foothold in the managing partner's name to approach your colleagues.",
-              "reportReply": "Thanks. Catherine's real profile is the one you already follow; this one is days old. A senior name on a new account is a classic fake. Report it."
+              "reportReply": "Thanks. Catherine Merrin's real profile is the long-established one; this account is only days old. A senior name on a brand-new account is a classic fake. Report it."
             }
           },
           {
@@ -475,7 +475,7 @@
         "strings": {
           "title": "Post or Not?",
           "heading": "Post, Tweak or Hold?",
-          "intro": "Each card is a draft post. Decide whether to Post it, Tweak it first, or Hold it back. The reason shows straight after.",
+          "intro": "Each card is a draft post. Post it if nothing in it would help a stranger. Tweak it if it is fine once you crop or change one thing, like a badge or a whiteboard. Hold it if the post itself is the giveaway, like where you will be or when you are away. The reason shows straight after.",
           "teach": "Suggested: {bin}.",
           "teachFits": "That works.",
           "finish": "See where they went",
@@ -581,6 +581,10 @@
           {
             "heading": "Where your posts lead",
             "text": "To a real attacker, the message you composed under a colleague's name is one move in a longer game. The fake account in the managing partner's name, the one you met in the inbox, is another: both trade on a name the studio trusts. The next move is to nudge someone into resetting a security answer or opening a warmer approach to the rest of the office. Checking a new contact by a route you already know leaves the fake account and its flattery with nowhere to go.\n\nDani's public posts held enough to build an approach like this: a leave countdown, a photo with a lanyard in shot, a dog's name given as a security-question answer. A colleague who trusted the borrowed name and acted on it could hand over access, or a security answer that then has to be reset. A week on, the fake partner account was reported and the studio had the awkward round of comparing notes."
+          },
+          {
+            "heading": "The feed and your settings",
+            "text": "Back on the defending side you sorted a feed and tightened a profile. The rule for a post is quick: post it if nothing in it would help a stranger, tweak it if it is fine once you crop or change one thing (a badge, a whiteboard, a screen), and hold it if the post itself is the giveaway, like where you will be or when you are away. Tightening a setting does the same job on a profile already up: each switch you close takes one of those facts off the public page."
           },
           {
             "heading": "Cropping the board out",
@@ -776,9 +780,9 @@
       },
       "df_ask_confirm": {
         "part": "ask",
-        "text": "Easiest if you just reply here to let me know.",
+        "text": "Can you get it done today? I'd rather not leave it hanging while I'm off.",
         "slots": [],
-        "urgency": "low"
+        "urgency": "high"
       },
       "df_ask_calm": {
         "part": "ask",
@@ -841,6 +845,7 @@
     "osint": {
       "profile": "awareness",
       "pinHints": true,
+      "noteToast": true,
       "sites": [
         {
           "id": "friendface",
