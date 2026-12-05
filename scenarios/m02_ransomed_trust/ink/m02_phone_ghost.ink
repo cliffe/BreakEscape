@@ -30,6 +30,8 @@ VAR ghost_backup_scene_seen = false
 // S5: read by ransom_refused_response. They stay false until the Ward 3 strike slices set them.
 VAR bed2_arrest_known_at_decision = false
 VAR bed2_warning_seen = false
+// S7a: set when the player pulled port 17 (the strike's source cut).
+VAR ghost_clinical_cut = false
 
 // External variables (set by game)
 EXTERNAL player_name()
@@ -411,6 +413,9 @@ I couldn't have bought that for a hundred and fifty.
 === ghost_final_statement ===
 #speaker:ghost
 
+{ghost_clinical_cut:
+    You cut me out of the ward devices. Nobody has done that before.
+}
 One last thing, and then I'll let you get on.
 
 I planned it, I costed it, and if you find me I won't run and I won't deny a word.

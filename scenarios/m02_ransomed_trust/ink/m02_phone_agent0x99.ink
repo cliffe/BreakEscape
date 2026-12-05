@@ -78,6 +78,9 @@ VAR keycard_held = false
 // Round 3 (struggle M4)
 VAR attacked_guard = false
 VAR guard_knocked_out = false
+// Ward 3 strike (S7a): synced global, true while Ghost's pump change is live. The nudge level is local.
+VAR bed2_crisis_live = false
+VAR crisis_nudge_level = 0
 VAR found_boardroom_code = false
 
 // Local
@@ -141,6 +144,9 @@ Front desk first. Then Gary in IT.
 // choices ("Remind me where we are", exit) sit last. Bed 4 stays on top because its
 // window is timed and a patient's breathing depends on it. Follow-ups that go stale
 // sit in choices-only knots that re-check their own state (PASS3 phone rule).
+
++ {bed2_crisis_live} [Ghost says one of the Ward 3 pumps is his. Where do I look?]
+    -> crisis_nudge
 
 + {slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased} [Bed 4. What do I do?]
     -> bed4_help
@@ -229,6 +235,22 @@ Front desk first. Then Gary in IT.
     -> request_infoleak_note
 + [Not now.]
     -> support_hub
+
+=== crisis_nudge ===
+#speaker:agent_0x99
+~ crisis_nudge_level = crisis_nudge_level + 1
+{
+- crisis_nudge_level == 1:
+    Ghost says it's a pump on Ward 3. Look at which patient is getting worse, and which pumps say he's connected.
+- crisis_nudge_level == 2:
+    The ward keeps a device register at the nurses' station. It says what each drug is for.
+- else:
+    Off the network, a pump shows its real rate. Pull that pump's lead, or find where he gets in. His box was in IT.
+}
+{crisis_nudge_level > 3:
+    ~ crisis_nudge_level = 3
+}
+-> support_hub
 
 === bed4_help ===
 #speaker:agent_0x99

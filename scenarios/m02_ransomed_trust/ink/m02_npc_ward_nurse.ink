@@ -31,12 +31,33 @@ VAR hub_quiet = false
 VAR cover_burned = false
 VAR cover_restored = false
 VAR offline_keys_recovered = false
+// Ward 3 strike (S7a): synced scenario globals. While the pump crisis is live she works Bed 2 and
+// says one line; during the arrest window (arrested, not yet back) she says another.
+VAR bed2_crisis_live = false
+VAR bed2_arrested = false
+VAR bed2_back = false
 
 // ===========================================
 // ENTRY
 // ===========================================
 
 === start ===
+-> strike_gate
+
+=== strike_gate ===
+{bed2_crisis_live:
+    Sister Doyle: Leave the lights. Mrs Hargreaves is dropping and I can't see why.
+    #exit_conversation
+    -> DONE
+}
+{bed2_arrested and not bed2_back:
+    Sister Doyle: Not now. We're working on her.
+    #exit_conversation
+    -> DONE
+}
+-> start_main
+
+=== start_main ===
 {cover_burned and not cover_restored and not gave_lanyard and spoke_about_patients:
     -> burned_entry
 }
@@ -158,6 +179,9 @@ Sister Doyle: Two of us, manual obs every fifteen minutes, and a biro.
 // ===========================================
 
 === hub ===
+{bed2_crisis_live or (bed2_arrested and not bed2_back):
+    -> strike_gate
+}
 {hub_quiet:
     ~ hub_quiet = false
 - else:

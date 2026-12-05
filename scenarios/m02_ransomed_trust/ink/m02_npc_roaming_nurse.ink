@@ -37,7 +37,7 @@ Nurse Raval: If it's the computers you're here for, get on with it.
 + [Fifteen minutes is a long gap on an ECMO bed.]
     Narrator: She stops, just for a second.
 
-    Nurse Raval: It is. That's why Sister's not left bay two since three o'clock.
+    Nurse Raval: It is. That's why Sister's not left bay two since quarter to three.
     Nurse Raval: Now shift. You're stood where I need to be.
     #exit_conversation
     -> DONE

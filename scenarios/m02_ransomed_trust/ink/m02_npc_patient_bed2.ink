@@ -9,8 +9,18 @@ VAR spoke_to_player = false
 VAR hub_quiet = false
 // Synced scenario global: "stable" or "distressed" (ambient decline); the strike adds more states (S7a).
 VAR patient_bed2_state = "stable"
+// Ward 3 strike (S7a): synced scenario globals. "critical" is her state after the arrest;
+// the two saved flags tell a save apart from the default "stable"; deceased is set by the restore weight slice.
+VAR bed2_saved_at_bed = false
+VAR bed2_found_by_doyle = false
+VAR patient_bed2_deceased = false
 
 === start ===
+{patient_bed2_deceased:
+    Narrator: Doyle has drawn the curtain round Bed 2.
+    #exit_conversation
+    -> DONE
+}
 {not spoke_to_player:
     ~ spoke_to_player = true
     Mrs Hargreaves: ...that you, love? #delivery: barely audible
@@ -45,8 +55,13 @@ Mrs Hargreaves: Three weeks I've watched it.
 {hub_quiet:
     ~ hub_quiet = false
 - else:
-    {patient_bed2_state == "distressed":
+    {
+    - patient_bed2_state == "critical":
+        Mrs Hargreaves: Can't get me breath. Is it back yet?
+    - patient_bed2_state == "distressed":
         Mrs Hargreaves: Can't get me breath right, love. Is it back yet?
+    - bed2_saved_at_bed or bed2_found_by_doyle:
+        Mrs Hargreaves: Better now, love. Whatever you did.
     - else:
         Mrs Hargreaves: ...still at it, love?
     }
