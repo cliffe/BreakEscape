@@ -14,7 +14,8 @@
    {"k": "chg_ca11_done_complete_see_printer_tray", "h": "0997a9dd"},
    {"k": "state_debrief_skip_see_printer_tray", "h": "162104b0"},
    {"k": "defend_done_unlock_debrief_aim", "h": "610eac8c"},
-   {"k": "state_debrief_complete_go_through_debrief", "h": "43979b7f"}
+   {"k": "state_debrief_complete_go_through_debrief", "h": "43979b7f"},
+   {"k": "state_debrief_done_skip_see_printer_tray", "h": "e50e2abd"}
   ],
   "npc:kit_yusuf_demir": [
    {"k": "chg_ca11_out", "h": "5b35cf64"},

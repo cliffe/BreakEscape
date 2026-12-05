@@ -107,6 +107,13 @@
           "condition": "data.value.done.includes('debrief')",
           "onceOnly": true,
           "completeTask": "go_through_debrief"
+        },
+        {
+          "_kitKey": "state_debrief_done_skip_see_printer_tray",
+          "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
+          "condition": "data.value.done.includes('debrief') && globalVars.kit_ca11_done !== true",
+          "onceOnly": true,
+          "skipTask": "see_printer_tray"
         }
       ],
       "globals": {
@@ -147,17 +154,7 @@
           "observations": "A care home's resident list, with health notes. Not Carrholme's."
         }
       ],
-      "timers": [
-        {
-          "id": "kit_ca11_t_done",
-          "startOnGlobal": "kit_ca11_out",
-          "delayMs": 145000,
-          "condition": "!globalVars.kit_ca11_done",
-          "setGlobal": {
-            "kit_ca11_done": true
-          }
-        }
-      ],
+      "timers": [],
       "staff": {
         "yusuf_demir": {
           "eventMappings": [

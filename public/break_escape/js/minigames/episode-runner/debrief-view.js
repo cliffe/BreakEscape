@@ -153,6 +153,11 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     }
     // truth.kindLine (optional): what a genuine-but-report item really was, in place of "built to look right".
     const kindLine = phish && answer.verdict === 'trust' && isObj(msg?.truth) && isStr(msg.truth.kindLine) ? msg.truth.kindLine : null;
+    // E11 m2: a phish answered Verify shows the flat "That is a sound habit" by default, which reads
+    // as full praise above a half-credit score. The item's own truth.verifyLine (if any) is written
+    // to the score — "half of the answer", "the right call was Report" — so it wins here, as the
+    // in-game review card already uses it (inbox-triage verdictLine).
+    const phishVerifyLine = phish && answer.verdict === 'verify' && isObj(msg?.truth) && isStr(msg.truth.verifyLine) ? msg.truth.verifyLine : null;
     // F-E10-2: name the verdict with the set's relabelled label (not the engine word "Delete"),
     // and let the set override the feedback line per verdict so it does not leak "Deleting".
     const word = actionById('email', answer.action, answer.verdict, labels).label || String(answer.verdict ?? '');
@@ -165,7 +170,7 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     }
     return { word,
         line: isStr(ownReal) ? ownReal : kindLine ? `${kindLine} Here is what to look for next time.`
-            : (reportLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
+            : (phishVerifyLine || reportLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
 }
 
 /**

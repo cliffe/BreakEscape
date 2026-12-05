@@ -105,17 +105,6 @@
     "ca11_victim_start": ""
   },
   "ttsPregenerateChatter": true,
-  "timers": [
-    {
-      "id": "kit_ca11_t_done",
-      "startOnGlobal": "kit_ca11_out",
-      "delayMs": 145000,
-      "condition": "!globalVars.kit_ca11_done",
-      "setGlobal": {
-        "kit_ca11_done": true
-      }
-    }
-  ],
   "social": {
     "triageSets": [
       {
@@ -499,19 +488,14 @@
             "text": "To a real attacker, a file sent astray is a gift. Here it held a payroll number, a date of birth and a home postcode for each of six people, which is everything Payroll asked for before it would change a bank account. Checking who a file is really going to before it leaves is where the chain breaks. When one slips out anyway, a quick report limits how long anyone has to use it.\n\nWhen personal details go to the wrong recipient, the DPO loses the week to a recall, to deletion requests and to letters to the people affected. Under UK GDPR a breach like this is reported to the ICO within 72 hours of the firm becoming aware of it, unless it is unlikely to be a risk, and the DPO decides whether it is reportable. The people affected are told where the risk to them is high, so the six people whose details were on the sheet were told."
           },
           {
-            "heading": "What you did with the tray file",
-            "text": "You handed the stray resident list to Tomasz the same day. He logs where it came from, tells the care home, and arranges safe deletion. That is the whole habit: misdirected personal data goes to the DPO, not back out and not in the bin.",
-            "condition": "globalVars.kit_ca11_room_choice === 'dpo'"
+            "heading": "The resend ask at the copier",
+            "text": "You checked who really asked before Yusuf sent Monday's figures again. That is the same minute that would have caught Monday's mistake: confirm who a 'resend it properly' ask is really from, through a route you trust, before the data leaves.",
+            "condition": "globalVars.kit_ca11_room_choice === 'check'"
           },
           {
-            "heading": "What you did with the tray file",
-            "text": "You went to shred the stray resident list. It feels tidy, but then the care home never learns it went astray and whoever misdirected it still holds a copy. A misdirected file goes to the DPO, who records it and tells the people affected.",
-            "condition": "globalVars.kit_ca11_room_choice === 'shred'"
-          },
-          {
-            "heading": "What you did with the tray file",
-            "text": "You went to email the stray resident list back to the care home yourself. Sending it on puts their residents' details in one more inbox. A misdirected file goes to the DPO, who decides how it is returned or deleted.",
-            "condition": "globalVars.kit_ca11_room_choice === 'return'"
+            "heading": "The resend ask at the copier",
+            "text": "You told Yusuf to send Monday's figures on the strength of the note. That is how Monday happened: a request taken at face value. One check of who really asked is what turns the second send from a repeat into a near miss.",
+            "condition": "globalVars.kit_ca11_room_choice === 'send'"
           }
         ],
         "flipPlay": {
@@ -550,7 +534,7 @@
             "padReason": "You'll be on the phone, not reading off this screen. Anything you can't answer straight away ends the call.",
             "email": {
               "from": "Yusuf Demir <yusuf.demir@carrholme.example>",
-              "to": "Sam W <office@hollinsbrook.example>",
+              "to": "Sam W <office@hollinsbrookhouse.example>",
               "subject": "Overtime for Friday's run",
               "body": "Sam, overtime for Friday's run. Any queries ring Payroll on 214, they'll take you through security as usual.",
               "attachment": "HR export (the sheet below)"
@@ -748,6 +732,12 @@
               "condition": "data.value.done.includes('debrief')",
               "onceOnly": true,
               "completeTask": "go_through_debrief"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
+              "condition": "data.value.done.includes('debrief') && globalVars.kit_ca11_done !== true",
+              "onceOnly": true,
+              "skipTask": "see_printer_tray"
             }
           ]
         },
