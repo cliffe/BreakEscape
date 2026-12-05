@@ -1498,7 +1498,7 @@
             {
               "_kitKey": "chg_ca10_check_choice",
               "eventPattern": "global_variable_changed:kit_ca10_check_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'close' && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca10_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'close' && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true && globalVars.kit_ca10_check_choice !== 'close'",
               "onceOnly": true,
               "delayMs": 8000,
               "bark": "Your account's being used from somewhere we've never seen, Darren. That's not you, is it?"
@@ -1575,7 +1575,7 @@
             {
               "_kitKey": "chg_ca10_check_choice_sets_ca10_moved",
               "eventPattern": "global_variable_changed:kit_ca10_check_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'close' && globalVars.kit_ca10_out === true && !globalVars.kit_ca10_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'close' && globalVars.kit_ca10_out === true && globalVars.kit_ca10_check_choice !== 'close'",
               "onceOnly": true,
               "delayMs": 8000,
               "setGlobal": {
