@@ -6,12 +6,12 @@
  },
  "steps": [
   {
-   "note": "R33: the short briefing (Skip the background) skips the St. Catherine's knot, so even a finished m02 hears no carry-over line there."
+   "note": "R33: the objectives-first briefing (no background pick) skips the St. Catherine's knot, so even a finished m02 hears no carry-over line there."
   },
   {
    "talk": "briefing",
    "picks": [
-    "Skip the background"
+    "What are my objectives"
    ]
   },
   {

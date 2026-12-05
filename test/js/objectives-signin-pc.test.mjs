@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
 
@@ -19,7 +20,7 @@ globalThis.window = { gameState: { globalVariables: {} } };
 globalThis.document = { querySelector: () => null };
 window.gameAlert = () => {};
 
-const { ObjectivesManager } = await import(dataUrl(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8')));
+const { ObjectivesManager } = await import(dataUrl(shimAim(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8'))));
 
 function manager({ signedIn = [] } = {}) {
     window.gameState = { globalVariables: {}, objectives: null };
