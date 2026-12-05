@@ -636,7 +636,7 @@ test('D286 debrief: debriefHostLineByHost draws the line for the chosen host; no
     const body = t.match(/"debriefHostLineByHost": \{([^}]*)\}/)[1];
     const byHost = JSON.parse('{' + body + '}');
     assert.deepEqual(Object.keys(byHost).sort(), ['genuine', 'lookalike', 'unrelated']);
-    assert.match(byHost.lookalike, /look-alike address.*quick glance.*right-hand end/);
+    assert.match(byHost.lookalike, /look-alike address.*no link.*own bookmark.*real site.*right-hand end/);
     assert.match(byHost.genuine, /broken into.*gave nothing away.*paste and run/);
     assert.match(byHost.unrelated, /nothing to do with Fernside.*easiest sign/);
     const strings = { mondayCard: 'On Monday.', debriefHostLineByHost: byHost };

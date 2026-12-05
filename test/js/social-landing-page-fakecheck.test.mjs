@@ -223,11 +223,13 @@ test('ca10 shell: the flip lines carry a bookmark wording for the genuine host a
         const unrel = b.match(/"unrelated": "((?:[^"\\]|\\.)*)"/)[1];
         assert.match(look, /look-alike address/, key + ' lookalike');
         assert.match(unrel, /nothing to do with Fernside/, key + ' unrelated');
-        // ca10 has no link to send (brief, hint): no host's line may say the player sent one
-        for (const [h, line] of [['lookalike', look], ['unrelated', unrel]]) {
-            assert.ok(!/bookmark|every week/.test(line), key + ' ' + h + ' must not claim a bookmark');
-            assert.ok(!/\blink\b/.test(line), key + ' ' + h + ' must not claim a link');
-        }
+        // ca10 has no link to send (brief, hint): no host's line may say the player sent one.
+        // R1205 M1: the look-alike line says why it never reached Leo (his bookmark goes to the real site);
+        // the unrelated line stays address-only.
+        assert.match(look, /no link/, key + ' lookalike says the email carried no link');
+        assert.match(look, /bookmark/, key + ' lookalike explains the bookmark route');
+        assert.ok(!/(you|your email) (sent|included|carried) (a|the) link/.test(look), key + ' lookalike must not claim a link was sent');
+        assert.ok(!/bookmark|every week|\blink\b/.test(unrel), key + ' unrelated must not claim a bookmark or a link');
     }
     for (const k of ['flipPageIntro', 'flipDefenderLine']) {
         assert.ok(!/bookmark|every week|\blink\b/.test(get(k)), k);
