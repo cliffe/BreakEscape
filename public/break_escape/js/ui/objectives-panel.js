@@ -293,6 +293,16 @@ export class ObjectivesPanel {
     return { title: aim.title || '', done, total: visible.length };
   }
 
+  /**
+   * True for a closed aim whose shown tasks were all skipped, none done (skipTask closing a
+   * non-story-gated aim, toast "Aim closed"). Such an aim reads as skipped, not as a completion.
+   */
+  static aimClosedBySkip(aim) {
+    if (!aim || aim.status !== 'completed') return false;
+    const shown = (aim.tasks || []).filter(t => t.status !== 'locked');
+    return shown.length > 0 && shown.every(t => t.status === 'skipped');
+  }
+
   /** Title of the first open task of the pill's aim, or ''. Pure; tested. */
   static nextTaskTitle(aims) {
     const aim = (aims || []).find(a => a && a.status !== 'completed' && a.status !== 'locked');
@@ -404,8 +414,9 @@ export class ObjectivesPanel {
     
     aims.forEach(aim => {
       const isCompleted = aim.status === 'completed';
-      const aimClass = isCompleted ? 'aim-completed' : 'aim-active';
-      const aimIcon = isCompleted ? '✓' : '◆';
+      const skippedAim = ObjectivesPanel.aimClosedBySkip(aim);
+      const aimClass = skippedAim ? 'aim-skipped' : (isCompleted ? 'aim-completed' : 'aim-active');
+      const aimIcon = skippedAim ? '–' : (isCompleted ? '✓' : '◆');
 
       // Auto-collapse: on first encounter collapse if already completed;
       // also collapse when an aim transitions to completed mid-game.
