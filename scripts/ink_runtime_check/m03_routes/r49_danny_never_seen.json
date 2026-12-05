@@ -1,0 +1,6 @@
+{"steps":[
+{"note":"R49 (m03 story fixes, review m6): a player who never met Danny is still told he was never visited."},
+{"set":{"victoria_fate":"arrested","victoria_choice_made":true}},
+{"talk":"debrief","picks":[0,0,0,0,0,0,0,0,0,0,0,0]},
+{"said":["You never went to see the consultant"],"notSaid":["You saw Danny Foster and left him"]}
+]}

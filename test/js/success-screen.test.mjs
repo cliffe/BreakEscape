@@ -18,7 +18,7 @@ const js = join(here, '../../public/break_escape/js');
 
 const dir = mkdtempSync(join(tmpdir(), 'success-screen-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['ui/success-screen.js', 'utils/display-dashes.js', 'utils/desktop-app.js', 'systems/objectives-manager.js']) {
+for (const rel of ['ui/success-screen.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js', 'utils/desktop-app.js', 'systems/objectives-manager.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }

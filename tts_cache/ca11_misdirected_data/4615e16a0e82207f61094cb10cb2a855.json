@@ -1,0 +1,13 @@
+{
+  "key": "4615e16a0e82207f61094cb10cb2a855",
+  "npc": "kit_yusuf_demir",
+  "text": "Come and look before I send anything. One wrong send was enough.",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T09:21:49Z"
+}

@@ -49,7 +49,7 @@ test('B1: every ca11 bark line fits one pageLine() page', () => {
         }
     }
     const yusuf = strings(load(VARIANTS[0]).rooms);
-    assert.ok(yusuf.some((l) => l.startsWith("This printout isn't ours")), 'the printout bark is still there, split');
+    assert.ok(yusuf.some((l) => l.startsWith("There's a note in our tray")), 'the tray-note bark is still there, split');
 });
 
 test('B1: the split printout barks stay in order, none sets kit_ca11_done, and the barks stay one bubble page', () => {

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
@@ -12,7 +13,7 @@ globalThis.window = { gameState: { globalVariables: {} } };
 globalThis.document = { querySelector: () => null };
 const toasts = [];
 window.gameAlert = (message, type, title) => { toasts.push({ message, type, title }); };
-const { ObjectivesManager } = await import(dataUrl(readFileSync(join(root, 'public/break_escape/js/systems/objectives-manager.js'), 'utf8')));
+const { ObjectivesManager } = await import(dataUrl(shimAim(readFileSync(join(root, 'public/break_escape/js/systems/objectives-manager.js'), 'utf8'))));
 
 function mgr() {
     window.gameState = { globalVariables: {}, objectives: null };

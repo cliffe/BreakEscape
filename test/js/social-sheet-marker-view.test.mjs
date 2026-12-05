@@ -150,6 +150,20 @@ test('sender: external send keeps the warning line; X before send is finished fa
     assert.equal(result.finished, false);
 });
 
+test('sender: a wrong internal Sam gets the wrong-Sam line naming the right one; the right Sam does not', () => {
+    const line = (root) => qa(`${root} .smk-line`).find((n) => /does not run payroll/.test(n.textContent));
+    open({ mode: 'sender' });
+    click('[data-key="rcpt-wilkes"]');
+    click('.smk-send');
+    const bad = line('.smk-result');
+    assert.ok(bad, 'wrong-Sam line shown');
+    assert.equal(bad.textContent, 'Sam Wilkes is in Stores and does not run payroll. The right Sam is Sam Whitaker.');
+    open({ mode: 'sender' });
+    click('[data-key="rcpt-whitaker"]');
+    click('.smk-send');
+    assert.equal(line('.smk-result'), undefined, 'no wrong-Sam line for the right Sam');
+});
+
 test('sender result: the needed answer column reads as fine, the extras line names the surplus columns', () => {
     open({ mode: 'sender' });
     click('[data-key="rcpt-whitaker"]');

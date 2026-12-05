@@ -1174,13 +1174,13 @@
             },
             {
               "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
-              "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === ''",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_ca02_out === true",
               "onceOnly": true,
               "skipTask": "see_chidis_cv"
             },
             {
               "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
-              "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === 'asked'",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === 'asked' && globalVars.kit_ca02_out === true",
               "onceOnly": true,
               "skipTask": "see_chidis_cv"
             },
@@ -1429,8 +1429,7 @@
               "eventPattern": "global_variable_changed:kit_ca02_there",
               "condition": "value === true && globalVars.kit_ca02_out === true",
               "onceOnly": true,
-              "unlockAim": "colleague_cv_aim",
-              "unlockTask": "see_chidis_cv"
+              "unlockAim": "colleague_cv_aim"
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_cv_choice",

@@ -6,12 +6,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { root, renderScenario } from './helpers/mapping-sim.mjs';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 globalThis.window = { gameState: { globalVariables: {} }, breakEscapeConfig: { gameId: 1 } };
 globalThis.document = { querySelector: () => null };
 globalThis.fetch = async () => ({ status: 200, ok: true, json: async () => ({ success: true }) });
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
-const { ObjectivesManager } = await import(dataUrl(readFileSync(join(root, 'public/break_escape/js/systems/objectives-manager.js'), 'utf8')));
+const { ObjectivesManager } = await import(dataUrl(shimAim(readFileSync(join(root, 'public/break_escape/js/systems/objectives-manager.js'), 'utf8'))));
 
 const { scenario, error } = renderScenario('m02_ransomed_trust');
 assert.ok(scenario, error);

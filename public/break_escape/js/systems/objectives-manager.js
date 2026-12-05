@@ -8,6 +8,8 @@
  * @module objectives-manager
  */
 
+import { aimClosedBySkip } from '../utils/aim-closed-by-skip.js';
+
 /**
  * Code review R5 M2: a targetItemIds entry may name an item by its id, its lock ref
  * (opens_lock, or the older key_id) or its name. Items get ids at game creation
@@ -1862,12 +1864,15 @@ export class ObjectivesManager {
     // required task skipped is closed with a gap, not completed. No trophy, no sound, no
     // "complete" wording for work the player did not do. A skipped optional task does not count
     // while the aim has a required one (checkAimCompletion ignores it too); an aim whose tasks
-    // are all optional (ca14's photo aim) counts them all. Every other mission keeps the trophy.
+    // are all optional (ca14's photo aim) counts them all. Every other mission keeps the trophy,
+    // except for an aim closed purely by skip (below).
     const skippedGap = Array.isArray(aim?.tasks) && (() => {
       const hasRequired = aim.tasks.some(t => !t.optional);
       return aim.tasks.some(t => t.status === 'skipped' && (!hasRequired || !t.optional));
     })();
-    if (window.gameScenario?.closedToastOnSkip === true && skippedGap) {
+    // An aim closed purely by skip (every shown task skipped, none done) gets the "closed" toast in
+    // every mission, as the panel's dash does; a mixed aim keeps the CA-only wording above.
+    if (aimClosedBySkip(aim) || (window.gameScenario?.closedToastOnSkip === true && skippedGap)) {
       if (window.objectivesPanel?.foldToast?.('Aim closed', aim.title)) {
         window.gameAlert?.(`Aim closed: ${aim.title}`, 'info', '', 5000, { brief: true, overEpisode: true });
         return;

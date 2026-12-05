@@ -1,0 +1,39 @@
+{
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca11",
+    "kit_ca11_at_tray": true,
+    "kit_ca11_out": true
+  },
+  "steps": [
+    {
+      "note": "Yusuf at the tray, Check first"
+    },
+    {
+      "talk": "yusuf",
+      "picks": [
+        "Check who really asked"
+      ]
+    },
+    {
+      "said": [
+        "ring Gwen on her desk line",
+        "She never left that note",
+        "that address isn't Payroll's",
+        "take the note to Tomasz now"
+      ],
+      "notSaid": [
+        "She did ask"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca11_room_choice": "check",
+        "kit_ca11_done": true
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}
