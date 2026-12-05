@@ -691,6 +691,7 @@
               "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== 'ringback'",
               "onceOnly": true,
               "delayMs": 8000,
+              "fireDuringMinigame": true,
               "setGlobal": {
                 "kit_ca07_moved": true
               }
@@ -701,6 +702,7 @@
               "condition": "value === 'ringback' && globalVars.kit_ca07_out === true && !globalVars.kit_ca07_done",
               "onceOnly": true,
               "delayMs": 4000,
+              "fireDuringMinigame": true,
               "setGlobal": {
                 "kit_ca07_done": true
               }
@@ -711,6 +713,7 @@
               "condition": "value === true && globalVars.kit_ca07_out === true",
               "onceOnly": true,
               "delayMs": 5000,
+              "fireDuringMinigame": true,
               "setGlobal": {
                 "kit_ca07_done": true
               }
