@@ -321,3 +321,32 @@ test('an object without a name keeps the plain text line', () => {
     tick(300, 330);
     assert.equal(shown(), pcText);
 });
+
+test('the source window is about 10 s: a minigame that opens 9 s after E still latches, one after 11 s does not', async () => {
+    const { SOURCE_MAX_AGE } = await import(pathToFileURL(join(dir, 'info-label.js')));
+    assert.equal(SOURCE_MAX_AGE, 10000);
+    for (const [wait, latched] of [[9000, true], [11000, false]]) {
+        _resetForTests();
+        tick(300, 330);
+        noteInteractionSource(pc);
+        clock += wait;
+        window.MinigameFramework = { currentMinigame: {} };
+        tick(300, 330);
+        window.MinigameFramework = { currentMinigame: null };
+        tick(300, 330);
+        assert.equal(shown(), latched ? null : pcText, `${wait} ms`);
+    }
+});
+
+test('the latch releases once the player has moved more than 32 px (n5)', async () => {
+    const { LATCH_MOVE_SQ } = await import(pathToFileURL(join(dir, 'info-label.js')));
+    assert.equal(LATCH_MOVE_SQ, 32 * 32);
+    tick(300, 330);
+    runMinigame(pc, 300, 330);
+    tick(300, 330);
+    assert.equal(shown(), null, 'latched');
+    tick(300, 330 + 32);                  // exactly 32 px: still latched
+    assert.equal(shown(), null, 'at 32 px');
+    tick(300, 330 + 33);                  // 33 px: released
+    assert.equal(shown(), pcText, 'past 32 px');
+});

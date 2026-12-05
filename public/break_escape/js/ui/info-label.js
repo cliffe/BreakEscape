@@ -97,8 +97,8 @@ export function worldCaptionCovered(w = typeof window !== 'undefined' ? window :
 // noteInteractionSource, so a call, a bark phone, a timed conversation or the Notes tray item
 // (no world target) latch nothing. NPC speech bubbles need no hide here: npc-world-bubbles.js
 // already keeps them off #hud-info-label.
-const SOURCE_MAX_AGE = 3000; // ms between E and the first look at its minigame
-const LATCH_MOVE_SQ = 32 * 32; // about a tile
+export const SOURCE_MAX_AGE = 10000; // ms between E and the first look at its minigame (a slow server round trip, a screen that loads first)
+export const LATCH_MOVE_SQ = 32 * 32; // about a tile
 let minigameWasOpen = false;
 let minigameSource = null;      // the sprite this open minigame was started from, if any
 let interactionSource = null;   // { sprite, at }: the last thing E (or a click) acted on
