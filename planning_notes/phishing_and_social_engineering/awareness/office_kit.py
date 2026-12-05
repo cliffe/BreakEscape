@@ -249,6 +249,14 @@ def step_away_defaults(piece):
             t['delayMs'] = piece.get('replyMs', REPLY_MS)
             asked.add(t['startOnGlobal'])
             choice_key = next(k for k in sg if str(k).endswith('_choice'))
+    if piece.get('tailFromChoice') and choice_key:
+        # `tailFromChoice` (ca06): the reply window counts from the question really being put (the ink writes
+        # 'asked' into the choice), not from the `_asked` global, which is set when the ask is armed and can
+        # run out before the player ever talks to the colleague. Only a still-'asked' choice lapses to silent.
+        for t in piece.get('timers', []):
+            if str(t.get('id', '')).endswith('_t_tail') and t.get('startOnGlobal') in asked:
+                t['startOnGlobal'] = choice_key
+                t['condition'] = f"globalVars.{choice_key} === 'asked'"
     done_key = None
     out_key = None
     # The `_t_done` fallback counted from `out`, but the ask now waits until it can be noticed, so a

@@ -159,6 +159,7 @@
     },
     "ca06_notice": {
       "leadInNoDone": true,
+      "tailFromChoice": true,
       "globals": {
         "kit_ca06_there": false,
         "kit_ca06_asked": false,
