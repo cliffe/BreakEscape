@@ -74,6 +74,13 @@ VAR patient_bed2_deceased = false
 // and shows the status as it is now (the phone shows only the lines that changed).
 VAR menu_quiet = false
 
+// Reopen fix: the two confirm screens are not resting knots of their own. A reopen resumes at the
+// knot that owns the saved choices, so confirm_upload / confirm_stay_quiet used to own them and a
+// changed global sent the reopen home to `start` with a different menu. The choices all live in
+// decision_menu now; `pending` says which confirm is on screen ("", "upload", "quiet"), is part of
+// the saved state, and decision_menu prints the matching warning on every pass.
+VAR pending = ""
+
 === start ===
 #speaker:computer
 
@@ -186,9 +193,7 @@ Finish working the backup server and recover the evidence. The archive will then
 === relay_locked_incident ===
 #speaker:computer
 
-HOSPITAL COMMUNICATIONS TERMINAL
-
->>> OUTGOING RELAY LOCKED <<<
+>>> OUTGOING RELAY ON HOLD <<<
 
 Evidence release held: incident still active.
 
@@ -206,20 +211,60 @@ Recover the patient systems and log the ransom decision at the recovery console 
     -> relay_locked_incident_choices
 
 === decision_menu ===
+// The same gates as start: this knot owns every choice the terminal offers, so a reopen that
+// re-runs it must land where start would (a decision made elsewhere, or a gate not yet clear).
+{mission_complete:
+    -> decision_recorded
+}
+{awaiting_ambush:
+    -> ambush_backstop
+}
+{not backdoor_fully_exploited:
+    -> relay_locked_investigation
+}
+{not ransom_decision_made:
+    -> relay_locked_incident
+}
+// The warning goes first, then the status, so a reopen on a confirm screen replays the warning
+// the player already read and adds only a status line that has changed.
+{
+- pending == "upload":
+    -> confirm_upload ->
+- pending == "quiet":
+    -> confirm_stay_quiet ->
+}
 {menu_quiet:
     ~ menu_quiet = false
 - else:
     -> ward_status ->
 }
 
-+ [I'm transmitting everything. The public needs to see this.]
-    -> confirm_upload
++ {pending == ""} [I'm transmitting everything. The public needs to see this.]
+    ~ pending = "upload"
+    ~ menu_quiet = true
+    -> decision_menu
 
-+ [I'm leaving this undisclosed. The hospital's reputation stays intact.]
-    -> confirm_stay_quiet
++ {pending == ""} [I'm leaving this undisclosed. The hospital's reputation stays intact.]
+    ~ pending = "quiet"
+    ~ menu_quiet = true
+    -> decision_menu
 
-+ [I'll step away from the terminal for now.]
++ {pending == ""} [I'll step away from the terminal for now.]
     // Back to the menu (not DONE) so reopening offers the decision again.
+    ~ menu_quiet = true
+    #exit_conversation
+    -> decision_menu
+
++ {pending == "upload"} [Confirmed. Send it all. #ending_check]
+    ~ pending = ""
+    -> do_upload
+
++ {pending == "quiet"} [Confirmed. Keep it internal. #ending_check]
+    ~ pending = ""
+    -> do_stay_quiet
+
++ {pending != ""} [Not yet. I've people to see first.]
+    ~ pending = ""
     ~ menu_quiet = true
     #exit_conversation
     -> decision_menu
@@ -228,6 +273,7 @@ Recover the patient systems and log the ransom decision at the recovery console 
 // UPLOAD PATH
 // ===========================================
 
+// Tunnel: the warning, printed by decision_menu while `pending` is "upload".
 === confirm_upload ===
 #speaker:computer
 
@@ -240,14 +286,7 @@ St. Catherine's board cannot suppress this.
 Gary Whitlock's warnings enter public record.
 
 This is the last thing you do in this building. Anyone you still want to see, see them first.
-
-+ [Confirmed. Send it all. #ending_check]
-    -> do_upload
-
-+ [Not yet. I've people to see first.]
-    ~ menu_quiet = true
-    #exit_conversation
-    -> decision_menu
+->->
 
 === do_upload ===
 #speaker:computer
@@ -284,6 +323,7 @@ The material you assembled reaches past the board and into ENTROPY itself. All o
 // SUPPRESS PATH
 // ===========================================
 
+// Tunnel: the warning, printed by decision_menu while `pending` is "quiet".
 === confirm_stay_quiet ===
 #speaker:computer
 
@@ -303,14 +343,7 @@ This is the last thing you do in this building. Anyone you still want to see, se
 }
 
 The sector-wide vulnerability profile does not become public knowledge.
-
-+ [Confirmed. Keep it internal. #ending_check]
-    -> do_stay_quiet
-
-+ [Not yet. I've people to see first.]
-    ~ menu_quiet = true
-    #exit_conversation
-    -> decision_menu
+->->
 
 === do_stay_quiet ===
 #speaker:computer
@@ -356,8 +389,6 @@ The supervisor's post beside the relay is empty. Whoever stood here has gone.
 
 === decision_recorded ===
 #speaker:computer
-
-HOSPITAL COMMUNICATIONS TERMINAL
 
 Outgoing relay: CLOSED. The release decision is on record and cannot be changed.
 

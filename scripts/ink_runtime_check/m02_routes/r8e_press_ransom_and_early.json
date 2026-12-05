@@ -7,6 +7,6 @@
   { "note": "Locked before the incident gate: no ward-status block." },
   { "set": { "ransom_decision_made": false, "paid_ransom": false } },
   { "talk": "press", "reload": "wipe", "picks": ["step away"] },
-  { "said": ["OUTGOING RELAY LOCKED"], "notSaid": ["WARD STATUS", "SAFETYNET"] }
+  { "said": ["OUTGOING RELAY ON HOLD"], "notSaid": ["WARD STATUS", "SAFETYNET"] }
  ]
 }
