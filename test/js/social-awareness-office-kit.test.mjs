@@ -1578,14 +1578,16 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     const tail = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_tail`);
     // ca06 (2026-12-05): the tail counts from the question being put (ink writes 'asked'), not from the notice read
     const tailStart = ep === 'ca06' ? ch : asked, tailCond = ep === 'ca06' ? `globalVars.${ch} === 'asked'` : `globalVars.${ch} === ''`;
-    assert.ok(tail && tail.startOnGlobal === tailStart && tail.delayMs === 45000 && tail.condition === tailCond && tail.setGlobal[ch] === w.silent, `${name}: tail timer`);
+    // ca15 R1205 (2026-12-05): ca15's reply window is 90 s (persona run: too short to answer Fatima), so its tail and ask cue
+    // are 90000 and its done fallback moves 45 s later to 160000
+    assert.ok(tail && tail.startOnGlobal === tailStart && tail.delayMs === (ep === 'ca15' ? 90000 : 45000) && tail.condition === tailCond && tail.setGlobal[ch] === w.silent, `${name}: tail timer`);
     const fb = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done`);
-    assert.ok(fb && fb.startOnGlobal === asked && fb.setGlobal[done] === true && fb.condition === `!globalVars.${done}` && fb.delayMs === (ep === 'ca15' ? 115000 : 85000), `${name}: done fallback`);
+    assert.ok(fb && fb.startOnGlobal === asked && fb.setGlobal[done] === true && fb.condition === `!globalVars.${done}` && fb.delayMs === (ep === 'ca15' ? 160000 : 85000), `${name}: done fallback`);
     // backstop: done is also set 60 s after the ask's own tail, started from out alone (reload / reopened-debrief cannot strand it)
     const fbo = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done_out`);
     assert.ok(fbo && fbo.startOnGlobal === `kit_${ep}_out` && fbo.setGlobal[done] === true && fbo.condition === `!globalVars.${done} && globalVars.${asked} !== true` && fbo.delayMs === fb.delayMs + 60000, `${name}: done backstop from out`);
     // the ask is gated on not answered and not done; the re-arm copies the same and add asked !== true / === true
-    assert.ok(ask.condition.includes(`!globalVars.${done}`) && ask.condition.includes(`globalVars.${ch} === ''`) && !/kit_quiet/.test(ask.condition) && ask.askCue === true && ask.askCueUntil === ch && ask.askCueMs === 45000, `${name}: ask gated on !done and empty choice, no kit_quiet, marker lasts the reply window`);
+    assert.ok(ask.condition.includes(`!globalVars.${done}`) && ask.condition.includes(`globalVars.${ch} === ''`) && !/kit_quiet/.test(ask.condition) && ask.askCue === true && ask.askCueUntil === ch && ask.askCueMs === (ep === 'ca15' ? 90000 : 45000), `${name}: ask gated on !done and empty choice, no kit_quiet, marker lasts the reply window`);
     const rearm = cm.filter((m) => m.eventPattern === 'game_loaded');
     assert.ok(rearm.length === 3 && rearm.every((m) => m.onceOnly === true && m.delayMs === ask.delayMs && m.condition.includes(`globalVars.${w.there} === true`) && (m.condition.includes(`!globalVars.${done}`) || (LEAD_IN_NO_DONE.has(ep) && m.bark && m.targetKnot))), `${name}: three onceOnly game_loaded re-arm mappings, same delay as the ask`);
     assert.deepEqual(cm.slice(-3), rearm, `${name}: re-arm mappings are appended last`);
