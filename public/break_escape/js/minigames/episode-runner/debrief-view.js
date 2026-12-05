@@ -153,6 +153,14 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     }
     // truth.kindLine (optional): what a genuine-but-report item really was, in place of "built to look right".
     const kindLine = phish && answer.verdict === 'trust' && isObj(msg?.truth) && isStr(msg.truth.kindLine) ? msg.truth.kindLine : null;
+    // E11 m2: a phish answered Verify shows the flat "That is a sound habit" by default, which reads
+    // as full praise above a half-credit score. The item's own truth.verifyLine (if any) is written
+    // to the score — "half of the answer", "the right call was Report" — so it wins here, as the
+    // in-game review card already uses it (inbox-triage verdictLine).
+    // n2: here verifyLine is read for phish only; the triage card (inbox-triage-minigame.js) uses it
+    // for any Verify verdict, genuine items included. No current item carries a verifyLine on a
+    // genuine message, so the two never disagree in play; if one is ever authored, align them.
+    const phishVerifyLine = phish && answer.verdict === 'verify' && isObj(msg?.truth) && isStr(msg.truth.verifyLine) ? msg.truth.verifyLine : null;
     // F-E10-2: name the verdict with the set's relabelled label (not the engine word "Delete"),
     // and let the set override the feedback line per verdict so it does not leak "Deleting".
     const word = actionById('email', answer.action, answer.verdict, labels).label || String(answer.verdict ?? '');
@@ -165,7 +173,7 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     }
     return { word,
         line: isStr(ownReal) ? ownReal : kindLine ? `${kindLine} Here is what to look for next time.`
-            : (reportLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
+            : (phishVerifyLine || reportLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
 }
 
 /**
@@ -268,7 +276,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
         let gaveHeadingShown = false; // m-11: "What gave them away:" is printed once per card
         for (const unit of flagUnits(truth.flags, truth.flagAlternatives)) {
             const hit = unitAccepts(unit).find((m) => picked.has(m));
-            const caught = !!hit;
+            const caught = !!hit || answer.tellsCredited === true;
             const id = hit && unit.members.includes(hit) ? hit : unit.note;
             const li = el('li', `aw-flag ${caught ? 'aw-flag-caught' : 'aw-flag-missed'}`);
             li.dataset.flag = id;

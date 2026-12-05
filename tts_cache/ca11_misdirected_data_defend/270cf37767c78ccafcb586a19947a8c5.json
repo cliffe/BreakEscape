@@ -1,0 +1,13 @@
+{
+  "key": "270cf37767c78ccafcb586a19947a8c5",
+  "npc": "kit_yusuf_demir",
+  "text": "Good. See you over there.",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data_defend",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T10:50:16Z"
+}
