@@ -502,6 +502,34 @@ test('voice: one line at a time, in the speaker\'s own TTS, only with a voice, i
     assert.ok(v.log.filter(e => e.spoken).every(e => e.volume > 0 && e.volume <= 1));
 });
 
+test('voice: a clip of unknown length (NaN or Infinity) that is playing holds the line to a text estimate', async () => {
+    for (const unknown of [NaN, Infinity]) {
+        let stopped = 0;
+        const makeTts = () => ({ audio: {}, async play() { return unknown; }, isPlaying: () => true, stop() { stopped++; } });
+        const v = new NpcChatterVoice({
+            getNpc: id => CAST.find(n => n.id === id), allNpcs: () => CAST, makeTts,
+            playerRoom: () => 'office', npcRoom: () => 'office', distance: () => 100, muted: () => false
+        });
+        let done = false;
+        const p = v.say('sanjay', 'Hi.', {}).then(() => { done = true; });   // estimate: the 2000 ms floor
+        await new Promise(r => setTimeout(r, 400));
+        assert.equal(done, false, `${unknown}: the line is still held, not dropped at once`);
+        await p;
+        assert.equal(done, true, `${unknown}: released after the estimate`);
+    }
+});
+
+test('voice: a NaN length with nothing playing returns at once (no clip)', async () => {
+    const makeTts = () => ({ audio: {}, async play() { return NaN; }, isPlaying: () => false, stop() {} });
+    const v = new NpcChatterVoice({
+        getNpc: id => CAST.find(n => n.id === id), allNpcs: () => CAST, makeTts,
+        playerRoom: () => 'office', npcRoom: () => 'office', distance: () => 100, muted: () => false
+    });
+    const t0 = Date.now();
+    await v.say('sanjay', 'Hi.', {});
+    assert.ok(Date.now() - t0 < 300, 'released without holding');
+});
+
 // ── SIMS-5 design R2 M4: no echo from a shared scenario pool ───────────────────────────────
 
 /** Put `line` at the front of an NPC's bag for the cooler topic (the rest keep their order). */

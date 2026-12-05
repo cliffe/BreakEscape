@@ -15,10 +15,15 @@
  * and text sent mirror TtsLineExtractor#resolve on the server, which lists a voiced call's
  * lines for the batch and lets the endpoint accept a co-speaker's line.
  *
- * Only phone-chat-speaker.js is imported (it has no imports), so node tests can load this.
+ * Only phone-chat-speaker.js and dialogue-pacing.js are imported (neither has imports), so node tests can load this.
  */
 
 import { otherSpeaker, callStartKnots } from './phone-chat-speaker.js';
+import { spokenEstimateMs } from '../person-chat/dialogue-pacing.js';
+
+// A clip whose length is unknown (NaN or Infinity) while it plays: pace to a text estimate and release
+// on its ended or error event; the estimate plus this margin only guards a lost event
+const UNKNOWN_LENGTH_MARGIN_MS = 10000;
 
 export { callStartKnots };
 
@@ -186,7 +191,7 @@ export function stepDeliveries(lineCount, note) {
  */
 export class PhoneCallVoice {
     /**
-     * @param {Object} tts - a TTSManager (play, stop, onEnded, isPlaying, setVoiceFX, destroy)
+     * @param {Object} tts - a TTSManager (play, stop, onEnded, onError, isPlaying, setVoiceFX, destroy)
      * @param {Object} [options]
      * @param {number} [options.graceMs=1500] - extra wait past the clip's length if 'ended' never fires
      */
@@ -197,6 +202,7 @@ export class PhoneCallVoice {
         this._resolve = null;
         this._timer = null;
         this.tts.onEnded(() => this._release());
+        this.tts.onError?.(() => this._release());
     }
 
     /**
@@ -230,10 +236,14 @@ export class PhoneCallVoice {
             else played.then(d => { if (d && this._token === null) this.tts.stop(); });
             return 'skipped';
         }
-        if (!duration) {
+        // A length that reads NaN or Infinity while the clip plays is "unknown", not silent: the clip's
+        // ended or error event releases the line, the estimate plus a margin only guards a lost event
+        const lengthUnknown = typeof duration === 'number' && !Number.isFinite(duration) && this.tts.isPlaying();
+        if (!duration && !lengthUnknown) {
             this._token = null;
             return 'silent';
         }
+        if (lengthUnknown) duration = spokenEstimateMs(text);
         if (!this.tts.isPlaying()) {
             this._token = null;
             return 'played';
@@ -241,7 +251,7 @@ export class PhoneCallVoice {
         try { onStart?.(duration); } catch (_) { /* a pacing hook must never break the call */ }
         await new Promise(resolve => {
             this._resolve = resolve;
-            this._timer = setTimeout(() => this._release(), duration + this.graceMs);
+            this._timer = setTimeout(() => this._release(), lengthUnknown ? duration + UNKNOWN_LENGTH_MARGIN_MS : duration + this.graceMs);
         });
         const skipped = this._token !== token;
         if (!skipped) this._token = null;

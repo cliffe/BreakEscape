@@ -28,6 +28,7 @@
  */
 import { openDoorHearing, chatterVolume, CHATTER_NEAR } from './room-hearing.js';
 import { conversationOpen } from './npc-needs.js';
+import { spokenEstimateMs } from '../minigames/person-chat/dialogue-pacing.js';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 const STALE_MS = 8000;   // a queued line that waited longer than this is dropped, not spoken late
@@ -403,6 +404,8 @@ export class NpcChatterVoice {
                 }
             } else ms = await loading;
             dropTok();
+            // A length that is NaN or Infinity while the clip plays is unknown, not silent: use a text estimate
+            if (typeof ms === 'number' && !Number.isFinite(ms) && mgr.isPlaying?.()) ms = spokenEstimateMs(line);
             if (!ms) return;   // no clip (keyless server, quota): the bubble already carries the line
             if (!live() || tok?.abort) { try { mgr.stop?.(); } catch (e) { /* ok */ } return; }   // hung up, or given way, while it loaded
             // R1 m3: a conversation that opened while the clip loaded silences it before it is heard

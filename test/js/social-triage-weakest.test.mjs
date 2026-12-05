@@ -202,6 +202,20 @@ test('result summary: a phish answered Verify (or Ring back) counts as caught, n
     assert.equal(s.result.reportRate, 1 / 3);
 });
 
+test('m4: "Checked by another route" equals the inline phish count, not the genuine Verify too', () => {
+    const s = openWith(makeSet({ scoringProfile: 'awareness', verifyVerdict: true }));
+    click($(s, '.tri-start'));
+    verdict(s, 'm1_it', 'verify');
+    verdict(s, 'm2_payroll', 'verify');
+    verdict(s, 'm3_parcel', 'verify');
+    click($(s, '.tri-next'));
+    assert.equal(state(s).step, 'result');
+    const num = (k) => $(s, `.tri-numbers dd[data-number="${k}"]`)?.textContent;
+    assert.equal(s.result.phishVerified, 2);
+    assert.equal(num('verify'), '2', 'the row counts phish checked (2), not all three Verify answers');
+    assert.match(num('reported'), /and 2 more checked by another route$/, 'the inline count agrees with the row');
+});
+
 test('enable_content_prompt is a library tell: chip label, red flag and a skill name in words', async () => {
     const F = await import(pathToFileURL(join(dir, 'minigames/inbox-triage/triage-flags.js')));
     assert.ok(F.CHANNEL_TELLS.enable_content_prompt);

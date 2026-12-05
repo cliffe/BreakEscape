@@ -245,10 +245,18 @@ export function evaluateSend(config, state) {
         columns: config.sheet.columns.map((c) => c.key),
         lines: [...(sc.monday.lines || [])]
     } : null;
+    const correctRecipient = sc.correctRecipientId ? recipientById(config, sc.correctRecipientId) : null;
+    const recipientRight = !!(r && correctRecipient && r.id === correctRecipient.id);
+    // A wrong internal recipient (a Sam who is not external but does not run payroll) gets no
+    // External warning, so without this it reads as a clean send. m1: name the mistake.
+    const recipientWrongInternal = !!(r && !r.external && correctRecipient && r.id !== correctRecipient.id);
     return {
         recipient: r,
         external: !!(r && r.external),
         warningShown: !!state.warningSeen && !!(r && r.external),
+        correctRecipient,
+        recipientRight,
+        recipientWrongInternal,
         kept,
         extras: kept.filter((k) => !(sc.needed || []).includes(k) && !(sc.optional || []).includes(k)),
         neededStruck,

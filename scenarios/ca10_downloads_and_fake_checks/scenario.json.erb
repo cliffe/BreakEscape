@@ -1248,7 +1248,7 @@
             },
             {
               "eventPattern": "global_variable_changed:episode_e10_downloads_and_fake_checks_state",
-              "condition": "data.value.debriefSeen === true && globalVars.kit_ca10_done !== true",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca10_done !== true && globalVars.kit_ca10_out === true",
               "onceOnly": true,
               "skipTask": "see_darren_desk"
             }

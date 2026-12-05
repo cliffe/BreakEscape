@@ -21,6 +21,7 @@ class TTSManager {
         this.volume = 0.8;
         this.preloadCache = new Map(); // "npcId|text" -> { url: objectURL, blob } (blob kept for lip-sync)
         this.onEndedCallback = null;
+        this.onErrorCallback = null;
         this.playing = false;
         this._hasSrc = false; // Whether audio.src has been set to a real URL
         this.currentText = null; // Line now playing — read by portraits for lip-sync
@@ -52,6 +53,7 @@ class TTSManager {
 
         this.audio.addEventListener('error', () => {
             this.playing = false;
+            this.onErrorCallback?.();
         });
     }
 
@@ -64,8 +66,9 @@ class TTSManager {
      * @param {number} [options.volume] - 0..1 distance volume for this line (chatter, D34); 1 = full
      * @param {Function|null} [options.cancelled] - asked once the clip has loaded and before its first
      *   sample: true means the caller gave up on it (R3 m1), so it is dropped unplayed and null returned
-     * @returns {Promise<number|null>} Audio duration in ms, or null if unavailable or if a later
-     *   play() took over while this one was loading (it then leaves the audio element alone)
+     * @returns {Promise<number|null>} Audio duration in ms; NaN when the clip is playing but its length
+     *   is unknown (callers treat that as playing, not silent; use Number.isFinite); null if unavailable
+     *   or if a later play() took over while this one was loading (it then leaves the audio element alone)
      */
     async play(npcId, text, { delivery = null, volume = 1, cancelled = null } = {}) {
         const seq = ++this.playSeq;
@@ -112,15 +115,43 @@ class TTSManager {
 
             // Wait for metadata to get duration
             const duration = await new Promise((resolve, reject) => {
+                let lenClear = null;   // stops the NaN-length wait (error and timeout paths)
                 const onLoaded = () => {
+                    // Metadata can arrive with no length yet (NaN): that is "unknown", not a
+                    // silent clip, so give the length a moment to turn up (durationchange)
+                    // before settling. If it never does, NaN goes on to the caller, which
+                    // treats it as playing-but-unknown (npc-barks, phone-call-voice, chatter).
+                    if (Number.isNaN(this.audio.duration)) {
+                        this.audio.removeEventListener('loadedmetadata', onLoaded);
+                        let done = false;
+                        const settle = () => {
+                            if (done) return;
+                            done = true;
+                            this.audio.removeEventListener('durationchange', onLen);
+                            clearTimeout(lenWait);
+                            cleanup();
+                            resolve(Math.ceil(this.audio.duration * 1000));
+                        };
+                        const onLen = () => { if (this.audio.duration > 0) settle(); };
+                        const lenWait = setTimeout(settle, 1500);
+                        this.audio.addEventListener('durationchange', onLen);
+                        lenClear = () => {
+                            done = true;
+                            this.audio.removeEventListener('durationchange', onLen);
+                            clearTimeout(lenWait);
+                        };
+                        return;
+                    }
                     cleanup();
                     resolve(Math.ceil(this.audio.duration * 1000));
                 };
                 const onError = () => {
+                    lenClear?.();
                     cleanup();
                     reject(new Error('Audio load failed'));
                 };
                 const timeout = setTimeout(() => {
+                    lenClear?.();
                     cleanup();
                     reject(new Error('Audio load timeout'));
                 }, 10000);
@@ -215,6 +246,11 @@ class TTSManager {
         return this.playing;
     }
 
+    /** Called when the audio element errors (a clip that fails mid-play never fires 'ended'). */
+    onError(callback) {
+        this.onErrorCallback = callback;
+    }
+
     /**
      * Set callback for when audio finishes playing
      * @param {Function} callback
@@ -272,6 +308,7 @@ class TTSManager {
         }
         this.preloadCache.clear();
         this.onEndedCallback = null;
+        this.onErrorCallback = null;
 
         this._disposeFXChain();
         try { this._mediaElementSource?.disconnect(); } catch (_) {}
