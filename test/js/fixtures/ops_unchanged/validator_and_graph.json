@@ -5685,7 +5685,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "03bb215e81b674d16d568371ee731a9b4ef7400e9afe6cad2e873f98b70fb994",
+      "sourceHash": "64d920b493386702fc2ffa6ca38b8c3166b99e27ba6fe7e226899c5229ce9a14",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -7146,8 +7146,8 @@
           }
         ]
       },
-      "graphMdHash": "11fdeacaec02fb1866874c4e2debf54a75e45c4b88e6cd51e260f5f4923f9e6c",
-      "graphHtmlHash": "f189d244b64cc695cf0939cea831b3bad5921b1b20e9b03094e498d4c72c477d"
+      "graphMdHash": "4d8f42d2e040d96a59d2498877ebd5a27cf727392a5a8e8d69c6baed4b983541",
+      "graphHtmlHash": "b310d7faf985ba2cb05229d2f483c195d87fd0c04d435ee155e7ca03d53a09ea"
     }
   },
   "description": "Validator lines and dungeon graph JSON for the scenarios of ops core plan section 10 part 2, recorded before any ops-core edit. Re-record only as test/js/ops-unchanged-validator.test.mjs says.",
