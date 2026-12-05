@@ -394,7 +394,10 @@
 .rb-root .rb-button:focus-visible { outline: 2px solid var(--ui-text, #eef1f8); outline-offset: 2px; }
 .rb-root .rb-button:disabled { opacity: 1; color: var(--ui-text-dim, #a8b2c8); border-color: var(--ui-line, #4c5b80); cursor: default; }
 .rb-hint { margin: 8px 0 0; color: var(--ui-text-dim, #a8b2c8); }
-.rb-log { margin: 12px 0 0; padding: 8px 12px; border: 2px solid var(--ui-line, #4c5b80); background: var(--ui-surface-opaque, rgb(24, 30, 48)); }
+.rb-log { margin: 0 0 12px; padding: 8px 12px; border: 2px solid var(--ui-line, #4c5b80); background: var(--ui-surface-opaque, rgb(24, 30, 48)); }
+/* dusting.css has a global [data-slot] { display: inline-block; line-height: 0 } */
+.rb-root [data-slot] { line-height: inherit; }
+.rb-log { display: block; }
 .rb-line { margin: 0 0 6px; }
 .rb-line:last-child { margin-bottom: 0; }
 .rb-you.rb-line { color: var(--ui-text-dim, #a8b2c8); }

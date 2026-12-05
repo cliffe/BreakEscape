@@ -338,3 +338,10 @@ test('last card summary counts come from the board rows, not typed numbers', () 
     // plain text with no token is unchanged
     assert.equal(make().summaryText(), 'Two of eight wrote back.');
 });
+
+test('view: submit button is described by the pick hint', () => {
+    const src = readFileSync(new URL('../../public/break_escape/js/minigames/reply-board/reply-board-minigame.js', import.meta.url), 'utf8');
+    assert.match(src, /setAttribute\('aria-describedby', 'rb-hint'\)/);
+    assert.match(src, /this\.hint\.id = 'rb-hint'/);
+    assert.doesNotMatch(src, /card\.scrollIntoView/);
+});

@@ -54,3 +54,10 @@ test('reply board action bar is a full-width sticky bar, scroll-padded, with dvh
     assert.match(er, /@supports \(height: 100dvh\) \{\s*\.rb-root \{ max-height: min\(calc\(100dvh - 140px\), 760px\); \}/);
     assert.match(er, /\.rb-actions > \.rb-hint/);
 });
+
+test('reply board resets the global data-slot line-height from dusting.css', () => {
+    const er = strip('episode-runner.css');
+    assert.match(er, /\.rb-root \[data-slot\] \{ line-height: inherit; \}/);
+    assert.match(er, /\.rb-log \{ display: block; \}/);
+    assert.match(er, /\.rb-log \{ margin: 0 0 12px;/);
+});

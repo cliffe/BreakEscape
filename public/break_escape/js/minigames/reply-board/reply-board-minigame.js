@@ -161,8 +161,8 @@ export class ReplyBoardMinigame extends SocialOverlayScene {
         if (this.lastEntry) {
             const card = this._logCard(this.lastEntry);
             body.appendChild(card);
-            // a re-render keeps the scroll offset: bring the fresh reply into view above the pinned bar
-            card.scrollIntoView?.({ block: 'nearest' });
+            // a re-render keeps the scroll offset: return to the top so the fresh reply is in view above the pinned bar
+            if (this.root) this.root.scrollTop = 0;
         }
         const pips = el('p', 'rb-pips');
         const used = m.config.messages - m.left;
@@ -208,6 +208,8 @@ export class ReplyBoardMinigame extends SocialOverlayScene {
 
         this.submitButton = this._button('', 'rb-submit', () => this._submit());
         this.hint = el('p', 'rb-hint', this.strings.pickHint);
+        this.hint.id = 'rb-hint';
+        this.submitButton.setAttribute('aria-describedby', 'rb-hint');
         this._actions(body, this.submitButton, this.hint);
         this._sync();
     }
