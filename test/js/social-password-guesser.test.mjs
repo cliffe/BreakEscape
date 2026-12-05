@@ -589,3 +589,143 @@ test('without a guess stage the output is exactly as before: same stages, state 
     const done = M.completeStage(plain, M.readState(plain, null), 'brief');
     assert.deepEqual(Object.keys(done).sort(), ['defend', 'done', 'sent', 'stage', 'v', 'variant']);
 });
+
+// ── A1/A2: facts from the notes, source lines, row notes, the target line, Back to research ──────────────
+
+const a1Block = () => ({
+    target: 'colin', targetFactId: 'f_role', targetLabel: 'warehouse manager',
+    commonList: [{ text: 'aaa111', note: 'Tried first, needs no research.' }, 'bbb222', { text: 'ccc333' }, 7, { note: 'no text' }],
+    patternSlots: [
+        { id: 'team', factIds: ['f_team', 'f_year'], word: 'Rovers', template: '{team}77', sourceLabel: 'From your notes: his team and the year', label: 'Needs his team and the year: go back to research', note: 'A team and a year, both public.' },
+        { id: 'pet', factId: 'f_pet', word: 'Bobbin', template: '{pet}!', sourceLabel: 'From your note: his dog' }
+    ],
+    reuseStep: { site: 'Fishing Forum', factId: 'f_forum', label: 'Needs the site he reused it on', sourceLabel: 'From your note: the forum', note: 'One small site opened the work account.' },
+    landedGlobal: 'guess_fixture_landed'
+});
+const rowOf = (run, id) => run.rows.find((r) => r.id === id);
+
+test('A1 model: a factIds slot is built only when every fact is held; slotFacts reads factIds or the one factId', () => {
+    assert.deepEqual(G.slotFacts({ factIds: ['a', 'b', ''] }), ['a', 'b']);
+    assert.deepEqual(G.slotFacts({ factId: 'a' }), ['a']);
+    assert.deepEqual(G.slotFacts({}), []);
+    const cfg = a1Block();
+    let run = G.buildRun(cfg, { se_intel_f_team: true });
+    assert.equal(rowOf(run, 'team').outcome, 'missing');
+    assert.equal(rowOf(run, 'team').text, 'Needs his team and the year: go back to research');
+    assert.equal('source' in rowOf(run, 'team'), false, 'no source line on a row that was not built');
+    run = G.buildRun(cfg, { se_intel_f_team: true, se_intel_f_year: true });
+    assert.equal(rowOf(run, 'team').text, 'Rovers77');
+    assert.equal(rowOf(run, 'team').source, 'From your notes: his team and the year');
+    assert.equal(rowOf(run, 'team').note, 'A team and a year, both public.');
+    assert.equal(rowOf(run, 'pet').outcome, 'missing', 'the single-fact slot is separate');
+    assert.equal(rowOf(G.buildRun(cfg, { se_intel_f_pet: true }), 'pet').source, 'From your note: his dog');
+    // a slot with no source line draws none
+    assert.equal('source' in rowOf(G.buildRun({ ...cfg, patternSlots: [{ id: 'x', factId: 'f_pet', word: 'W', template: '{x}' }] }, { se_intel_f_pet: true }), 'x'), false);
+});
+
+test('A1 model: the reuse row takes its label when its fact is missing and its source line when held', () => {
+    const cfg = a1Block();
+    const miss = rowOf(G.buildRun(cfg, {}), 'reuse');
+    assert.equal(miss.text, 'Needs the site he reused it on');
+    assert.equal(miss.outcome, 'missing');
+    assert.equal('source' in miss, false);
+    const held = rowOf(G.buildRun(cfg, { se_intel_f_forum: true }), 'reuse');
+    assert.equal(held.outcome, 'opens');
+    assert.equal(held.source, 'From your note: the forum');
+    assert.equal(rowOf(G.buildRun({ ...cfg, reuseStep: { site: 'S', factId: 'f_forum' } }, {}), 'reuse').text, G.DEFAULT_TEXT.missing);
+});
+
+test('A2 model: commonList entries are strings or { text, note }; bad entries are skipped', () => {
+    const run = G.buildRun(a1Block(), {});
+    const common = run.panels.find((p) => p.id === 'common').rows;
+    assert.deepEqual(common.map((r) => r.text), ['aaa111', 'bbb222', 'ccc333']);
+    assert.equal(common[0].note, 'Tried first, needs no research.');
+    assert.equal('note' in common[1], false);
+    assert.equal(common.every((r) => r.outcome === 'struck'), true);
+});
+
+test('A1 model: the target line has the name always and the role only when its note is held; rebuilding picks up a new fact', () => {
+    const cfg = a1Block();
+    assert.deepEqual(G.buildRun(cfg, {}, { targetName: 'Colin Mather' }).target, { name: 'Colin Mather', role: null });
+    assert.deepEqual(G.buildRun(cfg, { se_intel_f_role: true }, { targetName: 'Colin Mather' }).target, { name: 'Colin Mather', role: 'warehouse manager' });
+    assert.equal(G.buildRun(cfg, {}).target, null, 'no name, no line');
+    assert.equal(G.buildRun({ ...cfg, targetLabel: undefined }, { se_intel_f_role: true }, { targetName: 'C' }).target.role, null);
+    // a reopened guesser rebuilds from current globals: a pinned fact turns a missing row into a guess
+    assert.equal(rowOf(G.buildRun(cfg, { se_intel_f_team: true }), 'team').outcome, 'missing');
+    const run = new G.GuesserRun(G.buildRun(cfg, { se_intel_f_team: true, se_intel_f_year: true }));
+    run.runAll();
+    assert.equal(run.stateOf(run.rows.findIndex((r) => r.id === 'team')), 'struck');
+});
+
+test('A1/A2 scene: target line, source lines, and notes hidden until the row is reached and never on a missing row', () => {
+    openScene(a1Block(), { se_intel_f_team: true, se_intel_f_year: true, se_intel_f_forum: true }, { targetName: 'Colin Mather' });
+    const root = cur().container;
+    const line = root.querySelector('.epr-gs-target');
+    assert.equal(line.textContent, 'Target: Colin Mather');
+    assert.equal(line.querySelector('.epr-gs-target-role'), null, 'the role note is not held');
+    const li = (id) => root.querySelector(`.epr-gs-row[data-row="${id}"]`);
+    assert.equal(li('team').querySelector('.epr-gs-source').textContent, 'From your notes: his team and the year');
+    assert.equal(li('pet').querySelector('.epr-gs-source'), null, 'pet fact missing: no source line');
+    assert.equal(li('reuse').querySelector('.epr-gs-source').textContent, 'From your note: the forum');
+    const note = (id) => li(id).querySelector('.epr-gs-row-note');
+    assert.equal(note('common_1').hidden, true, 'queued: hidden');
+    assert.equal(note('team').hidden, true);
+    assert.equal(note('pet'), null, 'a row without a note has none');
+    // reveal in order: common_1 (struck) shows its note; pet (not found) has none to show
+    root.querySelector('.epr-gs-step').click();
+    assert.equal(note('common_1').hidden, false, 'a struck row shows its note once tried');
+    assert.equal(note('team').hidden, true, 'not reached yet');
+    root.querySelector('.epr-gs-all').click();
+    assert.equal(note('team').hidden, false);
+    assert.equal(note('reuse').hidden, false, 'an opened row shows its note');
+    assert.equal(li('pet').dataset.state, 'notfound');
+    const st = cur().getTestState().guesser;
+    assert.deepEqual(st.target, { name: 'Colin Mather', role: null });
+    assert.equal(st.rows.find((r) => r.id === 'team').noteShown, true);
+});
+
+test('A1/A2 scene: a missing row shows no note even when it carries one, and the role joins the target line when held', () => {
+    const cfg = a1Block();
+    cfg.patternSlots[0].factIds = ['f_team', 'f_year'];
+    openScene(cfg, { se_intel_f_role: true }, { targetName: 'Colin Mather' });
+    const root = cur().container;
+    assert.match(root.querySelector('.epr-gs-target').textContent, /^Target: Colin Mather, warehouse manager \(from your note\)$/);
+    root.querySelector('.epr-gs-all').click();
+    const team = root.querySelector('.epr-gs-row[data-row="team"]');
+    assert.equal(team.dataset.state, 'notfound');
+    assert.equal(team.querySelector('.epr-gs-row-note'), null, 'a guess that was never built carries no note');
+    assert.equal(root.querySelector('.epr-gs-row[data-row="reuse"] .epr-gs-row-note').hidden, true, 'a missing reuse row too');
+});
+
+test('A1 runner: the guess launch panel offers Back to research; it opens osint on the first site and returns to guess', () => {
+    const ep = episode();
+    ep.guess = a1Block();
+    setup(ep, { se_intel_f_year: true, [M.stateKey(ep.id)]: { v: 1, done: ['brief', 'osint'] } });
+    window.gameScenario.social.people = [{ id: 'colin', forms: { first: 'Colin', full: 'Colin Mather' } }];
+    FW.registerScene('osint-browser', class extends (StubTriage) {});
+    open(ep);
+    assert.equal(epState().stage, 'guess');
+    assert.ok(cur().container.querySelector('.epr-back-research'), 'the guess stage shows Back to research');
+    click('.epr-back-research');
+    assert.equal(scene(), 'osint-browser');
+    assert.equal(cur().params?.start, '@home');
+    cur().requestClose();
+    assert.equal(scene(), 'episode-runner');
+    assert.equal(epState().stage, 'guess', 'research is done; the guess stage stays open');
+    // a fact pinned while away turns the row into a guess on the next open
+    window.gameState.globalVariables.se_intel_f_team = true;
+    click('.epr-launch');
+    assert.equal(scene(), 'password-guesser');
+    assert.equal(cur().container.querySelector('.epr-gs-target').textContent, 'Target: Colin Mather', 'the runner resolved guess.target through social.people');
+    assert.equal(cur().container.querySelector('.epr-gs-row[data-row="team"]').dataset.state, 'queued');
+    assert.equal(cur().container.querySelector('.epr-gs-row[data-row="team"] .epr-gs-text').textContent, 'Rovers77');
+});
+
+test('A1 runner: an episode without an osint stage shows no Back to research on guess', () => {
+    const ep = episode();
+    ep.stages = ['brief', 'guess', 'flip', 'defend', 'debrief'];
+    setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['brief'] } });
+    open(ep);
+    assert.equal(epState().stage, 'guess');
+    assert.equal(cur().container.querySelector('.epr-back-research'), null);
+});

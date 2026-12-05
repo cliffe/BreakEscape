@@ -67,7 +67,7 @@
         "reportScoredLess": "Reporting when you're unsure is always fine. Here, trusting it scored more."
       },
       "channelTells": ["lookalike_domain", "enable_content_prompt"],
-      "flagChips": { "enable_content_prompt": "It wants a second step before I can see it" },
+      "flagChips": { "enable_content_prompt": "It wants a second step before I can see it", "addressedTo": "It's not addressed to anyone by name" },
       "outcome": { "setGlobalPrefix": "episode_e2_cv_lures_defend_", "passPercent": 0 },
       "messages": [
         {
@@ -164,7 +164,7 @@
             "ifTrusted": "Switching on content would let the document run a small program on your computer, which could give whoever sent it a way into Tarrowby's network.",
             "reportReply": "Thanks. That file was set up to run a hidden program once content was switched on. We've blocked the sender and checked nobody else opened it.",
             "whyFine": {
-              "attachmentPlausible": "A Word document is a normal way to send a CV, so the file itself fits. What doesn't fit is a CV that stays blank until you switch something on: a real CV never needs that."
+              "attachmentPlausible": "The file type is fine. A Word document is a normal way to send a CV, so the attachment itself is not the tell. The tell is that this one stays blank until you switch content on, which a real CV never needs: tick that instead."
             }
           }
         },

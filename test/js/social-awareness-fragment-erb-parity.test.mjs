@@ -79,6 +79,8 @@ const STRINGS_VALUE_EXEMPT = new Set(['defendIntro', 'conceptPanel']);
 //     the defend-only fragment has no flip. Keep it here until the ca12 shell uses it, then it stays: the defend twin never will.
 //   - flipPlay (caepfix): the landed and missed flip leads after a play stage; the defend twin drops play and flip.
 //   - flipHaulHeading (CA R5 C7b O2): the heading over the flip haul; only the full ca02 episode has a second-step haul, the defend twin has no flip.
+//   - allRight (ca14, Lane A): the full episode's inbox-only 'handled every message' line replaces the engine default. The line now also
+//     lives in e14/defend.json (shared, so the twin shows it too); it stays on this list because other fragments carry it in the erb only.
 //   - stepAwayHeading, stepAway (ca12 fix 1A): the step-away panel copy lives only in the hand-written full shell,
 //     which has the panel; the defend-only fragment has none.
 //   - worldBeatHeading, worldBeat, worldBeatWaiting (ca15, plan E3): the copy for a mid-episode world beat in a `stepAways`
@@ -90,7 +92,7 @@ const STRINGS_ERB_ONLY_OK = new Set(['conceptPanel', 'flipCallIntro', 'flipPageI
     'worldBeatTrap', 'worldBeatTrapHeading', 'worldBeatTrapWaiting', 'worldBeatCafe', 'worldBeatCafeHeading', 'worldBeatCafeWaiting',
     'worldBeatSkip', 'worldBeatBack', 'worldBeatTime', 'worldBeatTag', 'worldBeatCornerSkip', 'worldBeatCornerTime', 'worldBeatTrapGo', 'worldBeatTrapSkip', 'worldBeatTrapBack', 'worldBeatTrapTime', 'worldBeatCafeGo', 'worldBeatCafeSkip', 'worldBeatCafeBack', 'worldBeatCafeTime',
     'flipGuessIntroNoSpray', 'flipDefenderLineNoSpray', 'flipPageIntroByHost', 'flipDefenderLineByHost', 'flipDefenderLineByGlobal', 'debriefHostLineByHost',
-    'flipPlay', 'flipHaulHeading',
+    'flipPlay', 'flipHaulHeading', 'allRight',
     // ca03 R5 C13: stepLabels relabels the red-team "write" stage to "Call" (the defend-only twin has no write stage,
     // like `stages`).
     'stepLabels']);

@@ -1,11 +1,26 @@
 {
-  "_doc": "CA R5 E2: lines the debrief or flip may only say when the learner did something optional. Each entry: { episode (scenario dir), fragment (case-insensitive text), requires (a global condition), pending? (a note: the content batch that has not landed yet; the entry is listed but not enforced) }. test/js/ca-debrief-skip-path.test.mjs renders the real debrief and flip with the minimum-path globals (the scenario's declared defaults, nothing optional done) and fails if a fragment shows while its requires is false. Content batches add an entry as they make a line conditional.",
+  "_doc": "CA R5 E2: lines the debrief or flip may only say when the learner did something optional. Each entry: { episode (scenario dir), fragment (case-insensitive text), requires (a global condition), pending? (a note: the content batch that has not landed yet; the entry is listed but not enforced) }. test/js/ca-debrief-skip-path.test.mjs renders the real debrief and flip with the minimum-path globals (the scenario's declared defaults, nothing optional done) and fails if a fragment shows while its requires is false. Content batches add an entry as they make a line conditional. ca14 note: the calm-line contrast ('sort it today') is not listed: no global records the chosen pretext, and the rushed opener is on the composer list every sender sees, so the line cites what the player saw; its wording is checked against the live judge in test/js/ca-flip-haul.test.mjs.",
   "claims": [
     {
       "episode": "ca07_voice_ceo",
       "fragment": "voicemail",
       "requires": "globalVars.kit_ca07_call_choice",
       "pending": "C1 (brightwell) reviewed: the outcome-claim panels (conceptPanel 'Ringing back' / 'What the call bought') are already conditioned on kit_ca07_call_choice, so no unseen call outcome leaks on the skip path. The only 'voicemail' token the debrief renders on the minimum path is the mondayCard's general advice ('If a call or voicemail asks for money...'), which is correct take-home guidance shown to everyone and must not be gated. The engine stores no voicemail-heard global (triage-kinds.js: no play count, no player_state). This crude fragment cannot be enforced without wrongly flagging the mondayCard; owner to decide whether to drop the entry or refine it to a specific unseen-claim phrase. Left pending."
+    },
+    {
+      "episode": "ca14_social_media",
+      "fragment": "off all next week",
+      "requires": "globalVars.se_intel_df_leave"
+    },
+    {
+      "episode": "ca14_social_media",
+      "fragment": "finance system",
+      "requires": "globalVars.se_intel_df_system"
+    },
+    {
+      "episode": "ca14_social_media",
+      "fragment": "Thandiwe Moyo",
+      "requires": "globalVars.se_intel_df_profile"
     }
   ]
 }
