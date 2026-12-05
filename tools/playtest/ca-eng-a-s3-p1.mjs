@@ -36,13 +36,14 @@ await h.page.selectOption('select.mail-compose-template[data-part="pretext"]', p
 await h.t(500);
 for (const s of ['when', 'system']) {
   const b = await h.page.$(`button.mail-blank[data-slot="${s}"]`);
-  if (b) { await b.click(); await h.t(400); await h.page.click('.mail-picker-option'); await h.t(400); }
+  if (b && await b.isEnabled()) { await b.click(); await h.t(400); await h.page.click('.mail-picker-option'); await h.t(400); }
 }
 await h.page.selectOption('select.mail-compose-template[data-part="ask"]', mode === 'rushed' ? 'df_ask_confirm' : 'df_ask_calm');
 await h.t(600);
 const st = await ev(h, () => { const c = window.MinigameFramework.currentMinigame.composer; const s = document.querySelector('.mail-compose-send'); return { sendDisabled: s.disabled, reason: c.gate.reason, line: c.gate.line, flags: document.querySelector('.mail-meter, [class*="meter"]')?.innerText?.slice(0,300) }; });
 log('COMPOSED', JSON.stringify(st));
 await shot(h, out, 's3_ca14_02_composed_' + mode + pins);
+if (pins === "1") { log("ONEPIN done"); await h.browser.close(); process.exit(0); }
 if (!st.sendDisabled) { await h.page.click('.mail-compose-send'); await h.t(1500); }
 await shot(h, out, 's3_ca14_03_after_send');
 log('after send', JSON.stringify(await ev(h, () => ({ btns: [...document.querySelectorAll('button')].filter(b => b.offsetParent).map(b => b.textContent.trim()).slice(0, 12), txt: document.body.innerText.slice(0, 400) }))));
@@ -68,7 +69,17 @@ for (let i = 0; i < 500; i++) {
   if (!seen.has(d.sig)) { seen.add(d.sig); log('STEP', i, d.sig, '||', d.txt); await shot(h, out, 's3_ca14_07_step' + String(i).padStart(2,'0')); }
   if (await ev(h, () => [...document.querySelectorAll('button')].some(b => b.offsetParent && /^Go to Lorna/.test(b.textContent.trim())))) { log('STEPAWAY at', i); break; }
   const inbox = await ev(h, ([VERD, done]) => {
-    const cf = [...document.querySelectorAll('button.tri-confirm')].find(b => b.offsetParent && !b.disabled); if (cf) { cf.click(); return 'confirm'; }
+    const cf = [...document.querySelectorAll('button.tri-confirm')].find(b => b.offsetParent && !b.disabled);
+    if (cf) {
+      const TELLS = { Jordan: [/thin profile/i, /Fishing/i], Catherine: [/thin profile/i], Elif: [/Fishing/i] };
+      const boxes = [...document.querySelectorAll('input[type=checkbox]')].filter(b => b.offsetParent || b.closest('label')?.offsetParent);
+      const labels = boxes.map(b => (b.closest('label')?.textContent || b.parentElement?.textContent || '').trim().slice(0, 80));
+      const sel0 = document.querySelector('.mail-row.selected, .mail-row.active, .mail-row[aria-selected="true"]');
+      const who0 = Object.keys(TELLS).find(n => sel0 && sel0.textContent.includes(n));
+      if (window.__ticked === undefined) window.__ticked = {};
+      if (who0 && !window.__ticked[who0] && boxes.length) { window.__ticked[who0] = true; boxes.forEach((b, i) => { if (TELLS[who0].some(re => re.test(labels[i])) && !b.checked) b.click(); }); return 'ticked ' + who0 + ' ' + JSON.stringify(labels); }
+      cf.click(); return 'confirm ' + (who0 || '') + ' boxes=' + boxes.length;
+    }
     const verd = [...document.querySelectorAll('button.tri-verdict')].filter(b => b.offsetParent && !b.disabled);
     const rows = [...document.querySelectorAll('.mail-row')].filter(b => b.offsetParent);
     if (verd.length) {
@@ -108,9 +119,7 @@ const talkLorna = async () => {
 };
 const showDlg = async (tag) => { const d = await mg(); log('DLG', tag, JSON.stringify(d && { speaker: d.speaker, text: d.text, choices: (d.choices || []).map(c => c.text), ended: d.ended })); await shot(h, out, P + tag); return d; };
 const drain = async (re) => { for (let k = 0; k < 14; k++) { const d = await mg(); if (!d) return null; if (d.choices?.length) { if (re) { const r = await ev(h, (s) => window.__test.minigame.choose(new RegExp(s, 'i')), re.source); log('CHOOSE', re.source, JSON.stringify(r)); await h.t(700); re = null; continue; } return d; } if (d.ended) return d; await ev(h, () => window.__test.minigame.continue_()); await h.t(500); } return await mg(); };
-if (path === 'skip') {
-  await clickText(h, /^Straight to the debrief/); await h.t(1500);
-} else {
+{
   await clickText(h, /^Go to Lorna/); await h.t(1500);
   await ev(h, () => window.MinigameFramework.currentMinigame && window.MinigameFramework.currentMinigame.complete?.(true)); await h.t(800);
   await shot(h, out, P + '11_hud'); log('HUD', await hud());
@@ -122,6 +131,8 @@ if (path === 'skip') {
     await drain(/look first/); await drain(null); await showDlg('22_look_after');
     await ev(h, () => window.MinigameFramework.currentMinigame?.complete?.(true)); await h.t(800);
     log('HUD after look', await hud());
+    if (path === 'skip') { await h.t(75000); log('HUD skip', await hud(), 'TASK', await ev(h, () => JSON.stringify(window.objectivesManager?.taskIndex?.look_at_team_photo && { status: window.objectivesManager.taskIndex.look_at_team_photo.status }))); await shot(h, out, P + '26_hud_skip'); }
+    else {
     const pc = await ev(h, () => window.__test.interact('kit_ca14_pc')); log('PC', JSON.stringify(pc)); await h.t(1500);
     await shot(h, out, P + '23_pc'); log('PC TEXT', await txt(900));
     await ev(h, () => { const b = [...document.querySelectorAll('button')].filter(b => b.offsetParent && /^(×|Close|Done|OK)/.test(b.textContent.trim())); if (b[0]) b[0].click(); }); await h.t(800);
@@ -129,11 +140,11 @@ if (path === 'skip') {
     await ev(h, () => window.MinigameFramework.currentMinigame?.complete?.(true)); await h.t(500);
     log('talk2', JSON.stringify(await talkLorna()));
     await showDlg('24_lorna2'); await drain(/crop/); await drain(null); await showDlg('25_crop_after');
+    }
   }
   await ev(h, () => window.MinigameFramework.currentMinigame?.complete?.(true)); await h.t(1500);
-  log('HUD end', await hud()); await shot(h, out, P + '26_hud_end');
+  log('HUD end', await hud(), 'TASK', await ev(h, () => JSON.stringify(window.objectivesManager?.taskIndex?.look_at_team_photo && { status: window.objectivesManager.taskIndex.look_at_team_photo.status }))); await shot(h, out, P + '26_hud_end');
 }
-if (path === 'skip') { await h.t(70000); log('HUD skip', await hud()); await shot(h, out, P + '26_hud_skip'); }
 // debrief
 await openKiosk(h); await h.t(1000);
 for (let i = 0; i < 12; i++) {
