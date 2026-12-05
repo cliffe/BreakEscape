@@ -317,6 +317,13 @@ const barkGateOk = (m, sc) => {
   // right answer, so it needs only out, no !done and no kit_quiet. Every other row on the choice is a wrong-answer bark.
   if (ft && hasBackstop(sc) && c.includes(`value === '${ft.right}'`)) return !/kit_quiet/.test(c) && !/!globalVars\.kit_ca\d+_done/.test(c) && c.includes(`globalVars.kit_${ft.ep}_out === true`);
   if (ft && hasBackstop(sc)) return !/kit_quiet/.test(c) && !/!globalVars\.kit_ca\d+_done/.test(c) && c.includes(`globalVars.kit_${ft.ep}_out === true`) && c.includes(`value !== '${ft.right}'`) && c.includes(`globalVars.${ft.choice} !== '${ft.right}'`);
+  // ca15 lost-bark fix: Nilesh's two arrival barks (at_host, chidi_at_host) drop !done and read the live stick choice for
+  // their path ('handin' / 'leave'), so a minigame held open past the sibling done row (or the hold-queue drain) cannot drop them.
+  // ca09 has the same shape (its at_host bark reads note_choice === 'mention').
+  if (/^global_variable_changed:kit_ca(?:15_(?:chidi_)?|09_)at_host$/.test(m.bark ? m.eventPattern : '')) {
+    const [ep, key, path] = m.eventPattern.includes('ca09') ? ['ca09', 'note_choice', 'mention'] : ['ca15', 'stick_choice', m.eventPattern.includes('chidi') ? 'leave' : 'handin'];
+    return /kit_quiet === true/.test(c) && !/!globalVars\.kit_ca\d+_done/.test(c) && c.includes(`globalVars.kit_${ep}_${key} === '${path}'`) && c.includes(`globalVars.kit_${ep}_out === true`);
+  }
   if (/^global_variable_changed:kit_ca\d+_\w+_choice$/.test(m.eventPattern) && hasBackstop(sc)) return /!globalVars\.kit_ca\d+_done/.test(c);
   return /globalVars\.kit_quiet === true/.test(c);
 };
@@ -1458,6 +1465,31 @@ test('wave 4: exact staff-bark count per shell; Nilesh barks are host mappings, 
       assert.deepEqual(globalsRead(m.condition).filter((g) => Object.keys(m.setGlobal || {}).includes(g)), [], `${name}: bark reads what it sets`);
     }
   }
+});
+
+test('ca15 and ca09 lost-bark guard: Nilesh at_host barks drop !done and read the live stick choice for their path', () => {
+  const sc = w4Shell('ca15_shadow_it'), w = W4.ca15_shadow_it;
+  const host = w4Maps(sc, w).filter((x) => x.host && x.m.bark).map((x) => x.m);
+  assert.equal(host.length, 2, 'ca15: two Nilesh barks');
+  const byPath = { handin: host.find((m) => m.eventPattern === 'global_variable_changed:kit_ca15_at_host'), leave: host.find((m) => m.eventPattern === 'global_variable_changed:kit_ca15_chidi_at_host') };
+  for (const [path, m] of Object.entries(byPath)) {
+    assert.ok(m && m.onceOnly === true, `${path}: bark row is onceOnly`);
+    assert.ok(!m.condition.includes('kit_ca15_done'), `${path}: bark does not read done (the sibling done row, or the hold-queue drain, must not drop it)`);
+    assert.ok(m.condition.includes(`globalVars.kit_ca15_stick_choice === '${path}'`), `${path}: bark reads the live stick choice`);
+    assert.ok(m.condition.includes('globalVars.kit_ca15_out === true') && m.condition.includes('globalVars.kit_quiet === true'), `${path}: bark keeps out and quiet`);
+    assert.ok(!m.condition.includes('||'), `${path}: no ||`);
+  }
+  // ca09 (same fix): its one Nilesh bark reads note_choice === 'mention', not done; the done row stays at 5 s
+  const s9 = w4Shell('ca09_passwords'), m9 = w4Maps(s9, W4.ca09_passwords);
+  const b9 = m9.filter((x) => x.host && x.m.bark).map((x) => x.m);
+  assert.equal(b9.length, 1);
+  assert.equal(b9[0].eventPattern, 'global_variable_changed:kit_ca09_at_host');
+  assert.ok(!b9[0].condition.includes('kit_ca09_done') && b9[0].condition.includes("globalVars.kit_ca09_note_choice === 'mention'") && b9[0].onceOnly === true && !b9[0].condition.includes('||'), 'ca09 bark: no done, live note choice');
+  assert.equal(m9.map((x) => x.m).find((m) => m.eventPattern === 'global_variable_changed:kit_ca09_at_host' && m.setGlobal && m.setGlobal.kit_ca09_done === true).delayMs, 5000);
+  // the sibling done rows are unchanged: 5 s after hand-in arrival, 7.5 s after Chidi's arrival
+  const done = (pat) => w4Maps(sc, w).map((x) => x.m).find((m) => m.eventPattern === pat && m.setGlobal && m.setGlobal.kit_ca15_done === true);
+  assert.equal(done('global_variable_changed:kit_ca15_at_host').delayMs, 5000);
+  assert.equal(done('global_variable_changed:kit_ca15_chidi_at_host').delayMs, 7500);
 });
 
 test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked, fallbacks) is in every shell', () => {
