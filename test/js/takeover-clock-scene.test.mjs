@@ -202,6 +202,37 @@ test('X writes nothing at each of the four part-way points', async () => {
     assert.equal(synced, 0);
 });
 
+test('replay.noBlame: rendered above the seat replay when set, absent when not, as text only', async () => {
+    const seatOf = async (replayExtra) => {
+        const base = params();
+        const replay = { ...base.replay, ...replayExtra };
+        if (replayExtra && replayExtra.noBlame === undefined) delete replay.noBlame;
+        await open({ replay });
+        play(LOUD);
+        click('.epr-tc-take');
+        return q('.epr-tc-seat');
+    };
+    let seat = await seatOf({});
+    assert.equal(seat.querySelector('.epr-tc-noblame'), null, 'absent when replay.noBlame is not set');
+    closeX();
+    seat = await seatOf({ noBlame: 'Nobody is in trouble for clicking.' });
+    const p = seat.querySelector('.epr-tc-noblame');
+    assert.ok(p, 'rendered when set');
+    assert.equal(p.textContent, 'Nobody is in trouble for clicking.');
+    const kids = [...seat.children];
+    assert.ok(kids.indexOf(p) > kids.indexOf(seat.querySelector('.epr-tc-seat-heading')), 'after the heading');
+    assert.ok(kids.indexOf(p) < kids.indexOf(seat.querySelector('.epr-tc-replay-log')), 'above the replay log');
+    closeX();
+    seat = await seatOf({ noBlame: '<img src=x onerror=alert(1)><b>x</b>' });
+    const q2 = seat.querySelector('.epr-tc-noblame');
+    assert.equal(q2.querySelector('img, b'), null, 'textContent only: no markup is built');
+    assert.equal(q2.textContent, '<img src=x onerror=alert(1)><b>x</b>');
+    closeX();
+    seat = await seatOf({ noBlame: 42 });
+    assert.equal(seat.querySelector('.epr-tc-noblame'), null, 'a non-string is ignored');
+    closeX();
+});
+
 test('Esc is a part-way close too', async () => {
     const t = await open();
     play(['read']);

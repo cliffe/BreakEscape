@@ -1,0 +1,13 @@
+{
+  "key": "cd4025658d458fb98bbea243b194d0db",
+  "npc": "anjali_rao",
+  "text": "Nothing here is real and none of it counts against you. Make the wrong call, see what happens, that is what a training day is for.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca00_first_play",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T00:52:23Z"
+}

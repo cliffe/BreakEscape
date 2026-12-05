@@ -32,3 +32,8 @@ VAR hub_quiet = false
     ~ hub_quiet = true
     #exit_conversation
     -> hub
++ [I'm a bit worried about getting it wrong.]
+    Anjali Rao: Nothing here is real and none of it counts against you. Make the wrong call, see what happens, that is what a training day is for.
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
