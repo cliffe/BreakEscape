@@ -5,6 +5,7 @@ const [gid, port, out, label] = process.argv.slice(2);
 const h = await start(gid, port);
 const vis = () => ev(h, () => ({ mg: window.__test.getState().activeMinigame?.id || null,
   steps: [...document.querySelectorAll('.tri-step')].map(n => n.dataset.step),
+  stepStates: [...document.querySelectorAll('.tri-step')].map(n => `${n.firstChild.textContent}${n.classList.contains('done') ? ' [done]' : ''}${n.classList.contains('current') ? ' [current]' : ''}`),
   rows: [...document.querySelectorAll('.mail-row')].map(n => n.dataset.id),
   btns: [...document.querySelectorAll('button')].filter(b => b.offsetParent).map(b => b.textContent.trim().slice(0, 40)) }));
 const press = (re) => ev(h, (src) => { const b = [...document.querySelectorAll('button')].find(b => b.offsetParent && !b.disabled && new RegExp(src, 'i').test(b.textContent.trim())); if (b) { b.click(); return b.textContent.trim().slice(0, 40); } return null; }, re.source);
@@ -51,6 +52,7 @@ for (const m of plan) {
   }
   console.log(m.id, vd, JSON.stringify((await vis()).btns.slice(0, 8)));
 }
+console.log('strip at end of sorting', JSON.stringify((await vis()).stepStates));
 await shot(h, out, `${label}_02_sorted`);
 // advance to review then result / debrief
 for (let i = 0; i < 20; i++) {
