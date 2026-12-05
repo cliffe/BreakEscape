@@ -787,3 +787,27 @@ test('css: notices inside the light assistant card use dark ink (not the dim sce
     assert.match(css, /\.ac-root \.se-notice\s*\{[^}]*color:\s*#1f2933/);
     assert.match(css, /\.ac-root \.ac-close-notice\s*\{[^}]*background:\s*#fdf3d8/, 'the close notice has its own light background: it sits between the cards, on the dark window');
 });
+
+// ── the X stays out of the scroll region ──────────────────────────────────────
+
+test('close X sits in the fixed header, outside the scrolling body, and a click closes when no guard holds', () => {
+    const s = open(CONFIG);
+    const x = $(s, '.se-overlay-close');
+    assert.ok(x, 'X exists');
+    assert.ok(x.closest('.ac-head'), 'X is in the header');
+    assert.equal(x.closest('.ac-body'), null, 'X is not inside the scrolling body');
+    assert.equal($(s, '.ac-head').parentNode, $(s, '.ac-root'));
+    assert.equal($(s, '.ac-body').parentNode, $(s, '.ac-root'), 'header and body are siblings');
+    ended.length = 0;
+    press(s, '.se-overlay-close');
+    assert.equal(ended.length, 1, 'a click on the X closes the window');
+});
+
+test('css: the frame does not scroll, only .ac-body does (the X never scrolls away)', () => {
+    const css = readFileSync(join(here, '../../public/break_escape/css/assistant-chat-minigame.css'), 'utf8');
+    const rule = (sel) => (css.match(new RegExp('(?:^|\\n)' + sel.replace(/\./g, '\\.') + '\\s*\\{([^}]*)\\}')) || [])[1] || '';
+    assert.match(rule('.ac-game-container'), /overflow:\s*hidden/);
+    assert.match(rule('.ac-body'), /overflow-y:\s*auto/);
+    assert.match(rule('.ac-body'), /min-height:\s*0/);
+    assert.match(rule('.ac-head'), /flex:\s*0 0 auto/);
+});
