@@ -13,8 +13,9 @@
    {"k": "step_away", "h": "49932740"},
    {"k": "chg_ca03_there_sets_ca03_done", "h": "f51f9cfe"},
    {"k": null, "h": "0a4f5338"},
-   {"k": "chg_ca03_choice_stop_sets_ca03_done", "h": "313e1bf9"},
-   {"k": "chg_ca03_choice_cost_sets_ca03_done", "h": "335f450b"}
+   {"k": "chg_ca03_choice_stop_sets_ca03_done", "h": "0c03674d"},
+   {"k": "chg_ca03_choice_cost_sets_ca03_done", "h": "561a0a86"},
+   {"k": "chg_ca03_done_sets_ca03_choice", "h": "f4617912"}
   ],
   "npc:kit_anjali_rao": [
    {"k": "chg_ca03_out", "h": "6fe4d521"},

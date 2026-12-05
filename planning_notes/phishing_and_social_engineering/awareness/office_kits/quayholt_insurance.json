@@ -325,7 +325,7 @@
           "setGlobal": {
             "kit_ca03_done": true
           },
-          "bark": "Good. She put the phone down. That number is the one thing standing between a stranger and the account, and she kept it to herself."
+          "bark": "Good. She hung up and kept that number to herself."
         },
         {
           "_kitKey": "chg_ca03_choice_cost_sets_ca03_done",
@@ -336,7 +336,16 @@
           "setGlobal": {
             "kit_ca03_done": true
           },
-          "bark": "That number has gone down the line. Whoever was on the other end is signing in as her right now, so I am having IT sign everyone out."
+          "bark": "That number's gone down the line. IT are signing everyone out."
+        },
+        {
+          "_kitKey": "chg_ca03_done_sets_ca03_choice",
+          "eventPattern": "global_variable_changed:kit_ca03_done",
+          "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_ca03_choice === 'asked'",
+          "onceOnly": true,
+          "setGlobal": {
+            "kit_ca03_choice": "silent"
+          }
         }
       ]
     },

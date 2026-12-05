@@ -598,10 +598,22 @@
         "flipCallIntro": "This is your call to the service desk, as Leila heard it. The lines picked out below are what would have caught it.",
         "flipRepeated": "An earlier answer did not match her screen",
         "defendIntro": "Now you're in Leila's seat. You started at 07:00 and it's mid-morning: three calls are waiting and a sign-in prompt from overnight is still on your phone. Take them one at a time.",
-        "conceptPanel": {
-          "heading": "Why the call and the prompts are hard to stop",
-          "text": "The caller had Gordon's name, team, manager and staff reference, and every one was findable online, so none of them proved who was on the line. A caller asking to move someone's sign-in app to a new phone is asking for the same thing as a reset. An unrequested sign-in prompt is the same trick from another angle: whoever has the password sends approval requests and leans on when they arrive and how many to wear a tired person down until one tap lets them in.\n\nTo a real attacker, an approval won from the desk or a prompt tapped through is a staff account at an insurer, reaching claimants' personal and financial records. Number matching breaks that chain, because an idle tap on a prompt nobody started then goes nowhere. If a prompt like this is approved, the account is taken and the whole team loses the afternoon locked out during the clean-up. An insurer's accounts hold health and other special-category data, so under UK GDPR the organisation reports a qualifying breach to the ICO within 72 hours and tells claimants where the risk to them is high."
-        }
+        "conceptPanel": [
+          {
+            "heading": "Why the call and the prompts are hard to stop",
+            "text": "The caller had Gordon's name, team, manager and staff reference, and every one was findable online, so none of them proved who was on the line. A caller asking to move someone's sign-in app to a new phone is asking for the same thing as a reset. An unrequested sign-in prompt is the same trick from another angle: whoever has the password sends approval requests and leans on when they arrive and how many to wear a tired person down until one tap lets them in.\n\nTo a real attacker, an approval won from the desk or a prompt tapped through is a staff account at an insurer, reaching claimants' personal and financial records. Number matching breaks that chain, because an idle tap on a prompt nobody started then goes nowhere. If a prompt like this is approved, the account is taken and the whole team loses the afternoon locked out during the clean-up. An insurer's accounts hold health and other special-category data, so under UK GDPR the organisation reports a qualifying breach to the ICO within 72 hours and tells claimants where the risk to them is high."
+          },
+          {
+            "heading": "The number he didn't get",
+            "text": "To a real attacker, the number on Anjali's screen was the last thing he needed to finish signing in as her. She put the phone down and reported it, so the one call he had lined up came to nothing and the account stayed shut to him.",
+            "condition": "globalVars.kit_ca03_choice === 'stop'"
+          },
+          {
+            "heading": "The number that let him in",
+            "text": "To a real attacker, the number read down the line was the approval he needed: he signed in as Anjali within seconds and was inside a claims account holding people's health and financial records. IT signing everyone out was the clean-up for that one call.",
+            "condition": "globalVars.kit_ca03_choice === 'read' || globalVars.kit_ca03_choice === 'silent' || globalVars.kit_ca03_choice === 'asked'"
+          }
+        ]
       },
       "debrief": {
         "mondayCard": "slot:customer_report_route",
@@ -1265,7 +1277,7 @@
               "setGlobal": {
                 "kit_ca03_done": true
               },
-              "bark": "Good. She put the phone down. That number is the one thing standing between a stranger and the account, and she kept it to herself."
+              "bark": "Good. She hung up and kept that number to herself."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca03_choice",
@@ -1275,7 +1287,15 @@
               "setGlobal": {
                 "kit_ca03_done": true
               },
-              "bark": "That number has gone down the line. Whoever was on the other end is signing in as her right now, so I am having IT sign everyone out."
+              "bark": "That number's gone down the line. IT are signing everyone out."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca03_done",
+              "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_ca03_choice === 'asked'",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca03_choice": "silent"
+              }
             }
           ]
         },

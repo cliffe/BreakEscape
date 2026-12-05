@@ -66,7 +66,8 @@ export function feedbackScrollTop({ scrollTop, paneTop, paneHeight, startTop, en
         return scrollTop;
     }
     const verdict = off(verdictTop);
-    if (end - verdict - paneHeight <= NEXT_SLACK) return Math.max(0, end - paneHeight);
+    const over = end - verdict - paneHeight;
+    if (over > 0 && over <= NEXT_SLACK) return Math.max(0, end - paneHeight);
     return Math.max(0, verdict);
 }
 
