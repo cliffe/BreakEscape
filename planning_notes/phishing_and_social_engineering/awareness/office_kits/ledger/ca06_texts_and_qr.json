@@ -16,7 +16,8 @@
    {"k": "ca06_notice_skip", "h": "e31d5107"},
    {"k": null, "h": "a0e22f03"},
    {"k": null, "h": "f742660a"},
-   {"k": "ca06_notice_debriefed", "h": "bde480f9"}
+   {"k": "ca06_notice_debriefed", "h": "bde480f9"},
+   {"k": "ca06_notice_debriefed_done", "h": "b9187d11"}
   ],
   "npc:kit_fatima_begum": [
    {"k": "chg_ca06_out", "h": "d48158c5"},

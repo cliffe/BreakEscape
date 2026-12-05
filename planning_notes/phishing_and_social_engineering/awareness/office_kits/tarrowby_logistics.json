@@ -198,6 +198,15 @@
           "setGlobal": {
             "kit_ca06_debriefed": true
           }
+        },
+        {
+          "_kitKey": "ca06_notice_debriefed_done",
+          "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+          "condition": "data.value.done.includes('debrief')",
+          "onceOnly": true,
+          "setGlobal": {
+            "kit_ca06_debriefed": true
+          }
         }
       ],
       "objects": [
