@@ -24,8 +24,9 @@ VAR kit_ca11_room_choice = ""
         Yusuf Demir: Right, sending. That's what I told myself on Monday too, mind. #set_global:kit_ca11_room_choice:send
         -> tray_done
 - kit_ca11_out:
-    Yusuf Demir: Give me a second at the copier. There's something in the tray you'll want to see. Come over.
+    Yusuf Demir: Give me a second at the copier. There's a note in the tray I want to check with you. Come over.
     + [On my way.]
+        Yusuf Demir: Good. See you over there.
         #exit_conversation
         -> DONE
 - kit_defend_done && kit_ep == "ca11":

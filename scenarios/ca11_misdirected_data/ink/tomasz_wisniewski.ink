@@ -62,11 +62,6 @@ VAR hub_quiet = false
                 }
             }
         }
-        { kit_ca11_room_choice:
-        - "dpo": Tomasz Wiśniewski: And that resident list you handed me from the tray is already back with the home. That is exactly right, thank you.
-        - "shred": Tomasz Wiśniewski: That resident list in the tray needed to reach me, not the shredder. Bring the next one straight over.
-        - "return": Tomasz Wiśniewski: Leave a stray file like that one with me rather than sending it back yourself. One wrong recipient is enough.
-        }
         ~ kit_ca11_host_said = true
     - else:
     { episode_e11_misdirected_data_defend_complete:
