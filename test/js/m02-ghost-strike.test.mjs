@@ -977,7 +977,7 @@ test('S7d port 17 text: HaX says what is happening after a cut during the crisis
     const last = NORM[HAX].at(-1);
     assert.equal(last.eventPattern, gv('ghost_clinical_cut'));
     const msg = last.sendTimedMessage.message;
-    assert.equal(msg, "Port 17's dead, so Ghost has lost the pump. It's still on his rate. Doyle's checking by hand, ninety seconds. The clock still counts.");
+    assert.equal(msg, "Port 17's dead. The pump's still on Ghost's rate. Get to Bed 2, or Doyle finds it by hand.");
     assert.ok(msg.split(/\s+/).length <= 24, 'about twenty words');
     const I = NORM[HAX].length - 1;
     const w = makeWorld(); w.strike();
