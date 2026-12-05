@@ -45,6 +45,10 @@ class ScenarioTimerUI {
     this.game = game;
     this.scenario = scenario;
     this.timers = scenario.timers || [];
+    // Scenario-level opt-in: "timerHud": { "maxClocks": 2 } shows the two soonest pending
+    // visible timers. Default 1 (the soonest only), which is what every mission had before.
+    const maxClocks = Number(scenario.timerHud?.maxClocks);
+    this.maxClocks = maxClocks >= 2 ? 2 : 1;
     this.firedTimers = new Set();  // Track which timers have already fired
     this.startTime = Date.now();
 
@@ -342,7 +346,7 @@ class ScenarioTimerUI {
    * @private
    */
   _tick() {
-    const pending = this._getPendingTimers(2);
+    const pending = this._getPendingTimers(this.maxClocks);
     
     if (pending.length === 0) {
       // No pending timers - hide display and clear its text

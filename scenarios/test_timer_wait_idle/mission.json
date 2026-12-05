@@ -1,9 +1,0 @@
-{
-  "display_name": "Test: Timer waitUntilIdle",
-  "description": "Timers with waitUntilIdle hold while a chat, phone chat, notes or the VM context is open; the HUD shows two clocks.",
-  "difficulty_level": 1,
-  "collection": "test_scenarios",
-  "estimated_duration_minutes": 2,
-  "test_type": "timer_wait_until_idle",
-  "test_objective": "Verify a due waitUntilIdle timer fires on the first idle frame and the backup-recovery console does not hold it."
-}

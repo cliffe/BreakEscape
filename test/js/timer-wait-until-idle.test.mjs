@@ -135,11 +135,12 @@ test('a reload resumes the hold: a fresh dispatcher on the same clock holds then
 });
 
 // ---- E1d: two-clock HUD ----
-const hud = (timers) => {
+const TWO = { timerHud: { maxClocks: 2 } };
+const hud = (timers, opts = TWO) => {
     const mk = () => ({ style: {}, textContent: '', className: '', classList: { _s: new Set(), add(c) { this._s.add(c); }, remove(...c) { c.forEach(x => this._s.delete(x)); }, has(c) { return this._s.has(c); } }, appendChild() {} });
     globalThis.document = { getElementById: () => null, createElement: mk, body: { appendChild() {} } };
     window.gameState.globalVariables = {};
-    const ui = quiet(() => new ScenarioTimerUI(null, { timers }));
+    const ui = quiet(() => new ScenarioTimerUI(null, { timers, ...(opts || {}) }));
     clearInterval(ui.tickInterval);
     return ui;
 };
@@ -166,6 +167,24 @@ test('the HUD shows two pending visible timers, soonest first', () => {
     assert.equal(ui.labelElement.textContent, 'Late');
     assert.equal(ui.row2Element.style.display, 'none', 'one pending: no second clock');
     assert.equal(ui.label2Element.textContent, '');
+    delete globalThis.document;
+});
+
+test('the default is one clock: no second row without the timerHud opt-in', () => {
+    const timers = [
+        { id: 'a', label: 'A', delayMs: 60000, showCountdown: true },
+        { id: 'b', label: 'B', delayMs: 120000, showCountdown: true }
+    ];
+    for (const opts of [null, {}, { timerHud: {} }, { timerHud: { maxClocks: 1 } }]) {
+        const ui = hud(timers, opts);
+        quiet(() => ui._tick());
+        assert.equal(ui.labelElement.textContent, 'A');
+        assert.equal(ui.row2Element.style.display, 'none', JSON.stringify(opts));
+        assert.equal(ui.label2Element.textContent, '');
+    }
+    const on = hud(timers, TWO);
+    quiet(() => on._tick());
+    assert.equal(on.label2Element.textContent, 'B');
     delete globalThis.document;
 });
 
