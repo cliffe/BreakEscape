@@ -1436,16 +1436,20 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 // runner sees this mark and opens research on its first site.
                 // Only an episode with a research stage offers it (m6): otherwise the button would only reopen write.
                 ...(stagesFor(this.episode).includes('osint') ? { onBackToResearch: () => { researchNext.add(this.episode.id); } } : {}),
+                // Record the send the moment it goes, not when the client closes: a reload with the
+                // client open would otherwise lose it and leave write open for a second send.
+                onSend: (message, composer, client, sendInfo) => {
+                    const id = sendInfo?.record?.id;
+                    if (sendInfo?.lockedOut || typeof id !== 'string') return;
+                    this._recordWriteSend(target, [id]);
+                },
                 onComplete: (success, result) => {
                     if (!isNormal(success, result)) return; // aborted: stay on write
                     // An episode child now closes normally even with nothing sent, so returnTo
                     // reopens us on write (P1 m6/E5-11). Advance only when a message actually went.
                     const ids = Array.isArray(result?.sentIds) ? result.sentIds : [];
                     if (!ids.length) return;
-                    const rec = findSentRecord(this.mailState, target, ids);
-                    const sent = sentFromRecord(rec, target);
-                    if (!sent) return; // no matching sent record: do not advance past write
-                    this._completeWhileAway('write', { sent });
+                    this._recordWriteSend(target, ids);
                 }
             });
         } else if (spec.kind === 'build') {
@@ -1765,6 +1769,19 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     /** A child's onComplete runs after this overlay has closed: save from the stored state. */
     _completeWhileAway(stageId, patch = {}) {
         this._saveState(completeStage(this.episode, this._readState(), stageId, patch));
+    }
+
+    /**
+     * Complete the write stage from a sent record (at Send, and again at close). A save that would
+     * change nothing is skipped, so the close after an at-Send save writes no second delta.
+     */
+    _recordWriteSend(target, ids) {
+        const rec = findSentRecord(this.mailState, target, ids);
+        const sent = sentFromRecord(rec, target);
+        if (!sent) return; // no matching sent record: do not advance past write
+        const before = this._readState();
+        if (before.done.includes('write') && JSON.stringify(before.sent) === JSON.stringify(sent)) return;
+        this._completeWhileAway('write', { sent });
     }
 
     /** The params this runner reopens with. */
