@@ -262,7 +262,7 @@ Sister Doyle: The offline decryption keys are in the store at the far end of thi
     Sister Doyle: There's a PIN safe in there. The override's the year this place was founded. It's on the plaque in the lobby.
     Sister Doyle: Twenty years and nobody's changed it. If knowing that gets those monitors back a minute sooner, I don't care who I'm not supposed to tell.
 - else:
-    Sister Doyle: There's a PIN safe on it. The code's on Estates' snag list in the handover room. Go and read it. I've got patients.
+    Sister Doyle: There's a PIN safe in there. The code's on Estates' snag list in the handover room. Go and read it. I've got patients.
 }
 
 + [I'll be as fast as I can.]

@@ -332,10 +332,10 @@ Agent HaX: The review will make a lot of the fact that two of them were already 
 
 {paid_ransom:
     Agent HaX: We followed the payment for six hours, until it went through a swap service that doesn't answer us.
-    Agent HaX: Ransomware Incorporated is funded for their next two or three operations. Ghost is gone. No trace, no leads to Ghost.
+    Agent HaX: Ransomware Incorporated is funded for their next two or three operations. Ghost is gone. Nothing we hold leads back to them.
 - else:
     Agent HaX: No payment means no money trail. Ransomware Incorporated paid for that night out of its own pocket.
-    Agent HaX: Ghost is gone. No trace, no leads to Ghost, and the group is still operating.
+    Agent HaX: Ghost is gone. Nothing we hold leads back to them, and the group is still operating.
 }
 
 * [Ghost escaped. We failed.]
@@ -721,7 +721,7 @@ Agent HaX: Dr. Kim resigned under pressure. Gave evidence to a select committee.
 
 {gary_protected:
     Agent HaX: Gary Whitlock was vindicated. Your documentation of his warnings went public alongside everything else.
-    Agent HaX: He has an offer from Royal Northern. Full team, proper budget.
+    Agent HaX: He has an offer from Royal Northern: a full team and a proper budget.
     Agent HaX: He asked us to pass something on: "Tell the agent who documented my warnings. They gave me my career back."
 - else:
     Agent HaX: Gary Whitlock was fired within 48 hours of the attack. Scapegoated.

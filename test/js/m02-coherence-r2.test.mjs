@@ -54,7 +54,7 @@ test('M2: HaX "Gary\'s next" is gated on the keycard; the twin sets dr_kim_met f
     assert.deepEqual(twin.setGlobal, { dr_kim_met: true });
     assert.ok(!twin.sendTimedMessage);
     const all = npc('agent_0x99').eventMappings;
-    assert.equal(all.indexOf(twin), all.length - 1, 'the twin is appended last');
+    assert.equal(all.indexOf(twin), all.length - 2, 'the twin is appended just before the M1 device pointer');
     assert.equal(all.indexOf(msg), 29, 'the message mapping keeps its index');
 });
 
@@ -86,11 +86,13 @@ test('ECMO: only Bed 2 is on ECMO; Bed 3 heparin and chart agree', () => {
 test('HaX burn lines are plain, Ernesto answers the question, the debrief agrees with itself', () => {
     const hax = ink('m02_phone_agent0x99.ink');
     assert.doesNotMatch(hax, /which lever to pull|Work out what, and you will have worked out who|benefit of the doubt/);
-    assert.match(hax, /Someone inside who knew your booking was informal\./);
+    assert.match(hax, /That call came from inside the building\./);
+    assert.match(hax, /Get a member of staff to vouch for you, or a real hospital lanyard\./);
     assert.doesNotMatch(ink('m02_npc_ernesto_bautista.ink'), /Best seat in the house/);
     const deb = ink('m02_closing_debrief.ink');
     assert.doesNotMatch(deb, /No trace, no leads\./);
-    assert.match(deb, /no leads to Ghost/);
+    assert.doesNotMatch(deb, /no leads to Ghost/);
+    assert.match(deb, /Ghost is gone\. Nothing we hold leads back to them\./);
     assert.match(deb, /\[That's all I wanted to ask\.\]/);
     assert.doesNotMatch(ink('m02_npc_sarah_kim.ink'), /difference stops mattering/);
 });

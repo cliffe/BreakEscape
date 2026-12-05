@@ -27,6 +27,9 @@ VAR flag_proftpd_submitted = false
 VAR flag_database_submitted = false
 // S5: Ghost's keys line in `start` (first contact after the player already has the escrow keys).
 VAR offline_keys_recovered = false
+// M1: set when the keys text was already sent (it no longer waits for first contact), so `start`
+// does not say the same thing again to a player who picks the device up late.
+VAR ghost_keys_text_sent = false
 // S5: set when each flag scene has played, so the stale bark is dropped (skipIfGlobal).
 VAR ghost_proftpd_scene_seen = false
 VAR ghost_backup_scene_seen = false
@@ -57,7 +60,11 @@ EXTERNAL player_name()
 
 #speaker:ghost
 
-You found it.
+{ghost_proftpd_scene_seen or ghost_backup_scene_seen or flag_proftpd_submitted:
+    You found it at last. I've been texting you through the wall.
+- else:
+    You found it.
+}
 
 You call yourself an incident responder, but I know SAFETYNET, and I've been watching since you arrived.
 
@@ -70,7 +77,7 @@ Through the budget meetings. Through the patch that never happened. Through a ma
 ~ ghost_contacted_player = true
 #set_global:ghost_contacted_player:true
 Ask who authorised that drill.
-{offline_keys_recovered:
+{offline_keys_recovered and not ghost_keys_text_sent:
     You've already been in the ward store. Eight hours to the wards with those keys.
     I can do it in thirty minutes.
 }

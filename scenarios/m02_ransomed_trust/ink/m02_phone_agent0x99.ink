@@ -274,7 +274,7 @@ Right. This is recoverable.
 
 Staff opened doors tonight because they believed your booking, and now they don't.
 
-Get someone with standing to vouch for you, or a lanyard that shows you belong.
+Get a member of staff to vouch for you, or a real hospital lanyard.
 -> cover_burned_advice_choices
 
 === cover_burned_advice_choices ===
@@ -306,7 +306,7 @@ Get someone with standing to vouch for you, or a lanyard that shows you belong.
 #speaker:agent_0x99
 ~ insider_advice_given = true
 
-Someone inside who knew your booking was informal.
+That call came from inside the building.
 
 Think what that call required: knowing you existed, that your booking was informal, and that nobody could check it.
 

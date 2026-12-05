@@ -1646,6 +1646,15 @@ ops_escrow_bed4 = [
               "condition": "globalVars.keycard_held === true",
               "onceOnly": true,
               "setGlobal": { "dr_kim_met": true }
+            },
+<%# M1: Ghost's texts are only a thread once the player holds the Planted Network Device. A player
+    who has not taken it by flag 2 gets one plain pointer to it. Appended last (indexed). %>
+            {
+              "_comment": "M1: after flag 2, once, only if the device has not been taken (ghost_device_taken is set by Ghost's pickup mapping, index 0). Keyed on flag_proftpd_submitted, which Ghost's setter raises when flag 2 is submitted. Ghost's own text lands at 9 s, this at 14 s.",
+              "eventPattern": "global_variable_changed:flag_proftpd_submitted",
+              "condition": "value === true && !globalVars.ghost_device_taken",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 14000, "message": "There's a device in the IT room that isn't hospital kit. Ghost is using it to talk to you. Go and pick it up." }
             }
           ]
         },
@@ -1670,6 +1679,7 @@ ops_escrow_bed4 = [
               "eventPattern": "item_picked_up:phone",
               "condition": "data.itemId === 'ghost_terminal_device'",
               "onceOnly": true,
+              "setGlobal": { "ghost_device_taken": true },
               "conversationMode": "phone-chat",
               "targetKnot": "start"
             },
@@ -1684,7 +1694,6 @@ ops_escrow_bed4 = [
     misses the bark can still ask for the scene from the device's mid_mission_contact. %>
             {
               "eventPattern": "objective_task_completed:submit_proftpd_flag",
-              "condition": "globalVars.ghost_contacted_player === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 9000, "targetKnot": "on_proftpd_exploited", "skipIfGlobal": "ghost_proftpd_scene_seen", "message": "Interesting choice of exploit. Answer me when you're done at the drop-site." }
             },
@@ -1696,7 +1705,6 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "objective_task_completed:submit_database_flag",
-              "condition": "globalVars.ghost_contacted_player === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 16000, "targetKnot": "on_backup_located", "skipIfGlobal": "ghost_backup_scene_seen", "message": "Did you notice your network blink just now? That was me. Answer me." }
             },
@@ -1736,8 +1744,9 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:offline_keys_recovered",
-              "condition": "value === true && globalVars.ghost_contacted_player === true",
+              "condition": "value === true",
               "onceOnly": true,
+              "setGlobal": { "ghost_keys_text_sent": true },
               "sendTimedMessage": { "delay": 6000, "message": "You found the physical keys. Clever. 30 minutes to full recovery, against whatever your manual restore takes. The patients are waiting." }
             },
 <%# S7a, the strike on Ward 3 (PLAN_R5 2.3). Appended last: eventMappings are indexed.
@@ -1802,7 +1811,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:paid_ransom",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 12000, "message": "£150,000 received. Thank you. It pays for the next hospital's wards to go dark, and the one after. Nobody will follow it." }
+              "sendTimedMessage": { "delay": 12000, "targetKnot": "post_decision_contact", "message": "£150,000 received. Thank you. It pays for the next hospital's wards to go dark, and the one after. Nobody will follow it." }
             },
 <%# Run 5: the offer is "made" (ghost_offer_made) only once its terms have been heard. A player who
     closes the first call early (the x, or a reflex click) used to lose the offer for good: the
@@ -1827,6 +1836,18 @@ ops_escrow_bed4 = [
               "condition": "value === true && globalVars.bed2_pump_isolated === true && globalVars.bed2_crisis_live === true",
               "onceOnly": true,
               "setGlobal": { "bed2_reset_underway": true }
+            },
+<%# M1 fix (Ghost channel proof). Appended last: eventMappings are indexed. Sends Ghost's
+    post-decision scene as a text for a refused or keys decision; a paid decision already has
+    its text (index 12), which now opens the same knot, so Ghost never texts twice. Keyed on the
+    task the decision completes (every route completes it), not on ransom_decision_made, which
+    Ghost already has a setter on. %>
+            {
+              "_comment": "M1: nothing sent the post-decision scene. A refused or keys decision (paid_ransom is set in the same mapping as the decision, before its task completes) gets a text that opens it. Paid has its own text, which carries the same knot.",
+              "eventPattern": "objective_task_completed:make_ransom_decision",
+              "condition": "!globalVars.paid_ransom",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "So that is your decision made. I'd like a word about it, when you have a minute." }
             }
           ]
         },
@@ -3340,7 +3361,7 @@ ops_escrow_bed4 = [
                   "Both key sets accepted. The escrow copy unwraps the session keys you took off Ghost's own hardware.",
                   "Four hours, inside the generator window, with no payment and no attacker key.",
                   "ENTROPY is paid nothing, and the keys they meant to sell back to you did the work.",
-                  "This is the outcome the board deferred the upgrade to avoid needing."
+                  "The upgrade the board deferred would have prevented this."
                 ],
                 "status": "WARDS BACK ~10:30 · 4 HOURS MORE ON PAPER",
                 "etaLabel": "",
@@ -4759,6 +4780,8 @@ ops_escrow_bed4 = [
     "cyberchef_guide_offered": false,
 
     "ghost_contacted_player": false,
+    "ghost_device_taken": false,
+    "ghost_keys_text_sent": false,
     "ghost_proftpd_scene_seen": false,
     "ghost_backup_scene_seen": false,
     "bed2_arrest_known_at_decision": false,

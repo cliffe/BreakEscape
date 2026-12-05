@@ -33,14 +33,14 @@ function mappingWith(fragment) {
     return sc.slice(start, end);
 }
 
-test('Ghost keys text: the mapping needs first contact, and positive terms only', () => {
+test('Ghost keys text: no longer waits for first contact; it records that it was sent', () => {
     const m = mappingWith('You found the physical keys.');
     const cond = /"condition": "([^"]+)"/.exec(m)[1];
     const f = (value, globalVars) => new Function('value', 'globalVars', `return (${cond});`)(value, globalVars);
-    assert.equal(f(true, { ghost_contacted_player: false }), false, 'keys found before the device: held');
-    assert.equal(f(true, {}), false);
-    assert.equal(f(true, { ghost_contacted_player: true }), true);
-    assert.equal(f(false, { ghost_contacted_player: true }), false);
+    assert.equal(f(true, { ghost_contacted_player: false }), true, 'keys found before the device: sent');
+    assert.equal(f(true, {}), true);
+    assert.equal(f(false, {}), false);
+    assert.match(m, /"setGlobal": \{ "ghost_keys_text_sent": true \}/);
     assert.match(m, /"onceOnly": true/);
 });
 
@@ -93,11 +93,11 @@ test('Ghost flag barks: reworded, dropped once the scene was heard, VARs set by 
     const p = mappingWith('Interesting choice of exploit.');
     assert.match(p, /Answer me when you're done at the drop-site\./);
     assert.match(p, /"skipIfGlobal": "ghost_proftpd_scene_seen"/);
-    assert.match(p, /"condition": "globalVars\.ghost_contacted_player === true"/, 'proftpd bark waits for first contact');
+    assert.doesNotMatch(p, /ghost_contacted_player/, 'proftpd bark no longer waits for first contact (M1)');
     const b = mappingWith('Did you notice your network blink');
     assert.match(b, /That was me\. Answer me\./);
     assert.match(b, /"skipIfGlobal": "ghost_backup_scene_seen"/);
-    assert.match(b, /"condition": "globalVars\.ghost_contacted_player === true"/, 'database bark waits for first contact');
+    assert.doesNotMatch(b, /ghost_contacted_player/, 'database bark no longer waits for first contact (M1)');
     // in place: the count of eventMappings on the Ghost list is unchanged (no new mapping), and the bark is not in the other submit mappings
     assert.ok(!/ghost_contacted_player/.test(mappingWith('"setGlobal": { "flag_proftpd_submitted": true }')));
     assert.ok(open('on_proftpd_exploited').tags.includes('set_global:ghost_proftpd_scene_seen:true'));
