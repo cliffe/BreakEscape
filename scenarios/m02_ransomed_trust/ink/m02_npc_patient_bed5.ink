@@ -26,7 +26,7 @@ Ms Chen: Forty years I taught in Edinburgh and never once had to think about it.
 
 * [We're working on it. Your own care isn't affected.]
     Ms Chen: I believe the nurse about me.
-    Ms Chen: But Mrs Hargreaves in bed two is on that machine, and the screen above her has been off since three.
+    Ms Chen: But Mrs Hargreaves in bed two is on that machine, and the screen above her has been off since quarter to three.
     Ms Chen: I've been watching it for her. Sister cannot be in six places.
     ~ hub_quiet = true
     -> hub
