@@ -3862,17 +3862,41 @@
       "required": ["landedGlobal"],
       "properties": {
         "mode": {"type": "string", "enum": ["target", "spray", "stuff"], "description": "Which render builds the guess list. Default 'target' (one colleague, E9). 'spray' (ENG-02b, E18) is the organisation-scale console: roster, wordList, spray, optional stuff and passphraseDemo. 'stuff' shows the stuff panel alone"},
-        "target": {"type": "string", "description": "A social.people id, display only"},
-        "commonList": {"type": "array", "maxItems": 8, "items": {"type": "string", "minLength": 1, "maxLength": 24}, "description": "The usual first guesses, shown struck through as already tried. Short and made up"},
+        "target": {"type": "string", "description": "A social.people id. The guesser draws a \"Target: <full name>\" line above the panels (the runner resolves the name through social.people)"},
+        "targetFactId": {"type": "string", "description": "A social.intelFacts id (bare) for a fact about the target's role. When it is held, targetLabel is added to the target line as 'from your note'; when it is not, nothing is added"},
+        "targetLabel": {"type": "string", "minLength": 1, "description": "The role shown after the target's name once targetFactId is held (for example \"warehouse manager\")"},
+        "commonList": {
+          "type": "array", "maxItems": 8,
+          "items": {
+            "anyOf": [
+              {"type": "string", "minLength": 1, "maxLength": 24},
+              {
+                "type": "object",
+                "required": ["text"],
+                "properties": {
+                  "text": {"type": "string", "minLength": 1, "maxLength": 24, "description": "The guess, as a plain string entry would be"},
+                  "note": {"type": "string", "minLength": 1, "description": "A line shown under the guess once it has been tried: why attackers try it first. Plain text, no real password, method or tool"}
+                },
+                "patternProperties": {"^_": {}},
+                "additionalProperties": false
+              }
+            ]
+          },
+          "description": "The usual first guesses, shown struck through as already tried. Short and made up. An entry is a string, or { text, note } to explain it once tried"
+        },
         "patternSlots": {
           "type": "array",
-          "description": "Guesses built from collected facts. Each reads ONE se_intel_<factId> global; an uncollected fact leaves the slot struck through as not found",
+          "description": "Guesses built from collected facts. Each reads the se_intel_<id> global of its factId, or of every id in factIds; a slot with an uncollected fact is not built and reads as not found",
           "items": {
             "type": "object",
-            "required": ["id", "factId", "word", "template"],
+            "required": ["id", "word", "template"],
+            "oneOf": [{"required": ["factId"]}, {"required": ["factIds"]}],
             "properties": {
               "id": {"type": "string", "description": "Also the one token the template may use, in braces"},
-              "factId": {"type": "string", "description": "A social.intelFacts id (bare, without the se_intel_ prefix)"},
+              "factId": {"type": "string", "description": "A social.intelFacts id (bare, without the se_intel_ prefix). Exactly one of factId and factIds"},
+              "factIds": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "Several social.intelFacts ids (bare). The slot is built only when every one is held; list every fact the template uses. Exactly one of factId and factIds. Target mode only (the spray wordList stays single-fact)"},
+              "sourceLabel": {"type": "string", "minLength": 1, "description": "A small line under the built guess naming the notes it was made from (for example \"From your notes: his football team, the year the firm was founded\"). Describe exactly the facts the slot reads"},
+              "note": {"type": "string", "minLength": 1, "description": "A line shown under the guess once it has been tried (and only if it was built): how an attacker made this guess. Plain text, no real password, method or tool"},
               "word": {"type": "string", "description": "The made-up word the fact stands for; it replaces the {id} token"},
               "template": {"type": "string", "description": "The guess, with fixed characters and only this slot's own {id} token"},
               "label": {"type": "string", "description": "What the row says when the fact has not been collected (default: a generic line)"}
@@ -3887,7 +3911,9 @@
           "required": ["site", "factId"],
           "properties": {
             "site": {"type": "string"}, "domain": {"type": "string"},
-            "factId": {"type": "string"}, "landsOn": {"type": "string"}, "note": {"type": "string"}
+            "factId": {"type": "string"}, "landsOn": {"type": "string"}, "note": {"type": "string"},
+            "label": {"type": "string", "minLength": 1, "description": "What the row says when factId has not been collected (default: a generic line). Say how to get it: close the rig and go back to research"},
+            "sourceLabel": {"type": "string", "minLength": 1, "description": "A small line under the row naming the note it came from, shown when factId is held"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -4429,7 +4455,7 @@
               "oneOf": [
                 {"type": "string"},
                 {"type": "object", "required": ["text"], "properties": {"heading": {"type": "string"}, "text": {"type": "string"}}, "patternProperties": {"^_": {}}, "additionalProperties": false},
-                {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["text"], "properties": {"heading": {"type": "string"}, "text": {"type": "string"}, "condition": {"type": "string", "description": "Optional. A global condition (globalVars.x, !globalVars.x, globalVars.x === literal; joined by && or ||, no parentheses). The entry is drawn only when it holds against the live globals when the debrief opens; a malformed condition hides it"}}, "patternProperties": {"^_": {}}, "additionalProperties": false}}
+                {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["text"], "properties": {"heading": {"type": "string"}, "text": {"type": "string"}, "condition": {"type": "string", "description": "Optional. A global condition (globalVars.x, !globalVars.x, globalVars.x === literal; joined by && or ||, no parentheses). The entry is drawn only when it holds against the live globals when the debrief opens; a malformed condition hides it"}, "lines": {"type": "array", "minItems": 1, "description": "Optional. Extra paragraphs in the same panel, after its text: each line whose condition holds against the live globals is drawn (a line with no condition always is)", "items": {"type": "object", "required": ["text"], "properties": {"text": {"type": "string"}, "condition": {"type": "string", "description": "Optional. Same grammar as the entry's condition"}}, "patternProperties": {"^_": {}}, "additionalProperties": false}}}, "patternProperties": {"^_": {}}, "additionalProperties": false}}
               ]
             },
             "voicePanel": {

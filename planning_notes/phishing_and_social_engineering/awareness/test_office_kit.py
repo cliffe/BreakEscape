@@ -1179,8 +1179,9 @@ class CaRegateMinors(unittest.TestCase):
         self.assertFalse(aim.get('missionConclusion'))
         self.assertEqual(aim['status'], 'locked')
         self.assertTrue(t.get('optional'))
-        self.assertIn('screen', t['title'])
-        self.assertIn('board', t['title'])
+        # the task ticks on Lorna's choice, so the title names the PC and then Lorna (CA lane A review M1)
+        self.assertIn("Lorna's PC", t['title'])
+        self.assertIn('tell Lorna', t['title'])
         staff = ok.load_kit('merrin_sallow')['setPieces']['ca14_team_photo']['staff']
         by = {}
         for npc, who in (('lorna_easton', 'lorna'), ('delphine_arvanitis', 'delphine')):

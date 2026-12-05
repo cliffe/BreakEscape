@@ -526,30 +526,50 @@
       },
       "guess": {
         "target": "colin",
+        "targetFactId": "tarrowby_mather_role",
+        "targetLabel": "warehouse manager",
         "commonList": [
-          "123456",
+          {
+            "text": "123456",
+            "note": "The most common password there is, so it is tried before anything else."
+          },
           "password",
           "qwerty",
-          "tarrowby"
+          {
+            "text": "tarrowby",
+            "note": "The company's own name: it needs no research at all."
+          }
         ],
         "patternSlots": [
           {
             "id": "team",
-            "factId": "tarrowby_mather_team",
+            "factIds": [
+              "tarrowby_mather_team",
+              "tarrowby_founded"
+            ],
             "word": "Pennington",
-            "template": "{team}1994"
+            "template": "{team}1994",
+            "sourceLabel": "From your notes: his football team and the year the firm was founded",
+            "label": "Needs his football team and the year the firm was founded. Close this window (X) before you switch the rig off, then go back to research to find them",
+            "note": "A team he posts about every week, with a year from the about page: both are public, so it is an early guess."
           },
           {
             "id": "pet",
             "factId": "tarrowby_mather_pet",
             "word": "Bramble",
-            "template": "{pet}!"
+            "template": "{pet}!",
+            "sourceLabel": "From your note: his dog's name",
+            "label": "Needs his dog's name. Close this window (X) before you switch the rig off, then go back to research to find it",
+            "note": "A pet's name, read off a public photo caption: a classic first guess."
           },
           {
             "id": "year",
             "factId": "tarrowby_founded",
             "word": "1994",
-            "template": "Tarrowby{year}"
+            "template": "Tarrowby{year}",
+            "sourceLabel": "From your note: the year the firm was founded",
+            "label": "Needs the year the firm was founded. Close this window (X) before you switch the rig off, then go back to research to find it",
+            "note": "The firm's name plus the year it was founded: both are on the website."
           }
         ],
         "reuseStep": {
@@ -557,6 +577,8 @@
           "domain": "riverreachangling.example",
           "factId": "tarrowby_mather_forum",
           "landsOn": "work",
+          "label": "Needs the site he reused it on. Close this window (X) before you switch the rig off, then go back to research to find it",
+          "sourceLabel": "From your note: the hobby forum he has used for years",
           "note": "One breach of a small site opened the work account."
         },
         "passphraseDemo": {

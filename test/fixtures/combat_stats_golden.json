@@ -3464,6 +3464,16 @@
     "una"
    ]
   },
+  "test_b1_reactions": {
+   "hostile": {},
+   "defaultNpcs": [
+    "b1_remote",
+    "ep_host",
+    "kit_agnieszka_duda",
+    "kit_fatima_begum",
+    "kit_gwen_pritchard"
+   ]
+  },
   "test_bark_bubbles": {
    "hostile": {},
    "defaultNpcs": [
