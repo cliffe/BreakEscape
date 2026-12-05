@@ -35,7 +35,7 @@
   "npc:kit_zainab_hussain": [
    {"k": "chg_out", "h": "c988a17a"},
    {"k": "chg_ca02_done", "h": "bf65e548"},
-   {"k": "ca02_cv_aim_unlock", "h": "24d2bfbf"},
+   {"k": "ca02_cv_aim_unlock", "h": "bb4c36be"},
    {"k": "ca02_cv_aim_complete", "h": "2be39db9"}
   ]
  }

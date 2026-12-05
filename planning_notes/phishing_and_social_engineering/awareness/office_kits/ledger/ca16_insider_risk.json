@@ -10,7 +10,7 @@
    {"k": "quiet_off_debrief", "h": "d6f0da33"},
    {"k": "quiet_off_debrief_seen", "h": "207d87fa"},
    {"k": "step_away", "h": "7d708104"},
-   {"k": null, "h": "0c05895f"},
+   {"k": null, "h": "55f263b1"},
    {"k": null, "h": "721d4f6e"},
    {"k": null, "h": "480133a6"},
    {"k": null, "h": "acf2b3d4"},
@@ -87,7 +87,7 @@
    {"k": null, "h": "07f7ddea"},
    {"k": null, "h": "cef7edff"},
    {"k": null, "h": "9fa088d8"},
-   {"k": "step_away_unlock_see_colleague", "h": "66ab895f"},
+   {"k": "step_away_unlock_see_colleague", "h": "048babf1"},
    {"k": "chg_ca16_done_complete_see_colleague", "h": "aa72c328"},
    {"k": "state_debrief_skip_see_colleague", "h": "116944b6"},
    {"k": "chg_ca16_done_sets_desk_visited", "h": "ef8e5b9d"}
