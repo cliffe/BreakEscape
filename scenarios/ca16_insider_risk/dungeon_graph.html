@@ -128,22 +128,22 @@
 
   <div class="stats">
     <h2>Critical Path — 1 hops</h2>
-    <div class="crit-path">episode world beat → Out in the office</div>
+    <div class="crit-path">episode step away → A word with a colleague</div>
     <div class="note-oos">
       ⚠️&nbsp; Dashed aim arrows = narrative unlock only. A player with physical access to a room may complete an
       objective before the system unlocks that aim. Solid arrows indicate hard dependencies (AND gates, physical
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">2</td></tr>
-      <tr><th>Total tasks</th><td class="val">4</td></tr>
-      <tr><th>Optional tasks</th><td class="val">3 / 4</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">3</td></tr>
+      <tr><th>Total tasks</th><td class="val">5</td></tr>
+      <tr><th>Optional tasks</th><td class="val">4 / 5</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
       <tr><th>Rooms</th><td class="val">2</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">2 / 1</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">3 / 1</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">5 / 2</td></tr>
     </table>
   </div>
 
@@ -197,12 +197,16 @@
 
   aim_leaver_week_aim{{"Handle the leaver week"}}
   aim_leaver_desk_aim{{"Out in the office"}}
+  aim_colleague_visit_aim{{"A word with a colleague"}}
   story_episode_world_beat>"episode world beat"]
+  story_episode_step_away>"episode step away"]
 
   story_episode_world_beat -.->|unlockAim| aim_leaver_desk_aim
+  story_episode_step_away -.->|unlockAim| aim_colleague_visit_aim
 
-  class aim_leaver_week_aim aim
-  class aim_leaver_desk_aim,story_episode_world_beat critical`,
+  class aim_leaver_week_aim,aim_leaver_desk_aim aim
+  class aim_colleague_visit_aim,story_episode_step_away critical
+  class story_episode_world_beat action`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -227,14 +231,18 @@
   open_plan("Open-Plan Office")
   aim_leaver_week_aim{{"Handle the leaver week"}}
   aim_leaver_desk_aim{{"Out in the office"}}
+  aim_colleague_visit_aim{{"A word with a colleague"}}
   story_episode_world_beat>"episode world beat"]
+  story_episode_step_away>"episode step away"]
 
   training_room --> open_plan
   story_episode_world_beat -.->|unlockAim| aim_leaver_desk_aim
+  story_episode_step_away -.->|unlockAim| aim_colleague_visit_aim
 
   class training_room,open_plan room
-  class aim_leaver_week_aim aim
-  class aim_leaver_desk_aim,story_episode_world_beat critical
+  class aim_leaver_week_aim,aim_leaver_desk_aim aim
+  class aim_colleague_visit_aim,story_episode_step_away critical
+  class story_episode_world_beat action
   class node_start start`,
       rooms:      `flowchart TD
 

@@ -89,7 +89,7 @@ const STRINGS_ERB_ONLY_OK = new Set(['conceptPanel', 'flipCallIntro', 'flipPageI
     'worldBeatTrap', 'worldBeatTrapHeading', 'worldBeatTrapWaiting', 'worldBeatCafe', 'worldBeatCafeHeading', 'worldBeatCafeWaiting',
     'worldBeatSkip', 'worldBeatBack', 'worldBeatTime', 'worldBeatTag', 'worldBeatCornerSkip', 'worldBeatCornerTime', 'worldBeatTrapGo', 'worldBeatTrapSkip', 'worldBeatTrapBack', 'worldBeatTrapTime', 'worldBeatCafeGo', 'worldBeatCafeSkip', 'worldBeatCafeBack', 'worldBeatCafeTime',
     'flipGuessIntroNoSpray', 'flipDefenderLineNoSpray', 'flipPageIntroByHost', 'flipDefenderLineByHost', 'flipDefenderLineByGlobal', 'debriefHostLineByHost',
-    'flipPlay']);
+    'flipPlay', 'flipHaulHeading']);
 // triage-set-level keys allowed to exist only in the erb.
 const SET_ERB_ONLY_OK = new Set(['playerSentAuth']);
 
