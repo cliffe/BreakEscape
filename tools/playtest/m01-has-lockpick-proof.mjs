@@ -57,7 +57,7 @@ async function openPhone(page, tag) {
     let d = await page.evaluate(() => window.__test.dismissBlockingUi('Resume'));
     if (miss(d)) d = await page.evaluate(() => window.__test.dismissBlockingUi('figure it out')); // tutorial offer
     if (miss(d)) d = await page.evaluate(() => window.__test.dismissBlockingUi('ready'));
-    if (miss(d)) d = await page.evaluate(() => window.__test.dismissBlockingUi());
+    if (miss(d)) d = (await page.evaluate(() => window.__test.getState?.()?.activeMinigame?.id) === 'person-chat') ? await page.evaluate(() => window.__test.minigame.chooseIndex(2)) : await page.evaluate(() => window.__test.dismissBlockingUi()); // an open intro chat: pick, never the X
     // The session overlay can come up without a Resume button (X and Start over): X closes it, Start over would reset the game
     if (d?.blocker?.id === 'session-resume-overlay') d = await page.evaluate(() => window.__test.dismissBlockingUi('X'));
     // An intro chat whose choices name neither Resume nor ready: take the last choice (1-based).

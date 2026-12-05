@@ -60,7 +60,7 @@ module LockKeyDiff
   # difficulty are left out, they tune a lock without swapping what opens it.
   REQUIRES_KEYS = %w[requires key_id targetFlags requiresGlobal requireGlobal].freeze
   GATE_KEYS = %w[gate access wearable].freeze
-  TASK_DROP = %w[title description _comment status currentCount showProgress].freeze
+  TASK_DROP = %w[title description _comment status currentCount showProgress completionText].freeze
 
   # The shared binding with its random draws fixed, so two renders of one template hash alike.
   class StableBinding < BreakEscape::ScenarioBinding

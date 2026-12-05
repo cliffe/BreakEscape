@@ -742,10 +742,14 @@ export function caughtHow(result, kindOfId, verbOf = null) {
             else if (k === 'call') refused += 1;
             else deleted += 1;
         }
-        if (denied + refused + deleted !== residual && !answers.some((a) => isObj(a) && a.isPhish === true)) {
-            denied = 0; refused = 0; deleted = residual;
-        }
     }
+    // The bracket must add up to the headline's caught count: with deleteCountsAsCaught off a Delete
+    // is not a catch, so the loop above must not re-count it (residual is then 0). With consistent data the
+    // cap either zeroes all three or changes nothing; the order only matters for inconsistent stored results.
+    let room = residual;
+    refused = Math.min(refused, room); room -= refused;
+    denied = Math.min(denied, room); room -= denied;
+    deleted = Math.min(deleted, room);
     // The kind of the first caught phish handled with a verdict, so a relabel that varies by kind
     // (Report vs Escalate) is read against the right button. null when none / no kindOfId.
     const kindFor = (verdict) => {
@@ -764,4 +768,16 @@ export function caughtHow(result, kindOfId, verbOf = null) {
     if (denied) how.push(`${denied} ${verb('delete', 'push', 'denied')}`);
     if (deleted) how.push(`${deleted} ${verb('delete', 'email', 'deleted')}`);
     return how;
+}
+
+/**
+ * With `scoring.deleteCountsAsCaught: false` a deleted phish is not in the caught count, so it would
+ * vanish from the summary. This names them in plain words ("2 deleted without reporting") so the
+ * learner sees that deleting is not reporting. '' when the flag is off or nothing was deleted.
+ */
+export function deletedNotReportedText(result, scoring) {
+    if (!(isObj(scoring) && scoring.deleteCountsAsCaught === false)) return '';
+    const answers = Array.isArray(result?.answers) ? result.answers : [];
+    const n = answers.filter((a) => isObj(a) && a.isPhish === true && a.verdict === 'delete').length;
+    return n > 0 ? `${n} deleted without reporting` : '';
 }
