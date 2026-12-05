@@ -12,7 +12,13 @@
    {"k": "quiet_off_debrief_seen", "h": "1474b12b"},
    {"k": "step_away", "h": "9a0c7056"},
    {"k": "chg_ca02_cv_choice", "h": "5558f26e"},
-   {"k": "chg_ca02_asked", "h": "2a9a4758"}
+   {"k": "chg_ca02_asked", "h": "2a9a4758"},
+   {"k": null, "h": "6b6401e5"},
+   {"k": null, "h": "47c84850"},
+   {"k": null, "h": "751a9331"},
+   {"k": null, "h": "73438c3f"},
+   {"k": null, "h": "bc490321"},
+   {"k": null, "h": "de844416"}
   ],
   "npc:kit_chidi_okeke": [
    {"k": "chg_out_sets_ca02_there", "h": "6f90b446"},

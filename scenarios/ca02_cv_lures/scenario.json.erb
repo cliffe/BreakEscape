@@ -63,6 +63,36 @@
           "status": "active"
         }
       ]
+    },
+    {
+      "aimId": "colleague_cv_aim",
+      "title": "Chidi's blocked CV",
+      "description": "Optional: before the debrief, go and see what Chidi does with the CV Microsoft has blocked at his desk.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "see_chidis_cv",
+          "title": "See what Chidi does with the blocked CV at his desk",
+          "type": "manual",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "aimId": "debrief_aim",
+      "title": "Go through the debrief",
+      "description": "Back at the training kiosk, go through the debrief and finish the episode.",
+      "status": "locked",
+      "order": 3,
+      "tasks": [
+        {
+          "taskId": "go_through_debrief",
+          "title": "Go through the debrief at the training kiosk",
+          "type": "custom",
+          "status": "locked"
+        }
+      ]
     }
   ],
   "globalVariables": {
@@ -1140,6 +1170,44 @@
               "delayMs": 9000,
               "whenPerceivable": true,
               "bark": "IT have asked anyone who opened that careers link to change their password today."
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "unlockAim": "colleague_cv_aim",
+              "unlockTask": "see_chidis_cv"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca02_cv_choice",
+              "condition": "value !== '' && value !== 'asked'",
+              "onceOnly": true,
+              "completeTask": "see_chidis_cv"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === ''",
+              "onceOnly": true,
+              "skipTask": "see_chidis_cv"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === 'asked'",
+              "onceOnly": true,
+              "skipTask": "see_chidis_cv"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e2_cv_lures_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "unlockAim": "debrief_aim",
+              "unlockTask": "go_through_debrief"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
+              "condition": "data.value.done.includes('debrief')",
+              "onceOnly": true,
+              "completeTask": "go_through_debrief"
             }
           ]
         },
