@@ -235,6 +235,8 @@
       "teamLine": "By reporting or checking {n} of these rather than acting on them, you kept a problem away from the rest of your team.",
       "mondayCard": "On Monday, three things at home: turn on automatic updates on your phone and your computer, and restart when they ask; keep a backup of anything you'd hate to lose, somewhere separate from the computer; and never pay or reply to a ransom message, report it instead. At work: restart when it asks, save where it's backed up, and if something looks wrong, report it straight away using the route in the box below. Quayholt keeps backups the attacker can't reach and runs Quayholt Protect, so a reported incident can be recovered.",
       "defendOnly": "Any of these can catch a careful person on a busy afternoon. The ones you were caught out by are shown below, with what good looks like. Reporting fast is what limits the harm.",
+      "sandboxRecapReason": false,
+      "debriefCardsFold": true,
       "conceptPanel": [
         { "heading": "It runs with your access", "text": "A program, a macro inside a document, or an app you connect, runs with your access. It can read what you can read, send as you, and reach the shared drives you reach. That's why a file or an app you weren't expecting is worth stopping for, even a familiar-looking one." },
         { "heading": "Updates close known holes", "text": "Most updates fix a hole attackers already know about. When your device or IT asks, install it and restart the same day; many only finish after a restart. A web page offering you an update is a different thing, and never genuine." },
