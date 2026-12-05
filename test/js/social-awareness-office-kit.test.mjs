@@ -308,7 +308,7 @@ const hasBackstop = (sc) => (sc.timers || []).some((t) => /^kit_ca\d+_t_done_out
 const barkGateOk = (m, sc) => {
   const c = m.condition || '';
   if (m.targetKnot && hasBackstop(sc)) return !/kit_quiet/.test(c) && /!globalVars\.kit_ca\d+_done/.test(c) && /_choice === ''/.test(c);
-  if (/^global_variable_changed:kit_ca\d+_\w+_choice$/.test(m.eventPattern) && hasBackstop(sc)) return /!globalVars\.kit_ca\d+_done/.test(c);
+  if (/^global_variable_changed:kit_ca\d+_\w+_choice$/.test(m.eventPattern) && hasBackstop(sc)) return /!globalVars\.kit_ca\d+_done/.test(c) || /\bkit_ca18_out\b/.test(c); // ca18 (CA R5 C10): follow-through barks drop !done; folds into the followThroughNoDone flag from fix/ca-r5-c11
   return /globalVars\.kit_quiet === true/.test(c);
 };
 const globalsRead = (cond) => [...String(cond || '').matchAll(/globalVars\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
@@ -953,6 +953,8 @@ const W6 = {
     there: 'kit_ca18_there', choice: 'kit_ca18_reset_choice', silent: 'silent', knot: 'ca18_reset', right: 'words', wrong: 'save', values: ['words', 'save', 'silent'],
     askedFirst: 'kit_ca14_asked', kioskVariants: 1, requestDelay: 5500, spawn: { x: 3.9, y: 6 }, pcPos: { x: 3.28125, y: 6.96875, elevation: 24.2 },
     pcName: "Lorna's PC", pron: 'hers', movedSprite: 'pc1', panelEntries: 2, arrayWrap: false, walks: 1,
+    // CA R5 C10: the two follow-through barks drop !done (the moved row keeps it). Folds into followThroughNoDone when fix/ca-r5-c11 lands.
+    barkNoDone: true,
   },
 };
 // keyed by shell name (the map's own keys), not by `ep` as W5_WALK is
@@ -1837,12 +1839,12 @@ test('wave 5: follow-through pairing: rows 8 and 9 share trigger, delay and cond
     const r8 = pool.find((m) => m.eventPattern === trig && m.bark);
     assert.ok(r8 && r8.onceOnly === true, `${name}: row 8 is a bark on ${w.hostSpeaks ? 'the host' : w.partner}`);
     // the follow-through is not tied to kit_quiet (the debrief reopened and closed cleared it): row 8 is row 9's condition
-    assert.equal(r8.condition, `${c.wrong} && ${c.O} && ${c.nD}`, `${name}: row 8 condition`);
-    assert.equal(r8.condition, r9.condition, `${name}: row 8 is row 9's condition (no quiet)`);
+    assert.equal(r8.condition, w.barkNoDone ? `${c.wrong} && ${c.O}` : `${c.wrong} && ${c.O} && ${c.nD}`, `${name}: row 8 condition`);
+    if (!w.barkNoDone) assert.equal(r8.condition, r9.condition, `${name}: row 8 is row 9's condition (no quiet)`);
     assert.ok(!/kit_quiet/.test(r8.condition), `${name}: row 8 does not read kit_quiet`);
     assert.equal(r8.delayMs, r9.delayMs, `${name}: rows 8 and 9 share the delay`);
     assert.ok(!cm.some((m) => m.eventPattern === trig && m.bark), `${name}: the colleague does not speak the follow-through`);
-    if (w.hostSpeaks) assert.ok(r8.condition.includes(c.nD), `${name}: the host line reads !done`);
+    if (w.hostSpeaks && !w.barkNoDone) assert.ok(r8.condition.includes(c.nD), `${name}: the host line reads !done`);
     const r10 = cm.find((m) => m.eventPattern === trig && m.setGlobal && m.setGlobal[`kit_${ep}_done`] === true);
     assert.ok(r10 && r10.onceOnly === true, `${name}: row 10 exists`);
     assert.deepEqual([r10.condition, r10.delayMs], [`value === '${w.right}' && ${c.O} && ${c.nD}`, 4000], `${name}: row 10 right answer, 4000`);
@@ -2190,7 +2192,7 @@ test('wave 6: host and speaker inks: out/done/moved VARs, the recap branches in 
     const c = w5Conds(w), hb = w3Maps(hostOf(sc)).filter((m) => m.bark && m.eventPattern === `global_variable_changed:${w.choice}`);
     assert.equal(hb.length, w.hostBarks, `${name}: host barks`);
     // no kit_quiet: reopening and closing the debrief clears it, and the follow-through must not depend on it
-    for (const m of hb) assert.ok([c.O, c.nD].every((t) => m.condition.includes(t)) && !m.condition.includes(c.Q), `${name}: host bark reads out and !done, not quiet`);
+    for (const m of hb) assert.ok([c.O, ...(w.barkNoDone ? [] : [c.nD])].every((t) => m.condition.includes(t)) && !m.condition.includes(c.Q), `${name}: host bark reads out and !done, not quiet`);
   });
 });
 

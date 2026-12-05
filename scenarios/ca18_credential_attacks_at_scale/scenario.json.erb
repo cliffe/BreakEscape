@@ -548,7 +548,7 @@
         {
           "condition": "globalVars.guess_e18_sprayed",
           "label": "Three sign-ins from one guess",
-          "value": "One word off the practice's website, tried once against every address on the staff list, opened three accounts, among them Catherine Merrin's and Thandiwe Moyo's. One try per account keeps a spray under a lockout limit.",
+          "value": "One word off the practice's website, tried once against every address on the staff list, opened three accounts on the staff list. One try per account keeps a spray under a lockout limit.",
           "next": "Next, you would try each working pair on the practice's other services, since people reuse what already works."
         },
         {
@@ -644,7 +644,7 @@
           },
           {
             "heading": "What the new season gave away",
-            "text": "Lorna saved her old password with the season moved on. The reset page turned down the old password itself, but not a small change to it, and small changes are exactly an attacker's first tries after a reset: the next season, the next year, a number on the end, a few per account so nothing locks. Only the sign-in prompt on her phone now stands between them and her mail, and sending prompts until someone taps Approve is the next move. Fenlow locked her account until she sets a password that shares nothing with the old one, and told her to turn down and report any prompt she didn't start.",
+            "text": "Lorna kept her old password with a small change on the end. The reset page turned down the old password itself, but not a small change to it, and small changes are exactly an attacker's first tries after a reset: the next season, the next year, a number on the end, a few per account so nothing locks. Only the sign-in prompt on her phone now stands between them and her mail, and sending prompts until someone taps Approve is the next move. Fenlow locked her account until she sets a password that shares nothing with the old one, and told her to turn down and report any prompt she didn't start.",
             "condition": "globalVars.kit_ca18_reset_choice === 'save' || globalVars.kit_ca18_reset_choice === 'silent'"
           }
         ]
@@ -1009,17 +1009,17 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca18_reset_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'words' && globalVars.kit_ca18_out === true && !globalVars.kit_ca18_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'words' && globalVars.kit_ca18_out === true",
               "onceOnly": true,
               "delayMs": 8000,
               "bark": "Lorna, this morning's attackers have already guessed your new password. Turn down sign-in prompts you didn't start."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca18_reset_choice",
-              "condition": "value === 'words' && globalVars.kit_ca18_out === true && !globalVars.kit_ca18_done",
+              "condition": "value === 'words' && globalVars.kit_ca18_out === true",
               "onceOnly": true,
-              "delayMs": 2500,
-              "bark": "Good call. Lorna's new password shares nothing with the old one, so the guesses they held are worthless now."
+              "delayMs": 8000,
+              "bark": "Good call. Lorna's new password shares nothing with the old one, so this morning's attackers' guesses are worthless now."
             }
           ]
         },

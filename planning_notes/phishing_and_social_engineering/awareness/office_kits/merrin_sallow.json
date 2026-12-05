@@ -1254,7 +1254,7 @@
         {
           "_kitKey": "chg_ca18_reset_choice",
           "eventPattern": "global_variable_changed:kit_ca18_reset_choice",
-          "condition": "value !== '' && value !== 'asked' && value !== 'words' && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca18_done",
+          "condition": "value !== '' && value !== 'asked' && value !== 'words' && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true",
           "onceOnly": true,
           "delayMs": 8000,
           "bark": "Lorna, this morning's attackers have already guessed your new password. Turn down sign-in prompts you didn't start."
@@ -1262,10 +1262,10 @@
         {
           "_kitKey": "chg_ca18_reset_choice_words_bark",
           "eventPattern": "global_variable_changed:kit_ca18_reset_choice",
-          "condition": "value === 'words' && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca18_done",
+          "condition": "value === 'words' && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true",
           "onceOnly": true,
-          "delayMs": 2500,
-          "bark": "Good call. Lorna's new password shares nothing with the old one, so the guesses they held are worthless now."
+          "delayMs": 8000,
+          "bark": "Good call. Lorna's new password shares nothing with the old one, so this morning's attackers' guesses are worthless now."
         }
       ],
       "staff": {
