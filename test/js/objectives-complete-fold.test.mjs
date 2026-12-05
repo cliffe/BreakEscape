@@ -175,3 +175,16 @@ test('the queue is local: nothing is written to synced state', async () => {
     assert.ok(!('toastQueue' in window.gameState));
     assert.deepEqual(m._toastQueue, []);
 });
+
+test('CA: a task toast is not folded into a different aim that closed next to it', async () => {
+    const m = manager({ aims: [
+        { aimId: 'a', title: 'Aim A', status: 'active', order: 0, tasks: [task('t1'), task('t2')] },
+        { aimId: 'c', title: 'Aim C', status: 'completed', order: 1, tasks: [task('c1', { status: 'completed' })] },
+    ] });
+    m.getTask('t1').status = 'completed';
+    m.raiseToast('task', m.getTask('t1'));
+    m.raiseToast('aim', m.aimIndex.c);
+    await tick();
+    assert.deepEqual(toasts.map((t) => t.title), ['Task Complete', 'Objective Complete!']);
+    assert.equal(toasts[1].message, '🏆 Aim C');
+});
