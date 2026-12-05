@@ -29,7 +29,6 @@ VAR hub_quiet = false
 }
 + [If you're worried about something, take it to your manager. Not the cooler.]
     ~ ca16_craig_choice = "route"
-    Craig Pickering: Fair enough. Wasn't going to say anything anyway. #delivery: slightly sheepish
     Craig Pickering: You're right. I'll leave it there. #delivery: a bit sheepish
     -> after_turn
 + [Yeah, I'd heard that too.]
