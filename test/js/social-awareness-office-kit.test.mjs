@@ -308,6 +308,11 @@ const hasBackstop = (sc) => (sc.timers || []).some((t) => /^kit_ca\d+_t_done_out
 const barkGateOk = (m, sc) => {
   const c = m.condition || '';
   if (m.targetKnot && hasBackstop(sc)) return !/kit_quiet/.test(c) && /!globalVars\.kit_ca\d+_done/.test(c) && /_choice === ''/.test(c);
+  // ca05 (CA R5 C11): the choice-triggered follow-through bark drops !done so it still fires when
+  // the player lingers in the chat past the delay (the mapping waits for the chat to close, by
+  // which time done would be true). onceOnly keeps it to a single play; the deny/stop value is
+  // still excluded, so no bark on those paths.
+  if (/^global_variable_changed:kit_ca05_\w+_choice$/.test(m.eventPattern) && hasBackstop(sc)) return !/kit_quiet/.test(c);
   if (/^global_variable_changed:kit_ca\d+_\w+_choice$/.test(m.eventPattern) && hasBackstop(sc)) return /!globalVars\.kit_ca\d+_done/.test(c);
   return /globalVars\.kit_quiet === true/.test(c);
 };
@@ -1828,15 +1833,19 @@ test('wave 5: follow-through pairing: rows 8 and 9 share trigger, delay and cond
   w56Each((name, w, sc) => {
     const c = w5Conds(w), cm = w5CM(sc, w), ep = w.ep;
     const trig = `global_variable_changed:${w.choice}`;
+    // ca05 (CA R5 C11): the follow-through pair drops !done so the bark still fires when the
+    // player lingers in Darren's chat past the 8 s delay (the delayed mapping waits for the chat
+    // to close, by which time done would be true and re-checking !done dropped the bark).
+    const expCond = ep === 'ca05' ? `${c.wrong} && ${c.O}` : `${c.wrong} && ${c.O} && ${c.nD}`;
     const r9 = cm.find((m) => m.eventPattern === trig && m.setGlobal && m.setGlobal[`kit_${ep}_moved`] === true);
     assert.ok(r9 && r9.onceOnly === true, `${name}: row 9 sets moved`);
-    assert.deepEqual([r9.condition, r9.delayMs, r9.setGlobal], [`${c.wrong} && ${c.O} && ${c.nD}`, 8000, { [`kit_${ep}_moved`]: true }], `${name}: row 9`);
+    assert.deepEqual([r9.condition, r9.delayMs, r9.setGlobal], [expCond, 8000, { [`kit_${ep}_moved`]: true }], `${name}: row 9`);
     // row 8: the speaker's bark (ca02: a host mapping)
     const pool = w.hostSpeaks ? w3Maps(hostOf(sc)) : w5PM(sc, w);
     const r8 = pool.find((m) => m.eventPattern === trig && m.bark);
     assert.ok(r8 && r8.onceOnly === true, `${name}: row 8 is a bark on ${w.hostSpeaks ? 'the host' : w.partner}`);
     // the follow-through is not tied to kit_quiet (the debrief reopened and closed cleared it): row 8 is row 9's condition
-    assert.equal(r8.condition, `${c.wrong} && ${c.O} && ${c.nD}`, `${name}: row 8 condition`);
+    assert.equal(r8.condition, expCond, `${name}: row 8 condition`);
     assert.equal(r8.condition, r9.condition, `${name}: row 8 is row 9's condition (no quiet)`);
     assert.ok(!/kit_quiet/.test(r8.condition), `${name}: row 8 does not read kit_quiet`);
     assert.equal(r8.delayMs, r9.delayMs, `${name}: rows 8 and 9 share the delay`);

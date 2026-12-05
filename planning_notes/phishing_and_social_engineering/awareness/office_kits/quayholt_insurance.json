@@ -1190,7 +1190,7 @@
             {
               "_kitKey": "chg_ca05_prompt_choice",
               "eventPattern": "global_variable_changed:kit_ca05_prompt_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca05_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true",
               "onceOnly": true,
               "delayMs": 8000,
               "bark": "Darren, that sign-in you just approved? A link's gone out from your account to the whole claims team."
@@ -1267,7 +1267,7 @@
             {
               "_kitKey": "chg_ca05_prompt_choice_sets_ca05_moved",
               "eventPattern": "global_variable_changed:kit_ca05_prompt_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true",
               "onceOnly": true,
               "delayMs": 8000,
               "setGlobal": {
