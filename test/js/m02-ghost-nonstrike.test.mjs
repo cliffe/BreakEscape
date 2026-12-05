@@ -67,7 +67,7 @@ test('Ghost: refused then paid says so; plain pay does not', () => {
 test('Ghost refused response: names Mrs Hargreaves only when her death is settled', () => {
     const settled = open('ransom_refused_response', { bed2_arrest_known_at_decision: true, bed2_warning_seen: true, ward_recovering: false });
     assert.match(settled.text, /Mrs Hargreaves/);
-    assert.match(settled.text, /eight hours on paper/);
+    assert.match(settled.text, /You knew before you chose/);
     for (const v of [
         {}, // the globals stay false until the strike slices set them
         { bed2_arrest_known_at_decision: true, bed2_warning_seen: false },

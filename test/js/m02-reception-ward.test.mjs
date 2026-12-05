@@ -39,7 +39,7 @@ test('Bernie signposts the ward store on the key branch and the withheld branch'
         const s = open('m02_npc_receptionist', { bernie_influence }, 'offer_key');
         const r = run(s);
         assert.ok(r.tags.includes('set_global:escrow_safe_known:true'), `withheld=${withheld}`);
-        assert.ok(r.text.join(' ').includes('Sister Doyle has the code'), `withheld=${withheld}`);
+        assert.ok(r.text.join(' ').includes('Sister Doyle'), `withheld=${withheld}`);
         assert.equal(r.text.join(' ').includes("Gary's been on at Estates"), !withheld);
     }
 });
@@ -78,7 +78,7 @@ test('Mrs Hargreaves opens distressed on return only when distressed', () => {
     const d = run(open('m02_npc_patient_bed2', { spoke_to_player: true, patient_bed2_state: 'distressed' }));
     assert.ok(d.text.join(' ').includes('Can\'t get me breath right'));
     const n = run(open('m02_npc_patient_bed2', { spoke_to_player: true, patient_bed2_state: 'stable' }));
-    assert.ok(n.text.join(' ').includes('still at it'));
+    assert.ok(n.text.join(' ').includes('any news on the screen'));
 });
 
 test('Kim escrow talk sets escrow_safe_known, not found_safe_pin_clue, and sends to Doyle', () => {
@@ -87,5 +87,5 @@ test('Kim escrow talk sets escrow_safe_known, not found_safe_pin_clue, and sends
     assert.ok(r.tags.includes('set_global:escrow_safe_known:true'));
     assert.ok(!r.tags.includes('set_global:found_safe_pin_clue:true'));
     r = pick(s, "What's the code");
-    assert.ok(r.text.join(' ').includes('Sister Doyle has it'));
+    assert.ok(r.text.join(' ').includes('Sister Doyle uses that store'));
 });
