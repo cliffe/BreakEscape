@@ -1,0 +1,593 @@
+{
+ "gid": "16221",
+ "route": "now",
+ "steps": [
+  {
+   "name": "reveal-beat1-restart_prompt",
+   "pass": true,
+   "beat": "restart_prompt",
+   "pick": "restart_now",
+   "phase": "reveal",
+   "mark": "shut",
+   "better": null,
+   "chip": "Door shut",
+   "why": "The restart installs the update, and the hole it closes is shut from now on.",
+   "betterLine": "",
+   "tally": ""
+  },
+  {
+   "name": "reveal-beat2-fake_update",
+   "pass": true,
+   "beat": "fake_update",
+   "pick": "close_check",
+   "phase": "reveal",
+   "mark": "shut",
+   "better": null,
+   "chip": "Door shut",
+   "why": "Your browser updates itself, or IT updates it, and its own settings say whether it's current. Don't take updates from a web page.",
+   "betterLine": "",
+   "tally": ""
+  },
+  {
+   "name": "reveal-beat3-enable_content",
+   "pass": true,
+   "beat": "enable_content",
+   "pick": "reply_ask",
+   "phase": "reveal",
+   "mark": "partly",
+   "better": "Close it without enabling, and report it",
+   "chip": "Half shut",
+   "why": "You didn't enable it, which is good. But a reply goes to whoever sent it, and if that isn't Fernside, they'll say yes.",
+   "betterLine": "Better: Close it without enabling, and report it",
+   "tally": ""
+  },
+  {
+   "name": "reveal-beat4-security_alert",
+   "pass": true,
+   "beat": "security_alert",
+   "pick": "allow_it",
+   "phase": "reveal",
+   "mark": "open",
+   "better": "Leave it blocked and tell the service desk now",
+   "chip": "Left open",
+   "why": "Allow tells Protect to leave that file alone. Whatever it is now runs unchecked.",
+   "betterLine": "Better: Leave it blocked and tell the service desk now",
+   "tally": ""
+  },
+  {
+   "name": "reveal-beat5-save_location",
+   "pass": true,
+   "beat": "save_location",
+   "pick": "move_to_drive",
+   "phase": "reveal",
+   "mark": "shut",
+   "better": null,
+   "chip": "Door shut",
+   "why": "The team drive is copied every night to a store kept out of reach, so it comes back as it was the night before.",
+   "betterLine": "",
+   "tally": "Your afternoon: 3 shut, 1 half shut, 1 left open."
+  },
+  {
+   "name": "step-away-panel-reached",
+   "pass": true,
+   "text": " desk inbox | Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | Choices | (done) | 3 | Where it led | (done) | 4 | Defend | (done) | 5 | Debrief | Try it in the room | Before the debrief | Step away from the kiosk for a minute. Someone may want a word. Press \"Check the two workstations\"; your place on the kiosk is saved. | Check the two workstationsStraight to the debrief"
+  },
+  {
+   "name": "step-away-click",
+   "pass": true,
+   "clickedAway": "Check the two workstations",
+   "g0": {
+    "kit_quiet": true,
+    "kit_caught": false,
+    "kit_ca19_out": false,
+    "kit_ca19_done": false,
+    "kit_ca19_asked": false,
+    "kit_ca19_there": false,
+    "kit_attack_done": true,
+    "kit_defend_done": true,
+    "kit_ca19_host_said": false,
+    "kit_ca19_restart_said": false,
+    "kit_ca19_restart_choice": ""
+   }
+  },
+  {
+   "name": "timing-marks",
+   "pass": null,
+   "out": 1561,
+   "there": 1561,
+   "niamh_bark": 1241,
+   "asked": 5987,
+   "darren_bark": 5738,
+   "player_talked": 16321,
+   "choice:now": 16832,
+   "done": 16832
+  },
+  {
+   "name": "niamh-bark-before-darren-bark",
+   "pass": true,
+   "niamh": 1241,
+   "darren": 5738
+  },
+  {
+   "name": "restart-choice-resolved",
+   "pass": true,
+   "gEnd": {
+    "kit_quiet": true,
+    "kit_caught": false,
+    "kit_ca19_out": true,
+    "kit_ca19_done": true,
+    "kit_ca19_asked": true,
+    "kit_ca19_there": true,
+    "kit_attack_done": true,
+    "kit_defend_done": true,
+    "kit_ca19_host_said": false,
+    "kit_ca19_restart_said": false,
+    "kit_ca19_restart_choice": "now"
+   }
+  },
+  {
+   "name": "debrief-auto-open-n/a-no-resumeOnDone",
+   "pass": null,
+   "auto": false,
+   "which": null
+  },
+  {
+   "name": "debrief-montage",
+   "pass": true,
+   "montageLines": []
+  },
+  {
+   "name": "anjali-followup",
+   "pass": true,
+   "lines": [
+    {
+     "speaker": "Anjali Rao",
+     "text": "You caught the one that mattered in time to keep it from spreading further than it did."
+    },
+    {
+     "speaker": "Anjali Rao",
+     "text": "You got Darren's restart sorted today. That's one more laptop that won't have the hole by tomorrow."
+    },
+    {
+     "speaker": "Anjali Rao",
+     "text": "Restart when the machine asks, and report anything odd straight away. That's what keeps one bad click from becoming everyone's week."
+    },
+    {
+     "choice": "Thanks, Anjali."
+    },
+    {
+     "speaker": "playtest",
+     "text": "Thanks, Anjali."
+    },
+    {
+     "speaker": "Anjali Rao",
+     "text": "Any time."
+    }
+   ]
+  },
+  {
+   "name": "darren-after",
+   "pass": null,
+   "lines": [
+    "Restarted, and the updates are in. I'm back at the sign-in screen."
+   ]
+  },
+  {
+   "name": "tts-no-403",
+   "pass": true,
+   "n": 9,
+   "statuses": [
+    200
+   ]
+  },
+  {
+   "name": "page-errors",
+   "pass": true,
+   "errs": []
+  }
+ ],
+ "errs": [],
+ "tts": [
+  {
+   "t": 1796363096771,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "42333",
+   "body": "{\"npc_id\":\"kit_niamh_doherty\",\"text\":\"IT have taken mine offline while they rebuild it, so I'm on pen and paper for the afternoon.\"}"
+  },
+  {
+   "t": 1796363101270,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "72693",
+   "body": "{\"npc_id\":\"kit_darren_price\",\"text\":\"Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Monday?\"}"
+  },
+  {
+   "t": 1796363104631,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "72693",
+   "body": "{\"npc_id\":\"kit_darren_price\",\"text\":\"Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Monday?\"}"
+  },
+  {
+   "t": 1796363107936,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "18477",
+   "body": "{\"npc_id\":\"kit_darren_price\",\"text\":\"Fair enough. Saving now.\"}"
+  },
+  {
+   "t": 1796363161392,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "36549",
+   "body": "{\"npc_id\":\"anjali_rao\",\"text\":\"You caught the one that mattered in time to keep it from spreading further than it did.\"}"
+  },
+  {
+   "t": 1796363162968,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "48789",
+   "body": "{\"npc_id\":\"anjali_rao\",\"text\":\"You got Darren's restart sorted today. That's one more laptop that won't have the hole by tomorrow.\"}"
+  },
+  {
+   "t": 1796363163818,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "70461",
+   "body": "{\"npc_id\":\"anjali_rao\",\"text\":\"Restart when the machine asks, and report anything odd straight away. That's what keeps one bad click from becoming everyone's week.\"}"
+  },
+  {
+   "t": 1796363166403,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "8757",
+   "body": "{\"npc_id\":\"anjali_rao\",\"text\":\"Any time.\"}"
+  },
+  {
+   "t": 1796363169743,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "47085",
+   "body": "{\"npc_id\":\"kit_darren_price\",\"text\":\"Restarted, and the updates are in. I'm back at the sign-in screen.\"}"
+  }
+ ],
+ "timeline": [
+  {
+   "ms": 1561,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 128,
+    "y": 192,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 2096,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 128,
+    "y": 192,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 2600,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 128,
+    "y": 192,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 3314,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 128,
+    "y": 192,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 3821,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 128,
+    "y": 192,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 4387,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 128,
+    "y": 192,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 4908,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 140,
+    "y": 186,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 5415,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 140,
+    "y": 186,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 5987,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": true,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 140,
+    "y": 186,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 16832,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": true,
+    "choice": "now",
+    "done": true
+   },
+   "niamh": {
+    "x": 140,
+    "y": 186,
+    "room": "training_room"
+   }
+  }
+ ],
+ "barks": [
+  {
+   "t": 1796363096708,
+   "npc": "kit_niamh_doherty",
+   "text": "IT have taken mine offline while they rebuild it, so I'm on pen and paper for the afternoon.",
+   "cont": false,
+   "ms": 1241
+  },
+  {
+   "t": 1796363101205,
+   "npc": "kit_darren_price",
+   "text": "Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Mo",
+   "cont": false,
+   "ms": 5738
+  }
+ ],
+ "beats": [
+  {
+   "beat": "restart_prompt",
+   "pick": "restart_now",
+   "phase": "reveal",
+   "mark": "shut",
+   "better": null,
+   "chip": "Door shut",
+   "why": "The restart installs the update, and the hole it closes is shut from now on.",
+   "betterLine": "",
+   "tally": ""
+  },
+  {
+   "beat": "fake_update",
+   "pick": "close_check",
+   "phase": "reveal",
+   "mark": "shut",
+   "better": null,
+   "chip": "Door shut",
+   "why": "Your browser updates itself, or IT updates it, and its own settings say whether it's current. Don't take updates from a web page.",
+   "betterLine": "",
+   "tally": ""
+  },
+  {
+   "beat": "enable_content",
+   "pick": "reply_ask",
+   "phase": "reveal",
+   "mark": "partly",
+   "better": "Close it without enabling, and report it",
+   "chip": "Half shut",
+   "why": "You didn't enable it, which is good. But a reply goes to whoever sent it, and if that isn't Fernside, they'll say yes.",
+   "betterLine": "Better: Close it without enabling, and report it",
+   "tally": ""
+  },
+  {
+   "beat": "security_alert",
+   "pick": "allow_it",
+   "phase": "reveal",
+   "mark": "open",
+   "better": "Leave it blocked and tell the service desk now",
+   "chip": "Left open",
+   "why": "Allow tells Protect to leave that file alone. Whatever it is now runs unchecked.",
+   "betterLine": "Better: Leave it blocked and tell the service desk now",
+   "tally": ""
+  },
+  {
+   "beat": "save_location",
+   "pick": "move_to_drive",
+   "phase": "reveal",
+   "mark": "shut",
+   "better": null,
+   "chip": "Door shut",
+   "why": "The team drive is copied every night to a store kept out of reach, so it comes back as it was the night before.",
+   "betterLine": "",
+   "tally": "Your afternoon: 3 shut, 1 half shut, 1 left open."
+  }
+ ],
+ "montageText": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | Choices | (done) | 3 | Where it led | 4 | Defend | 5 | Debrief | Where they led | Here is where each of those choices led. | Your call: the safe route | Mid-afternoon, your Quayholt laptop: \"Updates are ready. Restart to finish installing them.\" It first asked yesterday. You're halfway through a claim. | On Friday morning a program came looking for the hole last month's update closes, and locked the laptops that hadn't restarted. Yours had restarted, so that hole was shut. | Your call: the safe route | Checking a delivery on a courier's tracking page, a banner appears: \"Your browser is out of date. Download the update now.\" | The version where you ran it: someone outside gets a way in. The browser said it was up to date, and the banner got nothing from you. | Your call | A credit note from Fernside Catering, a supplier you do deal with, opens blurred behind a yellow bar: \"Enable content to view.\" | The reply came back within a minute: \"Yes, it's ours, please enable to view.\" It wasn't Fernside who answered. | Your call | Quayholt Protect pops up: \"Threat blocked: viewer_helper tried to run. Action needed.\" Third time this hour, and the laptop feels slow. | Allowing it let a hidden program run, quietly, one built to copy your saved passwords. Nothing looked wrong that afternoon; days later your saved password was used to sign in from a place you have never been. | Your call: the safe route | The claims spreadsheet you've worked on all week is on your desktop. It's needed on Monday. | The version where you left it on the desktop: a sheet kept only there was locked with its laptop and had to be rebuilt by hand. Yours was on the team drive, which is copied every night, so whatever happened to a laptop, the sheet could be restored as it was the night before. | Continue",
+ "start": {
+  "niamh": {
+   "x": 128,
+   "y": 192,
+   "room": "training_room"
+  },
+  "darren": {
+   "x": 105,
+   "y": 202,
+   "room": "training_room"
+  },
+  "player": {
+   "x": 224,
+   "y": 154,
+   "room": "training_room"
+  }
+ },
+ "darrenTalk": {
+  "mv": true,
+  "it": true,
+  "lines": [
+   {
+    "speaker": "Darren Price",
+    "text": "Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Monday?"
+   },
+   {
+    "options": [
+     "Monday's fine. It's only an update.",
+     "Save the claims and restart it now.",
+     "Set it for tonight and leave it on.",
+     "[Say nothing]"
+    ]
+   },
+   {
+    "choice": "Save the claims and restart it now."
+   },
+   {
+    "speaker": "playtest",
+    "text": "Save the claims and restart it now."
+   },
+   {
+    "speaker": "Darren Price",
+    "text": "Fair enough. Saving now."
+   }
+  ]
+ },
+ "mark": {
+  "out": 1561,
+  "there": 1561,
+  "niamh_bark": 1241,
+  "asked": 5987,
+  "darren_bark": 5738,
+  "player_talked": 16321,
+  "choice:now": 16832,
+  "done": 16832
+ },
+ "debriefPanels": [
+  "Niamh Doherty | Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | Choices | (done) | 3 | Where it led | (done) | 4 | Defend | (done) | 5 | Debrief | Getting there: a few signs slipped past | 73% | What happened | Problems caught: 4 of 4 (4 reported) | Connect Piledocs to your Quayholt account | You chose Report. Reported. That warns everyone else. | Look for: An app you didn't install or start, asking to read your mail or your files (Clicking Allow here hands Piledocs your access to your mail and files, with no password needed, for as long as you leave it connected. You didn't install Piledocs or start this; only ever allow an app you, or IT, set up and trust) | Score for this message: 60 of 100 | Help, my screen's locked | You chose Report. Reported. That warns everyone else. | Look for: A message that your files are locked, with a demand to pay to get them back (A screen saying files are locked, with a countdown and a demand to pay, is ransomware. Get the security team on extension 4444 straight away, from another phone if Leo's is affected; reporting fast is what limits how far it spreads) | Score for this message: 60 of 100 | Credit note 0423 | You chose Report. Reported. That warns everyone else. | Look for: A document that needs you to enable content or switch something on before it will show ('Enable content' switches on the small program (a macro) inside the file, and it runs with your access, able to reach what you can reach. A real document shows up as soon as you open it) | Look for: Sender address doesn't match the display name or a known contact (The sender's address is on fernside-invoices.example, with an added word. Fernside Catering is fernside.example, so this came from a separate domain anyone can register) | Score for this message: 60 of 100 | Action needed: allow the required update | You chose Report. Reported. That warns everyone else. | Look for: A request to allow or override something the security software blocked (Genuine IT never asks you to allow or turn off what the security software blocked; that's how an attacker gets their program to run as you. Leave protection on and allow nothing it blocked) | Look for: Sender address doesn't match the display name or a known contact (The sender's address is on quayholt-it-support.example, with extra words added. Quayholt is quayholt.example, so this came from a separate domain anyone can register) | Score for this message: 60 of 100 | You reported 2 real ones just in case, which is fine when unsure: | ‘Finish setting up Quayholt Files’ (you chose Report). What made it safe: This is the app IT rolled out, and you started it yourself a moment ago from Quayholt Apps, so approving it is right. The tell isn't that a box appeared; it's whether you, or IT, started it. If you're ever not sure a request like this is genuine, a quick check with the service desk is always fine. Reported instead of approved, your Quayholt Files setup stays half-finished until the"
+ ],
+ "anjali": {
+  "mv": true,
+  "it": true,
+  "lines": [
+   {
+    "speaker": "Anjali Rao",
+    "text": "You caught the one that mattered in time to keep it from spreading further than it did."
+   },
+   {
+    "speaker": "Anjali Rao",
+    "text": "You got Darren's restart sorted today. That's one more laptop that won't have the hole by tomorrow."
+   },
+   {
+    "speaker": "Anjali Rao",
+    "text": "Restart when the machine asks, and report anything odd straight away. That's what keeps one bad click from becoming everyone's week."
+   },
+   {
+    "choice": "Thanks, Anjali."
+   },
+   {
+    "speaker": "playtest",
+    "text": "Thanks, Anjali."
+   },
+   {
+    "speaker": "Anjali Rao",
+    "text": "Any time."
+   }
+  ]
+ },
+ "darrenAfter": {
+  "mv": true,
+  "it": true,
+  "lines": [
+   {
+    "speaker": "Darren Price",
+    "text": "Restarted, and the updates are in. I'm back at the sign-in screen."
+   },
+   {
+    "options": [
+     "See you later."
+    ]
+   },
+   {
+    "err": "no option matched ^$no-choices"
+   }
+  ]
+ },
+ "ttsSummary": {
+  "n": 9,
+  "statuses": [
+   200
+  ]
+ }
+}

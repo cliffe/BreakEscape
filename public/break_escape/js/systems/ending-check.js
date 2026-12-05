@@ -29,6 +29,16 @@
  * objectives panel ends the mission, and it ends by itself once nothing optional is open.
  * Nothing in the story has to fire again.
  *
+ * Cyber Aware episodes (breakEscapeConfig.missionTitleStyle === 'ca') use the same warning for a
+ * different job (X1). Their mission concludes when the defend round completes, and the debrief
+ * comes after, so the success screen is held (a successScreenHolds entry) until the player has
+ * read the debrief and chosen to end. When the debrief closes, confirmCaEpisodeEnd asks with the
+ * CA copy ("Episode complete", "End the episode" / "Keep looking around"); "Keep looking around"
+ * leaves a panel button "End the episode" (the held-ending mechanism, reason 'ca-episode'), and
+ * ending releases the hold so the screen opens as before. No optional objective list, and
+ * endingCheck:false does not matter: that setting only governs the optional-objective warning.
+ * Other missions never see any of this.
+ *
  * Exposed as window.endingCheck for the modules that have no imports of their own.
  */
 import { displayDashes } from '../utils/display-dashes.js';
@@ -38,6 +48,15 @@ export const HEADING = 'Before the mission ends';
 export const END_LABEL = 'End the mission now';
 export const KEEP_LABEL = 'Keep going';
 export const PANEL_BUTTON_LABEL = 'End the mission';
+
+export const CA_HEADING = 'Episode complete';
+export const CA_BODY = "Look around and talk to anyone you like before you go. End the episode when you're ready.";
+export const CA_END_LABEL = 'End the episode';
+export const CA_KEEP_LABEL = 'Keep looking around';
+export const CA_KEEP_HINT = "When you're ready to finish, go back to the kiosk, or use End the episode on the objectives panel.";
+export const CA_REASON = 'ca-episode';
+const CA_CLOSED_GLOBAL = '__ca_debrief_closed';     // the debrief has closed and the question was put
+const CA_RELEASED_GLOBAL = '__ca_episode_ended';     // the player chose to end the episode
 
 const win = () => (typeof window !== 'undefined' ? window : null);
 
@@ -127,6 +146,7 @@ export function confirmOpenObjectives(deps = {}) {
 }
 let showing = null;            // the open modal's promise, shared by a second asker
 let finishOpen = null;         // answers the open modal (finish(endNow)), while it is up
+let overlayVanished = false;   // set while endingIsAsking answers a vanished overlay (no pointer toast then)
 let held = null;               // { proceed, reason } after "Keep going" from a late trigger
 let watching = false;
 
@@ -169,11 +189,14 @@ export function registerHoldRebuilder(reason, fn) {
 export function _resetEndingCheck() {
     confirmed.clear();
     const g = win()?.gameState?.globalVariables;
-    if (g) delete g[CONFIRMED_GLOBAL];
+    if (g) { delete g[CONFIRMED_GLOBAL]; delete g[CA_CLOSED_GLOBAL]; delete g[CA_RELEASED_GLOBAL]; }
     held = null;
     watching = false;
     showing = null;
     finishOpen = null;
+    waitingToAsk = null;
+    waitingTicks = 0;
+    waitGen += 1;
     writeHeldRecord(null);
     const doc = typeof document !== 'undefined' ? document : null;
     doc?.getElementById(ENDING_CHECK_ID)?.remove();
@@ -202,7 +225,7 @@ export function endingIsAsking() {
     const doc = typeof document !== 'undefined' ? document : null;
     if (doc && !doc.getElementById(ENDING_CHECK_ID)) {
         console.warn('[ending-check] the question\'s overlay is gone without an answer: treating it as "Keep going"');
-        if (finishOpen) finishOpen(false);
+        if (finishOpen) { try { overlayVanished = true; finishOpen(false); } finally { overlayVanished = false; } }
         else showing = null;
         return showing !== null;
     }
@@ -320,7 +343,7 @@ export function endHeldEnding() {
     held = null;
     writeHeldRecord(null);   // the hold is spent: a reload now must not restore it
     // The player asked to end it (or nothing optional is left): do not ask a second time.
-    confirmTasks(openOptionalObjectives().map((o) => o.taskId));
+    if (reason !== CA_REASON) confirmTasks(openOptionalObjectives().map((o) => o.taskId));
     console.log(`[ending-check] ending the held ${reason} ending`);
     try {
         const out = proceed();
@@ -337,11 +360,188 @@ function watchObjectives(manager = win()?.objectivesManager) {
     if (watching || !manager?.addListener) return;
     watching = true;
     manager.addListener(() => {
-        if (held && openOptionalObjectives(manager).length === 0) endHeldEnding();
+        if (held && held.reason !== CA_REASON && openOptionalObjectives(manager).length === 0) endHeldEnding();
     });
 }
 
-function openModal(open, done) {
+// ── Cyber Aware episodes (X1) ─────────────────────────────────────────────────────────────
+
+/** True for a Cyber Aware episode game (mission.json "title_style": "ca"). */
+export function isCaEpisode(config = win()?.breakEscapeConfig) {
+    return config?.missionTitleStyle === 'ca';
+}
+
+/** True once the player has chosen to end the episode (saved, so a reload keeps it). */
+export function caEpisodeEnded() {
+    return win()?.gameState?.globalVariables?.[CA_RELEASED_GLOBAL] === true;
+}
+
+/** Whether a CA episode is still waiting for the player to end it (the success screen's hold reads this, systems/episode-starter.js). */
+export function caEpisodeHeld(config = win()?.breakEscapeConfig) {
+    return isCaEpisode(config) && !caEpisodeEnded();
+}
+
+function releaseCaEpisode() {
+    const g = win()?.gameState?.globalVariables;
+    if (g) g[CA_RELEASED_GLOBAL] = true;
+}
+
+function holdCaEnding() {
+    return holdEnding(() => { releaseCaEpisode(); }, { reason: CA_REASON });
+}
+
+/**
+ * The debrief has closed (Finish, or the kiosk closed after it): ask the player to end the
+ * episode. Does nothing outside a CA episode, once it is ended, while it is already held (the
+ * panel button is there) or while the question is up. Resolves true when the episode ended,
+ * false otherwise.
+ */
+export function confirmCaEpisodeEnd(deps = {}) {
+    // `reask`: the player kept looking around, came back and finished again; put the question again.
+    const reask = deps.reask === true && held?.reason === CA_REASON;
+    if (!caEpisodeHeld(deps.config) || (held && !reask) || showing || typeof document === 'undefined') return Promise.resolve(false);
+    const g = win()?.gameState?.globalVariables;
+    // m-B1: the debrief has closed from here on, so a reload while the question waits still gets the
+    // held "End the episode" button back (restoreCaEpisodeHold reads this).
+    if (g) g[CA_CLOSED_GLOBAL] = true;
+    // CA R5 E2b: never open over a conversation or another minigame (a finish card mid-chat, a closing
+    // beat still to play). Wait, polling like the step-away watch, and ask once nothing else is open.
+    // The scene that is closing now (deps.ignore) and a scene whose container has left the page do not count.
+    // B1: a reaction (a colleague's bark that fell due while the kiosk was open) is seen and heard first.
+    if (!deps.forceOpen && (otherSceneOpen(deps.ignore) || reactionDue())) {
+        if (!waitingToAsk) {
+            const gen = waitGen;
+            const schedule = deps.schedule || ((fn, ms) => setTimeout(fn, ms));
+            const now = deps.now || (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
+            // Wall-clock time spent waiting on reactions with no scene open: a throttled timer does not stretch the cap
+            let reactionMs = 0;
+            let mostDue = 0;
+            // R2 m1: reactionMs when a reaction voice was last seen playing; the base cap counts from there
+            let voiceAnchor = 0;
+            let last = now();
+            const started = last;
+            waitingToAsk = new Promise((resolve) => {
+                const tick = () => {
+                    if (gen !== waitGen) { resolve(false); return; }
+                    const t = now();
+                    const sceneOpen = otherSceneOpen(deps.ignore);
+                    if (!sceneOpen) reactionMs += Math.max(0, t - last);
+                    last = t;
+                    if (sceneOpen) {
+                        if (waitingTicks++ < CA_WAIT_LIMIT) { schedule(tick, deps.pollMs ?? CA_WAIT_MS); return; }
+                    } else if (reactionDue()) {
+                        mostDue = Math.max(mostDue, reactionCount());
+                        const playing = reactionVoicePlayingNow();
+                        if (playing && reactionMs <= CA_REACTION_MAX_MS) voiceAnchor = reactionMs;
+                        // Waiting on a voice: the ceiling. Once it ends, each reaction gets its base allowance from that moment.
+                        const allowed = playing ? CA_REACTION_MAX_MS : voiceAnchor + reactionCapMs(mostDue, false);
+                        if (reactionMs <= allowed) {
+                            schedule(tick, deps.pollMs ?? CA_WAIT_MS);
+                            return;
+                        }
+                        // m2: the cap fired with a reaction still live; expire it so later asks do not each wait the cap
+                        try { win()?.npcManager?.expireReactions?.('cap'); } catch (e) { /* never block the question */ }
+                    }
+                    waitingToAsk = null;
+                    waitingTicks = 0;
+                    console.log(`[ending-check] ca-episode: question opened (waited ${Math.round(t - started)} ms in total, ${Math.round(reactionMs)} ms on reactions)`);
+                    resolve(confirmCaEpisodeEnd({ ...deps, forceOpen: true }));
+                };
+                schedule(tick, deps.pollMs ?? CA_WAIT_MS);
+            });
+        }
+        return waitingToAsk;
+    }
+    // m-B4: a CA game skips the finished card, so the episode's authored finished text (deps.finished) leads the body.
+    const lead = [...(typeof deps.finished === 'string' ? [deps.finished] : []), ...(Array.isArray(deps.lines) ? deps.lines : [])];
+    const body = [...lead.filter((l) => typeof l === 'string' && l.trim()), ...endAfterLines(g), CA_BODY];
+    const copy = { heading: CA_HEADING, body: body.join('\n\n'), end: CA_END_LABEL, keep: CA_KEEP_LABEL };
+    showing = new Promise((resolve) => {
+        finishOpen = openModal([], (endNow) => {
+            showing = null;
+            finishOpen = null;
+            if (endNow) { if (reask) endHeldEnding(); else releaseCaEpisode(); }
+            else {
+                if (!reask) holdCaEnding();
+                // ca16 R5 (n-8/d-2): say how to get back to the end once the player chooses to look around.
+                // Only the first time (m1: a re-ask must not repeat it) and only on a real choice (nit2: not a vanished overlay).
+                if (!reask && !overlayVanished) try { win()?.gameAlert?.(CA_KEEP_HINT, 'info', CA_HEADING, 7000); } catch (e) { /* a toast fault must never break the choice */ }
+            }
+            console.log(`[ending-check] ca-episode: ${endNow ? 'end the episode' : 'keep looking around'}`);
+            resolve(endNow);
+        }, copy);
+    });
+    return showing;
+}
+
+/** B1: a bark reaction is parked behind a minigame or still being seen and heard (npc-manager dueReactions). */
+function reactionDue() {
+    try { return win()?.npcManager?.dueReactions?.() > 0; } catch (e) { return false; }
+}
+
+function reactionCount() {
+    try { return win()?.npcManager?.dueReactions?.() || 0; } catch (e) { return 0; }
+}
+
+/**
+ * B1 m3: how long the question waits on reactions. The base covers one cached line; each further
+ * held reaction adds CA_REACTION_PER_MS, and while a reaction's voice is actually playing (an uncached
+ * line generated on demand) the cap rises to CA_REACTION_MAX_MS, so a line is never cut mid-speech.
+ * Never held forever: the ceiling is fixed.
+ */
+export function reactionCapMs(count = 1, withVoice = true) {
+    let cap = Math.min(CA_REACTION_MAX_MS, CA_REACTION_WAIT_MS + Math.max(0, count - 1) * CA_REACTION_PER_MS);
+    if (withVoice && reactionVoicePlayingNow()) cap = CA_REACTION_MAX_MS;
+    return cap;
+}
+
+function reactionVoicePlayingNow() {
+    try { return !!win()?.npcManager?.reactionVoicePlaying?.(); } catch (e) { return false; }
+}
+
+/** A minigame other than `ignore` is open and still on the page. */
+function otherSceneOpen(ignore) {
+    const cur = win()?.MinigameFramework?.currentMinigame;
+    if (!cur || cur === ignore) return false;
+    const box = cur.container;
+    if (box && box.isConnected === false) return false;
+    return true;
+}
+
+let waitingToAsk = null;
+let waitingTicks = 0;
+let waitGen = 0;
+export const CA_WAIT_MS = 500;
+export const CA_REACTION_WAIT_MS = 25000; // B1: longest the question waits on a due reaction (a bark line stays up 20 s at most)
+export const CA_REACTION_PER_MS = 9000;  // B1 m3: extra wait for each further held reaction (about one line and its tail)
+export const CA_REACTION_MAX_MS = 60000; // B1 m3: ceiling while several are held or a voice is playing
+export const CA_WAIT_LIMIT = 180; // 90 seconds of polling, then ask anyway (a stuck scene must not hide the question)
+
+/**
+ * CA R5 E2b: the episode's optional `endAfter: [{ global, line }]`. Each entry whose global is still
+ * false adds its line to the question (for example a closing word at a desk). End stays allowed.
+ */
+export function endAfterLines(globals = win()?.gameState?.globalVariables) {
+    const list = win()?.gameScenario?.social?.awarenessEpisode?.endAfter;
+    if (!Array.isArray(list)) return [];
+    return list
+        .filter((e) => e && typeof e === 'object' && typeof e.global === 'string' && typeof e.line === 'string' && e.line.trim() && !globals?.[e.global])
+        .map((e) => e.line);
+}
+
+/** On load: a CA player who had closed the debrief and not ended gets the panel button back. */
+export function restoreCaEpisodeHold(deps = {}) {
+    if (held || !caEpisodeHeld(deps.config)) return false;
+    if (win()?.gameState?.globalVariables?.[CA_CLOSED_GLOBAL] !== true) return false;
+    return holdCaEnding();
+}
+
+/** The label of the panel button for the held ending: CA says "End the episode". */
+export function heldEndingLabel() {
+    return held?.reason === CA_REASON ? CA_END_LABEL : PANEL_BUTTON_LABEL;
+}
+
+function openModal(open, done, copy = null) {
     const doc = document;
     const overlay = doc.createElement('div');
     overlay.id = ENDING_CHECK_ID;
@@ -361,14 +561,14 @@ function openModal(open, done) {
     closeBtn.type = 'button';
     closeBtn.id = 'ending-check-close';
     closeBtn.className = 'game-modal-close';
-    closeBtn.setAttribute('aria-label', KEEP_LABEL);
+    closeBtn.setAttribute('aria-label', copy?.keep || KEEP_LABEL);
     closeBtn.textContent = '\u00d7';
     dialog.appendChild(closeBtn);
 
     const title = doc.createElement('h1');
     title.id = 'ending-check-title';
     title.className = 'game-display-title ending-check-heading';
-    title.textContent = displayDashes(HEADING);
+    title.textContent = displayDashes(copy?.heading || HEADING);
     dialog.appendChild(title);
 
     // Everything between the title and the buttons scrolls inside the frame.
@@ -378,21 +578,29 @@ function openModal(open, done) {
 
     const intro = doc.createElement('p');
     intro.className = 'ending-check-intro game-confirm-message';
-    intro.textContent = displayDashes(introText(open.length));
+    // A CA body may hold several paragraphs (send-off, a pending closing beat, the standing line).
+    const paras = copy ? String(copy.body).split(/\n\n/) : [introText(open.length)];
+    intro.textContent = displayDashes(paras[0]);
     content.appendChild(intro);
+    for (const more of paras.slice(1)) {
+        const p = doc.createElement('p');
+        p.className = 'ending-check-intro game-confirm-message';
+        p.textContent = displayDashes(more);
+        content.appendChild(p);
+    }
 
     // The intro already says they are optional, so a scenario's own "Optional:" lead-in is dropped
     // (some titles carry it, some, in an optional aim, do not: the list reads the same either way).
     const list = doc.createElement('ul');
     list.className = 'ending-check-list';
     const extra = [];
-    open.forEach((o, i) => {
+    (copy ? [] : open).forEach((o, i) => {
         const li = doc.createElement('li');
         li.textContent = displayDashes(plainTitle(o.title));
         if (i >= LIST_VISIBLE) { li.hidden = true; extra.push(li); }
         list.appendChild(li);
     });
-    content.appendChild(list);
+    if (!copy) content.appendChild(list);
     let more = null;
     if (extra.length) {
         // A long list shows its first few and folds the rest behind a toggle.
@@ -416,7 +624,7 @@ function openModal(open, done) {
     const ask = doc.createElement('p');
     ask.className = 'ending-check-ask game-confirm-message';
     ask.textContent = 'End the mission now, or keep going?';
-    content.appendChild(ask);
+    if (!copy) content.appendChild(ask);
 
     const row = doc.createElement('div');
     row.className = 'game-confirm-buttons ending-check-buttons';
@@ -446,8 +654,8 @@ function openModal(open, done) {
         return b;
     };
     // Keep going is first and has the focus: Enter or Esc never ends the mission by accident.
-    const keep = button('ending-check-keep', KEEP_LABEL, true, false);
-    const endBtn = button('ending-check-end', END_LABEL, false, true);
+    const keep = button('ending-check-keep', copy?.keep || KEEP_LABEL, true, false);
+    const endBtn = button('ending-check-end', copy?.end || END_LABEL, false, true);
     closeBtn.addEventListener('click', () => finish(false));
     dialog.appendChild(row);
     doc.body.appendChild(overlay);
@@ -496,6 +704,12 @@ if (typeof window !== 'undefined') {
         registerRebuilder: registerHoldRebuilder,
         restoreHeld: restoreHeldEnding,
         confirmOpen: confirmOpenObjectives,
-        heldRecord: () => heldRecord
+        heldRecord: () => heldRecord,
+        isCa: isCaEpisode,
+        caHeld: caEpisodeHeld,
+        caEnded: caEpisodeEnded,
+        confirmCaEnd: confirmCaEpisodeEnd,
+        restoreCaHold: restoreCaEpisodeHold,
+        heldLabel: heldEndingLabel
     };
 }

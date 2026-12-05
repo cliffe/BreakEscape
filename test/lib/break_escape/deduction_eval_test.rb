@@ -40,6 +40,7 @@ module BreakEscape
           assert_equal e, E.evaluate_suspect(s, held, d, f), "#{s} evaluate_suspect"
           assert_equal x['status'] != E::OPEN, E.decidable?(s, held, d, f), "#{s} decidable?"
           assert_same_value x['decidedBy'], E.decided_by(s, held, d, f), "#{s} decided_by" if x.key?('decidedBy')
+          assert_equal x['countLines'], E.count_lines(e), "#{s} count_lines" if x.key?('countLines')
           assert_equal x['byCount'], E.by_count(s, held, d, f), "#{s} by_count" if x.key?('byCount')
           assert_equal x['settling'], E.settling_facts(s, held, d, f), "#{s} settling" if x.key?('settling')
           assert_equal x['deciders'], E.deciders(s, held, d, f), "#{s} deciders" if x.key?('deciders')
@@ -55,6 +56,15 @@ module BreakEscape
           assert_kind_of String, r['reason'], "#{pid} reason" unless ok
         end
       end
+    end
+
+    test 'count_lines: only a guilty call decided by count with a matched profile; nil and {} give none' do
+      assert_equal [], E.count_lines(nil)
+      assert_equal [], E.count_lines({})
+      assert_equal [], E.count_lines('status' => 'guilty', 'decidedBy' => 'card', 'matched' => 'x', 'profiles' => { 'x' => 'T' })
+      assert_equal [], E.count_lines('status' => 'guilty', 'decidedBy' => 'count', 'matched' => nil, 'profiles' => { 'x' => 'U' })
+      assert_equal [], E.count_lines('status' => 'clear', 'decidedBy' => 'count', 'matched' => nil, 'profiles' => { 'x' => 'F' })
+      assert_equal %w[a c], E.count_lines('status' => 'guilty', 'decidedBy' => 'count', 'matched' => 'a', 'profiles' => { 'a' => 'T', 'b' => 'F', 'c' => 'T' })
     end
 
     test 'truth equals each fixture solution, with guiltyCount leaving it unchanged' do

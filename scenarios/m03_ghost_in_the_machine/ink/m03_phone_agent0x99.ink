@@ -60,6 +60,12 @@ VAR danny_ko = false
 // Pass 2 blind fixes (B F1): synced. After a KO of Sterling the player calls in
 // from the hub; setting this global opens the debrief (closing_debrief mapping).
 VAR victoria_choice_made = false
+// Server trust S9: the engine sets has_<item type> true while HaX still holds an item of that type
+// (phone-chat-conversation.js syncItemsToInk). HaX holds one keycard, the KO relay copy, so this reads
+// "the relay copy has not reached the kit".
+VAR has_keycard = false
+VAR relay_card_sent = false // S9 recheck: set in the give knots, so report_progress claims the card only when a give ran
+VAR relay_card_received = false // Synced scenario global: set by the pickup of HaX's relayed card (S9)
 
 // ---- Field-guide exposure flags (offered synced; given tracked locally) ----
 VAR lockpicking_guide_offered = false
@@ -115,6 +121,10 @@ VAR hint_guard_hostile_given = false
 + {victoria_ko and night_confrontation_ready and not victoria_choice_made} [I'm done in here. Bring me in.]
     #place_call:extract_call
     -> DONE
+// Server trust S9: the relay copy is gated on Sterling's KO record on the server. If that refused
+// (or the page reloaded before the give landed) the item is still held, so ask again from here.
++ {victoria_ko and not victoria_card_cloned and not relay_card_received and has_keycard} [Sterling's card never reached my kit. Can you send it again?]
+    -> resend_ko_card
 // Pass 5 (P3-19): the four calls now arrive as texts the player clicks; a missed or
 // dismissed text would lose the call for good, so the hub offers it again (m02 pattern).
 + {flag_distcc_submitted and not revelation_heard} [You wanted to talk about the distcc logs.]
@@ -367,7 +377,15 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
         -> report_end
     }
     { victoria_ko:
-        Nightshade's copy of her card is in your kit. Step out into the main hallway: that ends the day, and we come back after dark.
+        // S9 recheck: has_keycard (HaX still holds the copy) wins until the pickup lands, so the claim is only made when true.
+        {
+        - has_keycard and not relay_card_received:
+            Nightshade's copy hasn't reached your kit. Ask me to send it again, then step into the main hallway: that ends the day.
+        - relay_card_sent or relay_card_received:
+            Nightshade's copy of her card is in your kit. Step out into the main hallway: that ends the day, and we come back after dark.
+        - else:
+            Step out into the main hallway when you're ready: that ends the day, and we come back after dark.
+        }
         -> report_end
     }
     { reception_badge_cloned or receptionist_ko:
@@ -597,6 +615,7 @@ Base64 first, then whatever's under it. Message me when it reads.
 === on_victoria_ko_card ===
 #speaker:agent_0x99
 #give_item:keycard:relayed_executive_keycard
+~ relay_card_sent = true
 Well. That's one way to end a job interview.
 If her card's come loose, leave it where it fell -- it's evidence.
 Nightshade lifted its keys from the reader logs and built you a working copy.
@@ -604,7 +623,26 @@ It's in your kit now. It opens what hers opens, which means the server room toni
 // Pass 5 (R1-1): say what to do next, not only what's in the kit.
 // Pass 2 blind fixes: say that the hallway ends the day (testers didn't know).
 Step out into the main hallway before anyone finds her. That ends the day; come back after dark.
--> hub
+-> relay_card_done
+
+// Server trust S9: a re-ask when the first give was refused or lost. One short new line.
+=== resend_ko_card ===
+#speaker:agent_0x99
+// A choice kept from before a reload can outlive the item: say so, and give nothing.
+{not has_keycard:
+    I've nothing left to send. It's all in your kit.
+    -> relay_card_done
+}
+#give_item:keycard:relayed_executive_keycard
+~ relay_card_sent = true
+Sending the copy again. Check your kit.
+-> relay_card_done
+
+// Server trust S9 (review M1): text-free, so the hub is built on the next open, after the give has landed.
+=== relay_card_done ===
++ [Thanks.]
+    #exit_conversation
+    -> hub
 
 // Pass 2 blind fixes (B F1, user 2026-10-12): the way out after a KO of Sterling.
 // Text first, choices in a text-free knot (phone reopen rule, E13). Leaving sets

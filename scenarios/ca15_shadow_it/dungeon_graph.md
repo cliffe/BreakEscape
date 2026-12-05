@@ -8,14 +8,14 @@ You're on a training day at Tarrowby Logistics. This one is about shadow IT: sta
 
 | Metric | Value |
 |---|---|
-| Story aims | 2 |
-| Total tasks | 3 (2 optional) |
+| Story aims | 3 |
+| Total tasks | 4 (2 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 2 |
-| Puzzle graph nodes / edges | 3 / 2 |
-| Story graph nodes / edges | 3 / 1 |
+| Puzzle graph nodes / edges | 5 / 4 |
+| Story graph nodes / edges | 4 / 1 |
 
 ## Critical Path
 
@@ -69,14 +69,18 @@ flowchart TD
   node_start(("▶"))
   node_start --> training_room
 
-  grant_ca15_session_note{"Session note: TL-OPS-04<br/>(granted)"}
+  grant_ca15_session_note_quiet{"Session note: TL-OPS-04, no pickup<br/>(granted)"}
   training_room("Training Room")
+  grant_ca15_session_note_found{"Session note: TL-OPS-04, picked up<br/>(granted)"}
+  grant_ca15_session_note{"Session note: TL-OPS-04<br/>(granted)"}
   open_plan("Open-Plan Office")
 
+  training_room -.->|ca15_drop_done| grant_ca15_session_note_quiet
+  training_room -.->|ca15_drop_done| grant_ca15_session_note_found
   training_room -.->|ca15_drop_used| grant_ca15_session_note
   training_room --> open_plan
 
-  class grant_ca15_session_note item
+  class grant_ca15_session_note_quiet,grant_ca15_session_note_found,grant_ca15_session_note item
   class training_room,open_plan room
   class node_start start
 ```
@@ -105,11 +109,12 @@ flowchart TD
 
   aim_shortcuts_aim{{"Sort the shortcuts"}}
   aim_red_team_drop_aim{{"Try the attacker's side: the USB drop"}}
+  aim_debrief_aim{{"Go through the debrief"}}
   story_episode_world_beat>"episode world beat"]
 
   story_episode_world_beat -.->|unlockAim| aim_red_team_drop_aim
 
-  class aim_shortcuts_aim aim
+  class aim_shortcuts_aim,aim_debrief_aim aim
   class aim_red_team_drop_aim,story_episode_world_beat critical
 ```
 
@@ -138,20 +143,25 @@ flowchart TD
   node_start(("▶"))
   node_start --> training_room
 
-  grant_ca15_session_note{"Session note: TL-OPS-04<br/>(granted)"}
+  grant_ca15_session_note_quiet{"Session note: TL-OPS-04, no pickup<br/>(granted)"}
   training_room("Training Room")
+  grant_ca15_session_note_found{"Session note: TL-OPS-04, picked up<br/>(granted)"}
+  grant_ca15_session_note{"Session note: TL-OPS-04<br/>(granted)"}
   open_plan("Open-Plan Office")
   aim_shortcuts_aim{{"Sort the shortcuts"}}
   aim_red_team_drop_aim{{"Try the attacker's side: the USB drop"}}
+  aim_debrief_aim{{"Go through the debrief"}}
   story_episode_world_beat>"episode world beat"]
 
+  training_room -.->|ca15_drop_done| grant_ca15_session_note_quiet
+  training_room -.->|ca15_drop_done| grant_ca15_session_note_found
   training_room -.->|ca15_drop_used| grant_ca15_session_note
   training_room --> open_plan
   story_episode_world_beat -.->|unlockAim| aim_red_team_drop_aim
 
-  class grant_ca15_session_note item
+  class grant_ca15_session_note_quiet,grant_ca15_session_note_found,grant_ca15_session_note item
   class training_room,open_plan room
-  class aim_shortcuts_aim aim
+  class aim_shortcuts_aim,aim_debrief_aim aim
   class aim_red_team_drop_aim,story_episode_world_beat critical
   class node_start start
 ```
@@ -231,7 +241,9 @@ flowchart TD
   rc_ca15_cooler_12{"Water cooler"}
   rc_npc_joanne_pell_13("Joanne Pell")
   rc_npc_niamh_doherty_14("Niamh Doherty")
-  rc_grant_ca15_session_note_15{"Session note: TL-OPS-04<br/>(granted)"}
+  rc_grant_ca15_session_note_quiet_15{"Session note: TL-OPS-04, no pickup<br/>(granted)"}
+  rc_grant_ca15_session_note_found_16{"Session note: TL-OPS-04, picked up<br/>(granted)"}
+  rc_grant_ca15_session_note_17{"Session note: TL-OPS-04<br/>(granted)"}
 
   training_room --> open_plan
   training_room --> rc_training_kiosk_1
@@ -248,10 +260,12 @@ flowchart TD
   open_plan --> rc_ca15_cooler_12
   open_plan --> rc_npc_joanne_pell_13
   open_plan --> rc_npc_niamh_doherty_14
-  training_room -.-> rc_grant_ca15_session_note_15
+  training_room -.-> rc_grant_ca15_session_note_quiet_15
+  training_room -.-> rc_grant_ca15_session_note_found_16
+  training_room -.-> rc_grant_ca15_session_note_17
 
   class training_room,open_plan room
-  class rc_training_kiosk_1,rc_kit_vending_2,rc_kit_ca15_stick_3,rc_kit_ca15_lost_property_4,rc_ca15_red_stick_6,rc_ca15_ops_pc_9,rc_ca15_desk_pc_2_10,rc_ca15_kettle_11,rc_ca15_cooler_12,rc_grant_ca15_session_note_15 item
+  class rc_training_kiosk_1,rc_kit_vending_2,rc_kit_ca15_stick_3,rc_kit_ca15_lost_property_4,rc_ca15_red_stick_6,rc_ca15_ops_pc_9,rc_ca15_desk_pc_2_10,rc_ca15_kettle_11,rc_ca15_cooler_12,rc_grant_ca15_session_note_quiet_15,rc_grant_ca15_session_note_found_16,rc_grant_ca15_session_note_17 item
   class rc_npc_nilesh_solanki_5,rc_npc_fatima_begum_7,rc_npc_chidi_okeke_8,rc_npc_joanne_pell_13,rc_npc_niamh_doherty_14 npc
   class node_start start
 ```

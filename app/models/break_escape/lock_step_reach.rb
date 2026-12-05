@@ -59,8 +59,9 @@ module BreakEscape
       return false unless gated
 
       home = step_object_homes[gated['id']]
-      # A route room the player slipped into is not unreached: the route-room refusal answers it
-      home.present? && !room_unlocked?(home) && !in_npc_route_room?(home)
+      # Reach is room_reached_durably? (shared with the S4b guard): a route room the player slipped
+      # into is not unreached (the route-room refusal answers it), nor is an awareness world room
+      home.present? && !room_reached_durably?(home)
     end
 
     private

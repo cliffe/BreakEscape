@@ -20,6 +20,8 @@ VAR deduction_favour_ded_l_oduya = false
 VAR deduction_closed = false
 VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
 VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
+VAR oduya_tide_noted = false
 VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
 VAR deduction_favour_ded_l_quayle = false // Server-written (I1: the favour line shows on the first favour only)
 VAR deduction_favour_ded_l_menon = false // Server-written (I1: the favour line shows on the first favour only)
@@ -61,8 +63,11 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
     Delphine Oduya: My character witness. Sit, have a drink on me.
 - ded_l_oduya_wary:
     Delphine Oduya: I watch my stock very closely, you know. And my stool. #delivery: dry, pointed
+- doom_threshold_stirs and not oduya_tide_noted:
+    ~ oduya_tide_noted = true
+    Delphine Oduya: The damp is climbing the display case. Twenty years, and I've never watched it rise.
 - else:
-    Delphine Oduya: {&Kwame's rum is improving, or I am getting worse. One of the two.|Back for more? I charge for appraisals, but conversation's free.|Still browsing? Take your time. The best finds never hurry.}
+    Delphine Oduya: {&Kwame's coffee is improving, or I am getting worse. One of the two.|Back for more? I charge for appraisals, but conversation's free.|Still browsing? Take your time. The best finds never hurry.}
 }
 -> topics
 
@@ -75,7 +80,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 + {not oduya_bag} [What's in the briefcase?] -> oduya_bag
 + {ded_l_oduya_questions > 0 and not deduction_favour_ded_l_oduya and not oduya_asked and not deduction_closed and deduction_verdict_ded_l_oduya != "guilty"} [Can I do anything for you tonight?] -> oduya_favour_ask
 + {oduya_asked and lodge_got_umbrella and not oduya_given and not deduction_favour_ded_l_oduya and not deduction_closed and deduction_verdict_ded_l_oduya != "guilty"} [I've brought your umbrella.] -> oduya_favour_done
-+ {not oduya_worry and deduction_verdict_ded_l_oduya == "" and not deduction_closed} [Something's bothering you, isn't it?] -> oduya_worry
++ {ded_l_oduya_questions > 0 and not oduya_worry and deduction_verdict_ded_l_oduya == "" and not deduction_closed} [Something's bothering you, isn't it?] -> oduya_worry
 + {oduya_worry and deduction_verdict_ded_l_oduya == "" and not deduction_closed} [About your buyer.] -> oduya_trust_ask
 + {deduction_verdict_ded_l_oduya == "" and not deduction_closed} [I know what you are.] -> oduya_accuse
 + [I'll leave you to your drink.] -> oduya_leave
@@ -88,8 +93,8 @@ Delphine Oduya: Twenty years of Oduya Books this summer. I had a cake. The cake 
 
 === oduya_talk_lecture ===
 ~ ded_l_oduya_questions += 1
-Delphine Oduya: Front row, as a benefactor must. Reefs, coral, and a man very much in love with his boat.
-Delphine Oduya: I clapped at the right moments. I've had practice. I've sat through a great many lectures I paid for.
+Delphine Oduya: Front row, as a benefactor must. I clapped at the right moments.
+Delphine Oduya: I've had practice. I've sat through a great many lectures I paid for.
 -> hub.topics
 
 === oduya_talk_society ===
@@ -126,8 +131,12 @@ Delphine Oduya: My briefcase? Trade. A dealer never opens her case at the bar.
 
 === oduya_favour_ask ===
 ~ oduya_asked = true
-Delphine Oduya: You could, as it happens. My umbrella is on a hook in the cloakroom, and I'd rather not queue at the hatch.
-Delphine Oduya: It's raining on the harbour front, and the shop is three streets away.
+{ lodge_got_umbrella:
+    Delphine Oduya: Is that my umbrella you're carrying? How very enterprising.
+- else:
+    Delphine Oduya: You could, as it happens. My umbrella is on a hook in the cloakroom, and I'd rather not queue at the hatch.
+    Delphine Oduya: The mist off the harbour soaks you through, and the shop is three streets away.
+}
 ~ lodge_favour_warned = true
 Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics
@@ -142,7 +151,7 @@ Narrator: Give Delphine her umbrella?
 ~ oduya_given = true
 Narrator: You hand her the umbrella. #deduction_favour
 Delphine Oduya: Wonderful. Fair's fair, so let me pay you back.
-Narrator: She leans in and tells you, low. It goes in your notes.
+Narrator: Something for your notes.
 #give_item:book:lodge_keepsake_oduya
 Delphine Oduya: Have a catalogue too, with my card. Every good customer starts somewhere.
 { deduction_verdict_ded_l_oduya == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
@@ -214,9 +223,9 @@ Delphine Oduya: Careful. In my trade, a claim without provenance is worth nothin
 Narrator: You tell her what you've found. #verdict:accuse
 {
 - deduction_outcome_ded_l_oduya == "right_guilty":
-    Delphine Oduya: Well read. Pity. Some books only open once, and you've missed the page. #delivery: calm, cold
+    Delphine Oduya: Well read. Leaf 213 was never for sale, you know. It was an invitation, and Father Dagon has already accepted. #delivery: calm, cold
 - deduction_outcome_ded_l_oduya == "wrong_guilty":
-    Delphine Oduya: Twenty years I've traded on this coast, and you say that to me in a bar? #delivery: furious, low
+    Delphine Oduya: Twenty years I've traded on this coast, and you say that to my face, in front of the members? #delivery: furious, low
 - else:
     Delphine Oduya: I see. We're finished here.
 }

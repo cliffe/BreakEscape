@@ -90,7 +90,7 @@
           },
           {
             "heading": "How it works",
-            "text": "The kiosk steps through a short brief and then a first half. In most episodes you play the attacker and build the attack from a company's public details; in a few you make the everyday choices yourself and see where they lead. Then comes a scored defend half where you sort the post, and a debrief.\n\nIn the defend half you choose Trust, Report, Delete, and sometimes Verify, then tick what gave each item away. Only the defend half is scored. The first half never is."
+            "text": "The kiosk gives you a short brief, then a first half to try things out, then a scored second half, and finally a quick look back at how it went.\n\nIn most episodes the first half puts you in the attacker's seat: you build a scam from details a company has made public, so you can see how one is put together. In a few, you make the everyday choices yourself and see where they lead.\n\nThe scored half is your own inbox. You decide whether to Trust, Report, Delete or, sometimes, Verify each item, then tick what gave it away. Only this half counts towards your score; the first half never does."
           },
           {
             "heading": "Nothing real is asked for",
@@ -214,6 +214,11 @@
             },
             {
               "eventPattern": "conversation_closed:kit_darren_price",
+              "onceOnly": true,
+              "completeTask": "say_hello"
+            },
+            {
+              "eventPattern": "conversation_closed:anjali_rao",
               "onceOnly": true,
               "completeTask": "say_hello"
             }

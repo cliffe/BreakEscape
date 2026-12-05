@@ -1,0 +1,54 @@
+{
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ca19_out": true,
+    "kit_quiet": true
+  },
+  "steps": [
+    {
+      "note": "an early click before the bark lands opens the ask; a reload keeps the answer and Darren says the after-line"
+    },
+    {
+      "talk": "darren"
+    },
+    {
+      "said": [
+        "quarterly claims"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca19_restart_choice": "asked"
+      }
+    },
+    {
+      "talk": "darren",
+      "picks": [
+        "Monday's fine"
+      ],
+      "reload": true
+    },
+    {
+      "expect": {
+        "kit_ca19_restart_choice": "monday"
+      }
+    },
+    {
+      "set": {
+        "kit_ca19_done": true
+      }
+    },
+    {
+      "talk": "darren",
+      "reload": "wipe"
+    },
+    {
+      "said": [
+        "Still says restart pending"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

@@ -63,6 +63,15 @@ const STANDALONE_SHELLS = [
   // E17 ships one shell and no full twin: a full-variant episode (play stage before the flip) that keeps its _defend id by a named validator exception, listed in both courses.
   'ca17_acceptable_use_defend',
 ];
+// Named exceptions to the shared rule: the lesson is not an incoming message, so the habit box says
+// the episode's own habit (awareness_deploy.py AWARENESS_RULE_OF_THUMB_OVERRIDES). Both ids carry the
+// same text, which must name the episode's topic.
+const RULE_OVERRIDES = {
+  ca15_shadow_it: /IT hasn't approved/,
+  ca15_shadow_it_defend: /IT hasn't approved/,
+  ca19_malware_and_updates: /restart the same day/,
+  ca19_malware_and_updates_defend: /restart the same day/,
+};
 const registered = [
   ...FULL_EPISODES,
   ...FULL_EPISODES.map((d) => `${d}_defend`),
@@ -82,12 +91,23 @@ test('the registered awareness shells are exactly the shells on disk (ENG-09d)',
 test(`every awareness shell (${registered.length}) carries social.awareness.ruleOfThumb`, () => {
   assert.equal(shells.length, registered.length, `expected ${registered.length} awareness shells, found ${shells.length}`);
   const seen = new Set();
+  const overridesByTopic = new Map();
   for (const name of registered) {
     const j = JSON.parse(readFileSync(join(scenarios, name, 'scenario.json.erb'), 'utf8'));
     const rule = j?.social?.awareness?.ruleOfThumb;
     assert.ok(rule && typeof rule.text === 'string' && rule.text.trim().length > 0,
       `${name}: social.awareness.ruleOfThumb.text is missing or empty`);
+    if (RULE_OVERRIDES[name]) {
+      assert.match(rule.text, RULE_OVERRIDES[name], `${name}: its own rule of thumb is not about its topic`);
+      const topic = RULE_OVERRIDES[name].source;
+      if (!overridesByTopic.has(topic)) overridesByTopic.set(topic, new Set());
+      overridesByTopic.get(topic).add(JSON.stringify(rule));
+      continue;
+    }
     seen.add(JSON.stringify(rule));
+  }
+  for (const [topic, texts] of overridesByTopic) {
+    assert.equal(texts.size, 1, `the override shells for /${topic}/ must carry one identical text`);
   }
   assert.equal(seen.size, 1, `the rule of thumb is not identical across shells: ${[...seen].map((t) => t.slice(0, 50)).join(' | ')}`);
 });

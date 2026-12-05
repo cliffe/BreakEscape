@@ -42,7 +42,7 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
-    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, caughtHow } from './triage-scoring.js';
+    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, caughtHow, deletedNotReportedText } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import {
@@ -59,7 +59,7 @@ import { buildStepItems, applyStepStates } from '../helpers/step-stepper.js';
 
 const ICON = '/break_escape/assets/icons/';
 const NARROW_QUERY = '(max-width: 767px)';
-const STEPS = [['brief', '1 Brief'], ['sort', '2 Sort'], ['review', '3 Review'], ['result', '4 Result']];
+const STEPS = [['brief', 'Brief'], ['sort', 'Sort'], ['review', 'Review'], ['result', 'Result']];
 const STAGE_LABEL = { pre: 'Pre-assessment', post: 'Follow-up assessment', training: 'Training round', mission: 'Inbox check' };
 const REPORT_THANKS = 'Thanks for reporting. That warns everyone else.';
 // P5-6: a report on a real item warns nobody of a phish, so it gets a neutral thank-you.
@@ -466,8 +466,15 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     }
 
     _renderSteps() {
-        const steps = STEPS.map(([id, label]) => ({ id, label }));
-        const here = steps.findIndex((s) => s.id === this.step);
+        // A folded round ends on the last item's inline review card in Sort, then "See result" opens the debrief.
+        // So it never opens Result, and (being an immediate-feedback round) never opens the end-mode Review step either.
+        const folded = this.foldResult;
+        const steps = STEPS
+            .filter(([id]) => !(folded && (id === 'result' || (id === 'review' && this.feedbackMode !== 'end'))))
+            .map(([id, label], i) => ({ id, label: `${i + 1} ${label}` }));
+        const found = steps.findIndex((s) => s.id === this.step);
+        // A step the strip does not list (a folded round left on Sort is listed, but be safe) ends on the last shown one.
+        const here = found >= 0 ? found : steps.length - 1;
         const items = buildStepItems(this.stepsEl, steps, { stepClass: 'tri-step', dataKey: 'step', label: { as: 'text' } });
         applyStepStates(items, steps, { currentClass: 'current', doneClass: 'done', srClass: 'tri-step-sr', srDone: ' (done)' },
             (step, i) => ({ current: i === here, done: i < here }));
@@ -734,7 +741,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const own = this.labels;
         const badge = typeof own?.teamBadge === 'string' && own.teamBadge.trim()
             ? own.teamBadge.replace(/\{n\}/g, String(n)) : `Phish stopped for the team: ${n}`;
-        this.teamEl.append(icon('mark-tick'), el('span', 'aw-team-tally-text', badge));
+        // 04-3: no green tick beside a zero, which read as praise after a miss.
+        if (n > 0) this.teamEl.append(icon('mark-tick'));
+        this.teamEl.append(el('span', 'aw-team-tally-text', badge));
         this.teamEl.title = typeof own?.teamBadgeTitle === 'string' && own.teamBadgeTitle.trim()
             ? own.teamBadgeTitle : 'Phish you reported or checked by another route this round';
         this.teamEl.classList.remove('aw-team-pop');
@@ -1921,7 +1930,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // batch-12 item 16: relabel the split's verbs for a set that renamed its verdicts.
                 const how = caughtHow(result, (id) => kindOf(this.messages.find((m) => m.id === id)),
                     verdictVerbOverride(this.labels));
-                if (how.length) caughtValue += ` (${how.join(', ')})`;
+                const noted = deletedNotReportedText(result, this.set?.scoring);
+                const parts = how.length ? how.join(', ') + (noted ? `; ${noted}` : '') : noted;
+                if (parts) caughtValue += ` (${parts})`;
             }
             addNum(isStr(this.labels?.phishCaughtLabel) ? this.labels.phishCaughtLabel : 'Phish caught',
                 caughtValue, 'phishCaught');

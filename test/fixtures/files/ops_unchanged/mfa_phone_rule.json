@@ -769,15 +769,7 @@
                   }
                 },
                 "npcType": "person",
-                "itemsHeld": [
-                  {
-                    "id": "lena_phone",
-                    "name": "Lena's phone",
-                    "type": "phone_friendface",
-                    "owner": "lena",
-                    "takeable": true
-                  }
-                ],
+                "itemsHeld": [],
                 "needsHome": "lena_pc",
                 "displayName": "Lena",
                 "needsDeferMin": 0.5,

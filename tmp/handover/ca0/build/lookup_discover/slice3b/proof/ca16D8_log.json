@@ -1,0 +1,114 @@
+{
+  "result": {
+    "label": "ca16D8",
+    "url": "http://127.0.0.1:3467/break_escape/games/15915",
+    "ok": true
+  },
+  "log": [
+    {
+      "t": 23.3,
+      "k": "kiosk",
+      "d": [
+        "×",
+        "Open the inbox"
+      ]
+    },
+    {
+      "t": 24,
+      "k": "click",
+      "d": {
+        "re": "^Open the inbox",
+        "hit": "Open the inbox",
+        "buttons": [
+          "×",
+          "Start"
+        ]
+      }
+    },
+    {
+      "t": 25.5,
+      "k": "click",
+      "d": {
+        "re": "^Start",
+        "hit": "Start",
+        "buttons": [
+          "×",
+          "Unread.\nOpportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...",
+          "Unread.\nReuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.",
+          "Unread.\nQuayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request",
+          "Unread.\nRoss Garside\n11:05\nExport my accounts to my personal email for the handover, would you?",
+          "Unread.\nIT Service Desk\n16:20\nWe're migrating your account tonight",
+          "Unread.\nHana Novak\n14:10\nCall Incoming call"
+        ]
+      }
+    },
+    {
+      "t": 27,
+      "k": "log:inbox0",
+      "d": {
+        "buttons": [
+          "×",
+          "Unread.\nOpportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...",
+          "Unread.\nReuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.",
+          "Unread.\nQuayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request",
+          "Unread.\nRoss Garside\n11:05\nExport my accounts to my personal email for the handover, would you?",
+          "Unread.\nIT Service Desk\n16:20\nWe're migrating your account tonight",
+          "Unread.\nHana Novak\n14:10\nCall Incoming call"
+        ],
+        "body": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n✓\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n–\nWhen the kiosk sends you: answer Craig at the cooler\nSKIPPED\n–\nWhen the kiosk sends you: deal with the printout on the copier\nSKIPPED\nA leaver's week\n1 Brief\n(done)\n2 Sort\n3 Review\n4 Result\n×\n\n0 of 6 sorted\n\nRisks reported or checked: 0\n\nUnread.\nOpportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nUnread.\nReuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nUnread.\nQuayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nUnread.\nRoss"
+      }
+    },
+    {
+      "t": 27.1,
+      "k": "click",
+      "d": {
+        "re": "Reuben Ofori",
+        "hit": "Unread. Reuben Ofori09:34Can I use your login for two minutes? I'm locked out.",
+        "buttons": [
+          "×",
+          "Unread.\nOpportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...",
+          "Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.",
+          "Unread.\nQuayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request",
+          "Unread.\nRoss Garside\n11:05\nExport my accounts to my personal email for the handover, would you?",
+          "Unread.\nIT Service Desk\n16:20\nWe're migrating your account tonight",
+          "Unread.\nHana Novak\n14:10\nCall Incoming call",
+          "Trust",
+          "Report",
+          "Delete",
+          "Verify"
+        ]
+      }
+    },
+    {
+      "t": 28.3,
+      "k": "log:inbox1",
+      "d": {
+        "buttons": [
+          "×",
+          "Unread.\nOpportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...",
+          "Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.",
+          "Unread.\nQuayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request",
+          "Unread.\nRoss Garside\n11:05\nExport my accounts to my personal email for the handover, would you?",
+          "Unread.\nIT Service Desk\n16:20\nWe're migrating your account tonight",
+          "Unread.\nHana Novak\n14:10\nCall Incoming call",
+          "Trust",
+          "Report",
+          "Delete",
+          "Verify"
+        ],
+        "body": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n✓\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n–\nWhen the kiosk sends you: answer Craig at the cooler\nSKIPPED\n–\nWhen the kiosk sends you: deal with the printout on the copier\nSKIPPED\nA leaver's week\n1 Brief\n(done)\n2 Sort\n3 Review\n4 Result\n×\n\n0 of 6 sorted\n\nRisks reported or checked: 0\n\nUnread.\nOpportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nUnread.\nQuayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nUnread.\nRoss Garside"
+      }
+    },
+    {
+      "t": 28.5,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca16D8_inbox1.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n✓\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n–\nWhen the kiosk sends you: answer Craig at the cooler\nSKIPPED\n–\nWhen the kiosk sends you: deal with the printout on the copier\nSKIPPED"
+        }
+      }
+    }
+  ]
+}

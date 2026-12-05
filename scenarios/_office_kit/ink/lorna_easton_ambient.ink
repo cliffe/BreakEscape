@@ -98,14 +98,14 @@ Lorna Easton: Kept my old one, changed the season. One less thing to remember. T
 { kit_ca18_reset_choice == "":
     ~ kit_ca18_reset_choice = "asked"
 }
-+ [Start again with three random words, then press Save.]
++ [Make it three words you've not used before, saved in the manager so you needn't remember it.]
     ~ kit_ca18_reset_choice = "words"
-    Lorna Easton: Ah, makes sense. Three random words it is.
+    Lorna Easton: Right you are. Three fresh words, in the manager. Nothing off the old one.
     #exit_conversation
     -> DONE
-+ [Save it. The reset page accepted it, so it's fine.]
++ [Add this year and a symbol on the end, that'll make it strong.]
     ~ kit_ca18_reset_choice = "save"
-    Lorna Easton: Lovely. That's saved. #delivery: cheerful, unbothered
+    Lorna Easton: Easy enough. Year and a symbol on the end, saved. #delivery: cheerful, unbothered
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]

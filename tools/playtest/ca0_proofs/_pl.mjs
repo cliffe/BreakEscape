@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { chromium } from '/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/node_modules/playwright/index.mjs';
 const EXEC = '/home/cliffe/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell';
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
-export async function launch(gid, port, out, { fps = 20, setup = null, width = 1280, height = 800 } = {}) {
+export async function launch(gid, port, out, { fps = 20, setup = null, width = 1280, height = 800, keepRinger = false } = {}) {
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ headless: true, executablePath: EXEC });
   const page = await browser.newPage({ viewport: { width, height } });
@@ -27,7 +27,7 @@ export async function launch(gid, port, out, { fps = 20, setup = null, width = 1
   await sleep(2500);
   for (let i = 0; i < 6; i++) { // clear title/brief/ringer
     const s = await page.evaluate(() => window.__test.getState?.() ?? null).catch(() => null);
-    await page.evaluate(() => { try { window.phoneRinger?.close?.(); } catch (_) {} });
+    if (!keepRinger) await page.evaluate(() => { try { window.phoneRinger?.close?.(); } catch (_) {} });  // close() shuts the ringer for good: later ring offers are refused
     if (s?.blockingUi) { await page.evaluate(b => window.__test.dismissBlockingUi(/tutorial/i.test((b.classes || '') + b.text) ? 'figure it out' : null), s.blockingUi).catch(() => {}); await sleep(700); continue; }
     if (s?.activeMinigame) { await page.evaluate(() => window.__test.minigame.close()).catch(() => {}); await sleep(700); continue; }
     break;

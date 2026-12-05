@@ -135,6 +135,38 @@
 .epr-body:has(> .aw-flip > .aw-continue-row) { padding-bottom: 0; }
 
 .epr-panel { padding: 16px; line-height: 24px; }
+
+/* E2c: the debrief Finish row is a sticky footer the same way (solid fill, 2px top line, no radius), so
+   a long debrief never leaves Finish below the fold. */
+.epr-body .aw-debrief > .aw-finish-row {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 12px -16px -16px;
+    padding: 0 16px 10px;
+    background: var(--aw-surface, #fff);
+    border-top: 2px solid var(--aw-line);
+    border-radius: 0;
+}
+.epr-body .aw-debrief > .aw-finish-row .aw-finish { margin-top: 10px; }
+.epr-body:has(> .aw-debrief > .aw-finish-row) { padding-bottom: 0; }
+
+/* E2c: the sandbox's Next / Finish button after a beat's result stays pinned at the bottom of the scroll
+   area (solid fill, 2px top line). */
+.epr-sbx-root .epr-sbx-card > .epr-sbx-confirm {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 12px 0 0;
+    background: var(--ui-surface-opaque, rgb(24, 30, 48));
+}
+/* m-B5: the framed scroller's own 16px bottom padding would show content scrolling through the gap under the
+   pinned row, so a window holding a sticky row drops that padding (the root's own margin still ends the page). */
+.minigame-container.minigame-framed > .minigame-game-container:has(.epr-sbx-root .epr-sbx-card > .epr-sbx-confirm) { padding-bottom: 0; }
+/* n-B5: a disabled sticky Next stays opaque, so the text scrolling under it does not show through. */
+.epr-sbx-root .epr-sbx-card > .epr-sbx-confirm:disabled { background: var(--ui-surface-opaque, rgb(24, 30, 48)); }
 .epr-heading { margin: 0 0 8px; font-size: 32px; line-height: 40px; color: var(--aw-accent); }
 .epr-heading:focus { outline: none; }
 .epr-text { margin: 0 0 12px; font-size: 16px; max-width: 60ch; }
@@ -238,8 +270,8 @@
     color: var(--ui-text, #eef1f8);
     box-sizing: border-box;
     max-width: 640px;
-    max-height: min(92vh, 760px);
-    overflow-y: auto;
+    /* E2c: no max-height or own scroll: the shell's .minigame-game-container scrolls (it is shorter than 92vh in a
+       short window), so the sticky row below pins to it. */
     margin: 2vh auto;
     padding: 12px;
     background: var(--ui-surface-opaque, rgb(24, 30, 48));
@@ -265,6 +297,16 @@
 .epr-sbx-root .epr-sbx-confirm { font-family: 'GNF', sans-serif; font-size: 24px; line-height: 32px; color: var(--ui-accent, #ffcc44); background: transparent; border: 2px solid var(--ui-accent, #ffcc44); }
 .epr-sbx-root .epr-sbx-confirm:focus-visible { outline: 2px solid var(--ui-text, #eef1f8); outline-offset: 2px; }
 .epr-sbx-root .epr-sbx-confirm:disabled { opacity: 1; color: var(--ui-text-dim, #a8b2c8); background: transparent; border-color: var(--ui-line, #4c5b80); cursor: default; }
+.epr-sbx-feedback { margin: 0 0 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.epr-sbx-picked-label, .epr-sbx-why, .epr-sbx-better, .epr-sbx-tally { margin: 0; font-size: 16px; max-width: 60ch; }
+.epr-sbx-picked-label { color: var(--ui-text-dim, #a8b2c8); }
+.epr-sbx-better, .epr-sbx-tally { color: var(--ui-accent, #ffcc44); }
+.epr-sbx-tally { margin: 0 0 12px; }
+/* The meaning is in the chip text; the border colour is extra. */
+.epr-sbx-chip { display: inline-block; padding: 2px 8px; font-size: 16px; line-height: 24px; border: 2px solid var(--ui-text-faint, #6f7a94); border-radius: 0; background: var(--ui-surface-opaque, rgb(24, 30, 48)); color: var(--ui-text, #eef1f8); }
+.epr-sbx-chip-shut { border-color: #6fcf8f; }
+.epr-sbx-chip-partly { border-color: var(--ui-accent, #ffcc44); }
+.epr-sbx-chip-open { border-color: #ff7a7a; }
 .epr-sbx-hint { margin: 8px 0 0; font-size: 16px; color: var(--ui-text-dim, #a8b2c8); }
 
 /* C-X4 (n2): the shared .se-notice reads its colours from the scene tokens so it stays legible
@@ -311,7 +353,8 @@
     color: var(--ui-text, #eef1f8);
     box-sizing: border-box;
     max-width: 640px;
-    max-height: min(92vh, 760px);
+    max-height: min(calc(100vh - 140px), 760px);
+    scroll-padding-bottom: 124px; /* the pinned .rb-actions bar (112px with the hint) plus the 4px focus ring never covers a focused row */
     overflow-y: auto;
     margin: 2vh auto;
     padding: 12px;
@@ -351,7 +394,10 @@
 .rb-root .rb-button:focus-visible { outline: 2px solid var(--ui-text, #eef1f8); outline-offset: 2px; }
 .rb-root .rb-button:disabled { opacity: 1; color: var(--ui-text-dim, #a8b2c8); border-color: var(--ui-line, #4c5b80); cursor: default; }
 .rb-hint { margin: 8px 0 0; color: var(--ui-text-dim, #a8b2c8); }
-.rb-log { margin: 12px 0 0; padding: 8px 12px; border: 2px solid var(--ui-line, #4c5b80); background: var(--ui-surface-opaque, rgb(24, 30, 48)); }
+.rb-log { margin: 0 0 12px; padding: 8px 12px; border: 2px solid var(--ui-line, #4c5b80); background: var(--ui-surface-opaque, rgb(24, 30, 48)); }
+/* dusting.css has a global [data-slot] { display: inline-block; line-height: 0 } */
+.rb-root [data-slot] { line-height: inherit; }
+.rb-log { display: block; }
 .rb-line { margin: 0 0 6px; }
 .rb-line:last-child { margin-bottom: 0; }
 .rb-you.rb-line { color: var(--ui-text-dim, #a8b2c8); }
@@ -360,3 +406,25 @@
 .rb-asks { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .rb-ask-item { display: flex; flex-direction: column; padding: 8px 12px; border: 2px solid var(--ui-line, #4c5b80); }
 .rb-ask-label { color: var(--ui-accent, #ffcc44); }
+
+/* Reply board action bar stays in view: the board is taller than a 720px or 1000px window, so
+   Send / Submit / Continue were below the fold (ca16 24_pick). .rb-actions is a full-width bar
+   (hint above its button) pinned to the bottom of the scrolling .rb-root, on the board's own solid
+   surface so scrolled rows do not show through it, with a 2px top line like the mail Send bar. The
+   offset equals .rb-root's 12px padding so the bar sits flush with the frame edge. */
+.rb-body > .rb-actions {
+    position: sticky;
+    bottom: -12px;
+    z-index: 1;
+    margin: 12px -12px -12px;
+    padding: 8px 12px 12px;
+    background-color: var(--ui-surface-opaque, rgb(24, 30, 48));
+    background-image: linear-gradient(var(--ui-surface-raised, rgb(38, 48, 74)), var(--ui-surface-raised, rgb(38, 48, 74)));
+    border-top: 2px solid var(--ui-line, #4c5b80);
+}
+.rb-actions > .rb-hint { margin: 0 0 8px; }
+/* Dynamic viewport height where supported: on a mobile browser or an iframe, 100vh can exceed the
+   visible height, which would push the pinned bar off-screen. */
+@supports (height: 100dvh) {
+    .rb-root { max-height: min(calc(100dvh - 140px), 760px); }
+}

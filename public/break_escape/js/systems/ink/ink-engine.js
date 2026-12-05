@@ -15,6 +15,8 @@ export default class InkEngine {
   // Accepts a parsed JSON object (ink.json) or a JSON string
   loadStory(storyJson) {
     if (!storyJson) throw new Error('No story JSON provided');
+    this._assignedVarNames = null;
+    this._storySource = typeof storyJson === 'string' ? storyJson : null;
     // inkjs may accept either an object or a string; the test harness provides parsed JSON
     // inkjs library is available as global `inkjs` (loaded via assets/vendor/ink.js)
     if (typeof storyJson === 'string') {
@@ -22,8 +24,10 @@ export default class InkEngine {
       // An unbound EXTERNAL runs its ink fallback function instead of throwing (00 S1)
       this.story.allowExternalFunctionFallbacks = true;
     } else {
-      // If it's an object, stringify then pass to constructor
-      this.story = new inkjs.Story(JSON.stringify(storyJson));
+      // If it's an object, stringify then pass to constructor (kept for getInkAssignedVarNames)
+      const text = JSON.stringify(storyJson);
+      this._storySource = text;
+      this.story = new inkjs.Story(text);
       this.story.allowExternalFunctionFallbacks = true;
     }
     
@@ -129,6 +133,24 @@ export default class InkEngine {
             // ignore and return raw
         }
         return val;
+  }
+
+  /**
+   * Names of the VARs the ink itself reassigns (`~ x = ...`, compiled as {"VAR=":"x","re":true}).
+   * The has_<item> resync leaves these alone: the ink owns them (helper-npc's has_greeted).
+   * @returns {Set<string>}
+   */
+  getInkAssignedVarNames() {
+    if (this._assignedVarNames) return this._assignedVarNames;
+    const names = new Set();
+    try {
+      const src = this._storySource;
+      const re = /"VAR=":"([^"]+)","re":true/g;
+      let m;
+      while ((m = re.exec(src || '')) !== null) names.add(m[1]);
+    } catch (e) { /* no source: nothing is claimed */ }
+    this._assignedVarNames = names;
+    return names;
   }
 
   setVariable(name, value) {

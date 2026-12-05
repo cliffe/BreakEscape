@@ -174,10 +174,26 @@ module BreakEscape
     # video_call_timed?). Person-chat voices a video call's lines whatever
     # its `voiced` flag (npc-manager.js opens it with videoCall: true).
     def self.voiced_call?(npc)
+      return true if terminal_voiced?(npc)
       return true if voiced_phone_call?(npc)
       return true if video_call_timed?(npc['timedConversation'])
 
       Array(npc['eventMappings']).any? { |m| video_call_mapping?(m) }
+    end
+
+    # A terminal-look phone contact (`phoneTheme: "terminal"`) with a `voice` config speaks every
+    # line it types, with its voice fx, whether or not a call is `voiced`
+    # (phone-call-voice.js threadSpeaks). Its `>` system lines (`> DEVICE ACTIVE`) are never
+    # spoken (terminal_system_line?). Narration and the player's lines are skipped as in a
+    # voiced call.
+    def self.terminal_voiced?(npc)
+      npc.is_a?(Hash) && npc['npcType'] == 'phone' && npc['phoneTheme'] == 'terminal' && npc['voice'].is_a?(Hash)
+    end
+
+    # A terminal's own system line: starts with the `>` prompt. phone-call-voice.js
+    # isTerminalSystemLine is the same rule.
+    def self.terminal_system_line?(raw)
+      raw.to_s.match?(/\A\s*>/)
     end
 
     # A phone contact whose phone-chat calls are voiced: a phone-chat
@@ -229,6 +245,8 @@ module BreakEscape
     # and texts outside the set are not voiced. phone-call-voice.js
     # voicedCallKnots applies the same rule in the client.
     def self.call_knots(npc, ink)
+      return all_knots(ink) if terminal_voiced?(npc)
+
       reachable_knots(ink, call_start_knots(npc), knot_name(npc['currentKnot'] || 'start'))
     end
 
@@ -236,6 +254,15 @@ module BreakEscape
     # call's target knot. Person-chat has no home-knot stop, so neither does this.
     def self.video_call_knots(npc, ink)
       reachable_knots(ink, video_call_start_knots(npc), nil)
+    end
+
+    # Every named knot of a compiled story (a terminal contact voices them all).
+    def self.all_knots(ink)
+      root = ink.is_a?(Hash) ? ink['root'] : nil
+      named = root.is_a?(Array) ? root.last : nil
+      return Set.new unless named.is_a?(Hash)
+
+      Set.new(named.keys.select { |k| k != 'global decl' && named[k].is_a?(Array) })
     end
 
     def self.reachable_knots(ink, starts, home)
@@ -628,7 +655,10 @@ module BreakEscape
           end
         end
 
+        terminal = self.class.terminal_voiced?(npc)
         lines.each do |line|
+          next if terminal && self.class.terminal_system_line?(line.raw)
+
           # A voiced phone call's own lines: an id prefix names its record outright
           phone_call = phone && !video.include?(self.class.line_knot(line.path))
           npc_id, text = resolve(line, host_id, id_names: phone_call)

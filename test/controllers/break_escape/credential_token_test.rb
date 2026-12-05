@@ -249,11 +249,15 @@ module BreakEscape
       build('footholds' => { OTHER => { 'via' => 'jack', 'network' => 'office_lan', 'source' => 'server_port', 'seq' => 2 } })
       with_foothold
       assert @game.reload.host_reachable_through?(OTHER, @game.find_login_pc('lena_pc')[:object]), 'the other foothold reaches lena_pc'
-      [{}, { relay: true }, { from: 'sam_pc' }, { foothold: OTHER }, { foothold: [OFFICE] },
+      [{}, { relay: true }, { from: 'sam_pc' }, { foothold: OTHER },
        { foothold: OFFICE, relay: true }, { foothold: OFFICE, from: 'sam_pc' }].each do |extra|
         assert_equal GENERIC, cred_login('lena_pc', 'lena_token', extra), extra.inspect
         assert_response :unprocessable_entity
       end
+      # S4b R5 M1: a structured foothold names no declared id, so at an unreached PC it answers as an invented id
+      body = cred_login('lena_pc', 'lena_token', foothold: [OFFICE])
+      assert_response :not_found
+      assert_equal 'Sign-in PC not found', body['message']
       assert_empty state['sessions']
     end
 

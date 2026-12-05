@@ -2,14 +2,14 @@
 
 # ca03_helpdesk_reset — Scenario Graph Reference
 
-Awareness episode E3. One of Quayholt Insurance's claims managers is away at a conference. First you try to get his account: answer the IT service desk's questions from what the company has put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then you swap seats and cover the service desk the same kind of call lands in. Only the service desk queue is scored.
+One of Quayholt Insurance's claims managers is away at a conference. First you try to get his account: answer the IT service desk's questions from what the company has put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then you swap seats and cover the service desk the same kind of call lands in. Only the service desk queue is scored.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 2 |
-| Total tasks | 2 (0 optional) |
+| Total tasks | 3 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |

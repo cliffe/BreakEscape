@@ -13,6 +13,7 @@ VAR episode_e3_helpdesk_reset_defend_complete = false
 VAR kit_defend_done = false
 VAR kit_caught = false
 VAR kit_key_caught = false
+VAR ca03_gordon_rang_back = false
 VAR kit_ca03_host_said = false
 VAR hub_quiet = false
 VAR ca03_rang_caller_number = false
@@ -35,6 +36,10 @@ VAR ca03_rang_caller_number = false
         - else:
             Darren Price: That approval went through, so a stranger was in your account, with your service desk access, from a computer you've never used.
             Darren Price: A prompt you didn't start is one to report, not approve. Number matching stops a careless tap cold.
+        }
+        { not ca03_gordon_rang_back:
+            Darren Price: You didn't ring Gordon back before you decided.
+            Darren Price: It was Gordon today, but the caller before him gave the same four details and was a stranger reaching into the account.
         }
         { ca03_rang_caller_number:
             Darren Price: On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.

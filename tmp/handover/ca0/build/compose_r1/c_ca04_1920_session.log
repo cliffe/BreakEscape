@@ -1,0 +1,40 @@
+{"seq":1,"t":"2026-12-04T03:14:45.957Z","dir":"out","ok":true,"event":"session-open","ready":{"ok":true,"label":"ready","value":true,"elapsedMs":7736},"throttle":null,"speed":"fast","url":"http://127.0.0.1:3465/break_escape/games/15927?net_skin=gui","flagsConfigured":0,"logPath":"/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-fix-compose/tmp/handover/ca0/build/compose_r1/c_ca04_1920_session.log","capturePath":null,"pid":1154062}
+{"seq":2,"t":"2026-12-04T03:14:49.096Z","dir":"in","cmd":{"cmd":"eval","fn":"() => window.__test.throttleFps(20)"}}
+{"seq":3,"t":"2026-12-04T03:14:50.304Z","dir":"out","ok":true,"cmd":"eval","result":{"ok":true,"fps":20,"before":56.5,"after":18.3,"rafFps":56.9,"limitRate":50,"fixedStep":true}}
+{"seq":4,"t":"2026-12-04T03:14:50.333Z","dir":"in","cmd":{"cmd":"pressKey","key":"Enter"}}
+{"seq":5,"t":"2026-12-04T03:14:50.357Z","dir":"out","ok":true,"cmd":"pressKey","result":{"ok":true,"key":"Enter","via":"title-screen keyboard"}}
+{"seq":6,"t":"2026-12-04T03:14:53.547Z","dir":"in","cmd":{"cmd":"eval","fn":"() => { try{window.__test.minigame.close()}catch(e){}; return 1 }"}}
+{"seq":7,"t":"2026-12-04T03:14:53.559Z","dir":"out","ok":true,"cmd":"eval","result":1}
+{"seq":8,"t":"2026-12-04T03:14:53.762Z","dir":"in","cmd":{"cmd":"eval","fn":"() => { const b=[...document.querySelectorAll(\"button\")].find(x=>/figure it out/i.test(x.innerText)); if(b) b.click(); return !!b }"}}
+{"seq":9,"t":"2026-12-04T03:14:53.781Z","dir":"out","ok":true,"cmd":"eval","result":true}
+{"seq":10,"t":"2026-12-04T03:14:54.973Z","dir":"in","cmd":{"cmd":"interact","id":"training_kiosk"}}
+{"seq":11,"t":"2026-12-04T03:14:55.550Z","dir":"out","ok":true,"cmd":"interact","result":{"ok":true,"id":"training_kiosk","mode":"approach-click-acted","entity":{"kind":"object","id":"training_kiosk","name":"Training kiosk","type":"kiosk","room":"training_room","x":238,"y":98,"clickX":251.5,"clickY":119,"distance":74.3,"interactDistance":74.3,"inRange":false,"otherRoom":false,"wallBetween":false,"onScreen":true,"state":{"locked":false,"lockType":null,"requires":null,"minigame":null,"collected":false,"interactable":true}},"confirmed":true,"via":"minigame","opened":{"id":"episode-runner","title":"Training kiosk"},"aim":{"x":252,"y":118,"clean":true,"onPixels":true},"picked":{"kind":"object","id":"training_kiosk","name":"Training kiosk","matches":true}}}
+{"seq":12,"t":"2026-12-04T03:14:55.589Z","dir":"in","cmd":{"cmd":"eval","fn":"() => { const e=document.querySelector('.epr-start'); if(!e) return 'none'; e.click(); return 'ok' }"}}
+{"seq":13,"t":"2026-12-04T03:14:55.607Z","dir":"out","ok":true,"cmd":"eval","result":"ok"}
+{"seq":14,"t":"2026-12-04T03:14:56.806Z","dir":"in","cmd":{"cmd":"eval","fn":"() => { const e=document.querySelector('.epr-launch'); if(!e) return 'none'; e.click(); return 'ok' }"}}
+{"seq":15,"t":"2026-12-04T03:14:56.818Z","dir":"out","ok":true,"cmd":"eval","result":"ok"}
+{"seq":16,"t":"2026-12-04T03:14:58.025Z","dir":"in","cmd":{"cmd":"eval","fn":"() => document.body.innerText.slice(0,900)"}}
+{"seq":17,"t":"2026-12-04T03:14:58.029Z","dir":"out","ok":true,"cmd":"eval","result":"Objectives\n◆\nSend the email in Catherine's name\n○\nSend your email to the PA\n◆\nCover the PA's inbox\n○\nSort the PA's inbox\nTraining kiosk: A touch-screen training kiosk for the Merrin & Sallow training: first the attacker's brief and research, then the PA's inbox.\nBrowser\n×\nAddress\nmerrinsallow.example\nMerrin & Sallow Architects\nmerrinsallow.example\nFriendface\nfriendface.example\n\nMerrin & Sallow Architects\n\nOur people\nEvents & talks\nOur people\nCatherine Merrin\nManaging Partner\ncatherine.merrin@merrinsallow.example\nTomás Carvalho\nExecutive Assistant to Catherine Merrin\ntomas.carvalho@merrinsallow.example\nAdd to notes"}
+{"seq":18,"t":"2026-12-04T03:15:04.156Z","dir":"in","cmd":{"cmd":"eval","fn":"() => { const b=[...document.querySelectorAll(\".ob-block\")]; b.forEach(x=>x.click()); return b.length; }"}}
+{"seq":19,"t":"2026-12-04T03:15:04.160Z","dir":"out","ok":true,"cmd":"eval","result":2}
+{"seq":20,"t":"2026-12-04T03:15:04.366Z","dir":"in","cmd":{"cmd":"eval","fn":"() => { const e=[...document.querySelectorAll('.ob-link')].find(x=>/Events/.test(x.innerText)); if(!e) return 'none'; e.click(); return 'ok' }"}}
+{"seq":21,"t":"2026-12-04T03:15:04.370Z","dir":"out","ok":true,"cmd":"eval","result":"ok"}
+{"seq":22,"t":"2026-12-04T03:15:05.575Z","dir":"in","cmd":{"cmd":"eval","fn":"() => { const b=[...document.querySelectorAll(\".ob-block\")]; b.forEach(x=>x.click()); return b.length; }"}}
+{"seq":23,"t":"2026-12-04T03:15:05.582Z","dir":"out","ok":true,"cmd":"eval","result":2}
+{"seq":24,"t":"2026-12-04T03:15:05.787Z","dir":"in","cmd":{"cmd":"eval","fn":"() => { const e=document.querySelector('.se-overlay-close'); if(!e) return 'none'; e.click(); return 'ok' }"}}
+{"seq":25,"t":"2026-12-04T03:15:05.801Z","dir":"out","ok":true,"cmd":"eval","result":"ok"}
+{"seq":26,"t":"2026-12-04T03:15:06.996Z","dir":"in","cmd":{"cmd":"eval","fn":"() => { const e=document.querySelector('.epr-launch'); if(!e) return 'none'; e.click(); return 'ok' }"}}
+{"seq":27,"t":"2026-12-04T03:15:07.005Z","dir":"out","ok":true,"cmd":"eval","result":"ok"}
+{"seq":28,"t":"2026-12-04T03:15:08.209Z","dir":"in","cmd":{"cmd":"eval","fn":"() => { const e=document.querySelector('.mail-row'); if(!e) return 'none'; e.click(); return 'ok' }"}}
+{"seq":29,"t":"2026-12-04T03:15:08.214Z","dir":"out","ok":true,"cmd":"eval","result":"ok"}
+{"seq":30,"t":"2026-12-04T03:15:09.419Z","dir":"in","cmd":{"cmd":"eval","fn":"() => { const e=document.querySelector('.mail-compose-btn'); if(!e) return 'none'; e.click(); return 'ok' }"}}
+{"seq":31,"t":"2026-12-04T03:15:09.426Z","dir":"out","ok":true,"cmd":"eval","result":"ok"}
+{"seq":32,"t":"2026-12-04T03:15:10.629Z","dir":"in","cmd":{"cmd":"eval","fn":"() => [!!document.querySelector(\".mail-compose-panel\"), [...document.querySelectorAll(\".mail-blank\")].map(b=>b.innerText), [...document.querySelectorAll(\"select\")].map(x=>x.value)]"}}
+{"seq":33,"t":"2026-12-04T03:15:10.631Z","dir":"out","ok":true,"cmd":"eval","result":[true,["sender's name: choose…","sender's address: choose…"],["peacefolk","","tomas","ms_from","","ms_ask_confirm"]]}
+{"seq":34,"t":"2026-12-04T03:15:10.838Z","dir":"in","cmd":{"cmd":"screenshot","path":"/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-fix-compose/tmp/handover/ca0/build/compose_r1/c_ca04_1920_01.png"}}
+{"seq":35,"t":"2026-12-04T03:15:10.912Z","dir":"out","ok":true,"cmd":"screenshot","result":{"ok":true,"path":"/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-fix-compose/tmp/handover/ca0/build/compose_r1/c_ca04_1920_01.png"}}
+{"seq":36,"t":"2026-12-04T03:15:24.297Z","dir":"in","cmd":{"cmd":"sync"}}
+{"seq":37,"t":"2026-12-04T03:15:24.327Z","dir":"out","ok":true,"cmd":"sync","result":{"ok":true,"synced":true}}
+{"seq":38,"t":"2026-12-04T03:15:24.508Z","dir":"in","cmd":{"cmd":"quit"}}
+{"seq":39,"t":"2026-12-04T03:15:24.508Z","dir":"out","event":"quit","commands":38,"flagsUsed":0}
+{"seq":40,"t":"2026-12-04T03:15:24.805Z","dir":"out","ok":true,"event":"session-closed","commands":39,"flagsUsed":0,"logPath":"/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-fix-compose/tmp/handover/ca0/build/compose_r1/c_ca04_1920_session.log"}

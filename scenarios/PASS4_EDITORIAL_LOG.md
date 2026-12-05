@@ -93,3 +93,13 @@ User decision 2026-10-02: commit each mission as it completes.
 | m06 | 2 rounds, confirmed | writer, script edit, playtest round; final confirmation 6/7 + re-entry fix | **done, committed 715a4462** |
 | m07 | 3 rounds, confirmed | writer, script edit, 2 playtest rounds; final confirmation 16/16 | **done, committed a6ba802c** |
 | m08 | 2 rounds, confirmed | writer, script edit, playtest round; final confirmation 8/9 (dashes in item text → engine) | **done, committed f3cf165f** |
+
+## CA Niamh ca16/ca19 reconcile (fix/ca-niamh-reconcile)
+
+- Niamh's ca19 step-away bark and notes prop now say a scheduled laptop rebuild, not an incident (kit source `quayholt_insurance.json`, regenerated with `apply_training_room.py --kit`). Shared `niamh_doherty_ambient.ink` untouched.
+- Verified, no edit: `kit_ca16_*` is never declared in ca00, ca03, ca08 or ca19, so the shared ink's ca16 sign-in guard cannot fire there. The four `kit_ca19_restart_choice` values (monday/now/tonight/silent) are unchanged.
+- ca19 flipHaul gained a fallback outcome row for restart_choice '' or 'asked'; `test/js/ca19-flip-haul-restart.test.mjs` asserts one outcome row per value.
+
+## ca16 R5 C16 fix set (fix/ca-r5-c16)
+- Logged, not built (d-6): the defend twin shows Samira only in the debrief. The twin has no world beat (no Ross desk, no cooler), so adding her in the world is not cheap.
+- Engine backlog, not fixed: kiosk description toast stays pinned after close; sort Result tab never shown; reply-board modal taller than 1000px; black camera band; two ending cards with no credits (owner question pending).

@@ -1,0 +1,21 @@
+{
+  "key": "218babaa20986d65dda799bfdd4c6bb6",
+  "npc": "ghost",
+  "text": "And when a committee room asks what could have prevented this, the answer was eighty-five thousand pounds and a man asking seven times.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:17:07Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/218babaa20986d65dda799bfdd4c6bb6.mp3",
+    "clean_md5": "de0de274e18208fe97a904f824e0d925",
+    "baked_md5": "894b68394a531b3050504a0029e68a75",
+    "baked": "2026-12-05"
+  }
+}

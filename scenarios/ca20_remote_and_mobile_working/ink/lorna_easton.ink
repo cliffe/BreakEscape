@@ -41,7 +41,8 @@ Lorna Easton: Can you read me the alarm code and which rooms they can use? It's 
     -> END
 + [I'll call you back on the number I have.]
     ~ ca20_call_owed = true
-    Lorna Easton: Of course. Ring me when you're somewhere quiet. #delivery: understanding, unbothered
+    ~ ca20_call_pick = "unfinished"
+    Lorna Easton: Of course. Step out to the porch and ring me back when you're clear of the queue. #delivery: understanding, unbothered
     #exit_conversation
     -> END
 
@@ -50,8 +51,23 @@ Lorna Easton: Thanks for ringing back. Is that better? #delivery: friendly, reli
 + [Read out the alarm code and the room list.]
     ~ ca20_call_code_given = true
     ~ ca20_call_owed = false
-    Lorna Easton: Perfect. And nobody heard it but me. #delivery: pleased, reassured
+    { ca20_in_cafe:
+        // Rung back from inside the café: the code goes out where people can hear it.
+        ~ ca20_call_pick = "read_it_out"
+        ~ ca20_call_overheard = true
+        Lorna Easton: Brilliant, thank you. That's them sorted. #delivery: relieved
+    - else:
+        ~ ca20_call_pick = "call_back"
+        Lorna Easton: Perfect. And nobody heard it but me. #delivery: pleased, reassured
+    }
     ~ ca20_call_ended = true
+    #exit_conversation
+    -> END
++ { ca20_in_cafe } [Not here. I'll ring you from the porch.]
+    // Still inside the café: keep the call owed so the porch Call button stays, nothing read out.
+    ~ ca20_call_owed = true
+    ~ ca20_call_pick = "unfinished"
+    Lorna Easton: Course. Step out to the porch and ring me there. #delivery: easy, patient
     #exit_conversation
     -> END
 

@@ -75,19 +75,19 @@ test('ca13: the "your brief" debrief names the contact list the brief asked for,
 test('ca18: the brief asks for the staff list and address pattern; the debrief and flip follow whether the spray ran', () => {
   const t = erb('ca18_credential_attacks_at_scale');
   assert.ok(!/not individual staff/.test(t), 'brief still steers away from the staff pins');
-  assert.match(t, /The team list and the address pattern are what the spray needs/);
+  assert.match(t, /A spray needs two of them before it can aim at anyone: a list of who works there, and the pattern their email addresses follow/);
   assert.match(t, /"sprayedGlobal": "guess_e18_sprayed"/);
   assert.match(t, /"guess_e18_sprayed": false/);
   assert.match(t, /"flipGuessIntroNoSpray": "The spray needs both the staff names/);
   assert.match(t, /"flipDefenderLineNoSpray"/);
-  // the "you built and sprayed" claim sits only under the sprayed condition
+  // the spray claim ("The spray and the stolen list hand a real attacker ...") sits only under the sprayed condition
   const panels = [...t.matchAll(/\{\s*"heading": "([^"]+)",\s*"text": "((?:[^"\\]|\\.)*)"(?:,\s*"condition": "([^"]*)")?/g)];
-  const claim = panels.filter((m) => /you built and sprayed/.test(m[2]));
+  const claim = panels.filter((m) => /the spray and the stolen list hand over/.test(m[2]));
   assert.equal(claim.length, 1);
   assert.equal(claim[0][3], 'globalVars.guess_e18_sprayed');
   const noSpray = panels.find((m) => m[1] === 'What a spray would have needed');
   assert.equal(noSpray[3], 'globalVars.guess_e18_landed && !globalVars.guess_e18_sprayed');
-  assert.match(noSpray[2], /needs both the staff names and the address pattern, and you did not note both, so it never ran/);
+  assert.match(noSpray[2], /needs both the staff list and the address pattern to aim at anyone, and you did not note both, so it never ran/);
   assert.equal(panels.find((m) => m[1] === 'What the campaign would have needed')[3], '!globalVars.guess_e18_landed');
   assert.ok(!/sprayed and stuffed from its public pages/.test(t));
 });
@@ -111,10 +111,10 @@ test('ca07: the debrief tells one payment story, and the opening card makes no c
   assert.ok(!/The payment released here/.test(opening));
   assert.ok(!/18,400/.test(opening), 'the Leeds deposit is the attacker-side pretext, not a second debrief payment');
   assert.match(opening, /can be moved on before anyone looks/);
-  // the Ashcarr payment appears once as paid (pay or silent) and once as never leaving (ringback)
+  // the Ashcarr payment appears once as paid (pay or silent) and once as a call that falls apart before any money moves (ringback)
   assert.match(panels.find((m) => m[1] === 'What the call bought')[3], /pay.*silent/);
   assert.equal(panels.find((m) => m[1] === 'Ringing back')[3], "globalVars.kit_ca07_call_choice === 'ringback'");
-  assert.match(panels.find((m) => m[1] === 'Ringing back')[2], /a payment that never left/);
+  assert.match(panels.find((m) => m[1] === 'Ringing back')[2], /before any money moves/);
 });
 
 test('ca07: the "When the voice wins" card points at no card that may not show, and the call is the call-taker\'s (no ambient name in an unconditioned card)', () => {
@@ -136,7 +136,7 @@ test('ca11: teamLine has a comma after "alone"; only see/correct/delete are call
 
 test('ca11: the debrief agrees with the inbox breach', () => {
   const t = erb('ca11_misdirected_data');
-  const panel = t.match(/"conceptPanel": \{[^}]*?"text": "([^"]*)"/)[1];
+  const panel = t.match(/"conceptPanel": \[\s*\{[^}]*?"text": "([^"]*)"/)[1];
   // e03a8b100 (27 Nov): the choice-2 verdict lines (check_then_send, send_wrong_sam) went when the episode became a sheet-marker play stage, so only the debrief and inbox checks remain.
   assert.ok(!/check_then_send|send_wrong_sam/.test(t), 'old choice-2 verdict keys are back');
   // Debrief does not say details never leave, against the inbox breach.

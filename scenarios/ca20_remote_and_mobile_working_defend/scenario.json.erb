@@ -83,7 +83,7 @@
         "reportReply": "Thanks. Security has it and will warn the others on the road.",
         "id": "e20_on_the_road_inbox",
         "title": "On the road",
-        "brief": "You're working away from the depot and the public networks and sign-in pages keep coming up: a café's Wi-Fi list, a hotel's, a page that wants your work password, a notice about a lost device. For each one, choose Trust (you'd connect or carry on), Report, Delete, or Verify (ask the venue for the network's name, or ring the service desk). On the venue's own network, with the VPN, ordinary work is fine; a page that wants your work password, or a network named to look like the venue's, is the trap. Never type your work password into a Wi-Fi page. Reporting or checking when you're unsure is always fine and never marked down, and no real network is joined and no real password is typed here.",
+        "brief": "You're working away from the depot and public networks, sign-in pages and notices keep coming up: a café's Wi-Fi list, a hotel's, a sign-in page, a notice about a lost device. For each one, choose Trust (you'd connect or carry on), Report, Delete, or Verify (ask the venue for the network's name, or ring the service desk). Some are real and some are traps. Reporting or checking when you're unsure is always fine and never marked down, and no real network is joined and no real password is typed here.",
         "realLabel": "Safe networks and pages",
         "scoringProfile": "awareness",
         "verifyVerdict": true,
@@ -177,10 +177,10 @@
           {
             "id": "e20_wifi_venue",
             "from": {
-              "name": "The Bean and Barrow"
+              "name": "BeanBarrow"
             },
             "kind": "page",
-            "subject": "At The Bean and Barrow: the Wi-Fi list",
+            "subject": "At BeanBarrow: the Wi-Fi list",
             "time": "09:50",
             "body": "You're after a seat and a coffee, and you open the Wi-Fi list to get online. Trust here means joining the network the café names.",
             "page": {
@@ -204,7 +204,7 @@
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "The board names the café's network, so you are not guessing: join 'BeanBarrow Guest', let the VPN come up, and ordinary work on it is fine. A stronger signal from a differently named network, like 'The Daily Grind' next door, is not yours. Asking staff to confirm the name does the same job."
+                "default": "The board names the café's network, so you are not guessing: join 'BeanBarrow Guest', let the VPN come up, and ordinary work on it is fine. A stronger signal from a differently named network, like 'The Daily Grind' next door, is not yours. The same rule holds anywhere on the road, including a hotel room later: pick the name the venue has posted, and treat a stronger signal, or one shouting FREE, as no proof of who runs it, because anyone can name a hotspot to look like the venue's. Asking staff to confirm the name does the same job."
               },
               "falseAlarmCost": "Reported instead of joined, you spend the afternoon on your phone's data and the VPN never comes up, over a network the café's own staff named on the board."
             }
@@ -286,6 +286,12 @@
                 "wifi_page_credentials",
                 "lookalike_domain"
               ],
+              "flagAlternatives": [
+                [
+                  "wifi_page_credentials",
+                  "lookalike_domain"
+                ]
+              ],
               "perFlagNote": {
                 "wifi_page_credentials": "A venue's Wi-Fi page asks you to accept the terms, sometimes an email or a room number. It has no reason to want your work password; one that does is a fake. The bar here also reads 'Not secure'. Even with a padlock, no Wi-Fi page needs your work password: a padlock only means the connection is encrypted, not that the page is honest.",
                 "lookalike_domain": "The page is on tarrowby-wifi.example, Tarrowby's name joined to a separate domain anyone can register; it isn't tarrowby.example. A venue's own Wi-Fi page is not hosted on a look-alike of your employer's name."
@@ -299,15 +305,15 @@
             "kind": "page",
             "subject": "From the café Wi-Fi: accept and connect",
             "time": "09:52",
-            "body": "Welcome to The Bean and Barrow. Tick to accept the terms and connect.",
+            "body": "Welcome to BeanBarrow. Tick to accept the terms and connect.",
             "page": {
-              "url": "https://thebeanandbarrow.example/wifi",
+              "url": "https://beanbarrow.example/wifi",
               "padlock": true,
               "certificate": {
-                "issuedTo": "thebeanandbarrow.example",
+                "issuedTo": "beanbarrow.example",
                 "issuer": "Open Certs Ltd"
               },
-              "heading": "The Bean and Barrow free Wi-Fi",
+              "heading": "BeanBarrow free Wi-Fi",
               "fields": [
                 {
                   "label": "I accept the terms",
@@ -394,8 +400,9 @@
               ],
               "flagAlternatives": [
                 [
-                  "senderTrust",
-                  "lookalike_domain"
+                  "lookalike_domain",
+                  "linkCredible",
+                  "senderTrust"
                 ]
               ],
               "perFlagNote": {
@@ -437,7 +444,7 @@
       "strings": {
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
-        "finished": "You have finished this part of Tarrowby's training. You can close this window.",
+        "finished": "That's this part of Tarrowby's training done.",
         "brief": "You're on a training day at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
         "allPhishRight": "Every trap was caught, with every sign named.",
         "noBlameLine": "Reading a screen over someone's shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
@@ -632,7 +639,10 @@
             "kit_tarrowby": {
               "lines": [
                 "CVs stacking up again.",
-                "Need some water."
+                "Need some water.",
+                "Three interviews already today.",
+                "Panel's running late again.",
+                "Machine tea again, then."
               ],
               "requireGlobal": {
                 "kit_quiet": false
@@ -681,7 +691,10 @@
             "kit_tarrowby": {
               "lines": [
                 "Fleet's all out today.",
-                "Parched after that yard run."
+                "Parched after that yard run.",
+                "Two drivers short on the Leeds run.",
+                "Rota's a nightmare this week.",
+                "Every van's accounted for, near enough."
               ],
               "requireGlobal": {
                 "kit_quiet": false

@@ -1,0 +1,13 @@
+{
+  "key": "f4d4f1ad055ceca63d5071a67e1f5730",
+  "npc": "security_guard_patrol",
+  "text": "When you know something, come and tell me, and you can have it.",
+  "voice": "Leda",
+  "style": "Hospital security officer on nights. Consistent Liverpool / Scouse accent throughout. Warm and quick with a joke until the moment she isn't -- then completely immovable. Not stupid, not a jobsworth, genuinely believes the corridor is her responsibility.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:26:15Z"
+}

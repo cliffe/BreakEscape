@@ -1,0 +1,14 @@
+{
+  "key": "0d02e11b4b0c0cb2f4480c375b2edde7",
+  "npc": "nilesh_solanki",
+  "text": "Leave it in the open-plan office next door, somewhere people stop for a minute, like the kettle or the water cooler.",
+  "delivery": "stepping into the attacker-side host role, conspiratorial but light",
+  "voice": "Iapetus",
+  "style": "Tarrowby's IT service desk analyst, in his 30s, patient and helpful with an \"ask first\" manner. Speak with a consistent East Midlands accent from Leicester throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca15_shadow_it",
+  "source": "generate",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T04:26:09Z"
+}

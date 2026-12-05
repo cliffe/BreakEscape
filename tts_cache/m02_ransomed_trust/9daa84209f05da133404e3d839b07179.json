@@ -1,0 +1,13 @@
+{
+  "key": "9daa84209f05da133404e3d839b07179",
+  "npc": "narrator",
+  "text": "Your name should be on the visitor log at reception.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:09:24Z"
+}

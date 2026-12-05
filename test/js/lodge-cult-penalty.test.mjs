@@ -4,7 +4,7 @@
 // scene's clocks with the real timer dispatcher (the 45 s fallback only when the chat never opened; the backstop never re-emits
 // lodge_lost after LOST; a reload mid-chat still ends LOST).
 // Run with: bin/test-js test/js/lodge-cult-penalty.test.mjs
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -129,7 +129,8 @@ test('(e) no lodge item heals (the finale has no consumable top-up)', () => {
 
 test('(f) cp_fed = false renders the pre-penalty data: vouch 27, right_call, backfire 40 HP / 3, no fed rows, stage, timers or LOST ending', () => {
     const old = renderLodge([['<% cp_fed = true %>', '<% cp_fed = false %>']]);
-    const text = JSON.stringify(old);
+    // the lodge_lost_property noticeboard prop (room dressing) is not the LOST-ending global
+    const text = JSON.stringify(old).replace(/lodge_lost_property/g, 'lodge_noticeboard_prop');
     for (const k of ['lodge_fed', 'lodge_lost', 'ded_l_manifest_fed', 'lodge_rite_lost', 'deferToMusic', 'refuseWhenServerGlobal', 'caseClosedLine']) assert.ok(!text.includes(k), k);
     assert.equal(old.timers, undefined);
     assert.equal(old.doom.sources.vouched.amount, 27);
@@ -191,7 +192,7 @@ test('the fed stage and its scene: not hostile, at dagon_post, revealed once on 
     const fed = sc.rooms.lodge_undercroft.npcs.find((n) => n.id === 'ded_l_manifest_fed');
     assert.equal(fed.behavior.hostile, undefined);
     assert.equal(fed.globalVarOnKO, undefined, 'no KO global: the gate stays NOT ARMED');
-    assert.deepEqual(fed.position, { x: 5, y: 5 }, 'the 10x10 room\'s centre until the redress moves dagon_post');
+    assert.deepEqual(fed.position, { x: 10, y: 6 }, 'Dagon\'s post in the middle of the 20x10 undercroft (LODGE_REDRESS_PLAN section 5, T0)');
     assert.deepEqual([fed.spriteSheet, fed.spriteTalk], ['male_spy_v2', 'assets/characters/male_hacker_hood_v2_talk.png'], 'the tiers\' stand-in until the Dagon art lands');
     assert.deepEqual(fed.eventMappings, [{ eventPattern: 'global_variable_changed:lodge_fed_speaks', condition: 'value === true', onceOnly: true, fireOnlyWhenLoaded: true, conversationMode: 'person-chat', targetKnot: 'fed', disableClose: true, endingCheck: false }]);
     const scene = sc.triggers.find((t) => t.id === 't_lodge_fed_scene');
@@ -242,7 +243,7 @@ test('cutscene ink: over every verdict and favour combination the cause lines ar
         }
         if (a) want.push("Narrator: Prof. Harriet Quayle's cane, fetched.");
         if (b) want.push("Narrator: Delphine Oduya's umbrella, fetched.");
-        assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', 'Narrator: Dagon has fed on every mistake tonight:', ...want, "Handler: It's done. Get out of there."]);
+        assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', 'Narrator: Dagon has fed on every mistake tonight:', ...want, "Handler: It's fed. That's it, then. Get out before the sea comes up those stairs."]);
         // the first line opens the chat (the 45 s fallback stands down); lodge_lost and the exit come on the tags-only step after the last line
         assert.ok(tags.includes('0:set_global:lodge_fed_chat_open:true'), tags.join(' | '));
         assert.deepEqual(tags.filter((t) => /lodge_lost|exit_conversation/.test(t)), ['end:set_global:lodge_lost:true', 'end:exit_conversation']);
@@ -303,10 +304,13 @@ globalThis.window = {
 const applyUrl = dataUrl('export function applyActions() { return []; }');
 const dispSrc = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8').split("'../systems/apply-actions.js'").join(`'${applyUrl}'`);
 const { ScenarioTimerDispatcher } = await import(dataUrl(dispSrc));
+const realDateNow = Date.now; // the world() below swaps Date.now for its own clock
+after(() => { Date.now = realDateNow; });
 const quiet = (fn) => { const s = [console.log, console.warn]; console.log = console.warn = () => {}; try { return fn(); } finally { [console.log, console.warn] = s; } };
 
 function world({ chatOpens = true, chatEndsAt = 30000, saved = null, globals = {} } = {}) {
     listeners.clear();
+    Date.now = realDateNow; // the previous world's test clock off, so the dispatcher below reads the real time
     const g = { ...sc.globalVariables, lodge_fed: true, ...globals };
     window.gameState.globalVariables = g;
     const log = { chatOpened: 0, lostSeen: 0, lostAt: null, task: 0, music: 0 };
@@ -328,7 +332,8 @@ function world({ chatOpens = true, chatEndsAt = 30000, saved = null, globals = {
         if (!musicDone && evaluateActionCondition(lostEv.condition.replace(/^value === true && /, ''), g)) { musicDone = true; log.music++; }
     });
     const d = quiet(() => new ScenarioTimerDispatcher(sc, saved ? { saved } : {}));
-    const base = Date.now();
+    const base = realDateNow();
+    Date.now = () => base + clock; // a startOnGlobal timer starts when its global is set, on the test clock
     return {
         g, log, d, set,
         // run the clock (ms since lodge_fed_below) in 250 ms steps, the chat ending at chatEndsAt after it opened
@@ -345,8 +350,9 @@ const timer = (id) => sc.timers.find((t) => t.id === id);
 
 test('fed clocks, the timers: the rise is held 6 s; the 45 s fallback waits for a chat that never opened; the long backstop is cancelled by lodge_lost', () => {
     assert.deepEqual(timer('lodge_fed_rise_t'), { id: 'lodge_fed_rise_t', startOnGlobal: 'lodge_fed_below', delayMs: 6000, setGlobal: { lodge_fed_speaks: true } });
-    assert.deepEqual(timer('lodge_fed_end_t'), { id: 'lodge_fed_end_t', startOnGlobal: 'lodge_fed_below', delayMs: 45000, condition: 'globalVars.lodge_fed_chat_open !== true', setGlobal: { lodge_lost: true } });
-    assert.deepEqual(timer('lodge_fed_backstop_t'), { id: 'lodge_fed_backstop_t', startOnGlobal: 'lodge_fed_below', delayMs: 90000, cancelOnGlobal: 'lodge_lost', condition: 'globalVars.lodge_lost !== true', setGlobal: { lodge_lost: true } });
+    // LODGE_REDRESS_PLAN section 5 (T0): the fallback is cancelled by the chat-open marker; the backstop runs from it (120 s is the placeholder until S0e sizes it) and is cancelled by lodge_lost
+    assert.deepEqual(timer('lodge_fed_end_t'), { id: 'lodge_fed_end_t', startOnGlobal: 'lodge_fed_below', delayMs: 45000, cancelOnGlobal: 'lodge_fed_chat_open', condition: 'globalVars.lodge_fed_chat_open !== true', setGlobal: { lodge_lost: true } });
+    assert.deepEqual(timer('lodge_fed_backstop_t'), { id: 'lodge_fed_backstop_t', startOnGlobal: 'lodge_fed_chat_open', delayMs: 120000, cancelOnGlobal: 'lodge_lost', condition: 'globalVars.lodge_lost !== true', setGlobal: { lodge_lost: true } });
 });
 
 test('fed clocks: a normal chat opens at the rise and ends LOST by its own last line; no timer sets lodge_lost again', () => {
@@ -376,23 +382,23 @@ test('fed clocks: a slow chat (60 s) is not cut off at 45 s, ends LOST itself, a
     assert.deepEqual([w.log.lostSeen, w.log.task, w.log.music], [1, 1, 1]);
 });
 
-test('fed clocks: a chat that opened and never closed is ended by the 90 s backstop, once', () => {
+test('fed clocks: a chat that opened and never closed is ended by the 120 s backstop (from the chat opening at 6 s), once', () => {
     const w = world({ chatEndsAt: null });
     w.arrive();
-    w.run(130000);
-    assert.ok(w.log.lostAt >= 90000 && w.log.lostAt < 91000, `LOST at ${w.log.lostAt}`);
+    w.run(140000);
+    assert.ok(w.log.lostAt >= 126000 && w.log.lostAt < 127000, `LOST at ${w.log.lostAt}`);
     assert.deepEqual([w.log.lostSeen, w.log.task, w.log.music], [1, 1, 1]);
 });
 
 test('fed clocks: a reload mid-chat (20 s in) still ends LOST, once, by the backstop; the scene and chat do not replay', () => {
     // the save before the reload: the scene ran, the rise fired, the chat had opened; 20 s on the started timers
-    const saved = { elapsedMs: 20000, fired: ['lodge_fed_rise_t'], cancelled: [], started: { lodge_fed_end_t: 20000, lodge_fed_backstop_t: 20000 } };
+    const saved = { elapsedMs: 20000, fired: ['lodge_fed_rise_t'], cancelled: [], started: { lodge_fed_end_t: 20000, lodge_fed_backstop_t: 14000 } }; // the backstop started with the chat, 6 s in
     const w = world({ saved, globals: { lodge_fed_below: true, lodge_fed_speaks: true, lodge_fed_chat_open: true } });
     const scene = sc.triggers.find((t) => t.id === 't_lodge_fed_scene');
     assert.ok(!evaluateActionCondition(scene.condition, w.g), 'arriving again does not replay the scene');
-    w.run(100000);
+    w.run(130000);
     assert.equal(w.log.chatOpened, 0, 'lodge_fed_speaks does not change again, so the onceOnly chat does not reopen');
-    assert.ok(w.log.lostAt >= 69000 && w.log.lostAt < 71000, `LOST at ${w.log.lostAt} (90 s from the descent, 70 s after the reload)`);
+    assert.ok(w.log.lostAt >= 105000 && w.log.lostAt < 107000, `LOST at ${w.log.lostAt} (120 s from the chat opening, 106 s after the reload)`);
     assert.deepEqual([w.log.lostSeen, w.log.task, w.log.music], [1, 1, 1]);
 });
 
@@ -406,8 +412,10 @@ test('fed clocks: a reload before the chat opened (10 s in) ends LOST at the 45 
 
 test('fed scene: the handler brief call stops ringing once lodge_fed is true, and the Mission Brief popup is off once lodge_fed_below is', () => {
     const tc = sc.rooms.lodge_foyer.npcs.concat(Object.values(sc.rooms).flatMap((r) => r.npcs || [])).find((n) => n.id === 'ded_l_handler').timedConversation;
-    assert.equal(tc.ring.ringWhile, '!globalVars.lodge_fed');
+    // Blind R1 5b: also stops once the briefing has been given as texts (opening the thread first), so it never plays twice
+    assert.equal(tc.ring.ringWhile, '!globalVars.eh_briefing_done && !globalVars.lodge_fed');
     assert.equal(sc.skip_brief_popup_if_global, 'lodge_fed_below');
-    assert.ok(evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: false }), 'non-fed: the call still rings');
-    assert.ok(!evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: true }));
+    assert.ok(evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: false, eh_briefing_done: false }), 'non-fed: the call still rings');
+    assert.ok(!evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: true, eh_briefing_done: false }));
+    assert.ok(!evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: false, eh_briefing_done: true }), 'briefed by texts: no second briefing');
 });

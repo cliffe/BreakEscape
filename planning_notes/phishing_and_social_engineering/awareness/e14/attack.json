@@ -24,7 +24,7 @@
       "reduceNote": "Lock your profile down: an attacker reads your employer, team and manager straight off a public profile."
     },
     "df_system": {
-      "text": "A job advert Dani reposted names the practice's new finance system by name.",
+      "text": "A job advert Dani reposted says the practice is moving onto a new finance system.",
       "subject": "dani", "source": "post_system",
       "provides": [
         { "type": "reference", "value": "ms_finance_system", "label": "the new finance system", "kind": "distinctive" }

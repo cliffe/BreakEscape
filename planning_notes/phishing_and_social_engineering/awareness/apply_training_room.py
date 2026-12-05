@@ -279,7 +279,7 @@ def refresh_text(text, host_id=None, shell=None):
     text = _replace(text, _member(text, tr, 'lighting'), _indented(rf['lighting'], 6))
     ha, hb = find_host_span(text, host_id, shell)
     pa, pb = _member(text, ha, 'position')
-    text = _replace(text, (pa, pb), _indented(copy.deepcopy(training_room.HOST_POSITION), 10))
+    text = _replace(text, (pa, pb), _indented(copy.deepcopy(training_room.host_position(shell)), 10))
     if 'chatBackground' in rf:
         tr = _training_room(text)
         if any(k == 'chatBackground' for k, _, _ in _members(text, tr)):
@@ -306,7 +306,7 @@ def refresh_text(text, host_id=None, shell=None):
     new_host = json.loads(text[slice(*find_host_span(text, host_id, shell))])
     hosts = [n for n in exp['rooms']['training_room']['npcs'] if n.get('id') == new_host.get('id')]
     assert len(hosts) == 1, 'expected one host NPC by id'
-    hosts[0]['position'] = copy.deepcopy(training_room.HOST_POSITION)
+    hosts[0]['position'] = copy.deepcopy(training_room.host_position(shell))
     assert json.loads(text) == exp, 'refresh changed more than the host position, lighting and chatBackground'
     return text
 

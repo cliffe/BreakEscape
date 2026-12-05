@@ -1,5 +1,5 @@
 import { MinigameScene } from '../framework/base-minigame.js';
-import { resolveBiometricThreshold, evaluateBiometricLock } from '../../systems/biometric-lock.js';
+import { resolveBiometricThreshold, evaluateBiometricLock, sampleForServer } from '../../systems/biometric-lock.js';
 import { normaliseSample } from '../../systems/biometric-samples.js';
 import { generatePrint, drawPrint, patternForOwner } from '../dusting/fingerprint-generator.js';
 import {
@@ -221,7 +221,7 @@ export class FingerprintReaderMinigame extends MinigameScene {
     }
 
     finishScan(sample) {
-        const { result } = evaluateBiometricLock({
+        const { result, sample: matched } = evaluateBiometricLock({
             requires: this.requires,
             threshold: this.threshold,
             samples: this.samples,
@@ -231,7 +231,9 @@ export class FingerprintReaderMinigame extends MinigameScene {
         this.scanning = false;
         // A lock with a second step is not open yet: an accepted print says only that
         const gated = this.isGated();
-        this.setResult(gated && result === 'accepted'
+        // S10: a requiresSample lock opens only when the server agrees, so no early success toast either
+        const holdToast = gated || this.requiresSample();
+        this.setResult(holdToast && result === 'accepted'
             ? 'Print accepted.'
             : messageForOutcome(result, { sample, threshold: this.threshold, signText: this.signText }), result);
 
@@ -244,11 +246,13 @@ export class FingerprintReaderMinigame extends MinigameScene {
 
         if (result === 'accepted') {
             this.accepted = true;
+            // Server trust S10: the accepted lift goes up with the unlock POST (onAccepted(sample))
+            this.acceptedSample = sampleForServer(matched || sample);
             // A close during the accept hold still unlocks (complete() below)
             this.markSuccessPending();
             this.setLed('ok');
             window.playUISound?.('confirm');
-            if (!gated) {
+            if (!holdToast) {
                 window.gameAlert?.(`You unlocked the ${this.lockType} with ${sample.ownerName || sample.owner}'s fingerprint.`,
                     'success', 'Biometric Unlock Successful', 5000);
             }
@@ -283,6 +287,15 @@ export class FingerprintReaderMinigame extends MinigameScene {
         return !!(props.connectedRoom && window.gameScenario?.rooms?.[props.connectedRoom]?.secondStep);
     }
 
+    // Server trust S10: the lock asks the server to confirm the print (room flag read as isGated does)
+    requiresSample() {
+        const lockable = this.lockable;
+        if (lockable?.scenarioData?.requiresSample) return true;
+        const props = lockable?.doorProperties;
+        if (!props) return false;
+        return !!(props.requiresSample || (props.connectedRoom && window.gameScenario?.rooms?.[props.connectedRoom]?.requiresSample));
+    }
+
     setResult(message, result) {
         this.resultElement.className = `fpr-result${result ? ` fpr-result-${result}` : ''}`;
         this.resultElement.textContent = '';
@@ -308,7 +321,7 @@ export class FingerprintReaderMinigame extends MinigameScene {
         super.complete(success);
         if (accepted && !this._acceptedFired) {
             this._acceptedFired = true;
-            if (typeof this.onAccepted === 'function') this.onAccepted();
+            if (typeof this.onAccepted === 'function') this.onAccepted(this.acceptedSample || null);
         }
     }
 
@@ -371,7 +384,8 @@ function emitDoorFailure(lockable, type, result) {
 
 /**
  * Open the reader for a biometric lock. With no lifted prints it shows one alert and no overlay.
- * onAccepted runs after the overlay closes on an accepted lift; the optional onRefused(reason)
+ * onAccepted(sample) runs after the overlay closes on an accepted lift, with the lift trimmed to the
+ * fields the server keeps (server trust S10: it rides the unlock POST); the optional onRefused(reason)
  * runs on every refusal (the overlay stays open).
  */
 export function startFingerprintReader(lockable, type, lockRequirements, onAccepted, onRefused) {

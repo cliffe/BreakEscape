@@ -1,0 +1,27 @@
+{
+ "globals": {
+  "kit_defend_done": true,
+  "kit_key_caught": true,
+  "kit_caught": true
+ },
+ "steps": [
+  {
+   "talk": "thandiwe",
+   "picks": [
+    "Thanks, Thandiwe"
+   ]
+  },
+  {
+   "said": [
+    "You checked it before it moved",
+    "A voice can be copied"
+   ],
+   "notSaid": [
+    "went out on"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

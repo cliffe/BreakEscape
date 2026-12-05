@@ -50,8 +50,9 @@
       "feedbackMode": "immediate",
       "headerPanel": "off",
       "glossary": "closed",
-      "channelTells": ["unrequested_mfa_push", "mfa_number_relay", "secrecy_or_bypass"],
+      "channelTells": ["unrequested_mfa_push", "odd_sign_in_place", "mfa_number_relay", "secrecy_or_bypass"],
       "flagChips": {
+        "odd_sign_in_place": "A sign-in from an unfamiliar place or at an odd hour",
         "mfa_number_relay": "A message asking you to type or read back a sign-in number or code"
       },
       "genuineCopy": {
@@ -63,6 +64,7 @@
         "whyBothHalves": "Both halves matter: denying a prompt you didn't start stops the attack, and approving the ones you did keeps you working."
       },
       "skillNames": {
+        "odd_sign_in_place": "Unusual sign-in places",
         "mfa_number_relay": "Sign-in number requests",
         "unrequested_mfa_push": "Sign-in approval requests"
       },
@@ -100,10 +102,14 @@
             "location": "Unknown location, outside the UK",
             "device": "Windows PC"
           },
+          "factorStrings": {
+            "odd_sign_in_place": { "redFlag": "A sign-in prompt at 02:40 from an unknown location outside the UK" }
+          },
           "truth": {
             "isPhish": true,
-            "flags": ["unrequested_mfa_push"],
+            "flags": ["unrequested_mfa_push", "odd_sign_in_place"],
             "perFlagNote": {
+              "odd_sign_in_place": "Your own phone is in Leeds and it is the middle of the night. A prompt from an unknown place outside the UK, at that hour, is not you.",
               "unrequested_mfa_push": "A sign-in prompt at 02:40, from a Windows PC outside the UK that is not yours, while you were asleep, means someone has your password and is hoping you will tap Approve. Deny it and report it; the service desk changes the password."
             },
             "ifTrusted": "Approving would let the sender into your Tarrowby account, with your access, from a computer you've never used.",
@@ -254,6 +260,8 @@
       "teamLine": "By reporting or checking {n} of these rather than going along with them, you kept a risk away from the rest of your team.",
       "weakestTells": "The risks most often missed: {names} ({counts} each).",
       "weakestTell": "The risk most often missed: {names} ({counts}).",
+      "weakestUnnameds": "Your calls were right, but you did not name these risks: {names} ({counts} each).",
+      "weakestUnnamed": "Your call was right, but you did not name this risk: {names} ({counts}).",
       "brief": "You're on a training day at Tarrowby Logistics in the depot office. First you play the attacker: look at what a colleague has put online (click a line to note it), build a guess list from it, and watch how fast a reused password opens his work account. Then it's your own account under attack, and you lock it down. Only the lock-down part is scored.",
       "flipHeading": "Now it's your phone.",
       "flipGuessIntro": "You watched a reused password open a colleague's account. Here is the other end: your own phone.",
@@ -272,7 +280,7 @@
         { "heading": "The sign-in ladder", "text": "Turn on a second step beyond the password wherever you can. A passkey is best: it only works on the real site, so it can't be phished or relayed. An authenticator app with number matching is next. A text code is a last resort, but still far better than a password alone." },
         { "heading": "Browsers, notes and managers", "text": "A password manager makes and remembers a different password for every account and fills it in only on the right site. Your browser's own manager is fine for personal accounts on your own devices; at work, use what the organisation provides. Never leave a password on a note on a shared desk, monitor or keyboard." },
         { "heading": "What a passkey is", "text": "A passkey replaces the password with a secret kept on your device or in your manager, unlocked the way you unlock your phone. Because it is tied to the real website, it can't be typed into a fake page, reused on another site, or leaked in someone else's breach." },
-        { "heading": "A password for free", "text": "A password reused from a breached hobby site opens a work account for free. A different password for every account, kept in a manager, and a passkey where the site offers one, are where that chain breaks." }
+        { "heading": "A password for free", "text": "A password reused from a breached hobby site opens a work account, and because the logins on that desk are shared and written on notes, no one can tie a single action to a person." }
       ]
     },
     "_defendOnly": {

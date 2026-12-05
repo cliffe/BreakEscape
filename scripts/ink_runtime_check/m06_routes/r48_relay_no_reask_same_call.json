@@ -1,0 +1,12 @@
+{"steps":[
+{"note":"S9 review M1: Irina is KO'd and HaX holds the wordlist and badges (has_* true, as while a give is in flight). Each relay call ends on one text-free exit choice, so the re-ask is not offered in the same call."},
+{"set":{"briefing_played":true,"first_contact":false,"irina_ko":true,"has_keycard":true,"has_text_file":true}},
+{"talk":"phone","knot":"relay_wordlist","picks":[]},
+{"said":["Pulled off her workstation. Sent.","[0] Thanks."],"notSaid":["[1] "]},
+{"talk":"phone","knot":"relay_cto_badge","picks":[]},
+{"said":["Rebuilt from the reader logs. Sent. Her office","[0] Thanks."],"notSaid":["[1] "]},
+{"talk":"phone","knot":"relay_exec_badge","picks":[]},
+{"said":["The wing's east of the data centre","[0] Thanks."],"notSaid":["[1] "]},
+{"talk":"phone","picks":["Thanks"]},
+{"maxRun":9}
+]}

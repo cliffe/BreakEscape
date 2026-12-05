@@ -195,16 +195,17 @@ def _strip_quiet(cond):
     return cond.replace(' && globalVars.kit_quiet === true', '')
 
 
-def _ask_condition(cond, done_key, choice_key):
-    """The ask's condition without the quiet flag, and with `not done` and `not answered yet`."""
+def _ask_condition(cond, done_key, choice_key, with_done=True):
+    """The ask's condition without the quiet flag, and with `not done` and `not answered yet`. With `with_done`
+    False (a set piece's `leadInNoDone`, the lost-bark fix) the lead-in bark reads only the live choice."""
     cond = _strip_quiet(cond) or 'true'
-    for term in (f'!globalVars.{done_key}', f"globalVars.{choice_key} === ''"):
+    for term in ((f'!globalVars.{done_key}',) if with_done else ()) + (f"globalVars.{choice_key} === ''",):
         if term not in cond:
             cond += f' && {term}'
     return cond
 
 
-def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key):
+def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_no_done=False):
     """Re-arm after a reload. Pending and held mappings live in memory only, so a player who reloaded while
     the ask waited (its trigger already true, so it never fires again) would never be asked. On `game_loaded`:
     ask now if the beat is live, nobody has been asked and it is not over; or, if the ask was made and not
@@ -217,7 +218,8 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key):
     for src in twins + [ask]:
         m = copy.deepcopy(src)
         m['eventPattern'] = 'game_loaded'
-        m['condition'] = f'{live} && globalVars.{asked_key} !== true'
+        lv = live.replace(f' && !globalVars.{done_key}', '') if (twins_no_done and src is not ask) else live
+        m['condition'] = f'{lv} && globalVars.{asked_key} !== true'
         m['onceOnly'] = True
         m[KEY] = f'{src[KEY]}~rearm'
         out.append(m)
@@ -297,9 +299,13 @@ def step_away_defaults(piece):
                     # depend on the kiosk's quiet flag (closing the debrief again clears it, and the dropped
                     # ask left the success screen held for ever), and must not run once the colleague has
                     # been answered or the beat is over
+                    # `leadInNoDone` (the lost-bark fix): the lead-in bark (the ask's twin) reads the live choice only,
+                    # so a done timer that flips while the player is in a minigame cannot drop it
+                    no_done = bool(piece.get('leadInNoDone'))
+                    x_done = lambda x: x is m or not no_done
                     for x in [m] + twins:
-                        x['condition'] = _ask_condition(x.get('condition'), done_key, choice_key)
-                    rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key)
+                        x['condition'] = _ask_condition(x.get('condition'), done_key, choice_key, x_done(x))
+                    rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key, no_done)
         if done_key and choice_key:
             # the follow-through (a witness reacts to the colleague's answer) is not tied to the quiet flag either
             for m in maps:

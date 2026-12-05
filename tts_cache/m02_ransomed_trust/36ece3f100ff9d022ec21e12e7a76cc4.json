@@ -1,0 +1,13 @@
+{
+  "key": "36ece3f100ff9d022ec21e12e7a76cc4",
+  "npc": "security_guard_patrol",
+  "text": "Control won't say. Somebody with a control line, and there aren't many of those.",
+  "voice": "Leda",
+  "style": "Hospital security officer on nights. Consistent Liverpool / Scouse accent throughout. Warm and quick with a joke until the moment she isn't -- then completely immovable. Not stupid, not a jobsworth, genuinely believes the corridor is her responsibility.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:26:00Z"
+}

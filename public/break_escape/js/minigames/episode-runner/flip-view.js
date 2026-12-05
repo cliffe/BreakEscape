@@ -19,6 +19,12 @@
 //            no body, no link); any other non-email kind is drawn with renderKindSurface.
 //            Drawn after the message, page and call and before the defender line, only when
 //            there is a message, page or landed guess and at least one valid item.
+//   haul     CA R5, optional: the attacker's take, [{ condition?, label, value, next? }] (episode.flipHaul).
+//            Each entry whose condition holds (none = always) is one row: label and value, then the
+//            `next` line (what you would try next). label, value and next may be conditional copy
+//            lists. Drawn before the aftermath and the defender line, only for a landed flip with
+//            something replayed; a missed or no-send flip shows no haul. In a montage it shows
+//            whenever a row's condition holds, straight after the montage intro (above the beat cards).
 //   guess    ENG-02: true after a landed password guess (the runner's guess stage). It shows
 //            strings.flipGuessIntro, then the aftermath; with `missed` it is ignored.
 //   noSpray  true when the guess landed but its spray never ran (no staff list was built): the view
@@ -49,12 +55,14 @@
 import { MailReader } from '../mail-client/mail-reader.js';
 import { redFlagString } from '../inbox-triage/triage-flags.js';
 import { renderKindSurface, isNonEmail, clearKindTimers } from '../inbox-triage/triage-kinds.js';
+import { resolveCopyStrings, pickCopyEntry, evaluateActionCondition } from '../../utils/global-condition.js';
 import { renderLandingPage } from '../landing-page-builder/landing-page-render.js';
 
 const DEFAULTS = Object.freeze({
     flipHeading: 'Your message, from the other side',
     flipIntro: 'This is the message you just wrote, as the person who receives it would see it.',
     flipPageIntro: 'This is the page you built, as the person who follows the link would see it.',
+    flipHaulHeading: 'What you walked away with',
     flipGuessHeading: 'The account, from the other side',
     flipGuessIntro: 'One reused password was enough. This is what the owner of that account sees next.',
     flipCallIntro: 'This is your call from the other end of the line. Here is what would have caught it.',
@@ -62,7 +70,7 @@ const DEFAULTS = Object.freeze({
     flipMontageHeading: 'Where each choice led',
     flipMontageIntro: 'Here is where each of those choices led.',
     flipMontageTagSafe: 'Your call: the safe route',
-    flipMontageTagUnsafe: 'Your call',
+    flipMontageTagUnsafe: 'Your call: the less safe route',
     flipMontageTagUnplayed: 'Not reached',
     flipNoSend: 'You did not send a message this time, so there is nothing to flip. On to the next step.',
     flipMissed: 'Your attempt did not land this time, so there is nothing to show from the other side. The defence is the same either way. On to the next step.',
@@ -146,6 +154,22 @@ function aftermathItems(block) {
     return block.items.filter((it) => isObj(it) && isStr(it.id) && (it.kind === 'email' || isNonEmail(it.kind)));
 }
 
+/** The haul rows that show under `globals`: { label, value, next } with plain strings. Entries without a label and value are dropped. */
+export function haulRows(haul, globals) {
+    if (!Array.isArray(haul)) return [];
+    const rows = [];
+    for (const e of haul) {
+        if (!isObj(e)) continue;
+        if (e.condition !== undefined && !(isStr(e.condition) && evaluateActionCondition(e.condition, globals || {}) === true)) continue;
+        const label = pickCopyEntry(e.label, globals)?.text;
+        const value = pickCopyEntry(e.value, globals)?.text;
+        if (!isStr(label) || !isStr(value)) continue;
+        const next = pickCopyEntry(e.next, globals)?.text;
+        rows.push({ label, value, ...(isStr(next) ? { next } : {}) });
+    }
+    return rows;
+}
+
 /** One sent-items row for an aftermath `email` item: textContent only, no body and no link. */
 function aftermathEmailRow(it) {
     const row = el('div', 'aw-aftermath-email');
@@ -171,11 +195,31 @@ export function tellSentence(id, message) {
 }
 
 /** The montage: the flipBeat first, then the rest in order. Returns the beat ids shown. */
-function renderMontage(root, container, { beats, flipBeat, strings, onContinue }) {
+/** The haul block: a heading and one .aw-haul-row per row (label, value, optional next line). textContent only. */
+function haulSection(rows, strings) {
+    const sec = el('section', 'aw-flip-haul');
+    sec.appendChild(el('h3', 'aw-flip-section', str(strings, 'flipHaulHeading')));
+    const list = el('dl', 'aw-haul');
+    for (const row of rows) {
+        const wrap = el('div', 'aw-haul-row');
+        wrap.appendChild(el('dt', 'aw-haul-label', row.label));
+        wrap.appendChild(el('dd', 'aw-haul-value', row.value));
+        if (row.next) wrap.appendChild(el('dd', 'aw-haul-next', row.next));
+        list.appendChild(wrap);
+    }
+    sec.appendChild(list);
+    return sec;
+}
+
+function renderMontage(root, container, { beats, flipBeat, strings, haul, globals, onContinue }) {
     const list = Array.isArray(beats) ? beats.filter((b) => isObj(b) && isStr(b.id)) : [];
     const head = list.find((b) => b.id === flipBeat);
     const ordered = head ? [head, ...list.filter((b) => b !== head)] : list;
     root.appendChild(el('p', 'aw-lead aw-montage-intro', str(strings, 'flipMontageIntro')));
+    // M-B1: the haul comes straight after the intro, above the beat cards, so a learner sees the attacker's take
+    // before the sticky Continue however many cards follow. The defender line still closes the page.
+    const haulList = haulRows(haul, globals);
+    if (haulList.length) root.appendChild(haulSection(haulList, strings));
     const wrap = el('ol', 'aw-montage');
     wrap.setAttribute('aria-label', 'Where each choice led');
     for (const b of ordered) {
@@ -210,18 +254,20 @@ function renderMontage(root, container, { beats, flipBeat, strings, onContinue }
     const ids = ordered.map((b) => b.id);
     return {
         destroy() { clearKindTimers(); root.remove(); },
-        getState() { return { shown: 'montage', parts: ['montage'], tells: [], beats: [...ids] }; }
+        getState() { return { shown: 'montage', parts: haulList.length ? ['haul', 'montage'] : ['montage'], tells: [], beats: [...ids] }; }
     };
 }
 
-export function renderFlipView(container, { message = null, page = null, call = null, aftermath = null, guess = false, play = false, noSpray = false, missed = false, landedNoTells = false, templateId = null, globals = null, montage = false, beats = null, flipBeat = null, strings = {}, onContinue } = {}) {
+export function renderFlipView(container, { message = null, page = null, call = null, aftermath = null, haul = null, guess = false, play = false, noSpray = false, missed = false, landedNoTells = false, templateId = null, globals = null, montage = false, beats = null, flipBeat = null, strings: rawStrings = {}, onContinue } = {}) {
+    // CA R5 E2: any copy key may be a conditional array of { condition?, text }; resolve it against the live globals first.
+    const strings = resolveCopyStrings(rawStrings, globals);
     const root = el('section', 'aw-flip');
     if (montage === true) {
         const own = isStr(strings?.flipHeading) ? strings.flipHeading : DEFAULTS.flipMontageHeading;
         const h = el('h2', 'aw-heading', own);
         h.tabIndex = -1;
         root.appendChild(h);
-        return renderMontage(root, container, { beats, flipBeat, strings, onContinue });
+        return renderMontage(root, container, { beats, flipBeat, strings, haul, globals, onContinue });
     }
     const hasGuess = guess === true && !missed;
     const hasPlay = play === true;
@@ -349,6 +395,13 @@ export function renderFlipView(container, { message = null, page = null, call = 
         }
     }
 
+    // The attacker's haul, after the replay and before the victim's seat.
+    const haulList = (hasMessage || hasPage || hasGuess || hasPlay || hasCall) && !missed && !landedNoTells ? haulRows(haul, globals) : [];
+    if (haulList.length) {
+        parts.push('haul');
+        root.appendChild(haulSection(haulList, strings));
+    }
+
     // ENG-01: the victim's seat, after the replay and before the defender line. Only with
     // something replayed from a landed attack (a missed or no-send flip never reaches it).
     const aftermathList = (hasMessage || hasPage || hasGuess || hasPlay) && !missed && !landedNoTells ? aftermathItems(aftermath) : [];
@@ -414,6 +467,6 @@ export function renderFlipView(container, { message = null, page = null, call = 
 
     return {
         destroy() { clearKindTimers(); reader?.destroy?.(); root.remove(); },
-        getState() { return { shown: parts[0], parts: [...parts], tells: [...tells] }; }
+        getState() { return { shown: parts[0], parts: [...parts], tells: [...tells], ...(haulList.length ? { haul: haulList.length } : {}) }; }
     };
 }

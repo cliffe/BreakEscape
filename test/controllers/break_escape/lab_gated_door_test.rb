@@ -19,8 +19,11 @@ module BreakEscape
 
     def lab_game(overrides = {})
       game = Game.create!(mission: lab_mission, player: break_escape_demo_users(:test_user)).reload
+      # Len lives in open_plan; honest play serves that room (marking him met) before he can open
+      # secure_area, so a forged-state fixture has to say he was met (S4 encounter check).
       game.player_state = game.player_state.merge(
-        { 'currentRoom' => 'briefing_room', 'unlockedRooms' => ['briefing_room'] }.merge(overrides)
+        { 'currentRoom' => 'briefing_room', 'unlockedRooms' => ['briefing_room'],
+          'encounteredNPCs' => %w[len] }.merge(overrides)
       )
       game.save!
       game

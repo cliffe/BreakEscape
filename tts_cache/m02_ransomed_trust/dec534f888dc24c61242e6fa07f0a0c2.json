@@ -1,0 +1,13 @@
+{
+  "key": "dec534f888dc24c61242e6fa07f0a0c2",
+  "npc": "receptionist",
+  "text": "Sister Doyle runs that ward and knows the store. She's been on her feet since midnight, so ask how her ward's doing before you ask her for anything.",
+  "voice": "Despina",
+  "style": "Night reception coordinator, eleven years on this desk. South London / Multicultural London English accent throughout -- warm, quick, dry. Unflappable on the surface, running on fumes underneath.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:09:43Z"
+}

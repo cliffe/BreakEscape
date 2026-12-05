@@ -3,6 +3,8 @@
 require_relative '../../lib/break_escape/deduction_eval' unless defined?(BreakEscape::DeductionEval)
 require_relative '../../lib/break_escape/deduction_routes' unless defined?(BreakEscape::DeductionRoutes)
 require_relative '../../lib/break_escape/action_condition' unless defined?(BreakEscape::ActionCondition)
+require_relative '../../lib/break_escape/network_model' unless defined?(BreakEscape::NetworkModel)
+require_relative '../../lib/break_escape/credential_model' unless defined?(BreakEscape::CredentialModel)
 
 # The deduction board lints (deduction plan §8, §5.10). Called as its own hook beside Exercises.check, before
 # ValidateSocial.check's `social` early return, so DL20 fires on a scenario with a deduction board and no `social`
@@ -56,12 +58,12 @@ module ValidateSocial
       social = json['social'].is_a?(Hash) ? json['social'] : nil
       ded = social && social.key?('deduction') ? social['deduction'] : nil
       boards = boards(ctx)
-      return [] if ded.nil? && boards.empty?
+      return task_keys_without_case(ctx) if ded.nil? && boards.empty?
 
       issues = dl20(ded, boards)
       issues.concat(dl24(boards))
       issues.concat(dl_x10(ctx)) if ded
-      return issues unless ded
+      return issues.concat(task_keys_without_case(ctx)) unless ded
 
       return issues << err('DL1: social.deduction must be an object') unless ded.is_a?(Hash)
 
@@ -77,6 +79,7 @@ module ValidateSocial
       issues.concat(dl6(d)) if shape_ok
       issues.concat(dl7(d))
       issues.concat(dl8(d)) if shape_ok
+      issues.concat(dl46(d)) if shape_ok
       issues.concat(dl9(d))
       issues.concat(dl10(d))
       issues.concat(dl11(d))
@@ -889,26 +892,83 @@ module ValidateSocial
     # task in the scenario.
     TASK_SERVER_GLOBAL_KEYS = %w[requireServerGlobal refuseWhenServerGlobal].freeze
 
-    def self.dl33_task_keys(d, server)
+    def self.dl33_task_keys(d, server, no_case: false)
       tasks = Array(d.json['objectives']).flat_map { |aim| aim.is_a?(Hash) ? Array(aim['tasks']) : [] }.grep(Hash)
       ids = tasks.map { |t| t['taskId'] }.to_set
+      credited = Set.new
+      credit_blocks(d.json) { |block| credited << block['completeTask'].to_s if block['completeTask'].is_a?(String) }
+      what = no_case ? "the engine marks server-owned (a door's creditOnPass setGlobal, a doom global, a serverJudge lure's landed global)" : "a server list writes (the case's own globals and the set_global actions in its stakes and onClose)"
       tasks.flat_map do |t|
         out = TASK_SERVER_GLOBAL_KEYS.filter_map do |k|
           next unless t.key?(k)
           next if t[k].is_a?(String) && server.include?(t[k])
 
-          err("DL33: task '#{t['taskId']}' #{k} '#{t[k]}' is not a global a server list writes (the case's own globals and the set_global actions in its stakes and onClose)")
+          err("DL33: task '#{t['taskId']}' #{k} '#{t[k]}' is not a global #{what}")
         end
         if t.key?('skipsOnComplete')
           list = t['skipsOnComplete']
           if list.is_a?(Array) && list.all?(String)
             list.reject { |id| ids.include?(id) }.each { |id| out << err("DL33: task '#{t['taskId']}' skipsOnComplete names '#{id}', which is not a task in the scenario") }
             out << err("DL33: task '#{t['taskId']}' skipsOnComplete names itself") if list.include?(t['taskId'])
+            list.select { |id| credited.include?(id) }.each { |id| out << err("DL33: task '#{t['taskId']}' skipsOnComplete names '#{id}', a task a door's creditOnPass completes; a credited task is never skipped") }
+            # A client can post a manual or custom task's completion, so its trusted skips need a server gate.
+            if %w[manual custom].include?(t['type'] || 'manual') && !(t['requireServerGlobal'].is_a?(String) && server.include?(t['requireServerGlobal']))
+              out << err("DL33: task '#{t['taskId']}' has skipsOnComplete but no requireServerGlobal naming a server-written global; a client could trigger the trusted skips")
+            end
           else
             out << err("DL33: task '#{t['taskId']}' skipsOnComplete must be a list of task ids")
           end
         end
         out
+      end
+    end
+
+    # The task keys apply to any scenario with objectives, not only a deduction case. Without social.deduction
+    # the server-owned set is gathered the way Game#server_owned_global_name? does (less the worn and imported
+    # globals, which no task key names): the engine constant, every door gate's creditOnPass.<route>.setGlobal
+    # (Game.credit_global_names_in), the doom globals (Doom.doom_global_names_in: doom_level, doom_threshold_<id>
+    # and each threshold's set_global key) and a serverJudge lure's outcome.setGlobal (LureSends).
+    def self.task_keys_without_case(ctx)
+      json = ctx.json
+      return [] unless json['objectives'].is_a?(Array)
+
+      d = Struct.new(:json).new(json)
+      dl33_task_keys(d, no_case_server_globals(json), no_case: true)
+    end
+
+    def self.no_case_server_globals(json)
+      server = %w[se_captures]
+      credit_blocks(json) { |block| server.concat(block['setGlobal'].keys.map(&:to_s)) if block['setGlobal'].is_a?(Hash) }
+      doom = json['doom'].is_a?(Hash) ? json['doom'] : nil
+      if doom
+        server << 'doom_level'
+        Array(doom['thresholds']).grep(Hash).each do |t|
+          server << "doom_threshold_#{t['id']}"
+          Array(t['actions']).grep(Hash).each { |a| server << a['key'].to_s if a['type'] == 'set_global' && a['key'].is_a?(String) && !a['key'].empty? }
+        end
+      end
+      social = json['social'].is_a?(Hash) ? json['social'] : {}
+      Array(social['phishTargets']).grep(Hash).each do |t|
+        sets = t.dig('outcome', 'setGlobal') if t['serverJudge'] == true && t['outcome'].is_a?(Hash)
+        server.concat(sets.keys.grep(String)) if sets.is_a?(Hash)
+      end
+      server.to_set
+    end
+
+    # Yields each creditOnPass route block ({setGlobal, completeTask}) of every door gate.
+    def self.credit_blocks(json)
+      rooms = json['rooms']
+      return unless rooms.is_a?(Hash)
+
+      rooms.each_value do |room|
+        next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+
+        room['doors'].each do |door|
+          credit = door.is_a?(Hash) && door['gate'].is_a?(Hash) ? door['gate']['creditOnPass'] : nil
+          next unless credit.is_a?(Hash)
+
+          credit.each_value { |block| yield block if block.is_a?(Hash) }
+        end
       end
     end
 
@@ -1188,10 +1248,39 @@ module ValidateSocial
       end
     end
 
+    # The full finding ids (host.service.weakness) an `ops` route may name: the weaknesses whose grant the server can
+    # give, by the rules of Game#ops_grant_of (a decoy or a weakness with no usable grant never writes opsUsed, so
+    # the claim could never be earned). A session grant needs a pc-object host (a bare `hosts` entry refuses with
+    # no_grant), an account the scenario holds, access user or admin, and a pc whose access list admits the account;
+    # a credential grant needs a registry entry.
+    def self.ops_finding_ids(d)
+      d.memo[:ops_findings] ||= begin
+        accounts = BreakEscape::CredentialModel.room_npcs(d.json).select { |n| BreakEscape::AccessIdentities.account?(n) }
+        registry = BreakEscape::CredentialModel.registry(d.json)
+        BreakEscape::NetworkModel.weaknesses(d.json).select { |w| ops_grant?(w, accounts, registry) }
+                                 .map { |w| w[:finding_id] }.to_set
+      end
+    end
+
+    def self.ops_grant?(finding, accounts, registry)
+      grants = finding[:entry]['grants']
+      return false unless grants.is_a?(Hash)
+
+      if grants['session'].is_a?(Hash)
+        session = grants['session']
+        host = finding[:host]
+        npc = accounts.find { |n| n['id'].to_s == session['account'].to_s }
+        return host[:kind] == 'pc' && !npc.nil? && %w[user admin].include?(session['access']) &&
+               BreakEscape::CredentialModel.pc_admits_account?(host[:object], npc)
+      end
+      grants['credential'].is_a?(String) && registry[grants['credential']].is_a?(Hash)
+    end
+
     def self.route_resolves?(d, fact, route, grants)
       case route['via']
       when 'npc', 'object', 'trigger', 'timer' then grants.include?([route['via'], route['id'], fact])
       when 'osint', 'mail' then text?(route['room'])
+      when 'ops' then ops_finding_ids(d).include?(route['id'])
       else false
       end
     end
@@ -2238,7 +2327,7 @@ module ValidateSocial
     end
 
     def self.lock_of(h)
-      h['locked'] == true ? [h['lockType'].to_s, h['requires']] : nil
+      h['locked'] == true ? [h['lockType'].to_s, h['requires'], h['pickable'] != false] : nil
     end
 
     # The parent container of each object or item id (contents nested under a room object)
@@ -2273,11 +2362,12 @@ module ValidateSocial
 
     # Opening rooms by breadth-first over doors open from the start, with the containers open from the start;
     # { rooms:, open_ids: (containers open from the start), warnings: }
-    def self.opening(d)
-      d.memo[:opening] ||= begin
+    # pick: true is DL46's walk, where a lockpick in the start inventory opens every key lock
+    def self.opening(d, pick: false)
+      d.memo[pick ? :pick_opening : :opening] ||= begin
         rooms = ValidateSocial.rooms(d.json)
         start = d.json['startRoom'].to_s
-        state = { rooms: Set[start], open_ids: Set.new, warnings: [] }
+        state = { rooms: Set[start], open_ids: Set.new, warnings: [], pick: pick }
         loop do
           before = [state[:rooms].size, state[:open_ids].size]
           opening_pass(d, rooms, state)
@@ -2350,8 +2440,9 @@ module ValidateSocial
       end
     end
 
-    def self.lock_open?(d, lock, have, npcs, _state)
-      type, req = lock
+    def self.lock_open?(d, lock, have, npcs, state)
+      type, req, pickable = lock
+      return true if state[:pick] && key_lock?(type) && pickable != false
       if %w[pin password].include?(type)
         return false if req.nil? || req.to_s.empty?
 
@@ -2468,14 +2559,15 @@ module ValidateSocial
       ValidateSocial.rooms(d.json).flat_map do |rid, r|
         room_npc_list(r).select { |n| n['rfidCard'].is_a?(Hash) && n['rfidCard']['card_id'] == card_id }.map do |n|
           free = free_lines(npc_structure(d, n), STRICT, n).any? { |e| e[:text].match?(/#\s*clone_keycard\s*:\s*#{Regexp.escape(card_id.to_s)}\b/) }
-          [free && opening_cloner?(d) ? rid : ROUTES::NONE, nil]
+          [free && opening_cloner?(d, pick: d.memo[:walking_pick] == true) ? rid : ROUTES::NONE, nil]
         end
       end
     end
 
-    def self.opening_cloner?(d)
-      d.memo.fetch(:opening_cloner) do
-        d.memo[:opening_cloner] = opening_items(d, ValidateSocial.rooms(d.json), opening(d)).any? { |i| i['type'] == 'rfid_cloner' }
+    def self.opening_cloner?(d, pick: false)
+      d.memo.fetch(pick ? :pick_opening_cloner : :opening_cloner) do
+        d.memo[pick ? :pick_opening_cloner : :opening_cloner] =
+          opening_items(d, ValidateSocial.rooms(d.json), opening(d, pick: pick)).any? { |i| i['type'] == 'rfid_cloner' }
       end
     end
 
@@ -2493,8 +2585,11 @@ module ValidateSocial
 
     # Facts that a set of places opens: a route counts when its room is one of rooms and its source is in no closed
     # container, or its source is in one of the containers named; favour routes only once their unlockFact is held
-    def self.facts_at(d, rooms, containers = [])
-      open_ids = opening(d)[:open_ids]
+    def self.facts_at(d, rooms, containers = [], pick: false)
+      open_ids = opening(d, pick: pick)[:open_ids]
+      # clone_sources reads this: in the pick walk a cloner inside a pick-opened container counts (M2)
+      was = d.memo[:walking_pick]
+      d.memo[:walking_pick] = pick
       held = Set.new
       # m7: a mailbox a held cell opens can hold a favour's unlockFact or grant a cell that opens a route, so the route
       # walk and the mailbox walk repeat until neither adds a cell (a fixed point)
@@ -2512,6 +2607,8 @@ module ValidateSocial
         break if held.size == before
       end
       held
+    ensure
+      d.memo[:walking_pick] = was
     end
 
     # DL8 walk (F-002): a held cell whose onEarn sets a global that is an account's `unlockedBy` opens that account's
@@ -2568,7 +2665,8 @@ module ValidateSocial
         held.merge(mail_grants(messages, boxes).select { |g| d.cells.key?(g) })
         break if before == [boxes.size, landed.size, held.size]
       end
-      ((d.memo[:lures_landable] ||= {})[rooms.to_a.sort] ||= Set.new).merge(landed)
+      # DL8's note reads this by rooms; the pick walk (DL46) must not write into it (m-2)
+      ((d.memo[:lures_landable] ||= {})[rooms.to_a.sort] ||= Set.new).merge(landed) unless d.memo[:walking_pick]
       held
     end
 
@@ -2611,6 +2709,9 @@ module ValidateSocial
       Array(p['distinctiveValues']).count { |v| implied.include?(v) || held_values.include?(v) } >= need
     end
 
+    # An `ops` route is never counted open here: route_place and route_room give it no room, so the opening walk
+    # (DL8) leaves its fact out. That is the safe direction: it can only under-count what a player holds at the start,
+    # never decide a suspect early, and an ops cell is earned by playing scan, check and use in order, not by walking.
     def self.route_opens?(d, fact, route, rooms, containers, open_ids, held)
       if route['via'] == 'favour'
         return false unless d.favour_cells?
@@ -2627,8 +2728,113 @@ module ValidateSocial
       true
     end
 
-    def self.opening_facts(d)
-      d.memo[:opening_facts] ||= facts_at(d, opening(d)[:rooms])
+    def self.opening_facts(d, pick: false)
+      d.memo[pick ? :pick_opening_facts : :opening_facts] ||= facts_at(d, opening(d, pick: pick)[:rooms], [], pick: pick)
+    end
+
+    # ---- DL46: a lockpick opens no more of the case than the recorded baseline ------------------------------------
+
+    # A key lock: lockType "key", or locked with no lockType (the server treats it as key, game.rb:5158-5164). Every
+    # other lockType (pin, password, rfid, flag, combination, cryptex, biometric, bluetooth, ble) refuses a lockpick
+    # (UNLOCK_METHODS_BY_LOCK_TYPE), so a clue cell behind one stays closed to the pick. So does a key lock marked
+    # `pickable: false` (the Personal Quests flag, engine packet E-NP).
+    # Known over-approximation: the server keeps a secondStep-gated object closed after a lockpick unlocks it (game.rb
+    # step_gated_closed), but this walk ignores secondStep, so the pick walk over-opens and DL46 can false-fire, never
+    # miss. Kept as conservative behaviour.
+    def self.key_lock?(type)
+      type.to_s.empty? || type.to_s == 'key'
+    end
+
+    # A lockpick is any start item whose type, or scenarioData.type, is lockpick (game.rb:936-937)
+    def self.start_lockpick?(d)
+      Array(d.json['startItemsInInventory']).grep(Hash).any? do |i|
+        i['type'] == 'lockpick' || (i['scenarioData'].is_a?(Hash) && i['scenarioData']['type'] == 'lockpick')
+      end
+    end
+
+    # The verdicts a fact set decides (guilty or clear; allowEarly suspects are not counted), as { suspect => verdict }.
+    # No deciding-fact count: EVAL's trace names clues, not facts, and a count of facts held about the suspect measures
+    # exposure, not what decided them, so it would false-fire when a spare cell is moved.
+    def self.decided_verdicts(d, held)
+      ev = EVAL.evaluate_all(held.to_a, d.ded, d.intel_facts)
+      return {} unless ev
+
+      (d.suspects - strings(d.ded['allowEarly'])).sort.each_with_object({}) do |s, out|
+        out[s] = ev[s]['status'] unless ev[s]['status'] == EVAL::OPEN
+      end
+    end
+
+    # The facts held about one suspect
+    def self.facts_about(d, held, suspect)
+      held.select { |f| d.intel_facts.dig(f, 'subject') == suspect }.sort
+    end
+
+    def self.pick_verdicts(d)
+      decided_verdicts(d, opening_facts(d, pick: true))
+    end
+
+    # Pick-mode baselines: what a lockpick-carrying player decides from the opening rooms today, as
+    # { suspect => verdict }, recorded from DL46's own walk. Keyed by the scenario's suspect set (its own
+    # data, sorted; two scenarios must not share a suspect set), not the folder name, so a rename or a copied fixture folder cannot lose or gain a row. A scenario
+    # with no row has the plain opening walk (no pick) as its baseline.
+    #
+    # EACH ROW IS A KNOWN GAP, NOT A GOOD STATE: a row may only shrink. Remove an entry (or the row) once that scenario's
+    # clue cells move behind `pickable: false` locks; never append suspects or change a verdict to silence DL46.
+    #   - eh_lodge: remove the row when the Personal Quests rev 3 data moves its cells (today a lockpick alone decides all five).
+    #   - test_social_deduction_a and _c are fixtures; they may stay as known fixtures.
+    # DL46 warns on every run while a row still holds decided suspects, and errors for anything beyond the row.
+    PICK_BASELINE = {
+      # eh_lodge (REMOVE once the Personal Quests rev 3 data moves its cells behind pickable: false)
+      %w[ded_l_hargreaves ded_l_menon ded_l_oduya ded_l_quayle ded_l_wrona] => {
+        'ded_l_hargreaves' => 'clear', 'ded_l_menon' => 'clear', 'ded_l_oduya' => 'guilty',
+        'ded_l_quayle' => 'guilty', 'ded_l_wrona' => 'clear'
+      },
+      # test_social_deduction_a (known fixture)
+      %w[ded_a_delacroix ded_a_ishikawa ded_a_marsh ded_a_okafor ded_a_venn] => {
+        'ded_a_delacroix' => 'clear', 'ded_a_ishikawa' => 'clear', 'ded_a_marsh' => 'guilty',
+        'ded_a_okafor' => 'guilty', 'ded_a_venn' => 'clear'
+      },
+      # showcase_deduction_kit, _tamper and _verdicts (showcase scenarios whose openings a start lockpick decides;
+      # known until their cells move behind pickable: false, or the demo keeps the pick as its tool)
+      %w[sc5_contractor sc5_facilities sc5_finance sc5_tech] => {
+        'sc5_finance' => 'guilty', 'sc5_tech' => 'clear'
+      },
+      %w[sc4_choir sc4_scholar sc4_treasurer sc4_verger] => {
+        'sc4_choir' => 'guilty', 'sc4_scholar' => 'clear', 'sc4_treasurer' => 'guilty', 'sc4_verger' => 'clear'
+      },
+      %w[sc2_archivist sc2_caretaker sc2_collector sc2_lecturer] => {
+        'sc2_archivist' => 'clear', 'sc2_caretaker' => 'guilty', 'sc2_collector' => 'guilty', 'sc2_lecturer' => 'clear'
+      },
+      # test_social_deduction_c (known fixture)
+      %w[ded_c_ahmed ded_c_baptiste ded_c_novak] => {
+        'ded_c_ahmed' => 'clear', 'ded_c_baptiste' => 'clear', 'ded_c_novak' => 'guilty'
+      }
+    }.freeze
+
+    def self.baseline_of(d, table)
+      key = d.suspects.sort
+      return [table[key], true] if table.key?(key)
+
+      [decided_verdicts(d, opening_facts(d)), false]
+    end
+
+    def self.dl46(d, table = PICK_BASELINE)
+      return [] unless start_lockpick?(d)
+
+      base, listed = baseline_of(d, table)
+      got = pick_verdicts(d)
+      held = opening_facts(d, pick: true)
+      issues = []
+      beyond = got.reject { |s, v| base[s] == v }
+      unless beyond.empty?
+        list = beyond.map { |s, v| "#{s} (#{v}; baseline #{base[s] || 'undecided'})" }.join('; ')
+        issues << err("DL46: with the start lockpick opening every key lock, the opening rooms decide beyond the pick-mode baseline: #{list}; put the deciding clue behind a non-key lock or `pickable: false`, or earn the key by a real step")
+      end
+      if listed && !got.empty?
+        named = got.keys.map { |s| "#{s} (#{got[s]}; facts held about them: #{facts_about(d, held, s).join(', ')})" }.join('; ')
+        issues << warn_("DL46: known gap: a start lockpick alone decides #{got.size} suspect#{got.size == 1 ? '' : 's'} from the opening rooms: #{named}. This scenario is in PICK_BASELINE; move those cells behind `pickable: false` and drop its row")
+      end
+      issues
     end
 
     # ---- DL8: no early collapse ----------------------------------------------------------------------------------

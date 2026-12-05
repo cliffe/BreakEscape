@@ -25,6 +25,10 @@ VAR deduction_favour_ded_l_quayle = false
 VAR deduction_closed = false
 VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
 VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
+VAR quayle_tide_noted = false
+VAR quayle_print_noted = false
+VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
 VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
 VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
 VAR deduction_favour_ded_l_menon = false // Server-written (I1: the favour line shows on the first favour only)
@@ -70,8 +74,14 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
     Prof. Harriet Quayle: Ah, my seconder. Do sit.
 - ded_l_quayle_wary:
     Prof. Harriet Quayle: You again. Keep your hands where the committee can see them. #delivery: cool and clipped
+- lodge_vestry_print == "lodge_print_a" and not quayle_print_noted:
+    ~ quayle_print_noted = true
+    Prof. Harriet Quayle: Ravi tells me the vestry reader has me going in just now. Well, it wasn't me just now.
+- doom_threshold_stirs and not quayle_tide_noted:
+    ~ quayle_tide_noted = true
+    Prof. Harriet Quayle: The windows are weeping. This building does that at spring tides, and tonight isn't one.
 - else:
-    Prof. Harriet Quayle: {&The library is the only quiet room tonight. I can't blame you for coming back.|Back among the books. Mind the armchair. It's mine.|Still here? The lecture hall must be worse than I thought.}
+    Prof. Harriet Quayle: {&The library is the only quiet room tonight. I can't blame you for coming back.|Back among the books. Mind the armchair. It's mine.|Returned? The lecture hall must be worse than I thought.}
 }
 -> topics
 
@@ -84,21 +94,21 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 + {not quayle_bag} [What's in the handbag?] -> quayle_bag
 + {ded_l_quayle_questions > 0 and not deduction_favour_ded_l_quayle and not quayle_asked and not deduction_closed and deduction_verdict_ded_l_quayle != "guilty"} [Is there anything I can fetch for you?] -> quayle_favour_ask
 + {quayle_asked and lodge_got_cane and not quayle_given and not deduction_favour_ded_l_quayle and not deduction_closed and deduction_verdict_ded_l_quayle != "guilty"} [I've brought your cane.] -> quayle_favour_done
-+ {not quayle_worry and deduction_verdict_ded_l_quayle == "" and not deduction_closed} [You look as if the evening's weighing on you.] -> quayle_worry
++ {ded_l_quayle_questions > 0 and not quayle_worry and deduction_verdict_ded_l_quayle == "" and not deduction_closed} [You look as if the evening's weighing on you.] -> quayle_worry
 + {quayle_worry and deduction_verdict_ded_l_quayle == "" and not deduction_closed} [About your farewell.] -> quayle_trust_ask
 + {deduction_verdict_ded_l_quayle == "" and not deduction_closed} [I know what you are.] -> quayle_accuse
 + [I'll let you get back to your book.] -> quayle_leave
 
 === quayle_talk_lecture ===
 ~ ded_l_quayle_questions += 1
-Prof. Harriet Quayle: Drowned reefs. Forty slides of coral and one of the speaker's boat. The boat got the applause.
+Prof. Harriet Quayle: Drowned reefs, and one slide of the speaker's boat. The boat got the applause.
 Prof. Harriet Quayle: I introduced him, then retired in here. My knees and the hall chairs are no longer on speaking terms.
 -> hub.topics
 
 === quayle_talk_society ===
 ~ ded_l_quayle_questions += 1
 Prof. Harriet Quayle: Eleven years. Long enough to know every leak in the roof, and which members cause them.
-Prof. Harriet Quayle: Gwen has my cane in the cloakroom, so I'm marooned in this armchair. It's not the worst island.
+Prof. Harriet Quayle: Gwen has my cane in the cloakroom. I manage without it, at the pace of a glacier with opinions.
 -> hub.topics
 
 === quayle_talk_sea ===
@@ -135,8 +145,12 @@ Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinc
 
 === quayle_favour_ask ===
 ~ quayle_asked = true
-Prof. Harriet Quayle: Since you offer. My cane is in the cloakroom, and Gwen's hatch has a mind of its own.
-Prof. Harriet Quayle: Bring it here, would you? I'd rather not hobble across the foyer in front of the members.
+{ lodge_got_cane:
+    Prof. Harriet Quayle: Is that my cane? Gwen's hatch must have relented. Hand it over when you're ready.
+- else:
+    Prof. Harriet Quayle: Since you offer. {quayle_talk_society:My cane, which you've heard about.|My cane is in the cloakroom, and Gwen's hatch has a mind of its own.}
+    Prof. Harriet Quayle: Bring it here, would you? The chair of the Society does not wait on her own cloakroom.
+}
 ~ lodge_favour_warned = true
 Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics
@@ -151,9 +165,9 @@ Narrator: Give Harriet her cane?
 ~ quayle_given = true
 Narrator: You hand her the cane. #deduction_favour
 Prof. Harriet Quayle: Thank you. One good turn deserves another, so here it is.
-Narrator: She leans in and tells you, low. It goes in your notes.
+Narrator: Something for your notes.
 #give_item:id_badge:lodge_keepsake_quayle
-Prof. Harriet Quayle: And take this, a Society badge. Members look after their own.
+Prof. Harriet Quayle: And take this, a Society badge. Every new member should have one.
 { deduction_verdict_ded_l_quayle == "" and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
     Narrator: A favour is only a favour. Your call on her is still open.
 }
@@ -225,7 +239,7 @@ Narrator: You tell her what you've found. #verdict:accuse
 - deduction_outcome_ded_l_quayle == "right_guilty":
     Prof. Harriet Quayle: Clever. Rather late, but clever. Father Dagon keeps his own appointments. #delivery: quiet, unbothered
 - deduction_outcome_ded_l_quayle == "wrong_guilty":
-    Prof. Harriet Quayle: Eleven years I've kept this Society afloat. Get out of my library. #delivery: cold fury
+    Prof. Harriet Quayle: Eleven years I've kept this Society afloat. Get out of my sight. #delivery: cold fury
 - else:
     Prof. Harriet Quayle: I see. Then we've nothing more to say.
 }

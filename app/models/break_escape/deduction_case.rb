@@ -18,7 +18,7 @@ module BreakEscape
 
     CELL_GLOBAL_PREFIX = 'se_intel_'.freeze
     FADE_PREFIX = 'deduction_faded_'.freeze
-    CLAIM_VIAS = %w[npc object trigger timer osint mail].freeze
+    CLAIM_VIAS = %w[npc object trigger timer osint mail ops].freeze
     ROUTE_CLAIM_VIAS = %w[object trigger timer].freeze
 
     # §4.1 "Kept as authored"; everything else in social.deduction stays on the server.
@@ -124,12 +124,18 @@ module BreakEscape
 
         out[s] = v['outcome']
       end
+      # The "Deduced" stamp (plan 11.8): the profile a count-settled right call is stamped with, under the same gate
+      deduced = verdicts.each_with_object({}) do |(s, v), out|
+        next unless v.is_a?(Hash) && v['outcome'] && (disclosed || now) && v['deduced'].is_a?(Hash)
+
+        out[s] = v['deduced']['profile']
+      end
       earned = deduction_earned_cells & deduction_cell_ids
       # EQ19 R2-1: earned cells whose fade the server kept (recovered after a fade). Earned cells are already
       # held by the player, so this gives nothing away; the client clears only a local tamper not listed here.
       { 'verdicts' => verdicts.transform_values { |v| v.is_a?(Hash) ? v.slice('value', 'kind') : {} },
         'closed' => rec['closed'] == true, 'retry' => rec['retry'] || 'none', 'disclosed' => disclosed,
-        'finished' => rec['finished'] == true, 'favours' => Array(rec['favours']), 'outcomes' => outcomes,
+        'finished' => rec['finished'] == true, 'favours' => Array(rec['favours']), 'outcomes' => outcomes, 'deduced' => deduced,
         'earned' => earned, 'fadedEarned' => earned.select { |id| deduction_cell_faded?(id) } }
     end
 
@@ -148,7 +154,7 @@ module BreakEscape
       config = deduction_config
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       suspects = (rec['verdicts'].is_a?(Hash) ? rec['verdicts'] : {}).transform_values do |v|
-        v.slice('outcome', 'decided', 'deciders', 'settling', 'byCount', 'profiles')
+        v.slice('outcome', 'decided', 'deciders', 'settling', 'byCount', 'profiles', 'deduced')
       end
       notes = Array(config.dig('debrief', 'notes')).select do |n|
         n.is_a?(Hash) && (n['condition'].nil? || BreakEscape::ActionCondition.evaluate(n['condition'], globals))
@@ -368,7 +374,7 @@ module BreakEscape
       reason = deduction_verdict_refusal(s, value, kind, stored)
       return { status: :ok, body: { recorded: false, reason: reason, case: deduction_client_case } } if reason
 
-      outcome = store_deduction_verdict!(s, value, kind)
+      outcome = store_deduction_verdict!(s, value, kind, params['profile'])
       body = { recorded: true }
       effects = []
       config = deduction_config
@@ -421,7 +427,7 @@ module BreakEscape
         s = v['suspect'].to_s
         next unless deduction_suspects.include?(s) && !rec['verdicts'].key?(s)
 
-        store_deduction_verdict!(s, v['value'] == 'guilty' ? 'guilty' : 'clear', 'final')
+        store_deduction_verdict!(s, v['value'] == 'guilty' ? 'guilty' : 'clear', 'final', v['profile'])
       end
       if attacks_on?
         Array(params['ko']).grep(String).each do |s|
@@ -459,7 +465,10 @@ module BreakEscape
       elsif params['choice'] == 'retry'
         cleared = rec['verdicts'].select { |_, v| v.is_a?(Hash) && %w[final none].include?(v['kind']) }.keys
         cleared.each do |s|
-          kind = rec['verdicts'].delete(s)['kind']
+          old = rec['verdicts'].delete(s)
+          kind = old['kind']
+          # The stamp at the first call (or nil), kept so a retry under reveal now cannot turn a corrected call into one
+          (rec['deducedFirst'] ||= {})[s] = old['deduced'].is_a?(Hash) ? old['deduced'] : nil
           rec['ran'].delete(deduction_verdict_token(s)) if rec['ran'].is_a?(Array)
           # m3: the browser keeps its ded_ran mark for the old token, so a new verdict gets a new one
           (rec['vgen'] ||= {})[s] = rec['vgen'][s].to_i + 1
@@ -695,8 +704,9 @@ module BreakEscape
       nil
     end
 
-    # Stores one verdict with the debrief data computed on `earned` now (§4.5), and its outcome.
-    def store_deduction_verdict!(suspect, value, kind)
+    # Stores one verdict with the debrief data computed on `earned` now (§4.5), and its outcome. `pick` is the
+    # profile the player named with a guilty call (the stamp's pick, plan 11.8); it is frozen with this first verdict.
+    def store_deduction_verdict!(suspect, value, kind, pick = nil)
       config = deduction_config
       facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
       held = deduction_earned_cells
@@ -714,9 +724,43 @@ module BreakEscape
       # A verdict stored before this has no key, and the debrief falls back to the full truth's profile.
       if outcome == 'right_guilty'
         deduction_record!['verdicts'][suspect]['profiles'] = (e['profiles'] || {}).select { |_, v| v == 'T' }.keys
+        deduced = deduction_deduced_stamp(suspect, e, value, kind, pick)
+        deduction_record!['verdicts'][suspect]['deduced'] = deduced if deduced
       end
       write_server_globals!("deduction_verdict_#{suspect}" => value) unless kind == 'none'
       outcome
+    end
+
+    # The "Deduced" stamp (plan 11.8): { 'profiles', 'pick', 'profile' } for a rightly named suspect whose line holds
+    # only by counting (a guess is open at the call, so it never qualifies; a knockout is no deduction), else nil.
+    # The stamp names the pick when it is among the count lines, the first line when there is no pick, and nothing
+    # when the pick is not a count line. A retry under reveal now earns it only if the first call did.
+    def deduction_deduced_stamp(suspect, evaluation, value, kind, pick)
+      return nil if kind == 'ko'
+
+      lines = BreakEscape::DeductionEval.count_lines(evaluation)
+      return nil if lines.empty?
+
+      # Under reveal now, once the retry is used a stamp needs the first call's own stamp. A missing record (a save
+      # whose retry was used before deducedFirst existed) counts as "the first call did not earn it".
+      if reveal_now? && deduction_record&.dig('retry') == 'used'
+        first = deduction_record['deducedFirst']
+        return nil unless first.is_a?(Hash) && first[suspect].is_a?(Hash)
+      end
+
+      pick = deduction_pick(pick, value, kind)
+      profile = pick || lines.first
+      return nil unless lines.include?(profile)
+
+      { 'profiles' => lines, 'pick' => pick, 'profile' => profile }
+    end
+
+    # A pick is kept only if it is a String naming a profile of the case, on a guilty verdict that is not a knockout.
+    def deduction_pick(pick, value, kind)
+      return nil unless pick.is_a?(String) && value == 'guilty' && kind != 'ko'
+
+      ids = Array(deduction_config['profiles']).filter_map { |p| p['id'] if p.is_a?(Hash) }
+      ids.include?(pick) ? pick : nil
     end
 
     def judged_outcomes
@@ -1048,6 +1092,7 @@ module BreakEscape
         room = BreakEscape::DeductionRoutes.room_of(scenario_data, route, story_texts: deduction_story_texts)
         room.is_a?(String) && player_reached_room?(room)
       when 'mail' then found_mail_claim_ok?(fact)
+      when 'ops' then technique_finding_used?(route['id'])
       else true
       end
     end

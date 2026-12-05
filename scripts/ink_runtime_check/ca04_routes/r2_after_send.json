@@ -1,0 +1,24 @@
+{
+ "globals": {
+  "phish_exec_pa_attempts": 1
+ },
+ "steps": [
+  {
+   "talk": "thandiwe",
+   "picks": [
+    "Thanks, Thandiwe"
+   ]
+  },
+  {
+   "said": [
+    "Your email has gone to"
+   ],
+   "notSaid": [
+    "went out"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

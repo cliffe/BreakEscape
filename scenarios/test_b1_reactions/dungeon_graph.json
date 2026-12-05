@@ -1,0 +1,25 @@
+{
+  "scenario": "test_b1_reactions",
+  "start_room": "training_room",
+  "nodes": [
+    {
+      "id": "training_room",
+      "label": "Training Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "back_office",
+      "label": "Back Office",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "training_room",
+      "to": "back_office",
+      "soft": false
+    }
+  ]
+}

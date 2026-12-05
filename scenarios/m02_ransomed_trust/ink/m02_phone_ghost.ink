@@ -14,6 +14,9 @@ VAR paid_ransom = false
 // Pass 4: the offer is made at the console BEFORE the restore choice, and accepting
 // it puts a "Ghost's keys" source on the console (requiresGlobal ghost_deal_accepted).
 VAR ghost_offer_made = false
+// Run 5: set when the call opens; ghost_offer_made now waits until the terms have been heard,
+// so closing the call early re-offers on the next console touch (a twin mapping keys off this).
+VAR ghost_offer_started = false
 VAR ghost_deal_accepted = false
 VAR ghost_deal_refused = false
 VAR ghost_keys_used = false
@@ -22,6 +25,21 @@ VAR ward_recovering = false
 // missed the bark still hear them from the device.
 VAR flag_proftpd_submitted = false
 VAR flag_database_submitted = false
+// S5: Ghost's keys line in `start` (first contact after the player already has the escrow keys).
+VAR offline_keys_recovered = false
+// M1: set when the keys text was already sent (it no longer waits for first contact), so `start`
+// does not say the same thing again to a player who picks the device up late.
+VAR ghost_keys_text_sent = false
+// S5: set when each flag scene has played, so the stale bark is dropped (skipIfGlobal).
+VAR ghost_proftpd_scene_seen = false
+VAR ghost_backup_scene_seen = false
+// S5: read by ransom_refused_response. They stay false until the Ward 3 strike slices set them.
+VAR bed2_arrest_known_at_decision = false
+VAR bed2_warning_seen = false
+// Impl review R1 finding 3: synced scenario global; Ghost speaks in the past tense only once she has died.
+VAR patient_bed2_deceased = false
+// S7a: set when the player pulled port 17 (the strike's source cut).
+VAR ghost_clinical_cut = false
 
 // External variables (set by game)
 EXTERNAL player_name()
@@ -42,7 +60,11 @@ EXTERNAL player_name()
 
 #speaker:ghost
 
-You found it.
+{ghost_proftpd_scene_seen or ghost_backup_scene_seen or flag_proftpd_submitted:
+    You found it at last. I've been sending you messages for a while.
+- else:
+    You found it.
+}
 
 You call yourself an incident responder, but I know SAFETYNET, and I've been watching since you arrived.
 
@@ -54,10 +76,14 @@ Through the budget meetings. Through the patch that never happened. Through a ma
 
 ~ ghost_contacted_player = true
 #set_global:ghost_contacted_player:true
-And I want you to sit with the word "drill" for a moment, because a drill is a thing somebody has to authorise.
+Ask who authorised that drill.
+{offline_keys_recovered and not ghost_keys_text_sent:
+    You've already been in the ward store. Eight hours to the wards with those keys.
+    I can do it in thirty minutes.
+}
 
 * [Somebody let you in.]
-    Somebody agreed with me. *unhurried* That's not the same thing, and I'd thank you to keep the distinction.
+    Somebody agreed with me. That's not the same thing, and I'd thank you to keep the distinction. #delivery: unhurried
     You'll work it out. It will take you most of the night and you will be furious when you do.
     -> ghost_introduction
 
@@ -155,7 +181,7 @@ I've watched it happen before. The figures are consistent enough to be boring.
     -> ransom_demand
 
 + [You've built a whole philosophy out of being underpaid and ignored.]
-    That's the first thing you've said that was beneath you. *cooler now*
+    That's the first thing you've said that was beneath you. #delivery: cooler now
     Go and read what I've left on that server. Then say it again, if you still want to.
     -> ransom_demand
 
@@ -271,7 +297,7 @@ I'd assumed that would go in a skip with everything else they never inventory.
 
 + [Your man left it. He didn't get to use it.]
     No. He didn't.
-    That's the first thing you've told me tonight that I didn't already know. *something shifts*
+    That's the first thing you've told me tonight that I didn't already know. #delivery: something shifts
     -> cracker_out
 
 + [It's a nice piece of kit. I'll be keeping it.]
@@ -324,6 +350,9 @@ I'll be in this network a good while after your people think they've swept it.
 #speaker:ghost
 
 Paid. The keys are already on their way and I'd expect their monitoring up before the next obs round.
+{ghost_deal_refused:
+    You said no. Then you paid.
+}
 
 They'll triple Gary Whitlock's budget by Friday. The eighty-five thousand, and a hundred and sixty more on top.
 
@@ -332,12 +361,12 @@ And not one person in that room will say out loud why.
 That is what it took. Six months of him asking politely, and one night of me.
 
 + [People died tonight. Say that part.]
-    I know. *no change in tone* I know which, I know their ages, and I'm not going to perform being sorry for you.
+    I know. I know which, I know their ages, and I'm not going to perform being sorry for you. #delivery: no change in tone
     This hospital has had a mortality figure every week of its existence. This is the first week anyone outside it will read one.
     -> ghost_final_statement
 
 + [You've just taught forty other boards that paying works.]
-    Now that's the actual objection, and you're the first to make it. *the first real interest all night*
+    Now that's the actual objection, and you're the first to make it. #delivery: the first real interest all night
     You may even be right. I've a column for it.
     -> ghost_final_statement
 
@@ -349,7 +378,14 @@ That is what it took. Six months of him asking politely, and one night of me.
     I wrote down that nobody here would work that out in time, and I was wrong.
 - else:
     You did it by hand. All of it.
-    I watched the restore counters go up for eleven hours and I'll admit I did not think you'd finish.
+    I watched the restore counters go up for eight hours and I'll admit I did not think you'd finish.
+}
+{bed2_arrest_known_at_decision and bed2_warning_seen and not ward_recovering:
+    {patient_bed2_deceased:
+        It cost Mrs Hargreaves her life. You knew before you chose.
+    - else:
+        It will cost Mrs Hargreaves her life. You knew before you chose.
+    }
 }
 
 It cost them a night they'll be answering questions about for two years. It cost me a fee.
@@ -393,6 +429,9 @@ I couldn't have bought that for a hundred and fifty.
 === ghost_final_statement ===
 #speaker:ghost
 
+{ghost_clinical_cut:
+    You cut me out of the ward devices. Nobody has done that before.
+}
 One last thing, and then I'll let you get on.
 
 I planned it, I costed it, and if you find me I won't run and I won't deny a word.
@@ -406,7 +445,7 @@ I'd quite like the trial. It's the only room left where somebody has to sit and 
 
 + [You're not the last of these I'll take apart.]
     No. I should think not.
-    Whoever you meet next won't have my manners. *almost warm* Try not to miss them.
+    There are others like me, and none of them will ring you first. #delivery: almost warm
     -> ghost_disconnects
 
 === ghost_disconnects ===
@@ -445,6 +484,8 @@ Off you go.
 
 > EXPLOIT SIGNATURE DETECTED
 > PROFTPD 1.3.3c BACKDOOR -- ST. CATHERINE'S BACKUP SERVER
+~ ghost_proftpd_scene_seen = true
+#set_global:ghost_proftpd_scene_seen:true
 
 You just used my backdoor against me.
 
@@ -484,6 +525,8 @@ Gary Whitlock. Dr. Kim. The ward nurse with the paper charts.
 
 > NETWORK ACCESS: 4 SECONDS
 > CAPABILITY DEMONSTRATION
+~ ghost_backup_scene_seen = true
+#set_global:ghost_backup_scene_seen:true
 
 Four seconds. Your handler didn't notice.
 
@@ -532,9 +575,9 @@ It's relevant to what you decide when you reach that recovery console.
 
 === on_recovery_console ===
 #speaker:ghost
-~ ghost_offer_made = true
+~ ghost_offer_started = true
 
-#set_global:ghost_offer_made:true
+#set_global:ghost_offer_started:true
 Before you touch that console. Look up.
 
 Narrator: The terminal text goes dark. A video window opens in its place. A hooded figure, backlit, the face held in deliberate shadow.
@@ -547,7 +590,7 @@ Don't waste the effort on the hood. No name tonight, no face. You get a person.
 
 That's the part they always leave out, and the only part that ever mattered.
 
-Money is simply a means to hasten your inevitable end.
+Everything tonight was arranged so that you would end up standing here, hearing this.
 
 Now. You're standing at the recovery console.
 
@@ -584,6 +627,9 @@ It never did. Force this into daylight, and the people who don't die over the ne
 
 The board ran a calculation too. They chose the scanner.
 
+// Run 5: the offer counts as made only once its price has been heard.
+~ ghost_offer_made = true
+#set_global:ghost_offer_made:true
 They simply never had to show their working.
 
 + [I accept. I'll upload the evidence. Give me the keys.]
@@ -612,7 +658,7 @@ Good.
 
 We'll be watching.
 
-Narrator: The screen cuts to black. One line of text holds: Ghost protocol, closed.
+Narrator: The screen cuts to black. One line of text stays lit: Connection held open.
 
 #exit_conversation
 -> DONE
@@ -643,7 +689,7 @@ Narrator: The screen cuts to black. One line of text holds: Ghost protocol, clos
 }
 Back at the console. So you've decided.
 
-+ [I'll take the keys. And publish.]
++ [I'll take your keys, and the evidence goes public.]
     -> act3_accept
 
 + [No. I'm doing this without you.]

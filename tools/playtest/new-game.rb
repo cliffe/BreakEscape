@@ -45,6 +45,9 @@
 #                          into the new start room. Repeatable. It spawns at its
 #                          x/y in the new room, so use for position-free NPCs.
 #   --unlock ROOM_ID       also mark a room unlocked (the start room always is)
+#   --keep-gated-unlocked  a gated (tailgate) room such as lab_physical_pentest's secure_area is
+#                          demoted to a route room on first load (its world items then refuse
+#                          pickup: 422 "Room not unlocked"). This keeps it unlocked.
 #   --set name=value       set a global variable. value is parsed as JSON when it
 #                          can be (true, false, 3, "x"), else kept as a string. An NPC
 #                          setVisible mapping on global_variable_changed:<name> with a
@@ -118,6 +121,7 @@ require_relative 'lib/capture_seed'
 
 imports_opt = 'none'
 seed_full_cloner = false
+keep_gated_unlocked = false
 start_room_opt = nil
 unlock_opts = []
 carry_opts = []
@@ -136,6 +140,8 @@ until args.empty?
   name, inline = a.split('=', 2)
   if name == '--seed-full-cloner'
     seed_full_cloner = true
+  elsif name == '--keep-gated-unlocked'
+    keep_gated_unlocked = true
   elsif head_start.key?(name)
     val = inline || args.shift
     abort "#{name} needs a value (see --help)" if val.nil?
@@ -263,6 +269,13 @@ if [start_room_opt, unlock_opts, set_opts, give_opts, carry_opts, capture_opts].
   end
   ps['unlockedRooms'] = (Array(ps['unlockedRooms']) + [start_room_opt].compact + unlock_opts).uniq
   head_start_notes << "unlocked=#{ps['unlockedRooms'].join(',')}"
+  if keep_gated_unlocked
+    # Game#migrate_soft_locked_route_rooms! demotes a gated (tailgate) room from unlockedRooms to npcRouteRooms on the
+    # first load, so its world items 422 "Room not unlocked" on pickup. The flag marks that one-shot
+    # migration done, so the head-start room stays unlocked.
+    ps['routeRoomsMigrated'] = true
+    head_start_notes << 'routeRoomsMigrated (gated head-start rooms stay unlocked)'
+  end
   gv = (ps['globalVariables'] ||= {})
   set_opts.each do |kv|
     k, v = kv.split('=', 2)
@@ -413,7 +426,7 @@ if complete_opts.any? || flag_opts.any?
     end
     ps = g.player_state # re-fetch: save! can hand back a fresh copy
     ps['objectivesState']['tasks'][tid] = (ps['objectivesState']['tasks'][tid] || {}).merge('status' => 'completed', 'completedAt' => Time.current.iso8601)
-    g.send(:process_task_completion, task)
+    g.send(:process_task_completion, task, trusted: true) # operator head start stands in for a server completion
     g.send(:check_aim_completion, task['aimId'])
     g.send(:recheck_pending_mission_conclusions!)
     g.tasks_completed = (g.tasks_completed || 0) + 1
@@ -590,12 +603,12 @@ else
          g.player.preference
 end
 begin
-  sprite, orig = AvatarSwap.apply!(g, pref, ENV['BE_SPRITE'], dir: __dir__)
+  sprite, orig = AvatarSwap.apply!(g, pref, ENV['BE_SPRITE'], dir: AvatarSwap.restore_dir(__dir__))
 rescue AvatarSwap::Error => e
   abort "AVATAR FAIL: #{e.message}"
 end
 # Fallback only: restores a swap an older new-game.rb left (quiet no-op with no restore file).
-at_exit { AvatarSwap.restore!(g.id, dir: __dir__) if $!.is_a?(SystemExit) ? !$!.success? : !$!.nil? }
+at_exit { AvatarSwap.restore!(g.id, dir: AvatarSwap.restore_dir(__dir__)) if $!.is_a?(SystemExit) ? !$!.success? : !$!.nil? }
 puts "SPRITE_PINNED=#{sprite} (#{ENV['BE_SPRITE'].to_s.strip.empty? ? 'neutral default' : 'BE_SPRITE'}; verified rendered; the saved sprite #{orig.inspect} is untouched)"
 
 valid = g.send(:extract_valid_flags_from_scenario)

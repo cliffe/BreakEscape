@@ -1,0 +1,7 @@
+STEP mission concluded, no success screen yet PASS {"concluded":false}
+STEP debrief on screen PASS {"t":"Objectives ✓ Sort the everyday moments Task Complete: ✓ Sort the everyday moments. Objective Complete!: 🏆 Sort the everyday moments. Security Awareness Close w"}
+STEP finished card agrees with the world PASS {"t":"Objectives ✓ Sort the everyday moments Task Complete: ✓ Sort the everyday moments. Objective Complete!: 🏆 Sort the everyday moments. Security Awareness Close with X × TARROWBY 1 Brief (done) 2 The desk (done) 3 Your desk (done) 4 Defend (done) 5 Debrief (done) Episode finished That's the episode done. Close this screen to look around, or end the episode when you're ready. That's the desk an
+STEP warning is up with CA copy PASS {"t":"Objectives ✓ Sort the everyday moments × EPISODE COMPLETE Look around and talk to anyone you like before you go. End the episode when you're ready. Keep looking around End the episode"}
+STEP success screen still held behind it PASS {}
+STEP success screen shows after End the episode PASS {"t":"Objectives ✓ Sort the everyday moments Training kiosk: A touch-screen kiosk showing the dispatch desk, the 'can I?' cards and a short inbox at Tarrowby Logistics. The desk, the cards and the inbox are all done. ACCEPTABLE USE DONE That's the dispatch","btn":"Return to episodes"}
+ERRS []

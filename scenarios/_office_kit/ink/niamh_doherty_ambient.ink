@@ -52,9 +52,9 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
 
 === ca19 ===
 { kit_key_caught:
-    Niamh Doherty: Good catch. Spotting it early let IT shut it down before it got anywhere.
+    Niamh Doherty: You flagged Leo's locked screen fast, so IT pulled his laptop off the network before it reached mine.
 - else:
-    Niamh Doherty: One of the desks got isolated by IT today. Something slipped through, I heard.
+    Niamh Doherty: Nobody flagged Leo's locked screen in time, so it spread to my laptop too. IT are rebuilding it now, and I've lost this morning's work.
 }
 -> bye
 

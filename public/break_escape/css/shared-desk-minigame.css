@@ -99,7 +99,7 @@
 .shd-opt.shd-chosen { border-color: var(--shd-accent); background: var(--shd-surface); }
 .shd-stripwrap { display: flex; flex-direction: column; gap: 4px; padding: 4px 8px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
 .shd-strip { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.shd-tilecell { flex: 1 1 104px; min-width: 0; }
+.shd-tilecell { flex: 1 1 112px; min-width: 112px; max-width: 100%; }
 .shd-tile {
     display: flex;
     flex-direction: column;

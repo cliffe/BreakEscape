@@ -54,6 +54,7 @@ import { wifiPanelBridge } from './wifi-panel.js';
 import { combatBridge } from './combat.js';
 import { lockStepBridge } from './lock-step.js';
 import { pickLock as pickLockImpl } from './pick-lock.js';
+import { doorNotOpenReason, isConversationMinigame } from './door-reason.js';
 import { throttleFps, unthrottleFps } from './throttle.js';
 // Imported directly rather than read off window: player.js exports this but
 // never assigns it globally. Used only by moveTo's documented off-screen
@@ -894,6 +895,69 @@ function blockedByMinigame() {
     return null;
 }
 
+
+// dismissBlockingUi with no label: what counts as a close control. Only buttons qualify, in this
+// priority order: the engine frame's `.minigame-close-button`, then `[aria-label="Close"]`, then a
+// button whose class has a "-close" token that is not a state marker or a confirm-box action
+// (`-closed`, `-close-leave` "Close anyway", `-close-ask`, `-close-keep`, `-close-note`,
+// `-close-notice`). Hidden, zero-width and disabled buttons never count. The label test is for a
+// lone button that is exactly a close-like word ("OK", "Got it", "Continue"); it can still be a
+// game's own advance button when a minigame hides its X, so it is a last resort, never a guess
+// between several buttons.
+const CLOSE_CLASS_TOKEN = /-close/;
+const NOT_CLOSE_CLASS_TOKEN = /-closed|-close-(leave|ask|keep|note|notice)/;
+const DESTRUCTIVE_LABEL = /anyway|discard|leave|quit|abandon|delete|reset|start over|keep|resume|end /i;
+const CLOSE_LIKE_LABEL = /^(x|\u00d7|\u2715|\u2716|ok|okay|continue|got it|dismiss|done reading|understood|close)\W*$/i;
+const CLOSE_CLIMB_HOPS = 4;
+function elLabel(el) {
+    return ((el.innerText || '').trim() || (el.getAttribute?.('aria-label') || '').trim());
+}
+function isUsableButton(el) {
+    const tag = String(el.tagName || '').toUpperCase();
+    if (tag !== 'BUTTON' && el.getAttribute?.('role') !== 'button') return false;
+    if (el.disabled || el.getAttribute?.('aria-disabled') === 'true') return false;
+    if (!(el.getBoundingClientRect().width > 0)) return false;
+    const cs = window.getComputedStyle?.(el);
+    if (cs && (cs.visibility === 'hidden' || cs.display === 'none')) return false;
+    return true;
+}
+// 0 = engine X, 1 = aria-label Close, 2 = "-close" class, null = not a close control
+function closeRank(el) {
+    try {
+        if (!isUsableButton(el)) return null;
+        const tokens = String(el.className || '').split(/\s+/).filter(Boolean);
+        const aria = el.getAttribute?.('aria-label') || '';
+        if (tokens.includes('minigame-close-button')) return 0;
+        if (DESTRUCTIVE_LABEL.test(elLabel(el)) || DESTRUCTIVE_LABEL.test(aria)) return null;
+        if (aria === 'Close') return 1;
+        if (tokens.some(t => CLOSE_CLASS_TOKEN.test(t) && !NOT_CLOSE_CLASS_TOKEN.test(t))) return 2;
+    } catch { /* fall through */ }
+    return null;
+}
+function pickCloseControl(list) {
+    let best = null, bestRank = 9;
+    for (const el of list) {
+        const r = closeRank(el);
+        if (r !== null && r < bestRank) { best = el; bestRank = r; }
+    }
+    return best;
+}
+function isCloseLikeLabel(el) {
+    return CLOSE_LIKE_LABEL.test(elLabel(el));
+}
+// Search the panel, then up to CLOSE_CLIMB_HOPS ancestors (the X can sit in a sibling subtree of
+// the card), never into body or an ancestor that holds the game canvas.
+function findCloseControl(panel) {
+    const canvasHost = document.querySelector('#game-container');
+    let node = panel;
+    for (let hops = 0; node && node !== document.body && hops <= CLOSE_CLIMB_HOPS; hops++, node = node.parentElement) {
+        if (canvasHost && node.contains?.(canvasHost)) break; // never widen into the game itself
+        const found = pickCloseControl(Array.from(node.querySelectorAll?.('button, [role="button"]') || []));
+        if (found) return found;
+    }
+    return null;
+}
+
 const bridge = {
     version: '1.0.0',
 
@@ -1348,6 +1412,9 @@ const bridge = {
                 logAction('enterRoom', { toRoom }, result);
                 return result;
             }
+            // A conversation left open (person-chat, phone-chat) swallows the door click; close it as a
+            // player would. Lock overlays and PC minigames are left alone.
+            if (isConversationMinigame(activeMinigameSummary())) await minigameBridge.close();
             await bridge.moveTo(near.x, near.y, { timeoutMs });
             const clicked = await bridge.interact(door.id, { timeoutMs });
             const open = await waitUntil(() => {
@@ -1377,10 +1444,11 @@ const bridge = {
             }
             if (!open.ok) {
                 const mg = activeMinigameSummary();
-                const result = fail(mg ? 'door-locked' : 'door-did-not-open', {
+                const why = doorNotOpenReason(mg);
+                const result = fail(why.reason, {
                     from, wanted: toRoom, doorway, interact: clicked, activeMinigame: mg,
-                    hint: mg ? 'The door opened a lock: solve it with the lock command, then enter again.'
-                        : 'Clicking the door did not open it. Check drainLog() for why.'
+                    ...(why.details || {}),
+                    hint: why.hint
                 });
                 logAction('enterRoom', { toRoom }, result);
                 return result;
@@ -1657,6 +1725,13 @@ const bridge = {
      * session-resume overlay offers Resume / Start over / New Session, and
      * picking wrong silently discards a save or reloads the page mid-run.
      * The caller must say which button it means.
+     *
+     * With no label it presses only a close control (see findCloseControl: the
+     * engine X, aria-label Close, or a "-close" class button that is not a state
+     * marker or "Close anyway") or a lone button whose whole label is close-like
+     * ("OK", "Continue"; that can be a game's own advance button when its X is
+     * hidden). Otherwise it clicks nothing and returns ambiguous-blocking-ui
+     * with the labels. Callers must check `ok`.
      */
     async dismissBlockingUi(labelMatch = null) {
         const blocker = detectBlockingUi();
@@ -1703,14 +1778,27 @@ const bridge = {
             const want = String(labelMatch).toLowerCase();
             target = buttons.find(b => ((b.innerText || '') + ' ' + (b.getAttribute('aria-label') || '')).toLowerCase().includes(want));
             if (!target) return fail(`no-button-matching:${labelMatch}`, { blocker });
-        } else if (buttons.length === 1) {
-            target = buttons[0];
         } else {
-            return fail('ambiguous-blocking-ui', {
-                blocker,
-                choices: buttons.map(b => (b.innerText || '').trim()),
-                hint: 'Several buttons and some may be destructive — pass a label substring, e.g. dismissBlockingUi("Resume").'
-            });
+            // No label: prefer the overlay's own close control (X), searched across the whole
+            // overlay root rather than only the panel the walk above landed on, because a panel
+            // can hold just an action button ("I'm done at the desk", "Read the debrief again")
+            // while the X sits in a sibling. Never press an action button to close something.
+            const restricted = sessionOverlayShowing() || !!endingOverlay;
+            const closer = restricted
+                ? pickCloseControl(buttons)
+                : findCloseControl(panel);
+            if (closer) {
+                target = closer;
+            } else if (buttons.length === 1 && isCloseLikeLabel(buttons[0])) {
+                target = buttons[0];
+            } else {
+                const labels = buttons.map(b => (b.innerText || b.getAttribute?.('aria-label') || '').trim());
+                return fail('ambiguous-blocking-ui', {
+                    blocker,
+                    labels,
+                    hint: 'No close control and no lone close-like button; some of these are real game actions or destructive. Pass a label substring, e.g. dismissBlockingUi("Resume").'
+                });
+            }
         }
 
         clickElementDom(target);

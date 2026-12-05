@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require_relative 'server_owned_globals'
+require_relative 'validate_network_ops' # network_ops_credit_globals
+
 # EP3 (lodge d20; plan G21; review EP3_R1 M3): checks on behavior.hostile.areaAttack, the opt-in
 # telegraphed area attack (public/break_escape/js/systems/npc-area-attack.js). The schema
 # (scenario-schema.json) already gives the ranges and unknown keys; this adds what it cannot say:
@@ -23,14 +26,17 @@ module ValidateAreaAttack
     ((radius * TILE / PLAYER_SPEED.to_f) * 1000 + REACTION_MS).ceil
   end
 
-  # Globals a client sync cannot write, as check_gated_door_credit builds them.
+  # Globals a client sync cannot write, by kind for the message. The union is the shared
+  # scenario_server_owned_globals (scripts/server_owned_globals.rb); anything it holds that no named
+  # kind explains (doom, lure, se_captures) is listed as 'server-owned'.
   def self.read_only_globals(json)
     worn = defined?(BreakEscape::WearableModel) ? BreakEscape::WearableModel.worn_globals(json).map(&:to_s) : []
+    worn += %w[pp_disguise] unless worn.empty? # Game#wearable_read_only_globals
     imported = Array(json['importGlobals']).filter_map { |e| carry_over_import_name(e) }
-    credit = defined?(network_ops_credit_globals) ? network_ops_credit_globals(json) : []
-    ded = defined?(ValidateSocial::Deduction) ? ValidateSocial::Deduction.server_owned_names(json).first : []
-    owned = defined?(GATED_SERVER_OWNED_GLOBALS) ? GATED_SERVER_OWNED_GLOBALS : %w[se_captures]
-    { imported: imported, worn: worn, credit: credit, deduction: ded, server: owned }
+    credit = network_ops_credit_globals(json)
+    ded = ValidateSocial::Deduction.server_owned_names(json).first
+    rest = scenario_server_owned_globals(json).to_a - worn - imported - credit - ded
+    { imported: imported, worn: worn, credit: credit, deduction: ded, server: rest }
   end
 
   # repo_root: for the room-fit check (AA5); nil skips it.

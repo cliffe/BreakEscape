@@ -34,12 +34,21 @@ export class ObjectivesManager {
     this.syncTimeouts = {};   // Debounced sync timers
     this.initialized = false;
 
-    // Bounded in-memory re-send queue of enter_room completions that failed for a
-    // transient or network reason (plan section 8.3). A Set keyed by task id, so
-    // re-queuing an id is a no-op and the queue holds at most one entry per
-    // enter_room task. Never part of any sync payload (SYNC SIZE RULE).
-    this.enterRoomQueue = new Set();
-    this._drainingEnterRoomQueue = false;
+    // Bounded in-memory re-send queue of completions the server refused as
+    // `retryable` (a task's completeRequires evidence not on record yet, an
+    // enter_room route race) or that failed for a transient or network reason on an
+    // enter_room / completeRequires task (plans section 8.3 and S7). A Set keyed by
+    // task id, so re-queuing an id is a no-op and the queue holds at most one entry
+    // per task. Client-only: never part of any sync payload (SYNC SIZE RULE).
+    this.retryQueue = new Set();
+    this._drainingRetryQueue = false;
+    // A trigger that arrives while a drain runs sets this, so the running drain loops once more.
+    this._drainRequested = false;
+    // Ids whose "could not save yet" toast has already shown this page load (one toast per id).
+    this._retryAlerted = new Set();
+    // Gated tasks the registration/init reconcile already posted and the server refused for good:
+    // not re-posted (or re-toasted) on every later NPC registration. Client-only, per page load.
+    this._reconcileRefused = new Set();
 
     this.setupEventListeners();
 
@@ -50,9 +59,9 @@ export class ObjectivesManager {
         (record?.taskId ? () => this.completeTask(record.taskId) : null));
 
       // Reconnect drain: when the browser comes back online, re-post any queued
-      // enter_room completions (the load-bearing reconnect trigger, plan section 8.3).
+      // queued completions (the load-bearing reconnect trigger, plan section 8.3).
       if (typeof window.addEventListener === 'function') {
-        window.addEventListener('online', () => this.drainEnterRoomQueue());
+        window.addEventListener('online', () => this.drainRetryQueue());
       }
     }
   }
@@ -327,6 +336,154 @@ export class ObjectivesManager {
           break;
       }
     });
+
+    this.reconcileGatedTasks();
+  }
+
+  /**
+   * Server trust S7 reload reconcile. A task with `completeRequires` is refused
+   * ('Not yet', retryable) until its evidence is on the server. If the refusal was
+   * lost with the in-memory retry queue (a reload), the mapping that completed the
+   * task is onceOnly and never fires again, so heal it here. For each active gated
+   * task, find the eventMappings whose completeTask names it and whose pattern is
+   * `global_variable_changed:<name>` with condition `value === true`. What proves the mapping
+   * has run depends on whether its fire is saved to the server (npc-manager.js, "Handlers
+   * limited by onceOnly / maxTriggers"). A mapping with onceOnly or maxTriggers that opens no
+   * conversation, minigame or ring has its fire persisted: triggeredEvents survives a reload
+   * (exportTriggeredEvents / restoreTriggeredEvents, restored by game.js before this manager
+   * initialises), so the heal also requires a count there for its
+   * `${npcId}:${eventPattern}:${handlerIndex}` key. That keeps its maxTriggers and KO gates
+   * intact: a mapping that has not fired is left to fire itself. Any other mapping has no
+   * saved fire (no onceOnly/maxTriggers, or it opens a scene that is saved only on close), and
+   * nothing re-emits a restored global on load, so it would never fire again. For those the
+   * trigger global alone decides: true means re-post, and ignoring delayMs is accepted (the
+   * validator WARNs). A fire reaches the server at the next state sync. An evidence refusal
+   * syncs before its inline re-post, so a refused completion cannot lose its count to a
+   * reload. The gap that stays is a delayMs mapping: its timer and its count can lag a reload.
+   * So at load time only (no `onlyNpcId`), a persisted mapping with delayMs and a true global
+   * heals at count 0 as well. The per-NPC registration path never does, because there the
+   * mapping may be legitimately waiting on its timer.
+   * A re-post is safe because the server's completeRequires evidence check still guards trust
+   * and refuses it while the evidence is unmet.
+   * A mapping carrying endingCheck is skipped only while the saved `__ending_held` global
+   * names it (npcId and handlerIndex): a held or unanswered ending finishes itself through
+   * restoreHeld, whose confirmed re-run posts completeTask. The global is read directly, so
+   * this does not depend on whether restoreHeld has run yet. With no record for it, the
+   * mapping ran (the player agreed, or nothing was open) and heals by the normal rule. An
+   * unsaved endingCheck mapping is also skipped while any ending is held, since a sibling's
+   * hold means this one stood down (npc-manager hasHeld) and never ran. A persisted endingCheck
+   * mapping at count 0 is skipped whether or not anything is held, since it never ran either.
+   * endingCheck mappings never take the delayed load-time shortcut, saved or not; with no ending
+   * held a persisted one follows the normal count rule and an unsaved one is left alone.
+   * Reads window.gameState.globalVariables, restored from the bootstrap before init.
+   * Safe to call again: completeTask is a no-op for a task that is completing or done,
+   * a task the queue owns is left to the queue, and a task the server refused for good is
+   * not re-posted this page load. Client-only: nothing here is synced.
+   * @param {string} [onlyNpcId] a just-registered NPC: only its mappings are read
+   */
+  reconcileGatedTasks(onlyNpcId) {
+    const globals = window.gameState?.globalVariables;
+    if (!globals) return;
+    this._pruneRetryQueue();
+    const gated = this._activeGatedTasks();
+    if (!gated.length) return;
+    const loadTime = !onlyNpcId;
+    const fired = window.npcManager?.triggeredEvents;
+    if (!fired || typeof fired.get !== 'function') return;
+    const triggers = this._gatedTaskTriggers(onlyNpcId);
+    gated.forEach(task => {
+      if (this.retryQueue.has(task.taskId)) return; // the queue owns it (no duplicate POST)
+      if (this._reconcileRefused.has(task.taskId)) return; // refused for good already
+      const heldRec = globals.__ending_held;
+      const held = heldRec && typeof heldRec === 'object' ? heldRec : null;
+      const hit = (triggers[task.taskId] || []).some(t => {
+        if (globals[t.name] !== true) return false;
+        if (t.endingCheck && held) {
+          const names = held.reason === 'mapping' && held.npcId === t.npcId && held.handlerIndex === t.index;
+          if (names || !t.persisted) return false;
+        }
+        if (!t.persisted) return !(t.endingCheck && t.delayed);
+        if ((fired.get(t.key)?.count || 0) > 0) return true;
+        // A delayed fire may not have reached the server before the reload. Not for endingCheck: it
+        // never re-runs, so a heal here would tick the task without its ending question (held or not).
+        return loadTime && t.delayed && !t.endingCheck;
+      });
+      if (!hit) return;
+      console.log(`📋 Reconciled ${task.taskId}: trigger mapping already fired, global true`);
+      Promise.resolve(this.completeTask(task.taskId)).then(() => {
+        // Still active and not queued: the server refused it for good (or the ending hold took it).
+        if (task.status === 'active' && !this.retryQueue.has(task.taskId)) {
+          this._reconcileRefused.add(task.taskId);
+        }
+      }, () => {});
+    });
+  }
+
+  /** Active tasks with a completeRequires. Cheap: the npc-manager hook asks it on every registration. */
+  _activeGatedTasks() {
+    return Object.values(this.taskIndex).filter(t => t.status === 'active' && t.completeRequires);
+  }
+
+  /** True when some active task is gated by completeRequires (the registration hook's guard). */
+  hasActiveGatedTasks() {
+    return this._activeGatedTasks().length > 0;
+  }
+
+  /**
+   * Map taskId -> [{ name, key, npcId, index, persisted, delayed, endingCheck }]: the trigger global names, the triggeredEvents key
+   * (`${npcId}:${eventPattern}:${handlerIndex}`) of every eventMappings entry that completes
+   * the task. Reads the registered NPCs (or just `onlyNpcId`), plus any NPC still carried whole
+   * in the scenario object. Only `global_variable_changed:<name>` patterns whose condition is
+   * `value === true` count, the shape the validator requires for a gated task. Both the array
+   * and the { pattern: config } forms are read; the index is the handlerIndex.
+   */
+  _gatedTaskTriggers(onlyNpcId) {
+    const out = {};
+    const seenKeys = new Set();
+    const collect = (npcId, eventMappings) => {
+      const list = Array.isArray(eventMappings) ? eventMappings
+        : (eventMappings && typeof eventMappings === 'object'
+          ? Object.entries(eventMappings).map(([pattern, cfg]) => ({ eventPattern: pattern, ...(cfg && typeof cfg === 'object' ? cfg : {}) }))
+          : []);
+      list.forEach((m, index) => {
+        const pat = typeof m?.eventPattern === 'string' ? m.eventPattern : '';
+        if (!pat.startsWith('global_variable_changed:')) return;
+        if (String(m.condition || '').replace(/\s+/g, '') !== 'value===true') return;
+        const key = `${npcId}:${pat}:${index}`;
+        if (seenKeys.has(key)) return;
+        seenKeys.add(key);
+        // Mirrors npc-manager's `triggered.persist` rule: once/maxTriggers and no scene or ring.
+        const persisted = !!(m.onceOnly || m.once || m.maxTriggers)
+          && !m.conversationMode && !m.openMinigame && !m.ring;
+        const endingCheck = m.endingCheck === true;
+        const delayed = Number(m.delayMs) > 0;
+        const ids = Array.isArray(m.completeTask) ? m.completeTask : [m.completeTask];
+        ids.filter(id => typeof id === 'string').forEach(id => {
+          (out[id] = out[id] || []).push({ name: pat.slice('global_variable_changed:'.length), key, npcId, index, persisted, delayed, endingCheck });
+        });
+      });
+    };
+    // Registered NPCs: the live holder of every mapping the client has loaded. The bootstrap
+    // strips room NPCs, so at init only the start room's (and phone) NPCs are here; the rest
+    // register as their rooms load, and npc-manager re-runs this reconcile on each registration.
+    const registered = window.npcManager?.npcs;
+    const entries = registered instanceof Map ? [...registered.entries()]
+      : (registered && typeof registered === 'object' ? Object.entries(registered) : []);
+    entries.forEach(([id, npc]) => {
+      if (onlyNpcId && id !== onlyNpcId) return;
+      collect(id, npc?.eventMappings);
+    });
+    if (onlyNpcId) return out;
+    // Any NPC still carried whole in the scenario object (small test scenarios, static data).
+    const seen = new Set();
+    const walk = (node, depth) => {
+      if (!node || typeof node !== 'object' || depth > 12 || seen.has(node)) return;
+      seen.add(node);
+      if (node.eventMappings && typeof node.id === 'string') collect(node.id, node.eventMappings);
+      (Array.isArray(node) ? node : Object.values(node)).forEach(v => { if (v && typeof v === 'object') walk(v, depth + 1); });
+    };
+    walk(window.gameScenario?.rooms, 0);
+    return out;
   }
   
   /**
@@ -721,44 +878,81 @@ export class ObjectivesManager {
   }
 
   /**
-   * Add an enter_room completion that failed for a transient or network reason to
-   * the bounded re-send queue (plan section 8.3). Keyed by task id (a Set), so
-   * re-queuing is a no-op and the queue cannot grow per attempt. Only enter_room
-   * tasks enter it; every other task keeps its current behaviour.
+   * Add a completion the server refused as retryable, or that failed for a transient
+   * or network reason, to the bounded re-send queue (plans section 8.3 and S7). Keyed
+   * by task id (a Set), so re-queuing is a no-op and the queue cannot grow per attempt.
    */
-  enqueueEnterRoom(taskId) {
+  enqueueRetry(taskId) {
     const task = this.taskIndex[taskId];
-    if (!task || task.type !== 'enter_room') return;
-    this.enterRoomQueue.add(taskId);
+    if (!task) return;
+    this.retryQueue.add(taskId);
   }
 
   /**
-   * Re-post queued enter_room completions. Fired from the browser `online` event
-   * (the reconnect trigger) and, opportunistically, after the syncs this manager
-   * itself awaits (the enter_room pre-flush and the inline retryable re-sync).
-   * Removes each entry, then re-runs the full this.completeTask(taskId) path, so a
-   * drained completion that ends a mission still fires the end-screen and
-   * conclude-race handling. A fresh transient, a still-`retryable` enter_room refusal
-   * (R1 minor 2) or a thrown failure re-adds the id (the feed rule in completeTask);
-   * a drained entry that comes back success or a genuinely non-retryable refusal is
-   * dropped. A re-added id cannot retry forever: each drain is one completeTask run
-   * and is triggered only by the `online` event or a manager sync, never by the drain
-   * itself (re-entry guarded, so a drain-triggered sync does not recurse), so a forge
-   * stays queued without spinning. The server's already-completed branch makes a
-   * duplicate a no-op.
+   * Re-post queued completions. Fired from the browser `online` event, after a
+   * successful completeTask answer, after a successful /unlock answer (the evidence
+   * for a gated task often lands there), and after the syncs this manager itself
+   * awaits (the enter_room pre-flush and the inline retryable re-sync). Removes each
+   * entry, then re-runs the full this.completeTask(taskId) path, so a drained
+   * completion that ends a mission still fires the end-screen and conclude-race
+   * handling. A still-`retryable` refusal, a fresh transient or a thrown failure
+   * re-adds the id (the feed rule in completeTask); a success or a genuinely
+   * non-retryable refusal drops it. The drain is re-entry guarded (a drain never
+   * starts a drain, so no duplicate POSTs). It repeats a pass only while the last pass
+   * completed at least one more task (a completion can be the evidence another queued
+   * task waits on), so it ends after at most one pass per task; a forge that is never
+   * satisfied stays queued without spinning. Dedupe is by task id, and completeTask
+   * ignores a task that is already completing or done. A trigger that arrives while a drain
+   * runs (an /unlock, a success elsewhere) sets `_drainRequested`, so the running drain loops
+   * once more; the drain's own completeTask calls (`opts.from`) do not count as triggers.
    */
-  async drainEnterRoomQueue() {
-    if (this._drainingEnterRoomQueue) return;
-    if (!this.enterRoomQueue || this.enterRoomQueue.size === 0) return;
-    this._drainingEnterRoomQueue = true;
+  async drainRetryQueue(opts = {}) {
+    if (this._drainingRetryQueue) {
+      // A trigger (an /unlock, a success) arrived mid-drain. Leave a note so the running
+      // drain makes one more pass instead of losing the wake-up.
+      // (Set whatever the queue holds now: the task being re-posted is out of it until it settles.)
+      // The drain's own completeTask run asks for a drain too (after a refusal or a success);
+      // that is not a new trigger, or a forge that is never satisfied would spin.
+      if (!(opts && opts.from && opts.from === this._drainCurrentId)) this._drainRequested = true;
+      return;
+    }
+    if (!this.retryQueue || this.retryQueue.size === 0) return;
+    this._drainingRetryQueue = true;
     try {
-      const ids = Array.from(this.enterRoomQueue);
-      for (const taskId of ids) {
-        this.enterRoomQueue.delete(taskId);
-        await this.completeTask(taskId);
+      const doneCount = () => Object.values(this.taskIndex).filter(t => t.status === 'completed').length;
+      let again = true;
+      while (again) {
+        this._drainRequested = false;
+        this._pruneRetryQueue();
+        if (this.retryQueue.size === 0) break;
+        const before = doneCount();
+        const ids = Array.from(this.retryQueue);
+        for (const taskId of ids) {
+          this.retryQueue.delete(taskId);
+          // A task skipped (or otherwise settled) since it was queued is not re-posted: the
+          // server would overwrite 'skipped' with 'completed' if the evidence now exists.
+          if (this.taskIndex[taskId]?.status !== 'active') continue;
+          this._drainCurrentId = taskId;
+          try {
+            await this.completeTask(taskId);
+          } catch (_e) {
+            // completeTask handles its own failures; never let one entry stop the pass.
+          } finally {
+            this._drainCurrentId = null;
+          }
+        }
+        again = (doneCount() > before || this._drainRequested) && this.retryQueue.size > 0;
       }
     } finally {
-      this._drainingEnterRoomQueue = false;
+      this._drainingRetryQueue = false;
+      this._drainRequested = false;
+    }
+  }
+
+  /** Drop queued ids whose task is gone or no longer active (skipped, completed). */
+  _pruneRetryQueue() {
+    for (const id of Array.from(this.retryQueue)) {
+      if (this.taskIndex[id]?.status !== 'active') this.retryQueue.delete(id);
     }
   }
 
@@ -829,7 +1023,7 @@ export class ObjectivesManager {
       // queued enter_room completions while we are flushing.
       if (task.type === 'enter_room') {
         await this.safeSyncOnce();
-        void this.drainEnterRoomQueue(); // fire-and-forget: drain swallows its own errors
+        void this.drainRetryQueue({ from: taskId }); // fire-and-forget: drain swallows its own errors
       }
 
       let response = await this.serverCompleteTaskWithRetry(taskId);
@@ -846,13 +1040,12 @@ export class ObjectivesManager {
       // refused. A forge is refused there too, stays queued and never completes (the
       // server keeps refusing; each drain is one completeTask run). A transient
       // re-post result (a network blip during that single re-post) also falls to the
-      // transient path below (R9 minor 1). Scoped to enter_room (review R2 minor 1): the
-      // pre-flush and the enqueue are already enter_room-only, and only the enter_room branch
-      // of complete_task! returns `retryable`, so this matches the retry to its stated scope
-      // and keeps a future task type that gains a `retryable` refusal from a spurious re-post.
-      if (!response.success && response.retryable && task.type === 'enter_room') {
+      // transient path below (R9 minor 1). Applies to any task the server refuses as
+      // `retryable` (S7: a completeRequires task whose evidence is not on record yet, as
+      // well as the enter_room route race); the pre-flush above stays enter_room-only.
+      if (!response.success && response.retryable) {
         await this.safeSyncOnce();
-        void this.drainEnterRoomQueue(); // fire-and-forget: drain swallows its own errors
+        void this.drainRetryQueue({ from: taskId }); // fire-and-forget: drain swallows its own errors
         response = await this.serverCompleteTask(taskId);
       }
 
@@ -866,7 +1059,7 @@ export class ObjectivesManager {
       if (!response.success) {
         task.status = 'active'; // Revert on server rejection
         this.replayPendingPickups(task);
-        if (task.type === 'enter_room' && (response.transient || response.retryable)) {
+        if (response.retryable || (response.transient && this._retriesTransient(task))) {
           // Offline, a 5xx, an exhausted retry, an inline retryable re-post that then
           // dropped offline (R9 minor 1), or a still-`retryable` refusal after the one
           // re-sync and re-post (R1 minor 2 -- an honest route-room race whose
@@ -877,10 +1070,17 @@ export class ObjectivesManager {
           // no hard block here; a forge simply stays queued and never completes (the
           // server keeps refusing, and each drain is one completeTask run triggered by
           // `online` or a manager sync, so the queue cannot spin).
-          this.enqueueEnterRoom(taskId);
-          if (window.gameAlert) {
-            window.gameAlert('Could not save that objective yet. It will retry. Keep playing.',
-                             'warning', 'Sync Pending');
+          this.enqueueRetry(taskId);
+          if (response.reason === 'evidence') {
+            // "Not yet": the evidence is not on record. Queue it quietly. The next success,
+            // /unlock or online event re-posts it; telling the player of a "sync problem" is wrong.
+            console.info(`📋 ${taskId}: evidence not on record yet, queued`);
+          } else if (!this._retryAlerted.has(taskId)) {
+            this._retryAlerted.add(taskId); // once per task: drains re-queue the same id
+            if (window.gameAlert) {
+              window.gameAlert('Could not save that objective yet. It will retry. Keep playing.',
+                               'warning', 'Sync Pending');
+            }
           }
         } else {
           console.warn(`⚠️ Server rejected task completion: ${response.error}`);
@@ -932,8 +1132,8 @@ export class ObjectivesManager {
       // An enter_room completion that threw (the second failure feed, plan
       // section 8.3) also enters the re-send queue, so it re-posts on reconnect or
       // the next awaited sync rather than waiting for the next boundary crossing.
-      if (task.type === 'enter_room') {
-        this.enqueueEnterRoom(taskId);
+      if (this._retriesTransient(task)) {
+        this.enqueueRetry(taskId);
       }
       if (window.gameAlert) {
         window.gameAlert('Could not save that objective. It will retry. Keep playing.',
@@ -943,6 +1143,17 @@ export class ObjectivesManager {
     }
 
     this._completeTaskLocally(task, taskId);
+    // A completion can be the evidence a queued task waits on (S7): drain after a success.
+    void this.drainRetryQueue({ from: taskId });
+  }
+
+  /**
+   * Which tasks go to the retry queue after a transient failure (offline, 5xx, a
+   * thrown fetch): enter_room tasks (plan section 8.3) and tasks gated by
+   * completeRequires (S7). Any task goes there on a `retryable` refusal.
+   */
+  _retriesTransient(task) {
+    return task.type === 'enter_room' || !!task.completeRequires;
   }
 
   /**
@@ -953,14 +1164,16 @@ export class ObjectivesManager {
    * @param {string[]} ids
    */
   applyServerSkippedTasks(ids) {
+    let changed = false;
     for (const id of Array.isArray(ids) ? ids : []) {
       const t = this.taskIndex[id];
       if (!t || this.isTaskSettled(t) || t.status === 'completing') continue;
       t.status = 'skipped';
       t.skippedAt = new Date().toISOString();
       this.eventDispatcher.emit('objective_task_skipped', { taskId: id, aimId: t.aimId, task: t });
+      changed = true;
     }
-    this.notifyListeners();
+    if (changed) this.notifyListeners(); // an empty (or all-settled) list must not re-render the panel
   }
 
   /**
@@ -1568,12 +1781,17 @@ export class ObjectivesManager {
     }
     // A phone: the pill blinks and the task's full text shows as a short line in the notify lane,
     // wrapping as it needs, with no title over it (review R1 M2)
-    if (window.objectivesPanel?.foldToast?.('Done', task.title)) {
-      window.gameAlert?.(`✓ ${task.title}`, 'success', '', 5000, { brief: true });
+    // A task can carry its own completion line (completionText) so the toast says what was done,
+    // not the instruction again (ca16 R5: "Task Complete" repeated the long instruction).
+    const doneText = (typeof task.completionText === 'string' && task.completionText) ? task.completionText : task.title;
+    if (window.objectivesPanel?.foldToast?.('Done', doneText)) {
+      window.gameAlert?.(`✓ ${doneText}`, 'success', '', 5000, { brief: true, overEpisode: true });
       return;
     }
     if (window.gameAlert) {
-      window.gameAlert(`✓ ${task.title}`, 'success', 'Task Complete');
+      // overEpisode: an episode kiosk stays open for the whole episode, so a hold until it closes put
+      // a Write-half tick about ten minutes late (ca07 blind run, 07-p3)
+      window.gameAlert(`✓ ${doneText}`, 'success', 'Task Complete', 5000, { overEpisode: true });
     }
   }
   
@@ -1619,30 +1837,54 @@ export class ObjectivesManager {
       // "Optional: " in a title repeats the headline when every task is optional
       const names = tasks.slice(0, MAX_LISTED).map(t => allOptional ? String(t.title).replace(/^Optional:\s*/i, '') : t.title).join(', ');
       const more = tasks.length > MAX_LISTED ? ` and ${tasks.length - MAX_LISTED} more` : '';
-      window.gameAlert(`${headline}: ${names}${more}`, 'info', 'Objective Updated');
+      window.gameAlert(`${headline}: ${names}${more}`, 'info', 'Objective Updated', 5000, {
+        staleIf: () => !tasks.some(t => t.status === 'active'),
+      });
     }
   }
 
+  // The three unlock toasts wait behind an open panel (the episode kiosk included) and carry staleIf:
+  // a held unlock whose task or aim has moved on by the time the panel closes (the debrief task ticked
+  // by Finish) is dropped, not shown late beside "Episode complete".
   showTaskUnlockedNotification(task) {
     // A phone: the pill blinks and its count and sheet show the new task (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New task', task.title)) return;
     if (window.gameAlert) {
-      window.gameAlert(`New Task: ${task.title}`, 'info', 'Objective Updated');
+      window.gameAlert(`New Task: ${task.title}`, 'info', 'Objective Updated', 5000, {
+        staleIf: () => task.status !== 'active',
+      });
     }
   }
   
   showAimCompleteNotification(aim) {
     this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
+    // Opt-in (scenario `closedToastOnSkip`, set in the CA episodes): an aim that closed with a
+    // required task skipped is closed with a gap, not completed. No trophy, no sound, no
+    // "complete" wording for work the player did not do. A skipped optional task does not count
+    // while the aim has a required one (checkAimCompletion ignores it too); an aim whose tasks
+    // are all optional (ca14's photo aim) counts them all. Every other mission keeps the trophy.
+    const skippedGap = Array.isArray(aim?.tasks) && (() => {
+      const hasRequired = aim.tasks.some(t => !t.optional);
+      return aim.tasks.some(t => t.status === 'skipped' && (!hasRequired || !t.optional));
+    })();
+    if (window.gameScenario?.closedToastOnSkip === true && skippedGap) {
+      if (window.objectivesPanel?.foldToast?.('Aim closed', aim.title)) {
+        window.gameAlert?.(`Aim closed: ${aim.title}`, 'info', '', 5000, { brief: true, overEpisode: true });
+        return;
+      }
+      window.gameAlert?.(`${aim.title} (a task was skipped)`, 'info', 'Objective Closed', 5000, { overEpisode: true });
+      return;
+    }
     if (window.playUISound) {
       window.playUISound('objective_complete');
     }
     // A phone: as for a task, a short line (the pill moves on to the next aim)
     if (window.objectivesPanel?.foldToast?.('Aim complete', aim.title)) {
-      window.gameAlert?.(`🏆 ${aim.title}`, 'success', '', 5000, { brief: true });
+      window.gameAlert?.(`🏆 ${aim.title}`, 'success', '', 5000, { brief: true, overEpisode: true });
       return;
     }
     if (window.gameAlert) {
-      window.gameAlert(`🏆 ${aim.title}`, 'success', 'Objective Complete!');
+      window.gameAlert(`🏆 ${aim.title}`, 'success', 'Objective Complete!', 5000, { overEpisode: true });
     }
   }
   
@@ -1651,7 +1893,13 @@ export class ObjectivesManager {
     // A phone: the pill blinks and its line shows the new aim (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New aim', aim.title)) return;
     if (window.gameAlert) {
-      window.gameAlert(`New Objective: ${aim.title}`, 'info', 'Mission Updated');
+      window.gameAlert(`New Objective: ${aim.title}`, 'info', 'Mission Updated', 5000, {
+        // Stale once the aim is done, or while its last open task is completing: the aim
+        // stays active for one server round trip after that task leaves 'active'. An aim
+        // with no active task for another reason (later tasks still locked) stays fresh.
+        staleIf: () => aim.status !== 'active'
+          || (aim.tasks.some(t => t.status === 'completing') && !aim.tasks.some(t => t.status === 'active')),
+      });
     }
   }
   

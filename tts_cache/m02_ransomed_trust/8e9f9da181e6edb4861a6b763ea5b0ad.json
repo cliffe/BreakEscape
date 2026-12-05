@@ -1,0 +1,21 @@
+{
+  "key": "8e9f9da181e6edb4861a6b763ea5b0ad",
+  "npc": "ghost",
+  "text": "No. If I'd wanted you frightened I'd have done it an hour ago, when it would have cost you something.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:17:59Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/8e9f9da181e6edb4861a6b763ea5b0ad.mp3",
+    "clean_md5": "39e9fcc3a8118c18a45ab36482e4c538",
+    "baked_md5": "d3572604bec352b5083cc418b6a01c43",
+    "baked": "2026-12-05"
+  }
+}

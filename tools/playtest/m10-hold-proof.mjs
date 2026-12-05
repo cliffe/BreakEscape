@@ -17,7 +17,7 @@ const boot = async () => {
     const bl = await g.ev(() => { try { const st = window.__test.getState(); const b = st.blockingUi; return { b: b && b.blocking ? { id: b.id, text: b.text } : null, mg: st.activeMinigame && st.activeMinigame.type }; } catch (e) { return {}; } });
     if (!bl.b && !bl.mg) break;
     if (bl.b && /RESUME SESSION/i.test(bl.b.text || '')) await g.ev(() => window.__test.dismissBlockingUi('Resume')).catch(() => {});
-    else if (bl.b) await g.ev(() => window.__test.dismissBlockingUi()).catch(() => {});
+    else if (bl.b) { const d = await g.ev(() => window.__test.dismissBlockingUi()).catch(() => null); if (d && d.reason === 'ambiguous-blocking-ui') { console.log('ambiguous-blocking-ui', JSON.stringify(d.labels)); process.exit(1); } }
     else await g.ev(() => window.__test.minigame && window.__test.minigame.close && window.__test.minigame.close()).catch(() => {});
     await g.t(1200);
   }
@@ -173,7 +173,7 @@ if (which === 'C') {
       seenSince[blocker] = seenSince[blocker] || Date.now();
       if (Date.now() - seenSince[blocker] > 4000) {
         if (i % 4 === 0) await sh(`3a-blocked-${blocker.replace(/\W+/g, '_')}`);
-        await g.ev(() => { const st = window.__test.getState(); if (st.blockingUi && st.blockingUi.blocking) window.__test.dismissBlockingUi(); else window.__test.minigame.close(); }).catch(() => {});
+        await g.ev(() => { const st = window.__test.getState(); if (st.blockingUi && st.blockingUi.blocking) return window.__test.dismissBlockingUi(); window.__test.minigame.close(); }).then(d => { if (d && d.reason === 'ambiguous-blocking-ui') { console.log('ambiguous-blocking-ui', JSON.stringify(d.labels)); process.exit(1); } }).catch(() => {});
         console.log('  closed blocker', blocker);
         delete seenSince[blocker];
       }

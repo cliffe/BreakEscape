@@ -399,7 +399,7 @@
      "visible": true,
      "width": 60,
      "x": 128.0,
-     "y": 289.0
+     "y": 257.0
     }
    ],
    "opacity": 1,
@@ -450,7 +450,7 @@
      "y": 52.0
     },
     {
-     "gid": 1509,
+     "gid": 1535,
      "height": 36,
      "id": 24,
      "name": "",
@@ -474,7 +474,7 @@
      "y": 240.0
     },
     {
-     "gid": 1509,
+     "gid": 1534,
      "height": 36,
      "id": 26,
      "name": "",
@@ -555,7 +555,7 @@
      "visible": true,
      "width": 44,
      "x": 80.0,
-     "y": 284.4
+     "y": 252.4
     },
     {
      "gid": 873,
@@ -566,8 +566,8 @@
      "type": "",
      "visible": true,
      "width": 44,
-     "x": 198.1,
-     "y": 289.8
+     "x": 195.2,
+     "y": 254.6
     },
     {
      "gid": 380,
@@ -578,8 +578,8 @@
      "type": "",
      "visible": true,
      "width": 27,
-     "x": 230.4,
-     "y": 286.0
+     "x": 240.0,
+     "y": 254.0
     }
    ],
    "opacity": 1,
@@ -711,7 +711,7 @@
      "visible": true,
      "width": 27,
      "x": 128.0,
-     "y": 270.1
+     "y": 238.1
     },
     {
      "gid": 364,
@@ -723,7 +723,7 @@
      "visible": true,
      "width": 26,
      "x": 160.0,
-     "y": 268.6
+     "y": 236.6
     }
    ],
    "opacity": 1,
@@ -803,7 +803,7 @@
      "visible": true,
      "width": 58,
      "x": 129.0,
-     "y": 255.0
+     "y": 223.0
     }
    ],
    "opacity": 1,
@@ -3247,7 +3247,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 708,
+   "tilecount": 742,
    "tileheight": 60,
    "tiles": [
     {
@@ -7471,8 +7471,8 @@
     {
      "id": 713,
      "image": "../objects/lodge_gb_rope1.png",
-     "imageheight": 12,
-     "imagewidth": 22
+     "imageheight": 24,
+     "imagewidth": 32
     },
     {
      "id": 714,
@@ -7497,6 +7497,210 @@
      "image": "../objects/lodge_gb_long_table1.png",
      "imageheight": 36,
      "imagewidth": 100
+    },
+    {
+     "id": 718,
+     "image": "../objects/lodge_gb_wide_table1.png",
+     "imageheight": 40,
+     "imagewidth": 116
+    },
+    {
+     "id": 719,
+     "image": "../objects/lodge_gb_longcase1.png",
+     "imageheight": 50,
+     "imagewidth": 20
+    },
+    {
+     "id": 720,
+     "image": "../objects/lodge_gb_bar_counter1.png",
+     "imageheight": 30,
+     "imagewidth": 112
+    },
+    {
+     "id": 721,
+     "image": "../objects/usb1.png",
+     "imageheight": 6,
+     "imagewidth": 14
+    },
+    {
+     "id": 722,
+     "image": "../objects/clipboard1.png",
+     "imageheight": 20,
+     "imagewidth": 15
+    },
+    {
+     "id": 723,
+     "image": "../objects/lodge_gb_bench1.png",
+     "imageheight": 31,
+     "imagewidth": 60
+    },
+    {
+     "id": 724,
+     "image": "../objects/lodge_gb_pedestal1.png",
+     "imageheight": 27,
+     "imagewidth": 16
+    },
+    {
+     "id": 725,
+     "image": "../objects/lodge_gb_cask1.png",
+     "imageheight": 24,
+     "imagewidth": 17
+    },
+    {
+     "id": 726,
+     "image": "../objects/lodge_gb_mooring1.png",
+     "imageheight": 24,
+     "imagewidth": 10
+    },
+    {
+     "id": 727,
+     "image": "../objects/lodge_gb_crate1.png",
+     "imageheight": 24,
+     "imagewidth": 32
+    },
+    {
+     "id": 728,
+     "image": "../objects/lodge_gb_umbrella1.png",
+     "imageheight": 30,
+     "imagewidth": 10
+    },
+    {
+     "id": 729,
+     "image": "../objects/lodge_gb_cane1.png",
+     "imageheight": 10,
+     "imagewidth": 34
+    },
+    {
+     "id": 730,
+     "image": "../objects/lodge_gb_pot1.png",
+     "imageheight": 18,
+     "imagewidth": 26
+    },
+    {
+     "id": 731,
+     "image": "../objects/lodge_gb_tidepost1.png",
+     "imageheight": 48,
+     "imagewidth": 14
+    },
+    {
+     "id": 732,
+     "image": "../objects/lodge_gb_bellpull1.png",
+     "imageheight": 40,
+     "imagewidth": 8
+    },
+    {
+     "id": 733,
+     "image": "../objects/lodge_gb_coat1.png",
+     "imageheight": 36,
+     "imagewidth": 16
+    },
+    {
+     "id": 734,
+     "image": "../objects/lodge_gb_coat2.png",
+     "imageheight": 36,
+     "imagewidth": 16
+    },
+    {
+     "id": 735,
+     "image": "../objects/lodge_gb_coat3.png",
+     "imageheight": 36,
+     "imagewidth": 16
+    },
+    {
+     "id": 736,
+     "image": "../objects/lodge_gb_robe1.png",
+     "imageheight": 36,
+     "imagewidth": 16
+    },
+    {
+     "id": 737,
+     "image": "../objects/lodge_gb_dottle1.png",
+     "imageheight": 7,
+     "imagewidth": 12
+    },
+    {
+     "id": 738,
+     "image": "../objects/lodge_hook_board1.png",
+     "imageheight": 14,
+     "imagewidth": 84
+    },
+    {
+     "id": 739,
+     "image": "../objects/lodge_robe_row1.png",
+     "imageheight": 40,
+     "imagewidth": 52
+    },
+    {
+     "id": 740,
+     "image": "../objects/lodge_sigil_banner1.png",
+     "imageheight": 38,
+     "imagewidth": 20
+    },
+    {
+     "id": 741,
+     "image": "../objects/lodge_lost_property1.png",
+     "imageheight": 34,
+     "imagewidth": 56
+    },
+    {
+     "id": 742,
+     "image": "../objects/lodge_cable1.png",
+     "imageheight": 10,
+     "imagewidth": 30
+    },
+    {
+     "id": 743,
+     "image": "../objects/lodge_codex_lectern1.png",
+     "imageheight": 46,
+     "imagewidth": 30
+    },
+    {
+     "id": 744,
+     "image": "../objects/lodge_robing_chest1.png",
+     "imageheight": 32,
+     "imagewidth": 52
+    },
+    {
+     "id": 745,
+     "image": "../objects/lodge_writing_desk1.png",
+     "imageheight": 28,
+     "imagewidth": 44
+    },
+    {
+     "id": 746,
+     "image": "../objects/lodge_log_terminal1.png",
+     "imageheight": 20,
+     "imagewidth": 26
+    },
+    {
+     "id": 747,
+     "image": "../objects/lodge_reader_panel1.png",
+     "imageheight": 15,
+     "imagewidth": 11
+    },
+    {
+     "id": 748,
+     "image": "../objects/lodge_tide_gauge1.png",
+     "imageheight": 48,
+     "imagewidth": 12
+    },
+    {
+     "id": 749,
+     "image": "../objects/lodge_sodden_robe1.png",
+     "imageheight": 16,
+     "imagewidth": 32
+    },
+    {
+     "id": 750,
+     "image": "../objects/lodge_rope_tail1.png",
+     "imageheight": 14,
+     "imagewidth": 16
+    },
+    {
+     "id": 751,
+     "image": "../objects/lodge_pew1.png",
+     "imageheight": 32,
+     "imagewidth": 61
     }
    ],
    "tilewidth": 60

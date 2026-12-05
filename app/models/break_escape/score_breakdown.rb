@@ -30,9 +30,14 @@ module BreakEscape
     # Lock types whose unlock the server cannot check (validate_unlock trusts the
     # client for them). An unlock_room / unlock_object task on such a lock is
     # browser-trusted too. Key, lockpick, PIN, password and flag locks are checked.
-    BROWSER_TRUSTED_LOCK_TYPES = %w[biometric bluetooth ble rfid].freeze
+    BROWSER_TRUSTED_LOCK_TYPES = %w[biometric bluetooth ble].freeze
 
     POLICIES = %w[completion completion_objectives objectives awareness task_completion flags].freeze
+
+    # The most an unconcluded game scores where a full score waits for the ending: the
+    # partial_then_complete mode, the completion policies, and (server trust S2) every mode and
+    # policy of a scenario that declares concludeRequires.evidence.
+    PRE_CONCLUSION_CAP = 99.0
 
     # Rank letter cut-offs (percent of objectives done), the same A-D bands the
     # game shell has always used for its score.
@@ -144,6 +149,8 @@ module BreakEscape
         globals = {} unless globals.is_a?(Hash)
         locks = { 'rooms' => {}, 'objects' => [] } unless locks.is_a?(Hash)
         concluded = concluded_at.present?
+        # Server trust S2: a full score waits for a server-accepted conclusion
+        gated = !concluded && !conclusion_evidence_spec_in(aims).nil?
 
         counts_by = Hash.new(0)
         required_missing = []
@@ -180,6 +187,7 @@ module BreakEscape
 
         {
           complete: concluded,
+          conclusion_gated: gated,
           concluded_at: concluded_at,
           ended: status.to_s == 'completed' && !concluded,
           objectives: {
@@ -189,7 +197,8 @@ module BreakEscape
             skipped: counts_by[:skipped],
             share: total.zero? ? 0.0 : (counts_by[:done].to_f / total * 100).round(1)
           },
-          aims: { done: aims.count { |a| aim_states.dig(a['aimId'], 'status') == 'completed' }, total: aims.size },
+          # conclusionCredit: false on a completed task keeps its aim out of objectives_completed, so out of here too
+          aims: { done: aims.count { |a| aim_states.dig(a['aimId'], 'status') == 'completed' && !aim_credit_withheld?(a, task_states) }, total: aims.size },
           result: build_result(globals, facts),
           verified: {
             done: counts_by[:verified_done], total: counts_by[:verified_total],
@@ -202,6 +211,12 @@ module BreakEscape
           raw_task_score: raw,
           mission_scoring: facts[:scoring_mode] || 'tasks'
         }
+      end
+
+      def aim_credit_withheld?(aim, task_states)
+        Array(aim['tasks']).any? do |t|
+          t.is_a?(Hash) && t['conclusionCredit'] == false && task_states.dig(t['taskId'], 'status') == 'completed'
+        end
       end
 
       # 70 x tasks/total + 30 x aims/total, from the stored counters. The default
@@ -219,14 +234,16 @@ module BreakEscape
       # breakdown alone (every policy but task_completion and flags, which need
       # the game and its VM set; Game#policy_score handles those).
       #   completion, completion_objectives  concluded: 100, else raw capped at 99
-      #   objectives                         raw (today's default mode)
+      #   objectives                         raw (today's default mode); capped at 99 while
+      #                                      conclusion_gated (concludeRequires.evidence, unconcluded)
       #   awareness                          concluded (and pass mark met, if set): 100, else 0
       def policy_score_for(breakdown, policy, pass_percent: nil)
         case policy.to_s
         when 'completion', 'completion_objectives'
-          breakdown[:complete] ? 100.0 : [breakdown[:raw_task_score], 99.0].min
+          breakdown[:complete] ? 100.0 : [breakdown[:raw_task_score], PRE_CONCLUSION_CAP].min
         when 'objectives'
-          breakdown[:raw_task_score]
+          raw = breakdown[:raw_task_score]
+          breakdown[:conclusion_gated] ? [raw, PRE_CONCLUSION_CAP].min : raw
         when 'awareness'
           passed = pass_percent.nil? || breakdown.dig(:result, :percent).to_f >= pass_percent.to_f
           breakdown[:complete] && passed ? 100.0 : 0.0
@@ -288,7 +305,7 @@ module BreakEscape
     # The saved game's breakdown. See the module comment for the shape.
     #
     # Known limit: an unlock_room / unlock_object task counts as server-checked
-    # unless its lock is biometric, bluetooth, ble or rfid. A task on a key, PIN,
+    # unless its lock is biometric, bluetooth or ble (rfid is checked: rfid_lock_passes?). A task on a key, PIN,
     # password or flag lock can still be completed by another route the scenario
     # allows (an NPC unlock, a flag reward); player_state does not record which
     # method opened the lock, so that is not visible here.

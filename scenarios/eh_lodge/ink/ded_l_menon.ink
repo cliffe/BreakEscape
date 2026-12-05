@@ -19,6 +19,10 @@ VAR deduction_favour_ded_l_menon = false
 VAR deduction_closed = false
 VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
 VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
+VAR menon_tide_noted = false
+VAR menon_print_noted = false
+VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
 VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
 VAR deduction_favour_ded_l_quayle = false // Server-written (I1: the favour line shows on the first favour only)
 VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
@@ -60,6 +64,12 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
     Ravi Menon: My favourite person in the building. Don't tell the projector.
 - ded_l_menon_wary:
     Ravi Menon: Oh. You. I've counted my cables, just so you know. #delivery: wary, trying to joke
+- lodge_vestry_print == "lodge_print_b" and not menon_print_noted:
+    ~ menon_print_noted = true
+    Ravi Menon: Weird. The vestry log has me going in just now. I didn't. Must be the reader. Probably.
+- doom_threshold_stirs and not menon_tide_noted:
+    ~ menon_tide_noted = true
+    Ravi Menon: The projector's humming in a key I don't like. That's no technical term, but it should be.
 - else:
     Ravi Menon: {&Projector's behaving. Touch wood. Touch any wood.|Hey again! Nothing's on fire, so it's a good night.|Back? Great. Talk to me before the projector needs me.}
 }
@@ -74,7 +84,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 + {not menon_bag} [What's in the laptop bag?] -> menon_bag
 + {ded_l_menon_questions > 0 and not deduction_favour_ded_l_menon and not menon_asked and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [Need a hand with anything?] -> menon_favour_ask
 + {menon_asked and lodge_got_cable and not menon_given and not deduction_favour_ded_l_menon and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [I've brought your cable.] -> menon_favour_done
-+ {not menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [You keep glancing at the door. Everything okay?] -> menon_worry
++ {ded_l_menon_questions > 0 and not menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [You keep glancing at the door. Everything okay?] -> menon_worry
 + {menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [About the forum login.] -> menon_trust_ask
 + {deduction_verdict_ded_l_menon == "" and not deduction_closed} [I know what you are.] -> menon_accuse
 + [I'll let you get on.] -> menon_leave
@@ -125,8 +135,12 @@ Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. No
 
 === menon_favour_ask ===
 ~ menon_asked = true
-Ravi Menon: Actually, yes. My spare projector cable is in my coat, in the cloakroom. Gwen's hatch hates me.
-Ravi Menon: Grab it before slide nine dies, would you? The speaker will call it an omen.
+{ lodge_got_cable:
+    Ravi Menon: Wait, is that my projector cable? You're a mind-reader. Slide nine thanks you.
+- else:
+    Ravi Menon: Actually, yes. My spare projector cable is in my coat, in the cloakroom. Gwen's hatch hates me.
+    Ravi Menon: Grab it before slide nine dies, would you? The speaker will call it an omen.
+}
 ~ lodge_favour_warned = true
 Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics
@@ -141,7 +155,7 @@ Narrator: Give Ravi his cable?
 ~ menon_given = true
 Narrator: You hand him the cable. #deduction_favour
 Ravi Menon: Legend. Right, one good turn. Keep this to yourself.
-Narrator: He leans in and tells you, low. It goes in your notes.
+Narrator: Something for your notes.
 #give_item:cable:lodge_keepsake_menon
 Ravi Menon: Oh, and have my spare charger. Tonight's going to be a long one.
 { deduction_verdict_ded_l_menon == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:

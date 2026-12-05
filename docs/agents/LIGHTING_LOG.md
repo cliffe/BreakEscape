@@ -259,5 +259,9 @@ An authorised daytime physical pentest of Calderbank Mutual (scenario default da
 
 Plan and results: `planning_notes/phishing_and_social_engineering/deduction/missions/L7L_LIGHTING_PLAN.md`. An evening members' night; scenario ambient `#c2bcbc`, `darkAmbient` `#151b2e`.
 - **On:** foyer and library (no block); hall `#b6b2b8` with a green tide-clock glow that steps down with `deduction_right`; bar `#d6d0c4` (ca20 cafe lights, cool fridge glow); undercroft (`panels:false`, ambient `#4a526e`, six pools, torch and candle fire emitters, font and gate emitters, rite and solved variants).
-- **Motion:** terrace `#a8b2c8`, office (lit while Siobhan is in it), cloakroom, vestry (cold `#a8b0c0`, one gentle faulty tube, fire emitters), sea steps (`panels:false`).
+- **Motion:** terrace `#a8b2c8`, office (lit while Siobhan is in it).
+- **Relit 2026-12-04 (lodge-light, branch vm/deduction-lodge-light):** a flat calm at night with fog on the water.
+  - cloakroom: motion, `panels:false`, warm `#a89c8c`, one bare bulb. The bulb's floor pool arrives by a variant on `lodge_cloak_bulb`, which a room_entered trigger (`t_lodge_cloak_bulb`) sets. A room `light` shows at 60% while its room is off, so a bulb pool written into the base block would glow in the dark cloakroom.
+  - vestry: `on`, `panels:false`, warm-dim `#8c7c74`. It is lit only by its candles ("Candles, lit, in a locked room"): candle and torch fire emitters, warm floor pools, and dim pews and corners. The faulty tube is gone, because candles have no tube. A variant on `lodge_codex_margin >= 2` ("The vestry candles gutter all at once") burns the candles low and cools the room to `#76707c`.
+  - sea steps: `on` (outdoors, so no motion sensor), `panels:false`, `#6c7a98`. Two torch fire emitters with small warm landing pools, plus a pale fog-and-moon glow over the water to the east.
 - No engine change. `torch-*`, `spooky-candles*` (room_closet) and `undercounter_fridge1` are handled by room emitters, not `EMITTERS`.

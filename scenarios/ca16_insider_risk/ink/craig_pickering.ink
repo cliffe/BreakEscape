@@ -29,15 +29,17 @@ VAR hub_quiet = false
 }
 + [If you're worried about something, take it to your manager. Not the cooler.]
     ~ ca16_craig_choice = "route"
-    Craig Pickering: Fair enough. Wasn't going to say anything anyway. #delivery: slightly sheepish
+    Craig Pickering: You're right. I'll leave it there. #delivery: a bit sheepish
     -> after_turn
 + [Yeah, I'd heard that too.]
     ~ ca16_craig_choice = "join"
     Craig Pickering: Right? Two in one week. Can't be a coincidence. #delivery: pleased, gossipy
+    Craig Pickering: I'll see what else I can dig up. #delivery: pleased, gossipy
     -> after_turn
 + [No idea. Anyway, how's your week?]
     ~ ca16_craig_choice = "change"
     Craig Pickering: Ha. Fine, back to work. #delivery: shrugging
+    Craig Pickering: I'll ask around, see what sticks anyway. #delivery: shrugging, already moving on
     -> after_turn
 
 === after_turn ===

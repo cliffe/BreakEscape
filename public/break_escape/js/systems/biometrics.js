@@ -52,7 +52,7 @@ export function handleBiometricScan(sprite) {
     // Simulate biometric scan process
     setTimeout(() => {
         // For now, just show a message - can be enhanced with actual authentication logic
-        window.gameAlert('Biometric scan complete.', 'success', 'Scan Complete', 3000);
+        window.gameAlert('Biometric scan complete.', 'success', 'Scan Complete', 3000, { kind: 'feedback' });
     }, 2000);
 }
 
@@ -102,7 +102,7 @@ function recordLift(item, result) {
         ? `Lifted ${ownerName}'s print (${rating}, ${pct}%).`
         : `Lifted a print${sourceName ? ` from ${sourceName}` : ''} (${rating}, ${pct}%).`;
     // Closing the compare screen records the print too; its one toast says so (the Log the print button keeps "Print Lifted")
-    window.gameAlert(message, 'success', result.viaClose ? 'Print Logged' : 'Print Lifted', 4000, { html: false });   // plain text: the owner and object names go through textContent
+    window.gameAlert(message, 'success', result.viaClose ? 'Print Logged' : 'Print Lifted', 4000, { html: false, kind: 'feedback' });   // plain text: the owner and object names go through textContent
 }
 
 // Start fingerprint dusting minigame

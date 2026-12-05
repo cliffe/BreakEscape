@@ -8,9 +8,14 @@
 // Marks: c1_shown, c1_pick, c4_shown, c4_pick, reveal, beat-boxes, trim-log, labels-left-visible, hidden-cards-proof, end, plus frame:*.
 import { sleep, prepare, openKiosk, pressButton, pressEl, buttons, hideText, narrow, tabs, sprite } from './_ca19.mjs';
 
+// Reveal mode: a pick is locked with Check (the mark chip and reason show), then Next. `check` presses Check and marks it.
+async function check(page, mark, tag) { await pressButton(page, /^Check$/); await sleep(900); mark(tag + '_checked', { chip: await page.evaluate(() => (document.querySelector('.epr-sbx-chip') || {}).textContent || null) }); await sleep(1200); }
+// An off-camera safe pick: select, Check, Next.
+async function pass(page, re) { await pressEl(page, re); await sleep(600); await pressButton(page, /^Check$/); await sleep(700); await pressButton(page, /^Next|^See where they led/); await sleep(1000); }
+
 export async function setup(page, bridge) { await prepare(page, bridge); await sleep(500); }
 
-const RESTART_1 = 'At a quarter to four, ransomware swept the floor, and the machines that had never restarted were the ones it locked.';
+const RESTART_1 = 'Friday morning came before your restart did.';
 
 export async function run(page, bridge, mark, { narrowed = false } = {}) {
   await sprite(page, mark);
@@ -21,18 +26,19 @@ export async function run(page, bridge, mark, { narrowed = false } = {}) {
   await pressButton(page, /Make the choices|Make the calls|Start the choices/); await sleep(1200);
   if (narrowed) await narrow(page, '.epr-kiosk-bezel', 560);
   mark('c1_shown', { tabs: await tabs(page) }); await sleep(700); mark('frame:c1-unpicked'); await sleep(800);
-  await pressEl(page, /^Remind me tomorrow/); mark('c1_pick'); await sleep(1500); mark('frame:c1-picked'); await sleep(1900);
-  await pressButton(page, /^Next/); await sleep(1100);
-  await pressEl(page, /^Leave it, and report it/); await sleep(900); await pressButton(page, /^Next/); await sleep(1100);
-  await pressEl(page, /^Leave protection on and tell the service desk/); await sleep(900); await pressButton(page, /^Next/); await sleep(1100);
+  await pressEl(page, /^Remind me tomorrow/); mark('c1_pick'); await sleep(1500); mark('frame:c1-picked'); await sleep(300);
+  await check(page, mark, 'c1'); await pressButton(page, /^Next/); await sleep(1100);
+  await pass(page, /^Close the banner and check/);
+  await pass(page, /^Close it without enabling/);
+  await pass(page, /^Leave it blocked and tell the service desk/);
   mark('c4_shown'); await sleep(700); mark('frame:c4-unpicked'); await sleep(800);
-  await pressEl(page, /^Leave it on the desktop/); mark('c4_pick'); await sleep(1500); mark('frame:c4-picked'); await sleep(1900);
+  await pressEl(page, /^Leave it on the desktop/); mark('c4_pick'); await sleep(1500); mark('frame:c4-picked'); await sleep(300); await check(page, mark, 'c5');
   // live before the montage renders: tags hidden, borders and backgrounds neutral, the enable_content and security_alert cards display:none
   await hideText(page, /^Your call/i);
   await page.evaluate(() => { window.__hideTimers = window.__hideTimers || []; window.__hideTimers.push(setInterval(() => {
     for (const e of document.querySelectorAll('body *')) { const cs = getComputedStyle(e); if (parseFloat(cs.borderLeftWidth) >= 3 && cs.borderLeftStyle !== 'none' && e.closest('.minigame-container, [class*=epr], [class*=reveal]')) { e.style.setProperty('border-left-color', '#1c2f5a', 'important'); e.style.setProperty('background-color', '#ffffff', 'important'); } }
   }, 100)); });
-  await page.addStyleTag({ content: 'li.aw-montage-beat[data-beat="enable_content"],li.aw-montage-beat[data-beat="security_alert"]{display:none !important}' });
+  await page.addStyleTag({ content: 'li.aw-montage-beat[data-beat="fake_update"],li.aw-montage-beat[data-beat="enable_content"],li.aw-montage-beat[data-beat="security_alert"]{display:none !important}' });
   await pressButton(page, /See where they led|See where they lead/); await sleep(700);
   mark('reveal', { tabs: await tabs(page), b: await buttons(page) });
   const beats = await page.evaluate(() => [...document.querySelectorAll('li.aw-montage-beat')].map(e => { const r = e.getBoundingClientRect(); return { beat: e.dataset.beat, shown: e.offsetParent !== null, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), txt: (e.innerText || '').replace(/\s+/g, ' ').slice(0, 220) }; }));
@@ -57,7 +63,7 @@ export async function run(page, bridge, mark, { narrowed = false } = {}) {
   if (left) throw new Error('verdict labels still visible: ' + left);
   // proof the three unwanted cards are not rendered, and no text of theirs is anywhere visible
   const proof = await page.evaluate(() => { const vis = [...document.querySelectorAll('body *')].filter(e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden').map(e => e.innerText || '').join(' ');
-    return { enable: /credit note|hidden program ran/i.test(vis), alert: /saved passwords|Quayholt Protect caught/i.test(vis), restartSecond: /shut the door it used/i.test(vis), saveBoth: /Saturday rebuilding/i.test(vis) }; });
+    return { enable: /credit note|hidden program ran|browser's own settings/i.test(vis), alert: /saved passwords|Quayholt Protect caught/i.test(vis), restartSecond: /last month's update closes, and locked/i.test(vis), saveBoth: /rebuilding them by hand/i.test(vis) }; });
   mark('hidden-cards-proof', proof);
   mark('end');
 }

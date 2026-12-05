@@ -43,9 +43,13 @@ VAR code_given = false
 === start ===
 // The desk line is dialled, not messaged. Opening the thread by hand just rests here; the pretext is in
 // the call knot, reached by the Call button.
+Front desk. Call any time.
+-> rest
+
+= rest
 + [(Put the phone down.)]
     #exit_conversation
-    -> start
+    -> rest
 
 === desk_call ===
 // lint: call-knot
@@ -78,7 +82,7 @@ VAR code_given = false
 === claim_alarm ===
 // lint: call-knot
 ~ eh_called_alarm = true
-Saltgate, aye. We've the contract with you. #delivery: guarded, a little tired
+Saltgate, yes. We've the contract with you. #delivery: guarded, a little tired
 What is it you need, this hour, on a Members' Night?
 -> desk_hub
 
@@ -93,9 +97,9 @@ I don't pass anything to a company I can't name. I'll ring ours and check. #set_
 // lint: call-knot
 ~ code_given = true
 The loop test. They did say someone might come round tonight.
-I shouldn't read codes down the phone, but you're stood at our panel.
+I shouldn't read codes down the phone, but your man's at our panel.
 { eh_called_alarm:
-    The key-safe code is 3917. Have your man change it once he's tested the card. #set_global:lodge_desk_code_given:true
+    The key-safe code is 3917. Have him change it once he's tested the card. #set_global:lodge_desk_code_given:true
 }
 -> desk_hub
 
@@ -117,4 +121,10 @@ If you're our engineer you'll be on our account, and I'll call the firm to check
 // lint: call-knot
 No bother. Night, now.
 #exit_conversation
+-> DONE
+
+=== no_answer ===
+// lint: call-knot
+// Narration, so TTS leaves it unspoken (dialog R1 F1). The line rings out while the desk is wary (lodge_desk_wary: call.when false; a trigger clears the flag when the player changes room). The call entry's `unavailable` names this knot (LODGE_REDRESS_PLAN T0, S0d).
+Narrator: The line rings and rings. Nobody picks up. #exit_conversation
 -> DONE

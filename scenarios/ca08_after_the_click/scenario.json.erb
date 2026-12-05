@@ -5,6 +5,7 @@
   "scenario_brief": "You are at Quayholt Insurance, on the afternoon a colleague's sign-in page asked her twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.",
   "endGoal": "See the first hour after a click, say what you would report out loud, then sort the signs in Ayaan's account at the training kiosk.",
   "version": "1.0",
+  "closedToastOnSkip": true,
   "disableAttacks": true,
   "npcThoughts": false,
   "startRoom": "training_room",
@@ -90,7 +91,8 @@
     "phish_takeover_victim_attempts": 0,
     "kit_ca08_hour_landed": false,
     "kit_ca08_response": "",
-    "kit_ca08_reported": false
+    "kit_ca08_reported": false,
+    "ca08_said": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -515,7 +517,10 @@
         "worldBeatHeading": "Say it out loud",
         "worldBeat": "Now say it out loud. Anjali Rao is over there: go and tell her what you would report. Your place on the kiosk is saved.",
         "worldBeatGo": "Go to Anjali",
-        "worldBeatWaiting": "Anjali is still waiting. Go back to her, or press I'm done out there when you have finished."
+        "worldBeatSkip": "Skip this part",
+        "worldBeatBack": "I'm done with Anjali",
+        "worldBeatTime": "About 1 minute",
+        "worldBeatWaiting": "Anjali is still waiting. Go back to her, or press I'm done with Anjali when you have finished."
       },
       "debrief": {
         "mondayCard": "slot:customer_report_route",
@@ -610,6 +615,7 @@
           "replay": {
             "heading": "What Hana did",
             "prompt": "Your turn. It's the same minute. What would you do?",
+            "noBlame": "This is the same minute, from Hana's side. Nobody is in trouble for clicking a convincing page; it happens to careful people. The tally below only shows what each choice would and would not clear up.",
             "fixedLine": "And if she had rung at 14:52, when the page asked twice: the stranger gets five minutes.",
             "hanaLabel": "what Hana did",
             "anchorPip": "The first sign reaches Hana.",
@@ -686,6 +692,7 @@
           "doneGlobal": "kit_ca08_reported",
           "pickedKey": "worldBeatPicked",
           "strings": "worldBeat",
+          "role": "practice",
           "facilitated": false,
           "resumeOnDone": true
         },
@@ -899,9 +906,15 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca08_reported",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.ca08_said === true",
               "onceOnly": true,
               "completeTask": "say_it_to_anjali"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca08_reported",
+              "condition": "value === true && !globalVars.ca08_said",
+              "onceOnly": true,
+              "skipTask": "say_it_to_anjali"
             }
           ]
         },
@@ -980,7 +993,7 @@
               "setGlobal": {
                 "kit_ca08_there": true
               },
-              "bark": "My screen's locked me out and a shared folder won't open. If someone's in my account, they'll be sending as me. Reporting it now."
+              "bark": "My screen's locked me out. If someone's in my account, I'm reporting it now."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca08_there",

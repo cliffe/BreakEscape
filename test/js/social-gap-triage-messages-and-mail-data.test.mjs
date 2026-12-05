@@ -461,3 +461,18 @@ test('lookupDomain: record domain wins, falls back to the page menu (domainMenu,
     assert.equal(T.lookupDomain(null, social), null);
     assert.equal(T.lookupDomain({}, social), null);
 });
+
+test('withGlobalTokens: fills {global:name|fallback} in body and subject from live globals, else the fallback, else leaves it', () => {
+    const msg = { id: 'm', subject: 'For {global:v_name|Priya Nair}', body: 'Re {global:v_name|Priya Nair}, number {global:v_pay}, {global:v_n}.', truth: { isPhish: true } };
+    const live = T.withGlobalTokens(msg, { v_name: 'Aisha Karim', v_pay: 'CL-40391', v_n: 7 });
+    assert.equal(live.body, 'Re Aisha Karim, number CL-40391, 7.');
+    assert.equal(live.subject, 'For Aisha Karim');
+    const none = T.withGlobalTokens(msg, { v_name: '' });
+    assert.equal(none.body, 'Re Priya Nair, number {global:v_pay}, {global:v_n}.');
+    assert.equal(T.withGlobalTokens(msg, undefined).subject, 'For Priya Nair');
+    const plain = { id: 'p', body: 'nothing here', subject: 's' };
+    assert.equal(T.withGlobalTokens(plain, { v: 'x' }), plain, 'a message with no token is returned as is');
+    const built = T.buildTriageMessages({ messages: [msg] }, { globals: { v_name: 'Luis Ortega' } }).messages[0];
+    assert.match(built.body, /^Re Luis Ortega/);
+    assert.equal(msg.body.startsWith('Re {global'), true, 'the authored message is not mutated');
+});

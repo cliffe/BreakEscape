@@ -25,7 +25,7 @@ export const OVERRIDABLE_KEYS = [
     // LODGE_FIX_PLAN L E4/E5: the debrief's no-profile truth line and the held/why headings, with the empty-held line
     'truthGuiltyCount', 'headingHeld', 'headingWhy', 'heldNone',
     // ICON_BOARD_PLAN §2.1: the icon board's key, chips, tile states, result strip and count tip
-    'keyHeading', 'keyGuilty', 'readyChip', 'wordsToggle', 'tileUnknown', 'tileDestroyed', 'fitsStamp', 'byCount',
+    'keyHeading', 'keyGuilty', 'readyChip', 'wordsToggle', 'tileUnknown', 'tileDestroyed', 'fitsStamp', 'deducedStamp', 'byCount',
     'noneFit', 'settledByCount', 'holdNow', 'rowFull', 'allFound', 'countTip', 'readyLive',
     // the small words of the icon board's key chips and result strip leaves, and a header icon's pip count name
     'leafNo', 'leafHas', 'leafRuledOut', 'leafNotFound', 'supplyCount'
@@ -79,6 +79,7 @@ const TABLE = {
     markedWord: 'marked',
     markUndecided: 'Undecided',
     profilePicker: 'Which profile?',
+    popoverDone: 'Done',
     clearReasons: 'Which clues clear them? (optional: your debrief checks them)',
     clearsByDefault: 'Leaving someone unnamed clears them.',
     lockedMark: 'Verdict given: <noun> (<kind word>)',
@@ -235,6 +236,7 @@ const TABLE = {
     tileUnknown: '<slot label>: not found yet',
     tileDestroyed: '<slot label>: destroyed',
     fitsStamp: 'Fits',
+    deducedStamp: 'Deduced',
     byCount: 'by count',
     noneFit: 'None of the key lines fit what you had found.',
     settledByCount: 'Settled by the count: <k> to find',
@@ -252,6 +254,8 @@ const TABLE = {
     settledByCountPlain: 'Settled by the count.',
     noLineComplete: 'Right, though no key line was complete on what you had found.',
     fitsLive: '<name>: <clues> fits <profile label>',
+    deducedFor: '<stamp> by counting: <profile label>',
+    deducedLive: '<stamp>: you settled it by counting.',
     cellNewSuffix: ', new',
     cellMarkedSuffix: ', <marked label>',
     markedAtLeastAlt: 'at least <n> <marked label>',
