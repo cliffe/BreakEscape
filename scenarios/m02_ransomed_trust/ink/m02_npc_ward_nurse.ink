@@ -140,7 +140,7 @@ Sister Doyle: I've been good at this for twenty years. I'm not good enough to be
 ~ spoke_about_patients = true
 #complete_task:talk_to_ward_nurse
 
-Sister Doyle: Forty-seven across three wards. Ventilators, ECMO, dialysis, all fed into a monitoring system that died at ten to three.
+Sister Doyle: Ventilators, ECMO, dialysis, all fed into a monitoring system that died at quarter to three.
 
 Sister Doyle: The machines still run. Nobody's watching them.
 
@@ -192,7 +192,7 @@ Sister Doyle: Drug rounds off a paper chart we printed at two, before the printe
 
 Sister Doyle: If a doctor changes a dose tonight, it changes on my bit of paper and nowhere else. God help whoever's on at seven.
 
-Sister Doyle: We're managing. And managing is what you do instead of the actual standard.
+Sister Doyle: We're managing.
 
 + [You shouldn't have to be doing this at all.]
     ~ influence += 2
@@ -215,9 +215,9 @@ Sister Doyle: We're managing. And managing is what you do instead of the actual 
 === timeline ===
 ~ spoke_about_timeline = true
 
-Sister Doyle: Generators are good for twelve hours from lockdown. We're four in.
+Sister Doyle: Fuel's good till this afternoon. That's not what worries me. Every hour on paper obs I'm guessing, and Bay B has two who were critical before any of this started.
 
-Sister Doyle: Eight hours, then. And the last two will be very bad ones, whatever anybody decides in a boardroom.
+Sister Doyle: And the last hours before it does will be very bad ones, whatever anybody decides in a boardroom.
 
 Sister Doyle: The registrar worked out a risk per hour. Came and told me it at half two, like it was helpful.
 
@@ -235,7 +235,7 @@ Sister Doyle: If it's the emergency kit you're after: far end of this ward, thro
 }
 
 + [I'll be as fast as I can.]
-    Sister Doyle: Fast and right. If you can only have one, have the second.
+    Sister Doyle: Fast and right.
     ~ hub_quiet = true
     -> hub
 

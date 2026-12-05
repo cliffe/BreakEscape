@@ -349,7 +349,7 @@ That is what it took. Six months of him asking politely, and one night of me.
     I wrote down that nobody here would work that out in time, and I was wrong.
 - else:
     You did it by hand. All of it.
-    I watched the restore counters go up for eleven hours and I'll admit I did not think you'd finish.
+    I watched the restore counters go up for eight hours and I'll admit I did not think you'd finish.
 }
 
 It cost them a night they'll be answering questions about for two years. It cost me a fee.

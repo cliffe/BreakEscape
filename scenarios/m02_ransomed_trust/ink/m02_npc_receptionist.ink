@@ -100,11 +100,11 @@ Bernie Nwosu: I've had the police, two journalists, and a man from head office a
 
 Bernie Nwosu: Which is encrypted. Along with the incident.
 
-Bernie Nwosu: The cardiac ward's monitoring is down. Nobody's watching those hearts but us.
+Bernie Nwosu: Ward 3's monitoring is down. Nobody's watching those monitors but us.
 
 Bernie Nwosu: So. Security consultant. Convince me.
 
-* [Dr. Kim called for emergency incident response at one this morning. Check your log.]
+* [Dr Kim asked for an emergency security consultant just after three. Check your log.]
     ~ was_honest = true
     ~ bernie_influence += 2
     # influence_increased
@@ -137,7 +137,7 @@ Bernie Nwosu: Forty-seven people upstairs on generators, and I've no way of chec
 
 Bernie Nwosu: So "I need Dr. Kim" isn't a sentence. It's the start of one.
 
-* [Emergency security consultant. She called me in at one this morning.]
+* [Emergency security consultant. She called me in just after three.]
     ~ was_honest = true
     ~ bernie_influence += 2
     # influence_increased
@@ -223,8 +223,6 @@ Bernie Nwosu: Nobody amends this book but me. That's the whole point of the book
 Narrator: She writes you into the log by hand, pressing hard.
 
 Bernie Nwosu: You're in the book. And no, I can't give you a badge that does anything.
-
-Bernie Nwosu: So Estates dumped every mechanical override on my hook and made it my problem.
 
 {bernie_influence <= 0 and not met_after_burn:
     ~ bernie_key_withheld = true
@@ -324,7 +322,7 @@ Narrator: She doesn't hesitate. She dials, and her voice goes flat and official,
 
 ~ bernie_influence += 3
 # influence_increased
-Bernie Nwosu: Night reception, Nwosu. Logging a correction. The external consultant was booked at 01:02 on Dr Kim's authority and signed in by me personally.
+Bernie Nwosu: Night reception, Nwosu. Logging a correction. The external consultant was booked at 03:05 on Dr Kim's authority and signed in by me personally.
 
 Bernie Nwosu: I'm naming myself as the vouching officer. Yes. Put it against my name. All of it.
 

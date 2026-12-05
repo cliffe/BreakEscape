@@ -105,10 +105,7 @@ EXTERNAL player_name()
 
 {player_name()}. You're in. Good.
 
-Forty-seven on generators, twelve hours of fuel, and a board vote in four.
-
-Front desk first. Get into their paper log, because the electronic one no longer exists.
-Then Dr. Kim. Past the ward, up through the handover room. She called us in.
+Front desk first. Then Gary in IT.
 -> first_call_choices
 
 // Playtest round: the opening menu rests in its own choices-only knot. After a reload
@@ -122,9 +119,7 @@ Then Dr. Kim. Past the ward, up through the handover room. She called us in.
     -> support_hub
 
 + [What should I know going in?]
-    One thing above all. Nobody in that building can grant you access to anything.
-    Their access control server is encrypted with the rest of it. Kim can authorise you until she's hoarse and no reader will care.
-    Every door in there is a person, a mechanical key, or your picks. Assume a badge saves you and you'll waste an hour.
+    If a door needs a key, ask reception. Anything else, ask whoever's next to it.
     -> support_hub
 
 + [Anything I should be careful of?]
@@ -397,16 +392,13 @@ That email will matter at the press terminal.
 
 Front desk, then through the ward to the offices.
 
-The night coordinator on reception has every mechanical override key on a hook behind her. Estates dumped them on her this morning.
-That includes IT. The first lock tonight is a person.
-
-Then Dr. Kim, the CTO. She called us in and she is out of options, which makes her useful and slightly unpredictable.
+Dr Kim's office is north of the handover room if you need her backing.
 
 + [What about Gary Whitlock?]
     IT administrator. Off the night handover room, behind that override lock.
     He warned them about this exact weakness seven times and got told to stop escalating.
     He's furious, and he holds the only working credential in the building.
-    Desk first, Kim second, Gary third. The order buys you goodwill you will want later.
+    Desk first, then Gary.
     -> support_hub
 
 + [Understood]
@@ -750,7 +742,7 @@ The answer's somewhere in the building. Check plaques, framed documents, adminis
     You have both key sets. Independent recovery is genuinely on the table, which it wasn't an hour ago.
 - else:
     {offline_keys_recovered:
-        You have the escrow set. That's twelve hours on its own. Ghost's key material out of the staging cache would make it four.
+        You have the escrow set. That's eight hours to the wards on its own. Ghost's key material out of the staging cache would make it four.
     - else:
         Right now the console takes a restore manifest and a ransom payment, and that's all.
     The escrow keys in the storage safe are what give you a choice.
@@ -938,7 +930,7 @@ That's the last decision of this mission.
     -> support_hub
 }
 {not dr_kim_met:
-    Reception first, then Kim. You want the override key and you want somebody who has met you willing to say so.
+    Reception first, then Gary. You want the override key.
     -> support_hub
 }
 {dr_kim_met and not flag_ssh_submitted:
@@ -955,11 +947,11 @@ That's the last decision of this mission.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and not flag_ghost_log_submitted:
-    Escrow plus manifest is twelve hours. Ghost's key material makes it four. It's in the locked rack cache. Ghost's log flag opens it.
+    Escrow plus manifest is eight hours to the wards. Ghost's key material makes it four. It's in the locked rack cache. Ghost's log flag opens it.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and flag_ghost_log_submitted:
-    Escrow keys and a restore point is twelve hours. Ghost's key material is in the staging cache. Take it and you've got four.
+    Escrow keys and a restore point is eight hours to the wards. Ghost's key material is in the staging cache. Take it and you've got four.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered:

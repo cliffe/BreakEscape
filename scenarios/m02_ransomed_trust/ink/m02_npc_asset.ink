@@ -202,7 +202,7 @@ Graham Reeves: Someone with no standing spends the night explaining themselves i
 }
 
 * [It cost me twenty minutes.]
-    Graham Reeves: Twenty minutes. On a twelve-hour generator.
+    Graham Reeves: Twenty minutes, with the fuel running down.
     Graham Reeves: That's the scale I work in. Nobody ever notices the twenty minutes. That's why it works.
     -> confrontation_why
 

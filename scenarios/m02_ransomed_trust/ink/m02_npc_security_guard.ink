@@ -121,7 +121,7 @@ Val Okonkwo: That door behind me is restricted. And yes, I know the readers are 
 
 Val Okonkwo: So. Who are you and who says you're allowed?
 
-* [Emergency security consultant. Dr. Kim called me in at one this morning.]
+* [Emergency security consultant. Dr. Kim called me in after three.]
     ~ warned_player = true
     #set_global:val_met:true
     ~ influence += 15

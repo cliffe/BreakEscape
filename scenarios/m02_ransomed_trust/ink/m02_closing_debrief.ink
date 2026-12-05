@@ -359,7 +359,7 @@ Agent HaX: It cost you the legwork instead of costing them the win.
 === manual_recovery_outcomes ===
 #speaker:agent_0x99
 
-Agent HaX: Offline keys alone. Eleven hours and thirty-four minutes of manual restore, right up against the edge of the fuel.
+Agent HaX: Offline keys alone. Eight hours to the wards, and they came back mid-afternoon with the generators nearly dry.
 
 Agent HaX: {bed4_manually_stabilised:Five|Six} people died in that window. Ventilator complications, a dialysis failure, two cardiac arrests that nobody was watching a screen for.
 
@@ -387,9 +387,9 @@ Agent HaX: {bed4_manually_stabilised:Five|Six} people died in that window. Venti
 === manual_recovery_guilt ===
 #speaker:agent_0x99
 
-Agent HaX: {bed4_manually_stabilised:Five|Six} people died in a crisis Ghost built. You were the one trying to put it out.
+Agent HaX: {bed4_manually_stabilised:Three|Four} people died in a crisis Ghost built. You were the one trying to put it out.
 
-Agent HaX: The review will make a lot of the fact that four of them were already very ill.
+Agent HaX: The review will make a lot of the fact that two of them were already very ill.
 Agent HaX: Better you hear that from me than read it. And better you don't lean on it.
 
 + [Ghost built it so those deaths would land on me.]
@@ -927,7 +927,7 @@ Agent HaX: You made it anyway, at four in the morning, with half the facts and f
                 Agent HaX: You gave ENTROPY nothing and still had the wards back in four hours. Two died who were most likely going regardless. That is about as well as this ends.
             - else:
                 Agent HaX: ENTROPY went home empty-handed. Long-term, that matters.
-                Agent HaX: {bed4_manually_stabilised:Five|Six} people died in the downtime. That also matters.
+                Agent HaX: {bed4_manually_stabilised:Three|Four} people died in the downtime. That also matters.
             }
         }
     }

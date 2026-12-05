@@ -64,15 +64,11 @@ VAR found_boardroom_code = false
 // Round 1 (B11): near the top (README rule), so every route through the meeting counts.
 #complete_task:meet_dr_kim
 #unlock_aim:access_it_systems
-Narrator: Dr. Sarah Kim stands at the window with a mobile in each hand. She has been up since three, and good tailoring can't hide it.
+Narrator: Dr. Sarah Kim stands at the window with a mobile in each hand. She's been on the phone since three, and good tailoring can't hide it.
 
-Dr. Sarah Kim: You're the consultant.
+Dr. Sarah Kim: You're the consultant. Good. The board call's at eight, and they want to pay.
 
-Dr. Sarah Kim: Three things, quickly. I'm waiting on a board call that's been rescheduled twice and will land the moment I stop expecting it.
-
-Dr. Sarah Kim: Forty-seven patients on generators. Twelve hours of fuel. And the board votes on paying these people in four.
-
-* [Then let's not waste any of it. Tell me how they got in.]
+* [Then let's get on. Tell me how they got in.]
     # influence_increased
     -> explain_attack
 
@@ -83,7 +79,7 @@ Dr. Sarah Kim: Forty-seven patients on generators. Twelve hours of fuel. And the
     ~ kim_guilt_revealed = true
     -> explain_attack
 
-* [Four things. You've missed one. What do you actually need from me?]
+* [What do you need from me?]
     # influence_increased
     Dr. Sarah Kim: ...Yes. All right.
     Dr. Sarah Kim: I need an alternative. Any alternative. I cannot walk into that room with nothing but a Bitcoin address.
@@ -151,26 +147,14 @@ Dr. Sarah Kim: "Never once failed." That was the actual sentence. I said it out 
 ~ access_explained = true
 #give_item:id_badge:Visitor Badge (Countersigned)
 
-Dr. Sarah Kim: Now I disappoint you, and I'll be precise, because everyone I've told tonight assumes I'm being obstructive.
+Dr. Sarah Kim: I can't open doors for you tonight. I can sign your badge.
 
-Dr. Sarah Kim: I am the Chief Technology Officer of this hospital, and I cannot grant you access to a single room in it.
-
-* [Because?]
-    -> access_because
-
-* [Your badge system is encrypted along with everything else.]
-    # influence_increased
-    Dr. Sarah Kim: Thank you. Yes. Somebody listens.
-    -> access_because
+-> access_because
 
 === access_because ===
-Dr. Sarah Kim: Access control runs on the same estate as everything else. Every permission, every card, every door group, behind that ransom screen.
-
 Narrator: She signs your paper badge, writes an extension on it, and hands it back.
 
-Dr. Sarah Kim: That's the extent of my power tonight. A signature on a piece of card.
-
-Dr. Sarah Kim: The mechanical override keys are on a hook at reception, back down through the ward. Bernie has them, and more authority than her job title suggests. Be nice to her.
+Dr. Sarah Kim: If anyone asks, I'll back you.
 
 Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated and only takes a card that already exists.
 
@@ -497,7 +481,7 @@ Dr. Sarah Kim: Somebody in this building understood that before you did, and bef
 // ===========================================
 
 === accuse_kim ===
-Dr. Sarah Kim: I called you in at one this morning. I signed your badge. #delivery: very still
+Dr. Sarah Kim: I called you in after three. I signed your badge. #delivery: very still
 
 Dr. Sarah Kim: If I were working with these people, I'd be the least competent traitor in the history of the profession.
 

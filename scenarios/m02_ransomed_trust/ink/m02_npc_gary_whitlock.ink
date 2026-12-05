@@ -143,7 +143,7 @@ Gary Whitlock: Bit pathetic when you say it out loud.
     ~ gary_influence += 10
     # influence_increased
     Gary Whitlock: Well, where else am I going to be? There's people upstairs on generators.
-    Gary Whitlock: Turns out you can be furious and useful. Who knew.
+    Gary Whitlock: Someone has to be here.
     -> the_ask
 
 + [Then this time somebody actions it. What do you need from me?]
@@ -251,11 +251,7 @@ Gary Whitlock: And when the write-up says the administrator failed to maintain h
 === keycard_request ===
 Narrator: He pulls a lanyard out from under his collar.
 
-Gary Whitlock: You'll have found every reader in the building dead on the way here. The interesting bit is what's still alive.
-
 Gary Whitlock: This one. The server room reader's on its own controller, off the network. I argued for that in 2019 and actually won.
-
-Gary Whitlock: Turns out being right about one thing buys you exactly one working door.
 
 Gary Whitlock: Nobody can cut you a card of your own, either. The issuing machine went with the rest.
 
@@ -286,12 +282,12 @@ Narrator: {password_hints_found: He glances at the bare patch on the bezel where
 
 Gary Whitlock: Shared admin credential on the backup box. Never rotated. Three candidates on that note. Don't make me read them out.
 
-Gary Whitlock: It's on the list. The list is four years long, and the list is why we're here.
+Gary Whitlock: It's on my list. That list is four years long.
 
 -> offer_cabinet
 
 === cost_check ===
-Gary Whitlock: Before it goes round your neck. You talk like you've read them. #delivery: testing, not unkind
+Gary Whitlock: Before I hand it over, have you read my emails? #delivery: testing, not unkind
 Gary Whitlock: Go on then. What did I cost it at?
 
 * [A hundred and fifty thousand.]
@@ -581,7 +577,7 @@ Gary Whitlock: A clean version was out within days. We are still running the poi
 ~ gary_influence += 5
 # influence_increased
 Gary Whitlock: A contractor set it up in 2011. Every year since, moving it's been on a list under something more urgent.
-Gary Whitlock: Nobody decides to be insecure. They just keep deciding something else matters more.
+Gary Whitlock: Because nobody would pay to move it. Every year something else came first.
 {vuln_door:
     ~ hub_quiet = true
     -> hub
