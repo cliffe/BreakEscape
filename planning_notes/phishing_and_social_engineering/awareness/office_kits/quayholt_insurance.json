@@ -307,6 +307,17 @@
       "mappings": [
         {
           "_kitKey": "chg_ca03_there_sets_ca03_done",
+          "eventPattern": "global_variable_changed:kit_ca03_there",
+          "condition": "false",
+          "onceOnly": true,
+          "delayMs": 4500,
+          "setGlobal": {
+            "kit_ca03_done": true
+          },
+          "bark": "Someone's password got out, and whoever had it wanted to walk in as a name we'd all trust. That's why IT is signing everyone out."
+        },
+        {
+          "_kitKey": "chg_ca03_choice_stop_sets_ca03_done",
           "eventPattern": "global_variable_changed:kit_ca03_choice",
           "condition": "value === 'stop'",
           "onceOnly": true,

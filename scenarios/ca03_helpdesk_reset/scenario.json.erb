@@ -1242,6 +1242,22 @@
               }
             },
             {
+              "eventPattern": "global_variable_changed:kit_ca03_there",
+              "condition": "false",
+              "onceOnly": true,
+              "delayMs": 4500,
+              "setGlobal": {
+                "kit_ca03_done": true
+              },
+              "bark": "Someone's password got out, and whoever had it wanted to walk in as a name we'd all trust. That's why IT is signing everyone out."
+            },
+            {
+              "eventPattern": "global_variable_changed:pretext_quayholt_helpdesk_reset_outcome",
+              "condition": "value === \"got_it\"",
+              "onceOnly": true,
+              "completeTask": "win_password_reset"
+            },
+            {
               "eventPattern": "global_variable_changed:kit_ca03_choice",
               "condition": "value === 'stop'",
               "onceOnly": true,
@@ -1250,12 +1266,6 @@
                 "kit_ca03_done": true
               },
               "bark": "Good. She put the phone down. That number is the one thing standing between a stranger and the account, and she kept it to herself."
-            },
-            {
-              "eventPattern": "global_variable_changed:pretext_quayholt_helpdesk_reset_outcome",
-              "condition": "value === \"got_it\"",
-              "onceOnly": true,
-              "completeTask": "win_password_reset"
             },
             {
               "eventPattern": "global_variable_changed:kit_ca03_choice",
