@@ -1,0 +1,10 @@
+{
+  "mission": "ca09_passwords",
+  "globals": { "kit_defend_done": true, "kit_ca09_out": false, "kit_ca09_host_said": false, "kit_key_caught": false, "kit_caught": false },
+  "steps": [
+    { "note": "key missed: the fall-through recap, no stronger-passwords line" },
+    { "talk": "nilesh", "knot": "start" },
+    { "said": ["Reuse a password and a work account opens for free", "a follow-up text sweeps up the code"], "notSaid": ["You picked the stronger passwords", "You spotted the reused one"] },
+    { "expect": { "kit_ca09_host_said": true } }
+  ]
+}

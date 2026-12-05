@@ -1,0 +1,10 @@
+{
+  "mission": "ca09_passwords",
+  "globals": { "kit_defend_done": true, "kit_ca09_out": false, "kit_ca09_host_said": false, "kit_key_caught": true, "kit_caught": false },
+  "steps": [
+    { "note": "key caught, reused account not shut down: the stronger-passwords recap, no fall-through" },
+    { "talk": "nilesh", "knot": "start" },
+    { "said": ["You picked the stronger passwords and kept each one to a single account", "To whoever's buying leaked passwords, a reused one is a free way in"], "notSaid": ["Reuse a password and a work account opens for free", "a follow-up text sweeps up the code", "You spotted the reused one"] },
+    { "expect": { "kit_ca09_host_said": true } }
+  ]
+}
