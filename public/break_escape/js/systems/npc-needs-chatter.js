@@ -403,6 +403,8 @@ export class NpcChatterVoice {
                 }
             } else ms = await loading;
             dropTok();
+            // A length that reads NaN while the clip plays is unknown, not silent: use a text estimate
+            if (Number.isNaN(ms) && mgr.isPlaying?.()) ms = Math.max(2000, String(line || '').length * 90);
             if (!ms) return;   // no clip (keyless server, quota): the bubble already carries the line
             if (!live() || tok?.abort) { try { mgr.stop?.(); } catch (e) { /* ok */ } return; }   // hung up, or given way, while it loaded
             // R1 m3: a conversation that opened while the clip loaded silences it before it is heard

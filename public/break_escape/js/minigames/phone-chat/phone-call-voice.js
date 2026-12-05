@@ -20,6 +20,10 @@
 
 import { otherSpeaker, callStartKnots } from './phone-chat-speaker.js';
 
+// A clip whose length reads NaN while it plays: pace to a text estimate, release on its ended event
+const UNKNOWN_LENGTH_FLOOR_MS = 2000;
+const UNKNOWN_LENGTH_CAP_MS = 90000;
+
 export { callStartKnots };
 
 /** True when the phone was opened as a voiced call. Off unless the scenario says so. */
@@ -230,10 +234,14 @@ export class PhoneCallVoice {
             else played.then(d => { if (d && this._token === null) this.tts.stop(); });
             return 'skipped';
         }
-        if (!duration) {
+        // A length that reads NaN while the clip plays is "unknown", not silent: the clip's
+        // ended event (onEnded) releases the line, a long cap only guards a lost event
+        const lengthUnknown = Number.isNaN(duration) && this.tts.isPlaying();
+        if (!duration && !lengthUnknown) {
             this._token = null;
             return 'silent';
         }
+        if (lengthUnknown) duration = Math.max(UNKNOWN_LENGTH_FLOOR_MS, String(text || '').length * 90);
         if (!this.tts.isPlaying()) {
             this._token = null;
             return 'played';
@@ -241,7 +249,7 @@ export class PhoneCallVoice {
         try { onStart?.(duration); } catch (_) { /* a pacing hook must never break the call */ }
         await new Promise(resolve => {
             this._resolve = resolve;
-            this._timer = setTimeout(() => this._release(), duration + this.graceMs);
+            this._timer = setTimeout(() => this._release(), lengthUnknown ? UNKNOWN_LENGTH_CAP_MS : duration + this.graceMs);
         });
         const skipped = this._token !== token;
         if (!skipped) this._token = null;

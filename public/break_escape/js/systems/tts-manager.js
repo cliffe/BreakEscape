@@ -113,6 +113,24 @@ class TTSManager {
             // Wait for metadata to get duration
             const duration = await new Promise((resolve, reject) => {
                 const onLoaded = () => {
+                    // Metadata can arrive with no length yet (NaN): that is "unknown", not a
+                    // silent clip, so give the length a moment to turn up (durationchange)
+                    // before settling. If it never does, NaN goes on to the caller, which
+                    // treats it as playing-but-unknown (npc-barks, phone-call-voice, chatter).
+                    if (!(this.audio.duration > 0) && Number.isNaN(this.audio.duration)) {
+                        this.audio.removeEventListener('loadedmetadata', onLoaded);
+                        const settle = () => {
+                            this.audio.removeEventListener('durationchange', settle);
+                            clearTimeout(lenWait);
+                            cleanup();
+                            resolve(Math.ceil(this.audio.duration * 1000));
+                        };
+                        const lenWait = setTimeout(settle, 1500);
+                        this.audio.addEventListener('durationchange', () => {
+                            if (this.audio.duration > 0) settle();
+                        });
+                        return;
+                    }
                     cleanup();
                     resolve(Math.ceil(this.audio.duration * 1000));
                 };
