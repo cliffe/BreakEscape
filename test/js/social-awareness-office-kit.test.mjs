@@ -1155,13 +1155,19 @@ test('wave 3: ca11 walks twice off one arrival, ca11 line 2 routes through kit_c
   assert.ok(maps.filter((m) => /^npc_arrived:/.test(m.eventPattern)).length === 1, 'one npc_arrived mapping, no second arrival');
   const second = maps.find((m) => m.patrolOverride && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray');
   assert.ok(second, 'second patrolOverride listens on kit_ca11_at_tray');
-  // CA0 B1: the printout speech is four short barks; the last one (10.5 s after the tray arrival) sets kit_ca11_done
-  const l2 = maps.find((m) => m.bark && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray' && m.setGlobal);
-  assert.ok(l2 && l2.setGlobal && l2.setGlobal.kit_ca11_done === true, 'line 2 sets kit_ca11_done');
+  // CA0 B1: the printout speech is four short barks; the last one (10.5 s after the tray arrival) no longer finishes the task:
+  // Yusuf's ink (#set_global kit_ca11_done) or the 145 s fallback timer does, after the tray choice.
+  const l2 = maps.filter((m) => m.bark && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray').pop();
+  assert.ok(l2 && !l2.setGlobal, 'line 2 sets nothing');
+  assert.ok(!maps.some((m) => m.setGlobal && m.setGlobal.kit_ca11_done === true), 'no Yusuf mapping sets kit_ca11_done');
   assert.ok(l2.delayMs === 10500, `the last line waits 10500 ms after the tray arrival (got ${l2.delayMs})`);
+  const timer = (sc.rooms.training_room.timers || sc.timers || []).find((t) => t.id === 'kit_ca11_t_done');
+  assert.ok(!timer || timer.delayMs === 145000, 'the fallback timer waits 145 s');
   assert.ok(maps.some((m) => m.needs === 'resume' && m.eventPattern === 'global_variable_changed:kit_ca11_done'), 'Yusuf resumes on done');
   assert.ok(sc.rooms.training_room.npcs.filter((n) => n.id.startsWith('kit_') && n.person).length === 1, 'Yusuf is the only kit colleague');
-  assert.ok(!w3Maps(hostOf(sc)).some((m) => /kit_ca11_(at_tray|done)/.test(m.eventPattern)), 'no host reply mapping on ca11');
+  // the host does carry the tray task's own bookkeeping now (complete on kit_ca11_done); it never replies to the tray
+  assert.ok(!w3Maps(hostOf(sc)).some((m) => /kit_ca11_(at_tray|done)/.test(m.eventPattern) && !m.completeTask), 'no host reply mapping on ca11');
+  assert.ok(w3Maps(hostOf(sc)).filter((m) => /kit_ca11_(at_tray|done)/.test(m.eventPattern)).every((m) => m.completeTask === 'see_printer_tray' && !m.bark), 'the only host mapping on the tray globals completes see_printer_tray');
 });
 
 test('wave 3: spriteVariants swaps (ca03 pc4 to pc4_locked, ca08 pc1 to pc1_locked) read the out global and keep the footprint', () => {

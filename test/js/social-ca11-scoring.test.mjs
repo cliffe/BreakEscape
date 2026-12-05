@@ -52,19 +52,31 @@ test('B1: every ca11 bark line fits one pageLine() page', () => {
     assert.ok(yusuf.some((l) => l.startsWith("This printout isn't ours")), 'the printout bark is still there, split');
 });
 
-test('B1: the split printout barks stay in order and the last one still sets kit_ca11_done', () => {
+test('B1: the split printout barks stay in order, none sets kit_ca11_done, and the barks stay one bubble page', () => {
     const yusuf = Object.values(load(VARIANTS[0]).rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'kit_yusuf_demir');
     const ms = yusuf.eventMappings;
     const barks = ms.filter((m) => m.bark && /kit_ca11_at_tray|kit_yusuf_demir/.test(m.eventPattern));
     assert.equal(barks.length, 4);
-    const done = ms.findIndex((m) => m.setGlobal?.kit_ca11_done === true);
+    // The tray choice now ends in Yusuf's ink (#set_global) or the 145 s fallback timer, so no bark may finish the task early.
+    assert.ok(!ms.some((m) => m.setGlobal?.kit_ca11_done === true), 'no Yusuf mapping sets kit_ca11_done');
     const lastPrintout = Math.max(...ms.map((m, i) => (m.bark && /kit_ca11_at_tray|kit_yusuf_demir/.test(m.eventPattern) ? i : -1)));
-    assert.equal(done, lastPrintout, 'the done-setting bark is last among the printout barks (server keys by index)');
-    const tail = ms.slice(done + 1);
+    assert.equal(ms[lastPrintout].delayMs, 10500, 'the last printout bark is the 10500 ms one (server keys by index)');
+    const tail = ms.slice(lastPrintout + 1);
     assert.equal(tail.length, 4, 'Yusuf\'s four episode barks are appended after it');
     assert.ok(tail.every((m) => m.bark && m.onceOnly === true), 'each appended bark fires once');
     const delays = barks.slice(1).map((m) => m.delayMs).sort((a, b) => a - b);
     assert.deepEqual(delays, [3500, 7000, 10500]);
+    for (const m of ms.filter((x) => x.bark)) assert.ok(m.bark.length <= 72, `bark fits one bubble page (${m.bark.length}): ${m.bark}`);
+});
+
+test('R1 fix: the three delayed tray barks play only while no tray choice is made (guard, no ||)', () => {
+    const yusuf = Object.values(load(VARIANTS[0]).rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'kit_yusuf_demir');
+    const tray = yusuf.eventMappings.filter((m) => m.bark && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray' && m.delayMs);
+    assert.deepEqual(tray.map((m) => m.delayMs).sort((a, b) => a - b), [3500, 7000, 10500]);
+    for (const m of tray) {
+        assert.ok(m.condition.includes("&& globalVars.kit_ca11_room_choice === ''"), `${m.delayMs} ms bark is guarded on the live choice: ${m.condition}`);
+        assert.ok(!m.condition.includes('||'), 'the guard is a plain conjunction');
+    }
 });
 
 test('B2: a deleted phish is not counted as caught when deleteCountsAsCaught is false', () => {
