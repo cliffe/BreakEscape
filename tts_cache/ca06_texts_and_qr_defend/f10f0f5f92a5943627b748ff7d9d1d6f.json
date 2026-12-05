@@ -1,0 +1,13 @@
+{
+  "key": "f10f0f5f92a5943627b748ff7d9d1d6f",
+  "npc": "kit_zainab_hussain",
+  "text": "Three callouts done already.",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca06_texts_and_qr_defend",
+  "source": "copy",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T23:57:22Z"
+}

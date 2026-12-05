@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "404dfff6e5987cf084a6bab6786cf662fb87a4657b4e0f8262431174ff00c841",
+      "sourceHash": "e9340022a389d2e31d7afb77d73a6e07b52d2bd161460e487fec356e42ec8447",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2091,7 +2091,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 44 issue(s) and suggestion(s):",
+        "⚠️ Found 42 issue(s) and suggestion(s):",
         "",
         "1. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 3 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
         "2. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
@@ -2135,8 +2135,6 @@
         "40. 💡 SUGGESTION: global 'ca20_trap_on' is set (/rooms/training_room/npcs[0]/eventMappings[6]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "41. 💡 SUGGESTION: global 'ca20_outside' is set (/rooms/training_room/npcs[0]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "42. 💡 SUGGESTION: global 'ca20_laptop_read' is set (/rooms/cafe/npcs[2]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "43. ⚠️ SOCIAL: awarenessEpisode: stepAway beat 'set_trap': no eventMapping on episode_world_beat has an unlockTask; the objective list stays empty while the learner is out in the room (recipe: ca06 read_parking_notice)",
-        "44. ⚠️ SOCIAL: awarenessEpisode: stepAway beat 'cafe_day': no eventMapping on episode_world_beat has an unlockTask; the objective list stays empty while the learner is out in the room (recipe: ca06 read_parking_notice)",
         "",
         "ℹ Office-life sync budget (V8): office-life onceOnly mappings 1/10; small keys 1/64",
         "",
@@ -2147,7 +2145,7 @@
         "ℹ Desk boxes: legacy in 3 map(s) (hall_1x2gu, room_aw_tarrowby, room_ca20_cafe); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 24 warnings",
+        "Result: 0 errors (0 known), 22 warnings",
         ""
       ],
       "graphExit": 0,
@@ -2231,8 +2229,8 @@
           }
         ]
       },
-      "graphMdHash": "a0a68bec00eadf9c3d7d7f7680376dc41a0de622d5431c9a8205cb284619c10e",
-      "graphHtmlHash": "445581020664158ef9551bb4de1c80682f8af2dc56944e0381e792da97188f22"
+      "graphMdHash": "92b66785cd1cb0dd011c6f6bec84acc4e2febd6efd3b6f0d4c52c2440f229efa",
+      "graphHtmlHash": "b7d11b32f997a61e096b2ef079f8e2149431054bd206c0b6feffeab072dc6501"
     },
     "ca20_remote_and_mobile_working_defend": {
       "sourceHash": "bf98b6c9001163f544954e407b7d9a419721f19f6a7a4f42624f5c7d03823059",
