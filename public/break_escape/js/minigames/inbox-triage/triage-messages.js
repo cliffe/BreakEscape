@@ -305,7 +305,9 @@ export function withResolvedTruth(set, globals, answers) {
  * `{global:name|fallback}` in a message's subject or body is replaced by that global's value when it
  * holds a non-empty string or a number (a sheet-marker call writes who the learner rang as, see its
  * callerGlobals), else by the fallback after the bar (a standalone defend twin never ran the call).
- * With neither, the token stays as written. Nothing else is substituted.
+ * With neither, the token stays as written. Nothing else is substituted. A fallback cannot contain `}`.
+ * Author tokens in the body only: the result and debrief titles read the unfilled subject (the
+ * validator warns on a token anywhere else).
  */
 export function withGlobalTokens(entry, globals) {
     if (!isObj(entry)) return entry;

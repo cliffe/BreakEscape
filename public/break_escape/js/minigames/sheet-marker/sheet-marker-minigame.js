@@ -608,9 +608,14 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         const map = this.params.callerGlobals;
         if (!map || typeof map !== 'object') return;
         const rows = this.config.sheet.rows;
-        const last = this.state.log[this.state.log.length - 1];
-        const at = last && Number.isInteger(last.row) ? last.row : this.state.row;
-        const row = Number.isInteger(at) ? rows[at] : null;
+        // The call that landed; else the last call Payroll did not refuse at the row (a colleague
+        // of Payroll's own, say, is never the name a later message should use); else nothing, so
+        // the message's fallback shows.
+        const log = this.state.log;
+        const entry = log.find((e) => e.outcome === 'landed')
+            || [...log].reverse().find((e) => e.outcome !== 'rowFail');
+        const at = entry && Number.isInteger(entry.row) ? entry.row : null;
+        const row = at === null ? null : rows[at];
         if (!row) return;
         const who = M.callerOf(row);
         for (const [key, gname] of Object.entries(map)) {

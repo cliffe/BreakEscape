@@ -112,8 +112,9 @@ export async function makeSim(scenario) {
                     if (m.onceOnly || m.once) used.add(id);
                     sim.fired.push(id);
                     for (const [k, v] of Object.entries(m.setGlobal || {})) await sim.set(k, v);
-                    for (const a of [].concat(m.unlockAim || [])) mgr.unlockAim(a);
+                    // The engine reveals the task before the aim (npc-manager), so the aim is not announced twice.
                     for (const t of [].concat(m.unlockTask || [])) mgr.unlockTask(t);
+                    for (const a of [].concat(m.unlockAim || [])) mgr.unlockAim(a);
                     for (const t of [].concat(m.completeTask || [])) await mgr.completeTask(t);
                     for (const t of [].concat(m.skipTask || [])) await mgr.skipTask(t);
                 }

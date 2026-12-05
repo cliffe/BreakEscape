@@ -108,6 +108,7 @@ module ValidateSocial
       done = nil
       if set
         issues.concat(set_checks(ep, set))
+        issues.concat(global_token_checks(ctx, set))
         issues.concat(call_checks(ctx, ep, set))
         done = done_global(ep, set)
         issues.concat(result_global_checks(ctx, ep, set))
@@ -1120,12 +1121,62 @@ module ValidateSocial
       return if map.nil?
       return issues << err('awarenessEpisode.play.params.callerGlobals must be an object { column: globalName }') unless map.is_a?(Hash)
 
+      cols = caller_sheet_columns(play['params'])
       map.each do |key, gname|
+        if cols && !(%w[name first].include?(key) || cols.include?(key))
+          issues << err("awarenessEpisode.play.params.callerGlobals.#{key} is not 'name', 'first' or a sheet column key (#{cols.join(', ')}); the value would be empty and never saved")
+        end
         if !gname.is_a?(String) || !ctx.all_globals.key?(gname)
           issues << err("awarenessEpisode.play.params.callerGlobals.#{key} '#{gname}' is not a declared global; an undeclared name is not saved (declare it \"\")")
         elsif !ctx.all_globals[gname].is_a?(String)
           issues << err("awarenessEpisode.play.params.callerGlobals.#{key} '#{gname}' must be declared as a string (\"\"), not #{ctx.all_globals[gname].inspect}")
         end
+      end
+    end
+
+    SHEET_DEFAULTS_JS = File.expand_path('../../public/break_escape/js/minigames/sheet-marker/sheet-marker-defaults.js', __dir__)
+
+    # The column keys a callerGlobals key may name: the play block's own sheet.columns, else the keys
+    # in the sheet-marker default sheet. nil when neither can be read (the check is then skipped).
+    def self.caller_sheet_columns(params)
+      own = params.is_a?(Hash) && params['sheet'].is_a?(Hash) ? params['sheet']['columns'] : nil
+      return Mail.hash_list(own).filter_map { |c| c['key'] } if own.is_a?(Array)
+
+      return nil unless File.file?(SHEET_DEFAULTS_JS)
+
+      block = File.read(SHEET_DEFAULTS_JS)[/columns:\s*\[(.*?)\]/m, 1]
+      keys = block.to_s.scan(/key:\s*'(\w+)'/).flatten
+      keys.empty? ? nil : keys
+    end
+
+    GLOBAL_TOKEN = /\{global:(\w+)(\|[^}]*)?\}/
+
+    # `{global:name|fallback}` is filled in a message's body only (the subject is filled in the list and
+    # reader but not in the result and debrief titles, so keep tokens out of it). Every other string in
+    # the message (preview, from, attachments, truth text) would show the token raw. An undeclared global with
+    # no fallback would show it raw too.
+    def self.global_token_checks(ctx, set)
+      issues = []
+      Mail.hash_list(set['messages']).each do |m|
+        walk_strings(m) do |path, text|
+          text.scan(GLOBAL_TOKEN) do |gname, fallback|
+            where = "defend set '#{set['id']}' message '#{m['id']}' #{path}"
+            if path == 'body'
+              issues << err("#{where}: {global:#{gname}} names a global that is not declared in globalVariables and has no |fallback; it would show as written") if fallback.nil? && !ctx.all_globals.key?(gname)
+            else
+              issues << warn_("#{where}: {global:#{gname}} is only filled in body, so it would show as written here")
+            end
+          end
+        end
+      end
+      issues
+    end
+
+    def self.walk_strings(node, path = nil, &blk)
+      case node
+      when String then blk.call(path.to_s, node)
+      when Hash then node.each { |k, v| walk_strings(v, path ? "#{path}.#{k}" : k.to_s, &blk) }
+      when Array then node.each_with_index { |v, i| walk_strings(v, "#{path}[#{i}]", &blk) }
       end
     end
 
