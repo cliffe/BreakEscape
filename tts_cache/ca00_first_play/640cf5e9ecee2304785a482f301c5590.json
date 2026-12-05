@@ -1,0 +1,13 @@
+{
+  "key": "640cf5e9ecee2304785a482f301c5590",
+  "npc": "kit_darren_price",
+  "text": "Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Monday?",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca00_first_play",
+  "source": "generate",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T05:33:27Z"
+}

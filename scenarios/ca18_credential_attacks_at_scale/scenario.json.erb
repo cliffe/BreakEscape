@@ -542,6 +542,20 @@
         "stage": null,
         "reportAlwaysVisible": true
       },
+      "flipHaul": [
+        {
+          "condition": "globalVars.guess_e18_sprayed",
+          "label": "Three sign-ins from one guess",
+          "value": "One word off the practice's website, tried once against every address on the staff list, opened three accounts. One try per account keeps a spray under a lockout limit.",
+          "next": "Next, you would try each working pair on the practice's other services, since people reuse what already works."
+        },
+        {
+          "condition": "globalVars.guess_e18_landed",
+          "label": "Two services from the stolen list",
+          "value": "A password reused from another site's breach opened a work email account and a supplier portal login. The staff wiki, with its own password, stayed shut.",
+          "next": "A pair that works in one place is worth trying on every other service the firm uses."
+        }
+      ],
       "flipAftermath": {
         "heading": "A few minutes later, at your desk",
         "victimName": "you",
@@ -572,7 +586,7 @@
         "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker: you don't go after one person, you go after the whole practice at once. Gather the staff and how their email addresses are built, build a word list from the practice's own website, then try one likely password against every account, and a stolen breach list across many services. Then it's your own seat: the alerts arrive, and you tell the real from the fake. Only that part is scored.",
         "stages": {
           "osint": {
-            "text": "Open the browser and read the practice's public pages. Click a line to add it to your notes. The lines worth noting are the one listing the team, the one showing how staff email addresses are built, and the words the practice uses: a project, its strapline, its street. Five useful facts are there to find. The team list and the address pattern are what the spray needs to aim at anyone, so note those first, and the more you note, the more the campaign has to work with."
+            "text": "Open the browser and read the practice's public pages. Click anything an attacker could use to add it to your notes. Five useful facts are there to find. A spray needs two of them before it can aim at anyone: a list of who works there, and the pattern their email addresses follow. The more you note, the more the campaign has to work with."
           }
         },
         "flipHeading": "Now it's your inbox.",
