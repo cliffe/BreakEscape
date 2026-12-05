@@ -22,7 +22,8 @@ const escapeUrl = dataUrl(read('utils/escape-html.js'));
 let base = read('minigames/framework/base-minigame.js');
 base = base.split("'../../utils/display-dashes.js'").join(`'${dashes}'`).split("'../../utils/escape-html.js'").join(`'${escapeUrl}'`);
 let src = read('minigames/backup-recovery/backup-recovery-minigame.js');
-src = src.split("'../framework/base-minigame.js'").join(`'${dataUrl(base)}'`).split("'../../utils/display-dashes.js'").join(`'${dashes}'`);
+src = src.split("'../framework/base-minigame.js'").join(`'${dataUrl(base)}'`).split("'../../utils/display-dashes.js'").join(`'${dashes}'`)
+    .split("'../../utils/global-condition.js'").join(`'${dataUrl(read('utils/global-condition.js'))}'`);
 const { BackupRecoveryMinigame } = await import(dataUrl(src));
 // The real manager, over the same (single) base module instance, for the forced-close test
 const manager = read('minigames/framework/minigame-manager.js').split("'./base-minigame.js'").join(`'${dataUrl(base)}'`);
