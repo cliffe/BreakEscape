@@ -91,7 +91,7 @@ All three are static, immovable in-bed sprites; the monitor above each bed is da
 - **Should look like:** A post-op patient propped up in bed, awake and watchful, glancing toward Bed 2.
 
 > Note: the ward is written as six beds; beds 1, 3 and 6 are ambient/offscreen
-> (e.g. the "Bed 3 — A. Rahman, ECMO" paper chart) and intentionally have no NPC.
+> (e.g. the "Bed 3 — A. Rahman, pulmonary embolism" paper chart) and intentionally have no NPC.
 
 ---
 

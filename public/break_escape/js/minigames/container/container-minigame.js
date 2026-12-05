@@ -1366,7 +1366,7 @@ export class ContainerMinigame extends MinigameScene {
         const name = this.params.noticeName;
         this.params = { ...this.params, notice: '', noticeName: '' };
         // The shared helper owns the title and duration; the plain alert is for a caller with no name
-        if (!(name && window.announceNoteAdded?.(name))) window.gameAlert?.(notice, 'info', 'Note Added', 3000);
+        if (!(name && window.announceNoteAdded?.(name))) window.gameAlert?.(notice, 'info', 'Note Added', 3000, { kind: 'feedback' });
     }
 
     async init() {

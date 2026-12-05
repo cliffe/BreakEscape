@@ -1,0 +1,21 @@
+{
+  "key": "7ad563a39c4177d603e9e4a489eac695",
+  "npc": "ghost",
+  "text": "This hospital has had a mortality figure every week of its existence. This is the first week anyone outside it will read one.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:15:24Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/7ad563a39c4177d603e9e4a489eac695.mp3",
+    "clean_md5": "20184aae49c8259bc76d0eaf3f2272f1",
+    "baked_md5": "0b3ea1ef5ce08b36dc951e01c58b5ad3",
+    "baked": "2026-12-05"
+  }
+}

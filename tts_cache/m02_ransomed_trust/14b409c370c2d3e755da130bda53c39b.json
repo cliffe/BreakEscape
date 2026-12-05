@@ -1,0 +1,13 @@
+{
+  "key": "14b409c370c2d3e755da130bda53c39b",
+  "npc": "ward_nurse",
+  "text": "That's a tenth of her dose. Resetting it now.",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:26:37Z"
+}

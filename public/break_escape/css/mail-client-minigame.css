@@ -294,6 +294,15 @@
     box-sizing: border-box;
     border: 2px solid var(--ui-line, #4c5b80);
 }
+/* Composer-only scrollbar colours: the shared .pixel-scroll thumb (#2d3a44) is near the panel
+   background, so the "more below" cue was faint. A light thumb with a bright edge, still square
+   2px pixel art, reads at a glance. Other .pixel-scroll users keep the shared look. */
+.mail-composer.pixel-scroll {
+    --pixel-scroll-track: #0a0f14;
+    --pixel-scroll-thumb: #5f7f98;
+    --pixel-scroll-edge: #d6ecfa;
+    --pixel-scroll-hover: #ffffff;
+}
 /* The composer scrolls; its rows keep their height instead of shrinking into each other
    when the form is taller than the window (lab R15 N2: the blank's gate line and pointer
    overlapped at 900x700). */

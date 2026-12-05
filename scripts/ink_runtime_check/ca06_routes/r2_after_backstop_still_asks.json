@@ -1,0 +1,13 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_ca06_out": true, "kit_ca06_done": true, "kit_ca06_notice_choice": "" },
+  "steps": [
+    { "note": "M1 regression: the backstop timer set kit_ca06_done while the player was away. A direct talk must still give the question, not the stub." },
+    { "talk": "zainab", "knot": "start" },
+    { "said": ["parking permit needs renewing", "is it one of ours"] },
+    { "choices": { "has": ["Check it with Facilities", "Looks like ours", "Say nothing"], "count": 3 } },
+    { "note": "Pick the safe option; it records the outcome for the debrief." },
+    { "talk": "zainab", "knot": "start", "picks": ["Check it with Facilities"] },
+    { "expect": { "kit_ca06_notice_choice": "check" } }
+  ]
+}

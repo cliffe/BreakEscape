@@ -1,0 +1,21 @@
+{
+  "key": "35a84e41402ac386bf14da45f4ee4e8b",
+  "npc": "ghost",
+  "text": "A hundred and fifty thousand pounds, in Bitcoin, to the address on their own screens. They'll have their keys inside the hour.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:12:35Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/35a84e41402ac386bf14da45f4ee4e8b.mp3",
+    "clean_md5": "f2149016c79890824a7dfd925bb6be4c",
+    "baked_md5": "e2234ff653205534ec99b818a2e33559",
+    "baked": "2026-12-05"
+  }
+}

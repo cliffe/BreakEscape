@@ -1,0 +1,13 @@
+{
+  "key": "e684196309b51b2c908a03827ce1cdc6",
+  "npc": "narrator",
+  "text": "Dr. Sarah Kim stands at the window with a mobile in each hand. She's been on the phone since three, and good tailoring can't hide it.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:24:51Z"
+}

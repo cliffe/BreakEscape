@@ -100,11 +100,11 @@ Bernie Nwosu: I've had the police, two journalists, and a man from head office a
 
 Bernie Nwosu: Which is encrypted. Along with the incident.
 
-Bernie Nwosu: The cardiac ward's monitoring is down. Nobody's watching those hearts but us.
+Bernie Nwosu: Ward 3's monitoring is down. The nurses are watching those patients by hand.
 
 Bernie Nwosu: So. Security consultant. Convince me.
 
-* [Dr. Kim called for emergency incident response at one this morning. Check your log.]
+* [Dr Kim asked for an emergency security consultant just after three. Check your log.]
     ~ was_honest = true
     ~ bernie_influence += 2
     # influence_increased
@@ -133,11 +133,11 @@ Bernie Nwosu: So. Security consultant. Convince me.
 === route_demand ===
 Bernie Nwosu: And you are?
 
-Bernie Nwosu: Forty-seven people upstairs on generators, and I've no way of checking who anybody is tonight.
+Bernie Nwosu: People upstairs on generators, and I've no way of checking who anybody is tonight.
 
 Bernie Nwosu: So "I need Dr. Kim" isn't a sentence. It's the start of one.
 
-* [Emergency security consultant. She called me in at one this morning.]
+* [Emergency security consultant. She called me in just after three.]
     ~ was_honest = true
     ~ bernie_influence += 2
     # influence_increased
@@ -224,8 +224,6 @@ Narrator: She writes you into the log by hand, pressing hard.
 
 Bernie Nwosu: You're in the book. And no, I can't give you a badge that does anything.
 
-Bernie Nwosu: So Estates dumped every mechanical override on my hook and made it my problem.
-
 {bernie_influence <= 0 and not met_after_burn:
     ~ bernie_key_withheld = true
     #set_global:bernie_key_withheld:true
@@ -241,10 +239,16 @@ Bernie Nwosu: IT's off the handover room. Through Ward Three, along the link and
 Bernie Nwosu: Gary's in there. He's not come out since half ten, so knock properly.
 
 {bernie_key_withheld:
+    Bernie Nwosu: Offline keys are in the Ward Three store. Ask Sister Doyle.
+    #set_global:escrow_safe_known:true
     Bernie Nwosu: That's all you get from me.
     Bernie Nwosu: The keys stay on my hook. You can knock all you like.
     Narrator: She goes back to her clipboard as if you've already left.
 - else:
+    Bernie Nwosu: On your way through Ward Three, look in the ward store. The hospital's offline decryption keys are in the safe there.
+    Bernie Nwosu: Gary's been on at Estates about it for years.
+    Bernie Nwosu: Sister Doyle runs that ward and knows the store. She's been on her feet since midnight, so ask how her ward's doing before you ask her for anything.
+    #set_global:escrow_safe_known:true
     {was_honest:
         ~ bernie_influence += 2
         ~ bernie_trusts_player = true
@@ -324,7 +328,7 @@ Narrator: She doesn't hesitate. She dials, and her voice goes flat and official,
 
 ~ bernie_influence += 3
 # influence_increased
-Bernie Nwosu: Night reception, Nwosu. Logging a correction. The external consultant was booked at 01:02 on Dr Kim's authority and signed in by me personally.
+Bernie Nwosu: Night reception, Nwosu. Logging a correction. The external consultant was booked at five past three on Dr Kim's authority and signed in by me personally.
 
 Bernie Nwosu: I'm naming myself as the vouching officer. Yes. Put it against my name. All of it.
 
@@ -414,13 +418,9 @@ Bernie Nwosu: I signed you in. That's on the page. That's what I've got.
 === ask_situation ===
 ~ asked_situation = true
 
-Bernie Nwosu: Honestly? Nobody knows anything about anybody.
-
 Bernie Nwosu: We can't tell you what you're allergic to, or what you were given at eight, or whether your mum's been moved.
 
 Bernie Nwosu: A man came in at four looking for his wife. I walked him round three wards reading names off the ends of beds.
-
-Bernie Nwosu: Forget the money. This place has forgotten everybody in it.
 
 + [How are you still standing?]
     ~ bernie_influence += 2
@@ -479,19 +479,19 @@ Bernie Nwosu: Eleven years I've sat at this desk. Every face through those doors
 
 Bernie Nwosu: I'd never once clapped eyes on that man before this started.
 
+Bernie Nwosu: There's a man in a suit on the boardroom door who's not on any rota I've seen. Ask Val.
+
 ~ hub_quiet = true
 -> hub
 
 === reeves_confirmed ===
 Bernie Nwosu: Reeves. #delivery: very still
 
-Bernie Nwosu: Six weeks ago there was a fire drill. Half two in the morning, nothing on the board.
-
 Bernie Nwosu: He walked two men in high-vis through this lobby and said they were with facilities. I asked for names for the book.
 
 Bernie Nwosu: He said, "That's alright, Bernie, I'll sign for them." And I let him.
 
-Bernie Nwosu: He was security, I was on my own, and it was half two in the morning.
+Bernie Nwosu: He was security, and I was on my own.
 
 Bernie Nwosu: ...I let him.
 

@@ -1,0 +1,9 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_ca06_out": true, "kit_ca06_asked": true, "kit_ca06_notice_choice": "silent", "kit_ca06_debriefed": true, "kit_defend_done": true, "kit_ep": "ca06" },
+  "steps": [
+    { "note": "Ask heard and ignored, done set the choice to silent, debrief seen. Zainab gives the recap, never the question." },
+    { "talk": "zainab", "knot": "start" },
+    { "said": ["scanning codes"], "notSaid": ["is it one of ours"] }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "key": "8fdba2349bd8d9197490cca5be031c05",
+  "npc": "ghost",
+  "text": "I don't mind which. One outcome gets written up in the trade press. The other in a coroner's court.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:12:52Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/8fdba2349bd8d9197490cca5be031c05.mp3",
+    "clean_md5": "646975ca7d40783e5bb2b94e951b7fd6",
+    "baked_md5": "de08d3e14f7f3af8f4621cf7e19aaeaa",
+    "baked": "2026-12-05"
+  }
+}

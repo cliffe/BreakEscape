@@ -68,8 +68,8 @@ test('hint: lasts by length when the rule is loaded', async () => {
         { type: 'hint', message: '' }
     ]));
     assert.equal(alerts.length, 3, 'an empty hint shows nothing');
-    assert.deepEqual(alerts[0], [plant, 'info', 'Keylogger planted', 6600]);   // 22 words
-    assert.deepEqual(alerts[1], ['Short one.', 'info', 'Intelligence Received', 6000]);
+    assert.deepEqual(alerts[0], [plant, 'info', 'Keylogger planted', 6600, { hint: true }]);   // 22 words
+    assert.deepEqual(alerts[1], ['Short one.', 'info', 'Intelligence Received', 6000, { hint: true }]);
     assert.equal(alerts[2][3], 12000, 'capped');
 });
 
@@ -79,7 +79,7 @@ test('hint: without the rule the toast keeps its default duration', async () => 
     const alerts = [];
     window.gameAlert = (...a) => alerts.push(a);
     await quietly(() => applyActions([{ type: 'hint', title: 'T', message: 'Some text here.' }]));
-    assert.deepEqual(alerts, [['Some text here.', 'info', 'T']]);
+    assert.deepEqual(alerts, [['Some text here.', 'info', 'T', undefined, { hint: true }]]);
     window.hintToastMs = saved;
 });
 

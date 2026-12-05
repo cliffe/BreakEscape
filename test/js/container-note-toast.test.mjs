@@ -100,7 +100,7 @@ test('the last note of a container toasts once at once, with the world pickup wo
     takeFrom(note, []);
     returnToContainerAfterNotes();
     assert.ok(alerts.length === 1, `one toast, got ${alerts.length}`);
-    assert.deepEqual(alerts[0], ['Added "Candidate Assessment" to your notes.', 'info', 'Note Added', 3000]);
+    assert.deepEqual(alerts[0], ['Added "Candidate Assessment" to your notes.', 'info', 'Note Added', 3000, { kind: 'feedback' }]);
     assert.ok(starts.length === 0, 'nothing reopens');
 });
 
@@ -187,7 +187,7 @@ test('the toast text is the helper the world pickup uses (one wording)', () => {
     setup();
     assert.ok(typeof window.announceNoteAdded === 'function', 'inventory.js exposes announceNoteAdded');
     window.announceNoteAdded('Memo');
-    assert.deepEqual(alerts[0], ['Added "Memo" to your notes.', 'info', 'Note Added', 3000]);
+    assert.deepEqual(alerts[0], ['Added "Memo" to your notes.', 'info', 'Note Added', 3000, { kind: 'feedback' }]);
 });
 
 test('a normal item take keeps its in-window message and raises no note toast', async () => {

@@ -1,0 +1,21 @@
+{
+  "key": "5cc6187d49ba977e142783b4c909b0e9",
+  "npc": "ghost",
+  "text": "I'd assumed that would go in a skip with everything else they never inventory.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:14:02Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/5cc6187d49ba977e142783b4c909b0e9.mp3",
+    "clean_md5": "b104ba75a181a84c729d30858f914a8f",
+    "baked_md5": "6adbd9f9cd6c1ed953be6ba344d3fe1c",
+    "baked": "2026-12-05"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "key": "74014278c9a1d668dff722b26e7bf7b6",
+  "npc": "ghost",
+  "text": "Consultants charge a fortune for a report that goes in a drawer. I charge rather less for a lesson that doesn't.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:12:07Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/74014278c9a1d668dff722b26e7bf7b6.mp3",
+    "clean_md5": "83fb4c703e37c93f0647d29657a65971",
+    "baked_md5": "9506c6e462434a3ec6e5f8f22b9a6a06",
+    "baked": "2026-12-05"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "key": "60cb6d791c04d1b6ecc397728fdb0448",
+  "npc": "director_netherton",
+  "text": "Agent 0x00. Magnus Netherton. I run this shop. There's a hospital running out of time, so I'll leave you with HaX.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried; hands off quickly and lets his handler run the detail.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:08:00Z"
+}

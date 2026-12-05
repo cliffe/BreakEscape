@@ -48,6 +48,42 @@ VAR awaiting_ambush = false
 // Playtest loop round 1 (B13)
 VAR ghost_deal_accepted = false
 
+// S10b: the ward-status block reads what the restore choice and the ward cost. All are synced
+// from globalVars when the terminal opens. The route is read from paid_ransom, ghost_keys_used
+// and slow_path_window_open (escrow alone); anything else past the decision is the combined restore.
+VAR paid_ransom = false
+VAR ghost_keys_used = false
+VAR slow_path_window_open = false
+VAR ward_recovering = false
+// Impl review R1 finding 1: Ghost's strike on Ward 3 (bed2_ward_busy, from the pump hijack to
+// the reset, the arrest and the revive) holds the relay, so the mission cannot end mid-strike.
+VAR bed2_ward_busy = false
+VAR bed4_manually_stabilised = false
+VAR patient_bed4_deceased = false
+VAR bed2_arrested = false
+VAR bed2_arrest_known_at_decision = false
+VAR bed2_warning_seen = false
+VAR patient_bed2_deceased = false
+
+// Bed 2's fate is settled (she will die, whatever the timer's global says) when she had arrested
+// before the choice, the console showed the escrow warning, and the choice was not a fast restore.
+// The debrief and the credits use the same test, so all three agree. ward_recovering is the
+// guard: a player who read the escrow tile and then chose a faster route is not counted.
+=== function bed2_settled_dead ===
+~ return patient_bed2_deceased or (bed2_arrest_known_at_decision and bed2_warning_seen and not ward_recovering)
+
+// S10c: set on every way out of the decision menu, so the run after #exit_conversation does not
+// type the ward status into the closing thread. A reopen re-runs decision_menu with the flag clear
+// and shows the status as it is now (the phone shows only the lines that changed).
+VAR menu_quiet = false
+
+// Reopen fix: the two confirm screens are not resting knots of their own. A reopen resumes at the
+// knot that owns the saved choices, so confirm_upload / confirm_stay_quiet used to own them and a
+// changed global sent the reopen home to `start` with a different menu. The choices all live in
+// decision_menu now; `pending` says which confirm is on screen ("", "upload", "quiet"), is part of
+// the saved state, and decision_menu prints the matching warning on every pass.
+VAR pending = ""
+
 === start ===
 #speaker:computer
 
@@ -61,28 +97,72 @@ VAR ghost_deal_accepted = false
 {not backdoor_fully_exploited:
     -> relay_locked_investigation
 }
+{bed2_ward_busy:
+    -> relay_locked_ward
+}
 {not ransom_decision_made:
     -> relay_locked_incident
 }
 
-HOSPITAL COMMUNICATIONS TERMINAL
+HOSPITAL COMMUNICATIONS TERMINAL: secure press relay, 14 media recipients, 3 national health correspondents.
 
-Secure outgoing relay -- St. Catherine's regional press network.
-14 media recipients. 3 national health correspondents. SAFETYNET Evidence Archive.
-
-Evidence package -- transmits as one bundle, all of it or none:
+Evidence package, sent as one bundle, all of it or none:
 - Board liability email (cover-up plan, Gary Whitlock scapegoating)
-- FY2024 Budget Report (£85,000 security deferred, £3.2 million MRI approved)
+- FY2024 Budget Report (security upgrade deferred, MRI approved)
 - Gary Whitlock security advisory archive (May-November 2024, 7 formal warnings)
-- SAFETYNET forensic record (ENTROPY backdoor, decryption keys recovered)
+- Forensic record of the attack (ENTROPY backdoor, recovery)
 
 Transmission is irreversible. Once sent, this evidence enters permanent public record.
 
 -> decision_menu
 
+// What the restore choice cost, read at the top of decision_menu: on the first open, and again on
+// a reopen (the phone re-runs decision_menu when a global changed), so it is never stale. Only
+// reached once ransom_decision_made (the incident gate in start), so it never shows a half-made choice.
+// Bed 2 says "died" only once the world has her dead (patient_bed2_deceased, about 20 s after the
+// Bed 4 window); a settled fate before that reads as failing, as the ops board does.
+=== ward_status ===
+~ temp escrow = slow_path_window_open and not ward_recovering
+~ temp bed4 = ""
+~ temp bed2 = ""
+{escrow:
+    {patient_bed4_deceased:
+        ~ bed4 = "Ward 3 Bed 4: died"
+    - else:
+        {bed4_manually_stabilised:
+            ~ bed4 = "Ward 3 Bed 4: on manual ventilation"
+        - else:
+            ~ bed4 = "Ward 3 Bed 4: ventilator out of sync, nurse needed"
+        }
+    }
+}
+{
+- patient_bed2_deceased:
+    ~ bed2 = "Ward 3 Bed 2: died"
+- bed2_settled_dead():
+    ~ bed2 = "Ward 3 Bed 2: failing on paper obs, not expected to recover"
+- bed2_arrested:
+    ~ bed2 = "Ward 3 Bed 2: post-arrest, holding"
+}
+{ghost_keys_used:
+    WARD STATUS · Bay B: 1 deteriorating, family called · 1 stable on returned monitoring
+- else:
+    {escrow:
+        WARD STATUS · Bay B: 2 deteriorating, families called · Renal: one dialysis line failing, renal team called
+    - else:
+        WARD STATUS · Bay B: 2 deteriorating, families called
+    }
+}
+{bed4 != "" and bed2 != "":
+    {bed4} · {bed2}
+- else:
+    {bed4}{bed2}
+}
+->->
+
 // ===========================================
 // GATES: the investigation must be complete AND the incident resolved
-// before the SAFETYNET evidence package will authenticate for release
+// before the evidence package will authenticate for release
 // ===========================================
 
 === relay_locked_investigation ===
@@ -94,7 +174,7 @@ HOSPITAL COMMUNICATIONS TERMINAL
 
 Evidence package FAILED AUTHENTICATION.
 
-The SAFETYNET forensic record is incomplete. A public release needs verified proof of the intrusion: the exploited backdoor and the recovered keys.
+The forensic record of the attack is incomplete. A public release needs verified proof of the intrusion: the exploited backdoor and the recovered keys.
 
 Nothing on file yet proves how ENTROPY got in.
 
@@ -116,16 +196,33 @@ Finish working the backup server and recover the evidence. The archive will then
     #exit_conversation
     -> relay_locked_investigation_choices
 
+=== relay_locked_ward ===
+#speaker:computer
+
+>>> OUTGOING RELAY ON HOLD <<<
+
+Ward 3 has an emergency in progress.
+
+Go to Ward 3 and deal with it first. The relay opens again once the ward is stable.
+-> relay_locked_ward_choices
+
+// Re-checks the hold on a reopen: back to start once Ward 3 is clear.
+=== relay_locked_ward_choices ===
+{not bed2_ward_busy or mission_complete:
+    -> start
+}
++ [Step away from the terminal.]
+    #exit_conversation
+    -> relay_locked_ward_choices
+
 === relay_locked_incident ===
 #speaker:computer
 
-HOSPITAL COMMUNICATIONS TERMINAL
-
->>> OUTGOING RELAY LOCKED <<<
+>>> OUTGOING RELAY ON HOLD <<<
 
 Evidence release held: incident still active.
 
-The forensic record checks out, but the emergency is still live.
+The forensic record of the attack checks out, but the emergency is still live.
 
 Recover the patient systems and log the ransom decision at the recovery console first. Then decide what the world gets to see.
 -> relay_locked_incident_choices
@@ -139,15 +236,64 @@ Recover the patient systems and log the ransom decision at the recovery console 
     -> relay_locked_incident_choices
 
 === decision_menu ===
+// The same gates as start: this knot owns every choice the terminal offers, so a reopen that
+// re-runs it must land where start would (a decision made elsewhere, or a gate not yet clear).
+{mission_complete:
+    -> decision_recorded
+}
+{awaiting_ambush:
+    -> ambush_backstop
+}
+{not backdoor_fully_exploited:
+    -> relay_locked_investigation
+}
+{bed2_ward_busy:
+    -> relay_locked_ward
+}
+{not ransom_decision_made:
+    -> relay_locked_incident
+}
+// The warning goes first, then the status, so a reopen on a confirm screen replays the warning
+// the player already read and adds only a status line that has changed.
+{
+- pending == "upload":
+    -> confirm_upload ->
+- pending == "quiet":
+    -> confirm_stay_quiet ->
+}
+{menu_quiet:
+    ~ menu_quiet = false
+- else:
+    -> ward_status ->
+}
 
-+ [I'm transmitting everything. The public needs to see this.]
-    -> confirm_upload
++ {pending == ""} [I'm transmitting everything. The public needs to see this.]
+    ~ pending = "upload"
+    ~ menu_quiet = true
+    -> decision_menu
 
-+ [I'm leaving this undisclosed. The hospital's reputation stays intact.]
-    -> confirm_stay_quiet
++ {pending == ""} [I'm leaving this undisclosed. The hospital's reputation stays intact.]
+    ~ pending = "quiet"
+    ~ menu_quiet = true
+    -> decision_menu
 
-+ [I'll step away from the terminal for now.]
++ {pending == ""} [I'll step away from the terminal for now.]
     // Back to the menu (not DONE) so reopening offers the decision again.
+    ~ menu_quiet = true
+    #exit_conversation
+    -> decision_menu
+
++ {pending == "upload"} [Confirmed. Send it all. #ending_check]
+    ~ pending = ""
+    -> do_upload
+
++ {pending == "quiet"} [Confirmed. Keep it internal. #ending_check]
+    ~ pending = ""
+    -> do_stay_quiet
+
++ {pending != ""} [Not yet. I've people to see first.]
+    ~ pending = ""
+    ~ menu_quiet = true
     #exit_conversation
     -> decision_menu
 
@@ -155,6 +301,7 @@ Recover the patient systems and log the ransom decision at the recovery console 
 // UPLOAD PATH
 // ===========================================
 
+// Tunnel: the warning, printed by decision_menu while `pending` is "upload".
 === confirm_upload ===
 #speaker:computer
 
@@ -167,12 +314,7 @@ St. Catherine's board cannot suppress this.
 Gary Whitlock's warnings enter public record.
 
 This is the last thing you do in this building. Anyone you still want to see, see them first.
-
-+ [Confirmed. Send it all. #ending_check]
-    -> do_upload
-
-+ [Wait -- let me reconsider.]
-    -> decision_menu
+->->
 
 === do_upload ===
 #speaker:computer
@@ -188,7 +330,7 @@ TRANSMITTING...
 
 TRANSMISSION COMPLETE.
 
-14 media recipients confirmed. SAFETYNET Evidence Archive: logged.
+14 media recipients confirmed. Evidence Archive: logged.
 
 St. Catherine's board will face a public inquiry within 48 hours.
 
@@ -209,6 +351,7 @@ The material you assembled reaches past the board and into ENTROPY itself. All o
 // SUPPRESS PATH
 // ===========================================
 
+// Tunnel: the warning, printed by decision_menu while `pending` is "quiet".
 === confirm_stay_quiet ===
 #speaker:computer
 
@@ -228,12 +371,7 @@ This is the last thing you do in this building. Anyone you still want to see, se
 }
 
 The sector-wide vulnerability profile does not become public knowledge.
-
-+ [Confirmed. Keep it internal. #ending_check]
-    -> do_stay_quiet
-
-+ [Wait -- let me reconsider.]
-    -> decision_menu
+->->
 
 === do_stay_quiet ===
 #speaker:computer
@@ -245,6 +383,11 @@ St. Catherine's board has privately committed to a full security overhaul. Gary 
 The sector-wide risk profile -- 214 hospitals scanned, 147 with critical vulnerabilities -- remains unpublished.
 
 Other hospitals will not learn from this until something similar happens to them.
+
+// Run 6 (finding 3): breaking the deal shows up in the world before the debrief.
+{ghost_deal_accepted:
+    INCOMING, SENDER UNKNOWN: Nothing went out. You took the keys and kept the evidence. I'll remember that. I still have a way in.
+}
 
 #complete_task:decide_hospital_exposure
 ~ exposed_hospital = false
@@ -280,12 +423,10 @@ The supervisor's post beside the relay is empty. Whoever stood here has gone.
 === decision_recorded ===
 #speaker:computer
 
-HOSPITAL COMMUNICATIONS TERMINAL
-
 Outgoing relay: CLOSED. The release decision is on record and cannot be changed.
 
 {exposed_hospital:
-    Status: TRANSMITTED. The board email, the FY2024 budget report, Gary Whitlock's advisory archive and the SAFETYNET forensic record are public.
+    Status: TRANSMITTED. The board email, the FY2024 budget report, Gary Whitlock's advisory archive and the forensic record of the attack are public.
 - else:
     Status: WITHHELD. Nothing was transmitted. The evidence stays internal, and the sector-wide risk profile stays unpublished.
 }
