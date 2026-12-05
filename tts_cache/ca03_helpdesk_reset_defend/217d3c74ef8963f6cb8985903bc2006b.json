@@ -1,0 +1,14 @@
+{
+  "key": "217d3c74ef8963f6cb8985903bc2006b",
+  "npc": "kit_anjali_rao",
+  "text": "If he isn't really from IT, reading him that number lets him straight into the account.",
+  "delivery": "thinking aloud, wary",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset_defend",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T12:22:49Z"
+}

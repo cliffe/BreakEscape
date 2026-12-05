@@ -35,7 +35,7 @@ Anjali Rao: There's a caller saying he's from IT. He wants me to read him the nu
 }
 - (menu)
 + [What's the risk in reading it out?]
-    Anjali Rao: If he isn't really from IT, that number is the one thing standing between him and the account. #delivery: thinking aloud, wary
+    Anjali Rao: If he isn't really from IT, reading him that number lets him straight into the account. #delivery: thinking aloud, wary
     -> menu
 + [Don't read it out. Hang up and report it.]
     ~ kit_ca03_choice = "stop"
