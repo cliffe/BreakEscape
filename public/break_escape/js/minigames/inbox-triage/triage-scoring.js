@@ -215,14 +215,18 @@ export function criticalWhat(kinds, labels = [], fallback = null) {
  * real:   analyst 40 / 20 / 0 for 0 / 1 / 2+ false claims; awareness always 40
  * F = 0 on a phish is invalid data (the validator refuses it); it scores 0 rather than dividing.
  */
-export function flagPoints(profile, isPhish, { caught, falseClaims, authored }) {
+export function flagPoints(profile, isPhish, { caught, falseClaims, authored }, { falseClaimsCost = false } = {}) {
     if (!PROFILES.includes(profile)) throw new RangeError(`triage-scoring: unknown scoringProfile "${profile}"`);
+    // CA R1205 (ca16 insider risk): the falseClaimsCost opt-in makes an awareness set score wrong ticks
+    // the way the analyst profile already does, so a wrong tick costs points instead of being free.
+    // Default off, so every other awareness set keeps the "no falseClaims term" behaviour unchanged.
+    const penalise = profile === 'analyst' || falseClaimsCost === true;
     if (isPhish) {
         if (authored === 0) return 0;
-        const net = profile === 'analyst' ? caught - falseClaims : caught;
+        const net = penalise ? caught - falseClaims : caught;
         return 40 * clamp01(net / authored);
     }
-    if (profile === 'awareness') return 40;
+    if (profile === 'awareness' && !penalise) return 40;
     return falseClaims === 0 ? 40 : falseClaims === 1 ? 20 : 0;
 }
 
@@ -331,6 +335,8 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
     // kind handled with full verdict marks counts every authored tell as caught, ticked or not, so
     // the right call (Deny and report) cannot score 60 or read "caught 0 of 1" for an unticked box.
     const creditKinds = isObj(scoring) && Array.isArray(scoring.tellsCreditedByVerdict) ? scoring.tellsCreditedByVerdict : [];
+    // CA R1205 (ca16): opt-in so a wrong flag tick costs points (see flagPoints). Off everywhere else.
+    const falseClaimsCost = isObj(scoring) && scoring.falseClaimsCost === true;
     // Opt-in per set (scoring.headlineUsesCaughtVerdicts: true): the headline count honours the
     // set's outcome.messageCaughtVerdicts. Without the flag the map is ignored, as before.
     const caughtMap = isObj(scoring) && scoring.headlineUsesCaughtVerdicts === true ? caughtVerdicts : null;
@@ -375,7 +381,7 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         // the verdict row on the usual 100-point scale (the full-marks option earns 100, as a fully
         // caught phish does); with the 40 flag points missing it would cap a mixed round at 60.
         const isChoice = kind === 'choice';
-        const fPts = isChoice ? 0 : flagPoints(profile, isPhish, { caught: caughtUnits, falseClaims: falseClaims.length, authored: units.length });
+        const fPts = isChoice ? 0 : flagPoints(profile, isPhish, { caught: caughtUnits, falseClaims: falseClaims.length, authored: units.length }, { falseClaimsCost });
         const score = isChoice ? roundHalfUp(vPts * 100 / FULL_VERDICT_POINTS) : roundHalfUp(vPts + fPts);
         const critical = isCriticalMiss(profile, isPhish, verdict, kind, truth.critical);
         if (critical) {
