@@ -18,7 +18,7 @@ await wg(h, 'episode_e2_cv_lures_defend_percent', 70);
 await wg(h, 'episode_e2_cv_lures_defend_complete', true);
 await ev(h, async () => { await window.objectivesManager.completeTask('land_recruiter_contact'); });
 await h.t(1500);
-R.scenarioRowOk = await ev(h, () => { const n = JSON.stringify(window.gameState?.scenario || window.gameScenario || {}); return n.includes("Microsoft's blocked it"); });
+R.scenarioRowOk = await ev(h, () => { const n = JSON.stringify(window.gameScenario || {}); return n.includes("Microsoft's blocked it"); });
 await openKiosk(h); await h.t(1000);
 R.goClicked = await clickText(h, /Check the CV on screen/);
 await h.t(600);
