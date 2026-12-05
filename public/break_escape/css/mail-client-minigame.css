@@ -343,8 +343,8 @@
     border: 2px solid var(--ui-line, #4c5b80);
 }
 .mail-compose-blanks { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 94px; }
-/* line-height set here: dusting.css has a global [data-slot] { line-height: 0 } that reached
-   these fields and stacked the gate line and the Stuck? pointer on one line (R15 N2/N5). */
+/* Explicit line-height keeps the gate line and the Stuck? pointer on separate lines (R15 N2/N5; the
+   dusting.css [data-slot] rule that once reached these fields is now scoped to .dusting-root). */
 .mail-blank-field { display: flex; flex-direction: column; gap: 2px; line-height: 24px; }
 .mail-blank { font-family: var(--se-font-readable); font-size: 16px; min-height: 44px; line-height: 24px; }
 .mail-blank[data-empty="true"] { opacity: 0.7; }

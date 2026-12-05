@@ -28,6 +28,13 @@
 export const LANE_GAP = 8;          // px between a lane and its neighbours, and between members
 export const SIDE_GUTTER = 16;      // px either side of a lane on a phone
 export const DESKTOP_RIGHT = 20;    // px from the right edge to the notify lane on a wide screen
+// The narrowest a toast lane gets on a wide screen (times the HUD zoom). A wide panel such as the
+// terminal-themed phone (880 px of a 1280 px screen) leaves 164 px beside it, which is one letter
+// per line (m02 live check, 5 Dec). Below this the lane keeps its width and runs under the phone's
+// edge instead (never under the objectives panel). toastSpot is given the phone's message boxes as
+// text to keep clear of, and moves the toast off them when it can; with no clear place it covers
+// the least text.
+export const NOTIFY_MIN_WIDTH = 320;
 // The free height between the top bar and the dock: the two lanes together may use at most this
 // share of it, so the rest always stays world view. Space no message needs is split in the
 // ratio of the shares below; when the messages need more than the budget, it is split by need.
@@ -135,18 +142,21 @@ export function dialogLayerOpen(doc = (typeof document !== 'undefined' ? documen
  *   compact         phone layout (isCompactViewport)
  *   topBarBottom    lowest bottom edge of the top bar's pieces (objectives, menu buttons)
  *   dockTop         highest top edge of the dock's pieces (tray, avatar, Block/Punch)
- *   leftPanelRight  right edge of a wide screen's objectives panel (the notify lane keeps clear)
+ *   leftPanelRight  right edge of a wide screen's objectives panel (the notify lane always keeps clear)
+ *   phoneRight      right edge of the open phone on a wide screen (0 = none); the lane keeps clear of it
+ *                   too, except that notifyMinWidth may take space the phone leaves
  *   rightRailLeft   left edge of the doom bar's vertical rail (doom design 1.1, n2); default vw, so a
  *                   page without the rail gets today's lanes. A wide screen's notify lane ends
  *                   LANE_GAP left of it and the message lane keeps clear of it, centred.
  *   notifyWidth     wide screens: the notify lane's preferred width (600 at zoom 1)
+ *   notifyMinWidth  wide screens: the narrowest the lane gets (NOTIFY_MIN_WIDTH at zoom 1), even when a wide panel leaves less
  *   messageWidth    the message lane's preferred width (720 at zoom 1)
  *   notifyFloor     height the notify lane must have whole (a finished-task line, review R2 M4):
  *                   it may take the world view's reserve, and the message lane keeps what is left
  * @returns {{ notify: {top,left,width,maxHeight}, message: {bottom,left,width,maxHeight}, world: {top,bottom} }}
  */
-export function computeLanes({ vw, vh, compact, topBarBottom = 0, dockTop = null, leftPanelRight = 0,
-  notifyWidth = 600, messageWidth = 720, notifyTopMin = 0, notifyContent = 0, messageContent = 0, notifyFloor = 0,
+export function computeLanes({ vw, vh, compact, topBarBottom = 0, dockTop = null, leftPanelRight = 0, phoneRight = 0,
+  notifyWidth = 600, notifyMinWidth = NOTIFY_MIN_WIDTH, messageWidth = 720, notifyTopMin = 0, notifyContent = 0, messageContent = 0, notifyFloor = 0,
   rightRailLeft = vw } = {}) {
   // A missing or non-finite value is "no rail" (without this, min(vw - 20, undefined - 8) is NaN)
   const railLeft = Number.isFinite(rightRailLeft) ? rightRailLeft : vw;
@@ -183,9 +193,12 @@ export function computeLanes({ vw, vh, compact, topBarBottom = 0, dockTop = null
     nLeft = SIDE_GUTTER;
     nWidth = vw - 2 * SIDE_GUTTER;
   } else {
-    const clearLeft = Math.max(SIDE_GUTTER, leftPanelRight + SIDE_GUTTER);
+    const objLeft = Math.max(SIDE_GUTTER, leftPanelRight + SIDE_GUTTER);
+    const clearLeft = Math.max(objLeft, phoneRight + SIDE_GUTTER);
     const nRight = Math.min(vw - DESKTOP_RIGHT, railLeft - LANE_GAP);
     nWidth = Math.max(0, Math.min(notifyWidth, nRight - clearLeft));
+    // The floor may take space the phone leaves, never the objectives panel's
+    if (nWidth < notifyMinWidth) nWidth = Math.max(nWidth, Math.min(notifyWidth, notifyMinWidth, nRight - objLeft));
     nLeft = nRight - nWidth;
   }
   const side = compact ? SIDE_GUTTER : Math.max(SIDE_GUTTER, vw - railLeft + LANE_GAP);
@@ -288,16 +301,20 @@ export function outermostBoxes(boxes) {
  * Where the notify lane's toast block goes while a panel (a minigame or a workstation popup) is
  * open. Pure; every number is screen px.
  *
- * Blockers: `titles` (headings and the close X), `xs` (the close X on its own), `controls` (boxes;
+ * Blockers: `titles` (headings and the close X), `texts` (text the player reads, such as a phone
+ * thread's message bubbles: avoided like titles; the last one is marked `newest: true`, and the
+ * fallback ranks places by it, see rung 1), `xs` (the close X on its own), `controls` (boxes;
  * those with `listRow: true` are rows in a scrolling list and are not avoided), `canvases` (play
  * canvases) and `banner` (the incoming-call banner, or null).
  *   1. the lane, at the lane width, when clear (checked first, so a block that moved comes back)
  *   2. `current`, the block's place now when it is away from the lane, if still clear (no jitter)
  *   3. the nearest clear place: sides right-aligned to the lane, centred, the 16 px left gutter;
- *      on each side the lane width then 480, 360 and 240 times `z` (not wider than the lane); for
+ *      on each side the lane width then 480, 360 and 240 times `z` (not wider than the lane, except
+ *      that with `texts` the wider ones come last); for
  *      each width the tops in 8 px steps, nearest to the lane top first
  *   4. the fallback rungs, over the same places with the lane first; the X and the banner are
- *      never covered: (1) cover a title, (2) the fewest canvas pixels, (3) the fewest outermost
+ *      never covered: (1) cover a title (over `texts`: not the newest text if any place avoids it,
+ *      then the fewest texts touched, then the fewest pixels, then the side `current` is on), (2) the fewest canvas pixels, (3) the fewest outermost
  *      controls (title-free wins a tie), (4) nothing fits whole: the lane column, top just under
  *      any X or banner in it, cut at the viewport bottom
  * `heightAt(w)` is the block's height at width `w`. With `clearOnly` the fallback is not tried and
@@ -305,7 +322,7 @@ export function outermostBoxes(boxes) {
  * @returns {{name:'lane'|'current'|'moved'|'fallback', rung:number, side:string, left:number,
  *   top:number, width:number, height:number, maxHeight:number|null, covers?:object}|null}
  */
-export function toastSpot({ vw, vh, lane, z = 1, heightAt, titles = [], xs = [], controls = [], canvases = [],
+export function toastSpot({ vw, vh, lane, z = 1, heightAt, titles = [], texts = [], xs = [], controls = [], canvases = [],
   banner = null, current = null, margin = TOAST_SPOT_MARGIN, step = TOAST_SPOT_STEP, edge = TOAST_SPOT_EDGE,
   gutter = SIDE_GUTTER, clearOnly = false } = {}) {
   const heights = new Map();
@@ -318,7 +335,7 @@ export function toastSpot({ vw, vh, lane, z = 1, heightAt, titles = [], xs = [],
   const hard = [...xs, ...(banner ? [banner] : [])];
   const fits = (p) => p.left >= 0 && p.left + p.width <= vw && p.top >= edge && p.top + p.height <= vh - edge;
   const clearOf = (p, list) => !list.some(overlaps(p.left, p.top, p.width, p.height, margin));
-  const allBlockers = [...titles, ...hard, ...ctl, ...canvases];
+  const allBlockers = [...titles, ...texts, ...hard, ...ctl, ...canvases];
   const spot = (name, rung, side, left, top, width, extra = {}) => ({ name, rung, side, left: Math.round(left),
     top: Math.round(top), width, height: hAt(width), maxHeight: null, ...extra });
 
@@ -334,6 +351,14 @@ export function toastSpot({ vw, vh, lane, z = 1, heightAt, titles = [], xs = [],
   for (const base of TOAST_SPOT_WIDTHS) {
     const w = Math.round(base * z);
     if (w <= laneW && !widths.includes(w)) widths.push(w);
+  }
+  // Over text, a place wider than the lane is tried last: the gap under a short thread, where a
+  // wide, short toast covers no text (the lane's own width is only a preference)
+  if (texts.length) {
+    for (const base of TOAST_SPOT_WIDTHS) {
+      const w = Math.round(base * z);
+      if (w > laneW && !widths.includes(w)) widths.push(w);   // 480 before 360: the wide one is wanted; 360 only if 480 finds no clear place
+    }
   }
   const sides = [['lane-side', w => lane.left + lane.width - w], ['centre', w => (vw - w) / 2], ['left', () => gutter]];
   // Every place in search order, lazily (a clear one usually turns up early)
@@ -357,7 +382,24 @@ export function toastSpot({ vw, vh, lane, z = 1, heightAt, titles = [], xs = [],
   // Fallback (2.4): the lane first, then the same places; the X and the banner are hard in every rung
   const all = [laneP, ...places()].filter(p => p.height && fits(p));
   const titleHit = (p) => titles.some(overlaps(p.left, p.top, p.width, p.height, margin));
-  const r1 = all.find(p => clearOf(p, [...hard, ...ctl, ...canvases]));
+  const textPx = (p) => texts.reduce((a, k) => a + areaOver(p.left, p.top, p.width, p.height, k), 0);
+  // Over text the places are ranked by what the player loses: (1) the newest message untouched if
+  // any place allows it, (2) the fewest messages touched, (3) the fewest pixels, (4) on a tie the
+  // side the block is on now, so it does not swap sides for a few pixels
+  const sideNow = current?.side;
+  const score = (p) => {
+    const hit = texts.filter(k => areaOver(p.left, p.top, p.width, p.height, k) > 0);
+    return [hit.some(k => k.newest) ? 1 : 0, hit.length, textPx(p), p.side === sideNow ? 0 : 1];
+  };
+  const better = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
+  let r1 = null;
+  let r1Score = null;
+  for (const p of all) {
+    if (!clearOf(p, [...hard, ...ctl, ...canvases])) continue;
+    const sc = texts.length ? score(p) : [0, 0, 0, 0];
+    if (!r1 || better(sc, r1Score)) { r1 = p; r1Score = sc; }
+    if (!texts.length || (r1Score[1] === 0 && r1Score[3] === 0)) break;
+  }
   if (r1) return { ...r1, name: 'fallback', rung: 1, covers: { titles: titles.filter(overlaps(r1.left, r1.top, r1.width, r1.height, margin)).length } };
   if (canvases.length) {
     let best = null;
@@ -496,6 +538,7 @@ export function measureHud(doc = document, win = window) {
   const compact = isCompactViewport(vw, vh);
   let topBarBottom = 0;
   let leftPanelRight = 0;
+  let phoneRight = 0;
   for (const sel of TOP_BAR) {
     const r = shownRect(doc.querySelector(sel));
     if (!r || r.top > vh / 2) continue;
@@ -512,7 +555,7 @@ export function measureHud(doc = document, win = window) {
   // its header and unread badge (m06 F3); the lane's inline width replaced the CSS rule for it
   if (!compact) {
     const ph = shownRect(doc.querySelector(PHONE_FRAME));
-    if (ph) leftPanelRight = Math.max(leftPanelRight, ph.right);
+    if (ph) phoneRight = ph.right;
   }
   // The doom bar's rail (absent: vw, so the lanes are today's). Compact layouts never have one.
   let rightRailLeft = vw;
@@ -529,7 +572,7 @@ export function measureHud(doc = document, win = window) {
   // The notify lane starts where it always did on a wide screen (86 px below the top, zoomed),
   // under the music and VM buttons even before they draw
   const z = parseFloat(gcs(doc.documentElement).getPropertyValue('--hud-zoom')) || 1;
-  return { vw, vh, compact, topBarBottom, dockTop, leftPanelRight, notifyWidth: 600 * z, messageWidth: 720 * z,
+  return { vw, vh, compact, topBarBottom, dockTop, leftPanelRight, phoneRight, notifyWidth: 600 * z, notifyMinWidth: NOTIFY_MIN_WIDTH * z, messageWidth: 720 * z,
     notifyTopMin: compact ? 0 : 78 * z, menuLeft, rightRailLeft };
 }
 
@@ -638,13 +681,14 @@ function isListRow(el, root, frameEl, frameH, memo = null) {
 
 /**
  * The boxes in the open minigame(s) and the shown workstation popup: headings (`titles`, the close
- * X among them), the close X on its own (`xs`), controls (the listed selectors plus anything with
+ * X among them), `texts` (a phone thread's message bubbles), the close X on its own (`xs`), controls (the listed selectors plus anything with
  * a pointer cursor; each box carries `listRow`, see isListRow), play `canvases` (not the
  * conversation portrait) and the frame to place a banner under. Shown elements only; an element
  * over half the screen (a clickable backdrop) is no control.
  */
 export function measureMinigame(doc, win, cursor = null) {
   const titles = [];
+  const texts = [];
   const xs = [];
   const controls = [];
   const canvases = [];
@@ -678,6 +722,19 @@ export function measureMinigame(doc, win, cursor = null) {
       const r = shownRect(el);
       if (r && (!area || r.width * r.height <= area / 2)) controls.push({ ...boxOf(r), listRow: isListRow(el, mg, frameEl, frameH, scrollMemo) });
     };
+    // The phone thread's message bubbles are text to read: the part inside the scroller's box counts
+    const thread = mg.querySelector('.phone-messages-container');
+    const tb = thread ? shownRect(thread) : null;
+    if (tb) {
+      for (const b of mg.querySelectorAll('.phone-messages-container .message-bubble')) {
+        const r = shownRect(b);
+        if (!r) continue;
+        const box = { left: Math.max(r.left, tb.left), top: Math.max(r.top, tb.top), right: Math.min(r.right, tb.right), bottom: Math.min(r.bottom, tb.bottom) };
+        if (box.right > box.left && box.bottom > box.top) texts.push(box);
+      }
+      // The last message the player can see is the newest (bubbles are in DOM order, oldest first)
+      if (texts.length) texts[texts.length - 1].newest = true;
+    }
     mg.querySelectorAll(MINIGAME_CONTROLS.join(', ')).forEach(add);
     mg.querySelectorAll('*').forEach((el) => { if (!seen.has(el) && pointerCursor(el, cursor)) add(el); });
     for (const c of mg.querySelectorAll('canvas')) {
@@ -698,7 +755,7 @@ export function measureMinigame(doc, win, cursor = null) {
     const fr = shownRect(pop.querySelector('.laptop-screen'));
     if (fr) grow(fr);
   }
-  return { titles, xs, controls, canvases, frame };
+  return { titles, texts, xs, controls, canvases, frame };
 }
 
 function placeRingLayer(doc, win, lanes, measure) {
@@ -856,7 +913,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot) {
     };
     const mg = panelOpen ? measure() : null;
     const banner = ringSpot?.box && shownRect(doc.querySelector('#phone-ring-layer .incoming-call')) ? ringSpot.box : null;
-    const spotArgs = mg ? { vw: win.innerWidth, vh: win.innerHeight, lane: n, z, titles: mg.titles, xs: mg.xs,
+    const spotArgs = mg ? { vw: win.innerWidth, vh: win.innerHeight, lane: n, z, titles: mg.titles, texts: mg.texts || [], xs: mg.xs,
       controls: mg.controls, canvases: mg.canvases, banner } : null;
     const info = (t) => ({ el: t, type: t._toast?.type, shownAt: t._toast?.shownAt, arrivedAt: t._toast?.arrivedAt, duration: t._toast?.duration });
     const answers = pendingAnswers({ block: shownEls.map(info), pending: pendingEls.map(info), now: Date.now(), panelOpen,
