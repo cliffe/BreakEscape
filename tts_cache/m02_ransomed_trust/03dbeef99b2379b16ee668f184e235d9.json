@@ -1,0 +1,21 @@
+{
+  "key": "03dbeef99b2379b16ee668f184e235d9",
+  "npc": "ghost",
+  "text": "Took you rather longer than I'd allowed for. I'd pencilled in ninety minutes and you've had rather more than that.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:10:04Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/03dbeef99b2379b16ee668f184e235d9.mp3",
+    "clean_md5": "9e0fc6b6476ac94eb3f080c6daa1febb",
+    "baked_md5": "2a8ae8bf717c5988ae142f331abe0944",
+    "baked": "2026-12-05"
+  }
+}

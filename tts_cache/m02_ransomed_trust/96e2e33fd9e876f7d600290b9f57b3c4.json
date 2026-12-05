@@ -1,0 +1,13 @@
+{
+  "key": "96e2e33fd9e876f7d600290b9f57b3c4",
+  "npc": "receptionist",
+  "text": "Gary's been on at Estates about it for years.",
+  "voice": "Despina",
+  "style": "Night reception coordinator, eleven years on this desk. South London / Multicultural London English accent throughout -- warm, quick, dry. Unflappable on the surface, running on fumes underneath.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:09:39Z"
+}

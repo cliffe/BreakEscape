@@ -221,6 +221,8 @@ Two servers share one database, so a game made by `new-game.rb` plays on either 
 
 The TTS cache is keyed on line text, voice, style, language and model (see the tts-audio skill). Audio generated for draft lines is paid for and then orphaned the moment the text changes, so draft runs go to :3001.
 
+**:3001 serves the main checkout.** A draft run there tests only code that is in the main checkout. When the code under test is in a worktree, start a second keyless server from the worktree on its own port (`tools/playtest/start-keyless-server.sh <port>`, run from the worktree, and `PLAYTEST_PORT=<port>` for `new-game.rb`), and stop it when done with `tools/playtest/stop-keyless-server.sh <port>`. Never use :3000 or :3001 for that. **Ports 3085 and 3086 are reserved**: do not start anything on them. Worktrees share the dev database, so see the database warning in AGENTS.md.
+
 ```bash
 ss -ltn | grep -E ':300[01]'                  # which are up
 tools/playtest/start-keyless-server.sh        # idempotent: reports and exits 0 if :3001 is already up

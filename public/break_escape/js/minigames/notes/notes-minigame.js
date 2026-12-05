@@ -948,9 +948,9 @@ export function startNotesMinigame(item, noteContent, observationText, navigateT
                 
                 // Show notification
                 if (window.showNotification) {
-                    window.showNotification('Note added to inventory', 'success');
+                    window.showNotification('Note added to inventory', 'success', '', 5000, { kind: 'feedback' });
                 } else if (window.gameAlert) {
-                    window.gameAlert('Note added to inventory', 'success', 'Item Collected', 3000);
+                    window.gameAlert('Note added to inventory', 'success', 'Item Collected', 3000, { kind: 'feedback' });
                 }
             } else {
                 console.log('NOTES COMPLETED - Not added to inventory');

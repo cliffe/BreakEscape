@@ -1,0 +1,21 @@
+{
+  "key": "90abc934e69248f78d2c0614293170b6",
+  "npc": "ghost",
+  "text": "A fanatic is somebody who won't look at the results. I have looked at very little else for fourteen months.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:16:48Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/90abc934e69248f78d2c0614293170b6.mp3",
+    "clean_md5": "0dbfec432e3a9f88661b1a367502d311",
+    "baked_md5": "d315cab1bc639ec489b5d5e720cfb4d5",
+    "baked": "2026-12-05"
+  }
+}

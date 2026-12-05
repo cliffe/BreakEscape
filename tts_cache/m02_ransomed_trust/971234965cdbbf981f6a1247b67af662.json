@@ -1,0 +1,21 @@
+{
+  "key": "971234965cdbbf981f6a1247b67af662",
+  "npc": "ghost",
+  "text": "You'll follow it to a swap service in a country that ignores your letters.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:13:18Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/971234965cdbbf981f6a1247b67af662.mp3",
+    "clean_md5": "4520bf67defb7cf77d2b1ec8d61551d1",
+    "baked_md5": "a24f7e30487956988f85eec83f349f9a",
+    "baked": "2026-12-05"
+  }
+}

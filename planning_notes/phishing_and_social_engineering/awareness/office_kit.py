@@ -205,7 +205,7 @@ def _ask_condition(cond, done_key, choice_key, with_done=True):
     return cond
 
 
-def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_no_done=False):
+def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_no_done=False, guard=None):
     """Re-arm after a reload. Pending and held mappings live in memory only, so a player who reloaded while
     the ask waited (its trigger already true, so it never fires again) would never be asked. On `game_loaded`:
     ask now if the beat is live, nobody has been asked and it is not over; or, if the ask was made and not
@@ -214,6 +214,8 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_
         return []   # not a global-change trigger: nothing to catch up after a reload
     trigger = str(ask['eventPattern']).split(':', 1)[1]
     live = f'globalVars.{trigger} === true && globalVars.{out_key} === true && !globalVars.{done_key} && globalVars.{choice_key} === \'\''
+    if guard:
+        live += f' && {guard}'   # a piece's `rearmGuard` (ca06: not after the debrief) stays on every re-arm
     out = []
     for src in twins + [ask]:
         m = copy.deepcopy(src)
@@ -237,7 +239,10 @@ def step_away_defaults(piece):
     the asked global gets `askCue` (a marker and a toast naming the colleague when it fires) and
     `whenPerceivable` (it waits until no minigame is open and the colleague is on camera or in the
     player's room, so the clock starts when the ask can be noticed); the colleague's ask bark
-    mapping on the same event waits with it. Both need a delayMs to wait on, so at least 1 ms."""
+    mapping on the same event waits with it. Both need a delayMs to wait on, so at least 1 ms.
+    Optional piece keys: `leadInNoDone`, `tailFromChoice`, and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
+    stop re-asking after the debrief). It must be one `&&`-safe term: the engine's condition evaluator rejects
+    parentheses and `||`, so the guard is appended bare."""
     piece = copy.deepcopy(piece)
     asked = set()
     choice_key = None
@@ -249,6 +254,15 @@ def step_away_defaults(piece):
             t['delayMs'] = piece.get('replyMs', REPLY_MS)
             asked.add(t['startOnGlobal'])
             choice_key = next(k for k in sg if str(k).endswith('_choice'))
+    if piece.get('tailFromChoice') and choice_key:
+        # `tailFromChoice` (ca06): the reply window counts from the question really being put (the ink writes
+        # 'asked' into the choice), not from the `_asked` global, which is set when the ask is armed and can
+        # run out before the player ever talks to the colleague. Only a still-'asked' choice lapses to silent.
+        for t in piece.get('timers', []):
+            if str(t.get('id', '')).endswith('_t_tail') and t.get('startOnGlobal') in asked:
+                t['startOnGlobal'] = choice_key
+                t['condition'] = f"globalVars.{choice_key} === 'asked'"
+                t['waitUntilIdle'] = True
     done_key = None
     out_key = None
     # The `_t_done` fallback counted from `out`, but the ask now waits until it can be noticed, so a
@@ -305,7 +319,7 @@ def step_away_defaults(piece):
                     x_done = lambda x: x is m or not no_done
                     for x in [m] + twins:
                         x['condition'] = _ask_condition(x.get('condition'), done_key, choice_key, x_done(x))
-                    rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key, no_done)
+                    rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key, no_done, piece.get('rearmGuard'))
         if done_key and choice_key:
             # the follow-through (a witness reacts to the colleague's answer) is not tied to the quiet flag either
             for m in maps:

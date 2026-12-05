@@ -31,6 +31,7 @@ VAR bernie_vouched = false
 VAR gary_protected = false
 VAR insider_badge_id_found = false
 VAR inspected_asset_post = false
+VAR read_night_rota = false // Synced: the player has read the Security Office night rota (a second source for this post)
 VAR exposed_hospital = false
 VAR awaiting_ambush = false
 VAR mission_complete = false
@@ -74,7 +75,11 @@ Graham Reeves: Still here. What can I do for you?
 #set_global:reeves_known:true
 Narrator: He stands beside the comms relay, hands loosely clasped, like a man who has stood in exactly that spot for a very long time and doesn't mind.
 
-Graham Reeves: Evening. You'll be the consultant Dr Kim brought in.
+{cover_burned:
+    Graham Reeves: I gather there was some confusion about your booking. Sorted now, is it?
+- else:
+    Graham Reeves: You'll be the consultant Dr Kim brought in.
+}
 
 Graham Reeves: Graham Reeves, night security supervisor. I've the comms watch while the systems are down.
 
@@ -94,7 +99,7 @@ Graham Reeves: Anything you want to send from that terminal comes through me fir
 // this post. Without it the player can only probe, and he deflects.
 // Playtest loop round 1 (A10): the number comes only from Ghost's log (flag 4), and the
 // post log must be read too; cover_burned keeps him from being taken before his call.
-+ {cover_burned and insider_badge_id_found and inspected_asset_post and not insider_identified} [Ghost's log names badge SC-4471. That's this post's badge.]
++ {cover_burned and insider_badge_id_found and (inspected_asset_post or read_night_rota) and not insider_identified} [Ghost's log names badge SC-4471. That's this post's badge.]
     -> name_him
 
 // Round 1 (A10): feeds the red herring. He points at Val, and he lies.
@@ -110,7 +115,7 @@ Graham Reeves: Anything you want to send from that terminal comes through me fir
     Graham Reeves: You've been in Val's office. I'd put that back where you found it.
     -> cover_hub
 
-+ {insider_badge_id_found and not inspected_asset_post and not asked_badge} [What badge number do you carry on this post?]
++ {insider_badge_id_found and not inspected_asset_post and not read_night_rota and not asked_badge} [What badge number do you carry on this post?]
     ~ asked_badge = true
     Graham Reeves: The one security issued me, same as everybody's. Why do you ask?
     Graham Reeves: If it's badge numbers you're after, Officer Okonkwo keeps the rota. She's very thorough.
@@ -178,8 +183,6 @@ Narrator: The courteous expression switches off, cleanly, like a lamp.
 
 Graham Reeves: So you did the work.
 
-Graham Reeves: Good. Otherwise I'd have sat here another six hours being helpful, and that's far more tiring than this.
-
 {cover_burned:
     -> confrontation_the_call
 }
@@ -187,8 +190,6 @@ Graham Reeves: Good. Otherwise I'd have sat here another six hours being helpful
 
 === confrontation_the_call ===
 Narrator: He tilts his head at the wall phone.
-
-Graham Reeves: You'll want to ask about the telephone. #delivery: lightly
 
 Graham Reeves: I rang control from that phone and told them there was no consultant booked. That was all. Eleven words.
 
@@ -198,11 +199,10 @@ Graham Reeves: Someone with no standing spends the night explaining themselves i
 
 {insider_method_confirmed:
     Graham Reeves: You've read their note about it, haven't you. "Better at this than we pay him to be."
-    Graham Reeves: I did rather enjoy that.
 }
 
 * [It cost me twenty minutes.]
-    Graham Reeves: Twenty minutes. On a twelve-hour generator.
+    Graham Reeves: Twenty minutes, with the fuel running down.
     Graham Reeves: That's the scale I work in. Nobody ever notices the twenty minutes. That's why it works.
     -> confrontation_why
 
@@ -219,14 +219,11 @@ Graham Reeves: Someone with no standing spends the night explaining themselves i
     -> confrontation_why
 
 === confrontation_why ===
-Graham Reeves: You want to know why. They always want to know why.
-
 * [You held the door open for people who put a ward on generators.]
     Graham Reeves: I held a door open. Be precise about that. Everyone in this building held one, and none of them will be asked about it.
     -> monologue_1
 
 * [Six months on this post and you sold it. What did they pay you?]
-    Graham Reeves: Ask the second question first next time. It's the one you actually want answered.
     -> monologue_1
 
 * [I don't need why. I need you away from that terminal.]
@@ -251,7 +248,7 @@ Graham Reeves: I raised the servers too. I've been raising things since the day 
     -> monologue_2
 
 * [Gary was ignored too. He wrote seven emails. He didn't do this.]
-    Graham Reeves: No. He wrote his seven emails and waited to be listened to. In a fortnight they'll sack him for it.
+    Graham Reeves: No. He wrote his seven emails and waited to be listened to. In a day or two they'll sack him for it.
     Graham Reeves: That's not a counter-argument. That's my closing statement.
     -> monologue_2
 
@@ -374,7 +371,7 @@ Graham Reeves: I'm sorry. I can't let you leave believing that was only careless
 
 Graham Reeves: I'm the man who made sure it ran on schedule. Badge SC-4471. A fire drill six weeks ago that facilities never called.
 
-Graham Reeves: And the telephone call, which I imagine cost you a good deal of your evening.
+Graham Reeves: And the telephone call, which I imagine cost you a good deal of your night.
 
 // Round 2: one reply for the player before he goes. Every answer ends the same way.
 * [You won't get far.]

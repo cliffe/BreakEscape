@@ -306,7 +306,19 @@ test('save from before the build: the once-only HaX mappings stay spent, the app
     // the keypad safe and its room for the first-look aim unlock)
     const EVENT = { itemId: 'kim_countersigned_badge', value: true, objectType: 'safe', roomId: 'emergency_equipment_storage' };
     const norm = m._normalizeEventMappings(hax.eventMappings);
-    const wouldFire = i => m._mappingWouldFire(before.npc, norm[i].eventPattern, m._buildMappingConfig(norm[i], i), EVENT).fire;
+    // Globals: empty, except the ones a mapping's condition reads as positive terms
+    // (`globalVars.x` or `globalVars.x === true`), set true for that mapping alone. The rule is
+    // about the old save's once-only spend, not the condition: the S7a bed2_back twin for a
+    // restore chosen before flag 4 needs ransom_decision_made and would otherwise never pass here.
+    const positiveTerms = cond => [...String(cond || '').matchAll(/(!?)globalVars\.(\w+)(?:\s*(===|!==|<=|>=|<|>)\s*([^\s&)]+))?/g)]
+        .filter(mm => !mm[1] && (!mm[3] || (mm[3] === '===' && mm[4] === 'true')))
+        .map(mm => mm[2]);
+    const wouldFire = i => {
+        window.gameState.globalVariables = Object.fromEntries(positiveTerms(norm[i].condition).map(k => [k, true]));
+        try {
+            return m._mappingWouldFire(before.npc, norm[i].eventPattern, m._buildMappingConfig(norm[i], i), EVENT).fire;
+        } finally { window.gameState.globalVariables = {}; }
+    };
     const old = before.mappings.map((b, i) => ({ b, i, pattern: norm[i].eventPattern, fires: wouldFire(i) }));
     const added = norm.slice(before.mappings.length).map((a, k) => ({ a, fires: wouldFire(before.mappings.length + k) }));
     loud();

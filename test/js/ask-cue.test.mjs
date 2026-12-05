@@ -143,15 +143,17 @@ test('every shell with a step-away reply timer: 45 s default window, and the ask
     for (const name of readdirSync(root).filter(d => /^ca\d\d_/.test(d))) {
         let sc;
         try { sc = JSON.parse(readFileSync(join(root, name, 'scenario.json.erb'), 'utf8')); } catch (e) { continue; }
-        const timers = (sc.timers || []).filter(t => /_asked$/.test(t.startOnGlobal || '') && Object.keys(t.setGlobal || {}).some(k => /_choice$/.test(k)));
+        const timers = (sc.timers || []).filter(t => /_t_tail$/.test(t.id || '') && Object.keys(t.setGlobal || {}).some(k => /_choice$/.test(k)));
         for (const t of timers) {
             n++;
             assert.ok(t.delayMs >= DEFAULT_REPLY_MS, `${name} ${t.id}: window ${t.delayMs}`);
             const maps = Object.values(sc.rooms || {}).flatMap(r => (r.npcs || []).flatMap(x => x.eventMappings || []));
-            const ask = maps.filter(m => m.setGlobal && t.startOnGlobal in m.setGlobal);
+            const askGlobal = /_asked$/.test(t.startOnGlobal) ? t.startOnGlobal : t.id.replace(/_t_tail$/, '_asked');
+            const ask = maps.filter(m => m.setGlobal && askGlobal in m.setGlobal);
             assert.ok(ask.length && ask.every(m => m.askCue === true && m.whenPerceivable === true && m.delayMs >= 1), `${name}: ask mapping has the cue`);
         }
     }
+    // 13 shells: ca06 counts its tail from the question being put (tailFromChoice), so it is found by id.
     assert.equal(n, 13, `found ${n} step-away reply timers`);
 });
 
@@ -338,7 +340,8 @@ test('every step-away shell: backstop from out, ask free of kit_quiet and gated 
         let sc;
         try { sc = JSON.parse(readFileSync(join(root, name, 'scenario.json.erb'), 'utf8')); } catch (e) { continue; }
         const ts = sc.timers || [];
-        const tail = ts.find(t => /_asked$/.test(t.startOnGlobal || '') && Object.keys(t.setGlobal || {}).some(k => /_choice$/.test(k)));
+        const tail = ts.find(t => /_t_tail$/.test(t.id || '') && Object.keys(t.setGlobal || {}).some(k => /_choice$/.test(k)));
+        const askGlobal = tail && (/_asked$/.test(tail.startOnGlobal) ? tail.startOnGlobal : tail.id.replace(/_t_tail$/, '_asked')); // ca06 starts its tail from the choice key
         if (!tail) continue;
         n++;
         const doneT = ts.find(t => /_t_done$/.test(t.id));
@@ -346,11 +349,11 @@ test('every step-away shell: backstop from out, ask free of kit_quiet and gated 
         assert.ok(outT, `${name}: _t_done_out exists`);
         assert.match(outT.startOnGlobal, /_out$/);
         assert.deepEqual(outT.setGlobal, doneT.setGlobal);
-        assert.ok(outT.condition.includes(`globalVars.${tail.startOnGlobal} !== true`), `${name}: the backstop never cuts an asked beat`);
+        assert.ok(outT.condition.includes(`globalVars.${askGlobal} !== true`), `${name}: the backstop never cuts an asked beat`);
         assert.ok(outT.delayMs >= doneT.delayMs + 60000, `${name}: backstop is later than the ask-based timer`);
         for (const npc of Object.values(sc.rooms).flatMap(r => r.npcs || [])) {
             const maps = npc.eventMappings || [];
-            const asks = maps.filter(m => m.setGlobal && tail.startOnGlobal in m.setGlobal && m.eventPattern !== 'game_loaded');
+            const asks = maps.filter(m => m.setGlobal && askGlobal in m.setGlobal && m.eventPattern !== 'game_loaded');
             if (!asks.length) continue;
             const done = Object.keys(doneT.setGlobal)[0], choice = Object.keys(tail.setGlobal)[0];
             for (const a of asks) {
@@ -412,13 +415,16 @@ test('backstop: an ask held for 100+ s after `out` still gets its whole window a
         let sc;
         try { sc = JSON.parse(readFileSync(join(root, name, 'scenario.json.erb'), 'utf8')); } catch (e) { continue; }
         const ts = sc.timers || [];
-        const tail = ts.find(t => /_asked$/.test(t.startOnGlobal || '') && Object.keys(t.setGlobal || {}).some(k => /_choice$/.test(k)));
+        const tail = ts.find(t => /_t_tail$/.test(t.id || '') && Object.keys(t.setGlobal || {}).some(k => /_choice$/.test(k)));
+        const askGlobal = tail && (/_asked$/.test(tail.startOnGlobal) ? tail.startOnGlobal : tail.id.replace(/_t_tail$/, '_asked')); // ca06 starts its tail from the choice key
         if (!tail) continue;
         n++;
         const doneT = ts.find(t => /_t_done$/.test(t.id));
         const done = Object.keys(doneT.setGlobal)[0], choice = Object.keys(tail.setGlobal)[0], out = ts.find(t => t.id === `${doneT.id}_out`).startOnGlobal;
         // held: out at 0, the ask lands at 100 s (colleague off camera, player in a minigame)
-        const held = runTimers(sc, [[0, out, true], [100, tail.startOnGlobal, true]], 600);
+        const startEvents = [[0, out, true], [100, askGlobal, true]];
+        if (tail.startOnGlobal !== askGlobal) startEvents.push([100, tail.startOnGlobal, 'asked']);
+        const held = runTimers(sc, startEvents, 600);
         const at = (log, k, v) => (log.find(([, key, val]) => key === k && val === v) || [])[0];
         const silentAt = at(held.log, choice, tail.setGlobal[choice]), doneAt = at(held.log, done, true);
         assert.ok(silentAt !== undefined && silentAt >= 100 + tail.delayMs / 1000 - 0.001, `${name}: the full reply window ran (silent at ${silentAt})`);

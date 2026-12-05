@@ -15,8 +15,12 @@ module BreakEscape
 
     setup do
       @lock = File.join(Dir.mktmpdir('avatar-lock'), 'avatar.lock')
-      @old_env = ENV.to_h.slice('BE_SPRITE', 'BE_AVATAR_LOCK', 'BE_AVATAR_LOCK_HELD')
+      @old_env = ENV.to_h.slice('BE_SPRITE', 'BE_AVATAR_LOCK', 'BE_AVATAR_LOCK_HELD', 'BE_RESTORE_DIR')
       ENV['BE_AVATAR_LOCK'] = @lock
+      # A private folder for the old-style restore files: tools/playtest is shared with parallel
+      # workers and live proofs, whose files and teardowns would otherwise show up here.
+      @restore_dir = Dir.mktmpdir('avatar-restore')
+      ENV['BE_RESTORE_DIR'] = @restore_dir
       ENV.delete('BE_AVATAR_LOCK_HELD')
       ENV.delete('BE_SPRITE')
       @player = DemoUser.first || DemoUser.create!(username: 'playtest')
@@ -27,15 +31,9 @@ module BreakEscape
     end
 
     teardown do
-      Dir.glob(File.join(File.dirname(SCRIPT), 'sprite-restore-*.txt')).each do |f|
-        # Parallel workers share this folder and can hold the same preference id, so another
-        # worker's teardown may delete a file between the glob and the read.
-        id = File.read(f).split("\t").first
-        File.delete(f) if id == @pref.id.to_s
-      rescue Errno::ENOENT
-        next
-      end
-      %w[BE_SPRITE BE_AVATAR_LOCK BE_AVATAR_LOCK_HELD].each { |k| @old_env.key?(k) ? ENV[k] = @old_env[k] : ENV.delete(k) }
+      FileUtils.rm_rf(@restore_dir)
+      FileUtils.rm_rf(File.dirname(@lock))
+      %w[BE_SPRITE BE_AVATAR_LOCK BE_AVATAR_LOCK_HELD BE_RESTORE_DIR].each { |k| @old_env.key?(k) ? ENV[k] = @old_env[k] : ENV.delete(k) }
     end
 
     def run_new_game
@@ -58,7 +56,7 @@ module BreakEscape
     end
 
     def legacy_file(gid)
-      File.join(File.dirname(SCRIPT), "sprite-restore-#{gid}.txt")
+      File.join(@restore_dir, "sprite-restore-#{gid}.txt")
     end
 
     def game_of(out)
@@ -88,7 +86,7 @@ module BreakEscape
                                            'validSprites' => ['male_nerd*'] },
                           player_state: {})
       assert AvatarSwap.show_redirects?(game.id, @pref), 'precondition: the saved sprite is refused here'
-      sprite, saved = AvatarSwap.apply!(game, @pref, nil, dir: File.dirname(SCRIPT))
+      sprite, saved = AvatarSwap.apply!(game, @pref, nil, dir: @restore_dir)
       assert_equal 'male_nerd_v2', sprite
       assert_equal OWNERS, saved
       assert_equal OWNERS, @pref.reload.read_attribute(:selected_sprite)
@@ -112,7 +110,7 @@ module BreakEscape
                           scenario_data: { 'startRoom' => 'r', 'rooms' => { 'r' => { 'type' => 'room_office', 'connections' => {} } } },
                           player_state: {})
       AvatarSwap.stub(:show_redirects?, ->(*) { true }) do
-        err = assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: File.dirname(SCRIPT)) }
+        err = assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: @restore_dir) }
         assert_match(/redirect to the configuration screen/, err.message)
       end
       assert_nil game.reload.scenario_data.dig('player', 'pinnedSprite')
@@ -129,7 +127,7 @@ module BreakEscape
         false
       end
       AvatarSwap.stub(:show_redirects?, moved) do
-        err = assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: File.dirname(SCRIPT)) }
+        err = assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: @restore_dir) }
         assert_match(/saved sprite changed/, err.message)
       end
       assert_nil game.reload.scenario_data.dig('player', 'pinnedSprite')
@@ -143,7 +141,7 @@ module BreakEscape
       sd['player'] = { 'pinnedSprite' => 'female_scientist_v2', 'spriteSheet' => 'female_scientist_v2' }
       game.update_column(:scenario_data, sd)
       AvatarSwap.stub(:show_redirects?, ->(*) { true }) do
-        assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: File.dirname(SCRIPT)) }
+        assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: @restore_dir) }
       end
       assert_nil game.reload.scenario_data.dig('player', 'pinnedSprite')
       assert_equal 'female_scientist_v2', game.scenario_data.dig('player', 'spriteSheet')
@@ -158,7 +156,7 @@ module BreakEscape
         true
       end
       AvatarSwap.stub(:show_redirects?, gone) do
-        err = assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: File.dirname(SCRIPT)) }
+        err = assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: @restore_dir) }
         assert_match(/redirect to the configuration screen/, err.message)
         assert_match(/the game row is gone/, err.message)
       end
@@ -174,7 +172,7 @@ module BreakEscape
         true
       end
       AvatarSwap.stub(:show_redirects?, concurrent) do
-        assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: File.dirname(SCRIPT)) }
+        assert_raises(AvatarSwap::Error) { AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: @restore_dir) }
       end
       sd = game.reload.scenario_data
       assert_equal 'kept', sd['someoneElse']
@@ -187,7 +185,7 @@ module BreakEscape
                           scenario_data: { 'startRoom' => 'r', 'rooms' => { 'r' => { 'type' => 'room_office', 'connections' => {} } } },
                           player_state: {})
       AvatarSwap.stub(:with_lock, ->(*) { raise 'apply! must not lock' }) do
-        AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: File.dirname(SCRIPT))
+        AvatarSwap.apply!(game, @pref, 'male_nerd_v2', dir: @restore_dir)
       end
       assert_equal 'male_nerd_v2', game.reload.pinned_sprite
     end
@@ -196,7 +194,7 @@ module BreakEscape
       other_gid = 888_001
       @pref.update_column(:selected_sprite, 'female_office_worker_v2') # an old swap, still live
       File.write(legacy_file(other_gid), "#{@pref.id}\tfemale_office_worker_v2\t#{OWNERS}\n")
-      before_files = Dir.glob(File.join(File.dirname(SCRIPT), 'sprite-restore-*.txt')).sort
+      before_files = Dir.glob(File.join(@restore_dir, 'sprite-restore-*.txt')).sort
 
       games = [nil, 'male_nerd_v2'].map do |want|
         want ? ENV['BE_SPRITE'] = want : ENV.delete('BE_SPRITE')
@@ -207,7 +205,7 @@ module BreakEscape
       games.each { |g| assert g.pinned_sprite, 'the game must carry the marker' }
       assert_equal 'male_nerd_v2', games.last.pinned_sprite
       assert_equal 'female_office_worker_v2', @pref.reload.read_attribute(:selected_sprite), 'a pin wrote the preference'
-      assert_equal before_files, Dir.glob(File.join(File.dirname(SCRIPT), 'sprite-restore-*.txt')).sort, 'a pin created a restore file'
+      assert_equal before_files, Dir.glob(File.join(@restore_dir, 'sprite-restore-*.txt')).sort, 'a pin created a restore file'
       games.each { |g| refute File.exist?(legacy_file(g.id)) }
 
       out = StringIO.new
@@ -235,7 +233,7 @@ module BreakEscape
     end
 
     test 'restore! is a quiet no-op with no restore file' do
-      assert_nil AvatarSwap.restore!('999999999', dir: File.dirname(SCRIPT))
+      assert_nil AvatarSwap.restore!('999999999', dir: @restore_dir)
       assert_equal OWNERS, @pref.reload.read_attribute(:selected_sprite)
     end
 

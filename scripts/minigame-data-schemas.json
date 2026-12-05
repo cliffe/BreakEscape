@@ -456,7 +456,8 @@
       "headerLines",
       "confirmNote",
       "confirmBlockedWhen",
-      "changedMessage"
+      "changedMessage",
+      "placeholder"
     ]
   },
   "dual_auth": {

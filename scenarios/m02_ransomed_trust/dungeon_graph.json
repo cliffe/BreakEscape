@@ -424,7 +424,7 @@
     },
     {
       "id": "action_meet_dr_kim",
-      "label": "Get Kim's verbal authorisation",
+      "label": "Get Kim's countersignature",
       "kind": "action",
       "optional": false
     },

@@ -1,0 +1,13 @@
+{
+  "key": "373188e27121a9a412a0d6ef1f505320",
+  "npc": "narrator",
+  "text": "The curtain is drawn round Bed 2.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:24:06Z"
+}

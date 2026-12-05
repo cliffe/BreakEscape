@@ -1,0 +1,21 @@
+{
+  "key": "f78109a954e28182c912ccf2e46dfbee",
+  "npc": "ghost",
+  "text": "Four seconds. Your handler didn't notice.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:17:51Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/f78109a954e28182c912ccf2e46dfbee.mp3",
+    "clean_md5": "8fb1aee25728faf854eba0d7d91fca1a",
+    "baked_md5": "704f00f6237edd97bcc1aca99bef9c2c",
+    "baked": "2026-12-05"
+  }
+}

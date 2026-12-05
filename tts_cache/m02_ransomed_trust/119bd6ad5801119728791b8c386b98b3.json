@@ -1,0 +1,13 @@
+{
+  "key": "119bd6ad5801119728791b8c386b98b3",
+  "npc": "hodan_warsame",
+  "text": "He was on the wall phone in there, keeping his voice down.",
+  "voice": "Laomedeia",
+  "style": "Night domestic, early twenties, British-Somali, Birmingham accent. Quick, wry and chatty, tired but sharp; drops her voice for gossip.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:26:30Z"
+}

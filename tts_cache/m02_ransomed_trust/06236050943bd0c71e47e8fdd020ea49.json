@@ -1,0 +1,21 @@
+{
+  "key": "06236050943bd0c71e47e8fdd020ea49",
+  "npc": "ghost",
+  "text": "Then I'll be reading.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:14:51Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/06236050943bd0c71e47e8fdd020ea49.mp3",
+    "clean_md5": "ee47904c199fde45bc7d9cf9a0ee1f9e",
+    "baked_md5": "89b142daa7c6f543a8428bd50487df83",
+    "baked": "2026-12-05"
+  }
+}
