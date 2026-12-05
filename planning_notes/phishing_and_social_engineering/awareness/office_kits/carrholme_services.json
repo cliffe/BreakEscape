@@ -195,7 +195,7 @@
             {
               "_kitKey": "chg_ca11_at_tray_sets_ca11_done",
               "eventPattern": "global_variable_changed:kit_ca11_at_tray",
-              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true && globalVars.kit_ca11_room_choice === ''",
               "onceOnly": true,
               "delayMs": 7000,
               "bark": "You'll want this today. It's a shortlist of vulnerable people."
@@ -210,7 +210,7 @@
             {
               "_kitKey": "chg_ca11_at_tray_second_bark",
               "eventPattern": "global_variable_changed:kit_ca11_at_tray",
-              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true && globalVars.kit_ca11_room_choice === ''",
               "onceOnly": true,
               "delayMs": 3500,
               "bark": "It has health notes on it. Someone sent it here by mistake."
@@ -218,7 +218,7 @@
             {
               "_kitKey": "chg_ca11_at_tray_sets_ca11_done_last_bark",
               "eventPattern": "global_variable_changed:kit_ca11_at_tray",
-              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true && globalVars.kit_ca11_room_choice === ''",
               "onceOnly": true,
               "delayMs": 10500,
               "bark": "Addresses and all. Come and tell me what we do with it first."

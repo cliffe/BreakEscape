@@ -69,6 +69,16 @@ test('B1: the split printout barks stay in order, none sets kit_ca11_done, and t
     for (const m of ms.filter((x) => x.bark)) assert.ok(m.bark.length <= 72, `bark fits one bubble page (${m.bark.length}): ${m.bark}`);
 });
 
+test('R1 fix: the three delayed tray barks play only while no tray choice is made (guard, no ||)', () => {
+    const yusuf = Object.values(load(VARIANTS[0]).rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'kit_yusuf_demir');
+    const tray = yusuf.eventMappings.filter((m) => m.bark && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray' && m.delayMs);
+    assert.deepEqual(tray.map((m) => m.delayMs).sort((a, b) => a - b), [3500, 7000, 10500]);
+    for (const m of tray) {
+        assert.ok(m.condition.includes("&& globalVars.kit_ca11_room_choice === ''"), `${m.delayMs} ms bark is guarded on the live choice: ${m.condition}`);
+        assert.ok(!m.condition.includes('||'), 'the guard is a plain conjunction');
+    }
+});
+
 test('B2: a deleted phish is not counted as caught when deleteCountsAsCaught is false', () => {
     const set = setOf(load(VARIANTS[0]));
     assert.equal(set.scoring.deleteCountsAsCaught, false);
