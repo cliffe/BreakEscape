@@ -124,10 +124,12 @@
         "glossary": "closed",
         "channelTells": [
           "unrequested_mfa_push",
+          "odd_sign_in_place",
           "mfa_number_relay",
           "secrecy_or_bypass"
         ],
         "flagChips": {
+          "odd_sign_in_place": "A sign-in from an unfamiliar place or at an odd hour",
           "mfa_number_relay": "A message asking you to type or read back a sign-in number or code"
         },
         "genuineCopy": {
@@ -139,6 +141,7 @@
           "whyBothHalves": "Both halves matter: denying a prompt you didn't start stops the attack, and approving the ones you did keeps you working."
         },
         "skillNames": {
+          "odd_sign_in_place": "Unusual sign-in places",
           "mfa_number_relay": "Sign-in number requests",
           "unrequested_mfa_push": "Sign-in approval requests"
         },
@@ -180,12 +183,19 @@
               "location": "Unknown location, outside the UK",
               "device": "Windows PC"
             },
+            "factorStrings": {
+              "odd_sign_in_place": {
+                "redFlag": "A sign-in prompt at 02:40 from an unknown location outside the UK"
+              }
+            },
             "truth": {
               "isPhish": true,
               "flags": [
-                "unrequested_mfa_push"
+                "unrequested_mfa_push",
+                "odd_sign_in_place"
               ],
               "perFlagNote": {
+                "odd_sign_in_place": "Your own phone is in Leeds and it is the middle of the night. A prompt from an unknown place outside the UK, at that hour, is not you.",
                 "unrequested_mfa_push": "A sign-in prompt at 02:40, from a Windows PC outside the UK that is not yours, while you were asleep, means someone has your password and is hoping you will tap Approve. Deny it and report it; the service desk changes the password."
               },
               "ifTrusted": "Approving would let the sender into your Tarrowby account, with your access, from a computer you've never used.",

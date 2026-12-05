@@ -8,20 +8,20 @@ You're on a training day at Tarrowby Logistics in the depot office. First you pl
 
 | Metric | Value |
 |---|---|
-| Story aims | 2 |
-| Total tasks | 2 (0 optional) |
+| Story aims | 3 |
+| Total tasks | 3 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 0 |
 | Puzzle graph nodes / edges | 0 / 0 |
-| Story graph nodes / edges | 2 / 0 |
+| Story graph nodes / edges | 4 / 1 |
 
 ## Critical Path
 
-0 hops through story aims — minimum mandatory sequence to reach mission completion:
+1 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-****
+**episode step away → A colleague's screen**
 
 ## How to Read These Diagrams
 
@@ -100,9 +100,13 @@ flowchart TD
 
   aim_red_team_guess_aim{{"Run the guesser"}}
   aim_lock_down_aim{{"Lock your account down"}}
+  aim_chidi_screen_aim{{"A colleague's screen"}}
+  story_episode_step_away>"episode step away"]
 
+  story_episode_step_away -.->|unlockAim| aim_chidi_screen_aim
 
   class aim_red_team_guess_aim,aim_lock_down_aim aim
+  class aim_chidi_screen_aim,story_episode_step_away critical
 ```
 
 ## Story + Puzzle (Integrated)
@@ -132,10 +136,14 @@ flowchart TD
 
   aim_red_team_guess_aim{{"Run the guesser"}}
   aim_lock_down_aim{{"Lock your account down"}}
+  aim_chidi_screen_aim{{"A colleague's screen"}}
+  story_episode_step_away>"episode step away"]
   training_room("Training Room")
 
+  story_episode_step_away -.->|unlockAim| aim_chidi_screen_aim
 
   class aim_red_team_guess_aim,aim_lock_down_aim aim
+  class aim_chidi_screen_aim,story_episode_step_away critical
   class training_room room
   class node_start start
 ```

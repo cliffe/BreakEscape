@@ -7530,6 +7530,70 @@ def check_engine_limits(json_data)
 
   issues.concat(check_or_in_global_conditions(json_data))
   issues.concat(check_action_conditions(json_data))
+  issues.concat(check_recovery_console_conditions(json_data))
+  issues
+end
+
+# backup_recovery consoles (backup-recovery-minigame.js): headerLines[].condition,
+# backupRecoverySources[].variants[].condition and confirmBlockedWhen.condition are read by
+# utils/global-condition.js evaluateGlobalCondition, which supports '&&' and '||' but
+# returns false for any term it cannot read. A typo in the block's condition therefore
+# means confirm is never held (an ERROR); a typo in a header or variant means that text
+# never shows (a WARNING). Variant setsGlobal keys should be declared globals.
+def check_recovery_console_conditions(json_data)
+  issues = []
+  declared = (json_data['globalVariables'] || {}).keys
+  check = lambda do |where, cond, severity|
+    if (problem = action_condition_problem(cond))
+      mark = severity == :error ? '❌ ERROR' : '⚠️ WARNING'
+      issues << "#{mark}: #{where} condition #{problem}. A recovery console condition is joined by '&&' and " \
+                "'||' (no parentheses) from terms of the form globalVars.x, !globalVars.x, or globalVars.x " \
+                "===, !==, >, <, >=, <= a literal. The console treats any other term as not holding, so " \
+                "#{severity == :error ? 'confirm is never held' : 'this text never shows'}."
+      next
+    end
+    cond.scan(/globalVars\.(\w+)/).flatten.uniq.each do |gv|
+      next if declared.include?(gv)
+      issues << "⚠️ WARNING: #{where} condition uses globalVars.#{gv}, which is not in globalVariables. " \
+                "Declare it, or the condition reads a name nothing is known to set."
+    end
+  end
+  walk = nil
+  walk = lambda do |node, path|
+    case node
+    when Array
+      node.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]") }
+    when Hash
+      data = node['type'] == 'backup_recovery' && node['minigameData'].is_a?(Hash) ? node['minigameData'] : nil
+      if data
+        base = "#{path} (#{node['id'] || 'backup_recovery'})"
+        Array(data['headerLines']).each_with_index do |line, i|
+          next unless line.is_a?(Hash) && line.key?('condition')
+          check.call("#{base} headerLines[#{i}]", line['condition'], :warn)
+        end
+        block = data['confirmBlockedWhen']
+        if block.is_a?(Hash)
+          check.call("#{base} confirmBlockedWhen", block['condition'], :error)
+        end
+        Array(data['backupRecoverySources']).each_with_index do |src, si|
+          next unless src.is_a?(Hash)
+          Array(src['variants']).each_with_index do |v, vi|
+            next unless v.is_a?(Hash)
+            where = "#{base} source '#{src['id']}' variants[#{vi}]"
+            check.call(where, v['condition'], :warn) if v.key?('condition')
+            next unless v['setsGlobal'].is_a?(Hash)
+            v['setsGlobal'].each_key do |key|
+              next if declared.include?(key)
+              issues << "⚠️ WARNING: #{where} setsGlobal writes '#{key}', which is not in globalVariables. " \
+                        "Declare it so the server and the dungeon graph know it."
+            end
+          end
+        end
+      end
+      node.each { |k, v| walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}") }
+    end
+  end
+  walk.call(json_data.reject { |k, _| k == 'objectives' }, '')
   issues
 end
 
@@ -7676,6 +7740,9 @@ def check_or_in_global_conditions(json_data)
         child_ctx = :torch if k == 'torch' && ctx.nil?
         child_ctx = :chat_background if k == 'chatBackground' && ctx.nil?
         child_ctx = :or_ok if %w[timeline statusRows portraitVariants].include?(k) && ctx.nil?
+        # backup_recovery consoles read headerLines, variants and confirmBlockedWhen through
+        # global-condition.js, which supports '||' (check_recovery_console_conditions reads them)
+        child_ctx = :or_ok if k == 'minigameData' && node['type'] == 'backup_recovery' && ctx.nil?
         # An action list: its entries' own conditions are exempt (see :action above)
         child_ctx = :action_list if ACTION_LIST_KEYS.include?(k) && ctx.nil?
         walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}", child_ctx)

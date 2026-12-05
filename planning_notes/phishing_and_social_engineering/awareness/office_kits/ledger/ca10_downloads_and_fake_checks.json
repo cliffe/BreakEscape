@@ -10,7 +10,10 @@
    {"k": "caught", "h": "9a7dd4e8"},
    {"k": "quiet_off_debrief", "h": "9faf0f85"},
    {"k": "quiet_off_debrief_seen", "h": "c75dd823"},
-   {"k": "step_away", "h": "49b973d8"}
+   {"k": "step_away", "h": "49b973d8"},
+   {"k": "step_away_unlock_see_darren", "h": "14c422cb"},
+   {"k": "chg_ca10_done_complete_see_darren", "h": "f8176487"},
+   {"k": "state_debrief_skip_see_darren", "h": "ba4d6001"}
   ],
   "npc:kit_anjali_rao": [
    {"k": "chg_out", "h": "5ac4f563"},
