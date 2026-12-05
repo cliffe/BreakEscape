@@ -46,7 +46,8 @@ Agent HaX: Forty-seven patients on life support, on generators with fuel until m
 
 === why_us ===
 #speaker:agent_0x99
-Agent HaX: Most weeks, yes. This one's ours. Derek Lawson's cell, Social Fabric. That material gave us our first real map of how ENTROPY's cells trade, and one entry in it matches this attack. It's ENTROPY.
+Agent HaX: Most weeks, yes. This one's ours.
+Agent HaX: Derek Lawson's cell, Social Fabric. That material gave us our first real map of how ENTROPY's cells trade, and one entry in it matches this attack. It's ENTROPY.
 {not derek_outcome: -> derek_outcome ->}
 ~ knows_entropy_link = true
 -> briefing_hub
@@ -99,7 +100,8 @@ Agent HaX: Their CTO, Dr Sarah Kim, asked for an emergency security consultant j
 === cover_line ===
 #speaker:agent_0x99
 Agent HaX: You're the consultant Kim asked for. Stick to that.
-Agent HaX: Ghost probably had help from someone on the staff, so keep your eyes open. And keep your pick kit out of sight. If staff see you use it, you're not a consultant any more.
+Agent HaX: Ghost probably had help from someone on the staff, so keep your eyes open.
+Agent HaX: And keep your pick kit out of sight. If staff see you use it, you're not a consultant any more.
 -> first_step
 
 === first_step ===
