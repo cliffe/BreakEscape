@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "d7b78f009766a8b73e48d907695e9bda2298aee06ed0b0349f5339439fcba8b4",
+      "sourceHash": "d8bd4b971bec023b9ba9bca1391badfd35b9f8e0758ca13cd77d2cabfe052c77",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5715,7 +5715,7 @@
         "Checking ink files...",
         "⚠️ Found 1 ink file warning(s):",
         "",
-        "1. 💡 SUGGESTION: 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink' lines 396, 398: 'Status:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
+        "1. 💡 SUGGESTION: 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink' lines 401, 403: 'Status:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
         "⚠️ WARNING: 3 dialogue lint finding(s)",

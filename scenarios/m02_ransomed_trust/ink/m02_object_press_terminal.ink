@@ -356,6 +356,11 @@ The sector-wide risk profile -- 214 hospitals scanned, 147 with critical vulnera
 
 Other hospitals will not learn from this until something similar happens to them.
 
+// Run 6 (finding 3): breaking the deal shows up in the world before the debrief.
+{ghost_deal_accepted:
+    INCOMING, SENDER UNKNOWN: Nothing went out. You took the keys and kept the evidence. I'll remember that. I still have a way in.
+}
+
 #complete_task:decide_hospital_exposure
 ~ exposed_hospital = false
 #set_global:exposed_hospital:false

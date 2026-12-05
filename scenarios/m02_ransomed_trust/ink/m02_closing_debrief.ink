@@ -378,7 +378,11 @@ Agent HaX: Graham Reeves, badge SC-4471, the one Ghost planted inside. He author
 }
 
 {insider_asset_exposed:
-    Agent HaX: You named him publicly alongside the board. He'll stand next to their negligence in every story that runs.
+    {exposed_hospital:
+        Agent HaX: You named him publicly alongside the board. He'll stand next to their negligence in every story that runs.
+    - else:
+        Agent HaX: You promised to name him publicly, but nothing was published. He walks out of this as a name in our files and nowhere else.
+    }
 }
 
 Agent HaX: We've had his access logs and handler contacts for two weeks. One arrest, and a thread into the whole cell.
@@ -867,7 +871,15 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 {ward_recovering and not paid_ransom and not ghost_keys_used:
     Agent HaX: Ghost built that choice so that it couldn't be got right. You found the way through it Ghost had bet nobody would.
 - else:
-    Agent HaX: Ghost built that choice so that it couldn't be got right. You made it anyway, that morning, with half the facts.
+    {ghost_keys_used:
+        {exposed_hospital:
+            Agent HaX: Ghost built that choice so that it couldn't be got right. You took the free keys and kept your word, and Ghost still has a way in.
+        - else:
+            Agent HaX: Ghost built that choice so that it couldn't be got right. You took the free keys, then broke the promise they cost.
+        }
+    - else:
+        Agent HaX: Ghost built that choice so that it couldn't be got right. You made it anyway, that morning, with half the facts.
+    }
 }
 
 * [I made the best decision I could with what I had.]

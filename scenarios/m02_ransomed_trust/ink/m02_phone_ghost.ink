@@ -645,7 +645,7 @@ Good.
 
 We'll be watching.
 
-Narrator: The screen cuts to black. One line of text holds: Ghost protocol, closed.
+Narrator: The screen cuts to black. One line of text stays lit: Connection held open.
 
 #exit_conversation
 -> DONE
