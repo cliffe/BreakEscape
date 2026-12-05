@@ -168,7 +168,7 @@ export default class NPCBarkSystem {
     if (this.silenced) return;
     this.silenced = true;
     // B1: a due reaction in a queue or still being tracked is over with the mission
-    for (const p of [...this.barkQueue, ...this.deferredBarkQueue, ...this._reactionPayloads]) this._settleReaction(p, 'silenced');
+    for (const p of [...this.barkQueue, ...this.deferredBarkQueue, ...(this._reactionPayloads || [])]) this._settleReaction(p, 'silenced');
     this.barkQueue.length = 0;
     this.deferredBarkQueue.length = 0;   // in place: a running release holds this array
     for (const mgr of this.ttsManagers.values()) { try { mgr.stop(); } catch (e) { /* already stopped */ } }
@@ -311,6 +311,7 @@ export default class NPCBarkSystem {
     if (payload.continuation === true) { payload.dueReaction = undefined; payload._reactionRender = undefined; return; }
     const token = payload.dueReaction;
     token.claim?.();
+    if (!this._reactionPayloads) this._reactionPayloads = new Set();
     if (token.settled || this._reactionPayloads.has(payload)) return;
     this._reactionPayloads.add(payload);
     if (typeof payload.stillValid === 'function') {
@@ -326,7 +327,7 @@ export default class NPCBarkSystem {
   /** B1: settle the payload's due-reaction token, if it has one. */
   _settleReaction(payload, reason) {
     if (!payload) return;
-    this._reactionPayloads.delete(payload);
+    this._reactionPayloads?.delete(payload);
     payload.dueReaction?.settle?.(reason);
   }
 
