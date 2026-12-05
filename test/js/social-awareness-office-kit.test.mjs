@@ -428,9 +428,13 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     }
     // the only episode_step_away mapping is the host's, and it sets only the out global
     // (a task-only step-away mapping, ca06's unlockTask for the notice objective, sets no global and is not the out mapping)
+    // unlockAim already opens its aim's first task, so a step-away mapping opens a task by unlockTask or by unlockAim
+    // (the redundant pair was dropped to stop two overlapping toasts); neither present still fails
+    const aimsById = Object.fromEntries((sc.objectives || []).map((a) => [a.aimId, a]));
+    const opensTask = (m) => !!m.unlockTask || [].concat(m.unlockAim || []).some((id) => aimsById[id]?.tasks?.[0]?.taskId);
     const steps = maps.filter((x) => x.m.eventPattern === 'episode_step_away' && x.m.setGlobal);
     assert.ok(steps.length === 1 && steps[0].host, where('one step-away mapping, on the host'));
-    assert.ok(maps.filter((x) => x.m.eventPattern === 'episode_step_away' && !x.m.setGlobal).every((x) => x.host && x.m.onceOnly === true && x.m.unlockTask && !x.m.bark), where('other step-away mappings are host-only, once, unlockTask only'));
+    assert.ok(maps.filter((x) => x.m.eventPattern === 'episode_step_away' && !x.m.setGlobal).every((x) => x.host && x.m.onceOnly === true && opensTask(x.m) && !x.m.bark), where('other step-away mappings are host-only, once, and open a task (unlockTask, or unlockAim whose first task is that task) only'));
     assert.deepEqual(Object.keys(steps[0].m.setGlobal), [outG], where('step-away sets only the out global'));
     // every staff mapping listens on the out global, a kit_ global, or a chain event, with the out global in its condition
     const chainEvents = /^(npc_returned_post|workstation_owner_\w+|npc_use_failed|conversation_closed|game_loaded|npc_arrived:[\w]+|npc_use_started:[\w]+)/;

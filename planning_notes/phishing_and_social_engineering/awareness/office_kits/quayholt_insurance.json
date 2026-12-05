@@ -1059,8 +1059,7 @@
           "eventPattern": "episode_step_away",
           "condition": "globalVars.kit_defend_done === true",
           "onceOnly": true,
-          "unlockAim": "colleague_visit_aim",
-          "unlockTask": "see_colleague"
+          "unlockAim": "colleague_visit_aim"
         },
         {
           "_kitKey": "chg_ca16_done_complete_see_colleague",

@@ -66,8 +66,10 @@ test('mappings: set_trap sets ca20_trap_on in place; new mappings are last on Za
     assert.equal(z[n + 1].skipTask, 'plant_the_box');
     assert.equal(z[n + 2].unlockTask, 'plant_the_box', 'the trap beat re-opens the task');
     assert.match(z[n + 2].condition, /set_trap/);
-    assert.equal(z[n + 3].unlockTask, 'work_cafe_day');
+    // unlockAim opens cafe_day_aim's first task (work_cafe_day) itself, so no separate unlockTask rides along
     assert.equal(z[n + 3].unlockAim, 'cafe_day_aim');
+    assert.equal(z[n + 3].unlockTask, undefined);
+    assert.equal(scenario.objectives.find((a) => a.aimId === 'cafe_day_aim').tasks[0].taskId, 'work_cafe_day');
     assert.match(z[n + 3].condition, /cafe_day/);
     assert.equal(z[n + 4].completeTask, 'work_cafe_day');
     assert.match(z[n + 4].eventPattern, /ca20_cafe_done$/);
