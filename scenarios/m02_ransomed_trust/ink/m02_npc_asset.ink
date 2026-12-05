@@ -115,7 +115,7 @@ Graham Reeves: Anything you want to send from that terminal comes through me fir
     Graham Reeves: You've been in Val's office. I'd put that back where you found it.
     -> cover_hub
 
-+ {insider_badge_id_found and not inspected_asset_post and not asked_badge} [What badge number do you carry on this post?]
++ {insider_badge_id_found and not inspected_asset_post and not read_night_rota and not asked_badge} [What badge number do you carry on this post?]
     ~ asked_badge = true
     Graham Reeves: The one security issued me, same as everybody's. Why do you ask?
     Graham Reeves: If it's badge numbers you're after, Officer Okonkwo keeps the rota. She's very thorough.

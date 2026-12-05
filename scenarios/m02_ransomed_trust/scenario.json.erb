@@ -322,7 +322,7 @@ ops_escrow_bed4 = [
     {
       "aimId": "access_it_systems",
       "title": "Get Into IT",
-      "description": "The IT department is on a mechanical override key since the badge readers died. Gary Whitlock is in IT, and his card is the only one that still opens the server room.",
+      "description": "The IT department is on a mechanical override key. Gary Whitlock is in IT, and his card is the only one that still opens the server room.",
       "status": "locked",
       "order": 1,
       "unlockCondition": { "aimCompleted": "infiltrate_hospital" },
@@ -534,7 +534,7 @@ ops_escrow_bed4 = [
     {
       "aimId": "recover_offline_keys",
       "title": "The Emergency Store Safe",
-      "description": "There's a keypad safe in the emergency equipment store, still on a code nobody ever changed. Open it and see what the hospital kept in there.",
+      "description": "Bernie says the hospital's offline decryption keys are in a keypad safe in the Ward 3 store. Open it.",
       "status": "locked",
       "order": 6,
       <%# Story gate: opens once the player has learnt of the storage safe -- flag 1's
@@ -986,16 +986,16 @@ ops_escrow_bed4 = [
             {
               "_comment": "Playtest loop round 2 (BS-y): a last on-screen nudge before the press terminal, so Reeves's own confession stays the fallback.",
               "eventPattern": "global_variable_changed:ransom_decision_made",
-              "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && !globalVars.inspected_asset_post",
+              "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && !globalVars.inspected_asset_post && !globalVars.read_night_rota",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 30000, "message": "Before the press terminal: whoever carries SC-4471 is still in the building. Read the boardroom post log and name them first." }
             },
             {
-              "_comment": "Round 2 confirmation (F4): the post log's already read, so don't send the player back to it.",
+              "_comment": "Round 2 confirmation (F4): the post log or the night rota is already read, so don't send the player back to the post log. S9: rota route added in place; the pair stays disjoint.",
               "eventPattern": "global_variable_changed:ransom_decision_made",
-              "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && globalVars.inspected_asset_post === true",
+              "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && (globalVars.inspected_asset_post === true || globalVars.read_night_rota === true)",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 30000, "message": "Before the press terminal: whoever carries SC-4471 is still in the building. You've read their post's log. Name them first." }
+              "sendTimedMessage": { "delay": 30000, "message": "Before the press terminal: whoever carries SC-4471 is still in the building. You've seen who is on that post. Name them first." }
             },
             {
               "_comment": "Playtest loop round 1 (B11): retires Kim's 'get into IT' escape hatch once the IT door is open.",
@@ -3377,7 +3377,7 @@ ops_escrow_bed4 = [
               "takeable": true,
               "readable": true,
               "text": "ENTROPY // FIELD ASSET  R-4\n  keypad oracle, gen-3\n  battery 61%  |  cycles logged: 0\n\n  RETURN TO HANDLER AFTER USE.\n  Do not leave on site.\n\n  tasked: EMERG-STORE strongbox\n  objective: offline key custody --\n  recover or deny before restore window\n",
-              "observations": "A property tag zip-tied to the cracker. Someone on ENTROPY's payroll signed this device out, was told to bring it back, and was sent to this exact safe -- to take the offline keys, or make sure nobody else could. They got physically inside the building to do it. That is your inside asset, and this is them.",
+              "observations": "A property tag zip-tied to the cracker. Someone on ENTROPY's payroll signed this device out, was told to bring it back, and was sent to this exact safe -- to take the offline keys, or make sure nobody else could. They got physically inside the building to do it.",
               "observationDisplay": "gameDisplay",
               "onRead": { "setVariable": { "insider_evidence_partial": true } },
               "puzzle_graph_role": "clue",
@@ -3429,7 +3429,7 @@ ops_escrow_bed4 = [
               "takeable": true,
               "readable": true,
               "text": "INTERNAL -- AFFILIATE HANDLING\n\nSite contact remains stable. Grievance-motivated, not financially motivated -- do not offer further payment, it insults him and he becomes unpredictable.\n\nHis contribution: access window confirmation, contractor escort during the estates sweep, and post-incident interference if the site brings in outside responders.\n\nStanding instruction to site contact: if a responder arrives, do not obstruct physically. Remove their standing. A person nobody can vouch for spends their night arguing with a security officer instead of reading our logs.\n\nHe volunteered that method himself. He is better at this than we pay him to be.",
-              "observations": "ENTROPY's handling notes on their inside man -- including the instruction to burn an outside responder's credentials rather than confront them. That is exactly what happened to you tonight.",
+              "observations": "ENTROPY's handling notes on their inside man -- including the instruction to burn an outside responder's credentials rather than confront them.",
               "observationDisplay": "gameDisplay",
               "onPickup": { "setVariable": { "insider_method_confirmed": true } },
               "puzzle_graph_role": "clue",
@@ -3799,7 +3799,7 @@ ops_escrow_bed4 = [
           "takeable": true,
           "readable": true,
           "text": "FROM: Hospital Board Chair\nTO: Legal Department\nRE: Incident Liability\n\nGary Whitlock's warnings are documented. We need to reframe this as his implementation failure, not our budget decision. Prepare termination paperwork and non-disparagement agreement.\n\n[This is stamped CONFIDENTIAL]",
-          "observations": "Damning email -- the board plans to blame Gary and cover up their budget decision",
+          "observations": "Stamped CONFIDENTIAL.",
           "onPickup": { "setVariable": { "board_coverup_email_found": true } }
         },
         {
@@ -3807,7 +3807,7 @@ ops_escrow_bed4 = [
           "name": "Ransomware Incorporated Proposal",
           "takeable": false,
           "readable": true,
-          "text": "ZERO DAY SYNDICATE -- AFFILIATE PROGRAMME\n\nTarget: St. Catherine's Regional Medical Centre\nOperator: Ghost (Ransomware Incorporated)\nAttack vector: ProFTPD 1.3.3c source backdoor (unpatched since 2010)\n\nRansom: £150,000 (payable in Bitcoin at the prevailing rate)\nSyndicate cut: 30%\nOperator cut: 70%\n\nNOTE: Hospital has deferred all security upgrades. Unpatched systems confirmed. Success probability: 94%.\n\nThis document was printed from an encrypted channel -- someone inside this hospital is an ENTROPY affiliate.",
+          "text": "ZERO DAY SYNDICATE -- AFFILIATE PROGRAMME\n\nTarget: St. Catherine's Regional Medical Centre\nOperator: Ghost (Ransomware Incorporated)\nAttack vector: ProFTPD 1.3.3c source backdoor (unpatched since 2010)\n\nRansom: £150,000 (payable in Bitcoin at the prevailing rate)\nSyndicate cut: 30%\nOperator cut: 70%\n\nNOTE: Hospital has deferred all security upgrades. Unpatched systems confirmed. Success probability: 94%.",
           "observations": "A printed briefing document -- someone was feeding ENTROPY information about the hospital's vulnerabilities",
           "onRead": { "setVariable": { "insider_evidence_partial": true } },
           "puzzle_graph_role": "clue",

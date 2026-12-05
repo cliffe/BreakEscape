@@ -95,3 +95,12 @@ test('Kim fire_drill: one line, keeps the evidence flag, accusing her stays reac
     const all = JSON.stringify(JSON.parse(kimSrc));
     assert.ok(!all.includes('Somebody walked contractors in'));
 });
+
+// m02 S9 mop-up (b): once the night rota is read, Reeves no longer asks for a badge number he can be asked for.
+test('Reeves hub: "What badge number" is hidden once the night rota or the post log is read', () => {
+    const ASK = 'What badge number do you carry on this post?';
+    const has = (v) => open(reevesSrc, 'cover_hub', { insider_badge_id_found: true, ...v }).labels().some((t) => t.includes(ASK));
+    assert.ok(has({}), 'shown with nothing read');
+    assert.ok(!has({ read_night_rota: true }), 'hidden after the rota');
+    assert.ok(!has({ inspected_asset_post: true }), 'hidden after the post log');
+});
