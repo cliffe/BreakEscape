@@ -355,7 +355,7 @@ Dr. Sarah Kim: A four-digit keypad.
 Dr. Sarah Kim: Estates put it on the audit snag list. Three times. Item nineteen. I could give you the reference for most things by now.
 
 + [What's the code?]
-    Dr. Sarah Kim: Sister Doyle has it. I'd have to look it up, and I never did.
+    Dr. Sarah Kim: Sister Doyle uses that store. I'd have to look the code up, and I never did.
     -> escrow_safe_out
 
 === hand_keys ===

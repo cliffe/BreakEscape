@@ -49,7 +49,7 @@ Ms Chen: Forty years I taught in Edinburgh and never once had to think about it.
     -> hub
 
 * [You've been awake all night?]
-    Ms Chen: A man in a dark suit came through about twenty to four, heading for reception. No uniform.
+    Ms Chen: Every minute. A man in a dark suit came through about twenty to four, heading for reception. No uniform.
     Ms Chen: He came back five minutes later.
     ~ hub_quiet = true
     -> hub

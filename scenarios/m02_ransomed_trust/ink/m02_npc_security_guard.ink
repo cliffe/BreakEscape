@@ -720,7 +720,7 @@ Narrator: She taps her breast pocket.
 
 Val Okonkwo: I've got it written down. Every shift, dates, times, who told me to drop it.
 {val_caught_picking:
-    Val Okonkwo: Not for you. Not after the door.
+    Val Okonkwo: Not for you. Not after you picked my door.
 - else:
     Val Okonkwo: When you know something, come and tell me, and you can have it.
 }
@@ -753,8 +753,8 @@ Val Okonkwo: Go on, then.
     Narrator: You tell her what you know about the man ENTROPY had inside. She listens like she's logging every word.
 }
 {val_caught_picking:
-    Val Okonkwo: So it was never my corridor. I haven't forgotten the door, but thank you for coming back.
-    Val Okonkwo: The notebook stays with me. Not after the door.
+    Val Okonkwo: So it was never my patch. I haven't forgotten the door, but thank you for coming back.
+    Val Okonkwo: The notebook stays with me. You picked my door.
 - else:
     Val Okonkwo: So it was never my corridor. Thank you for coming back.
 }

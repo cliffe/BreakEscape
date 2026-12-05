@@ -77,7 +77,7 @@ Hodan Warsame: You lost? Everyone's lost tonight.
     ~ hub_quiet = true
     -> hub
 * {not night_staff_attacked && cover_burned} [Seen anyone on a phone tonight?]
-    Hodan Warsame: Your man in the suit. I was doing the boardroom bins while you were in IT.
+    Hodan Warsame: A man in a suit. I was doing the boardroom bins while you were in IT.
     Hodan Warsame: He was on the wall phone in there, keeping his voice down.
     Hodan Warsame: Then the radio started about a visitor.
     ~ hub_quiet = true

@@ -369,7 +369,7 @@ That is what it took. Six months of him asking politely, and one night of me.
     I watched the restore counters go up for eight hours and I'll admit I did not think you'd finish.
 }
 {bed2_arrest_known_at_decision and bed2_warning_seen and not ward_recovering:
-    It cost Mrs Hargreaves her life. The console told you she wouldn't last eight hours on paper.
+    It cost Mrs Hargreaves her life. You knew before you chose.
 }
 
 It cost them a night they'll be answering questions about for two years. It cost me a fee.

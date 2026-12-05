@@ -149,14 +149,22 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 
 {bed2_saved_at_bed:
     {ward_nurse_ko:
-        Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You found the pump and pulled it off his network, and the nurses reset it.
+        {raval_ko:
+            Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You found the pump and pulled it off his network, and it was reset by hand.
+        - else:
+            Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You found the pump and pulled it off his network, and Nurse Raval reset it.
+        }
     - else:
         Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You found the pump and pulled it off his network, and Sister Doyle reset it.
     }
 }
 {bed2_found_by_doyle:
     {ward_nurse_ko:
-        Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You cut his lead in IT, and the nurses found the pump.
+        {raval_ko:
+            Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You cut his lead in IT, and the pump was found by hand.
+        - else:
+            Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You cut his lead in IT, and Nurse Raval found the pump.
+        }
     - else:
         Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You cut his lead in IT, and Sister Doyle found the pump.
     }
@@ -852,7 +860,7 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 {ward_recovering and not paid_ransom and not ghost_keys_used:
     Agent HaX: Ghost built that choice so that it couldn't be got right. You found the way through it Ghost had bet nobody would.
 - else:
-    Agent HaX: Ghost built that choice so that it couldn't be got right. You made it anyway, at four in the morning, with half the facts.
+    Agent HaX: Ghost built that choice so that it couldn't be got right. You made it anyway, that morning, with half the facts.
 }
 
 * [I made the best decision I could with what I had.]

@@ -17,7 +17,7 @@ VAR patient_bed2_deceased = false
 
 === start ===
 {patient_bed2_deceased:
-    Narrator: Doyle has drawn the curtain round Bed 2.
+    Narrator: The curtain is drawn round Bed 2.
     #exit_conversation
     -> DONE
 }
@@ -63,7 +63,7 @@ Mrs Hargreaves: Three weeks I've watched it.
     - bed2_saved_at_bed or bed2_found_by_doyle:
         Mrs Hargreaves: Better now, love. Whatever you did.
     - else:
-        Mrs Hargreaves: ...still at it, love?
+        Mrs Hargreaves: ...any news on the screen, love?
     }
 }
 + [I'll let you rest.]

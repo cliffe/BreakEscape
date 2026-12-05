@@ -100,7 +100,7 @@ Bernie Nwosu: I've had the police, two journalists, and a man from head office a
 
 Bernie Nwosu: Which is encrypted. Along with the incident.
 
-Bernie Nwosu: Ward 3's monitoring is down. Nobody's watching those monitors but us.
+Bernie Nwosu: Ward 3's monitoring is down. The nurses are watching those patients by hand.
 
 Bernie Nwosu: So. Security consultant. Convince me.
 
@@ -239,7 +239,7 @@ Bernie Nwosu: IT's off the handover room. Through Ward Three, along the link and
 Bernie Nwosu: Gary's in there. He's not come out since half ten, so knock properly.
 
 {bernie_key_withheld:
-    Bernie Nwosu: Offline keys are in the Ward Three store. Sister Doyle has the code.
+    Bernie Nwosu: Offline keys are in the Ward Three store. Ask Sister Doyle.
     #set_global:escrow_safe_known:true
     Bernie Nwosu: That's all you get from me.
     Bernie Nwosu: The keys stay on my hook. You can knock all you like.
@@ -247,7 +247,7 @@ Bernie Nwosu: Gary's in there. He's not come out since half ten, so knock proper
 - else:
     Bernie Nwosu: On your way through Ward Three, look in the ward store. The hospital's offline decryption keys are in the safe there.
     Bernie Nwosu: Gary's been on at Estates about it for years.
-    Bernie Nwosu: Sister Doyle has the code. She's been on her feet since midnight, so ask how her ward's doing before you ask her for anything.
+    Bernie Nwosu: Sister Doyle runs that ward and knows the store. She's been on her feet since midnight, so ask how her ward's doing before you ask her for anything.
     #set_global:escrow_safe_known:true
     {was_honest:
         ~ bernie_influence += 2
@@ -328,7 +328,7 @@ Narrator: She doesn't hesitate. She dials, and her voice goes flat and official,
 
 ~ bernie_influence += 3
 # influence_increased
-Bernie Nwosu: Night reception, Nwosu. Logging a correction. The external consultant was booked at 03:05 on Dr Kim's authority and signed in by me personally.
+Bernie Nwosu: Night reception, Nwosu. Logging a correction. The external consultant was booked at five past three on Dr Kim's authority and signed in by me personally.
 
 Bernie Nwosu: I'm naming myself as the vouching officer. Yes. Put it against my name. All of it.
 

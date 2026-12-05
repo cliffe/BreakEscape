@@ -1065,7 +1065,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:read_handover_board",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Tonight's 'drill': doors on free egress, half two to three. The estate went dark at 02:47, inside that window. Held open on a security override. Whose?" }
+              "sendTimedMessage": { "delay": 1500, "message": "Tonight's 'drill': doors on free egress, half two to three. The hospital went dark at 02:47, inside that window. Someone held them open on a security override. Find out who." }
             },
             {
               "eventPattern": "global_variable_changed:found_safe_pin_clue",
@@ -1274,7 +1274,7 @@ ops_escrow_bed4 = [
               "completeTask": "unmask_ghost_badge",
               <%# S7a: the second half of the flag-4 text, at 3 s, so it lands before the strike
                   (arm 5 s after the flag, Ghost's message 1 s later). %>
-              "sendTimedMessage": { "delay": 3000, "message": "Ghost's key material is in the rack cache, which has just opened." }
+              "sendTimedMessage": { "delay": 3000, "message": "Ghost's key material is in the staging cache, which has just opened." }
             },
 <%# Playtest loop round 1 (A10): the player makes the deduction and HaX confirms
     nothing. The three texts that fired on the post log / badge / later evidence are
@@ -2050,7 +2050,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed3_pump_isolated",
               "condition": "value === true && !globalVars.ward_nurse_ko",
               "onceOnly": true,
-              "bark": "Bed 3's alarming off the network. It's on the right rate, he never touched it. Give me a minute.",
+              "bark": "Bed 3's alarming off the network, but its rate is right. Nothing wrong with that pump. Give me a minute.",
               "barkDelay": 300
             },
             {
@@ -2215,7 +2215,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed3_pump_isolated",
               "condition": "value === true && globalVars.ward_nurse_ko === true && !globalVars.raval_ko",
               "onceOnly": true,
-              "bark": "Bed 3's alarming off the network. It's on the right rate, he never touched it. Give me a minute.",
+              "bark": "Bed 3's alarming off the network, but its rate is right. Nothing wrong with that pump. Give me a minute.",
               "barkDelay": 300
             },
 <%# S7c: the lights bark above plays only if Raval's list was registered (the ward had loaded) when

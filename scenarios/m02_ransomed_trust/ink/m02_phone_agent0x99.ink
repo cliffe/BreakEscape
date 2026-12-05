@@ -969,7 +969,7 @@ That's the last decision of this mission.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and not flag_ghost_log_submitted:
-    Escrow plus manifest: eight hours to the wards. Ghost's key material makes it four. It's in the locked rack cache. Ghost's log flag opens it.
+    Escrow plus manifest: eight hours to the wards. Ghost's key material makes it four. It's in the locked staging cache. Ghost's log flag opens it.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and flag_ghost_log_submitted:

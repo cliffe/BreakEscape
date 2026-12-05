@@ -33,7 +33,7 @@ Narrator: A secure operations room. On the wall screen, a hospital floor plan wi
 
 Director Magnus Netherton: Agent 0x00. Magnus Netherton. I run this shop. There's a hospital running out of time, so I'll leave you with HaX.
 
-Agent HaX: St. Catherine's Regional went dark at 02:47. Every clinical system encrypted in the same minute.
+Agent HaX: St. Catherine's Regional went dark at quarter to three. Every clinical system encrypted in the same minute.
 
 Agent HaX: Forty-seven patients on life support, on generators with fuel until mid-afternoon. The board meets at eight to vote on paying the ransom.
 

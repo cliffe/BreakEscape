@@ -76,9 +76,9 @@ Graham Reeves: Still here. What can I do for you?
 Narrator: He stands beside the comms relay, hands loosely clasped, like a man who has stood in exactly that spot for a very long time and doesn't mind.
 
 {cover_burned:
-    Graham Reeves: Evening. I gather there was some confusion about your booking. Sorted now, is it?
+    Graham Reeves: I gather there was some confusion about your booking. Sorted now, is it?
 - else:
-    Graham Reeves: Evening. You'll be the consultant Dr Kim brought in.
+    Graham Reeves: You'll be the consultant Dr Kim brought in.
 }
 
 Graham Reeves: Graham Reeves, night security supervisor. I've the comms watch while the systems are down.
@@ -248,7 +248,7 @@ Graham Reeves: I raised the servers too. I've been raising things since the day 
     -> monologue_2
 
 * [Gary was ignored too. He wrote seven emails. He didn't do this.]
-    Graham Reeves: No. He wrote his seven emails and waited to be listened to. In a fortnight they'll sack him for it.
+    Graham Reeves: No. He wrote his seven emails and waited to be listened to. In a day or two they'll sack him for it.
     Graham Reeves: That's not a counter-argument. That's my closing statement.
     -> monologue_2
 
@@ -371,7 +371,7 @@ Graham Reeves: I'm sorry. I can't let you leave believing that was only careless
 
 Graham Reeves: I'm the man who made sure it ran on schedule. Badge SC-4471. A fire drill six weeks ago that facilities never called.
 
-Graham Reeves: And the telephone call, which I imagine cost you a good deal of your evening.
+Graham Reeves: And the telephone call, which I imagine cost you a good deal of your night.
 
 // Round 2: one reply for the player before he goes. Every answer ends the same way.
 * [You won't get far.]
