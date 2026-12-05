@@ -4,6 +4,7 @@
   "scenario_brief": "You're on a training day at Quayholt Insurance. This is a short brief before your first episode: how the course works, what is recorded, and how to report. Nothing real is asked for and there is nothing to get wrong.",
   "endGoal": "Read the brief at the training kiosk.",
   "version": "1.0",
+  "show_scenario_brief": "on_resume",
   "disableAttacks": true,
   "npcThoughts": false,
   "startRoom": "training_room",
@@ -116,7 +117,7 @@
         "briefDone": "Got it",
         "finishedHeading": "Brief read",
         "finished": "Close the kiosk to carry on.",
-        "alreadySeen": "You have seen this already. Start your first episode whenever you are ready."
+        "alreadySeen": "You have read this already. Head back to your episode list to start your first episode whenever you are ready."
       }
     },
     "awareness": {
@@ -314,7 +315,7 @@
           "observationVariants": [
             {
               "condition": "globalVars.episode_core_00_first_play_done",
-              "value": "A touch-screen kiosk. The brief has been read."
+              "value": "A touch-screen kiosk. The brief is read. Your first episode is waiting back in your episode list whenever you're ready."
             }
           ],
           "minigameData": {
