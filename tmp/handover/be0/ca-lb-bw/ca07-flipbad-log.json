@@ -1,0 +1,263 @@
+{
+  "result": {
+    "ep": "ca07",
+    "mode": "flipbad",
+    "gid": "16890",
+    "flip": true,
+    "finalChoice": "pay",
+    "moved": true,
+    "done": true,
+    "barkSeen": true,
+    "verdict": "PASS"
+  },
+  "steps": [
+    {
+      "t": 15.6,
+      "k": "episode",
+      "v": {
+        "id": "e7_voice_ceo",
+        "stages": [
+          "brief",
+          "osint",
+          "write",
+          "flip",
+          "defend",
+          "debrief"
+        ]
+      }
+    },
+    {
+      "t": 20.1,
+      "k": "step_away_click",
+      "v": true
+    },
+    {
+      "t": 22.2,
+      "k": "globals_after_step_away",
+      "v": {
+        "out": true,
+        "there": true,
+        "asked": false,
+        "choice": "",
+        "moved": false,
+        "done": false
+      }
+    },
+    {
+      "t": 23,
+      "k": "move_to_graham",
+      "v": {
+        "ok": true,
+        "id": "kit_graham_whitfield",
+        "aimedAt": {
+          "x": 119,
+          "y": 182
+        },
+        "clickedFeetTarget": {
+          "x": 119,
+          "y": 213
+        },
+        "moveVia": "pathfinder-direct(no-click)",
+        "predictedDistance": 6,
+        "arrivedAt": {
+          "x": 127,
+          "y": 180
+        },
+        "nudges": [
+          {
+            "from": 28,
+            "moved": 0
+          }
+        ],
+        "entity": {
+          "kind": "npc",
+          "id": "kit_graham_whitfield",
+          "name": "Graham Whitfield",
+          "type": "npc",
+          "room": "training_room",
+          "x": 100,
+          "y": 187,
+          "distance": 27.6,
+          "interactDistance": 12.9,
+          "inRange": true,
+          "otherRoom": false,
+          "wallBetween": false,
+          "onScreen": true,
+          "state": {
+            "hostile": false,
+            "ko": false,
+            "hasTalked": false,
+            "influence": null,
+            "currentKnot": "start"
+          }
+        },
+        "plainDistance": 27.6,
+        "viaMenu": true,
+        "nearestCandidate": {
+          "id": "training_room_hospital_chair_south_9",
+          "name": "hospital_chair_south",
+          "distance": 5.8
+        }
+      }
+    },
+    {
+      "t": 23.2,
+      "k": "interact",
+      "v": {
+        "ok": true,
+        "id": "kit_graham_whitfield",
+        "mode": "direct",
+        "entity": {
+          "kind": "npc",
+          "id": "kit_graham_whitfield",
+          "name": "Graham Whitfield",
+          "type": "npc",
+          "room": "training_room",
+          "x": 100,
+          "y": 187,
+          "distance": 27.6,
+          "interactDistance": 12.9,
+          "inRange": true,
+          "otherRoom": false,
+          "wallBetween": false,
+          "onScreen": true,
+          "state": {
+            "hostile": false,
+            "ko": false,
+            "hasTalked": false,
+            "influence": null,
+            "currentKnot": "start"
+          }
+        },
+        "confirmed": true,
+        "via": "minigame",
+        "opened": {
+          "id": "person-chat",
+          "title": "Graham Whitfield"
+        },
+        "aim": {
+          "x": 112,
+          "y": 211,
+          "clean": true,
+          "onPixels": false
+        },
+        "picked": {
+          "kind": "npc",
+          "id": "kit_graham_whitfield",
+          "name": null,
+          "matches": true
+        }
+      }
+    },
+    {
+      "t": 24.7,
+      "k": "choices",
+      "v": [
+        {
+          "i": 0,
+          "text": "Hang up. Ring Ravinder on his saved mobile, and Ashcarr on the number on file."
+        },
+        {
+          "i": 1,
+          "text": "Go ahead. It's his own mobile on the screen, so it's him."
+        },
+        {
+          "i": 2,
+          "text": "[Say nothing]"
+        }
+      ]
+    },
+    {
+      "t": 24.7,
+      "k": "globals_choices_shown",
+      "v": {
+        "out": true,
+        "there": true,
+        "asked": false,
+        "choice": "asked",
+        "moved": false,
+        "done": false
+      }
+    },
+    {
+      "t": 165.5,
+      "k": "backstop_flip",
+      "v": {
+        "t": 165.5,
+        "g": {
+          "out": true,
+          "there": true,
+          "asked": false,
+          "choice": "silent",
+          "moved": false,
+          "done": true
+        }
+      }
+    },
+    {
+      "t": 165.5,
+      "k": "chat_still_open",
+      "v": true
+    },
+    {
+      "t": 165.7,
+      "k": "click",
+      "v": {
+        "picked": "Go ahead. It's his own mobile on the screen, so it's him.",
+        "ok": true,
+        "t": 165.7
+      }
+    },
+    {
+      "t": 166.8,
+      "k": "globals_after_click",
+      "v": {
+        "out": true,
+        "there": true,
+        "asked": false,
+        "choice": "pay",
+        "moved": false,
+        "done": true
+      }
+    },
+    {
+      "t": 169.9,
+      "k": "chat_closed",
+      "v": {
+        "t": 169.9,
+        "open": false,
+        "globals": {
+          "out": true,
+          "there": true,
+          "asked": false,
+          "choice": "pay",
+          "moved": false,
+          "done": true
+        }
+      }
+    },
+    {
+      "t": 173,
+      "k": "bark_watch_30s",
+      "v": {
+        "t": 172.9,
+        "after": 3
+      }
+    },
+    {
+      "t": 173.1,
+      "k": "RESULT",
+      "v": {
+        "ep": "ca07",
+        "mode": "flipbad",
+        "gid": "16890",
+        "flip": true,
+        "finalChoice": "pay",
+        "moved": true,
+        "done": true,
+        "barkSeen": true,
+        "verdict": "PASS"
+      }
+    }
+  ]
+}
