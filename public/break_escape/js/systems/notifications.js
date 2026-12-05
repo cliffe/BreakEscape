@@ -212,8 +212,8 @@ export function isFeedbackToast(type, options) {
 // How long a held feedback toast stays worth showing. The moment has passed by then and the player
 // already saw the result in the panel.
 export const FEEDBACK_MAX_HELD_MS = 15000;
-// Over this many held toasts at release, the newest COLLAPSE_KEEP are shown (plus warnings and
-// errors) and the rest fold into one "+N earlier updates" info toast.
+// Over this many held toasts at release, foldable ones fold by priority (see collapseHeldNotifications)
+// until COLLAPSE_KEEP are left, into one "+N earlier updates (see Objectives)" info toast.
 export const COLLAPSE_LIMIT = 4;
 export const COLLAPSE_KEEP = 3;
 
@@ -228,19 +228,46 @@ export function dropAgedFeedback(queue, now = Date.now(), maxMs = FEEDBACK_MAX_H
 }
 
 /**
- * The toasts to show for a held queue. Up to COLLAPSE_LIMIT entries pass unchanged. Over that, the newest
- * COLLAPSE_KEEP and every warning and error stay in their order and the rest become one info toast
- * ("+N earlier updates") placed first. Display only: the objectives panel and game state were updated
- * when each event happened, folding a toast changes neither.
+ * True for a held toast that must never fold: it carries something to read, copy or press (verbatim,
+ * whole, hint, keep, immediate or an action button), or it is a warning or error. NPC item gifts
+ * (immediate), overheard passwords (verbatim) and teaching lines (whole) are protected this way.
+ */
+export function isFoldProtected(type, options) {
+    if (!HOLDABLE_TYPES.has(type)) return true;
+    const o = options || {};
+    return !!(validToastAction(o) || o.verbatim === true || o.whole === true || o.hint === true
+        || o.keep === true || o.immediate === true);
+}
+
+// Fold order: feedback first, other plain toasts next, task and objective completions last (the
+// Objectives panel keeps those)
+function foldRank(entry) {
+    const o = entry[5] || {};
+    if (isFeedbackToast(entry[1], o)) return 0;
+    if (o.overEpisode === true || o.brief === true || /\bComplete\b/.test(entry[2] || '')) return 2;
+    return 1;
+}
+
+/**
+ * The toasts to show for a held queue. Up to COLLAPSE_LIMIT entries pass unchanged. Over that, folding
+ * goes by priority, not position: protected toasts (see isFoldProtected) never fold, then feedback
+ * toasts fold first (oldest first), then other plain info and success, then completions, until
+ * COLLAPSE_KEEP foldable toasts are left. The folded ones become one low-priority "+N earlier
+ * updates (see Objectives)" info toast placed after the kept ones, so the newest real toasts show
+ * first. Its options.foldCount keeps the count if a panel pulls it back and it folds again. Display
+ * only: the objectives panel and game state were updated when each event happened.
  */
 export function collapseHeldNotifications(entries) {
     if (entries.length <= COLLAPSE_LIMIT) return entries.slice();
-    const firstKept = entries.length - COLLAPSE_KEEP;
-    const kept = entries.filter((e, i) => i >= firstKept || !HOLDABLE_TYPES.has(e[1]));
-    const folded = entries.length - kept.length;
-    if (folded === 0) return kept;
-    const text = folded === 1 ? '+1 earlier update' : `+${folded} earlier updates`;
-    return [[text, 'info', '', 5000, false, {}], ...kept];
+    const foldable = entries.map((e, i) => ({ e, i })).filter(({ e }) => !isFoldProtected(e[1], e[5]));
+    const toFold = foldable.length - COLLAPSE_KEEP;
+    if (toFold <= 0) return entries.slice();
+    const chosen = foldable.slice().sort((x, y) => (foldRank(x.e) - foldRank(y.e)) || (x.i - y.i)).slice(0, toFold);
+    const gone = new Set(chosen.map((c) => c.i));
+    const folded = chosen.reduce((n, c) => n + (c.e[5]?.foldCount > 0 ? c.e[5].foldCount : 1), 0);
+    const kept = entries.filter((e, i) => !gone.has(i));
+    const text = folded === 1 ? '+1 earlier update (see Objectives)' : `+${folded} earlier updates (see Objectives)`;
+    return [...kept, [text, 'info', '', 3000, false, { low: true, foldCount: folded }]];
 }
 
 function releaseHeldNotifications() {
@@ -261,6 +288,8 @@ function releaseHeldNotifications() {
     collapseHeldNotifications(heldNotifications.splice(0)).forEach((args) => renderNotification(...args));
 }
 
+// heldAt: toasts moved back from the waiting line or pulled back by a panel get a fresh clock, so
+// their 15 s restarts (harmless)
 function pushHeld(entry, heldAt = Date.now()) {
     entry.heldAt = heldAt;
     heldNotifications.push(entry);
@@ -330,7 +359,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // A toast raised over a chat (options.overChat) is meant to be read there: the chat opening a
     // moment later neither pulls it back nor dismisses it
     const pulled = pickRecentHoldable(shown, now).filter((e) => e.overChat !== true);
-    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind }) => {
+    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind, foldCount }) => {
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
         // seen = true: already on screen once, so it is replayed once and never pulled again
@@ -338,6 +367,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
         pushHeld([message, type, title, duration, true, {
             html: html === true, verbatim: verbatim === true,
             ...(kind === 'feedback' ? { kind } : {}),
+            ...(foldCount > 0 ? { foldCount, low: true } : {}),
             whole: whole === true, brief: brief === true, immediate: immediate === true,
             ...(action ? { action } : {}),
             ...(typeof staleIf === 'function' ? { staleIf } : {}),
@@ -402,7 +432,13 @@ export function showNotification(message, type = 'info', title = '', duration = 
         holdForPanel(takeWaiting());
         // The same toast raised twice while a panel is open (two code paths announcing one
         // event) shows once
-        if (isQueuedDuplicate(heldNotifications, message, type, title, options)) return null;
+        if (isQueuedDuplicate(heldNotifications, message, type, title, options)) {
+            // repeating the same action restarts the 15 s clock of the held copy
+            heldNotifications.forEach((q) => {
+                if (q[0] === message && q[1] === type && q[2] === title) q.heldAt = Date.now();
+            });
+            return null;
+        }
         pushHeld([message, type, title, duration, false, options]);
         if (!holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
         return null;
@@ -1210,7 +1246,8 @@ function renderNotification(message, type, title, duration, seen = false, option
         whole: options?.whole === true, low, brief: options?.brief === true, immediate: options?.immediate === true,
         overChat: options?.overChat === true, action: action || null,
         staleIf: typeof options?.staleIf === 'function' ? options.staleIf : null,
-        kind: options?.kind === 'feedback' ? 'feedback' : null };
+        kind: options?.kind === 'feedback' ? 'feedback' : null,
+        foldCount: options?.foldCount > 0 ? options.foldCount : null };
     // Marks the toast for hud-lanes, which steps the others aside for it as for a brief one (no styling)
     if (options?.immediate === true) notification.classList.add('immediate');
     notification._onLaneYield = laneYieldHandler(notification);

@@ -481,7 +481,7 @@ export default class PersonChatConversation {
 
             if (response.success) {
                 console.log(`✅ NPC ${this.npc.id} successfully unlocked door ${doorId}`);
-                window.gameAlert(`Door unlocked!`, 'success', 'Access Granted', 3000, { kind: 'feedback' });
+                window.gameAlert(`Door unlocked!`, 'success', 'Access Granted', 3000);
 
                 // Trigger door unlock visual update for ALL door sprites leading to this room
                 // This handles the case where the room is already loaded

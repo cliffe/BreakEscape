@@ -1659,7 +1659,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 }
                 playRfidUnlockSound();
                 unlockTarget(lockable, type, lockable.layer, response, { autoOpen: !late });
-                window.gameAlert(line, 'success', 'Access Granted', 3000, { kind: 'feedback' });
+                window.gameAlert(line, 'success', 'Access Granted', 3000, late ? {} : { kind: 'feedback' });
             };
 
             // The card copier's reader screen: tap a held card or emulate a saved one.

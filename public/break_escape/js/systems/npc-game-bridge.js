@@ -59,7 +59,7 @@ export class NPCGameBridge {
       const added = window.addNote(item.name || 'Note', body, !!item.important);
       // addNote returns the existing note (marked read) for a duplicate: toast only a new one
       if (added && added.read !== true && window.gameAlert) {
-        window.gameAlert(`Added "${item.name}" to your notes.`, 'info', 'Note Added', 3000, { kind: 'feedback' });
+        window.gameAlert(`Added "${item.name}" to your notes.`, 'info', 'Note Added', 3000);
       }
     }
 

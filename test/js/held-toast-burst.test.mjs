@@ -57,25 +57,95 @@ test('four toasts or fewer pass unchanged', () => {
     assert.deepEqual(collapseHeldNotifications(q).map((e) => e[2]), ['a', 'b', 'c', 'd']);
 });
 
-test('over four, the newest three stay and the rest fold into one toast with the right count', () => {
+const titles = (out) => out.map((e) => e[2] || e[0]);
+
+test('over four plain toasts, the oldest fold until three are left; the fold toast comes last, low priority, 3 s', () => {
     const q = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((t) => entry(t));
     const out = collapseHeldNotifications(q);
-    assert.deepEqual(out.map((e) => e[2]), ['', 'e', 'f', 'g']);
-    assert.equal(out[0][0], '+4 earlier updates');
-    assert.equal(out[0][1], 'info');
-    assert.equal(collapseHeldNotifications(['a', 'b', 'c', 'd', 'e'].map((t) => entry(t)))[0][0], '+2 earlier updates');
+    assert.deepEqual(out.map((e) => e[2]), ['e', 'f', 'g', '']);
+    const fold = out[3];
+    assert.equal(fold[0], '+4 earlier updates (see Objectives)');
+    assert.equal(fold[1], 'info');
+    assert.equal(fold[3], 3000);
+    assert.equal(fold[5].low, true);
+    assert.equal(fold[5].foldCount, 4);
+    assert.equal(collapseHeldNotifications(['a', 'b', 'c', 'd', 'e'].map((t) => entry(t)))[3][0], '+2 earlier updates (see Objectives)');
+});
+
+test('a single folded toast reads "+1 earlier update (see Objectives)"', () => {
+    const q = ['a', 'b', 'c', 'd'].map((t) => entry(t));
+    q.push(entry('W', 'warning'));
+    const out = collapseHeldNotifications(q);
+    assert.equal(out[out.length - 1][0], '+1 earlier update (see Objectives)');
+    assert.deepEqual(titles(out), ['b', 'c', 'd', 'W', '+1 earlier update (see Objectives)']);
 });
 
 test('warnings and errors are never folded and keep their order', () => {
     const q = [entry('a'), entry('W1', 'warning'), entry('b'), entry('E1', 'error'), entry('c'), entry('d'), entry('e'), entry('f')];
     const out = collapseHeldNotifications(q);
-    assert.deepEqual(out.map((e) => e[2]), ['', 'W1', 'E1', 'd', 'e', 'f']);
-    assert.equal(out[0][0], '+3 earlier updates');
+    assert.deepEqual(out.map((e) => e[2]), ['W1', 'E1', 'd', 'e', 'f', '']);
+    assert.equal(out[5][0], '+3 earlier updates (see Objectives)');
 });
 
 test('five entries with two older warnings fold nothing', () => {
     const q = [entry('W1', 'warning'), entry('E1', 'error'), entry('a'), entry('b'), entry('c')];
     assert.deepEqual(collapseHeldNotifications(q).map((e) => e[2]), ['W1', 'E1', 'a', 'b', 'c']);
+});
+
+test('M1: verbatim, whole, action, hint, keep and immediate toasts survive a 10-toast burst', () => {
+    const act = { action: { label: 'Crack', onPress() {} } };
+    const protectedOnes = [
+        entry('Overheard: Dana', 'info', { verbatim: true }),
+        entry('Hash collected', 'info', act),
+        entry('teach', 'info', { whole: true }),
+        entry('hint', 'info', { hint: true }),
+        entry('kept', 'info', { keep: true }),
+        entry('Item Acquired', 'success', { immediate: true }),
+    ];
+    const plain = ['p1', 'p2', 'p3', 'p4'].map((t) => entry(t, 'success', { kind: 'feedback' }));
+    const out = collapseHeldNotifications([...protectedOnes, ...plain]);
+    for (const p of protectedOnes) assert.ok(out.includes(p), `${p[2]} kept`);
+    assert.deepEqual(titles(out).slice(6, 9), ['p2', 'p3', 'p4']);
+    assert.equal(out[out.length - 1][0], '+1 earlier update (see Objectives)');
+    assert.equal(out.length, 10);
+});
+
+test('M1: a held gift and an overheard password stay, with a burst of feedback after them', () => {
+    const q = [entry('Overheard: Dana', 'info', { verbatim: true }), entry('Gift', 'success', { immediate: true })];
+    for (let i = 0; i < 8; i++) q.push(fb(`Feedback ${i}`));
+    const out = collapseHeldNotifications(q);
+    assert.deepEqual(titles(out), ['Overheard: Dana', 'Gift', 'Feedback 5', 'Feedback 6', 'Feedback 7', '+5 earlier updates (see Objectives)']);
+});
+
+test('M1: fold order is feedback first (oldest first), then other plain toasts, then completions last', () => {
+    const q = [
+        entry('Task Complete 1', 'success', { brief: true }),
+        fb('Fb 1'),
+        entry('New Objective', 'info'),
+        entry('Objective Complete!', 'success', { overEpisode: true }),
+        fb('Fb 2'),
+        entry('Task Complete 2', 'success'),
+        entry('Plain'),
+    ];
+    // 7 foldable, keep 3, fold 4: both feedback, then New Objective and Plain (other plain, oldest first)
+    const out = collapseHeldNotifications(q);
+    assert.deepEqual(titles(out), ['Task Complete 1', 'Objective Complete!', 'Task Complete 2', '+4 earlier updates (see Objectives)']);
+    // completions fold only once nothing else is left to fold, oldest first
+    const q3 = [1, 2, 3, 4, 5].map((n) => entry(`Task Complete ${n}`));
+    q3.push(fb('Fb'));
+    assert.deepEqual(titles(collapseHeldNotifications(q3)), ['Task Complete 3', 'Task Complete 4', 'Task Complete 5', '+3 earlier updates (see Objectives)']);
+});
+
+test('m3: a fold toast folded again adds its count, not 1 (2 earlier + 3 more fold to +5)', () => {
+    const first = collapseHeldNotifications(['a0', 'a1', 'a2', 'a3', 'a4'].map((t) => entry(t)));
+    const foldEntry = first[first.length - 1];
+    assert.equal(foldEntry[0], '+2 earlier updates (see Objectives)');
+    // a panel pulled it back (same options kept) and six more updates arrived
+    const q = [foldEntry, ...['b0', 'b1', 'b2', 'b3', 'b4', 'b5'].map((t) => entry(t))];
+    const out = collapseHeldNotifications(q);
+    assert.deepEqual(titles(out).slice(0, 3), ['b3', 'b4', 'b5']);
+    assert.equal(out[3][0], '+5 earlier updates (see Objectives)');
+    assert.equal(out[3][5].foldCount, 5);
 });
 
 test('an 18-toast burst gives at most 4 toasts', () => {
@@ -88,17 +158,24 @@ test('an 18-toast burst gives at most 4 toasts', () => {
     dropAgedFeedback(q, now);
     const out = collapseHeldNotifications(q);
     assert.ok(out.length <= 4, `got ${out.length}`);
-    assert.deepEqual(out.slice(1).map((e) => e[2]), ['Fresh 3', 'Fresh 4', 'Fresh 5']);
-    assert.equal(out[0][0], '+9 earlier updates');
+    // all twelve are foldable: the six feedback toasts fold first, then the three oldest completions
+    assert.deepEqual(out.slice(0, 3).map((e) => e[2]), ['Task Complete 3', 'Task Complete 4', 'Task Complete 5']);
+    assert.equal(out[3][0], '+9 earlier updates (see Objectives)');
 });
 
 test('through showNotification and the release poll: stale feedback dropped, the rest collapsed, order kept', async () => {
     const shown = [];
     let overlay = { x: 1 };
-    const el = () => ({
-        classList: { add() {}, remove() {} }, style: {}, set innerHTML(v) { this.html = v; },
-        querySelector: () => ({ style: {}, addEventListener() {}, appendChild() {} })
-    });
+    const el = () => {
+        const n = {
+            texts: [], classList: { add() {}, remove() {} }, style: {}, set innerHTML(v) { this.html = v; },
+            querySelector: () => ({
+                style: {}, addEventListener() {}, appendChild(c) { n.texts.push(c?.text); },
+                set textContent(v) { n.texts.push(v); }, set innerHTML(v) { n.texts.push(v); }
+            })
+        };
+        return n;
+    };
     globalThis.document = {
         getElementById: (id) => (id === 'notification-container' ? { appendChild: (n) => shown.push(n), querySelectorAll: () => [] } : null),
         querySelector: (sel) => (sel === '.game-confirm-overlay' ? overlay : null),
@@ -117,5 +194,9 @@ test('through showNotification and the release poll: stale feedback dropped, the
         overlay = null;
         await new Promise((r) => setTimeout(r, 700));
     } finally { Date.now = realNow; }
-    assert.equal(shown.length, 4, 'summary plus the newest three entries (two tasks and the warning)');
+    const html = shown.map((n) => n.texts.join('|'));
+    assert.equal(shown.length, 5, 'three kept toasts, the warning and the fold toast');
+    assert.ok(!html.some((h) => h.includes('PIN Accepted')), 'the stale PIN toast is dropped, not folded');
+    ['Task Complete 4', 'Task Complete 5', 'Task Complete 6', 'Careful', '+4 earlier updates (see Objectives)']
+        .forEach((t) => assert.equal(html.filter((h) => h.includes(t)).length >= 1, true, `${t} shown`));
 });

@@ -1852,7 +1852,7 @@ export function handleObjectInteraction(sprite) {
         console.log('LOCKPICK SET ADDED TO INVENTORY');
         playUISound('item');
         addToInventory(sprite);
-        window.gameAlert(`${sprite.scenarioData.name} added to inventory. You can now use it to pick locks.`, 'success', 'Item Acquired', 5000, { kind: 'feedback' });
+        window.gameAlert(`${sprite.scenarioData.name} added to inventory. You can now use it to pick locks.`, 'success', 'Item Acquired', 5000);
         return;
     }
     
