@@ -824,6 +824,7 @@ EPISODES = {
         'full_id': 'e19_malware_and_updates',
         'defend_set': 'e19_lock_the_doors',
         'defend_host': 'anjali',
+        'host_position': {'x': 4.0, 'y': 3.8},
         'cybok': [{'ka': 'HF', 'topic': 'Human Factors',
                    'keywords': ['Malware', 'Ransomware', 'Software updates', 'Security awareness', 'Incident reporting']}],
         'defend': {
@@ -1181,6 +1182,10 @@ def defend_only(ekey):
     sc = scenario(mission, d['name'], d['brief'], d['endGoal'], d['aim'], d['task'], done, globals_,
                   social, host, ink_name, d['kiosk'], d['conclusion'],
                   tier=office_kit.tier_of(row), kit_row=row)
+    if cfg.get('host_position'):
+        # ca19 persona R1 m6: the host stands where she would block the kiosk approach after her chat.
+        # An episode may move her; HOST_POSITION (shared by every episode) stays as it is.
+        sc['rooms']['training_room']['npcs'][0]['position'] = copy.deepcopy(cfg['host_position'])
     # titleScreenName sits right after scenario_name.
     sc = {k2: v2 for k, v in sc.items() for k2, v2 in
           (((k, v), ('titleScreenName', TITLE_NAMES[ekey])) if k == 'scenario_name' else ((k, v),))}
