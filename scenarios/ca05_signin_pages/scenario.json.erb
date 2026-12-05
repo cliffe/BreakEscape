@@ -382,6 +382,7 @@
         "accent": "#6b4c9a"
       },
       "variant": "full",
+      "foldResult": false,
       "durationTargetMin": 15,
       "scopeNote": "Training day at Quayholt Insurance. In scope: one practice sign-in page put together from ready-made parts, and five pages opened from a Quayholt inbox. The practice page is never published and collects nothing.",
       "stages": [
@@ -426,14 +427,14 @@
         "flipMissedHeading": "Nothing to replay this time",
         "flipLandedNoTells": "The page passed without a slip this time, nothing in it to pull apart. Next, the same kind of page turns up behind a link in a Quayholt inbox, and you're the one deciding whether to sign in.",
         "noBlameLine": "A miss here is no reflection on you. Every one of these pages was built to pass for the real thing, and signing in to one says nothing about how careful a person is.",
-        "mondayCard": "On Monday: before you type a password, read the address bar. Your organisation's real sign-in page sits on its own domain, and your password manager knows it. If a page asks you to sign in and the address is new to you, close it, go to the site the way you normally would, and report the link using the route in the box below.",
+        "mondayCard": "On Monday: before you type a password, read the address bar. Your real sign-in page sits on its own domain, and your password manager knows it. If a page asks you to sign in and the address is new to you, close it, reach the site the way you normally would, and report the link using the route below.",
         "defendOnly": "These pages were built to pass for the real sign-in, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
         "flipPageIntro": "This is the sign-in page you built, as Hana Novak, the claims handler you sent it to, would meet it after following the link. Anything that would give it away is picked out below.",
         "defendIntro": "Now you're the one reading your inbox. Five pages are open, each from a link. For each one, decide whether you'd sign in, then tick what you noticed.",
         "conceptPanel": [
           {
             "heading": "What the address bar settles",
-            "text": "To a real attacker, the password a member of staff types into the lookalike page is their real account, one that reaches claimant data and makes a base for mailbox rules and phishing sent from the inside. Reading the address bar, the check you just practised, is what breaks that chain, because the password is never typed into the copy.\n\nWhen a password is typed into a lookalike page, the real account is taken, and IT spend the day on a forced reset, a mailbox-rule review and a check of which claimant records were reached. A claims account holds health and other special-category data, so under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; claimants are told where the risk to them is high."
+            "text": "When a password is typed into a lookalike page, the real account is taken. IT spend the day on a forced reset, a mailbox-rule review and a check of which claimant records were reached. A claims account holds health and other special-category data, so under UK GDPR the breach is assessed without undue delay and, where it has to be reported, the ICO is told within 72 hours.\n\nReading the address bar, the check you just practised, is what breaks that chain: the password is never typed into the copy, so there is no real account to take."
           },
           {
             "heading": "Saying no to the prompt",
@@ -442,12 +443,12 @@
           },
           {
             "heading": "What the approval let in",
-            "text": "You chose Approve, and Darren approved the prompt. The page had passed his password straight on to the real Quayholt sign-in, so the prompt was genuine. The page would have shown a number to match, copied from the real sign-in, so it matched too: a prompt that is real says nothing about whether the page that caused it was. Approving let the attacker in within seconds. They added a phone of their own as a way to sign in, set a mailbox rule to hide the replies, and sent a sign-in link from his account to Anjali and the claims team, who trust mail from the service desk lead. A forced reset on its own would leave them in: the session they opened and the phone they added both outlast it. To shut them out, IT sign Darren out of every session, reset his password, remove their phone and the mailbox rule, and check his other sign-in methods and rules. They block the page's address, pull the email that sent him there and the link from everyone they reached and warn them, and anyone who signed in on either gets the same clean-up.",
+            "text": "You chose Approve, and Darren approved the prompt. The page had passed his password straight on to the real Quayholt sign-in, so the prompt was genuine, and it showed a matching number copied from that sign-in. A prompt that is real says nothing about whether the page that caused it was. Approving let the attacker in within seconds: they added a phone of their own as a way to sign in, set a mailbox rule to hide the replies, and sent a sign-in link from his account to Anjali and the claims team, who trust mail from the service desk lead. A forced reset alone would leave them in, because the session and the added phone outlast it. To shut them out, IT sign Darren out everywhere, reset his password, remove their phone and the rule, block the page's address, and pull the email and link from everyone they reached.",
             "condition": "globalVars.kit_ca05_prompt_choice === 'approve'"
           },
           {
             "heading": "What the approval let in",
-            "text": "Darren asked, got no answer and went ahead: he approved the prompt himself. The page had passed his password straight on to the real Quayholt sign-in, so the prompt was genuine. The page would have shown a number to match, copied from the real sign-in, so it matched too: a prompt that is real says nothing about whether the page that caused it was. Approving let the attacker in within seconds. They added a phone of their own as a way to sign in, set a mailbox rule to hide the replies, and sent a sign-in link from his account to Anjali and the claims team, who trust mail from the service desk lead. A forced reset on its own would leave them in: the session they opened and the phone they added both outlast it. To shut them out, IT sign Darren out of every session, reset his password, remove their phone and the mailbox rule, and check his other sign-in methods and rules. They block the page's address, pull the email that sent him there and the link from everyone they reached and warn them, and anyone who signed in on either gets the same clean-up.",
+            "text": "Darren asked, got no answer and went ahead: he approved the prompt himself. The page had passed his password straight on to the real Quayholt sign-in, so the prompt was genuine, and it showed a matching number copied from that sign-in. A prompt that is real says nothing about whether the page that caused it was. Approving let the attacker in within seconds: they added a phone of their own as a way to sign in, set a mailbox rule to hide the replies, and sent a sign-in link from his account to Anjali and the claims team, who trust mail from the service desk lead. A forced reset alone would leave them in, because the session and the added phone outlast it. To shut them out, IT sign Darren out everywhere, reset his password, remove their phone and the rule, block the page's address, and pull the email and link from everyone they reached.",
             "condition": "globalVars.kit_ca05_prompt_choice === 'silent'"
           }
         ]
@@ -547,12 +548,14 @@
             "id": "sender_name",
             "type": "name",
             "about": "sender",
-            "label": "sender's name"
+            "label": "sender's name",
+            "stuck": "Look again at the Quayholt site's \"Signing in\" page: it says where the company's IT notices come from."
           },
           {
             "id": "sender_address",
             "type": "address",
-            "label": "sender's address"
+            "label": "sender's address",
+            "stuck": "Look again at the Quayholt site's \"Signing in\" page: it says where the company's IT notices come from."
           }
         ]
       },
