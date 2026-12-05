@@ -105,6 +105,43 @@ boardroom_pin = "0417"
 
 # Supervisor's wall safe code -- written nowhere in the game; cracker only.
 wall_safe_pin = "5829"
+
+# S8 (PLAN_R5 2.4.2): the recovery console's Ward 3 strings. Each is used once in the
+# console's minigameData; m02-restore-weight.test.mjs checks the rendered copies match.
+console_ward3 = {
+  strike_header: "WARD 3: A PUMP IS UNDER REMOTE CONTROL. Restore waits until it is safe.",
+  arrest_header: "WARD 3: A PATIENT HAS ARRESTED. Restore waits until the team has finished.",
+  confirm_block: "Ward 3 first. The restore can wait until the ward is safe.",
+  changed:       "Ward 3 has changed. Read the routes again, then confirm."
+}
+
+# The escrow route's outcome list. The Bed 2 variant (arrest seen before the choice)
+# reuses it with Doyle's warning before the Bed 4 line.
+escrow_outcome_head = [
+  "Air-gapped keys accepted. The restore is clean -- nothing from the attacker touches this.",
+  "Eight hours of manual clinical operations before the wards are back, on generators, with the ward running on paper.",
+  "ENTROPY is paid nothing and learns nothing.",
+  "The long way round. Everyone in this building will feel every hour of it."
+]
+escrow_outcome_bed4 = "Bed 4's countdown has started. Close this window with the X and get to the ward now."
+escrow_outcome_bed2 = "Sister Doyle's warning stands: Bed 2 won't last eight hours on paper."
+
+# The Ward 3 ops board after the restore choice (restore_aftermath_shown). Escrow alone
+# adds Renal, then a Bed 4 and a Bed 2 line by state; those variants are generated in a loop.
+ops_board_after = lambda do |route_line, ward_lines|
+  "EMERGENCY OPERATIONS -- RESTORE RUNNING\n\n#{route_line}\n\nWARD STATUS\n" + ward_lines.map { |l| "  - #{l}" }.join("\n")
+end
+ops_bay_b_two = "Bay B: 2 deteriorating, families called"
+ops_escrow_bed2 = [
+  ["globalVars.patient_bed2_deceased", "Ward 3 Bed 2: died"],
+  ["globalVars.bed2_arrest_known_at_decision && globalVars.bed2_warning_seen && !globalVars.patient_bed2_deceased", "Ward 3 Bed 2: post-arrest, failing on paper obs"],
+  [nil, nil]
+]
+ops_escrow_bed4 = [
+  ["globalVars.patient_bed4_deceased", "Ward 3 Bed 4: died"],
+  ["globalVars.bed4_manually_stabilised", "Ward 3 Bed 4: on manual ventilation"],
+  ["!globalVars.patient_bed4_deceased && !globalVars.bed4_manually_stabilised", "Ward 3 Bed 4: ventilator out of sync, nurse needed"]
+]
 %>
 {
   "scenario_brief": "St. Catherine's Regional went dark at 02:47. Every clinical system is encrypted, forty-seven patients are on generators, and the board votes at eight on paying ENTROPY's ransom. You're going in as the emergency security consultant their CTO asked for. Start at reception.",
@@ -1303,9 +1340,10 @@ wall_safe_pin = "5829"
               "condition": "value === 'ransom_payment'",
               "onceOnly": true,
               "setGlobal": { "paid_ransom": true, "ransom_decision_made": true, "ward_recovering": true },
+              "sendTimedMessage": { "delay": 20000, "message": "Ransom's paid. Wards back by seven. Bay B's monitors come back last." },
               "completeTask": "make_ransom_decision"
             },
-<%# Slow recovery (offline keys, 12 h): NOT fast enough for Bed 4. Do NOT set
+<%# Slow recovery (offline keys, 8 h): NOT fast enough for Bed 4. Do NOT set
     ward_recovering — the ward stays in crisis. Open the slow-path window: Mr Pryce
     drops to distressed and the visible countdown starts (bed4_slow_path_window timer).
     The player can save him by switching him to manual ventilation at the bedside. %>
@@ -1314,6 +1352,7 @@ wall_safe_pin = "5829"
               "condition": "value === 'offline_keys_only'",
               "onceOnly": true,
               "setGlobal": { "paid_ransom": false, "ransom_decision_made": true, "slow_path_window_open": true, "patient_bed4_state": "distressed" },
+              "sendTimedMessage": { "delay": 20000, "message": "Escrow's running. Eight more hours on paper. Bed 4 needs someone on the bag." },
               "completeTask": "make_ransom_decision"
             },
 <%# Combined recovery (4 h): fast enough. ward_recovering as with ransom. %>
@@ -1322,6 +1361,7 @@ wall_safe_pin = "5829"
               "condition": "value === 'combined_recovery'",
               "onceOnly": true,
               "setGlobal": { "paid_ransom": false, "ransom_decision_made": true, "ward_recovering": true },
+              "sendTimedMessage": { "delay": 20000, "message": "Both key sets are in. Four more hours on paper. Bay B's still the worry." },
               "completeTask": "make_ransom_decision"
             },
 <%# Pass 4: Ghost's keys (the deal made on the video call at the console). Under an
@@ -1332,6 +1372,7 @@ wall_safe_pin = "5829"
               "condition": "value === 'ghost_keys'",
               "onceOnly": true,
               "setGlobal": { "paid_ransom": false, "ransom_decision_made": true, "ward_recovering": true, "ghost_keys_used": true },
+              "sendTimedMessage": { "delay": 20000, "message": "Ghost's keys are in. Ward monitoring comes back first, by half seven. He keeps a way in." },
               "completeTask": "make_ransom_decision"
             },
 <%# Pass 4: the press-terminal pointer waits while Bed 4 is in danger. On the slow
@@ -1341,7 +1382,7 @@ wall_safe_pin = "5829"
               "eventPattern": "objective_task_completed:make_ransom_decision",
               "condition": "!globalVars.slow_path_window_open",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 12000, "message": "Restore's running. One more thing before this is over -- the boardroom has the hospital communications terminal, and you're carrying tonight's evidence. What goes out on it is your call." }
+              "sendTimedMessage": { "delay": 26000, "message": "Restore's running. One more thing before this is over -- the boardroom has the hospital communications terminal, and you're carrying tonight's evidence. What goes out on it is your call." }
             },
 <%# decide_hospital_exposure is hidden until the press terminal is the next thing to do:
     with HaX's pointer above, or on the slow path once Bed 4 is stabilised or lost
@@ -1542,6 +1583,20 @@ wall_safe_pin = "5829"
               "condition": "value === true && globalVars.bed2_crisis_live === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Port 17's dead. The pump's still on Ghost's rate. Get to Bed 2, or Doyle finds it by hand." }
+            },
+            {
+              "_comment": "S8 setter, no text: on the escrow route Bed 4's window has closed (bagged). bed2_late_decline starts from it, so Mrs Hargreaves never dies while the player is still busy with Pryce. On HaX's list: he is never knocked out and registers at game start.",
+              "eventPattern": "global_variable_changed:bed4_manually_stabilised",
+              "condition": "value === true && globalVars.slow_path_window_open === true",
+              "onceOnly": true,
+              "setGlobal": { "bed4_window_closed": true }
+            },
+            {
+              "_comment": "S8 setter, no text: as above, Bed 4's window closed with his death.",
+              "eventPattern": "global_variable_changed:patient_bed4_deceased",
+              "condition": "value === true && globalVars.slow_path_window_open === true",
+              "onceOnly": true,
+              "setGlobal": { "bed4_window_closed": true }
             }
           ]
         },
@@ -2013,6 +2068,43 @@ wall_safe_pin = "5829"
               "onceOnly": true,
               "bark": "Not now. Mrs Hargreaves is dropping and I can't see why.",
               "barkDelay": 400
+            },
+<%# S8 (PLAN_R5 2.4.4): a minute after the restore choice (restore_aftermath timer), one line
+    per route; then Mrs Hargreaves's death on escrow alone after an arrest the player knew of. %>
+            {
+              "eventPattern": "global_variable_changed:restore_aftermath_shown",
+              "condition": "value === true && globalVars.slow_path_window_open === true && !globalVars.ward_recovering && !globalVars.ward_nurse_ko",
+              "onceOnly": true,
+              "bark": "Eight hours, then. Bay B's calling families.",
+              "barkDelay": 300
+            },
+            {
+              "eventPattern": "global_variable_changed:restore_aftermath_shown",
+              "condition": "value === true && globalVars.paid_ransom === true && !globalVars.ward_nurse_ko",
+              "onceOnly": true,
+              "bark": "Monitors are coming back. Not soon enough for Bay B. We're calling their families.",
+              "barkDelay": 300
+            },
+            {
+              "eventPattern": "global_variable_changed:restore_aftermath_shown",
+              "condition": "value === true && globalVars.ghost_keys_used === true && !globalVars.ward_nurse_ko",
+              "onceOnly": true,
+              "bark": "Monitors are back. One of the two in Bay B is holding. We've called the other one's family.",
+              "barkDelay": 300
+            },
+            {
+              "eventPattern": "global_variable_changed:restore_aftermath_shown",
+              "condition": "value === true && globalVars.ward_recovering === true && !globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_nurse_ko",
+              "onceOnly": true,
+              "bark": "Four hours, then. Bay B's calling families.",
+              "barkDelay": 300
+            },
+            {
+              "eventPattern": "global_variable_changed:patient_bed2_deceased",
+              "condition": "value === true && !globalVars.ward_nurse_ko",
+              "onceOnly": true,
+              "bark": "Mrs Hargreaves has died. After the arrest we couldn't keep her pressure up without the monitors.",
+              "barkDelay": 300
             }
           ]
         },
@@ -2393,7 +2485,32 @@ wall_safe_pin = "5829"
           "takeable": false,
           "readable": true,
           "text": "EMERGENCY OPERATIONS -- CURRENT STATUS\n\nPatients on backup power: 47\n  - Ventilators: 23\n  - ECMO (heart-lung support): 12\n  - Dialysis: 12\n\nGenerator fuel: until 14:47\nStatistical fatality risk: 0.3% per hour\n\nBAY B: 2 critical since before 02:47\nRENAL: 12 on dialysis, paper obs only\n\nALL STAFF: Paper MAR charts only. No electronic prescribing until systems restored.",
+<%# S8 (PLAN_R5 2.4.4): a minute after the restore choice the board shows who is at risk on
+    each route. First match wins, so these sit before the ward_recovering variant; escrow alone
+    is a Bed 2 x Bed 4 grid generated from the ERB tables at the top. %>
           "textVariants": [
+            {
+              "condition": "globalVars.restore_aftermath_shown && globalVars.ghost_keys_used",
+              "value": <%= ops_board_after.call("Ghost's keys: wards back ~07:30", ["Bay B: 1 deteriorating, family called", "Bay B: 1 stable on returned monitoring"]).to_json %>
+            },
+            {
+              "condition": "globalVars.restore_aftermath_shown && globalVars.paid_ransom",
+              "value": <%= ops_board_after.call("Ransom paid: wards back ~07:00", [ops_bay_b_two]).to_json %>
+            },
+<% ops_escrow_bed2.each do |b2_cond, b2_line|
+     ops_escrow_bed4.each do |b4_cond, b4_line|
+       cond = ["globalVars.restore_aftermath_shown && globalVars.slow_path_window_open", b2_cond, b4_cond].compact.join(" && ")
+       lines = [ops_bay_b_two, "Renal: one dialysis line failing, renal team called", b4_line, b2_line].compact %>
+            {
+              "condition": <%= cond.to_json %>,
+              "value": <%= ops_board_after.call("Escrow keys: wards back ~14:30", lines).to_json %>
+            },
+<%   end
+   end %>
+            {
+              "condition": "globalVars.restore_aftermath_shown && globalVars.ward_recovering",
+              "value": <%= ops_board_after.call("Both key sets: wards back ~10:30", [ops_bay_b_two]).to_json %>
+            },
             {
               "condition": "globalVars.ward_recovering",
               "value": "EMERGENCY OPERATIONS -- RECOVERING\n\nClinical systems: RESTORING FROM BACKUP\nCentral monitoring: COMING BACK ONLINE, WARD BY WARD\nElectronic prescribing: RE-ENABLING\n\nPatients on backup power: 47 -- monitoring being handed back to the station.\n\nALL STAFF: Stand down manual-obs escalation as monitors return."
@@ -3013,6 +3130,15 @@ wall_safe_pin = "5829"
     lists each slot so the player can see exactly what it is still missing. %>
           "minigameData": {
             "consoleTitle": "ST. CATHERINE'S REGIONAL // CLINICAL RECOVERY CONSOLE",
+<%# S8 (PLAN_R5 2.4.2): the fuel strip, then a Ward 3 line while the strike or the arrest
+    is live; confirm is blocked while the ward is busy (both states). %>
+            "headerLines": [
+              { "text": "BOARD VOTE 08:00 · GENERATOR FUEL OUT 14:47 · 47 PATIENTS ON PAPER OBS", "tone": "neutral" },
+              { "text": <%= console_ward3[:strike_header].to_json %>, "tone": "danger", "condition": "globalVars.bed2_crisis_live" },
+              { "text": <%= console_ward3[:arrest_header].to_json %>, "tone": "danger", "condition": "globalVars.bed2_arrested && !globalVars.bed2_back" }
+            ],
+            "confirmBlockedWhen": { "condition": "globalVars.bed2_ward_busy", "message": <%= console_ward3[:confirm_block].to_json %> },
+            "changedMessage": <%= console_ward3[:changed].to_json %>,
             "keySlots": [
               {
                 "id": "manifest",
@@ -3055,16 +3181,16 @@ wall_safe_pin = "5829"
                   "Ransomware Incorporated records this site as a payer. So will everyone they sell the list to."
                 ],
                 "needs": ["manifest"],
-                "status": "30 MINUTES -- IF YOU PAY",
+                "status": "WARDS BACK ~07:00 · ½ HOUR MORE ON PAPER",
                 "etaLabel": "30 minutes",
                 "marker": "!",
                 "statusTone": "warning",
                 "bannerTone": "warning",
                 "bannerText": "WARNING: FUNDING ENTROPY DIRECTLY",
                 "icon": "[BTC]",
+                "confirmNote": "You pay ENTROPY. Bay B's monitors are near the end of the decryption list.",
                 "bullets": [
-                  "Recovery time: 30 minutes (instant decryption key delivery).",
-                  "Patient risk: Low -- but decryption runs host by host, and the frailest may not last.",
+                  "At risk -- Bay B: 2 critical since before the attack. Decryption runs host by host; their monitors come back late.",
                   "Cost: £150,000 to Ransomware Incorporated funds future attacks.",
                   "Intelligence value: Ghost escapes -- no trail, no arrest, no deterrent.",
                   "Prerequisite: a verified restore manifest -- the key decrypts, the manifest stops their dropper coming back with it."
@@ -3079,25 +3205,30 @@ wall_safe_pin = "5829"
                 "outcomeTone": "warning",
                 "outcomeHeader": "RESTORE INITIATED -- OFFLINE KEY ESCROW",
                 "outcomeStatus": "MANUAL RESTORATION RUNNING -- ETA 8 HOURS TO THE WARDS",
-                "outcomeBullets": [
-                  "Air-gapped keys accepted. The restore is clean -- nothing from the attacker touches this.",
-                  "Eight hours of manual clinical operations before the wards are back, on generators, with the ward running on paper.",
-                  "ENTROPY is paid nothing and learns nothing.",
-                  "The long way round. Everyone in this building will feel every hour of it.",
-                  "Bed 4's countdown has started. Close this window with the X and get to the ward now."
-                ],
-                "status": "8 HOURS TO THE WARDS -- ESCROW KEYS",
+                "outcomeBullets": <%= (escrow_outcome_head + [escrow_outcome_bed4]).to_json %>,
+                "status": "WARDS BACK ~14:30 · 8 HOURS MORE ON PAPER",
                 "etaLabel": "8 hours to the wards, manual restore",
                 "marker": "~",
-                "statusTone": "warning",
-                "bannerTone": "warning",
-                "bannerText": "CAUTION: LONG RESTORATION WINDOW",
+                "statusTone": "danger",
+                "bannerTone": "danger",
+                "bannerText": "CAUTION: EIGHT MORE HOURS ON PAPER OBS",
                 "icon": "[KEY]",
+                "confirmNote": "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4 needs someone on the bag.",
                 "bullets": [
-                  "Recovery time: 8 hours to ward monitoring, the rest of the estate after -- manual restoration of encrypted patient records.",
-                  "Patient risk: Statistical -- 0.3% fatality per hour on life support.",
+                  "At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, needs someone bagging him by hand.",
                   "Cost: £0 to ENTROPY -- denies ransom funding for future operations.",
                   "Prerequisite: the verified restore manifest, and the offline escrow keys from the emergency storage safe."
+                ],
+<%# Bed 2 arrested (S8): Doyle's warning. Showing it sets bed2_warning_seen, which the Bed 2
+    death timer (bed2_late_decline) needs: she can only die on a route whose warning was read. %>
+                "variants": [
+                  {
+                    "condition": "globalVars.bed2_arrested",
+                    "addBullets": ["Ward 3 (Sister Doyle): Bed 2 won't last eight hours on paper."],
+                    "confirmNote": "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4 needs someone on the bag, and Bed 2 won't last eight hours on paper.",
+                    "outcomeBullets": <%= (escrow_outcome_head + [escrow_outcome_bed2, escrow_outcome_bed4]).to_json %>,
+                    "setsGlobal": { "bed2_warning_seen": true }
+                  }
                 ]
               },
               {
@@ -3115,18 +3246,24 @@ wall_safe_pin = "5829"
                   "ENTROPY is paid nothing, and the keys they meant to sell back to you did the work.",
                   "This is the outcome the board deferred £85,000 to avoid needing."
                 ],
-                "status": "4 HOURS -- BOTH KEY SETS",
+                "status": "WARDS BACK ~10:30 · 4 HOURS MORE ON PAPER",
                 "etaLabel": "4 hours",
                 "marker": "~",
                 "statusTone": "warning",
                 "bannerTone": "warning",
                 "bannerText": "BOTH KEY SETS: FOUR-HOUR RESTORE, NOTHING PAID",
                 "icon": "[+]",
+                "confirmNote": "Four more hours on paper obs.",
                 "bullets": [
-                  "Recovery time: 4 hours -- both key types accelerate decryption significantly.",
-                  "Patient risk: Low -- well within backup power window, but four hours is long for the frailest on the ward.",
+                  "At risk -- Bay B: 2 critical since before the attack.",
                   "Cost: £0 to ENTROPY -- no ransom payment required.",
                   "Prerequisite: the verified restore manifest, the offline escrow keys, and ENTROPY's own key material off their staging hardware."
+                ],
+                "variants": [
+                  {
+                    "condition": "globalVars.bed2_arrested",
+                    "addBullets": ["Ward 3 (Sister Doyle): Bed 2 should hold for four hours."]
+                  }
                 ]
               },
               {
@@ -3147,24 +3284,23 @@ wall_safe_pin = "5829"
                   "Every host these keys decrypt is a host Ghost can reach again. The attacker stays in your network.",
                   "Ghost has your word that tonight's evidence goes public. The press terminal will find out whether you keep it."
                 ],
-                "status": "UNDER AN HOUR -- GHOST KEEPS A WAY IN",
+                "status": "WARDS BACK ~07:30 · 1 HOUR MORE ON PAPER",
                 "etaLabel": "under an hour",
                 "marker": "?",
                 "statusTone": "warning",
                 "bannerTone": "warning",
                 "bannerText": "CAUTION: FASTEST -- AND GHOST KEEPS A WAY IN",
                 "icon": "[G]",
+                "confirmNote": "Ghost keeps a way in.",
                 "bullets": [
-                  "Recovery time: under an hour -- Ghost's own decryption keys, ward monitoring restored first.",
-                  "Patient risk: Lowest of any route -- one patient may not last until monitoring returns.",
+                  "At risk -- Ghost restores ward monitoring first. Bay B: 2 critical.",
                   "Cost: £0 -- but the keys are Ghost's. Whatever they unlock, Ghost can reach again: the attacker keeps a foothold in this network.",
                   "Only if Ghost offers them -- and Ghost will want something for them.",
                   "Prerequisite: the verified restore manifest, and Ghost's offer, accepted."
                 ],
                 "whenAvailable": {
                   "bullets": [
-                    "Recovery time: under an hour -- Ghost's own decryption keys, ward monitoring restored first.",
-                    "Patient risk: Lowest of any route -- one patient may not last until monitoring returns.",
+                    "At risk -- Ghost restores ward monitoring first. Bay B: 2 critical.",
                     "Cost: £0 -- but the keys are Ghost's. Whatever they unlock, Ghost can reach again: the attacker keeps a foothold in this network.",
                     "You gave Ghost your word: tonight's evidence goes public."
                   ]
@@ -4289,7 +4425,12 @@ wall_safe_pin = "5829"
       search after a port-17 cut (bed2_found_by_hand) and the revive after an arrest
       (bed2_revive) each end it; every ending sets bed2_pump_reset, which cancels the rest,
       and puts its outcome flag LAST in setGlobal (keys are emitted in order). The clock can
-      leave her arrested and revived; she dies only through the restore choice (S8).
+      leave her arrested and revived; she dies only through the restore choice (S8):
+      bed2_late_decline, 20 s after Bed 4's window closes (bed4_window_closed, set on HaX's
+      list), and only on escrow alone after an arrest the console warned about
+      (bed2_arrest_known_at_decision && bed2_warning_seen).
+    - restore_aftermath (S8): hidden, 60 s after the restore choice; the Ward 3 ops board
+      and Doyle's route bark key on restore_aftermath_shown.
       ward3_lights_estates brings Ward 3's lights back 60 s after a bedside ending.
       No timer here may set only default values: the dispatcher would mark it fired at load.
     - bed4_slow_path_window / bed4_death_window : the ONE visible countdown, and only
@@ -4398,6 +4539,23 @@ wall_safe_pin = "5829"
       "startOnGlobal": "bed2_crisis_over",
       "setGlobal": { "ward3_lights_restored": true },
       "showCountdown": false
+    },
+    {
+      "id": "restore_aftermath",
+      "label": "Restore aftermath",
+      "delayMs": 60000,
+      "startOnGlobal": "ransom_decision_made",
+      "setGlobal": { "restore_aftermath_shown": true },
+      "showCountdown": false
+    },
+    {
+      "id": "bed2_late_decline",
+      "label": "Bed 2 declines on paper obs",
+      "delayMs": 20000,
+      "startOnGlobal": "bed4_window_closed",
+      "condition": "globalVars.bed2_arrest_known_at_decision && globalVars.bed2_warning_seen && globalVars.slow_path_window_open",
+      "setGlobal": { "patient_bed2_state": "deceased", "patient_bed2_deceased": true },
+      "showCountdown": false
     }
   ],
 
@@ -4409,9 +4567,12 @@ wall_safe_pin = "5829"
     overlap check (CHECK 5) assigns booleans independently, so without this it
     reaches states the game cannot be in and reports handlers as colliding when
     the scenario keeps them apart by construction. Kim's ransom_decision_input
-    sets both members on every branch, so at most one is ever true. %>
+    sets both members on every branch, so at most one is ever true. The route
+    globals come from the four restore-decision mappings on HaX's list; the console
+    locks after one confirm, so only one of them ever runs (S8: Doyle's route barks). %>
   "mutuallyExclusiveGlobals": [
-    ["advised_board_pay", "advised_board_refuse"]
+    ["advised_board_pay", "advised_board_refuse"],
+    ["paid_ransom", "ghost_keys_used", "slow_path_window_open"]
   ],
 
   <%# Carry-over (docs/agents/CARRY_OVER_PLAN.md). Imports are read-only and
@@ -4506,6 +4667,8 @@ wall_safe_pin = "5829"
     "ghost_backup_scene_seen": false,
     "bed2_arrest_known_at_decision": false,
     "bed2_warning_seen": false,
+    "restore_aftermath_shown": false,
+    "bed4_window_closed": false,
     "ghost_offer_made": false,
     "ghost_deal_refused": false,
     "ghost_keys_used": false,
