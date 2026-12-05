@@ -15,7 +15,8 @@
    {"k": "ca06_notice_complete", "h": "f5b825ec"},
    {"k": "ca06_notice_skip", "h": "e31d5107"},
    {"k": null, "h": "a0e22f03"},
-   {"k": null, "h": "f742660a"}
+   {"k": null, "h": "f742660a"},
+   {"k": "ca06_notice_debriefed", "h": "bde480f9"}
   ],
   "npc:kit_fatima_begum": [
    {"k": "chg_ca06_out", "h": "d48158c5"},
@@ -31,7 +32,7 @@
    {"k": "conversation_closed_zainab_hussain_sets_ca06_notice_choice", "h": "775719cd"},
    {"k": "chg_ca06_notice_choice_sets_ca06_done", "h": "c0b8cdf6"},
    {"k": "chg_ca06_notice_choice_sets_ca06_done_2", "h": "a32385cb"},
-   {"k": "chg_ca06_done_sets_ca06_notice_choice", "h": "b76514ab"},
+   {"k": "chg_ca06_done_sets_ca06_notice_choice", "h": "c923a941"},
    {"k": "chg_ca06_done", "h": "8a03ea33"},
    {"k": "chg_ca06_there_knot_ca06_notice~rearm", "h": "2110a8d3"},
    {"k": "chg_ca06_there_sets_ca06_asked~rearm", "h": "4499da25"},

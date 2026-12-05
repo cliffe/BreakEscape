@@ -5,6 +5,7 @@ VAR kit_ca06_out = false  // Synced scenario global
 VAR kit_ca06_asked = false
 VAR kit_ca06_notice_choice = ""  // Synced scenario global
 VAR kit_ca06_done = false
+VAR kit_ca06_debriefed = false  // Synced scenario global
 VAR kit_ca02_moved = false
 
 === start ===
@@ -12,7 +13,8 @@ VAR kit_ca02_moved = false
 // so a player who reads the notice and then talks to Zainab always gets it, even after the backstop
 // timer has set kit_ca06_done. A final choice (check/fine/silent) falls through to the ca06 recap.
 // "asked" is the transient marker ca06_notice sets on first entry and still counts as unresolved.
-{ kit_ca06_asked || (kit_ca06_out && (kit_ca06_notice_choice == "" || kit_ca06_notice_choice == "asked")):
+// Once the debrief has been seen the question is over, whatever the player did.
+{ not kit_ca06_debriefed && (kit_ca06_asked || (kit_ca06_out && (kit_ca06_notice_choice == "" || kit_ca06_notice_choice == "asked"))):
     -> ca06_notice
 }
 { kit_defend_done:

@@ -279,12 +279,12 @@ test('surface details: sms link hover, voicemail transcript, QR destination, pag
 
 test('qr nudge (ca06 m4): set.labels.qrWhereNudge draws one line under the Where button; default off', () => {
     // Opt-in: the nudge sits under the "Where does this code go?" button on a notice.
-    const withNudge = open(makeSet({ labels: { qrWhereNudge: 'Not sure a code is genuine? Tap this to see where it leads.' } }));
+    const withNudge = open(makeSet({ labels: { qrWhereNudge: 'Not sure a code is genuine? Check where it leads first.' } }));
     click($(withNudge, '.tri-start'));
     pick(withNudge, 'qr_parking');
     const nudge = $(withNudge, '.tri-kind-qr .tri-qr-where-nudge');
     assert.ok(nudge, 'the nudge line is drawn when the set opts in');
-    assert.equal(nudge.textContent, 'Not sure a code is genuine? Tap this to see where it leads.');
+    assert.equal(nudge.textContent, 'Not sure a code is genuine? Check where it leads first.');
     // It follows the button, so it reads as a cue for that affordance.
     assert.ok($(withNudge, '.tri-kind-qr .tri-qr-where'), 'the Where button is still present');
 

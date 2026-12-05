@@ -120,7 +120,8 @@
     "kit_ca06_done": false,
     "kit_ca06_notice_choice": "",
     "kit_ca06_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca06_debriefed": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -152,7 +153,8 @@
       "condition": "globalVars.kit_ca06_notice_choice === 'asked'",
       "setGlobal": {
         "kit_ca06_notice_choice": "silent"
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca06_t_done",
@@ -193,7 +195,7 @@
         "headerPanel": "off",
         "glossary": "closed",
         "labels": {
-          "qrWhereNudge": "Not sure a code is genuine? Tap this to see where it leads."
+          "qrWhereNudge": "Not sure a code is genuine? Check where it leads first."
         },
         "resultCopy": {
           "stoppedNotReported": "Of those, {n} you deleted rather than reported. Deleting keeps a phish off your own phone; reporting or checking it is what warns the rest of the team."
@@ -485,6 +487,11 @@
             "heading": "Where the code led",
             "text": "The code led to a lookalike parking page. Within the hour a card payment had gone through for a 'renewal', and a text from a new number was already asking for a code to 'link the permit'. That code was the way in to the work account.",
             "condition": "globalVars.kit_ca06_notice_choice === 'fine' || globalVars.kit_ca06_notice_choice === 'silent'"
+          },
+          {
+            "heading": "The notice nobody answered",
+            "text": "Zainab asked about the parking notice and nobody got back to her, so it stayed on the wall. A quick check with Facilities would have told her whether it was real before anyone scanned the code.",
+            "condition": "globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === ''"
           }
         ]
       },
@@ -1067,6 +1074,14 @@
               "condition": "data.value.done.includes('debrief')",
               "onceOnly": true,
               "completeTask": "go_through_debrief"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+              "condition": "data.value.debriefSeen === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca06_debriefed": true
+              }
             }
           ]
         },
@@ -1272,7 +1287,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_done",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === 'asked'",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_asked === true && globalVars.kit_ca06_notice_choice !== 'check' && globalVars.kit_ca06_notice_choice !== 'fine' && globalVars.kit_ca06_notice_choice !== 'silent'",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca06_notice_choice": "silent"

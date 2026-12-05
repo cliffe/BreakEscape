@@ -164,7 +164,8 @@
         "kit_ca06_there": false,
         "kit_ca06_asked": false,
         "kit_ca06_done": false,
-        "kit_ca06_notice_choice": ""
+        "kit_ca06_notice_choice": "",
+        "kit_ca06_debriefed": false
       },
       "mappings": [
         {
@@ -188,6 +189,15 @@
           "condition": "data.value.debriefSeen === true && globalVars.kit_ca06_done !== true",
           "onceOnly": true,
           "skipTask": "read_parking_notice"
+        },
+        {
+          "_kitKey": "ca06_notice_debriefed",
+          "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+          "condition": "data.value.debriefSeen === true",
+          "onceOnly": true,
+          "setGlobal": {
+            "kit_ca06_debriefed": true
+          }
         }
       ],
       "objects": [
@@ -358,7 +368,7 @@
             {
               "_kitKey": "chg_ca06_done_sets_ca06_notice_choice",
               "eventPattern": "global_variable_changed:kit_ca06_done",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === 'asked'",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_asked === true && globalVars.kit_ca06_notice_choice !== 'check' && globalVars.kit_ca06_notice_choice !== 'fine' && globalVars.kit_ca06_notice_choice !== 'silent'",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca06_notice_choice": "silent"

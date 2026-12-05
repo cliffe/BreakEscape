@@ -257,6 +257,7 @@ def step_away_defaults(piece):
             if str(t.get('id', '')).endswith('_t_tail') and t.get('startOnGlobal') in asked:
                 t['startOnGlobal'] = choice_key
                 t['condition'] = f"globalVars.{choice_key} === 'asked'"
+                t['waitUntilIdle'] = True
     done_key = None
     out_key = None
     # The `_t_done` fallback counted from `out`, but the ask now waits until it can be noticed, so a
