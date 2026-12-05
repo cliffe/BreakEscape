@@ -373,7 +373,7 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
 // Playtest round: reads the player's actual state instead of a fixed status.
 { not clone_call_done:
     { victoria_card_cloned:
-        Sterling's card is saved. Step out into the main hallway when you're done: that ends the day, and we come back after dark.
+        Sterling's card is saved. Step out into the main hallway when you're done: that ends the day.
         -> report_end
     }
     { victoria_ko:
@@ -382,9 +382,9 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
         - has_keycard and not relay_card_received:
             Nightshade's copy hasn't reached your kit. Ask me to send it again, then step into the main hallway: that ends the day.
         - relay_card_sent or relay_card_received:
-            Nightshade's copy of her card is in your kit. Step out into the main hallway: that ends the day, and we come back after dark.
+            Nightshade's copy of her card is in your kit. Step out into the main hallway: that ends the day.
         - else:
-            Step out into the main hallway when you're ready: that ends the day, and we come back after dark.
+            Step out into the main hallway when you're ready: that ends the day.
         }
         -> report_end
     }
@@ -492,14 +492,15 @@ Client roster, transaction records, anything to the Architect.
     -> DONE
 }
 {
-    - call_is_callback: Knew you'd get back to me. Open your copy and read along.
-    - call_answer_seconds > 10: Thought I'd lost you. Open your copy and read along.
-    - else: Logs are up on my side. Open your copy and read along.
+    - call_is_callback: Knew you'd get back to me.
+    - call_answer_seconds > 10: Thought I'd lost you.
+    - else: Logs are up on my side.
 }
 There it is. The ProFTPD backdoor, line item on invoice ZDS-2024-0847. Twenty-five thousand, part of a package to Ghost.
 And a line under it: "Target Selection Consultation", ten thousand. They chose the hospital for Ghost.
 Target line: St. Catherine's Regional. Sable's sign-off on the approval.
 St. Catherine's had the buyer's invoice. Now we have the seller's ledger, and a case with a name.
+I'm sending the ledger to Command tonight. The Architect signed off this sale too.
 -> m2_revelation_choices
 
 // Pass 3c: choices live in text-free knots. When the phone reopens with changed
@@ -560,6 +561,7 @@ Finish up, then Sterling. And be careful. Reasonable as she sounds, she signed t
 ~ catalogue_call_heard = true
 The internal catalogue. Not the price list off their web host: this one has the buyers.
 The ProFTPD sale names Ghost and St. Catherine's outright. And there's stock held back for Critical Mass. Phase 2 has a shopping list.
+I'm passing the stock list to Command now. They need to work out what Critical Mass plans to hit.
 -> hub
 
 === on_architect_directive_found ===
@@ -622,7 +624,7 @@ Nightshade lifted its keys from the reader logs and built you a working copy.
 It's in your kit now. It opens what hers opens, which means the server room tonight.
 // Pass 5 (R1-1): say what to do next, not only what's in the kit.
 // Pass 2 blind fixes: say that the hallway ends the day (testers didn't know).
-Step out into the main hallway before anyone finds her. That ends the day; come back after dark.
+Step out into the main hallway before anyone finds her. That ends the day.
 -> relay_card_done
 
 // Server trust S9: a re-ask when the first give was refused or lost. One short new line.

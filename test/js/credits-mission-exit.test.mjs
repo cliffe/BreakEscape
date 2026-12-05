@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -14,7 +15,7 @@ const read = (p) => readFileSync(join(js, p), 'utf8');
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 
 globalThis.window = {};
-const om = await import(dataUrl(read('systems/objectives-manager.js')));
+const om = await import(dataUrl(shimAim(read('systems/objectives-manager.js'))));
 
 test('a bond_visualiser conclusion opens the visualiser with missionOver, live and on reload', () => {
     const opened = [];
