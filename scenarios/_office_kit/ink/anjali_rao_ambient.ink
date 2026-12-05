@@ -16,6 +16,10 @@ Anjali Rao: Hello. Grab a drink from the cooler whenever you like.
 -> bye
 
 === ca03 ===
+{ kit_ca03_choice == "read" || kit_ca03_choice == "silent":
+    Anjali Rao: I should have hung up. IT have locked me out with everyone else. #delivery: rueful
+    -> bye
+}
 { kit_key_caught:
     Anjali Rao: Well caught. They'd have kept sending those until somebody gave in.
 - else:
