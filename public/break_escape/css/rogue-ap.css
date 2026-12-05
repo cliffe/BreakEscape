@@ -256,9 +256,17 @@
     margin: 8px 0;
 }
 
+/* Start stays on screen: pinned to the bottom of the scroll pane on an opaque strip, so a
+   first-timer is never left looking at the page preview with Start out of sight below the fold. */
 .rogue-ap .rogue-ap-start-row {
     display: flex;
     justify-content: flex-end;
+    position: sticky;
+    bottom: 0;
+    margin-top: 8px;
+    padding-top: 8px;
+    background: var(--device-frame-face);
+    border-top: 2px solid var(--device-frame-edge);
 }
 
 .rogue-ap .rogue-ap-status.is-refused {
