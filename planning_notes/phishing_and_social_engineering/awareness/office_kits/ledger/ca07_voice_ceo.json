@@ -11,7 +11,7 @@
    {"k": "quiet_off_debrief", "h": "934c6fcc"},
    {"k": "quiet_off_debrief_seen", "h": "4c323673"},
    {"k": "step_away", "h": "4e5b0b4f"},
-   {"k": "chg_ca07_call_choice", "h": "eef415df"}
+   {"k": "chg_ca07_call_choice", "h": "99bc5ac3"}
   ],
   "npc:kit_graham_whitfield": [
    {"k": "chg_out_sets_ca07_there", "h": "cd610333"},
@@ -25,7 +25,8 @@
    {"k": "chg_ca07_done_sets_ca07_call_choice", "h": "f2e8c765"},
    {"k": "chg_ca07_there_knot_ca07_call~rearm", "h": "e2131033"},
    {"k": "chg_ca07_there_sets_ca07_asked~rearm", "h": "d36e0314"},
-   {"k": "chg_ca07_there_sets_ca07_asked~rearm_cue", "h": "c8201c4a"}
+   {"k": "chg_ca07_there_sets_ca07_asked~rearm_cue", "h": "c8201c4a"},
+   {"k": "chg_ca07_call_choice_graham_paid", "h": "ff1d6fcf"}
   ],
   "npc:kit_gwen_pritchard": [
    {"k": "chg_out", "h": "8d1c7ea7"},

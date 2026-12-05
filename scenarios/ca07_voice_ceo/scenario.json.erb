@@ -397,6 +397,7 @@
       "strings": {
         "stepAway": "Go and see a colleague at their desk for a minute. They may ask you something about a call on hold. Your place on the kiosk is saved.",
         "stepAwayGo": "Listen in on the call",
+        "stepAwayWaiting": "The call is still playing out at Graham's desk. The kiosk will bring you back for the debrief as soon as it is over.",
         "brief": "Your target is Brightwell Foods. First you play the scammer: write an email in the name of Brightwell's chief executive, Ravinder Sandhu, asking for something he would never ask for. It's the message that would land alongside a cloned-voice call to accounts payable. Then you swap seats: you're Tom Reilly in accounts payable, covering the finance office's phone and inbox, with three voicemails and two emails waiting. Only the second part is scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the message you wrote, as Tom in the finance office would find it. The lines picked out below are what make it believable.",
@@ -438,7 +439,18 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca07_done",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
@@ -942,6 +954,7 @@
               "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== 'ringback'",
               "onceOnly": true,
               "delayMs": 8000,
+              "whenPerceivable": true,
               "bark": "Ravinder's rung me too, Graham. He knew about Ashcarr, and wants his salary paid somewhere new."
             }
           ]
@@ -1180,6 +1193,14 @@
               "askCueUntil": "kit_ca07_call_choice",
               "askCueMs": 45000,
               "askCueQuiet": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_call_choice",
+              "condition": "value === 'silent' && globalVars.kit_ca07_out === true",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "whenPerceivable": true,
+              "bark": "No one's told me to hold off, so I've paid Ashcarr on the new account."
             }
           ]
         }

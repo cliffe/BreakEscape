@@ -528,6 +528,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         else if (this._beatPanel && stage) this._renderBeat();
         else if (this.pauseAfter && stage) this._renderPause();
         else if (this.stepAwayPanel && stage === 'debrief') this._renderStepAway();
+        else if (stage === 'debrief' && this._debriefHeld()) this._renderDebriefHold();
         else if (stage === 'brief') this._renderBrief();
         else if (stage === 'flip') this._renderFlip();
         else if (stage === 'debrief') this._renderDebrief();
@@ -584,6 +585,41 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this._lookUpButton(panel, beat);
         const skip = s[`${beat ? beat.strings : 'stepAway'}Skip`];
         this._button(panel, isStr(skip) ? skip : STEP_AWAY_COPY.carryOn, () => this._carryOn(beat), 'epr-carry-on aw-button-secondary');
+    }
+
+    /**
+     * EC1/E3: whether the debrief must stay held behind the post-defend scene. True when that beat is
+     * resumeOnDone with a done global, Look up was picked (via is not "carry", so not skipped), and the
+     * done global is not yet true: the outcome is still playing out in the room, so a manual reopen of
+     * the kiosk lands on the waiting card, never the debrief, until the scene finishes (and the watcher
+     * brings the learner back). The scenario's backstop timers guarantee the done global eventually, so
+     * the hold can never be permanent.
+     */
+    _debriefHeld() {
+        if (this.facilitated || this.alreadySeen) return false;
+        const beat = this._defendBeat();
+        if (!beat || !beat.resumeOnDone || !beat.doneGlobal) return false;
+        const s = this.state;
+        if (s[beat.pickedKey] !== true || s[`${beat.pickedKey}Via`] === 'carry') return false;
+        return this.globals?.[beat.doneGlobal] !== true;
+    }
+
+    /** The held debrief's waiting card. It re-renders to the debrief once the beat's done global lands. */
+    _renderDebriefHold() {
+        const beat = this._defendBeat();
+        const s = this.strings;
+        const p = beat.strings;
+        const heading = isStr(s[`${p}WaitingHeading`]) ? s[`${p}WaitingHeading`]
+            : (isStr(s.stepAwayHeading) ? s.stepAwayHeading : STEP_AWAY_COPY.heading);
+        const text = isStr(s[`${p}Waiting`]) ? s[`${p}Waiting`] : BEAT_COPY.waiting;
+        const panel = this._panel(heading, text);
+        panel.classList.add('epr-step-away', 'epr-world-beat', 'epr-debrief-hold');
+        this._beatTagAndTime(panel, beat, false);
+        this._watchReady(() => {
+            if (this.globals?.[beat.doneGlobal] !== true) return;
+            this._render();
+            this._focus();
+        }, beat.doneGlobal);
     }
 
     /**
