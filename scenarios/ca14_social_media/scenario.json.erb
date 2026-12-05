@@ -2,7 +2,7 @@
   "scenario_id": "ca14_social_media",
   "scenario_name": "Social media and oversharing: both sides",
   "titleScreenName": "Social media and oversharing",
-  "scenario_brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker's side: look at what one colleague, Dani Fenwick, has posted in public, pin what an attacker would use, then write one short message built from it. Then you swap sides: you spot the same tricks in a feed and an inbox, and close the gaps, on Dani's profile. Only the inbox is scored.",
+  "scenario_brief": "Training day at Merrin & Sallow. The kiosk has your brief: start there.",
   "endGoal": "Write the test message, then sort the feed and inbox at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -53,7 +53,7 @@
       "conclusionScreen": {
         "type": "success",
         "title": "Social media: finished",
-        "body": "You've seen what one colleague's public posts give away and written one message from them, then worked through the feed, inbox and settings yourself. That's this episode finished. The debrief goes through each one."
+        "body": "You've seen what one colleague's public posts give away and written one message from them, then worked through the feed, inbox and settings yourself. That's this episode finished. The debrief went through each one."
       },
       "tasks": [
         {
@@ -406,6 +406,28 @@
       "variant": "full",
       "durationTargetMin": 15,
       "scopeNote": "Training day at Merrin & Sallow Architects. In scope: Dani Fenwick's public posts and your own profile. Nothing you do here leaves this room.",
+      "flipHaul": [
+        {
+          "label": "What you walked away with",
+          "value": "Yasmin is setting up Dani's access for you, on the strength of one friendly note.",
+          "next": "Next you'd use that access."
+        },
+        {
+          "condition": "globalVars.se_intel_df_leave",
+          "label": "When he is away",
+          "value": "Dani is off all next week, so nobody is likely to ask him about the request."
+        },
+        {
+          "condition": "globalVars.se_intel_df_system",
+          "label": "The system to ask for",
+          "value": "The new finance system, named in a job advert he reposted."
+        },
+        {
+          "condition": "globalVars.se_intel_df_profile",
+          "label": "Who vouches for him",
+          "value": "His manager, Thandiwe Moyo, read straight off his public profile."
+        }
+      ],
       "stages": [
         "brief",
         "osint",
@@ -579,8 +601,9 @@
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
         "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker's side: look at what one colleague, Dani Fenwick, has posted in public, pin what an attacker would use, then write one short message built from it. Then you swap sides: you spot the same tricks in a feed and an inbox, and close the gaps, on Dani's profile. Only the inbox is scored.",
+        "allRight": "You handled every message in the inbox the right way.",
         "flipHeading": "Now you're Yasmin",
-        "flipIntro": "This is the message you just sent, as Yasmin read it while covering for Dani. The lines picked out below are what make it fit the week.",
+        "flipIntro": "This is the message you just sent, as Yasmin read it while covering for Dani. Anything that should have made her stop is picked out below.",
         "flipDefenderLine": "It named Dani's leave, the new system and his manager, and asked for one small thing, all built from public posts. When a message fits the week, a colleague acting on it is the ordinary thing to do.",
         "flipNoSend": "Your message didn't go out this time, so there's nothing of yours to show. Next, you spot the same moves in a feed and an inbox, and close the gaps, on Dani's profile.",
         "flipMissed": "The defence is the same either way: next, you spot the same moves in a feed and an inbox, and close the gaps, on Dani's profile.",
@@ -593,7 +616,7 @@
         "defendOnly": "A well-made message is built from scraps anyone could find online, and anyone can be pulled in by one. The ones you were caught out by are shown below, with what gave each one away.",
         "flipDefenderLineByChoice": {
           "df_pretext_access_now": "Yasmin read it between two things. It named Dani's leave, the new system and Thandiwe, so it fitted the week, and the rush left no room to check. When a message fits the week, a colleague acting on it is the ordinary thing to do.",
-          "df_pretext_access_calm": "It named a week she knew Dani was away and asked one easy favour, so Yasmin set the access up without a second thought. The ease is exactly what slipped it past her."
+          "df_pretext_access_calm": "It named a week she knew Dani was away and asked one easy favour, so Yasmin set the access up without a second thought. The ease is exactly what slipped it past her. The other opener on the list, 'sort it today', would have shown one sign: unexpected pressure to act fast."
         }
       },
       "debrief": {
@@ -896,6 +919,7 @@
           ]
         },
         "emailReplyDelay": 6,
+        "ticksOnSend": true,
         "redFlagMeter": true,
         "urgency": {
           "advisoryMax": "low"
