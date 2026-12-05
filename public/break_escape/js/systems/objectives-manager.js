@@ -1837,15 +1837,22 @@ export class ObjectivesManager {
       // "Optional: " in a title repeats the headline when every task is optional
       const names = tasks.slice(0, MAX_LISTED).map(t => allOptional ? String(t.title).replace(/^Optional:\s*/i, '') : t.title).join(', ');
       const more = tasks.length > MAX_LISTED ? ` and ${tasks.length - MAX_LISTED} more` : '';
-      window.gameAlert(`${headline}: ${names}${more}`, 'info', 'Objective Updated');
+      window.gameAlert(`${headline}: ${names}${more}`, 'info', 'Objective Updated', 5000, {
+        staleIf: () => !tasks.some(t => t.status === 'active'),
+      });
     }
   }
 
+  // The three unlock toasts wait behind an open panel (the episode kiosk included) and carry staleIf:
+  // a held unlock whose task or aim has moved on by the time the panel closes (the debrief task ticked
+  // by Finish) is dropped, not shown late beside "Episode complete".
   showTaskUnlockedNotification(task) {
     // A phone: the pill blinks and its count and sheet show the new task (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New task', task.title)) return;
     if (window.gameAlert) {
-      window.gameAlert(`New Task: ${task.title}`, 'info', 'Objective Updated');
+      window.gameAlert(`New Task: ${task.title}`, 'info', 'Objective Updated', 5000, {
+        staleIf: () => task.status !== 'active',
+      });
     }
   }
   
@@ -1886,7 +1893,13 @@ export class ObjectivesManager {
     // A phone: the pill blinks and its line shows the new aim (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New aim', aim.title)) return;
     if (window.gameAlert) {
-      window.gameAlert(`New Objective: ${aim.title}`, 'info', 'Mission Updated');
+      window.gameAlert(`New Objective: ${aim.title}`, 'info', 'Mission Updated', 5000, {
+        // Stale once the aim is done, or while its last open task is completing: the aim
+        // stays active for one server round trip after that task leaves 'active'. An aim
+        // with no active task for another reason (later tasks still locked) stays fresh.
+        staleIf: () => aim.status !== 'active'
+          || (aim.tasks.some(t => t.status === 'completing') && !aim.tasks.some(t => t.status === 'active')),
+      });
     }
   }
   
