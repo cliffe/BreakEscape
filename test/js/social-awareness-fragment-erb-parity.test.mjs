@@ -90,10 +90,9 @@ const STRINGS_ERB_ONLY_OK = new Set(['conceptPanel', 'flipCallIntro', 'flipPageI
     'worldBeatSkip', 'worldBeatBack', 'worldBeatTime', 'worldBeatTag', 'worldBeatCornerSkip', 'worldBeatCornerTime', 'worldBeatTrapGo', 'worldBeatTrapSkip', 'worldBeatTrapBack', 'worldBeatTrapTime', 'worldBeatCafeGo', 'worldBeatCafeSkip', 'worldBeatCafeBack', 'worldBeatCafeTime',
     'flipGuessIntroNoSpray', 'flipDefenderLineNoSpray', 'flipPageIntroByHost', 'flipDefenderLineByHost', 'flipDefenderLineByGlobal', 'debriefHostLineByHost',
     'flipPlay', 'flipHaulHeading',
-    // ca03 R5 C13: full-episode-only debrief/stage-bar polish. stepLabels relabels the red-team "write" stage to "Call"
-    // (the defend-only twin has no write stage, like `stages`); weakestUnnamed/weakestUnnameds reword the weakest-skill
-    // debrief line for the full episode so a tell slipped on a genuine call no longer reads as "your call was right".
-    'stepLabels', 'weakestUnnamed', 'weakestUnnameds']);
+    // ca03 R5 C13: stepLabels relabels the red-team "write" stage to "Call" (the defend-only twin has no write stage,
+    // like `stages`).
+    'stepLabels']);
 // triage-set-level keys allowed to exist only in the erb.
 const SET_ERB_ONLY_OK = new Set(['playerSentAuth']);
 
