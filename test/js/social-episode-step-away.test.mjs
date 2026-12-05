@@ -705,6 +705,92 @@ test('debriefSeen on Finish: completeStage sets it for a step-away episode only,
     assert.ok(M.readState(ep, window.gameState.globalVariables[M.stateKey(ep.id)]).debriefSeen === undefined);
 });
 
+// ── debriefSeen skipTask mappings on Finish (review R1 M1/m1/m2) ─────────────────────────────
+// The real ca10 host mappings (the step-away out-setter and the debriefSeen skipTask) run on the real
+// NPC manager against the real Finish save. skipTask goes to a recorder standing in for the objectives manager.
+const CA10 = JSON.parse(readFileSync(join(here, '../../scenarios/ca10_downloads_and_fake_checks/scenario.json.erb'), 'utf8'));
+function mountCa10StepAway(ep) {
+    const host = Object.values(CA10.rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'niamh_doherty');
+    const state = 'global_variable_changed:episode_e10_downloads_and_fake_checks_state';
+    const mappings = host.eventMappings
+        .filter((m) => m.eventPattern === 'episode_step_away' || (m.eventPattern === state && m.skipTask))
+        .map((m) => (m.eventPattern === state ? { ...m, eventPattern: `global_variable_changed:${M.stateKey(ep.id)}` } : { ...m }));
+    assert.ok(mappings.length === 3, 'the out-setter, the unlock and the skip mapping');
+    const skipped = [];
+    window.objectivesManager = { skipTask: async (id) => { skipped.push(id); }, completeTask: async () => {}, unlockTask: async () => {}, unlockAim: async () => {} };
+    const npcs = new NPCManager(window.eventDispatcher, null);
+    npcs.npcs.set('ep_host', { id: 'ep_host', npcType: 'person', currentKnot: 'start', eventMappings: mappings });
+    npcs._setupEventMappings('ep_host', mappings);
+    return { mappings, skipped };
+}
+
+test('debriefSeen skip on Finish: Look up then Finish skips the step-away task once', async () => {
+    const ep = fullEpisode({ doneGlobal: 'ep_fixture_done' });
+    setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: [...ATTACK_DONE] }, kit_defend_done: true, kit_ca10_out: false, kit_ca10_done: false });
+    const { skipped } = mountCa10StepAway(ep);
+    open(ep);
+    click('.epr-launch');
+    cur().gameResult = { setId: 'fixture_inbox', percent: 50, reportRate: 0.5, verifyCount: 0, answers: ANSWERS.map((a) => ({ ...a })) };
+    cur().complete(true);
+    click('.epr-look-up');
+    await flush();
+    assert.ok(window.gameState.globalVariables.kit_ca10_out === true, 'Look up raised the out global');
+    assert.ok(skipped.length === 0, 'nothing skipped before the debrief is seen');
+    open(ep);
+    click('.stub-finish');
+    await flush();
+    assert.ok(stored(ep.id).debriefSeen === true && stored(ep.id).done.includes('debrief'));
+    assert.ok(isDeepStrictEqual(skipped, ['see_darren_desk']), 'the skip fires on the Finish save');
+});
+
+test('debriefSeen skip on Finish: Carry on then Finish skips nothing, the locked aim stays untouched', async () => {
+    const ep = fullEpisode({ doneGlobal: 'ep_fixture_done' });
+    setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: [...ATTACK_DONE] }, kit_defend_done: true, kit_ca10_out: false, kit_ca10_done: false });
+    const { skipped } = mountCa10StepAway(ep);
+    open(ep);
+    click('.epr-launch');
+    cur().gameResult = { setId: 'fixture_inbox', percent: 50, reportRate: 0.5, verifyCount: 0, answers: ANSWERS.map((a) => ({ ...a })) };
+    cur().complete(true);
+    click('.epr-carry-on');
+    click('.stub-finish');
+    await flush();
+    assert.ok(stored(ep.id).debriefSeen === true, 'the marker still rides with Finish');
+    assert.ok(window.gameState.globalVariables.kit_ca10_out === false, 'never went out');
+    assert.ok(skipped.length === 0, 'no skipTask, so no "Aim closed" toast for an aim never offered');
+});
+
+test('debriefSeen skip mappings in the five step-away episodes (ca02, ca05, ca09, ca10, ca16) all require the out global', () => {
+    const find = (dir, key) => {
+        const j = JSON.parse(readFileSync(join(here, `../../scenarios/${dir}/scenario.json.erb`), 'utf8'));
+        const hits = [];
+        for (const r of Object.values(j.rooms)) for (const n of r.npcs || []) for (const m of n.eventMappings || []) {
+            if (m.skipTask && /debriefSeen === true/.test(m.condition || '')) hits.push(m.condition);
+        }
+        assert.ok(hits.length >= 1, `${dir}: a debriefSeen skip mapping`);
+        for (const c of hits) assert.ok(c.includes(`globalVars.${key} === true`), `${dir}: ${c}`);
+    };
+    find('ca02_cv_lures', 'kit_ca02_out');
+    find('ca05_signin_pages', 'kit_ca05_out');
+    find('ca09_passwords', 'kit_ca09_out');
+    find('ca10_downloads_and_fake_checks', 'kit_ca10_out');
+    find('ca16_insider_risk', 'kit_ca16_out');
+});
+
+test('debriefSeen heal: a state finished before the marker existed gets it from one debrief close, once', () => {
+    const ep = fullEpisode({ doneGlobal: 'ep_fixture_done' });
+    playDefendWithKit(ep);
+    click('.epr-carry-on');
+    const runner = cur();
+    // an old game: done already holds debrief, the marker was never written
+    window.gameState.globalVariables[M.stateKey(ep.id)] = { v: 1, done: [...ATTACK_DONE, 'defend', 'debrief'] };
+    const before = stateEvents(ep.id).length;
+    runner._markDebriefSeen();
+    assert.ok(stored(ep.id).debriefSeen === true, 'backfilled although done includes debrief');
+    assert.ok(stateEvents(ep.id).length === before + 1, 'one save');
+    runner._markDebriefSeen();
+    assert.ok(stateEvents(ep.id).length === before + 1, 'no second save');
+});
+
 test('EC1 6.1: a close without Finish leaves done and the done global as a plain full shell does', () => {
     const shapes = [];
     for (const ep of [fullEpisode({ doneGlobal: 'ep_fixture_done' }), fullEpisode({ stepAway: undefined, doneGlobal: 'ep_fixture_done' })]) {

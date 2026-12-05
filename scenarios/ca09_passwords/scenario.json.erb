@@ -1022,7 +1022,7 @@
             },
             {
               "eventPattern": "global_variable_changed:episode_e9_passwords_state",
-              "condition": "data.value.debriefSeen === true && globalVars.kit_ca09_done !== true",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca09_done !== true && globalVars.kit_ca09_out === true",
               "onceOnly": true,
               "skipTask": "read_chidis_screen"
             }

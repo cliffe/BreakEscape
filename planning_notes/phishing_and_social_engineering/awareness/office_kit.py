@@ -524,7 +524,7 @@ def _host_mappings(kit, row, prefix, state_global):
     m.append({KEY: 'quiet_off_debrief', 'eventPattern': state, 'condition': "data.value.done.includes('debrief')",
               'onceOnly': True, 'setGlobal': {'kit_quiet': False}})
     if row.get('stepAway'):
-        # The panel's Close can leave done without 'debrief'; debriefSeen is the second release.
+        # debriefSeen is set by Finish (same save as 'debrief') and by a bare Close; it is the second release.
         # Conditions support && only, never ||, so it is its own mapping.
         m.append({KEY: 'quiet_off_debrief_seen', 'eventPattern': state, 'condition': 'data.value.debriefSeen === true',
                   'onceOnly': True, 'setGlobal': {'kit_quiet': False}})
