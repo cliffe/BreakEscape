@@ -221,6 +221,11 @@ test('CA-4: feedbackScrollTop shows the card and Next with the least scroll', ()
     eq(feedbackScrollTop({ scrollTop: 200, paneTop: 100, paneHeight: 300, startTop: 40, endBottom: 160, verdictTop: 50 }), 140, 'scrolls up to the card');
     eq(feedbackScrollTop({ scrollTop: 10, paneTop: 100, paneHeight: 300, startTop: 40, endBottom: 160, verdictTop: 20 }), 0, 'never negative');
     eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 600, verdictTop: 20 }), 0, 'verdict above start clamps to 0');
+    // Fix 4b: verdict (offset 130) to Next bottom must exceed the 300 pane by at most 12px to show Next
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 520, verdictTop: 230 }), 120, 'verdict..Next fits: Next shown');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 538, verdictTop: 230 }), 138, 'verdict..Next 8px too tall: Next shown, verdict 8px clipped');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 542, verdictTop: 230 }), 142, 'verdict..Next exactly 12px too tall: Next shown');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 543, verdictTop: 230 }), 130, 'more than 12px too tall: verdict stays on top as before');
 });
 
 test('CSL R2: result summary rows are 44px targets, the short Result chrome is tighter, montage is full width', () => {

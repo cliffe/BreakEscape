@@ -51,8 +51,12 @@ export function awarenessWeakestLineFor(kinds, it = 'it') {
  * coordinates from getBoundingClientRect, except scrollTop and paneHeight. When the whole card
  * (startTop to endBottom, the Next button included) fits in the pane, scroll the least that
  * shows all of it: no scroll at all when it already fits, so the transcript title stays. When
- * it does not fit, put the verdict line (verdictTop) at the top, as before.
+ * it does not fit, put the verdict line (verdictTop) at the top, as before, unless Next would
+ * then sit only a few pixels (NEXT_SLACK, under half a text line) below the pane edge: then scroll
+ * those few pixels further, so the button is not left clipped (ca03 Fix 4b, 1000px viewport,
+ * where verdict-to-Next was 8px taller than the pane). A taller card still keeps the verdict on top.
  */
+export const NEXT_SLACK = 12;
 export function feedbackScrollTop({ scrollTop, paneTop, paneHeight, startTop, endBottom, verdictTop }) {
     const off = (v) => scrollTop + (v - paneTop);
     const start = off(startTop), end = off(endBottom);
@@ -61,7 +65,9 @@ export function feedbackScrollTop({ scrollTop, paneTop, paneHeight, startTop, en
         if (end > scrollTop + paneHeight) return Math.max(0, end - paneHeight);
         return scrollTop;
     }
-    return Math.max(0, off(verdictTop));
+    const verdict = off(verdictTop);
+    if (end - verdict - paneHeight <= NEXT_SLACK) return Math.max(0, end - paneHeight);
+    return Math.max(0, verdict);
 }
 
 export function isNonEmail(recOrKind) {
