@@ -2471,7 +2471,11 @@ export default class NPCManager {
           dropIfBusy,
           dropInFight,
           // A dropped scene never happened: the NPC's next talk must not enter its knot (m3)
+          // Unless the player's own chat with this NPC is open: it entered the set knot during the
+          // start delay (lastEnteredKnot is that knot), so putting `from` back would make the next
+          // reopen re-enter the old knot (R2 m1)
           onDrop: () => {
+            if (window.MinigameFramework?.currentMinigame?.npcId === npc.id) return;
             if (knotMove && npc.currentKnot === knotMove.set) npc.currentKnot = knotMove.from;
           },
           ...heldCtx,
