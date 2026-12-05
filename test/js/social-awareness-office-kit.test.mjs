@@ -1558,11 +1558,12 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     if (ep === 'ca09') assert.ok(!close.condition.includes('||') && close.condition.split(' && ').includes('globalVars.kit_ca09_note_seen === true'), `${name}: close-silent needs the note seen`);
     // ca09: an unseen close starts a short timer that settles "asked" to silent (no wait for the 60 s fallback),
     // from a mapping that is last in the colleague's list, onceOnly, && only; the knot re-offers while the choice is 'asked'
+    // R1205: ca09 timer raised 12000 -> 30000 ms so a slower reader of Chidi's screen is not auto-silenced (upper bound 30000).
     if (ep === 'ca09') {
       const last = cm.filter((m) => m.eventPattern !== 'game_loaded').slice(-1)[0];   // the three re-arm mappings are appended after it
       assert.ok(last.eventPattern === `conversation_closed:kit_${w.stub}` && last.onceOnly === true && !last.condition.includes('||') && last.condition.split(' && ').includes("globalVars.kit_ca09_note_seen !== true") && last.condition.includes(`${ch} === 'asked'`) && last.setGlobal && last.setGlobal.kit_ca09_closed_unseen === true, `${name}: last mapping marks an unseen close`);
       const tu = (sc.timers || []).find((t) => t.id === 'kit_ca09_t_unseen');
-      assert.ok(tu && tu.startOnGlobal === 'kit_ca09_closed_unseen' && tu.delayMs >= 6000 && tu.delayMs <= 20000 && tu.condition === `globalVars.${ch} === 'asked' && globalVars.kit_ca09_note_seen !== true` && tu.setGlobal[ch] === 'silent', `${name}: unseen-close timer settles asked to silent`);
+      assert.ok(tu && tu.startOnGlobal === 'kit_ca09_closed_unseen' && tu.delayMs >= 6000 && tu.delayMs <= 30000 && tu.condition === `globalVars.${ch} === 'asked' && globalVars.kit_ca09_note_seen !== true` && tu.setGlobal[ch] === 'silent', `${name}: unseen-close timer settles asked to silent`);
       assert.ok(sc.globalVariables.kit_ca09_closed_unseen === false, `${name}: kit_ca09_closed_unseen is a scenario global`);
       const ink = readFileSync(join(root, 'scenarios/_office_kit/ink', `${w.stub}_ambient.ink`), 'utf8');
       const g = ink.match(/=== ca09_note ===\n(\{[^\n]*:)\n/)[1];
@@ -1590,7 +1591,8 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
       // every walk has a fallback timer
       const walkTimers = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${ep}_t_`) && !['tail', 'done', 'done_out'].includes(t.id.split('_t_')[1]));
       assert.ok(walkTimers.length >= 1, `${name}: a walk fallback timer`);
-      assert.ok(walkTimers.every((t) => t.delayMs >= 6000 && t.delayMs <= 20000), `${name}: walk fallbacks 6-20 s`);
+      // R1205: ca09 kit_ca09_t_unseen is a settle timer (30 s), not a walk fallback; its own 6-30 s bound is asserted in the ca09 block above.
+      assert.ok(walkTimers.filter((t) => t.id !== 'kit_ca09_t_unseen').every((t) => t.delayMs >= 6000 && t.delayMs <= 20000), `${name}: walk fallbacks 6-20 s`);
       // the colleague's needs freeze
       const th = col.needs && col.needs.thirst;
       assert.ok(th && th.decayPerMin === 0.01 && th.urgentAt === 50 && th.initial > 50, `${name}: colleague thirst is frozen (full dict)`);
