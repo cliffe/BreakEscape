@@ -150,7 +150,7 @@
     {
       "id": "kit_ca15_t_tail",
       "startOnGlobal": "kit_ca15_asked",
-      "delayMs": 45000,
+      "delayMs": 90000,
       "condition": "globalVars.kit_ca15_stick_choice === ''",
       "setGlobal": {
         "kit_ca15_stick_choice": "leave"
@@ -177,7 +177,7 @@
     {
       "id": "kit_ca15_t_done",
       "startOnGlobal": "kit_ca15_asked",
-      "delayMs": 115000,
+      "delayMs": 160000,
       "condition": "!globalVars.kit_ca15_done",
       "setGlobal": {
         "kit_ca15_done": true
@@ -186,7 +186,7 @@
     {
       "id": "kit_ca15_t_done_out",
       "startOnGlobal": "kit_ca15_out",
-      "delayMs": 175000,
+      "delayMs": 220000,
       "condition": "!globalVars.kit_ca15_done && globalVars.kit_ca15_asked !== true",
       "setGlobal": {
         "kit_ca15_done": true
@@ -932,7 +932,7 @@
           "after": "defend",
           "event": "episode_step_away",
           "readyGlobal": "kit_defend_done",
-          "doneGlobal": null,
+          "doneGlobal": "kit_ca15_done",
           "pickedKey": "stepAwayPicked",
           "strings": "stepAway"
         }
@@ -1368,7 +1368,7 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca15_stick_choice",
-              "askCueMs": 45000
+              "askCueMs": 90000
             },
             {
               "eventPattern": "conversation_closed:kit_fatima_begum",
@@ -1476,7 +1476,7 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca15_stick_choice",
-              "askCueMs": 45000
+              "askCueMs": 90000
             },
             {
               "eventPattern": "game_loaded",
@@ -1486,7 +1486,7 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca15_stick_choice",
-              "askCueMs": 45000,
+              "askCueMs": 90000,
               "askCueQuiet": true
             }
           ]
