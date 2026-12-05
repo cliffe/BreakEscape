@@ -15,9 +15,7 @@ const BANNED = ['one this morning', '01:02', 'twelve hours', 'twelve-hour', '12 
 // "12-hour clock" is the ransom deadline (02:47 + 12 h = 14:47, PLAN_R5 1.1) and stays.
 const ALLOWED = ['12-hour clock'];
 
-// m02_opening_briefing.ink is skipped until slice S2 rewrites it (it still has twelve-hour
-// lines). S2 must delete the entry below, and the file must then pass.
-const SKIP = new Set(['m02_opening_briefing.ink']);
+const SKIP = new Set([]);
 
 function offences(label, raw) {
     let text = raw.toLowerCase();

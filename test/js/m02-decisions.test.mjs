@@ -39,7 +39,7 @@ test('briefing: trimmed lines are gone and the key facts remain', () => {
     for (const gone of ['chalkboard', 'Half the NHS', 'genuinely booked', 'still in the wires']) {
         assert.ok(t.includes(gone) === false, `${gone} removed`);
     }
-    for (const kept of ['Forty-seven people', 'Ghost', 'Recover the decryption keys and bring', 'Dr. Sarah Kim', 'Gary Whitlock', 'Ghost may have had help']) {
+    for (const kept of ['Forty-seven patients', 'Ghost', 'without paying', 'Dr Sarah Kim', 'Gary Whitlock', 'help from someone on the staff']) {
         assert.ok(t.includes(kept), `${kept} kept`);
     }
 });
