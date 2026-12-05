@@ -1,0 +1,13 @@
+{
+  "key": "5fcb30be4b9f6d57e3b6d74fca5dec7a",
+  "npc": "kit_gwen_pritchard",
+  "text": "Adaeze's stuck in meetings all day.",
+  "voice": "Sulafat",
+  "style": "Brightwell's IT service desk lead, in her late 30s, friendly and practical. Speak with a consistent South Wales accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca07_voice_ceo_defend",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T11:14:04Z"
+}

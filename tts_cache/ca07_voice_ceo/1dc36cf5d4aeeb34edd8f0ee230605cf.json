@@ -1,13 +1,13 @@
 {
-  "key": "7e491b2f3f4be07fe3f3c0b61b8c0c21",
+  "key": "1dc36cf5d4aeeb34edd8f0ee230605cf",
   "npc": "kit_graham_whitfield",
-  "text": "Ledgers won't balance themselves.",
+  "text": "Second cup and it's not even lunch.",
   "voice": "Umbriel",
   "style": "Brightwell's finance training lead, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
-  "scenario": "ca13_ai_assistant",
+  "scenario": "ca07_voice_ceo",
   "source": "generate",
-  "generated": "2026-11-22",
-  "recorded_at": "2026-11-22T15:01:18Z"
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T11:13:53Z"
 }
