@@ -1,5 +1,11 @@
 import { displayDashes } from '../utils/display-dashes.js';
 
+// add/remove only (the test doubles have no classList.toggle)
+const setHeldClass = (el, on) => on ? el.classList?.add('scenario-timer-clock--held') : el.classList?.remove('scenario-timer-clock--held');
+
+// A held waitUntilIdle timer reads WAITING only after being held this long.
+const HELD_DISPLAY_MS = 500;
+
 /**
  * The HUD text for a timer's time left. By default "mm:ss" of real time. A timer
  * with "countdownHours": N (opt-in) stands for an N-hour window in the story, so
@@ -45,6 +51,10 @@ class ScenarioTimerUI {
     this.game = game;
     this.scenario = scenario;
     this.timers = scenario.timers || [];
+    // Scenario-level opt-in: "timerHud": { "maxClocks": 2 } shows the two soonest pending
+    // visible timers. Default 1 (the soonest only), which is what every mission had before.
+    const maxClocks = Number(scenario.timerHud?.maxClocks);
+    this.maxClocks = maxClocks >= 2 ? 2 : 1;
     this.firedTimers = new Set();  // Track which timers have already fired
     this.startTime = Date.now();
 
@@ -53,6 +63,8 @@ class ScenarioTimerUI {
     // ScenarioTimerDispatcher's own tracking so the display matches the mechanic.
     // null = dormant (waiting for startOnGlobal); number = epoch ms when started.
     this._timerStartTimes = new Map();
+    // timer id -> epoch ms it was first seen due and held (for the WAITING readout)
+    this._heldSince = new Map();
     this._eventSubs = [];
 
     for (const timer of this.timers) {
@@ -113,6 +125,9 @@ class ScenarioTimerUI {
       this.displayElement = document.getElementById('scenario-timer-display');
       this.labelElement = this.displayElement.querySelector('.scenario-timer-label');
       this.clockElement = this.displayElement.querySelector('.scenario-timer-clock');
+      this.row2Element = this.displayElement.querySelector('.scenario-timer-row2');
+      this.label2Element = this.displayElement.querySelector('.scenario-timer-label2');
+      this.clock2Element = this.displayElement.querySelector('.scenario-timer-clock2');
       return;
     }
     
@@ -134,6 +149,18 @@ class ScenarioTimerUI {
     // Assemble display
     this.displayElement.appendChild(this.labelElement);
     this.displayElement.appendChild(this.clockElement);
+
+    // Second clock (two-clock HUD): the next pending visible timer after the soonest
+    this.row2Element = document.createElement('div');
+    this.row2Element.className = 'scenario-timer-row2';
+    this.row2Element.style.display = 'none';
+    this.label2Element = document.createElement('div');
+    this.label2Element.className = 'scenario-timer-label scenario-timer-label2';
+    this.clock2Element = document.createElement('div');
+    this.clock2Element.className = 'scenario-timer-clock scenario-timer-clock2';
+    this.row2Element.appendChild(this.label2Element);
+    this.row2Element.appendChild(this.clock2Element);
+    this.displayElement.appendChild(this.row2Element);
     document.body.appendChild(this.displayElement);
   }
 
@@ -160,7 +187,24 @@ class ScenarioTimerUI {
       this.displayElement.classList.remove('scenario-timer--amber', 'scenario-timer--red');
     }
     if (this.labelElement) this.labelElement.textContent = '';
-    if (this.clockElement) this.clockElement.textContent = '';
+    if (this.clockElement) {
+      this.clockElement.textContent = '';
+      this.clockElement.classList?.remove('scenario-timer-clock--held');
+    }
+    this._clearSecondRow();
+  }
+
+  /** Hide the second clock row and blank its text. @private */
+  _clearSecondRow() {
+    if (this.row2Element) {
+      this.row2Element.style.display = 'none';
+      this.row2Element.classList?.remove('scenario-timer--amber', 'scenario-timer--red');
+    }
+    if (this.label2Element) this.label2Element.textContent = '';
+    if (this.clock2Element) {
+      this.clock2Element.textContent = '';
+      this.clock2Element.classList?.remove('scenario-timer-clock--held');
+    }
   }
 
   /**
@@ -169,6 +213,20 @@ class ScenarioTimerUI {
    * @returns {Object|null} Timer config or null if none pending
    */
   _getNextPendingTimer() {
+    return this._getPendingTimers(1)[0] || null;
+  }
+
+  /**
+   * Pending visible timers, at most `limit`. With `limit` 1 (the default HUD) this is the
+   * first in list order, as it always was. With 2, soonest first. A timer whose label matches
+   * one already listed is skipped, so staged timers of one thing (sis01's "Patient
+   * Deterioration" steps) show as one clock, the next stage.
+   * @private
+   * @param {number} [limit=2]
+   * @returns {Object[]}
+   */
+  _getPendingTimers(limit = 2) {
+    const pending = [];
     for (const timer of this.timers) {
       // Skip if already fired or cancelled (here, or in the dispatcher: after a reload
       // it restores the timers that fired before it, which this widget never saw)
@@ -201,11 +259,23 @@ class ScenarioTimerUI {
         }
       }
       
-      // This timer is pending - return it
-      return timer;
+      pending.push(timer);
+      // One clock (the default): stop at the first pending visible timer in list order,
+      // exactly as the HUD did before two clocks existed (no sorting, no label collapse).
+      if (limit < 2) return pending;
     }
-    
-    return null;  // No pending timers
+
+    const now = Date.now();
+    const remaining = (t) => t.delayMs - (now - (this._getTimerStartTime(t) ?? this.startTime));
+    pending.sort((a, b) => remaining(a) - remaining(b));  // stable: list order breaks ties
+    const out = [];
+    for (const timer of pending) {
+      const label = displayDashes(timer.label || 'Incoming Event');
+      if (out.some(t => displayDashes(t.label || 'Incoming Event') === label)) continue;
+      out.push(timer);
+      if (out.length >= limit) break;
+    }
+    return out;
   }
 
   /**
@@ -294,9 +364,9 @@ class ScenarioTimerUI {
    * @private
    */
   _tick() {
-    const nextTimer = this._getNextPendingTimer();
+    const pending = this._getPendingTimers(this.maxClocks);
     
-    if (!nextTimer) {
+    if (pending.length === 0) {
       // No pending timers - hide display and clear its text
       this._clearDisplay();
       return;
@@ -305,26 +375,53 @@ class ScenarioTimerUI {
     // Show display
     this.displayElement.style.display = 'block';
 
-    // Calculate time remaining from this timer's own start (scene start, or the moment
-    // its startOnGlobal trigger fired). _getNextPendingTimer already excluded dormant timers.
-    const startTime = this._getTimerStartTime(nextTimer) ?? this.startTime;
-    const elapsedMs = Date.now() - startTime;
-    const remainingMs = nextTimer.delayMs - elapsedMs;
-    const remainingSec = Math.max(0, Math.ceil(remainingMs / 1000));
-    
+    // Time remaining runs from each timer's own start (scene start, or the moment its
+    // startOnGlobal trigger fired). _getPendingTimers already excluded dormant timers.
+    const remainingOf = (timer) =>
+      timer.delayMs - (Date.now() - (this._getTimerStartTime(timer) ?? this.startTime));
+    // A waitUntilIdle timer that is due but held (the player is in a chat, notes or the VM)
+    // reads WAITING and takes no urgency colour, instead of sitting at a flashing 00:00.
+    // It only reads WAITING once held for HELD_DISPLAY_MS, so a timer firing on the next
+    // frame, or one whose give_item is still settling, shows 00:00 and never flashes it.
+    const nowMs = Date.now();
+    const inFlight = (timer) => !!window.scenarioTimerDispatcher?._inFlight?.has?.(timer.id);
+    const isHeld = (timer, ms) => {
+      if (!timer.waitUntilIdle || ms > 0 || inFlight(timer)) {
+        this._heldSince.delete(timer.id);
+        return false;
+      }
+      if (!this._heldSince.has(timer.id)) this._heldSince.set(timer.id, nowMs);
+      return nowMs - this._heldSince.get(timer.id) >= HELD_DISPLAY_MS;
+    };
+    const clockText = (timer, ms) => isHeld(timer, ms) ? 'WAITING' : formatTimerCountdown(timer, ms);
+    const urgency = (remainingSec) => remainingSec < 60 ? 'scenario-timer--red'
+      : remainingSec < 300 ? 'scenario-timer--amber' : null;
+
+    const first = pending[0];
+    const remainingMs = remainingOf(first);
     // "mm:ss", or "<n> h left" for a timer with countdownHours
-    const timeStr = formatTimerCountdown(nextTimer, remainingMs);
-    
-    // Update label and clock
-    this.labelElement.textContent = displayDashes(nextTimer.label || 'Incoming Event');
-    this.clockElement.textContent = timeStr;
-    
-    // Update urgency class
+    this.labelElement.textContent = displayDashes(first.label || 'Incoming Event');
+    this.clockElement.textContent = clockText(first, remainingMs);
+    setHeldClass(this.clockElement, isHeld(first, remainingMs));
+
+    // Urgency class on the box follows the soonest clock
     this.displayElement.classList.remove('scenario-timer--amber', 'scenario-timer--red');
-    if (remainingSec < 60) {
-      this.displayElement.classList.add('scenario-timer--red');  // < 1 min: RED
-    } else if (remainingSec < 300) {
-      this.displayElement.classList.add('scenario-timer--amber');  // < 5 min: AMBER
+    const cls = isHeld(first, remainingMs) ? null : urgency(Math.max(0, Math.ceil(remainingMs / 1000)));
+    if (cls) this.displayElement.classList.add(cls);
+
+    // Second clock
+    const second = pending[1];
+    if (second && this.row2Element) {
+      const ms2 = remainingOf(second);
+      this.row2Element.style.display = 'block';
+      this.label2Element.textContent = displayDashes(second.label || 'Incoming Event');
+      this.clock2Element.textContent = clockText(second, ms2);
+      setHeldClass(this.clock2Element, isHeld(second, ms2));
+      this.row2Element.classList?.remove('scenario-timer--amber', 'scenario-timer--red');
+      const cls2 = isHeld(second, ms2) ? null : urgency(Math.max(0, Math.ceil(ms2 / 1000)));
+      if (cls2) this.row2Element.classList?.add(cls2);
+    } else {
+      this._clearSecondRow();
     }
   }
 
