@@ -32,7 +32,7 @@ log.push({ options: await ev(h, () => (window.__test.minigame.getState()?.contro
 const pat = { words: '^Make it three words', save: '^Add this year', silent: 'Say nothing' }[path];
 const ch = await ev(h, (p) => window.__test.minigame.choose(p), pat);
 log.push({ chose: JSON.stringify(ch).slice(0, 200) });
-await h.t(1500);
+await h.t(1500 + Number(process.env.HOLD_MS || 0)); // HOLD_MS keeps Lorna's chat open after the choice (R2 proof: 10000)
 await shot(h, out, `ca18_lorna_${path}_reply`);
 const rep = await ev(h, () => { const s = window.__test.minigame.getState(); return { active: window.__test.minigame.isActive(), text: s?.text, controls: (s?.controls || []).map(c => c.label || c.text || String(c)) }; });
 log.push({ reply: rep });
