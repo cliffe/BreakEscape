@@ -533,7 +533,8 @@ export async function leaveCaEpisode(deps = {}) {
     // still up, otherwise the panel's (the hold the panel route cleared before it called us).
     const failed = () => {
         navigating = false;
-        if (w?.player) w.player.disableMovement = false;
+        // R2 r2-m1: the conclusion screen keeps movement off until it closes; give movement back only off-screen
+        if (w?.player && !caScreenOpen) w.player.disableMovement = false;
         if (btn) btn.disabled = false;
         if (!caScreenOpen) holdEnding(() => leaveCaEpisode(deps), { reason: CA_DONE });
     };

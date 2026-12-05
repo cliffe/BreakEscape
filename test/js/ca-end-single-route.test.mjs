@@ -345,7 +345,7 @@ test('a failed leave from the screen gives back movement and the button; a faile
     E._setCaNavigate?.(() => { if (boom) throw new Error('nav failed'); nav += 1; });
     const asked = E.confirmCaEpisodeEnd(); click('ending-check-end'); await asked;
     click('ca-episode-return'); await tick();
-    assert.equal(window.player.disableMovement, false, 'movement restored');
+    assert.equal(window.player.disableMovement, true, 'the screen is still up, so movement stays off (R2 r2-m1, 2026-12-05)');
     assert.equal(document.getElementById('ca-episode-return').disabled, false, 'the button can be pressed again');
     assert.equal(overlays(), 1);
     boom = false;
