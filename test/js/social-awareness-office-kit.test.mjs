@@ -305,9 +305,16 @@ const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOn
 // It reads !done and an empty choice instead. A follow-through bark on the answer reads !done and may keep or drop
 // kit_quiet (nothing that sets done reads it). Every other chain bark keeps kit_quiet === true.
 const hasBackstop = (sc) => (sc.timers || []).some((t) => /^kit_ca\d+_t_done_out$/.test(t.id));
+// Tarrowby lost-bark fix: the lead-in (ask) bark of these three drops !done and reads only the live choice (the kit set piece's
+// `leadInNoDone`), so a done timer that flips while the player is in a minigame cannot drop it. The ask mapping beside it keeps !done.
+const LEAD_IN_NO_DONE = new Set(['ca02', 'ca06', 'ca15']);
 const barkGateOk = (m, sc) => {
   const c = m.condition || '';
-  if (m.targetKnot && hasBackstop(sc)) return !/kit_quiet/.test(c) && /!globalVars\.kit_ca\d+_done/.test(c) && /_choice === ''/.test(c);
+  if (m.targetKnot && hasBackstop(sc)) {
+    const ep = (c.match(/kit_(ca\d+)_/) || [])[1];
+    if (LEAD_IN_NO_DONE.has(ep)) return !/kit_quiet/.test(c) && !/!globalVars\.kit_ca\d+_done/.test(c) && /_choice === ''/.test(c);
+    return !/kit_quiet/.test(c) && /!globalVars\.kit_ca\d+_done/.test(c) && /_choice === ''/.test(c);
+  }
   // followThroughNoDone episodes (CA R5 C11, ca05 only so far): the choice-triggered follow-through bark drops !done so it
   // still fires when the player lingers in the chat past the delay (the mapping waits for the chat to close, by which
   // time done would be true). It must still read out, exclude the right answer (captured value and live choice) and not
@@ -955,7 +962,9 @@ const W5 = {
     partner: 'kit_zainab_hussain', partnerStub: 'zainab_hussain', partnerGuard: 'kit_ca02_moved', hostId: 'fatima_begum', hostSpeaks: true,
     there: 'kit_ca02_there', choice: 'kit_ca02_cv_choice', silent: 'silent', knot: 'ca02_cv', right: 'report', wrong: 'enable', values: ['report', 'enable', 'silent'],
     staffBarks: 2, hostBarks: 1, panelEntries: 3, arrayWrap: true, walks: 0, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
-    pcName: "Chidi's PC", pron: 'his', movedSprite: 'pc1_locked_isolated', requestDelay: 5500 },
+    pcName: "Chidi's PC", pron: 'his', movedSprite: 'pc1_locked_isolated', requestDelay: 5500,
+    // CA lost-bark fix (Tarrowby): as ca05, the follow-through pair drops !done and reads the live choice.
+    followThroughNoDone: true },
 };
 // Wave 6 (WAVE6_BUILD.md s12): ca10, ca07 and ca18, in the wave 5 shape. EMPTY until each shell's kit step (sheet s13 steps 3-5)
 // adds its entry; every W6 case loops over it, so an empty map passes. Fields as W5's, plus askedFirst, kioskVariants and requestDelay.
@@ -1546,7 +1555,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     // the ask is gated on not answered and not done; the re-arm copies the same and add asked !== true / === true
     assert.ok(ask.condition.includes(`!globalVars.${done}`) && ask.condition.includes(`globalVars.${ch} === ''`) && !/kit_quiet/.test(ask.condition) && ask.askCue === true && ask.askCueUntil === ch && ask.askCueMs === 45000, `${name}: ask gated on !done and empty choice, no kit_quiet, marker lasts the reply window`);
     const rearm = cm.filter((m) => m.eventPattern === 'game_loaded');
-    assert.ok(rearm.length === 3 && rearm.every((m) => m.onceOnly === true && m.delayMs === ask.delayMs && m.condition.includes(`globalVars.${w.there} === true`) && m.condition.includes(`!globalVars.${done}`)), `${name}: three onceOnly game_loaded re-arm mappings, same delay as the ask`);
+    assert.ok(rearm.length === 3 && rearm.every((m) => m.onceOnly === true && m.delayMs === ask.delayMs && m.condition.includes(`globalVars.${w.there} === true`) && (m.condition.includes(`!globalVars.${done}`) || (LEAD_IN_NO_DONE.has(ep) && m.bark && m.targetKnot))), `${name}: three onceOnly game_loaded re-arm mappings, same delay as the ask`);
     assert.deepEqual(cm.slice(-3), rearm, `${name}: re-arm mappings are appended last`);
     if (!(name in W5 || name in W6)) {
       // every walk has a fallback timer
@@ -1866,7 +1875,7 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     const r6 = cm.find((m) => m.eventPattern === there && m.setGlobal && m.setGlobal[`kit_${ep}_asked`] === true);
     only(r5, 'row 5'); only(r6, 'row 6');
     // the ask carries no kit_quiet (reopening the debrief clears it and dropped the ask): it reads an empty choice and !done
-    assert.equal(r5.condition, `${c.v} && globalVars.${ch} === '' && ${c.nD}`, `${name}: row 5 reads an empty choice and not done, no quiet`);
+    assert.equal(r5.condition, LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === '' && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
     assert.equal(r6.condition, `${c.v} && ${c.nD} && globalVars.${ch} === ''`, `${name}: row 6 reads not done and an empty choice, no quiet`);
     assert.ok(!/kit_quiet/.test(r5.condition + r6.condition), `${name}: neither ask row reads kit_quiet`);
     assert.deepEqual([r6.askCue, r6.askCueUntil, r6.askCueMs, r6.whenPerceivable], [true, ch, 45000, true], `${name}: row 6 marker lasts the reply window and until the answer`);
@@ -2393,4 +2402,20 @@ test('wave 5: ca14 PC "Lorna is waiting to hear" only while the photo choice is 
   const spr = pc.spriteVariants.filter((v) => v.condition.includes("kit_ca14_photo_choice === 'asked'"));
   assert.equal(spr.length, 1);
   assert.ok(spr[0].condition.includes('!globalVars.kit_ca14_done'), 'sprite asked variant mirrors the done guard');
+});
+
+test('Tarrowby lost-bark fix: ca02, ca06 and ca15 lead-in barks (and their reload twins) read the live choice, not !done; the ask keeps !done', () => {
+  for (const name of ['ca02_cv_lures', 'ca06_texts_and_qr', 'ca15_shadow_it']) {
+    const w = W456[name], sc = w4Shell(name), ep = w.ep, ch = w.choice;
+    const all = [];
+    for (const n of sc.rooms.training_room.npcs) for (const m of n.eventMappings || []) if (m.bark && m.targetKnot === w.knot) all.push(m);
+    assert.ok(all.length >= 2, `${name}: the lead-in bark and its game_loaded twin exist`);
+    for (const m of all) {
+      assert.ok(!m.condition.includes(`kit_${ep}_done`), `${name} ${m.eventPattern}: lead-in bark does not read done`);
+      assert.ok(m.condition.includes(`globalVars.${ch} === ''`) && !m.condition.includes('||'), `${name} ${m.eventPattern}: reads the live choice, no ||`);
+    }
+    const asks = [];
+    for (const n of sc.rooms.training_room.npcs) for (const m of n.eventMappings || []) if (m.setGlobal && m.setGlobal[`kit_${ep}_asked`] === true) asks.push(m);
+    assert.ok(asks.length >= 2 && asks.every((m) => m.condition.includes(`!globalVars.kit_${ep}_done`)), `${name}: the asked-setting mappings keep !done`);
+  }
 });

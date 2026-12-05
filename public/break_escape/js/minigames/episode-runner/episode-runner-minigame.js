@@ -85,7 +85,7 @@ import {
     callModeOf, openBookBlanks, openBookLaunch, callPanelState, callSessionOf,
     awarenessSettings, reportRouteFor, flipAftermathFor, isMontage, montageProps, worldSandboxRecap, guessLanded, playLanded, unsafeBeatsOf, sandboxRecap, sandboxTallyOf,
     practicePending, practiceLaunchCopy, practiceLaunchParams, practiceRecord,
-    drillPending, drillLaunchCopy, drillLaunchParams, drillRecord,
+    drillPending, drillLaunchCopy, drillLaunchParams, drillRecord, drillGlobals, privacyGlobals,
     concernPending, concernLaunchCopy, pickCopyText, concernLaunchParams, concernRecord, concernRecap,
     privacyPending, privacyLaunchCopy, privacyLaunchParams, privacyRecord,
     stepAwayOn, STEP_AWAY_READY_GLOBAL, STEP_AWAY_EVENT, defendPrefix,
@@ -451,6 +451,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this.alreadySeen = this._seenAlready();
         this._settleCall();
         this._settleWorld();
+        this._settleResearchNext();
         this._settleStepAwayWatch();
         // A pause carried back by a child's return or the triage reopen; only for a stage
         // that is done, and never once the episode has finished.
@@ -1431,6 +1432,10 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             const target = this.episode.attack?.target ?? null;
             child = this.launchChild(spec.sceneType, {
                 ...spec.params,
+                // 2b: an empty Compose offers "Back to research". Mail closes as a normal exit; the reopened
+                // runner sees this mark and opens research on its first site.
+                // Only an episode with a research stage offers it (m6): otherwise the button would only reopen write.
+                ...(stagesFor(this.episode).includes('osint') ? { onBackToResearch: () => { researchNext.add(this.episode.id); } } : {}),
                 onComplete: (success, result) => {
                     if (!isNormal(success, result)) return; // aborted: stay on write
                     // An episode child now closes normally even with nothing sent, so returnTo
@@ -1523,7 +1528,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             child = this.launchChild('sort-drill', socialOverlayParams(drillLaunchParams(this.episode, this._drillOverrides(), {
                 onComplete: (success, result) => {
                     if (!isNormal(success, result)) return;
-                    this._saveState({ ...this._readState(), drill: drillRecord(result) });
+                    const record = drillRecord(result);
+                    this._saveState({ ...this._readState(), drill: record });
+                    this._writeRecordGlobals(drillGlobals(this.episode.id, record));
                 }
             })));
         } else if (spec.kind === 'triage' && stage === 'defend' && concernPending(this.episode, this._readState())) {
@@ -1543,7 +1550,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 globals: this.globals,
                 onComplete: (success, result) => {
                     if (!isNormal(success, result)) return;
-                    this._saveState({ ...this._readState(), privacy: privacyRecord(result) });
+                    const record = privacyRecord(result);
+                    this._saveState({ ...this._readState(), privacy: record });
+                    this._writeRecordGlobals(privacyGlobals(this.episode.id, record));
                 }
             })));
         } else if (spec.kind === 'triage') {
@@ -1736,6 +1745,23 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         Promise.resolve(this.deps.leaveWorld(world)).catch((e) => console.error('[episode] world hand-back failed:', e));
     }
 
+    /** 2b: mail's "Back to research" closed mail; open research once this reopened runner is up. */
+    _settleResearchNext() {
+        const id = this.episode?.id;
+        if (!researchNext.has(id)) return;
+        researchNext.delete(id);
+        if (this.state.stage !== 'write') return;
+        this.deps.schedule(() => { if (this.gameState?.isActive) this._launch('osint', { home: true }); }, 0);
+    }
+
+    /** Write a finished drill or panel's fixed-name globals (name -> value), once each. */
+    _writeRecordGlobals(map) {
+        for (const [name, value] of Object.entries(map)) {
+            try { this.deps.write(name, value, { openChat: false }); } catch (e) { console.error('[episode] could not write a record global:', e); }
+        }
+        win().stateSync?.sync?.();
+    }
+
     /** A child's onComplete runs after this overlay has closed: save from the stored state. */
     _completeWhileAway(stageId, patch = {}) {
         this._saveState(completeStage(this.episode, this._readState(), stageId, patch));
@@ -1860,6 +1886,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
 // ── the call watcher (module level: the runner is closed while the call runs) ─────
 
 const callWatches = new Map(); // episode id -> { stop }
+const researchNext = new Set(); // 2b: episode ids whose mail asked to go back to research
 const worldAway = new Set();   // episode ids whose learner this module has moved into the world room (ENG-05a)
 const stepAwayWatches = new Map(); // E3: episode id -> { stop }, the resumeOnDone watcher
 const spotHeld = new Set();        // E3: episode ids with a step-away spot recorded in world-play

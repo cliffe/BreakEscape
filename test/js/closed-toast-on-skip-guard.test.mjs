@@ -15,7 +15,7 @@ const scenarios = join(root, 'scenarios');
 function usesSkip(dir) {
   const erb = join(dir, 'scenario.json.erb');
   if (!existsSync(erb)) return false;
-  if (/skipTask|skip_task/.test(readFileSync(erb, 'utf8'))) return true;
+  if (/skipTask|skip_task|skipsOnComplete|solvedTask/.test(readFileSync(erb, 'utf8'))) return true;
   const ink = join(dir, 'ink');
   if (!existsSync(ink)) return false;
   return readdirSync(ink).filter((f) => f.endsWith('.ink'))

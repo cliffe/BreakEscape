@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: B1 reactions before the end question",
+  "description": "Engine fixture for B1: a voiced knot bark, an unvoiced direct bark and an out-of-view whenPerceivable bark all fire on kit_defend_done. The CA end question waits for the first two, not the third. Stub content. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

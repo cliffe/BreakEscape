@@ -5,6 +5,7 @@
   "scenario_brief": "You're on a training day at Tarrowby Logistics. First you play the attacker: research the open vacancy and the recruiter, then send one job application with a CV attached that looks like any other candidate's. Then you swap seats and cover the recruitment inbox the same kind of message lands in. Only the inbox is scored.",
   "endGoal": "Send the application email, then sort the recruitment inbox at the training kiosk.",
   "version": "1.0",
+  "closedToastOnSkip": true,
   "disableAttacks": true,
   "npcThoughts": false,
   "startRoom": "training_room",
@@ -61,6 +62,36 @@
           "title": "Sort the recruitment inbox",
           "type": "custom",
           "status": "active"
+        }
+      ]
+    },
+    {
+      "aimId": "colleague_cv_aim",
+      "title": "Chidi's blocked CV",
+      "description": "Optional: before the debrief, go and see what Chidi does with the CV Microsoft has blocked at his desk.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "see_chidis_cv",
+          "title": "See what Chidi does with the blocked CV at his desk",
+          "type": "manual",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "aimId": "debrief_aim",
+      "title": "Go through the debrief",
+      "description": "Back at the training kiosk, go through the debrief and finish the episode.",
+      "status": "locked",
+      "order": 3,
+      "tasks": [
+        {
+          "taskId": "go_through_debrief",
+          "title": "Go through the debrief at the training kiosk",
+          "type": "custom",
+          "status": "locked"
         }
       ]
     }
@@ -175,7 +206,8 @@
           "enable_content_prompt"
         ],
         "flagChips": {
-          "enable_content_prompt": "It wants a second step before I can see it"
+          "enable_content_prompt": "It wants a second step before I can see it",
+          "addressedTo": "It's not addressed to anyone by name"
         },
         "outcome": {
           "setGlobalPrefix": "episode_e2_cv_lures_defend_",
@@ -360,7 +392,7 @@
               "ifTrusted": "Switching on content would let the document run a small program on your computer, which could give whoever sent it a way into Tarrowby's network.",
               "reportReply": "Thanks. That file was set up to run a hidden program once content was switched on. We've blocked the sender and checked nobody else opened it.",
               "whyFine": {
-                "attachmentPlausible": "A Word document is a normal way to send a CV, so the file itself fits. What doesn't fit is a CV that stays blank until you switch something on: a real CV never needs that."
+                "attachmentPlausible": "The file type is fine. A Word document is a normal way to send a CV, so the attachment itself is not the tell. The tell is that this one stays blank until you switch content on, which a real CV never needs: tick that instead."
               }
             }
           },
@@ -673,12 +705,14 @@
           {
             "id": "vacancy",
             "type": "reference",
-            "label": "which vacancy"
+            "label": "which vacancy",
+            "stuck": "Tarrowby's own Careers page lists the open roles and the reference each one carries."
           },
           {
             "id": "hiring_manager",
             "type": "name",
-            "label": "the hiring manager"
+            "label": "the hiring manager",
+            "stuck": "The 'Our people' page on Tarrowby's site names the manager for each role."
           }
         ],
         "urgency": "low"
@@ -696,12 +730,14 @@
           {
             "id": "vacancy",
             "type": "reference",
-            "label": "which vacancy"
+            "label": "which vacancy",
+            "stuck": "Tarrowby's own Careers page lists the open roles and the reference each one carries."
           },
           {
             "id": "hiring_manager",
             "type": "name",
-            "label": "the hiring manager"
+            "label": "the hiring manager",
+            "stuck": "The 'Our people' page on Tarrowby's site names the manager for each role."
           }
         ],
         "urgency": "low"
@@ -1123,7 +1159,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_cv_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'report' && globalVars.kit_ca02_out === true && !globalVars.kit_ca02_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'report' && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice !== 'report'",
               "onceOnly": true,
               "delayMs": 8000,
               "bark": "Chidi, IT have just cut your machine off. The driver applications are all on there."
@@ -1135,6 +1171,31 @@
               "delayMs": 9000,
               "whenPerceivable": true,
               "bark": "IT have asked anyone who opened that careers link to change their password today."
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === ''",
+              "onceOnly": true,
+              "skipTask": "see_chidis_cv"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === 'asked'",
+              "onceOnly": true,
+              "skipTask": "see_chidis_cv"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e2_cv_lures_defend_complete",
+              "condition": "value === true && globalVars.kit_ca02_out !== true",
+              "onceOnly": true,
+              "unlockAim": "debrief_aim",
+              "unlockTask": "go_through_debrief"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
+              "condition": "data.value.done.includes('debrief') && globalVars.kit_ep === 'ca02'",
+              "onceOnly": true,
+              "completeTask": "go_through_debrief"
             }
           ]
         },
@@ -1203,7 +1264,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_there",
-              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done",
+              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === ''",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Microsoft's blocked it. He's sent steps to get round it. Do I?",
@@ -1233,7 +1294,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_cv_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'report' && globalVars.kit_ca02_out === true && !globalVars.kit_ca02_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'report' && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice !== 'report'",
               "onceOnly": true,
               "delayMs": 8000,
               "setGlobal": {
@@ -1268,7 +1329,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && !globalVars.kit_ca02_done && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_ca02_asked !== true",
+              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_ca02_asked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Microsoft's blocked it. He's sent steps to get round it. Do I?",
@@ -1364,6 +1425,19 @@
               "condition": "value === true && globalVars.kit_ca02_out === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca02_there",
+              "condition": "value === true && globalVars.kit_ca02_out === true",
+              "onceOnly": true,
+              "unlockAim": "colleague_cv_aim",
+              "unlockTask": "see_chidis_cv"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca02_cv_choice",
+              "condition": "value !== '' && value !== 'asked'",
+              "onceOnly": true,
+              "completeTask": "see_chidis_cv"
             }
           ]
         }
