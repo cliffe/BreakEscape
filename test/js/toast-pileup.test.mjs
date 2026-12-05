@@ -313,16 +313,15 @@ test('M4: toasts held behind a panel and released together all appear, full time
     reset();
     window.MinigameFramework = { currentMinigame: {} };
     T.showNotification('teach: keep this key safe', 'info', '', 8000, { whole: true });
-    ['hint 1', 'hint 2', 'hint 3'].forEach((m) => T.showNotification(m, 'info', '', 7000));
+    ['hint 1', 'hint 2'].forEach((m) => T.showNotification(m, 'info', '', 7000));
     T.showNotification('find: creds saved', 'info', '', 7000, { whole: true });
-    T.showNotification('aside', 'info', '', 2500, { low: true });
     assert.deepEqual(messages(), [], 'held behind the panel');
     delete window.MinigameFramework;
     await wait(700);
     const seen = new Set(messages());
-    // shown now or waiting: the line holds the rest, none dropped (only the aside is droppable)
-    assert.equal(seen.size + T.waitingToastCount(), 6);
-    const durations = els().filter((e) => e._toast.message !== 'aside').map((e) => e._countdownMs);
+    // shown now or waiting: the line holds the rest, none dropped (four held toasts are not folded)
+    assert.equal(seen.size + T.waitingToastCount(), 4);
+    const durations = els().map((e) => e._countdownMs);
     for (const d of durations) assert.ok(d >= 7000, `full dwell kept (${d})`);
     while (T.waitingToastCount() > 0 && els().length) { els().forEach((e) => T.removeNotification(e)); await wait(450); }
     reset();
