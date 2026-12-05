@@ -33,7 +33,7 @@
       "id": "e5_links_inbox",
       "_prefix": "Prefix for the full episode (id e5_signin_pages). The defend-only shell (id e5_signin_pages_defend) sets episode_e5_signin_pages_defend_defend_ instead, as E1 does. No stage on purpose, as in E1.",
       "title": "Quayholt sign-in pages",
-      "brief": "Five pages are open in your browser, each one reached from a link in your Quayholt inbox this morning. For each one, choose Trust (you'd sign in), Report or Delete (you'd close it), then tick what you noticed. Press the address bar, the padlock and the certificate to look closer. The address ending is what tells you whether a page is Quayholt's own, so read it before you decide. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "Five pages are open in your browser, each one reached from a link in your Quayholt inbox this morning. For each one, choose Trust (you'd sign in), Report or Delete (you'd close it), then tick what you noticed. Press the address bar, the padlock and the certificate to look closer. Read the site name in the address bar, up to the first single /: the name it ends in is what tells you whether a page is Quayholt's own, so check it before you decide. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
       "scoringProfile": "awareness",
       "verifyVerdict": false,
       "feedbackMode": "immediate",
