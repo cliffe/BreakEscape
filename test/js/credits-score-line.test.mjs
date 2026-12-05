@@ -1,5 +1,5 @@
 // The ending shows the score the server returns from the conclude request: as the last credit line,
-// and in the STATUS row once the credits fade. Real modules run in jsdom; only the audio, art and
+// and in the STATUS row once the credits have finished. Real modules run in jsdom; only the audio, art and
 // navigation dependencies are stubbed.
 // Run with: node test/js/credits-score-line.test.mjs
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync } from 'node:fs';
