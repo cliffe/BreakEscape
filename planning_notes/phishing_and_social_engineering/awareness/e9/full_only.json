@@ -23,7 +23,7 @@
       {
         "id": "team", "factIds": ["tarrowby_mather_team", "tarrowby_founded"], "word": "Pennington", "template": "{team}1994",
         "sourceLabel": "From your notes: his football team and the year the firm was founded",
-        "label": "Needs his football team and the year the firm was founded. Close this window (X) before you switch the rig off, then go back to research to find them",
+        "label": "Needs his football team and the year the firm was founded, and you are missing at least one of them. Close this window (X) before you switch the rig off, then go back to research to find what is missing",
         "note": "A team he posts about every week, with a year from the about page: both are public, so it is an early guess."
       },
       {
@@ -46,6 +46,7 @@
       "sourceLabel": "From your note: the hobby forum he has used for years",
       "note": "One breach of a small site opened the work account."
     },
+    "strings": { "patternsIntro": "Each guess is built from facts you collected about this person." },
     "passphraseDemo": { "words": ["otter", "ladder", "crimson"], "neverLands": true },
     "landedGlobal": "guess_e9_landed",
     "note": "No real password is typed here; every guess is made up."
