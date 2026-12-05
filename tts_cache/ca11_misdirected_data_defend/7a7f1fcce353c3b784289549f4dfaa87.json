@@ -1,13 +1,13 @@
 {
-  "key": "6daba029e6cfc564e720688796e6e85b",
+  "key": "7a7f1fcce353c3b784289549f4dfaa87",
   "npc": "kit_yusuf_demir",
-  "text": "While you're here. Gwen's left a note asking me to resend Monday's overtime figures, properly this time. I was about to do it. Do we just send them?",
+  "text": "Rang her. She never left that note, and that address isn't Payroll's. Somebody wanted those figures. The phone call caught it. I'll take the note to Tomasz now.",
   "voice": "Alnilam",
   "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
-  "scenario": "ca11_misdirected_data",
+  "scenario": "ca11_misdirected_data_defend",
   "source": "generate",
   "generated": "2026-12-05",
-  "recorded_at": "2026-12-05T09:21:17Z"
+  "recorded_at": "2026-12-05T10:50:21Z"
 }

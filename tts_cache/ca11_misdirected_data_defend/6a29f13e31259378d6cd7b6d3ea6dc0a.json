@@ -1,13 +1,13 @@
 {
-  "key": "c14a11fe1d1825477b9ce7f3e34ddc46",
+  "key": "6a29f13e31259378d6cd7b6d3ea6dc0a",
   "npc": "kit_yusuf_demir",
-  "text": "Sent. Gwen says now she never asked, the note wasn't hers. Same as Monday. I'll tell Tomasz straight away.",
+  "text": "Give me a second at the copier. There's a note in the tray I want to check with you. Come over.",
   "voice": "Alnilam",
   "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
-  "scenario": "ca11_misdirected_data",
+  "scenario": "ca11_misdirected_data_defend",
   "source": "generate",
   "generated": "2026-12-05",
-  "recorded_at": "2026-12-05T09:21:41Z"
+  "recorded_at": "2026-12-05T10:50:13Z"
 }
