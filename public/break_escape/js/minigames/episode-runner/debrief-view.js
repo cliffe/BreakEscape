@@ -548,7 +548,9 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // same headline read as a duplication). The summary keeps the score and the caught counts.
     // N7: "Reported 67% of the phish" beside a 97% round read as a miss. With the counts to hand,
     // say how many phish were caught and how: reported, checked by another route (Verify, Ring
-    // back) or deleted. All three are catches.
+    // back) or deleted. All three are catches, except for a message whose set lists its own caught
+    // verdicts (outcome.messageCaughtVerdicts, e.g. a ransom heads-up caught by Report only): a
+    // Delete there is not in the count and is named "deleted without reporting".
     const total = Number(result?.phishTotal);
     if (Number.isFinite(total) && total > 0 && Number.isFinite(result?.phishCaught)) {
         // E8 F6 / E13 F-10: a caught phish handled with a safe refuse is not a "delete" — a push

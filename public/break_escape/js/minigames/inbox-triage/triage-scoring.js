@@ -13,7 +13,8 @@
  * profile   'analyst' | 'awareness' (default 'awareness', the mission default in 05).
  *           'verify' is awareness only; an analyst set that sends it throws.
  *
- * phishCaught counts phish answered Report, Delete or Verify; reportCount (and reportRate)
+ * phishCaught counts phish answered Report, Delete or Verify (or, for a message listed in the
+ * optional `caughtVerdicts` map { id: [verdicts] }, only the listed ones); reportCount (and reportRate)
  * counts Report only.
  *
  * Each message is worth 100: 60 for the verdict, 40 for the reasons. Per-message scores are
@@ -30,8 +31,22 @@ export const NONE_CHIP = 'none';
  * The scorer's notion of a phish caught: answered Report, Delete or Verify (a Trust is a miss).
  * scoreTriage's phishCaught and the outcome.messageGlobals writes both use it.
  */
-export function isCaughtVerdict(verdict) {
+export function isCaughtVerdict(verdict, only = null) {
+    if (Array.isArray(only) && only.length) return only.includes(verdict) && isCaughtVerdict(verdict);
     return verdict === 'report' || verdict === 'delete' || verdict === 'verify';
+}
+
+/**
+ * The verdicts that count as caught for one message, from a map { messageId: [verdicts] }
+ * (the set's outcome.messageCaughtVerdicts), or null for the default (Report, Delete or Verify).
+ * Only report/delete/verify are kept; a missing or empty entry gives null.
+ */
+export function caughtVerdictsFor(map, messageId) {
+    if (!map || typeof map !== 'object' || Array.isArray(map)) return null;
+    const list = map[messageId];
+    if (!Array.isArray(list)) return null;
+    const kept = list.filter((v) => v === 'report' || v === 'delete' || v === 'verify');
+    return kept.length ? kept : null;
 }
 
 /** 05 "Round score and bands". Authored bands on the set replace these. */
@@ -296,7 +311,7 @@ export function unitAccepts(unit) {
     return [...unit.members, ...(unit.alternates || [])];
 }
 
-export function scoreTriage({ messages, answers, profile = 'awareness', bands, passPercent, scoring = null } = {}) {
+export function scoreTriage({ messages, answers, profile = 'awareness', bands, passPercent, scoring = null, caughtVerdicts = null } = {}) {
     if (!PROFILES.includes(profile)) throw new RangeError(`triage-scoring: unknown scoringProfile "${profile}"`);
     if (!Array.isArray(messages)) throw new TypeError('triage-scoring: messages must be an array');
     const byId = new Map();
@@ -391,7 +406,12 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
             // like Report and the card calls it sound. It is not a report, so reportCount stays
             // Report only (05 "Extensions for the awareness episodes").
             // CA0 B2: scoring.deleteCountsAsCaught === false (opt-in) leaves Delete out of the caught tally.
-            if (isCaughtVerdict(verdict) && !(deleteNotCaught && verdict === 'delete')) phishCaught += 1;
+            // outcome.messageCaughtVerdicts narrows what counts as caught for one message (a ransom
+            // heads-up is caught by Report, not by Delete); `notCaught` marks such an answer so the
+            // headline split names it and the per-item card and headline agree.
+            const only = caughtVerdictsFor(caughtVerdicts, msg.id);
+            if (isCaughtVerdict(verdict, only) && !(deleteNotCaught && verdict === 'delete')) phishCaught += 1;
+            else if (only && isCaughtVerdict(verdict)) perMessage[perMessage.length - 1].notCaught = true;
             if (verdict === 'report') reportCount += 1;
             if (verdict === 'verify') phishVerified += 1;
             flagsCaught += caughtUnits;
@@ -733,7 +753,7 @@ export function caughtHow(result, kindOfId, verbOf = null) {
     const residual = Math.max(0, (Number(result.phishCaught) || 0) - reported - checked);
     const answers = Array.isArray(result.answers) ? result.answers : [];
     let denied = 0, refused = 0, deleted = residual;
-    const deleteCatches = answers.filter((a) => isObj(a) && a.isPhish === true && a.verdict === 'delete');
+    const deleteCatches = answers.filter((a) => isObj(a) && a.isPhish === true && a.verdict === 'delete' && a.notCaught !== true);
     if (deleteCatches.length && typeof kindOfId === 'function') {
         denied = 0; refused = 0; deleted = 0;
         for (const a of deleteCatches) {
@@ -776,8 +796,9 @@ export function caughtHow(result, kindOfId, verbOf = null) {
  * learner sees that deleting is not reporting. '' when the flag is off or nothing was deleted.
  */
 export function deletedNotReportedText(result, scoring) {
-    if (!(isObj(scoring) && scoring.deleteCountsAsCaught === false)) return '';
+    const all = isObj(scoring) && scoring.deleteCountsAsCaught === false;
     const answers = Array.isArray(result?.answers) ? result.answers : [];
-    const n = answers.filter((a) => isObj(a) && a.isPhish === true && a.verdict === 'delete').length;
+    // A Delete on a message whose caught verdicts exclude it (notCaught) is named the same way.
+    const n = answers.filter((a) => isObj(a) && a.isPhish === true && a.verdict === 'delete' && (all || a.notCaught === true)).length;
     return n > 0 ? `${n} deleted without reporting` : '';
 }

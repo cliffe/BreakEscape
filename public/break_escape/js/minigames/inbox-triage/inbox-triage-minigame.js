@@ -1178,7 +1178,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     _scoreOne(rec) {
         const ans = this.answers.get(rec.id);
         if (!ans) return null;
-        return scoreTriage({ messages: [rec], answers: [ans], profile: this.profile, scoring: this.set?.scoring }).perMessage[0];
+        return scoreTriage({ messages: [rec], answers: [ans], profile: this.profile, scoring: this.set?.scoring, caughtVerdicts: this.set?.outcome?.messageCaughtVerdicts }).perMessage[0];
     }
 
     _verdictLine(rec, verdict) {
@@ -1808,7 +1808,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     _score() {
         return scoreTriage({
             messages: this.messages, answers: this._answerList(), profile: this.profile,
-            bands: this.set.bands, passPercent: this.passPercent, scoring: this.set.scoring
+            bands: this.set.bands, passPercent: this.passPercent, scoring: this.set.scoring,
+            caughtVerdicts: this.set.outcome?.messageCaughtVerdicts
         });
     }
 
@@ -1853,6 +1854,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // batch-12 item 3: "Nothing looks wrong" is a graded answer, so the debrief can tell
                 // it apart from a learner who named no flags (the "nothing to grade" case).
                 if (a.none === true) out.none = true;
+                // outcome.messageCaughtVerdicts: a Delete the set does not count as a catch for this message.
+                if (pm.notCaught === true) out.notCaught = true;
                 // D227 A3: a Trust with no sheet, so the debrief names its tells neutrally.
                 if (a.sheetless === true) out.sheetless = true;
                 if (Array.isArray(a.rang) && a.rang.length) out.rang = [...a.rang];
