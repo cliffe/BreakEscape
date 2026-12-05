@@ -4,12 +4,34 @@
 VAR kit_defend_done = false
 VAR kit_ep = ""
 VAR kit_key_caught = false
+VAR kit_ca11_at_tray = false
+VAR kit_ca11_done = false
+VAR kit_ca11_room_choice = ""
 
 === start ===
+{ kit_ca11_at_tray && not kit_ca11_done && kit_ca11_room_choice == "":
+    -> tray
+}
 { kit_defend_done:
     { kit_ep == "ca11": -> ca11 }
 }
 Yusuf Demir: Morning. I'm Yusuf, I keep an eye on security here. Grab a water if you need one.
+-> bye
+
+=== tray ===
+Yusuf Demir: This was sat in the shared tray. A care home's resident list, with health notes, and it isn't ours. What do we do with it?
++ [Hand it to Tomasz, the DPO, today.]
+    Yusuf Demir: That's the one. He logs where it came from and tells the home the same day. We don't read it or pass it round. #set_global:kit_ca11_room_choice:dpo
+    -> tray_done
++ [It's not ours, so put it through the shredder.]
+    Yusuf Demir: I'd want to, but then the home never hears it went astray, and whoever had it before us still has it. Tomasz needs to see it first. #set_global:kit_ca11_room_choice:shred
+    -> tray_done
++ [Scan it and email it back to the care home yourself.]
+    Yusuf Demir: Sending their residents' details back out puts them one more place. Leave it with Tomasz and let him do it properly. #set_global:kit_ca11_room_choice:return
+    -> tray_done
+
+=== tray_done ===
+Yusuf Demir: I'll walk it over to him now. #set_global:kit_ca11_done:true
 -> bye
 
 === ca11 ===

@@ -1,0 +1,13 @@
+{
+  "key": "77e03a7c40c38c8b37fdb3670c44a047",
+  "npc": "tomasz_wisniewski",
+  "text": "That resident list in the tray needed to reach me, not the shredder. Bring the next one straight over.",
+  "voice": "Algieba",
+  "style": "Carrholme's Data Protection Officer, in his 50s, careful and reassuring; in the UK 25 years. Speak with a consistent, lightly Polish-accented English, softened by long years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T04:47:08Z"
+}

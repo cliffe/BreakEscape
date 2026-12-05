@@ -1,0 +1,13 @@
+{
+  "key": "662b16ef8f7a692a1662735dd3bb9887",
+  "npc": "kit_yusuf_demir",
+  "text": "This was sat in the shared tray. A care home's resident list, with health notes, and it isn't ours. What do we do with it?",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T04:47:16Z"
+}
