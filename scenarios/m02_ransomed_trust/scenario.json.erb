@@ -1970,6 +1970,14 @@ wall_safe_pin = "5829"
               "onceOnly": true,
               "bark": "We've got her back. Her pump was giving a tenth of her dose. I've swapped it.",
               "barkDelay": 500
+            },
+<%# S7c setter for Raval's lights bark (see her list): no bark, no nurse guard. %>
+            {
+              "eventPattern": "global_variable_changed:bed2_pump_hijacked",
+              "condition": "value === true",
+              "onceOnly": true,
+              "fireOnlyWhenLoaded": true,
+              "setGlobal": { "raval_lights_bark_done": true }
             }
           ]
         },
@@ -2068,6 +2076,22 @@ wall_safe_pin = "5829"
               "onceOnly": true,
               "bark": "Bed 3's alarming off the network. It's on the right rate, he never touched it. Give me a minute.",
               "barkDelay": 300
+            },
+<%# S7c: the lights bark above plays only if Raval's list was registered (the ward had loaded) when
+    the strike landed. Two mappings keep it to once:
+    - the setter, last on Doyle's list (Doyle and Raval register together when the ward loads, and a
+      setGlobal still runs with its NPC knocked out), writes raval_lights_bark_done. It is its own
+      mapping, not a setGlobal on the bark: a bark whose condition reads a global its own mapping
+      sets is dropped as stale while it waits (V3b), and two onceOnly mappings on one event
+      on one list draw a warning.
+    - the twin plays the same line on the first entry to the ward, only while the flag is unset.
+    Appended last: the server keys eventMappings by index. %>
+            {
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.bed2_pump_hijacked && !globalVars.ghost_clinical_cut && !globalVars.ward3_lights_restored && !globalVars.raval_ko && !globalVars.raval_lights_bark_done",
+              "onceOnly": true,
+              "bark": "Main lights are gone on Three. Emergency only.",
+              "barkDelay": 2500
             }
           ]
         },
@@ -2389,8 +2413,12 @@ wall_safe_pin = "5829"
               "message": "NORADRENALINE · 0.02 (prescribed 0.2) · OFF NETWORK.\n\nDoyle is on it." },
             { "type": "hint", "display": "panel", "title": "Bed 2 Pump Dock", "condition": "globalVars.bed2_arrested && !globalVars.bed2_back",
               "message": "Doyle and Raval are working on her." },
-            { "type": "hint", "display": "panel", "title": "Bed 2 Pump Dock", "condition": "globalVars.bed2_crisis_over",
-              "message": "NORADRENALINE · reset by hand to the prescribed rate · OFF NETWORK" }
+            { "type": "hint", "display": "panel", "title": "Bed 2 Pump Dock", "condition": "globalVars.bed2_crisis_over && globalVars.bed2_pump_isolated",
+              "message": "NORADRENALINE · reset by hand to the prescribed rate · OFF NETWORK" },
+            { "type": "hint", "display": "panel", "title": "Bed 2 Pump Dock", "condition": "globalVars.bed2_crisis_over && !globalVars.bed2_pump_isolated && globalVars.ghost_clinical_cut",
+              "message": "NORADRENALINE · reset by hand to the prescribed rate · REMOTE: DISCONNECTED" },
+            { "type": "hint", "display": "panel", "title": "Bed 2 Pump Dock", "condition": "globalVars.bed2_crisis_over && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut",
+              "message": "NORADRENALINE · reset by hand to the prescribed rate · REMOTE: CONNECTED" }
           ]
         },
         {
@@ -2419,7 +2447,11 @@ wall_safe_pin = "5829"
               "message": "HEPARIN · RUNNING · rate as prescribed · OFF NETWORK · ALARM: NETWORK LOST" },
             { "type": "hint", "display": "panel", "title": "Bed 3 Pump Dock", "condition": "globalVars.bed2_arrested && !globalVars.bed2_back",
               "message": "Doyle and Raval are working on Bed 2." },
-            { "type": "hint", "display": "panel", "title": "Bed 3 Pump Dock", "condition": "globalVars.bed2_crisis_over",
+            { "type": "hint", "display": "panel", "title": "Bed 3 Pump Dock", "condition": "globalVars.bed2_crisis_over && globalVars.bed3_pump_isolated",
+              "message": "HEPARIN · rate as prescribed · OFF NETWORK · nothing was wrong with this pump" },
+            { "type": "hint", "display": "panel", "title": "Bed 3 Pump Dock", "condition": "globalVars.bed2_crisis_over && !globalVars.bed3_pump_isolated && globalVars.ghost_clinical_cut",
+              "message": "HEPARIN · rate as prescribed · REMOTE: DISCONNECTED · nothing was wrong with this pump" },
+            { "type": "hint", "display": "panel", "title": "Bed 3 Pump Dock", "condition": "globalVars.bed2_crisis_over && !globalVars.bed3_pump_isolated && !globalVars.ghost_clinical_cut",
               "message": "HEPARIN · rate as prescribed · nothing was wrong with this pump" }
           ]
         },
@@ -4551,6 +4583,7 @@ wall_safe_pin = "5829"
     "patient_bed2_deceased": false,
     "ghost_clinical_cut": false,
     "ward3_lights_restored": false,
+    "raval_lights_bark_done": false,
     "val_vouched": false,
     "lanyard_issued": false,
     "gary_lanyard_issued": false,
