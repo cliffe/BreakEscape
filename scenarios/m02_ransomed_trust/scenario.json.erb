@@ -3179,6 +3179,7 @@ ops_escrow_bed4 = [
                 "blockedText": "No attacker key material loaded. It is in the ENTROPY Staging Cache bolted inside this rack, which opens when Ghost's operational log flag goes in at the drop-site. The combined restore also needs the offline escrow keys from the emergency storage safe."
               }
             ],
+            "placeholder": { "banner": "Pick a route to see what it costs.", "bullets": [] },
             "backupRecoverySources": [
               {
                 "id": "ransom_payment",
@@ -3196,7 +3197,7 @@ ops_escrow_bed4 = [
                 ],
                 "needs": ["manifest"],
                 "status": "WARDS BACK ~07:00 · ½ HOUR MORE ON PAPER",
-                "etaLabel": "30 minutes",
+                "etaLabel": "",
                 "marker": "!",
                 "statusTone": "warning",
                 "bannerTone": "warning",
@@ -3221,7 +3222,7 @@ ops_escrow_bed4 = [
                 "outcomeStatus": "MANUAL RESTORATION RUNNING -- ETA 8 HOURS TO THE WARDS",
                 "outcomeBullets": <%= (escrow_outcome_head + [escrow_outcome_bed4]).to_json %>,
                 "status": "WARDS BACK ~14:30 · 8 HOURS MORE ON PAPER",
-                "etaLabel": "8 hours to the wards, manual restore",
+                "etaLabel": "",
                 "marker": "~",
                 "statusTone": "danger",
                 "bannerTone": "danger",
@@ -3261,7 +3262,7 @@ ops_escrow_bed4 = [
                   "This is the outcome the board deferred £85,000 to avoid needing."
                 ],
                 "status": "WARDS BACK ~10:30 · 4 HOURS MORE ON PAPER",
-                "etaLabel": "4 hours",
+                "etaLabel": "",
                 "marker": "~",
                 "statusTone": "warning",
                 "bannerTone": "warning",
@@ -3299,7 +3300,7 @@ ops_escrow_bed4 = [
                   "Ghost has your word that tonight's evidence goes public. The press terminal will find out whether you keep it."
                 ],
                 "status": "WARDS BACK ~07:30 · 1 HOUR MORE ON PAPER",
-                "etaLabel": "under an hour",
+                "etaLabel": "",
                 "marker": "?",
                 "statusTone": "warning",
                 "bannerTone": "warning",
