@@ -12,7 +12,7 @@
     "strings": {
       "title": "Post or Not?",
       "heading": "Post, Tweak or Hold?",
-      "intro": "Each card is a draft post. Decide whether to Post it, Tweak it first, or Hold it back. The reason shows straight after.",
+      "intro": "Each card is a draft post. Post it if nothing in it would help a stranger. Tweak it if it is fine once you crop or change one thing, like a badge or a whiteboard. Hold it if the post itself is the giveaway, like where you will be or when you are away. The reason shows straight after.",
       "teach": "Suggested: {bin}.",
       "teachFits": "That works.",
       "finish": "See where they went",
