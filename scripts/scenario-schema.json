@@ -19,6 +19,10 @@
       "type": "string",
       "description": "Optional end goal description"
     },
+    "closedToastOnSkip": {
+      "type": "boolean",
+      "description": "Opt-in (CA episodes). An aim that closes while a required task is skipped (skipTask / #skip_task) toasts 'Objective Closed' with no trophy or sound, instead of 'Objective Complete!'. Skipped optional tasks never count. Unset: every aim shows the trophy toast."
+    },
     "version": {
       "type": "string",
       "description": "Optional version string"
