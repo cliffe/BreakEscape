@@ -783,3 +783,30 @@ test('R5 m2: cell jots are ignored for 400ms after the step-3 chip scrolls the s
         assert.ok(/smk-on-pad/.test(q('[data-key="cell-dob"]').className), 'jots again after 400ms');
     } finally { Date.now = realNow; }
 });
+
+test('taker: callerGlobals write the row Payroll last heard, on any outcome, and nothing when none was rung', () => {
+    const map = { name: 'kit_victim_name', first: 'kit_victim_first', payrollNumber: 'kit_victim_pay', startDate: 'kit_victim_start' };
+    const m = open({ mode: 'taker', callerGlobals: map });
+    click('[data-key="row-2"]');
+    jot('payrollNumber', 'dob', 'postcode');
+    click('.smk-ring');
+    assert.ok(q('.smk-end[data-landed="true"]'));
+    click('.smk-finish');
+    const got = Object.fromEntries(writes);
+    assert.equal(got.kit_landed, true);
+    assert.equal(got.kit_victim_name, 'Aisha Karim');
+    assert.equal(got.kit_victim_first, 'Aisha');
+    assert.equal(got.kit_victim_pay, 'CL-40391');
+    assert.equal(got.kit_victim_start, '11/01/2021');
+    assert.ok(m);
+});
+
+test('taker: callerGlobals are not written when the X closes the scene', () => {
+    const m = open({ mode: 'taker', callerGlobals: { name: 'kit_victim_name' } });
+    click('[data-key="row-2"]');
+    jot('payrollNumber', 'dob', 'postcode');
+    click('.smk-ring');
+    m.requestClose();
+    assert.equal(result.finished, false);
+    assert.equal(writes.some(([n]) => n === 'kit_victim_name'), false);
+});
