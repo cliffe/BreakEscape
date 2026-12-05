@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "fa7c20ad71974ba7a88fcfd6912a1e7a8af705b2e173c24b35c127d6465c9ddb",
+      "sourceHash": "d7b78f009766a8b73e48d907695e9bda2298aee06ed0b0349f5339439fcba8b4",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5722,9 +5722,9 @@
         "  Totals by rule: not-x-but-y=2 you-after-choice=1",
         "  not-x-but-y (2):",
         "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_npc_asset.ink:252  \"That's not a counter-argument. That\"  | That's not a counter-argument. That's my closing statement.",
-        "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:604  \"Not the money. The lesson.\"  | Not the money. The lesson. The money was only ever how I mad...",
+        "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:607  \"Not the money. The lesson.\"  | Not the money. The lesson. The money was only ever how I mad...",
         "  you-after-choice (1):",
-        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:82  choice looks non-verbal; allowed  | ...",
+        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:85  choice looks non-verbal; allowed  | ...",
         "",
         "Checking objective task wiring...",
         "⚠️ Found 26 objective wiring warning(s):",
@@ -7223,6 +7223,13 @@
         "m02_ransomed_trust"
       ],
       "reason": "m02 S7d: strike clock 180 s, texts and mappings (S7d commits)",
+      "date": "2026-12-05"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 run 5: Ghost offer re-offer twin mapping, ransom texts, confirmNote",
       "date": "2026-12-05"
     }
   ]

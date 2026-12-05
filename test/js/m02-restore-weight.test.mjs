@@ -70,7 +70,7 @@ const boardText = globals => {
 
 const ROUTES = {
     ransom_payment: { status: 'WARDS BACK ~07:00 · ½ HOUR MORE ON PAPER', atRisk: /^At risk -- Bay B: 2 critical since before the attack\. Decryption runs host by host; their monitors come back late\.$/,
-        note: "You pay ENTROPY. Bay B's monitors are near the end of the decryption list.", arrestBullet: null },
+        note: "You pay ENTROPY. Bay B's monitors are near the end of the decryption list. The £150,000 pays for their next attack on another hospital.", arrestBullet: null },
     ghost_keys: { status: 'WARDS BACK ~07:30 · 1 HOUR MORE ON PAPER', atRisk: /^At risk -- Ghost restores ward monitoring first\. Bay B: 2 critical\.$/,
         note: 'Ghost keeps a way in.', arrestBullet: null },
     combined_recovery: { status: 'WARDS BACK ~10:30 · 4 HOURS MORE ON PAPER', atRisk: /^At risk -- Bay B: 2 critical since before the attack\.$/,

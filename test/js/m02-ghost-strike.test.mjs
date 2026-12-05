@@ -71,7 +71,8 @@ const { ScenarioTimerDispatcher } = await import(dataUrl(readFileSync(join(js, '
     .split("'../systems/apply-actions.js'").join(`'${dataUrl('export function applyActions() {}')}'`)));
 const MGR = new NPCManager({ on() {}, off() {}, emit() {} }, null);
 loud();
-const NORM = Object.fromEntries(Object.entries(NPCS).map(([id, n]) => [id, MGR._normalizeEventMappings(n.eventMappings)]));
+// Run 5 appended mappings after these lists' tails; they are pinned in m02-run5-fixes.test.mjs, so the older tail checks skip them
+const NORM = Object.fromEntries(Object.entries(NPCS).map(([id, n]) => [id, MGR._normalizeEventMappings(n.eventMappings.filter(m => !/^Run 5/.test(m._comment || '')))]));
 const evalCond = (cond, globals) => ScenarioTimerDispatcher.prototype._evaluateCondition.call({}, cond, globals);
 // S8: the recovery console's real variant logic (computeView) over the rendered minigameData
 const BRM_SRC = readFileSync(join(js, 'minigames/backup-recovery/backup-recovery-minigame.js'), 'utf8')

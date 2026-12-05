@@ -14,6 +14,9 @@ VAR paid_ransom = false
 // Pass 4: the offer is made at the console BEFORE the restore choice, and accepting
 // it puts a "Ghost's keys" source on the console (requiresGlobal ghost_deal_accepted).
 VAR ghost_offer_made = false
+// Run 5: set when the call opens; ghost_offer_made now waits until the terms have been heard,
+// so closing the call early re-offers on the next console touch (a twin mapping keys off this).
+VAR ghost_offer_started = false
 VAR ghost_deal_accepted = false
 VAR ghost_deal_refused = false
 VAR ghost_keys_used = false
@@ -559,9 +562,9 @@ It's relevant to what you decide when you reach that recovery console.
 
 === on_recovery_console ===
 #speaker:ghost
-~ ghost_offer_made = true
+~ ghost_offer_started = true
 
-#set_global:ghost_offer_made:true
+#set_global:ghost_offer_started:true
 Before you touch that console. Look up.
 
 Narrator: The terminal text goes dark. A video window opens in its place. A hooded figure, backlit, the face held in deliberate shadow.
@@ -611,6 +614,9 @@ It never did. Force this into daylight, and the people who don't die over the ne
 
 The board ran a calculation too. They chose the scanner.
 
+// Run 5: the offer counts as made only once its price has been heard.
+~ ghost_offer_made = true
+#set_global:ghost_offer_made:true
 They simply never had to show their working.
 
 + [I accept. I'll upload the evidence. Give me the keys.]

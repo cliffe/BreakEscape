@@ -1618,6 +1618,13 @@ ops_escrow_bed4 = [
               "condition": "value === true && !globalVars.ghost_clinical_cut",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 4000, "message": "Ward 3, now. Find which pump he's on and pull it off the network." }
+            },
+            {
+              "_comment": "Run 5: the ransom's cost shown in play, not only in the debrief. HaX names what the money now funds. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:paid_ransom",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 40000, "message": "That £150,000 now funds their next two or three operations. It's already moving through swap services, so there's no trail back to Ghost." }
             }
           ]
         },
@@ -1687,7 +1694,7 @@ ops_escrow_bed4 = [
     A once-only mapping whose condition fails is not used up: the next console use calls. %>
             {
               "eventPattern": "object_interacted",
-              "condition": "data.objectType === 'backup_recovery' && globalVars.restore_manifest_obtained === true && !globalVars.backup_restore_initiated && !globalVars.ghost_offer_made && !globalVars.ransom_decision_made && !globalVars.bed2_ward_busy",
+              "condition": "data.objectType === 'backup_recovery' && globalVars.restore_manifest_obtained === true && !globalVars.backup_restore_initiated && !globalVars.ghost_offer_started && !globalVars.ghost_offer_made && !globalVars.ransom_decision_made && !globalVars.bed2_ward_busy",
               "onceOnly": true,
               "conversationMode": "video-call",
               "voiced": true,
@@ -1768,6 +1775,29 @@ ops_escrow_bed4 = [
               "condition": "value === true && globalVars.ransom_decision_made",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "message": "Bed 2 is alive. That one was a warning." }
+            },
+            {
+              "_comment": "Run 5: Ghost acknowledges the ransom in his own register, so the cost shows in the world right after the choice. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:paid_ransom",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 12000, "message": "£150,000 received. Thank you. It pays for the next hospital's wards to go dark, and the one after. Nobody will follow it." }
+            },
+<%# Run 5: the offer is "made" (ghost_offer_made) only once its terms have been heard. A player who
+    closes the first call early (the x, or a reflex click) used to lose the offer for good: the
+    once-only first mapping was spent and the second-ask mapping then opened "Back at the console".
+    This twin re-plays the full offer on the next console touch while it was started but not heard.
+    Not once-only: it keeps offering until the terms are heard or the choice is made. Appended
+    last: eventMappings are indexed. %>
+            {
+              "_comment": "Run 5: the first call was closed before the terms were heard, so the offer plays again from the start.",
+              "eventPattern": "object_interacted",
+              "condition": "data.objectType === 'backup_recovery' && globalVars.ghost_offer_started === true && !globalVars.ghost_offer_made && !globalVars.backup_restore_initiated && !globalVars.ransom_decision_made && !globalVars.bed2_ward_busy",
+              "conversationMode": "video-call",
+              "voiced": true,
+              "targetKnot": "on_recovery_console",
+              "skipIfGlobal": "ransom_decision_made",
+              "interrupt": true
             }
           ]
         },
@@ -3210,7 +3240,7 @@ ops_escrow_bed4 = [
                 "bannerTone": "warning",
                 "bannerText": "WARNING: FUNDING ENTROPY DIRECTLY",
                 "icon": "[BTC]",
-                "confirmNote": "You pay ENTROPY. Bay B's monitors are near the end of the decryption list.",
+                "confirmNote": "You pay ENTROPY. Bay B's monitors are near the end of the decryption list. The £150,000 pays for their next attack on another hospital.",
                 "bullets": [
                   "At risk -- Bay B: 2 critical since before the attack. Decryption runs host by host; their monitors come back late.",
                   "Cost: £150,000 to Ransomware Incorporated funds future attacks.",
@@ -4692,6 +4722,7 @@ ops_escrow_bed4 = [
     "restore_aftermath_shown": false,
     "bed4_window_closed": false,
     "ghost_offer_made": false,
+    "ghost_offer_started": false,
     "ghost_deal_refused": false,
     "ghost_keys_used": false,
 
