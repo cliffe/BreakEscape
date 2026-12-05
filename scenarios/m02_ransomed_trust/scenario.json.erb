@@ -1554,7 +1554,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_crisis_over",
               "condition": "value === true && !globalVars.ransom_decision_made",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Now the Recovery Console." }
+              "sendTimedMessage": { "delay": 4000, "message": "Now the Recovery Console. It's in the server room, near the drop-site terminal." }
             },
             {
               "_comment": "S7a 2.3.9: a bedside save leaves Ghost on the ward network, so Estates bring the lights back by hand (timer ward3_lights_estates). After a port-17 cut the lights came back at once and this stays silent.",
@@ -1611,6 +1611,13 @@ ops_escrow_bed4 = [
               "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && globalVars.read_night_rota === true && !globalVars.inspected_asset_post",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 30000, "message": "Before the press terminal: whoever carries SC-4471 is still in the building. The rota shows who stands that post. Name them first." }
+            },
+            {
+              "_comment": "Blind-run fix: the strike fired with Ghost's text only, and a blind tester had no direction. HaX points at Ward 3 without naming the Device Register or the monitor. Appended last (indexed). Ghost's text lands 1 s after the strike, this 4 s after. Silent after a port-17 cut (no strike then).",
+              "eventPattern": "global_variable_changed:bed2_pump_hijacked",
+              "condition": "value === true && !globalVars.ghost_clinical_cut",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 4000, "message": "Ward 3, now. Find which pump he's on and pull it off the network." }
             }
           ]
         },

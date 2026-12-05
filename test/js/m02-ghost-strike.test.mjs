@@ -203,7 +203,12 @@ const stateKey = G => STATE_KEYS.map(k => (G[k] ? k : null)).filter(Boolean).joi
 
 // ---------------------------------------------------------------- mapping lookups
 
-const tail = (owner, n) => NORM[owner].slice(-n).map(m => m.eventPattern.replace('global_variable_changed:', ''));
+// Blind-run fix: HaX's strike pointer is appended last; the older tail checks look at the list without it,
+// so a later append needs no index edits here. HAXI finds it by event and text.
+const HAXI = NORM[HAX].findIndex(m => m.eventPattern === 'global_variable_changed:bed2_pump_hijacked' && /^Ward 3, now\./.test(m.sendTimedMessage?.message || ''));
+const HAX_BODY = NORM[HAX].filter((_, i) => i !== HAXI);
+const listOf = owner => (owner === HAX ? HAX_BODY : NORM[owner]);
+const tail = (owner, n) => listOf(owner).slice(-n).map(m => m.eventPattern.replace('global_variable_changed:', ''));
 const idx = (owner, pattern, pred = () => true) => {
     const i = NORM[owner].findIndex(m => m.eventPattern === pattern && pred(m));
     assert.ok(i >= 0, `${owner} has a mapping on ${pattern}`);
@@ -273,7 +278,7 @@ test('mappings: appended last on each owner list, in order, with the right guard
     // the two setters: on Ghost's list (registered at game start, never knocked out), no nurse guard
     for (const i of [GH.arrestKnown, GH.underway]) assert.doesNotMatch(NORM[GHOST][i].condition, /_ko\b/, 'setter has no knock-out guard');
     // the bed2_back pair splits on ransom_decision_made; the twins are the last on each list
-    assert.equal(H.backDecided, NORM[HAX].length - 7, "S7d added three, S8 two and S9 one after the HaX twin");
+    assert.equal(H.backDecided, HAX_BODY.length - 7, "S7d added three, S8 two and S9 one after the HaX twin");
     assert.equal(GH.backDecided, NORM[GHOST].length - 1);
     assert.doesNotMatch(NORM[HAX][H.backDecided].sendTimedMessage.message, /eight hours/);
     assert.doesNotMatch(NORM[GHOST][GH.backDecided].sendTimedMessage.message, /eight hours/);
@@ -702,7 +707,7 @@ test('S8 checks: the Bed 2 death timer and the bed4_window_closed setters', () =
     }
     for (const c of closers) assert.match(c.condition || '', /slow_path_window_open/);
     // the setters are HaX's last two (registered at game start, never knocked out)
-    assert.deepEqual(NORM[HAX].slice(-3, -1).map(m => [m.eventPattern, m.setGlobal]),
+    assert.deepEqual(HAX_BODY.slice(-3, -1).map(m => [m.eventPattern, m.setGlobal]),
         [[gv('bed4_manually_stabilised'), { bed4_window_closed: true }], [gv('patient_bed4_deceased'), { bed4_window_closed: true }]]);
     const after = TIMERS.restore_aftermath;
     assert.deepEqual([after.delayMs, after.startOnGlobal, after.setGlobal, after.showCountdown], [60000, 'ransom_decision_made', { restore_aftermath_shown: true }, false]);
@@ -1141,7 +1146,7 @@ test('S7d ambient gate: every HaX mapping that can speak during the clock is gat
 test('S7d port 17 text: HaX says what is happening after a cut during the crisis, last of his texts, once, brisk', () => {
     // last on his list until S8, which appended the two bed4_window_closed setters after it, then S9 the rota nudge twin
     const I = NORM[HAX].findLastIndex(m => m.eventPattern === gv('ghost_clinical_cut'));
-    assert.equal(I, NORM[HAX].length - 4);
+    assert.equal(I, HAX_BODY.length - 4);
     const last = NORM[HAX][I];
     const msg = last.sendTimedMessage.message;
     assert.equal(msg, "Port 17's dead. The pump's still on Ghost's rate. Get to Bed 2, or Doyle finds it by hand.");
@@ -1157,4 +1162,23 @@ test('S7d port 17 text: HaX says what is happening after a cut during the crisis
     assert.ok(b.cut17()); assert.ok(!b.said(HAX, I), 'cut in the arrest window');
     const c = makeWorld(); c.strike(); assert.ok(c.pull2()); c.advance(10000);
     assert.ok(c.cut17()); assert.ok(!c.said(HAX, I), 'cut after a bedside save');
+});
+
+test('Blind-run fix: HaX points at Ward 3 four seconds after the strike, last on his list, and stays silent after a port-17 cut', () => {
+    assert.equal(HAXI, NORM[HAX].length - 1, 'appended last');
+    const m = NORM[HAX][HAXI];
+    assert.equal(m.condition, 'value === true && !globalVars.ghost_clinical_cut');
+    assert.equal(m.onceOnly, true);
+    assert.deepEqual(m.sendTimedMessage, { delay: 4000, message: "Ward 3, now. Find which pump he's on and pull it off the network." });
+    assert.doesNotMatch(m.sendTimedMessage.message, /register|monitor/i, 'the player works out which pump');
+    // Ghost's 1 s text lands first, this 4 s one after, 3 s apart
+    const ghostStrike = NORM[GHOST].find(g => g.eventPattern === gv('bed2_pump_hijacked'));
+    assert.ok(ghostStrike.sendTimedMessage.delay < m.sendTimedMessage.delay);
+    const w = makeWorld(); w.strike();
+    assert.ok(!w.said(HAX, HAXI), 'not yet, 4 s after the strike');
+    w.advance(4000);
+    assert.ok(w.said(HAX, HAXI), 'fires after the strike');
+    assert.ok(w.said(GHOST, NORM[GHOST].indexOf(ghostStrike)));
+    const a = makeWorld(); assert.ok(a.cut17()); a.strike(); a.advance(10000);
+    assert.ok(!a.said(HAX, HAXI), 'port 17 cut before flag 4: no strike, no pointer');
 });
