@@ -1,0 +1,13 @@
+{
+  "key": "98db78ebef4fd367ab2b52a274cdc494",
+  "npc": "kit_agnieszka_duda",
+  "text": "I've just sent Harlow's September carton invoice through to payments.",
+  "voice": "Callirrhoe",
+  "style": "Brightwell's part-time payroll officer, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca01_invoice_fraud",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T00:49:06Z"
+}

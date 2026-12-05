@@ -543,6 +543,28 @@
           "setGlobal": {
             "kit_ca09_done": true
           }
+        },
+        {
+          "_kitKey": "ca09_screen_unlock",
+          "eventPattern": "episode_step_away",
+          "condition": "globalVars.kit_defend_done === true",
+          "onceOnly": true,
+          "unlockAim": "chidi_screen_aim",
+          "unlockTask": "read_chidis_screen"
+        },
+        {
+          "_kitKey": "ca09_screen_complete",
+          "eventPattern": "global_variable_changed:kit_ca09_done",
+          "condition": "value === true && globalVars.kit_ca09_out === true",
+          "onceOnly": true,
+          "completeTask": "read_chidis_screen"
+        },
+        {
+          "_kitKey": "ca09_screen_skip",
+          "eventPattern": "global_variable_changed:episode_e9_passwords_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca09_done !== true",
+          "onceOnly": true,
+          "skipTask": "read_chidis_screen"
         }
       ],
       "staff": {

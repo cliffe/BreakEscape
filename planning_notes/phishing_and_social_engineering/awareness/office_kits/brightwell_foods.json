@@ -118,7 +118,22 @@
       }
     },
     "ca01_recall_fallback": {
+      "_note": "CA R5 C1b F4 (option A, full shell only; the defend twin stays bark-free, D280). Agnieszka says aloud that she has sent the genuine Harlow carton invoice to payments, so the player has an in-person cue before opening the kiosk that one message in the payments inbox is expected. It fires 3 s after the player enters the training room (room_entered:training_room, the start room, so it follows the first tick after load), while no minigame is open. Condition: kit_attack_done and kit_defend_done are not yet true; onceOnly. Why not kit_attack_done: the host sets that when the runner enters the defend stage, inside the open kiosk, and a delayed mapping reschedules itself every 500 ms while a minigame is open (npc-manager.js _scheduleDelayedMapping) and re-checks its condition when the kiosk closes, by which time a one-sitting player has set kit_defend_done, so the bark was never heard. If the player opens the kiosk within the 3 s the line waits for the close and is dropped once attack_done is set. The mapping sets nothing, so stillValid cannot cancel it. It names only the genuine invoice and nothing about bank details.",
       "globals": {},
+      "staff": {
+        "agnieszka_duda": {
+          "eventMappings": [
+            {
+              "_kitKey": "enter_room_agnieszka_ca01_cue",
+              "eventPattern": "room_entered:training_room",
+              "condition": "globalVars.kit_attack_done !== true && globalVars.kit_defend_done !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "I've just sent Harlow's September carton invoice through to payments."
+            }
+          ]
+        }
+      },
       "objects": [
         {
           "type": "notice_board1",
