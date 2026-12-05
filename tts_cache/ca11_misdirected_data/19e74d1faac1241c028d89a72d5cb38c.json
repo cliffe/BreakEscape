@@ -1,7 +1,7 @@
 {
-  "key": "2bf68669ee35f970ef990aec90ab2329",
+  "key": "19e74d1faac1241c028d89a72d5cb38c",
   "npc": "kit_yusuf_demir",
-  "text": "I'll walk it over to him now.",
+  "text": "Good. I'll ring Gwen on her desk line before anything leaves. One minute now against another wrong send.",
   "voice": "Alnilam",
   "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "ca11_misdirected_data",
   "source": "generate",
   "generated": "2026-12-05",
-  "recorded_at": "2026-12-05T04:47:33Z"
+  "recorded_at": "2026-12-05T09:21:21Z"
 }

@@ -1,7 +1,7 @@
 {
-  "key": "6666f555c6af85028df4066ed7789660",
+  "key": "c14a11fe1d1825477b9ce7f3e34ddc46",
   "npc": "kit_yusuf_demir",
-  "text": "Addresses and all. Come and tell me what we do with it first.",
+  "text": "Sent. Gwen says now she never asked, the note wasn't hers. Same as Monday. I'll tell Tomasz straight away.",
   "voice": "Alnilam",
   "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "ca11_misdirected_data",
   "source": "generate",
   "generated": "2026-12-05",
-  "recorded_at": "2026-12-05T04:47:36Z"
+  "recorded_at": "2026-12-05T09:21:41Z"
 }

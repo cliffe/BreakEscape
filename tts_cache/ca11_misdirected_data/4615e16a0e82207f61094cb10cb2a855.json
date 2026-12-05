@@ -1,7 +1,7 @@
 {
-  "key": "74490307e0eeeae70d8f8356ed173b93",
+  "key": "4615e16a0e82207f61094cb10cb2a855",
   "npc": "kit_yusuf_demir",
-  "text": "That's the one. He logs where it came from and tells the home the same day. We don't read it or pass it round.",
+  "text": "Come and look before I send anything. One wrong send was enough.",
   "voice": "Alnilam",
   "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "ca11_misdirected_data",
   "source": "generate",
   "generated": "2026-12-05",
-  "recorded_at": "2026-12-05T04:47:21Z"
+  "recorded_at": "2026-12-05T09:21:49Z"
 }

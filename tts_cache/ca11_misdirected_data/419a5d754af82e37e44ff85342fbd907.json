@@ -1,7 +1,7 @@
 {
-  "key": "acf3b978359f2575a9379dc8c59bc2e8",
+  "key": "419a5d754af82e37e44ff85342fbd907",
   "npc": "kit_yusuf_demir",
-  "text": "I'd want to, but then the home never hears it went astray, and whoever had it before us still has it. Tomasz needs to see it first.",
+  "text": "Says to send them properly this time. I was about to do it.",
   "voice": "Alnilam",
   "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "ca11_misdirected_data",
   "source": "generate",
   "generated": "2026-12-05",
-  "recorded_at": "2026-12-05T04:47:25Z"
+  "recorded_at": "2026-12-05T09:21:52Z"
 }

@@ -1,13 +1,13 @@
 {
-  "key": "3abed7c7806ec38f36bb0c4288b542d6",
+  "key": "f9c02f7d83e58f627048f205866d5bae",
   "npc": "kit_yusuf_demir",
-  "text": "Addresses and all, in the wrong hands, handed over for free.",
+  "text": "Right, sending. That's what I told myself on Monday too, mind.",
   "voice": "Alnilam",
   "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "ca11_misdirected_data",
   "source": "generate",
-  "generated": "2026-11-27",
-  "recorded_at": "2026-11-27T17:47:22Z"
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T09:23:34Z"
 }

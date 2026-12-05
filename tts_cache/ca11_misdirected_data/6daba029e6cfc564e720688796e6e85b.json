@@ -1,13 +1,13 @@
 {
-  "key": "186962e17cca56f94e04f1dab22c92e2",
+  "key": "6daba029e6cfc564e720688796e6e85b",
   "npc": "kit_yusuf_demir",
-  "text": "That Monday email was mine. Could you resend those figures, properly?",
+  "text": "While you're here. Gwen's left a note asking me to resend Monday's overtime figures, properly this time. I was about to do it. Do we just send them?",
   "voice": "Alnilam",
   "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "ca11_misdirected_data",
   "source": "generate",
-  "generated": "2026-11-27",
-  "recorded_at": "2026-11-27T17:47:27Z"
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T09:21:17Z"
 }

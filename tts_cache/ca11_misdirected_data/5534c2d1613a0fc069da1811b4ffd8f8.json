@@ -1,13 +1,13 @@
 {
-  "key": "a3b8f713b59f64b94d73cf1557628b16",
+  "key": "5534c2d1613a0fc069da1811b4ffd8f8",
   "npc": "kit_yusuf_demir",
-  "text": "It has health notes on it. Someone sent it here by mistake.",
+  "text": "There's a note in our tray. Gwen wants Monday's figures resent.",
   "voice": "Alnilam",
   "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "ca11_misdirected_data",
   "source": "generate",
-  "generated": "2026-11-27",
-  "recorded_at": "2026-11-27T17:47:19Z"
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T09:21:45Z"
 }
