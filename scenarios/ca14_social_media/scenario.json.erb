@@ -1246,7 +1246,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_photo_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'crop' && globalVars.kit_ca14_out === true && !globalVars.kit_ca14_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'crop' && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice !== 'crop'",
               "onceOnly": true,
               "delayMs": 8000,
               "setGlobal": {
@@ -1394,7 +1394,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_photo_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'crop' && globalVars.kit_ca14_out === true && !globalVars.kit_ca14_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'crop' && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice !== 'crop'",
               "onceOnly": true,
               "delayMs": 8000,
               "bark": "Odd. Catherine's got a new account. It's just liked Lorna's photo and asked to connect with me."
