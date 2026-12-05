@@ -136,7 +136,7 @@ test('ca11: teamLine has a comma after "alone"; only see/correct/delete are call
 
 test('ca11: the debrief agrees with the inbox breach', () => {
   const t = erb('ca11_misdirected_data');
-  const panel = t.match(/"conceptPanel": \{[^}]*?"text": "([^"]*)"/)[1];
+  const panel = t.match(/"conceptPanel": \[\s*\{[^}]*?"text": "([^"]*)"/)[1];
   // e03a8b100 (27 Nov): the choice-2 verdict lines (check_then_send, send_wrong_sam) went when the episode became a sheet-marker play stage, so only the debrief and inbox checks remain.
   assert.ok(!/check_then_send|send_wrong_sam/.test(t), 'old choice-2 verdict keys are back');
   // Debrief does not say details never leave, against the inbox breach.
