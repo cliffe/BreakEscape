@@ -546,6 +546,19 @@ html .game-display-dialog {
     letter-spacing: 2px;
 }
 
+/* WAITING (a due waitUntilIdle timer held while the player is busy) is wider than mm:ss,
+   so it uses a smaller pixel font that fits the same box as the digits (7 glyphs ~ 5). */
+.scenario-timer-clock.scenario-timer-clock--held {
+    font-size: 12px;
+    letter-spacing: 1px;
+    line-height: 18px;
+}
+
+.scenario-timer-row2 .scenario-timer-clock.scenario-timer-clock--held {
+    font-size: 10px;
+    line-height: 14px;
+}
+
 /* Urgency state: < 5 minutes (amber) */
 #scenario-timer-display.scenario-timer--amber {
     background: rgba(255, 180, 0, 0.2);

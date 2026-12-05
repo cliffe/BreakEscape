@@ -1,5 +1,11 @@
 import { displayDashes } from '../utils/display-dashes.js';
 
+// add/remove only (the test doubles have no classList.toggle)
+const setHeldClass = (el, on) => on ? el.classList?.add('scenario-timer-clock--held') : el.classList?.remove('scenario-timer-clock--held');
+
+// A held waitUntilIdle timer reads WAITING only after being held this long.
+const HELD_DISPLAY_MS = 500;
+
 /**
  * The HUD text for a timer's time left. By default "mm:ss" of real time. A timer
  * with "countdownHours": N (opt-in) stands for an N-hour window in the story, so
@@ -57,6 +63,8 @@ class ScenarioTimerUI {
     // ScenarioTimerDispatcher's own tracking so the display matches the mechanic.
     // null = dormant (waiting for startOnGlobal); number = epoch ms when started.
     this._timerStartTimes = new Map();
+    // timer id -> epoch ms it was first seen due and held (for the WAITING readout)
+    this._heldSince = new Map();
     this._eventSubs = [];
 
     for (const timer of this.timers) {
@@ -179,7 +187,10 @@ class ScenarioTimerUI {
       this.displayElement.classList.remove('scenario-timer--amber', 'scenario-timer--red');
     }
     if (this.labelElement) this.labelElement.textContent = '';
-    if (this.clockElement) this.clockElement.textContent = '';
+    if (this.clockElement) {
+      this.clockElement.textContent = '';
+      this.clockElement.classList?.remove('scenario-timer-clock--held');
+    }
     this._clearSecondRow();
   }
 
@@ -190,7 +201,10 @@ class ScenarioTimerUI {
       this.row2Element.classList?.remove('scenario-timer--amber', 'scenario-timer--red');
     }
     if (this.label2Element) this.label2Element.textContent = '';
-    if (this.clock2Element) this.clock2Element.textContent = '';
+    if (this.clock2Element) {
+      this.clock2Element.textContent = '';
+      this.clock2Element.classList?.remove('scenario-timer-clock--held');
+    }
   }
 
   /**
@@ -246,11 +260,10 @@ class ScenarioTimerUI {
       }
       
       pending.push(timer);
+      // One clock (the default): stop at the first pending visible timer in list order,
+      // exactly as the HUD did before two clocks existed (no sorting, no label collapse).
+      if (limit < 2) return pending;
     }
-
-    // One clock (the default): exactly what the HUD did before two clocks existed, the first
-    // pending visible timer in list order, no sorting and no label collapse.
-    if (limit < 2) return pending.slice(0, 1);
 
     const now = Date.now();
     const remaining = (t) => t.delayMs - (now - (this._getTimerStartTime(t) ?? this.startTime));
@@ -368,7 +381,18 @@ class ScenarioTimerUI {
       timer.delayMs - (Date.now() - (this._getTimerStartTime(timer) ?? this.startTime));
     // A waitUntilIdle timer that is due but held (the player is in a chat, notes or the VM)
     // reads WAITING and takes no urgency colour, instead of sitting at a flashing 00:00.
-    const isHeld = (timer, ms) => !!timer.waitUntilIdle && ms <= 0;
+    // It only reads WAITING once held for HELD_DISPLAY_MS, so a timer firing on the next
+    // frame, or one whose give_item is still settling, shows 00:00 and never flashes it.
+    const nowMs = Date.now();
+    const inFlight = (timer) => !!window.scenarioTimerDispatcher?._inFlight?.has?.(timer.id);
+    const isHeld = (timer, ms) => {
+      if (!timer.waitUntilIdle || ms > 0 || inFlight(timer)) {
+        this._heldSince.delete(timer.id);
+        return false;
+      }
+      if (!this._heldSince.has(timer.id)) this._heldSince.set(timer.id, nowMs);
+      return nowMs - this._heldSince.get(timer.id) >= HELD_DISPLAY_MS;
+    };
     const clockText = (timer, ms) => isHeld(timer, ms) ? 'WAITING' : formatTimerCountdown(timer, ms);
     const urgency = (remainingSec) => remainingSec < 60 ? 'scenario-timer--red'
       : remainingSec < 300 ? 'scenario-timer--amber' : null;
@@ -378,6 +402,7 @@ class ScenarioTimerUI {
     // "mm:ss", or "<n> h left" for a timer with countdownHours
     this.labelElement.textContent = displayDashes(first.label || 'Incoming Event');
     this.clockElement.textContent = clockText(first, remainingMs);
+    setHeldClass(this.clockElement, isHeld(first, remainingMs));
 
     // Urgency class on the box follows the soonest clock
     this.displayElement.classList.remove('scenario-timer--amber', 'scenario-timer--red');
@@ -391,6 +416,7 @@ class ScenarioTimerUI {
       this.row2Element.style.display = 'block';
       this.label2Element.textContent = displayDashes(second.label || 'Incoming Event');
       this.clock2Element.textContent = clockText(second, ms2);
+      setHeldClass(this.clock2Element, isHeld(second, ms2));
       this.row2Element.classList?.remove('scenario-timer--amber', 'scenario-timer--red');
       const cls2 = isHeld(second, ms2) ? null : urgency(Math.max(0, Math.ceil(ms2 / 1000)));
       if (cls2) this.row2Element.classList?.add(cls2);

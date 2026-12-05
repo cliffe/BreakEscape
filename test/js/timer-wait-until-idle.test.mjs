@@ -305,7 +305,11 @@ test('a due waitUntilIdle visible timer reads WAITING with no urgency colour', (
         const ui = hud([{ id: 'v', label: 'Strike', delayMs: 1, showCountdown: true, waitUntilIdle: true }], opts);
         ui.startTime -= 5000;
         quiet(() => ui._tick());
+        assert.equal(ui.clockElement.textContent, '00:00', 'no one-frame WAITING flash');
+        ui._heldSince.set('v', Date.now() - 600);
+        quiet(() => ui._tick());
         assert.equal(ui.clockElement.textContent, 'WAITING');
+        assert.ok(ui.clockElement.classList.has('scenario-timer-clock--held'));
         assert.ok(!ui.displayElement.classList.has('scenario-timer--red'));
         assert.ok(!ui.displayElement.classList.has('scenario-timer--amber'));
     }
@@ -317,3 +321,29 @@ test('a due waitUntilIdle visible timer reads WAITING with no urgency colour', (
 });
 
 test.after(() => setTimeout(() => process.exit(process.exitCode || 0), 50).unref?.());
+
+test('WAITING is not shown while the timer is still settling a give_item (in flight)', () => {
+    const ui = hud([{ id: 'v', label: 'Strike', delayMs: 1, showCountdown: true, waitUntilIdle: true }], null);
+    ui.startTime -= 5000;
+    window.scenarioTimerDispatcher = { _inFlight: new Set(['v']), isDone: () => false, timers: [] };
+    ui._heldSince.set('v', Date.now() - 5000);
+    quiet(() => ui._tick());
+    assert.equal(ui.clockElement.textContent, '00:00');
+    delete window.scenarioTimerDispatcher;
+    delete globalThis.document;
+});
+
+test('a minigame that is mid-close (_ending) does not hold a waitUntilIdle timer', () => {
+    idle();
+    const d = make([{ id: 'a', delayMs: 1000, waitUntilIdle: true, setGlobal: { a: true } }]);
+    openScene = 'person-chat';
+    window.MinigameFramework.currentMinigame = { _ending: true, params: {} };
+    quiet(() => d.update(d.startTime + 2000));
+    assert.deepEqual(d.fired, ['a'], 'ending chat is not busy');
+    const d2 = make([{ id: 'b', delayMs: 1000, waitUntilIdle: true, setGlobal: { b: true } }]);
+    window.MinigameFramework.currentMinigame = { params: {} };
+    quiet(() => d2.update(d2.startTime + 2000));
+    assert.deepEqual(d2.fired, [], 'a live chat still holds');
+    delete window.MinigameFramework.currentMinigame;
+    idle();
+});

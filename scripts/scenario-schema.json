@@ -1311,7 +1311,7 @@
           },
           "waitUntilIdle": {
             "type": "boolean",
-            "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. The backup-recovery console does not hold it. A visible held timer reads WAITING (scenario-timer-dispatcher.js _playerBusy)."
+            "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
           }
         },
         "type": "object",
