@@ -106,9 +106,12 @@ test('PhoneCallVoice: NaN length while playing waits for ended; no clip is silen
 
 test('a clip whose length is known at loadedmetadata resolves at once, with no 1.5 s wait', async () => {
     const mgr = manager(null, 3);
-    const t0 = Date.now();
-    assert.equal(await mgr.play('npc', 'Hello there.'), 3000);
-    assert.ok(Date.now() - t0 < 500, `resolved in ${Date.now() - t0} ms, not after the NaN wait`);
+    // Spy on setTimeout instead of timing: the 1.5 s length wait must never be armed.
+    const realSetTimeout = globalThis.setTimeout;
+    const armed = [];
+    globalThis.setTimeout = (fn, ms, ...a) => { armed.push(ms); return realSetTimeout(fn, ms, ...a); };
+    try { assert.equal(await mgr.play('npc', 'Hello there.'), 3000); } finally { globalThis.setTimeout = realSetTimeout; }
+    assert.ok(!armed.includes(1500), `no NaN wait armed (timers: ${armed})`);
 });
 
 test('the durationchange listener is gone once the length has turned up (and after the wait times out)', async () => {
