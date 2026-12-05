@@ -38,7 +38,7 @@ export async function prepare(page, bridge, mark = () => {}) {
     if (s.blockingUi) {
       const tut = /tutorial/i.test((s.blockingUi.classes || '') + s.blockingUi.text);
       mark('dismiss-ui', { text: String(s.blockingUi.text).slice(0, 50) });
-      await bridge.dismissBlockingUi(tut ? 'figure it out' : null).catch(() => {}); await sleep(800); continue;
+      const dr = await bridge.dismissBlockingUi(tut ? 'figure it out' : null).catch(() => null); if (dr && dr.reason === 'ambiguous-blocking-ui') throw new Error('dismiss-ui: ambiguous-blocking-ui, labels=' + JSON.stringify(dr.labels)); await sleep(800); continue;
     }
     if (s.activeMinigame && /Notes|Title/i.test(String(s.activeMinigame.type || s.activeMinigame.id || ''))) { mark('close-brief'); await bridge.minigame.close().catch(() => {}); await sleep(800); continue; }
     if (i >= 1 && !s.activeMinigame) break;

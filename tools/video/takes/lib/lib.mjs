@@ -61,7 +61,7 @@ export async function clearScreen(page, bridge, mark) {
     const b = (await bridge.getState()).blockingUi; if (!b) break;
     const tut = /tutorial/i.test(b.classes + b.text);
     mark('dismiss-ui', { text: String(b.text).slice(0, 60), buttons: b.buttons.map(x => x.label) });
-    await bridge.dismissBlockingUi(tut ? 'figure it out' : null).catch(() => {}); await sleep(800);
+    const dr = await bridge.dismissBlockingUi(tut ? 'figure it out' : null).catch(() => null); if (dr && dr.reason === 'ambiguous-blocking-ui') throw new Error('dismiss-ui: ambiguous-blocking-ui, labels=' + JSON.stringify(dr.labels)); await sleep(800);
   }
 }
 

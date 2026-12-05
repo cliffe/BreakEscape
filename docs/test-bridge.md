@@ -266,9 +266,19 @@ hit-tests the centre of the canvas and reports whatever is actually on top:
 }
 ```
 
-`dismissBlockingUi(labelMatch?)` clicks one of its **real buttons**. It refuses to
-guess when there is more than one button and no `labelMatch` is given, returning
-`reason: 'ambiguous-blocking-ui'` with the choices — because some of these are
+`dismissBlockingUi(labelMatch?)` clicks one of its **real buttons**. With a
+`labelMatch` it clicks the first button whose text or `aria-label` contains it. With
+none it presses only an X or a lone close-like button. The X is searched in this
+priority order over the overlay and up to four ancestors (never into the game container):
+`.minigame-close-button`, `[aria-label="Close"]`, then a button with a `-close` class
+token that is not a state marker or confirm action (`-closed`, `-close-leave` "Close
+anyway", `-close-ask`, `-close-keep`, `-close-note`, `-close-notice`). Hidden, zero-width
+and disabled buttons are skipped. A lone button is pressed only if its whole label is
+close-like (close, ok, continue, got it, done reading, dismiss, x); "Close anyway" is not.
+A minigame that hides its X can make a lone "Continue" or "OK" the game's own advance
+button, and that one is still pressed. Anything else (a lone "I'm done at the desk", a
+card with only "Read the debrief again") clicks nothing and returns
+`reason: 'ambiguous-blocking-ui'` with `labels`, because some of these are
 destructive (the session-resume overlay offers Resume / Restart / **New Session**,
 and picking wrong discards a save or reloads the page mid-run).
 
