@@ -1,6 +1,0 @@
-interact {"ok":true,"id":"anjali_rao","mode":"approached-then-interacted","entity":{"kind":"npc","id":"anjali_rao","name":"Anjali Rao","type":"npc","room":"training_room","x":175.9,"y":90.5,"distance":29.2,"interactDistance":10.3,"inRange":true,"otherRoom":false,"wallBetween":false,"onScreen":true,"state":{"hostile":false,"ko":false,"hasTalked":false,"influence":null,"currentKnot":"start"}},"confirmed":true,"via":"minigame","opened":{"id":"person-chat","title":"Anjali Rao"},"aim":{"x":175.9,"y":90.5,"cle
-greeting {"text":"Welcome. I'm Anjali, I look after security here. Say hello to one of the team before you sit down, then open the kiosk for a quick brief.","choices":["Thanks, Anjali.","I'm a bit worried about getting it wrong."]}
-has-worried-choice true
-reply {"text":"Nothing here is real and none of it counts against you. Make the wrong call, see what happens, that is what a training day is for.","choices":[]}
-reply-matches true
-errs []

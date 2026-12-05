@@ -1,2 +1,0 @@
-SPRITE_PINNED=female_office_worker_v2 (BE_SPRITE; verified rendered; the saved sprite "cliffe_schreuders" is untouched)
-GAME_ID=16708
