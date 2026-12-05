@@ -406,6 +406,23 @@ test('X after a Run, or after two, writes no pick', async () => {
     assert.deepEqual(window.gameState.globalVariables, FRESH());
     assert.equal(b.results[0][1].finished, false);
 });
+test('close with X then reopen: Carry on writes the first Run of the later sitting', async () => {
+    window.gameState = { globalVariables: FRESH() };
+    const a = await open({ pickGlobals: PICKS });
+    setUi([]);                                              // careless first Run: nothing held
+    click('.shd-run');
+    a.scene.requestClose();
+    assert.deepEqual(window.gameState.globalVariables, FRESH(), 'X writes nothing');
+    const b = await open({ pickGlobals: PICKS });
+    setUi(ALL);                                             // first Run of the new sitting: everything safe
+    click('.shd-run');
+    pick('screen', 'leave');
+    click('.shd-run');
+    click('.shd-carry');
+    assert.equal(window.gameState.globalVariables.e17_pick_protection, 'keep', 'the pre-X Run is not remembered');
+    assert.equal(window.gameState.globalVariables.e17_pick_converter, 'portal');
+    b.scene.cleanup?.();
+});
 test('no pickGlobals, no writes; an unknown call id or a non-string name is skipped', async () => {
     window.gameState = { globalVariables: {} };
     emitted.length = 0;

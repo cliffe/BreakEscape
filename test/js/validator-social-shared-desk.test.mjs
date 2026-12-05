@@ -148,6 +148,7 @@ test('sd_pick_globals_checks: call ids, name type, kit_ prefix, declared and str
   expectIn(withPicks((j) => { j.globalVariables.kit_pick = ''; ep(j).defend.practice.params.pickGlobals.screen = 'kit_pick'; }), /pickGlobals\.screen names 'kit_pick', which starts with kit_/);
   expectIn(withPicks((j) => { ep(j).defend.practice.params.pickGlobals.screen = 'e99_undeclared'; }), /pickGlobals\.screen names 'e99_undeclared', which is not declared/);
   expectIn(withPicks((j) => { j.globalVariables.e99_pick_screen = false; }), /pickGlobals\.screen names 'e99_pick_screen', whose default must be a string/);
+  expectIn(withPicks((j) => { ep(j).defend.practice.params.pickGlobals.screen = 'e99_pick_file'; }), /pickGlobals maps 2 calls to 'e99_pick_file'/);
 });
 
 test('concept_lines_checks: shape, text, condition grammar, undeclared and unwritten pick globals, impossible values', { skip }, () => {
@@ -159,5 +160,7 @@ test('concept_lines_checks: shape, text, condition grammar, undeclared and unwri
   expectIn(lines((e) => { e.lines[0].condition = '(globalVars.x)'; }), /lines\[0\] condition/);
   expectIn(lines((e) => { e.lines[0].condition = "globalVars.e99_nowhere === 'a'"; }), /lines\[0\] condition reads globalVars\.e99_nowhere, which is not declared/);
   expectIn(lines((e, j) => { j.globalVariables.e99_pick_extra = ''; e.lines[0].condition = "globalVars.e99_pick_extra === 'a'"; }), /looks like a pick global but is not a value of the week's pickGlobals/);
-  expectIn(lines((e) => { e.lines[0].condition = "globalVars.e99_pick_protection === 'ignore'"; }), /which is not an option id of that call \(pause, keep\)/);
+  expectIn(lines((e) => { e.lines[0].condition = "globalVars.e99_pick_protection === 'ignore'"; }), /which is not an option id of that call \(pause, keep\).*it can never hold/);
+  expectIn(lines((e) => { e.lines[0].condition = 'globalVars.e99_pick_protection === "ignore"'; }), /which is not an option id of that call \(pause, keep\).*it can never hold/);
+  expectIn(lines((e) => { e.lines[0].condition = "globalVars.e99_pick_protection !== 'ignore'"; }), /!== 'ignore', which is not an option id of that call \(pause, keep\); it always holds/);
 });

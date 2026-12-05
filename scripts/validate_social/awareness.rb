@@ -1225,10 +1225,12 @@ module ValidateSocial
           issues << warn_("#{l} condition reads globalVars.#{g}, which is not declared in globalVariables; nothing is known to set it") unless ctx.all_globals.key?(g)
           issues << warn_("#{l} condition reads globalVars.#{g}, which looks like a pick global but is not a value of the week's pickGlobals; nothing writes it") if g =~ /\Ae\d+_pick_/ && !pick_map.key?(g)
         end
-        cond.scan(/globalVars\.(\w+)\s*[!=]==\s*'([^']*)'/).each do |g, val|
+        cond.scan(/globalVars\.(\w+)\s*([!=])==\s*(?:'([^']*)'|"([^"]*)")/).each do |g, op, single, double|
+          val = single || double
           next unless pick_map.key?(g) && !pick_map[g].include?(val)
 
-          issues << warn_("#{l} condition compares globalVars.#{g} to '#{val}', which is not an option id of that call (#{pick_map[g].join(', ')}); it can never hold")
+          effect = op == '=' ? 'it can never hold' : 'it always holds'
+          issues << warn_("#{l} condition compares globalVars.#{g} #{op}== '#{val}', which is not an option id of that call (#{pick_map[g].join(', ')}); #{effect}")
         end
       end
     end
@@ -1315,6 +1317,9 @@ module ValidateSocial
       return issues << err("#{w}.pickGlobals must be an object of { callId: globalName }") unless map.is_a?(Hash)
 
       ids = calls.map { |c| c['id'] }
+      map.values.select { |n| sd_str?(n) }.tally.each do |name, n|
+        issues << err("#{w}.pickGlobals maps #{n} calls to '#{name}'; each call needs its own global or a later pick overwrites an earlier one") if n > 1
+      end
       map.each do |call_id, name|
         issues << err("#{w}.pickGlobals.#{call_id} is not a call id in #{w}.week (#{ids.join(', ')})") unless ids.include?(call_id)
         next issues << err("#{w}.pickGlobals.#{call_id} must be a global name") unless sd_str?(name)

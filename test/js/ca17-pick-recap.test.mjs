@@ -95,10 +95,14 @@ const OUT = [ // [visit id, state test, text fragment]
 ];
 
 test('there are 48 strips', () => { assert.equal(combos.length, 48); });
-for (const combo of combos) {
+test('each landed state draws the recap from exactly one entry', () => {
+    for (const landed of [true, false]) assert.equal(lineTexts(strings, { e17_landed: landed, e17_pick_screen: 'lock' }).length > 0, true, `landed=${landed}`);
+});
+// The recap lines are carried by both "Your week" entries (e17_landed true and not true), so check both copies.
+for (const landed of [true, false]) for (const combo of combos) {
     const label = combo.map(([c, o]) => `${c}=${o.id}`).join(' ');
-    test(`recap truth: ${label}`, () => {
-        const globals = {};
+    test(`recap truth (landed=${landed}): ${label}`, () => {
+        const globals = { e17_landed: landed };
         for (const [c, o] of combo) globals[practice.pickGlobals[c]] = o.id;
         const shown = lineTexts(strings, globals);
         const held = combo.filter(([, o]) => o.holds).map(([c]) => weekCalls.find((w) => w.id === c).layer);
