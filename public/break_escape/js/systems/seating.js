@@ -556,7 +556,12 @@ function advanceMount() {
         }
         return;
     }
-    const v = Math.min(MOUNT_SPEED, d * physicsFps(player));
+    // Never faster than lands on the seat within this frame's own time (as npcWalkTick does): below ~8 fps
+    // 9 to 12 steps run per frame and a 60 Hz sized cap swings far past the seat, outgrowing the stall window.
+    // The distance is a frame stale (the sprite lags the body), so a long frame closes only half of it:
+    // closing all of it each frame never settles, it swings past and back at a constant amplitude.
+    const step = 1 / physicsFps(player);
+    const v = Math.min(MOUNT_SPEED, d / (Math.max(dt, step) * (dt > 2 * step ? 2 : 1)));
     player.body.setVelocity(dx / d * v, dy / d * v);
     walkOrIdle(m, player, f, dx, dy, dt);
     window.updatePlayerDepth?.(player.x, player.y);

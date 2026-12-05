@@ -217,6 +217,7 @@
           "truth": {
             "isPhish": false,
             "flags": [],
+            "reportLine": "Reported, and that is a fair call here. A claims file sent to the wrong client is a data incident, so passing it to security costs a colleague only a minute and puts the right people on it.",
             "whyFine": {
               "default": "Reuben's real address, and a colleague owning up to a mistake and asking for help. A claims file sent to the wrong client is a data incident, so helping him and reporting it both fit. Security or the data protection officer (DPO) should hear about it, so the client can be asked to delete the file and the DPO can decide whether the ICO, the UK's data protection regulator, must be told. Checking with Reuben on a number you hold also scores in full."
             }
@@ -236,7 +237,7 @@
           },
           "factorStrings": {
             "ransomware_note": {
-              "redFlag": "A message or on-screen note claiming your files are locked and demanding payment"
+              "redFlag": "A message or on-screen note claiming your files are locked and telling you to follow its instructions to get them back"
             }
           },
           "truth": {
@@ -246,7 +247,7 @@
               "ransomware_note"
             ],
             "perFlagNote": {
-              "ransomware_note": "Files that will not open and a note demanding payment is a sign to report at once and leave the device as it is: do not restart it, do not delete the note, do not try to open the files again"
+              "ransomware_note": "Files that will not open and a note telling you to follow its instructions to get them back is a sign to report at once and leave the device as it is: do not restart it, do not delete the note, do not try to open the files again"
             },
             "ifTrusted": "Acting on the note, or trying to fix it yourself, could destroy the evidence the team needs.",
             "reportReply": "Thanks. We've isolated the device and the shared drive. Leaving it as it was is exactly what helps."

@@ -447,6 +447,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         }
 
         this.state = this._readState();
+        // r1205 m1: resume the brief at the furthest card reached, not card 1.
+        if (Number.isInteger(this.state.briefAt)) this.briefIndex = this.state.briefAt;
         this._reemitDefendDone();
         this.alreadySeen = this._seenAlready();
         this._settleCall();
@@ -481,6 +483,14 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
 
     cleanup() {
         const fromDebrief = this._debriefShown;
+        // r1205 m1: the last brief card was reached, then the kiosk was closed with the X. Count the
+        // brief as read (write the done global) instead of discarding the place and reopening on card 1.
+        try {
+            const s = this._readState();
+            if (!this.facilitated && s.stage === 'brief' && s.briefRead === true) {
+                this._saveState(completeStage(this.episode, s, 'brief'));
+            }
+        } catch (e) { console.error('[episode] could not finish the brief on close:', e); }
         // X1: a debrief finished in this window (Finish, then the finished card closing) counts as closed.
         let debriefDone = fromDebrief;
         try { debriefDone = debriefDone || this._readState()?.done?.includes('debrief') === true; } catch (e) { /* no state to read */ }
@@ -901,6 +911,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         const index = Math.min(Math.max(this.briefIndex || 0, 0), last);
         this.briefIndex = index;
         const card = cards[index];
+        // r1205 m1: remember the furthest card reached and mark the brief read once the last card is
+        // shown, so a close (the X) on the last card is not thrown away and a reopen resumes here.
+        this._rememberBriefPos(index, index >= last);
         const panel = this._panel(isStr(card.heading) ? card.heading : (ep.brand?.name || this.params.title || 'Brief'));
         panel.classList.add('epr-brief-card');
         for (const para of card.text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)) {
@@ -919,7 +932,31 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         };
         if (index > 0) this._button(panel, BRIEF_COPY.back, () => go(index - 1), 'epr-back aw-button-secondary');
         if (index < last) this._button(panel, BRIEF_COPY.next, () => go(index + 1), 'epr-next');
-        else this._button(panel, isStr(this.strings.briefDone) ? this.strings.briefDone : BRIEF_COPY.done, () => this._complete('brief'), 'epr-start epr-done');
+        else this._button(panel, isStr(this.strings.briefDone) ? this.strings.briefDone : BRIEF_COPY.done, () => this._finishBrief(), 'epr-start epr-done');
+    }
+
+    /**
+     * r1205 m1/m2: persist the brief position. `index` is the card on screen; `reachedLast` is true
+     * on the final card. A write happens only when something advanced, never on every re-render.
+     */
+    _rememberBriefPos(index, reachedLast) {
+        if (this.facilitated) return;
+        const s = this._readState();
+        if (s.stage !== 'brief') return;
+        const at = Math.max(Number.isInteger(s.briefAt) ? s.briefAt : 0, index | 0);
+        const read = s.briefRead === true || reachedLast === true;
+        if (s.briefAt === at && (s.briefRead === true) === read) return;
+        this._saveState({ ...s, briefAt: at, briefRead: read });
+    }
+
+    /**
+     * r1205 m2: "Got it" on the last brief card. Complete the brief, and in a Cyber Aware game world
+     * (where the brief is the whole episode) close the kiosk at once, so the single "You're set"
+     * success screen is the only end screen rather than an in-kiosk "Brief read" panel then the modal.
+     */
+    _finishBrief() {
+        this._complete('brief');
+        if (!this.state.stage && this._caWorld() && this.gameState.isActive) this.close();
     }
 
     _renderBrief() {
@@ -1438,16 +1475,20 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 // runner sees this mark and opens research on its first site.
                 // Only an episode with a research stage offers it (m6): otherwise the button would only reopen write.
                 ...(stagesFor(this.episode).includes('osint') ? { onBackToResearch: () => { researchNext.add(this.episode.id); } } : {}),
+                // Record the send the moment it goes, not when the client closes: a reload with the
+                // client open would otherwise lose it and leave write open for a second send.
+                onSend: (message, composer, client, sendInfo) => {
+                    const id = sendInfo?.record?.id;
+                    if (sendInfo?.lockedOut || typeof id !== 'string') return;
+                    this._recordWriteSend(target, [id]);
+                },
                 onComplete: (success, result) => {
                     if (!isNormal(success, result)) return; // aborted: stay on write
                     // An episode child now closes normally even with nothing sent, so returnTo
                     // reopens us on write (P1 m6/E5-11). Advance only when a message actually went.
                     const ids = Array.isArray(result?.sentIds) ? result.sentIds : [];
                     if (!ids.length) return;
-                    const rec = findSentRecord(this.mailState, target, ids);
-                    const sent = sentFromRecord(rec, target);
-                    if (!sent) return; // no matching sent record: do not advance past write
-                    this._completeWhileAway('write', { sent });
+                    this._recordWriteSend(target, ids);
                 }
             });
         } else if (spec.kind === 'build') {
@@ -1767,6 +1808,19 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     /** A child's onComplete runs after this overlay has closed: save from the stored state. */
     _completeWhileAway(stageId, patch = {}) {
         this._saveState(completeStage(this.episode, this._readState(), stageId, patch));
+    }
+
+    /**
+     * Complete the write stage from a sent record (at Send, and again at close). A save that would
+     * change nothing is skipped, so the close after an at-Send save writes no second delta.
+     */
+    _recordWriteSend(target, ids) {
+        const rec = findSentRecord(this.mailState, target, ids);
+        const sent = sentFromRecord(rec, target);
+        if (!sent) return; // no matching sent record: do not advance past write
+        const before = this._readState();
+        if (before.done.includes('write') && JSON.stringify(before.sent) === JSON.stringify(sent)) return;
+        this._completeWhileAway('write', { sent });
     }
 
     /** The params this runner reopens with. */

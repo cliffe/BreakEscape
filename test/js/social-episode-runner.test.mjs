@@ -445,6 +445,38 @@ test('the measurement dep is called once per finished round', () => {
     assert.equal(calls.measure.length, 2);
 });
 
+test('a Send is recorded at Send time, so a reload with the mail client open keeps it', () => {
+    const ep = fullEpisode();
+    setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['brief', 'osint'] } });
+    open(ep);
+    click('.epr-launch');
+    assert.equal(scene(), 'mail-client');
+    assert.equal(typeof cur().params.onSend, 'function', 'the runner hooks the send');
+    cur().params.onSend({}, null, cur(), { record: { id: 'sent_1' } });
+    // The client is still open (no close): the stored state already holds the send.
+    assert.equal(scene(), 'mail-client');
+    const s = M.readState(ep, stored(ep.id));
+    assert.equal(s.stage, 'flip', 'write is complete once the message has gone');
+    assert.ok(s.done.includes('write'));
+    assert.deepEqual(s.sent, { recordId: 'sent_1', targetId: 'supplier_contact', templateId: 'tpl_bank', blankIds: ['blank_ref'] });
+    // A normal close afterwards finds the stage already complete and changes nothing.
+    const before = JSON.stringify(stored(ep.id));
+    closeChild();
+    assert.equal(scene(), 'episode-runner');
+    assert.equal(epState().stage, 'flip');
+    assert.equal(JSON.stringify(stored(ep.id)), before);
+});
+
+test('a locked-out or record-less Send does not complete write', () => {
+    const ep = fullEpisode();
+    setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['brief', 'osint'] } });
+    open(ep);
+    click('.epr-launch');
+    cur().params.onSend({}, null, cur(), { lockedOut: true, record: { id: 'sent_1' } });
+    cur().params.onSend({}, null, cur(), null);
+    assert.equal(M.readState(ep, stored(ep.id)).stage, 'write');
+});
+
 test('closing the mail client with nothing sent stays on write', () => {
     const ep = fullEpisode();
     setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['brief', 'osint'] } });

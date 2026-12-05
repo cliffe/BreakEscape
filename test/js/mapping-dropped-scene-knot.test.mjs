@@ -81,3 +81,117 @@ test('control: a scene that opens keeps the knot the mapping set', async () => {
         assert.equal(w.nm.npcs.get('guard').currentKnot, 'challenge');
     } finally { w.restore(); }
 });
+
+// R2 m2: the other drop sites. Each one must put the knot back, so each is tested on its own.
+const hubGuard = () => ({ id: 'guard', displayName: 'Guard', npcType: 'person', currentKnot: 'hub', lastEnteredKnot: 'hub' });
+
+test('dropped in the start delay because the player opened a minigame: knot restored', async () => {
+    const w = world([hubGuard()], { fighting: false });
+    try {
+        register(w, 'guard', [mapping()]);
+        w.dispatcher.emit('player_in_view:guard', {});
+        assert.equal(w.nm.npcs.get('guard').currentKnot, 'challenge', 'moved while the scene waits');
+        await w.advance(100);
+        w.fw.currentMinigame = { npcId: 'someone_else' };
+        await w.advance(1500);
+        assert.equal(w.calls.started.length, 0, 'dropped');
+        assert.equal(w.nm.npcs.get('guard').currentKnot, 'hub');
+    } finally { w.restore(); }
+});
+
+test('dropped because another scene is already starting: knot restored', async () => {
+    const w = world([hubGuard()], { fighting: false });
+    try {
+        register(w, 'guard', [mapping()]);
+        w.nm._scriptedCall = { npcId: 'other', minigame: null };
+        w.dispatcher.emit('player_in_view:guard', {});
+        await w.advance(1500);
+        assert.equal(w.calls.started.length, 0, 'dropped');
+        assert.equal(w.nm.npcs.get('guard').currentKnot, 'hub');
+    } finally { w.restore(); }
+});
+
+test('dropped because the ending modal opened in the start delay: knot restored', async () => {
+    const w = world([hubGuard()], { fighting: false });
+    try {
+        register(w, 'guard', [mapping()]);
+        w.dispatcher.emit('player_in_view:guard', {});
+        await w.advance(100);
+        w.nm._endingModalOpen = () => true;
+        await w.advance(1500);
+        assert.equal(w.calls.started.length, 0, 'dropped');
+        assert.equal(w.nm.npcs.get('guard').currentKnot, 'hub');
+    } finally { w.restore(); }
+});
+
+test('held for a fight, then no longer valid at open (recheck): knot restored', async () => {
+    const w = world([hubGuard()], { fighting: true });
+    try {
+        register(w, 'guard', [mapping({ eventPattern: 'conversation_closed:guard' })]);
+        w.dispatcher.emit('conversation_closed:guard', {});
+        await w.advance(200);
+        assert.equal(w.calls.started.length, 0, 'held by the fight');
+        assert.equal(w.nm.npcs.get('guard').currentKnot, 'challenge', 'still moved while held');
+        w.win.npcHostileSystem = { isNPCKO: () => true, isNPCHostile: () => false };
+        w.fight.on = false;
+        await w.advance(5000);
+        assert.equal(w.calls.started.length, 0, 'dropped at open');
+        assert.equal(w.nm.npcs.get('guard').currentKnot, 'hub');
+    } finally { w.restore(); }
+});
+
+test('m1: the player chatting with this NPC during the start delay keeps the knot they entered', async () => {
+    const w = world([hubGuard()], { fighting: false });
+    try {
+        register(w, 'guard', [mapping()]);
+        w.dispatcher.emit('player_in_view:guard', {});
+        await w.advance(100);
+        // The player's own click opened a chat with the same NPC, which entered the set knot
+        w.fw.currentMinigame = { npcId: 'guard' };
+        w.nm.npcs.get('guard').lastEnteredKnot = 'challenge';
+        await w.advance(1500);
+        assert.equal(w.calls.started.length, 0, 'dropped');
+        const rec = w.nm.npcs.get('guard');
+        assert.equal(rec.currentKnot, 'challenge', 'currentKnot stays with lastEnteredKnot');
+        assert.equal(pendingKnotOnReopen({ stateRestored: true, npc: rec, story: atHub }), null, 'reopen resumes, no re-entry');
+    } finally { w.restore(); }
+});
+
+// R1 m1/m2/n1: only a chat that entered (or is about to enter) the set knot keeps it.
+test('m2: a non-chat minigame tied to this NPC (container) open at the drop: knot restored', async () => {
+    const w = world([hubGuard()], { fighting: false });
+    try {
+        register(w, 'guard', [mapping()]);
+        w.dispatcher.emit('player_in_view:guard', {});
+        await w.advance(100);
+        w.fw.currentMinigame = { npcId: 'guard' }; // container-minigame style: no conversation
+        await w.advance(1500);
+        assert.equal(w.calls.started.length, 0, 'dropped');
+        assert.equal(w.nm.npcs.get('guard').currentKnot, 'hub');
+    } finally { w.restore(); }
+});
+
+test('n1: a chat resumed without entering the set knot (one-shot, restartOnRetalk false): knot restored', async () => {
+    const w = world([hubGuard()], { fighting: false });
+    try {
+        register(w, 'guard', [mapping()]);
+        w.dispatcher.emit('player_in_view:guard', {});
+        await w.advance(100);
+        w.fw.currentMinigame = { npcId: 'guard', conversation: {} }; // loaded, never entered the set knot
+        await w.advance(1500);
+        assert.equal(w.calls.started.length, 0, 'dropped');
+        assert.equal(w.nm.npcs.get('guard').currentKnot, 'hub');
+    } finally { w.restore(); }
+});
+
+test('n2: a chat constructed but not yet loaded keeps the set knot, it will enter it', async () => {
+    const w = world([hubGuard()], { fighting: false });
+    try {
+        register(w, 'guard', [mapping()]);
+        w.dispatcher.emit('player_in_view:guard', {});
+        await w.advance(100);
+        w.fw.currentMinigame = { npcId: 'guard', conversation: null };
+        await w.advance(1500);
+        assert.equal(w.nm.npcs.get('guard').currentKnot, 'challenge');
+    } finally { w.restore(); }
+});

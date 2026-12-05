@@ -308,6 +308,51 @@ test('debrief (Cut A): a weakest-skill line appears when a tell was missed and p
     assert.doesNotMatch(weak.textContent, /caught/, 'the tally says what it counts (tells spotted), not "caught"');
 });
 
+test('M1 (ca02 persona R): the weakest line never claims "call(s) were right" when a verdict was wrong', () => {
+    // Mixed round: Ana trusted (phish, wrong), Colin reported (phish, right) but with Attachments
+    // unticked. The weakest skill (Attachments) was missed only on the right call, so the old code
+    // printed "Your call was right, but you did not name this tell", which reads as "so Ana was fine".
+    const wrongSet = { id: 'ca02_mixed', messages: [
+        { id: 'ana', kind: 'email', subject: 'Credentials for the portal', from: { name: 'Ana Moraru', address: 'a@x.example' },
+          truth: { isPhish: true, flags: ['senderTrust'] } },
+        { id: 'colin', kind: 'email', subject: 'My CV', from: { name: 'Colin', address: 'c@y.example' },
+          truth: { isPhish: true, flags: ['attachmentPlausible', 'senderTrust'] } }
+    ] };
+    const r = {
+        percent: 65, headline: 'Getting there',
+        perFactor: { attachmentPlausible: { caught: 0, missed: 1 }, senderTrust: { caught: 1, missed: 0 } },
+        flagRecall: { caught: 1, total: 2 },
+        answers: [
+            { id: 'ana', verdict: 'trust', flags: [], score: 0 },
+            { id: 'colin', verdict: 'report', flags: ['senderTrust'], score: 100 }
+        ]
+    };
+    const h = host();
+    renderDebrief(h, { result: r, set: wrongSet, strings: {}, variant: 'full', onFinish() {} });
+    const weak = h.querySelector('.aw-weakest');
+    assert.ok(weak, 'the weakest-skill line is shown');
+    assert.doesNotMatch(weak.textContent, /call was right|calls were right/, 'no "calls were right" claim after a wrong verdict');
+    assert.match(weak.textContent, /slipped past on a call you did get right/);
+    assert.match(weak.textContent, /named 0 of 1/);
+
+    // Control: a clean round (no wrong verdict) still uses the "Your call was right, but ..." wording.
+    const cleanSet = { id: 'ca02_clean', messages: [
+        { id: 'colin', kind: 'email', subject: 'My CV', from: { name: 'Colin', address: 'c@y.example' },
+          truth: { isPhish: true, flags: ['attachmentPlausible', 'senderTrust'] } }
+    ] };
+    const r2 = {
+        percent: 90, headline: 'Sharp',
+        perFactor: { attachmentPlausible: { caught: 0, missed: 1 }, senderTrust: { caught: 1, missed: 0 } },
+        flagRecall: { caught: 1, total: 2 },
+        answers: [{ id: 'colin', verdict: 'report', flags: ['senderTrust'], score: 100 }]
+    };
+    const h2 = host();
+    renderDebrief(h2, { result: r2, set: cleanSet, strings: {}, variant: 'full', folded: true, onFinish() {} });
+    const weak2 = h2.querySelector('.aw-weakest');
+    assert.ok(weak2);
+    assert.match(weak2.textContent, /Your call was right, but you did not name this tell/);
+});
+
 test('debrief: call and prompt cards use their own action words and lines (D3), never a raw id heading (D2)', () => {
     const h = host();
     const callSet = { id: 'e3', messages: [
