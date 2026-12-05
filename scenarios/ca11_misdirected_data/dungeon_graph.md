@@ -2,20 +2,20 @@
 
 # ca11_misdirected_data — Scenario Graph Reference
 
-You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a customer, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.
+You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, one of Carrholme's customers, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
-| Story aims | 1 |
-| Total tasks | 1 (0 optional) |
+| Story aims | 2 |
+| Total tasks | 2 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 0 |
 | Puzzle graph nodes / edges | 0 / 0 |
-| Story graph nodes / edges | 1 / 0 |
+| Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
 
@@ -99,9 +99,10 @@ flowchart TD
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   aim_desk_inbox_aim{{"Clear the Care Laundry desk inbox"}}
+  aim_see_printer_tray_aim{{"Check the printer tray"}}
 
 
-  class aim_desk_inbox_aim aim
+  class aim_desk_inbox_aim,aim_see_printer_tray_aim aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -130,10 +131,11 @@ flowchart TD
   node_start --> training_room
 
   aim_desk_inbox_aim{{"Clear the Care Laundry desk inbox"}}
+  aim_see_printer_tray_aim{{"Check the printer tray"}}
   training_room("Training Room")
 
 
-  class aim_desk_inbox_aim aim
+  class aim_desk_inbox_aim,aim_see_printer_tray_aim aim
   class training_room room
   class node_start start
 ```

@@ -641,6 +641,7 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
 async function handleDoorInteraction(doorSprite) {
     const player = window.player;
     if (!player) return;
+    window.noteInteractionSource?.(doorSprite); // the info label latches off what a minigame opens from
 
     const distance = Phaser.Math.Distance.Between(
         player.x, player.y,

@@ -90,6 +90,38 @@ export function worldCaptionCovered(w = typeof window !== 'undefined' ? window :
     return !!(doc && typeof doc.querySelector === 'function' && doc.querySelector('.game-confirm-overlay'));
 }
 
+// After a minigame closes the player still stands beside the object that opened it, so the
+// caption would come straight back ("kiosk toast stays pinned"). The caption stays off for
+// that object until the player moves about a tile away, nothing is in reach, or the object's
+// own text changes. Only the object the minigame was opened from latches: E reports it through
+// noteInteractionSource, so a call, a bark phone, a timed conversation or the Notes tray item
+// (no world target) latch nothing. NPC speech bubbles need no hide here: npc-world-bubbles.js
+// already keeps them off #hud-info-label.
+export const SOURCE_MAX_AGE = 10000; // ms between E and the first look at its minigame (a slow server round trip, a screen that loads first)
+export const LATCH_MOVE_SQ = 32 * 32; // about a tile
+let minigameWasOpen = false;
+let minigameSource = null;      // the sprite this open minigame was started from, if any
+let interactionSource = null;   // { sprite, at }: the last thing E (or a click) acted on
+let minigameText = null;        // that sprite's caption text just before the minigame opened
+let lastSeen = null;            // { target, text }: the pick and its text on the last uncovered tick
+let latch = null;               // { target, text, x, y }
+
+/** Called where an interaction starts (handleObjectInteraction, handleDoorInteraction). */
+export function noteInteractionSource(sprite) {
+    interactionSource = sprite ? { sprite, at: typeof performance !== 'undefined' ? performance.now() : 0 } : null;
+}
+if (typeof window !== 'undefined') window.noteInteractionSource = noteInteractionSource;
+
+/** Test helper: forget the latch and the minigame bookkeeping. */
+export function _resetForTests() {
+    minigameWasOpen = false;
+    minigameSource = null;
+    minigameText = null;
+    lastSeen = null;
+    interactionSource = null;
+    latch = null;
+}
+
 export function createInfoLabel() {
     if (document.getElementById('hud-info-label')) return;
 
@@ -108,6 +140,16 @@ export function updateInfoLabel() {
 
     const player = window.player;
     const rooms  = window.rooms;
+    const minigameOpen = !!(window.MinigameFramework && window.MinigameFramework.currentMinigame);
+    if (minigameOpen) {
+        if (!minigameWasOpen) {
+            // first look at this minigame: was it opened from something E just acted on?
+            minigameSource = interactionSource && now - interactionSource.at <= SOURCE_MAX_AGE ? interactionSource.sprite : null;
+            minigameText = minigameSource && lastSeen && lastSeen.target === minigameSource ? lastSeen.text : null;
+        }
+        minigameWasOpen = true;
+        latch = null;
+    }
     if (!player || !rooms || worldCaptionCovered()) {
         proximityText = null;
         proximityName = null;
@@ -118,8 +160,31 @@ export function updateInfoLabel() {
     // What E would act on: the same pick, from the one helper (interaction-reach.js pickInteractable), so the
     // label cannot name one thing while E opens another. The text is then read off that target.
     const pick = pickInteractable(player, { rooms, range: INTERACTION_RANGE, rangeSq: INTERACTION_RANGE_SQ, npcReachDistSq, lineClear: interactionLineClear });
-    proximityText = pick ? targetText(pick) : null;
-    proximityName = pick && pick.kind === 'object' ? objectName(pick.target) : null;
+    let hidden = false;
+    if (minigameWasOpen) {
+        // the first look after a minigame: latch off the object it was opened from, if the
+        // player is still beside it; a minigame with no world target latches nothing
+        minigameWasOpen = false;
+        const src = minigameSource;
+        const before = minigameText;
+        minigameSource = null;
+        minigameText = null;
+        interactionSource = null;
+        latch = src && pick && pick.target === src
+            ? { target: src, text: before ?? targetText(pick), x: player.x, y: player.y }
+            : null;
+    } else if (latch) {
+        const dx = player.x - latch.x, dy = player.y - latch.y;
+        // a passing NPC (a different pick for a tick) does not lift it; leaving reach or
+        // moving about a tile does
+        if (!pick || dx * dx + dy * dy > LATCH_MOVE_SQ || latch.target.active === false) latch = null;
+    }
+    // the object's own text changing (a login, a revealed clue) lifts it too
+    if (latch && pick && pick.target === latch.target && targetText(pick) !== latch.text) latch = null;
+    lastSeen = pick ? { target: pick.target, text: targetText(pick) } : null;
+    if (latch && pick && pick.target === latch.target) hidden = true;
+    proximityText = pick && !hidden ? targetText(pick) : null;
+    proximityName = pick && !hidden && pick.kind === 'object' ? objectName(pick.target) : null;
     if (!hoverText) _applyCurrent();
 }
 
