@@ -475,8 +475,12 @@
           "observations": "Niamh's workstation.",
           "observationVariants": [
             {
+              "condition": "globalVars.kit_ca19_out === true && globalVars.kit_key_caught !== true",
+              "value": "IT are rebuilding this one: whatever was on Leo's laptop reached Niamh's before anyone reported it, and a morning's work went with it."
+            },
+            {
               "condition": "globalVars.kit_ca19_out === true",
-              "value": "IT have isolated this PC. The post-it with a big X on it says it's not to be used."
+              "value": "IT are checking every laptop on the floor, so this one is off until they're done."
             }
           ],
           "position": {
@@ -565,7 +569,13 @@
             "elevation": 40
           },
           "revealOnGlobal": "kit_ca19_out",
-          "observations": "Pen and paper, while IT give her laptop its scheduled rebuild."
+          "observations": "Pen and paper while IT check her laptop.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.kit_key_caught !== true",
+              "value": "Pen and paper while IT rebuild her laptop."
+            }
+          ]
         }
       ],
       "timers": [
@@ -636,7 +646,7 @@
               "setGlobal": {
                 "kit_ca19_there": true
               },
-              "bark": "IT are rebuilding my laptop this afternoon, it was overdue a refresh, so I'm on pen and paper till it's back."
+              "bark": "IT are checking every laptop on this floor this afternoon, so I'm on pen and paper till mine's back."
             },
             {
               "_kitKey": "chg_ca19_there",

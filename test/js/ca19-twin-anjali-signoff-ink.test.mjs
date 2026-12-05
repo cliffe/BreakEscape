@@ -18,7 +18,7 @@ const compiled = readFileSync(join(root, 'scenarios/ca19_malware_and_updates_def
 const CAUGHT = "You caught Leo's locked screen straight away, so his machine came off the network before it spread.";
 const OLD = "You reported Leo's locked screen";
 const MISSED = "Leo's locked screen, with the countdown and the demand to pay, was the one to report at once.";
-const WELCOME = "You're covering this desk inbox.";
+const WELCOME = "You're covering this desk inbox at the kiosk.";
 
 function talk(init) {
   const story = new Story(compiled);

@@ -1220,7 +1220,12 @@ test('wave 3: ca19 notice states (plain before the look-up, isolated after) and 
   const sc = readShell('ca19_malware_and_updates');
   const iso = w3Obj(sc, 'kit_ca19_isolated');
   assert.ok(iso.observations === "Niamh's workstation.", 'base notice is plain');
-  assert.deepEqual(iso.observationVariants, [{ condition: 'globalVars.kit_ca19_out === true', value: 'IT have isolated this PC. The post-it with a big X on it says it\'s not to be used.' }]);
+  // ca19 persona m5: when the player did not report or check the ransom note (kit_key_caught false), the
+  // isolated notice shows the cost (her laptop reached, being rebuilt) ahead of the neutral caught-path line.
+  assert.deepEqual(iso.observationVariants, [
+    { condition: 'globalVars.kit_ca19_out === true && globalVars.kit_key_caught !== true', value: "IT are rebuilding this one: whatever was on Leo's laptop reached Niamh's before anyone reported it, and a morning's work went with it." },
+    { condition: 'globalVars.kit_ca19_out === true', value: "IT are checking every laptop on the floor, so this one is off until they're done." },
+  ]);
   assert.ok(iso.interactable === true && iso.takeable === false);
   assert.ok(!('lighting' in iso) && iso.lockType !== 'ransomware_display', 'no emitter, no ransomware_display');
   const run = w3Obj(sc, 'kit_ca19_running');
@@ -1240,12 +1245,14 @@ test('wave 3: ca19 notice states (plain before the look-up, isolated after) and 
 test('wave 3: every spriteVariants / revealOnGlobal / timer start in the four kits names a kit_<ep>_ global set at or after the look-up', () => {
   for (const [name, w] of Object.entries(W3)) {
     const sc = readShell(name);
-    // ca19 also reads asked (the reply timers start on it) and restart_choice (Darren's machine shows the answer)
+    // ca19 also reads asked (the reply timers start on it) and restart_choice (Darren's machine shows the answer),
+    // and kit_key_caught (persona m5: the isolated PC and Niamh's notes show the cost when the note was not reported).
     const ok = new RegExp(`^kit_${w.ep}_(out|there|done|at_tray${w.ep === 'ca19' ? '|asked|restart_choice' : ''})$`);
+    const okGlobal = (g) => ok.test(g) || (w.ep === 'ca19' && g === 'kit_key_caught');
     for (const o of sc.rooms.training_room.objects.filter((x) => x.id.startsWith('kit_'))) {
       if (o.revealOnGlobal) assert.ok(ok.test(o.revealOnGlobal), `${name} ${o.id} reveal`);
       for (const v of o.spriteVariants || []) assert.ok(globalsRead(v.condition).every((g) => ok.test(g)), `${name} ${o.id} sprite variant`);
-      for (const v of o.observationVariants || []) assert.ok(globalsRead(v.condition).every((g) => ok.test(g)), `${name} ${o.id} observation variant`);
+      for (const v of o.observationVariants || []) assert.ok(globalsRead(v.condition).every((g) => okGlobal(g)), `${name} ${o.id} observation variant`);
     }
     for (const t of (sc.timers || []).filter((x) => String(x.id).startsWith('kit_'))) assert.ok(ok.test(t.startOnGlobal), `${name} timer ${t.id}`);
     for (const { m, who } of allKitMappings(sc)) assert.ok(!/kit_attack_done/.test(JSON.stringify(m)) || who === 'host', `${name} ${who}: no chain mapping reads kit_attack_done`);
