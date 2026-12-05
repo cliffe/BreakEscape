@@ -77,8 +77,10 @@ export function episodeBeatLiveNow(w = win()) {
     if (stepAwayBeatLive(globals)) return true;
     const episode = w.gameScenario?.social?.awarenessEpisode;
     if (!episode || typeof episode !== 'object' || !episode.id) return false;
-    const beat = resumeBeatFromState(episode, globals?.[stateKey(episode.id)]);
-    return !!beat && globals?.[beat.doneGlobal] !== true;
+    const raw = globals?.[stateKey(episode.id)];
+    if (!raw || typeof raw !== 'object') return false;
+    // Any lookup beat whose done global is not true counts (the first may already be done or resumed).
+    return stepAwayBeats(episode).some((b) => b.resumeOnDone && raw[`${b.pickedKey}Via`] === 'lookup' && globals?.[b.doneGlobal] !== true);
 }
 
 const beatHandlers = new Set();
@@ -88,14 +90,16 @@ let beatSubscribedFor = null;   // the episode object the global subscriptions w
  * Subscribe `fn` to every event that can change episodeBeatLive: the step-away and world beat events,
  * each beat's done global and the shell's `kit_<ep>_out` / `_done` pair (a kit_ prefix wildcard). The beats come from
  * gameScenario, so call it once the scenario is loaded; calling it again for the same scenario
- * adds the handler but no second set of subscriptions.
+ * adds the handler but no second set of subscriptions. Returns a function that removes the handler
+ * (the shared event subscriptions stay: they only call the handler set); false for a non-function.
  */
 export function onEpisodeBeatChange(fn, w = win()) {
     if (typeof fn !== 'function') return false;
     beatHandlers.add(fn);
+    const unsubscribe = () => { beatHandlers.delete(fn); };
     const ed = w.eventDispatcher;
     const episode = w.gameScenario?.social?.awarenessEpisode;
-    if (!ed?.on || !episode || typeof episode !== 'object' || !episode.id || beatSubscribedFor === episode) return true;
+    if (!ed?.on || !episode || typeof episode !== 'object' || !episode.id || beatSubscribedFor === episode) return unsubscribe;
     beatSubscribedFor = episode;
     const fire = () => { for (const h of beatHandlers) { try { h(); } catch (e) { /* a listener fault must not break the game */ } } };
     const names = new Set(['episode_step_away', 'episode_world_beat', 'global_variable_changed:kit_*']);
@@ -104,7 +108,7 @@ export function onEpisodeBeatChange(fn, w = win()) {
         if (beat.doneGlobal) names.add(`global_variable_changed:${beat.doneGlobal}`);
     }
     for (const n of names) ed.on(n, fire);
-    return true;
+    return unsubscribe;
 }
 
 if (typeof window !== 'undefined') {

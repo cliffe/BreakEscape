@@ -59,7 +59,8 @@ export class ObjectivesPanel {
     window.addEventListener?.('keydown', this._escCue, true);
     this._onAims = (aims) => this.render(aims);
     // The beats that move the pill are in the scenario, which may load after the panel is built
-    window.eventDispatcher?.on?.('game_loaded', () => { this._ensureBeatSub(); this.updatePill(); });
+    this._onGameLoaded = () => { this._ensureBeatSub(); this.updatePill(); };
+    window.eventDispatcher?.on?.('game_loaded', this._onGameLoaded);
     this.manager.addListener(this._onAims);
 
     // Desktop: the open list covered a third of the view at mission start (m08 and m09 blind
@@ -382,7 +383,7 @@ export class ObjectivesPanel {
     if (this._beatSubbed || !window.gameScenario?.social?.awarenessEpisode || typeof window.onEpisodeBeatChange !== 'function') return;
     this._beatSubbed = true;
     this._beatFn = this._beatFn || (() => this.updatePill());
-    window.onEpisodeBeatChange(this._beatFn);
+    this._beatOff = window.onEpisodeBeatChange(this._beatFn);
   }
 
   /** Blink the folded panel's outline (restarts a running pulse). */
@@ -701,6 +702,9 @@ export class ObjectivesPanel {
     this._moreBelowObserver?.disconnect();
     this._moreBelowObserver = null;
     this.manager.removeListener(this._onAims);
+    if (this._onGameLoaded) window.eventDispatcher?.off?.('game_loaded', this._onGameLoaded);
+    if (typeof this._beatOff === 'function') this._beatOff();
+    this._beatOff = null;
   }
 }
 

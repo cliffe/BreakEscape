@@ -174,6 +174,65 @@ test('test_ca_end_route: the pill names the kiosk task at load and the printer-c
     panel.destroy();
 });
 
+// ── M1: the focused scenario's own globals and mappings release the step-away hold. FAILS (stepAwayHeld stays true) with no
+// mapping setting kit_ca_route_done ──
+test('test_ca_end_route: its real mappings set kit_ca_route_out on Look up and kit_ca_route_done when the place is done, so the hold releases', () => {
+    const j = scenario('test_ca_end_route');
+    const ep = j.social.awarenessEpisode;
+    const maps = [];
+    (function walk(o) { if (!o || typeof o !== 'object') return; if (Array.isArray(o.eventMappings)) maps.push(...o.eventMappings); Object.values(o).forEach(walk); })(j);
+    const g = { ...j.globalVariables, kit_defend_done: true };
+    const fire = (event, value) => {
+        for (const m of maps) {
+            if (m.eventPattern !== event) continue;
+            if (m.condition && !new Function('globalVars', 'value', 'data', `return (${m.condition});`)(g, value, { value })) continue;
+            Object.assign(g, m.setGlobal || {});
+        }
+    };
+    const raw = { done: ['brief', 'defend', 'debrief'], debriefSeen: true, stage: 'debrief' };
+    for (const k of Object.keys(g)) assert.ok(k in j.globalVariables || k === 'kit_defend_done', `${k} declared`);
+    assert.equal(M.stepAwayHeld(ep, raw, g), false, 'before Look up');
+    fire('episode_step_away');
+    assert.equal(g.kit_ca_route_out, true, 'Look up sets the out global');
+    assert.equal(M.stepAwayHeld(ep, raw, g), true, 'the beat holds the screen');
+    g.route_place_done = true; fire('global_variable_changed:route_place_done', true);
+    assert.equal(g.kit_ca_route_done, true, 'the place done sets the done global');
+    assert.equal(M.stepAwayHeld(ep, raw, g), false, 'the hold releases');
+    window.gameState = { globalVariables: g }; window.gameScenario = j;
+    assert.equal(window.episodeBeatLive(), false, 'the beat is over');
+});
+
+// ── m4: any lookup beat counts. FAILS when only the first lookup beat is read ──
+test('episodeBeatLive: a later lookup beat is live although the earlier one stays "lookup" and is done', () => {
+    const ep = { id: 'two', variant: 'full', stages: ['brief', 'osint', 'defend', 'debrief'], stepAways: [
+        { id: 'a', after: 'defend', pickedKey: 'pa', resumeOnDone: true, doneGlobal: 'a_done' },
+        { id: 'b', after: 'osint', pickedKey: 'pb', resumeOnDone: true, doneGlobal: 'b_done' }] };
+    assert.equal(M.stepAwayBeats(ep).length, 2, 'two beats');
+    window.gameScenario = { social: { awarenessEpisode: ep } };
+    window.gameState = { globalVariables: { [M.stateKey('two')]: { paVia: 'lookup', pbVia: 'lookup' }, b_done: true } };
+    assert.equal(window.episodeBeatLive(), true, 'beat a (the later one) is live');
+    window.gameState.globalVariables.a_done = true;
+    assert.equal(window.episodeBeatLive(), false);
+});
+
+// ── m5: teardown. FAILS when destroy leaves the game_loaded listener or the beat handler ──
+test('destroy removes the game_loaded listener and the beat handler', () => {
+    const j = scenario('test_ca_end_route');
+    const { panel } = panelFor(j.objectives, { scenarioJson: j });
+    const ed = window.eventDispatcher;
+    ed.off = (n, f) => { ed.handlers[n] = (ed.handlers[n] || []).filter((x) => x !== f); };
+    panel.updatePill(j.objectives);
+    assert.equal(ed.handlers.game_loaded.length, 1);
+    assert.equal(ed.handlers.episode_step_away.length, 1);
+    let updates = 0;
+    const real = panel.updatePill.bind(panel);
+    panel.updatePill = (...a) => { updates += 1; return real(...a); };
+    panel.destroy();
+    assert.equal(ed.handlers.game_loaded.length, 0, 'game_loaded listener removed');
+    ed.emit('episode_step_away'); ed.emit('game_loaded');
+    assert.equal(updates, 0, 'no refresh after destroy');
+});
+
 // ── subscriptions ──
 test('a scenario loaded after the panel is built refreshes the pill on a beat event; a second game_loaded does not double the subscriptions', () => {
     const j = scenario('test_ca_end_route');
@@ -214,8 +273,7 @@ test('fixture scan: with no beat live the CA pick is the first-active pick for e
     let n = 0;
     const firstActive = (aims) => (aims || []).find((a) => a && a.status !== 'completed' && a.status !== 'locked') || null;
     for (const d of readdirSync(root).filter((x) => /^ca/.test(x))) {
-        let j;
-        try { j = scenario(d); } catch { continue; }
+        const j = scenario(d);   // a parse error fails the test
         window.gameState = { globalVariables: {} };
         window.gameScenario = j;
         const live = window.episodeBeatLive();
@@ -224,6 +282,7 @@ test('fixture scan: with no beat live the CA pick is the first-active pick for e
         assert.equal(ObjectivesPanel.pillAim(j.objectives, ctx), firstActive(j.objectives), d);
         n++;
     }
+    assert.equal(n, readdirSync(root).filter((x) => /^ca/.test(x)).length, 'every ca* directory scanned');
     assert.ok(n >= 64, `${n} scenarios scanned`);
 
     const pick = (name, beatId, unlock = []) => {

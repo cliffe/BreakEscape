@@ -310,6 +310,62 @@ test('X then the panel: heldLabel is the return label and endHeld navigates once
     assert.equal(nav, 1);
 });
 
+// ── m1: the confirm-list guard. FAILS with `if (!isCaReason(reason))` removed from endHeldEnding ──
+test('X then the panel button with an open optional task: the CA hold never writes the confirm list', async () => {
+    const m = manager([{ aimId: 'a', status: 'active', tasks: [{ taskId: 'opt1', title: 'Optional', status: 'active', optional: true }] }]);
+    setup(true, FULL, m);
+    concluded();
+    const asked = E.confirmCaEpisodeEnd(); click('ending-check-end'); await asked;
+    click('ending-check-close');
+    assert.equal(E.hasHeldEnding(), true);
+    E.endHeldEnding(); await tick();
+    assert.equal(nav, 1, 'the panel button left');
+    assert.equal(window.gameState.globalVariables.__ending_confirmed, undefined, 'no confirm list for a CA hold');
+});
+
+// ── m2: focus. FAILS when the Return button takes the focus ──
+test('the conclusion screen puts the focus on the X, so a stray Enter or Space cannot leave the game; Tab still reaches Return', async () => {
+    setup(true, FULL, manager());
+    concluded();
+    const asked = E.confirmCaEpisodeEnd(); click('ending-check-end'); await asked;
+    assert.equal(document.activeElement.id, 'ending-check-close');
+    for (const key of ['Enter', ' ']) window.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true }));
+    assert.equal(nav, 0, 'a stray key does not navigate');
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    assert.equal(document.activeElement.id, 'ca-episode-return', 'keyboard access to Return');
+    document.getElementById('ca-episode-return').click(); await tick();
+    assert.equal(nav, 1);
+});
+
+// ── m3: a failed leave. FAILS when the catch path leaves movement off or no way to retry ──
+test('a failed leave from the screen gives back movement and the button; a failed leave from the panel re-holds the way out', async () => {
+    setup(true, FULL, manager());
+    concluded();
+    let boom = true;
+    E._setCaNavigate?.(() => { if (boom) throw new Error('nav failed'); nav += 1; });
+    const asked = E.confirmCaEpisodeEnd(); click('ending-check-end'); await asked;
+    click('ca-episode-return'); await tick();
+    assert.equal(window.player.disableMovement, false, 'movement restored');
+    assert.equal(document.getElementById('ca-episode-return').disabled, false, 'the button can be pressed again');
+    assert.equal(overlays(), 1);
+    boom = false;
+    click('ca-episode-return'); await tick();
+    assert.equal(nav, 1, 'the retry leaves');
+
+    setup(true, FULL, manager());
+    concluded();
+    boom = true;
+    E._setCaNavigate?.(() => { if (boom) throw new Error('nav failed'); nav += 1; });
+    const a2 = E.confirmCaEpisodeEnd(); click('ending-check-end'); await a2;
+    click('ending-check-close');
+    E.endHeldEnding(); await tick();
+    assert.equal(window.player.disableMovement, false, 'movement restored');
+    assert.equal(E.hasHeldEnding(), true, 'the panel button is back');
+    boom = false;
+    E.endHeldEnding(); await tick();
+    assert.equal(nav, 1);
+});
+
 // ── reset, and the non-CA game ──
 test('_resetEndingCheck clears every flag: two End routes in a row both work', async () => {
     for (let i = 0; i < 2; i++) {
@@ -342,7 +398,7 @@ test('fixture scan: every scenarios/ca* conclusion aim uses conclusionScreen.typ
     let n = 0;
     for (const d of readdirSync(root).filter((x) => /^ca/.test(x))) {
         let j;
-        try { j = JSON.parse(readFileSync(join(root, d, 'scenario.json.erb'), 'utf8')); } catch { continue; }
+        j = JSON.parse(readFileSync(join(root, d, 'scenario.json.erb'), 'utf8'));   // a parse error fails the test
         const aims = (j.objectives || []).filter((a) => a.missionConclusion);
         assert.ok(aims.length >= 1, `${d} has a conclusion aim`);
         for (const a of aims) {
@@ -351,5 +407,6 @@ test('fixture scan: every scenarios/ca* conclusion aim uses conclusionScreen.typ
         }
         n++;
     }
+    assert.equal(n, readdirSync(root).filter((x) => /^ca/.test(x)).length, 'every ca* directory scanned');
     assert.ok(n >= 64, `${n} CA scenarios scanned`);
 });

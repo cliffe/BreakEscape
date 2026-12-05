@@ -529,6 +529,14 @@ export async function leaveCaEpisode(deps = {}) {
     if (w?.player) w.player.disableMovement = true;
     const btn = typeof document !== 'undefined' ? document.getElementById(CA_RETURN_ID) : null;
     if (btn) btn.disabled = true;
+    // A failed leave gives the player their movement back and a way to try again: the screen's button when it is
+    // still up, otherwise the panel's (the hold the panel route cleared before it called us).
+    const failed = () => {
+        navigating = false;
+        if (w?.player) w.player.disableMovement = false;
+        if (btn) btn.disabled = false;
+        if (!caScreenOpen) holdEnding(() => leaveCaEpisode(deps), { reason: CA_DONE });
+    };
     try {
         if (typeof w?.stateSync?.sync === 'function') {
             const schedule = deps.schedule || ((fn, ms) => setTimeout(fn, ms));
@@ -542,17 +550,14 @@ export async function leaveCaEpisode(deps = {}) {
         const go = caNavigate || w?.returnToMissions;
         if (typeof go !== 'function') {
             console.error('[ending-check] no way to leave the episode (returnToMissions missing)');
-            navigating = false;
-            if (w?.player) w.player.disableMovement = false;
-            if (btn) btn.disabled = false;
+            failed();
             return false;
         }
         go();
         return true;
     } catch (e) {
         console.error('[ending-check] leaving the episode failed:', e);
-        navigating = false;
-        if (btn) btn.disabled = false;
+        failed();
         return false;
     }
 }
@@ -574,8 +579,7 @@ function showCaConclusion(screen, deps = {}) {
     }, {
         heading, body, end: returnLabelFor(screen), endId: CA_RETURN_ID, single: true,
         onPrimary: () => { leaveCaEpisode(deps); },
-        blockClose: () => navigating,
-        keep: 'Close'
+        blockClose: () => navigating
     });
     return true;
 }
@@ -887,7 +891,10 @@ function openModal(open, done, copy = null) {
         e.stopPropagation();
     };
     w?.addEventListener('keydown', keyHandler, true);
-    try { (keep || endBtn).focus(); } catch (e) { /* jsdom without focus */ }
+    // The one-button conclusion screen can open by itself while the player is pressing Enter or Space through a
+    // scene, so the focus starts on the X, not on Return: a stray key closes the screen and never leaves the game.
+    // Tab and the arrows still reach Return.
+    try { (copy?.single ? closeBtn : (keep || endBtn)).focus(); } catch (e) { /* jsdom without focus */ }
     return finish;
 }
 
