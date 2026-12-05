@@ -742,7 +742,7 @@ The answer's somewhere in the building. Check plaques, framed documents, adminis
     You have both key sets. Independent recovery is genuinely on the table, which it wasn't an hour ago.
 - else:
     {offline_keys_recovered:
-        You have the escrow set. That's eight hours to the wards on its own. Ghost's key material out of the staging cache would make it four.
+        You have the escrow set. That's eight hours to the wards on its own. Ghost's key material from the staging cache would make it four.
     - else:
         Right now the console takes a restore manifest and a ransom payment, and that's all.
     The escrow keys in the storage safe are what give you a choice.
@@ -947,11 +947,11 @@ That's the last decision of this mission.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and not flag_ghost_log_submitted:
-    Escrow plus manifest is eight hours to the wards. Ghost's key material makes it four. It's in the locked rack cache. Ghost's log flag opens it.
+    Escrow plus manifest: eight hours to the wards. Ghost's key material makes it four. It's in the locked rack cache. Ghost's log flag opens it.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and flag_ghost_log_submitted:
-    Escrow keys and a restore point is eight hours to the wards. Ghost's key material is in the staging cache. Take it and you've got four.
+    Escrow keys and a restore point: eight hours to the wards. Ghost's key material is in the staging cache. Take it and you've got four.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered:
