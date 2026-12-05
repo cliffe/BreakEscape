@@ -1263,7 +1263,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_there",
-              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done",
+              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === ''",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Microsoft's blocked it. He's sent steps to get round it. Do I?",
@@ -1328,7 +1328,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && !globalVars.kit_ca02_done && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_ca02_asked !== true",
+              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_ca02_asked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Microsoft's blocked it. He's sent steps to get round it. Do I?",

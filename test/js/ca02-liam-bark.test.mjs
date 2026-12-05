@@ -25,7 +25,7 @@ test('Liam message maps to a declared kit_ boolean global', () => {
 test('the bark is one Fatima mapping and the last that speaks (the server keys by index: later rows only append)', () => {
   assert.equal(marks.length, 1);
   // The ca02 P1 objective rows (kit records) follow it; none carries a bark.
-  for (const m of fatima.eventMappings.slice(marks[0][1] + 1)) assert.ok(!m.bark && m.onceOnly === true, 'a row after the Liam bark must not speak and is onceOnly');
+  for (const m of fatima.eventMappings.slice(marks[0][1] + 1)) assert.ok(!m.bark && !m.targetKnot && m.onceOnly === true, 'a row after the Liam bark must not speak or open a knot and is onceOnly');
 });
 
 test('bark: waits for the ask, whenPerceivable, once, only when Liam was trusted', () => {

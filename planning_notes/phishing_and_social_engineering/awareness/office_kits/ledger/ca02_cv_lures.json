@@ -21,14 +21,14 @@
   "npc:kit_chidi_okeke": [
    {"k": "chg_out_sets_ca02_there", "h": "6f90b446"},
    {"k": "chg_out", "h": "e1d649b4"},
-   {"k": "chg_ca02_there_knot_ca02_cv", "h": "8328771e"},
+   {"k": "chg_ca02_there_knot_ca02_cv", "h": "9ea89fc6"},
    {"k": "chg_ca02_there_sets_ca02_asked", "h": "8a544690"},
    {"k": "conversation_closed_chidi_okeke_sets_ca02_cv_choice", "h": "afccb653"},
    {"k": "chg_ca02_cv_choice_sets_ca02_moved", "h": "4a2ab6d3"},
    {"k": "chg_ca02_cv_choice_sets_ca02_done", "h": "c7caae38"},
    {"k": "chg_ca02_moved_sets_ca02_done", "h": "7f732f02"},
    {"k": "chg_ca02_done_sets_ca02_cv_choice", "h": "f84d3f53"},
-   {"k": "chg_ca02_there_knot_ca02_cv~rearm", "h": "8cfde80f"},
+   {"k": "chg_ca02_there_knot_ca02_cv~rearm", "h": "aff88943"},
    {"k": "chg_ca02_there_sets_ca02_asked~rearm", "h": "3a71bcb2"},
    {"k": "chg_ca02_there_sets_ca02_asked~rearm_cue", "h": "4eb2d3f8"}
   ],

@@ -1344,7 +1344,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca15_there",
-              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && !globalVars.kit_ca15_done",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === ''",
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "No name on it, nothing. What do you reckon I do with it?",
@@ -1452,7 +1452,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca15_there === true && globalVars.kit_ca15_out === true && !globalVars.kit_ca15_done && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_ca15_asked !== true",
+              "condition": "globalVars.kit_ca15_there === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_ca15_asked !== true",
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "No name on it, nothing. What do you reckon I do with it?",

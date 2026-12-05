@@ -131,7 +131,7 @@ class R3Findings(LedgerBase):
 
     def test_m2_dropping_the_last_one_alone_is_fine_and_a_tail_drop_plus_add_is_refused(self):
         def drop(bk):
-            bk['mappings'].remove(by_key(bk, 'chg_ca02_asked'))
+            bk['mappings'].remove(bk['mappings'][-1])
         got, led = self.apply(drop)
         self.assertEqual(len(self.hosts(got)), len(self.hosts(self.sc)) - 1)
         self.assertEqual(led['host'], self.ledger['host'][:-1])
@@ -157,7 +157,7 @@ class R3Findings(LedgerBase):
 
     def test_m2_a_kit_reader_dropped_from_the_tail_is_reported_and_mid_is_refused(self):
         def tail(bk):
-            bk['mappings'].remove(by_key(bk, 'chg_ca02_asked'))
+            bk['mappings'].remove(bk['mappings'][-1])
 
         def mid(bk):
             bk['mappings'].remove(by_key(bk, 'chg_ca02_cv_choice'))
