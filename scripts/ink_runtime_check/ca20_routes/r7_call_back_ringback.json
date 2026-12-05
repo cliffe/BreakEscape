@@ -13,13 +13,14 @@
   },
   {
    "said": [
-    "Ring me when you're somewhere quiet"
+    "Step out to the porch and ring me back"
    ]
   },
   {
    "expect": {
     "ca20_call_owed": true,
-    "ca20_call_ended": false
+    "ca20_call_ended": false,
+    "ca20_call_pick": "unfinished"
    }
   },
   {

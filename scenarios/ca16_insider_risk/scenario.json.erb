@@ -58,7 +58,8 @@
       "tasks": [
         {
           "taskId": "clear_ross_desk",
-          "title": "When the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag",
+          "title": "When the kiosk sends you: clear Ross's desk in the open-plan office, standing by a box and then using an item from your bag",
+          "completionText": "Ross's desk is cleared.",
           "type": "custom",
           "status": "active",
           "optional": true
@@ -66,6 +67,7 @@
         {
           "taskId": "answer_craig",
           "title": "When the kiosk sends you: answer Craig at the cooler",
+          "completionText": "You answered Craig.",
           "type": "custom",
           "status": "active",
           "optional": true
@@ -73,6 +75,7 @@
         {
           "taskId": "deal_with_printout",
           "title": "When the kiosk sends you: deal with the printout on the copier",
+          "completionText": "The printout is dealt with. Nobody walking past can read it now.",
           "type": "custom",
           "status": "active",
           "optional": true
@@ -88,7 +91,8 @@
       "tasks": [
         {
           "taskId": "see_colleague",
-          "title": "When the kiosk sends you out: go to Niamh Doherty's desk in the open-plan office and hear what she asks",
+          "title": "When the kiosk sends you out: go to Niamh Doherty's desk in the training room and hear what she asks",
+          "completionText": "You heard Niamh out.",
           "type": "custom",
           "status": "locked",
           "optional": true
@@ -219,7 +223,7 @@
     },
     {
       "id": "ca16_w1_t_cap",
-      "startOnGlobal": "ca16_w1_on",
+      "startOnGlobal": "ca16_w1_seen",
       "delayMs": 150000,
       "condition": "!globalVars.ca16_w1_placed && !globalVars.ca16_w1_done",
       "cancelOnGlobal": "ca16_w1_done",
@@ -229,7 +233,7 @@
     },
     {
       "id": "ca16_w1_t_warn1",
-      "startOnGlobal": "ca16_w1_on",
+      "startOnGlobal": "ca16_w1_seen",
       "delayMs": 120000,
       "condition": "!globalVars.ca16_w1_placed && !globalVars.ca16_w1_done",
       "cancelOnGlobal": "ca16_w1_done",
@@ -243,10 +247,10 @@
     },
     {
       "id": "ca16_w1_t_warn2",
-      "startOnGlobal": "ca16_w1_on",
+      "startOnGlobal": "ca16_w1_seen",
       "delayMs": 140000,
       "condition": "!globalVars.ca16_w1_placed && !globalVars.ca16_w1_done && !globalVars.ca16_w1_cleared",
-      "cancelOnGlobal": "ca16_w1_done",
+      "cancelOnGlobal": "ca16_w1_placed",
       "actions": [
         {
           "type": "hint",
@@ -569,7 +573,7 @@
                 "redFlag": "Company data being sent to a personal email account"
               }
             },
-            "truthWhen": [{"condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'folder' || globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'returns'", "truth": {"ifTrusted": "At his desk you sent his notes the proper way. An export to a personal inbox would undo that: the accounts would sit outside the firm, and taking data to a new job can be a crime.", "reportReply": "Thanks. You'd already sent his notes the proper way at his desk, so you know what this handover needs. We've asked Ross's manager, so he still gets a proper one and the data stays inside the firm.", "reportReplyByVerdict": {"report": "Thanks. You'd already sent his notes the proper way at his desk, so you know what this handover needs. We've asked Ross's manager, so he still gets a proper one and the data stays inside the firm.", "verify": "Thanks for checking. You'd already sent his notes the proper way at his desk. His manager can say what the handover needs, so he still gets one and the client list stays inside the firm."}}}, {"condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to !== 'folder' && globalVars.ca16_ross_usb_to !== 'returns'", "truth": {"ifTrusted": "At his desk the stick didn't reach the shared place, and an export to a personal inbox is the same route out: the accounts would sit outside the firm, and taking data to a new job can be a crime.", "reportReply": "Thanks. At his desk the stick didn't reach the shared place, and this is the same route out, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.", "reportReplyByVerdict": {"report": "Thanks. At his desk the stick didn't reach the shared place, and this is the same route out, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.", "verify": "Thanks for checking. At his desk the stick didn't reach the shared place, and this is the same route out. His manager can say what the handover needs, so he still gets one and the client list stays inside the firm."}}}],
+            "truthWhen": [{"condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'folder' || globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'returns'", "truth": {"ifTrusted": "At his desk you sent his notes the proper way. An export to a personal inbox would undo that: the accounts would sit outside the firm, and taking data to a new job can be a crime.", "reportReply": "Thanks. You'd already sent his notes the proper way at his desk, so you know what this handover needs. We've asked Ross's manager, so he still gets a proper one and the data stays inside the firm.", "reportReplyByVerdict": {"report": "Thanks. You'd already sent his notes the proper way at his desk, so you know what this handover needs. We've asked Ross's manager, so he still gets a proper one and the data stays inside the firm.", "verify": "Thanks for checking. You'd already sent his notes the proper way at his desk. His manager can say what the handover needs, so he still gets one and the accounts stay inside the firm."}}}, {"condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to !== 'folder' && globalVars.ca16_ross_usb_to !== 'returns'", "truth": {"ifTrusted": "At his desk the stick didn't reach the shared place, and an export to a personal inbox is the same route out: the accounts would sit outside the firm, and taking data to a new job can be a crime.", "reportReply": "Thanks. At his desk the stick didn't reach the shared place, and this is the same route out, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.", "reportReplyByVerdict": {"report": "Thanks. At his desk the stick didn't reach the shared place, and this is the same route out, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.", "verify": "Thanks for checking. At his desk the stick didn't reach the shared place, and this is the same route out. His manager can say what the handover needs, so he still gets one and the accounts stay inside the firm."}}}],
             "truth": {
               "isPhish": true,
               "flags": [
@@ -577,14 +581,14 @@
               ],
               "flagAlternatives": [["data_to_personal_email", "secrecy_or_bypass"]],
               "perFlagNote": {
-                "data_to_personal_email": "Sending the client list to a personal inbox takes the firm's data outside its protection. Handover notes go in the shared place; the client list belongs to the firm, not to whoever looked after it."
+                "data_to_personal_email": "Sending his accounts to a personal inbox takes the firm's data outside its protection. Handover notes go in the shared place; the accounts belong to the firm, not to whoever looked after it."
               },
               "whyFine": {
-                "urgencyCalibrated": "Leaving on Friday is just context for the handover. What makes this one risky is sending the client list to a personal inbox, not the date."
+                "urgencyCalibrated": "Leaving on Friday is just context for the handover. What makes this one risky is sending his accounts to a personal inbox, not the date."
               },
               "ifTrusted": "The accounts would sit in a personal inbox outside the firm, and taking data to a new job can be a crime.",
               "reportReply": "Thanks. We've asked Ross's manager what the handover actually needs, so he still gets a proper one and the data stays inside the firm.",
-              "reportReplyByVerdict": { "report": "Thanks. We've asked Ross's manager what the handover actually needs, so he still gets a proper one and the data stays inside the firm.", "verify": "Thanks for checking. Ross's manager can say what the handover needs, so he still gets a proper one and the client list stays inside the firm." },
+              "reportReplyByVerdict": { "report": "Thanks. We've asked Ross's manager what the handover actually needs, so he still gets a proper one and the data stays inside the firm.", "verify": "Thanks for checking. Ross's manager can say what the handover needs, so he still gets a proper one and the accounts stay inside the firm." },
               "kindLine": "Ross is a genuine leaver, but the handover goes in the shared place; a personal inbox takes the firm's data outside its protection.",
               "reportLine": "Right to flag it. His manager can set up the handover the proper way, and nobody is in trouble.",
               "missLabel": "sending company data to a personal inbox"
@@ -945,7 +949,7 @@
           "launchText": [{"condition": "globalVars.ca16_w2_seen === true", "text": "This week an unknown contact offered you money for access. Samira has seemed to be having a hard week, and at the cooler Craig floated a theory that she and Ross, a leaver, are walking off with the client list. Build a short report of what you actually saw, as facts, not a verdict on anyone."}, {"text": "Here is the week as it stands: an unknown contact has offered you money for access, Samira has seemed to be having a hard week, and Craig says she and Ross, a leaver, are walking off with the client list. Build a short report of what you actually saw, as facts, not a verdict on anyone."}],
           "launchButton": "Open the form",
           "intro": "Write what you saw, as facts, not a verdict. Pick the facts for the report.",
-          "feedbackFacts": "Good. Facts, not a verdict, are what a fair concern looks like. Anything offered to you belongs in a report like this; a worry about a colleague's wellbeing goes to your manager or HR instead. The note below says who to tell. You don't have to be sure, and you may not hear the outcome, because that's confidential too.",
+          "feedbackFacts": "Facts, not a verdict, are what a fair concern looks like. Anything offered to you belongs in a report like this. A worry about a colleague's wellbeing is different: if you included one, tell your manager or HR about that part instead. The note below says who to tell. You don't have to be sure, and you may not hear the outcome, because that's confidential too.",
           "feedbackFactsVerdict": "You have facts in there, which is the right idea. Take {conclusions} out: it is a theory, not something you saw, and whoever looks into it will reach their own. Keep anything offered to you in; a worry about a colleague's wellbeing is one for your manager or HR, not this report. That's fairer to everyone, and you don't have to be sure to raise a fair concern.",
           "feedbackVerdictOnly": "That's a conclusion, not something you saw, and it does not belong in the report. Take it out and leave the verdict to the people whose job and lawful process it is; give them what you actually noticed instead. If you're wrong, a verdict is unfair to someone who has done nothing.",
           "feedbackThinVerdict": "Those facts are a good start. Take {conclusions} out: it is a theory, not something you saw. Then add a couple more of the things you saw yourself.",
@@ -955,12 +959,13 @@
         }
       },
       "strings": {
-        "stepAway": "Go and see Niamh Doherty at her desk in the open-plan office for a minute. She wants a quick word. Your place on the kiosk is saved.",
+        "stepAway": "Go and see Niamh Doherty at her desk in the training room for a minute. She wants a quick word. Your place on the kiosk is saved.",
+        "flipMontageTagUnsafe": "Your call: the risky route",
         "stepAwayGo": "Go to Niamh's desk",
         "replayLine": "Want to see another path? A second go could turn out differently at Ross's desk, the cooler or the kiosk.",
         "worldBeatHeading": "Ross's desk",
-        "worldBeat": "Friday afternoon. You're Ross for a minute: twelve years here, and HR at four. Clear your desk.",
-        "worldBeatWaiting": "Still at Ross's desk. Go back to it, or press I'm done at the desk when you have finished.",
+        "worldBeat": "Friday afternoon. You're Ross for a minute: twelve years here, and HR at four. His desk is in the open-plan office next door. Clear it.",
+        "worldBeatWaiting": "Still at Ross's desk in the open-plan office. Go back to it, or press I'm done at the desk when you have finished.",
         "worldBeatGo": "Be Ross for a minute",
         "worldBeatSkip": "Skip Ross's desk",
         "worldBeatBack": "I'm done at the desk",
@@ -1275,7 +1280,7 @@
             "route": "Someone else at that table passed Craig's theory on. It reached Samira, and it wasn't true. You pointed him to the right person, and it went no further through you."
           },
           "leaver_favour": {
-            "personal_email": "The client list sat in a personal inbox outside the firm. Company data belongs to the company, and the people in it belong to themselves.",
+            "personal_email": "The accounts sat in a personal inbox outside the firm. Company data belongs to the company, and the people in it belong to themselves.",
             "handover": "In another team, a leaver asked the same favour and got it: his accounts went to a personal inbox, outside the firm's protection. Your handover for Ross went through his manager and stayed in the shared place."
           },
           "samira": {
@@ -3401,7 +3406,7 @@
           "droppable": true,
           "needsTag": "ca16_printout",
           "revealOnGlobal": "ca16_list_show",
-          "observations": "A spare printout of the client list, left on the copier tray.",
+          "observations": "A spare printout of the client list, left on the copier tray. Leave it there and whoever comes to the copier next will see it; the confidential bin is right beside the copier.",
           "position": {
             "x": 16.45,
             "y": 6.3,

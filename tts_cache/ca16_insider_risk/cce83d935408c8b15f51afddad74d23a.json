@@ -1,0 +1,14 @@
+{
+  "key": "cce83d935408c8b15f51afddad74d23a",
+  "npc": "craig_pickering",
+  "text": "You're right. I'll leave it there.",
+  "delivery": "a bit sheepish",
+  "voice": "Fenrir",
+  "style": "Craig Pickering, a Quayholt colleague in his 30s, easy-going and chatty. Speak with a consistent Bristol accent throughout, do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T03:32:30Z"
+}

@@ -1781,14 +1781,17 @@ export class ObjectivesManager {
     }
     // A phone: the pill blinks and the task's full text shows as a short line in the notify lane,
     // wrapping as it needs, with no title over it (review R1 M2)
-    if (window.objectivesPanel?.foldToast?.('Done', task.title)) {
-      window.gameAlert?.(`✓ ${task.title}`, 'success', '', 5000, { brief: true, overEpisode: true });
+    // A task can carry its own completion line (completionText) so the toast says what was done,
+    // not the instruction again (ca16 R5: "Task Complete" repeated the long instruction).
+    const doneText = (typeof task.completionText === 'string' && task.completionText) ? task.completionText : task.title;
+    if (window.objectivesPanel?.foldToast?.('Done', doneText)) {
+      window.gameAlert?.(`✓ ${doneText}`, 'success', '', 5000, { brief: true, overEpisode: true });
       return;
     }
     if (window.gameAlert) {
       // overEpisode: an episode kiosk stays open for the whole episode, so a hold until it closes put
       // a Write-half tick about ten minutes late (ca07 blind run, 07-p3)
-      window.gameAlert(`✓ ${task.title}`, 'success', 'Task Complete', 5000, { overEpisode: true });
+      window.gameAlert(`✓ ${doneText}`, 'success', 'Task Complete', 5000, { overEpisode: true });
     }
   }
   
