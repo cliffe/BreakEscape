@@ -151,7 +151,7 @@ export class WarrantyChecklistMinigame extends MinigameScene {
         this.render();
 
         if (window.gameAlert) {
-            window.gameAlert('Warranty assessment submitted to Eleanor Vance.', 'success', 'Checklist Complete', 3000);
+            window.gameAlert('Warranty assessment submitted to Eleanor Vance.', 'success', 'Checklist Complete', 3000, { kind: 'feedback' });
         }
     }
 

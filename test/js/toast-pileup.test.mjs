@@ -320,9 +320,16 @@ test('M4: toasts held behind a panel and released together all appear, full time
     delete window.MinigameFramework;
     await wait(700);
     const seen = new Set(messages());
-    // shown now or waiting: the line holds the rest, none dropped (only the aside is droppable)
-    assert.equal(seen.size + T.waitingToastCount(), 6);
-    const durations = els().filter((e) => e._toast.message !== 'aside').map((e) => e._countdownMs);
+    // Six held, two of them whole: the four others are foldable and the low aside folds into one
+    // "+1 earlier update" toast. Shown now or waiting: the two whole lines, the three hints and the
+    // fold toast (the line drops only low toasts, and only over its cap)
+    assert.ok(seen.has('hint 1') || T.waitingToastCount() > 0, 'the hints are kept');
+    assert.ok(!seen.has('aside'), 'the low aside folded first');
+    assert.ok(seen.has('teach: keep this key safe') || T.waitingToastCount() > 0, 'whole lines are not folded');
+    const foldTotal = seen.size + T.waitingToastCount();
+    assert.equal(foldTotal, 6, 'five kept toasts plus one fold toast');
+    assert.equal([...seen].filter((m) => m.startsWith('+')).length <= 1, true, 'one fold toast drawn at most');
+    const durations = els().filter((e) => e._toast.message !== 'aside' && !e._toast.message.startsWith('+')).map((e) => e._countdownMs);
     for (const d of durations) assert.ok(d >= 7000, `full dwell kept (${d})`);
     while (T.waitingToastCount() > 0 && els().length) { els().forEach((e) => T.removeNotification(e)); await wait(450); }
     reset();
@@ -363,5 +370,60 @@ test('R2: batched announcements are cleared after ANNOUNCE_CLEAR_MS, with a toke
     assert.ok(live().includes('one') && live().includes('two'));
     await wait(T.ANNOUNCE_CLEAR_MS + 200);
     assert.equal(live(), '', 'the joined text leaves the region');
+    reset();
+});
+
+// A fold toast a panel pulls back keeps its count: it folds again as its updates, not as one (m3)
+test('a pulled-back fold toast keeps its count when it folds again', async () => {
+    reset();
+    window.MinigameFramework = { currentMinigame: {} };
+    for (let i = 1; i <= 6; i++) T.showNotification(`update ${i}`, 'info', '', 4000);
+    delete window.MinigameFramework;
+    // the fold toast comes after the kept three, so it waits its turn for a place
+    let fold = null;
+    for (let i = 0; i < 200 && !fold; i++) { await wait(50); fold = els().find((e) => e._toast.message.startsWith('+')); }
+    assert.ok(fold, 'a fold toast was drawn');
+    assert.equal(fold._toast.message, '+3 earlier updates (see Objectives)');
+    assert.equal(fold._toast.foldCount, 3);
+    // a panel opens at once: the toast is pulled back with its count
+    window.MinigameFramework = { currentMinigame: {} };
+    T.holdRecentNotifications(Date.now());
+    for (let i = 7; i <= 10; i++) T.showNotification(`update ${i}`, 'info', '', 4000);
+    delete window.MinigameFramework;
+    let all = [];
+    let second;
+    for (let i = 0; i < 300 && !second; i++) {
+        await wait(50);
+        for (const e of els()) if (!all.includes(e._toast.message)) all.push(e._toast.message);
+        second = all.find((m) => m.startsWith('+'));
+    }
+    assert.ok(second, 'a fold toast again');
+    const n = Number(/^\+(\d+)/.exec(second)[1]);
+    const real = all.filter((m) => m.startsWith('update')).length + T.waitingToastCount();   // waiting ones are real updates too
+    assert.equal(n + real, 10, `ten updates in all: ${n} folded and ${real} shown (${all.join(' / ')})`);
+    while (T.waitingToastCount() > 0 && els().length) { els().forEach((e) => T.removeNotification(e)); await wait(450); }
+    reset();
+});
+
+// R2 M1: a scenario hint (options.hint) or kept toast a panel pulls back keeps that, so a later burst
+// does not fold it
+test('M1: a pulled-back hint toast survives a 10-toast held burst', async () => {
+    reset();
+    T.showNotification('Find the key in the lab', 'info', 'Intelligence Received', 8000, { hint: true });
+    assert.deepEqual(messages(), ['Find the key in the lab'], 'shown');
+    window.MinigameFramework = { currentMinigame: {} };
+    assert.equal(T.holdRecentNotifications(Date.now()), 1, 'pulled back');
+    for (let i = 1; i <= 10; i++) T.showNotification(`update ${i}`, 'info', '', 4000);
+    delete window.MinigameFramework;
+    const seen = new Set();
+    let fold = false;
+    for (let i = 0; i < 300 && !(seen.has('Find the key in the lab') && fold); i++) {
+        await wait(50);
+        for (const e of els()) { seen.add(e._toast.message); if (e._toast.message.startsWith('+')) fold = true; }
+        els().forEach((e) => { if (e._toast.message !== 'Find the key in the lab' && !e._toast.message.startsWith('+')) T.removeNotification(e); });
+    }
+    assert.ok(seen.has('Find the key in the lab'), 'the hint was shown again, not folded');
+    assert.ok(fold, 'the plain updates folded');
+    while (T.waitingToastCount() > 0 && els().length) { els().forEach((e) => T.removeNotification(e)); await wait(450); }
     reset();
 });
