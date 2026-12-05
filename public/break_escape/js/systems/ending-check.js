@@ -35,7 +35,9 @@
  * read the debrief and chosen to end. When the debrief closes, confirmCaEpisodeEnd asks with the
  * CA copy ("Episode complete", "End the episode" / "Keep looking around"); "Keep looking around"
  * leaves a panel button "End the episode" (the held-ending mechanism, reason 'ca-episode'), and
- * ending releases the hold so the screen opens as before. No optional objective list, and
+ * ending (endCaEpisode) releases the hold and opens one conclusion screen (one button, "Return to
+ * episodes"; X leaves a panel button, reason 'ca-episode-done'), but only once the server has
+ * concluded; before that a toast says what is left. No credits run. No optional objective list, and
  * endingCheck:false does not matter: that setting only governs the optional-objective warning.
  * Other missions never see any of this.
  *
@@ -55,6 +57,14 @@ export const CA_END_LABEL = 'End the episode';
 export const CA_KEEP_LABEL = 'Keep looking around';
 export const CA_KEEP_HINT = "When you're ready to finish, go back to the kiosk, or use End the episode on the objectives panel.";
 export const CA_REASON = 'ca-episode';
+export const CA_DONE = 'ca-episode-done';   // X on the conclusion screen: the episode has ended; the panel offers the way out
+export const CA_RETURN_ID = 'ca-episode-return';
+export const CA_PENDING_LEAD = 'The episode ends once this is done';
+export const CA_PENDING_LAST = 'The episode ends once the last task is done.';
+export const CA_UNCONCLUDED_HEADING = 'Debrief finished';
+const CA_SYNC_RACE_MS = 1500;
+/** A CA hold reason: the watcher never ends it and it never writes the confirmed list. */
+export function isCaReason(r) { return r === CA_REASON || r === CA_DONE; }
 const CA_CLOSED_GLOBAL = '__ca_debrief_closed';     // the debrief has closed and the question was put
 const CA_RELEASED_GLOBAL = '__ca_episode_ended';     // the player chose to end the episode
 
@@ -197,6 +207,15 @@ export function _resetEndingCheck() {
     waitingToAsk = null;
     waitingTicks = 0;
     waitGen += 1;
+    caConcluded = false;
+    caScreen = null;
+    caShownThisLoad = false;
+    caScreenOpen = false;
+    caWaiting = false;
+    ending = false;
+    navigating = false;
+    caPendingToasted = false;
+    caNavigate = null;
     writeHeldRecord(null);
     const doc = typeof document !== 'undefined' ? document : null;
     doc?.getElementById(ENDING_CHECK_ID)?.remove();
@@ -343,7 +362,7 @@ export function endHeldEnding() {
     held = null;
     writeHeldRecord(null);   // the hold is spent: a reload now must not restore it
     // The player asked to end it (or nothing optional is left): do not ask a second time.
-    if (reason !== CA_REASON) confirmTasks(openOptionalObjectives().map((o) => o.taskId));
+    if (!isCaReason(reason)) confirmTasks(openOptionalObjectives().map((o) => o.taskId));
     console.log(`[ending-check] ending the held ${reason} ending`);
     try {
         const out = proceed();
@@ -360,7 +379,7 @@ function watchObjectives(manager = win()?.objectivesManager) {
     if (watching || !manager?.addListener) return;
     watching = true;
     manager.addListener(() => {
-        if (held && held.reason !== CA_REASON && openOptionalObjectives(manager).length === 0) endHeldEnding();
+        if (held && !isCaReason(held.reason) && openOptionalObjectives(manager).length === 0) endHeldEnding();
     });
 }
 
@@ -381,13 +400,184 @@ export function caEpisodeHeld(config = win()?.breakEscapeConfig) {
     return isCaEpisode(config) && !caEpisodeEnded();
 }
 
-function releaseCaEpisode() {
+let caConcluded = false;       // the server has concluded the episode (a success screen was asked for this load)
+let caScreen = null;           // the last conclusionScreen object
+let caShownThisLoad = false;   // the conclusion screen has opened this load
+let caScreenOpen = false;
+let caWaiting = false;
+let ending = false;            // endCaEpisode is running
+let navigating = false;        // the player is leaving
+let caPendingToasted = false;
+let caNavigate = null;         // test seam (default window.returnToMissions)
+
+/** Test seam: replace the call that leaves the game. */
+export function _setCaNavigate(fn) { caNavigate = typeof fn === 'function' ? fn : null; }
+
+/** success-screen.js tells this module the server has concluded the episode (before its own guards). */
+export function noteCaConcluded(screen) {
+    caConcluded = true;
+    if (screen && typeof screen === 'object') caScreen = screen;
+}
+
+/** The server has concluded the episode: noted this load, or the game loaded already concluded. */
+export function isCaConcluded() {
+    return caConcluded || !!win()?.breakEscapeConfig?.missionConcludedAt;
+}
+
+function returnLabelFor(screen) {
+    let label = null;
+    try { label = win()?.successReturnLabel?.(screen || {}); } catch (e) { /* fall back */ }
+    return typeof label === 'string' && label ? label : 'Return to episodes';
+}
+
+/** The first open required task, for the "ends once this is done" line. */
+function firstOpenRequiredTitle() {
+    const aims = win()?.objectivesManager?.aims;
+    if (!Array.isArray(aims)) return '';
+    for (const aim of aims) {
+        if (!aim || aim.status !== 'active') continue;
+        for (const t of aim.tasks || []) {
+            if (t && t.status === 'active' && t.optional !== true && aim.optional !== true) return String(t.title || '');
+        }
+    }
+    return '';
+}
+
+/** "The episode ends once this is done: <task>." or the last-task line. */
+export function caPendingLine() {
+    const title = firstOpenRequiredTitle().trim();
+    return title ? `${CA_PENDING_LEAD}: ${title}.` : CA_PENDING_LAST;
+}
+
+function raiseCaPendingToast() {
+    try { win()?.gameAlert?.(caPendingLine(), 'info', 'Episode', 7000); } catch (e) { /* a toast fault must never break the end */ }
+}
+
+function setCaReleased() {
     const g = win()?.gameState?.globalVariables;
     if (g) g[CA_RELEASED_GLOBAL] = true;
 }
 
 function holdCaEnding() {
-    return holdEnding(() => { releaseCaEpisode(); }, { reason: CA_REASON });
+    return holdEnding(() => endCaEpisode(), { reason: CA_REASON });
+}
+
+/**
+ * The only way a CA ending starts (End on the question, the panel's "End the episode", the reload
+ * restore, ca04's kiosk button). Lifts the success-screen hold, then opens the conclusion screen
+ * if the server has concluded; if not, says what is still to do and the screen opens when it does.
+ */
+export function endCaEpisode(deps = {}) {
+    if (ending || navigating) return false;
+    ending = true;
+    try {
+        held = null;
+        writeHeldRecord(null);
+        setCaReleased();
+        if (isCaConcluded()) {
+            showCaConclusion(caScreen, deps);
+        } else {
+            raiseCaPendingToast();
+        }
+    } finally {
+        ending = false;
+    }
+    win()?.objectivesManager?.notifyListeners?.();
+    return true;
+}
+
+function episodeNoDebrief() {
+    return win()?.episodeHasDebrief?.() !== true;
+}
+
+/**
+ * The conclusion reaches a CA episode (success-screen.js openNow): wait for a quiet scene, then open
+ * the conclusion screen. A no-debrief episode ends here. Returns true when it opened or will.
+ */
+export function showCaEnd(screen, deps = {}) {
+    if (screen && typeof screen === 'object') caScreen = screen;
+    if (ending || navigating || caScreenOpen || caShownThisLoad || caWaiting || showing) return false;
+    if (held?.reason === CA_DONE) return false;
+    if (typeof document === 'undefined') return false;
+    if (!caEpisodeEnded() && !episodeNoDebrief()) return false;   // a debrief episode opens only after End
+    const schedule = deps.schedule || ((fn, ms) => setTimeout(fn, ms));
+    let ticks = 0;
+    const gen = waitGen;
+    const open = () => {
+        caWaiting = false;
+        if (gen !== waitGen || ending || navigating || caScreenOpen || caShownThisLoad || held?.reason === CA_DONE) return;
+        if (!caEpisodeEnded()) setCaReleased();
+        showCaConclusion(caScreen, deps);
+        win()?.objectivesManager?.notifyListeners?.();
+    };
+    const tick = () => {
+        if (gen !== waitGen) { caWaiting = false; return; }
+        if (otherSceneOpen(deps.ignore) && ticks++ < CA_WAIT_LIMIT) { schedule(tick, deps.pollMs ?? CA_WAIT_MS); return; }
+        open();
+    };
+    if (!otherSceneOpen(deps.ignore)) { open(); return true; }
+    caWaiting = true;
+    schedule(tick, deps.pollMs ?? CA_WAIT_MS);
+    return true;
+}
+
+/** Leave the episode: sync the ended flag (raced against 1.5 s), then the navigate seam. */
+export async function leaveCaEpisode(deps = {}) {
+    if (navigating) return false;
+    navigating = true;
+    const w = win();
+    if (w?.player) w.player.disableMovement = true;
+    const btn = typeof document !== 'undefined' ? document.getElementById(CA_RETURN_ID) : null;
+    if (btn) btn.disabled = true;
+    try {
+        if (typeof w?.stateSync?.sync === 'function') {
+            const schedule = deps.schedule || ((fn, ms) => setTimeout(fn, ms));
+            const clear = deps.clear || ((h) => clearTimeout(h));
+            let timer = null;
+            const timeout = new Promise((resolve) => { timer = schedule(resolve, CA_SYNC_RACE_MS); });
+            try { await Promise.race([Promise.resolve().then(() => w.stateSync.sync()), timeout]); }
+            catch (e) { console.warn('[ending-check] sync before leaving failed:', e); }
+            finally { clear(timer); }
+        }
+        const go = caNavigate || w?.returnToMissions;
+        if (typeof go !== 'function') {
+            console.error('[ending-check] no way to leave the episode (returnToMissions missing)');
+            navigating = false;
+            if (w?.player) w.player.disableMovement = false;
+            if (btn) btn.disabled = false;
+            return false;
+        }
+        go();
+        return true;
+    } catch (e) {
+        console.error('[ending-check] leaving the episode failed:', e);
+        navigating = false;
+        if (btn) btn.disabled = false;
+        return false;
+    }
+}
+
+/** The conclusion screen: heading, optional body, one button; X (or Esc) hands the way out to the panel. */
+function showCaConclusion(screen, deps = {}) {
+    if (caScreenOpen || typeof document === 'undefined') return false;
+    caShownThisLoad = true;
+    const aimScreen = Array.isArray(win()?.objectivesManager?.aims)
+        ? win().objectivesManager.aims.find((a) => a && a.missionConclusion)?.conclusionScreen : null;
+    const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : '');
+    const heading = str(screen?.title) || str(aimScreen?.title) || CA_HEADING;
+    const body = episodeNoDebrief() ? str(screen?.body) : '';
+    caScreenOpen = true;
+    openModal([], () => {
+        caScreenOpen = false;
+        // X or Esc: the episode has ended; the panel keeps the way out. A reload replays this screen.
+        if (!navigating) holdEnding(() => leaveCaEpisode(deps), { reason: CA_DONE });
+    }, {
+        heading, body, end: returnLabelFor(screen), endId: CA_RETURN_ID, single: true,
+        onPrimary: () => { leaveCaEpisode(deps); },
+        blockClose: () => navigating,
+        keep: 'Close'
+    });
+    return true;
 }
 
 /**
@@ -454,13 +644,14 @@ export function confirmCaEpisodeEnd(deps = {}) {
     }
     // m-B4: a CA game skips the finished card, so the episode's authored finished text (deps.finished) leads the body.
     const lead = [...(typeof deps.finished === 'string' ? [deps.finished] : []), ...(Array.isArray(deps.lines) ? deps.lines : [])];
-    const body = [...lead.filter((l) => typeof l === 'string' && l.trim()), ...endAfterLines(g), CA_BODY];
-    const copy = { heading: CA_HEADING, body: body.join('\n\n'), end: CA_END_LABEL, keep: CA_KEEP_LABEL };
+    const concluded = isCaConcluded();
+    const body = [...lead.filter((l) => typeof l === 'string' && l.trim()), ...endAfterLines(g), CA_BODY, ...(concluded ? [] : [caPendingLine()])];
+    const copy = { heading: concluded ? CA_HEADING : CA_UNCONCLUDED_HEADING, body: body.join('\n\n'), end: CA_END_LABEL, keep: CA_KEEP_LABEL };
     showing = new Promise((resolve) => {
         finishOpen = openModal([], (endNow) => {
             showing = null;
             finishOpen = null;
-            if (endNow) { if (reask) endHeldEnding(); else releaseCaEpisode(); }
+            if (endNow) { if (reask) endHeldEnding(); else endCaEpisode(deps); }
             else {
                 if (!reask) holdCaEnding();
                 // ca16 R5 (n-8/d-2): say how to get back to the end once the player chooses to look around.
@@ -531,6 +722,12 @@ export function endAfterLines(globals = win()?.gameState?.globalVariables) {
 
 /** On load: a CA player who had closed the debrief and not ended gets the panel button back. */
 export function restoreCaEpisodeHold(deps = {}) {
+    // Ended before the server concluded, then reloaded: say again what the episode is waiting for (once).
+    if (isCaEpisode(deps.config) && caEpisodeEnded() && !isCaConcluded() && !caPendingToasted) {
+        caPendingToasted = true;
+        raiseCaPendingToast();
+        return false;
+    }
     if (held || !caEpisodeHeld(deps.config)) return false;
     if (win()?.gameState?.globalVariables?.[CA_CLOSED_GLOBAL] !== true) return false;
     return holdCaEnding();
@@ -538,6 +735,7 @@ export function restoreCaEpisodeHold(deps = {}) {
 
 /** The label of the panel button for the held ending: CA says "End the episode". */
 export function heldEndingLabel() {
+    if (held?.reason === CA_DONE) return returnLabelFor(caScreen);
     return held?.reason === CA_REASON ? CA_END_LABEL : PANEL_BUTTON_LABEL;
 }
 
@@ -561,7 +759,7 @@ function openModal(open, done, copy = null) {
     closeBtn.type = 'button';
     closeBtn.id = 'ending-check-close';
     closeBtn.className = 'game-modal-close';
-    closeBtn.setAttribute('aria-label', copy?.keep || KEEP_LABEL);
+    closeBtn.setAttribute('aria-label', copy?.single ? 'Close' : (copy?.keep || KEEP_LABEL));
     closeBtn.textContent = '\u00d7';
     dialog.appendChild(closeBtn);
 
@@ -581,7 +779,7 @@ function openModal(open, done, copy = null) {
     // A CA body may hold several paragraphs (send-off, a pending closing beat, the standing line).
     const paras = copy ? String(copy.body).split(/\n\n/) : [introText(open.length)];
     intro.textContent = displayDashes(paras[0]);
-    content.appendChild(intro);
+    if (paras[0] || !copy?.single) content.appendChild(intro);   // a single-button screen may have no body at all
     for (const more of paras.slice(1)) {
         const p = doc.createElement('p');
         p.className = 'ending-check-intro game-confirm-message';
@@ -635,6 +833,7 @@ function openModal(open, done, copy = null) {
     let keyHandler = null;
     const finish = (endNow) => {
         if (finished) return;
+        if (copy?.blockClose?.()) return;   // leaving: X and Esc do nothing
         finished = true;
         overlay.remove();
         try { w?.modalDialogClosed?.(); } catch (e) { /* a toast-hold fault must never keep the question open */ }
@@ -643,19 +842,21 @@ function openModal(open, done, copy = null) {
         if (w?.player && movementBefore !== null) w.player.disableMovement = movementBefore;
         done(endNow);
     };
-    const button = (id, label, primary, endNow) => {
+    const button = (id, label, primary, endNow, onClick = null) => {
         const b = doc.createElement('button');
         b.id = id;
         b.type = 'button';
         b.textContent = label;
         b.className = `game-confirm-btn ${primary ? 'game-confirm-ok' : 'game-confirm-cancel'}`;
-        b.addEventListener('click', () => finish(endNow));
+        b.addEventListener('click', onClick || (() => finish(endNow)));
         row.appendChild(b);
         return b;
     };
     // Keep going is first and has the focus: Enter or Esc never ends the mission by accident.
-    const keep = button('ending-check-keep', copy?.keep || KEEP_LABEL, true, false);
-    const endBtn = button('ending-check-end', copy?.end || END_LABEL, false, true);
+    const keep = copy?.single ? null : button('ending-check-keep', copy?.keep || KEEP_LABEL, true, false);
+    const endBtn = copy?.single
+        ? button(copy.endId || 'ending-check-end', copy.end || END_LABEL, true, true, () => copy.onPrimary?.())
+        : button('ending-check-end', copy?.end || END_LABEL, false, true);
     closeBtn.addEventListener('click', () => finish(false));
     dialog.appendChild(row);
     doc.body.appendChild(overlay);
@@ -673,7 +874,7 @@ function openModal(open, done, copy = null) {
                    key === 'ArrowUp' || key === 'ArrowDown') {
             // Focus cycles over X, Keep going and End; Tab and the arrows never reach the page behind.
             e.preventDefault();
-            const order = more ? [closeBtn, more, keep, endBtn] : [closeBtn, keep, endBtn];
+            const order = [closeBtn, more, keep, endBtn].filter(Boolean);
             const at = order.indexOf(doc.activeElement);
             const back = (key === 'Tab' && e.shiftKey) || key === 'ArrowLeft' || key === 'ArrowUp';
             const next = at < 0 ? (back ? order.length - 1 : 0)
@@ -686,7 +887,7 @@ function openModal(open, done, copy = null) {
         e.stopPropagation();
     };
     w?.addEventListener('keydown', keyHandler, true);
-    try { keep.focus(); } catch (e) { /* jsdom without focus */ }
+    try { (keep || endBtn).focus(); } catch (e) { /* jsdom without focus */ }
     return finish;
 }
 
@@ -710,6 +911,11 @@ if (typeof window !== 'undefined') {
         caEnded: caEpisodeEnded,
         confirmCaEnd: confirmCaEpisodeEnd,
         restoreCaHold: restoreCaEpisodeHold,
-        heldLabel: heldEndingLabel
+        heldLabel: heldEndingLabel,
+        heldReason: () => held?.reason ?? null,
+        showCaEnd,
+        endCa: endCaEpisode,
+        noteConcluded: noteCaConcluded,
+        caConcluded: isCaConcluded
     };
 }

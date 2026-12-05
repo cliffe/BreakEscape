@@ -9,7 +9,7 @@
  * Returns the params the runner was started with, or null.
  */
 
-import { stateKey, readState, stepAwayHeld, stagesFor, worldFor, writeKind, callOutcomeKey, resumeBeatFromState } from '../minigames/episode-runner/episode-model.js';
+import { stateKey, readState, stepAwayHeld, stagesFor, worldFor, writeKind, callOutcomeKey, resumeBeatFromState, stepAwayBeatLive, stepAwayBeats } from '../minigames/episode-runner/episode-model.js';
 import { writeGlobal } from './global-writer.js';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
@@ -59,6 +59,59 @@ export function installCaEndHold(w = win()) {
 }
 
 if (typeof window !== 'undefined') { installStepAwayHold(window); installCaEndHold(window); }
+
+/** Whether this game's episode runs a debrief stage (null with no episode). The CA end screen reads it through window. */
+export function episodeHasDebriefNow(w = win()) {
+    const episode = w.gameScenario?.social?.awarenessEpisode;
+    if (!episode || typeof episode !== 'object' || !episode.id) return null;
+    return stagesFor(episode).includes('debrief');
+}
+
+/**
+ * Whether a step-away or world beat is live, from saved state alone: the shell's `kit_<ep>_out` /
+ * `_done` pair, or a resumeOnDone beat whose `<pickedKey>Via` is "lookup" and whose done global is
+ * not true. The objectives pill reads it to name the place the player was sent to.
+ */
+export function episodeBeatLiveNow(w = win()) {
+    const globals = w.gameState?.globalVariables;
+    if (stepAwayBeatLive(globals)) return true;
+    const episode = w.gameScenario?.social?.awarenessEpisode;
+    if (!episode || typeof episode !== 'object' || !episode.id) return false;
+    const beat = resumeBeatFromState(episode, globals?.[stateKey(episode.id)]);
+    return !!beat && globals?.[beat.doneGlobal] !== true;
+}
+
+const beatHandlers = new Set();
+let beatSubscribedFor = null;   // the episode object the global subscriptions were made for
+
+/**
+ * Subscribe `fn` to every event that can change episodeBeatLive: the step-away and world beat events,
+ * each beat's done global and the shell's `kit_<ep>_out` / `_done` pair (a kit_ prefix wildcard). The beats come from
+ * gameScenario, so call it once the scenario is loaded; calling it again for the same scenario
+ * adds the handler but no second set of subscriptions.
+ */
+export function onEpisodeBeatChange(fn, w = win()) {
+    if (typeof fn !== 'function') return false;
+    beatHandlers.add(fn);
+    const ed = w.eventDispatcher;
+    const episode = w.gameScenario?.social?.awarenessEpisode;
+    if (!ed?.on || !episode || typeof episode !== 'object' || !episode.id || beatSubscribedFor === episode) return true;
+    beatSubscribedFor = episode;
+    const fire = () => { for (const h of beatHandlers) { try { h(); } catch (e) { /* a listener fault must not break the game */ } } };
+    const names = new Set(['episode_step_away', 'episode_world_beat', 'global_variable_changed:kit_*']);
+    for (const beat of stepAwayBeats(episode)) {
+        if (beat.event) names.add(beat.event);
+        if (beat.doneGlobal) names.add(`global_variable_changed:${beat.doneGlobal}`);
+    }
+    for (const n of names) ed.on(n, fire);
+    return true;
+}
+
+if (typeof window !== 'undefined') {
+    window.episodeHasDebrief = () => episodeHasDebriefNow(window);
+    window.episodeBeatLive = () => episodeBeatLiveNow(window);
+    window.onEpisodeBeatChange = (fn) => onEpisodeBeatChange(fn, window);
+}
 
 /**
  * E2: settle a world hold left open by a reload. The hold's cap clock and watcher live in page
