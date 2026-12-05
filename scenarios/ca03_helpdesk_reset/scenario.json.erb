@@ -127,21 +127,21 @@
   "ttsPregenerateChatter": true,
   "timers": [
     {
-      "id": "kit_ca03_t_done",
-      "startOnGlobal": "kit_ca03_asked",
-      "delayMs": 65000,
-      "condition": "!globalVars.kit_ca03_done",
-      "setGlobal": {
-        "kit_ca03_done": true
-      }
-    },
-    {
       "id": "kit_ca03_t_tail",
       "startOnGlobal": "kit_ca03_asked",
       "delayMs": 45000,
       "condition": "globalVars.kit_ca03_choice === ''",
       "setGlobal": {
         "kit_ca03_choice": "silent"
+      }
+    },
+    {
+      "id": "kit_ca03_t_done",
+      "startOnGlobal": "kit_ca03_asked",
+      "delayMs": 65000,
+      "condition": "!globalVars.kit_ca03_done",
+      "setGlobal": {
+        "kit_ca03_done": true
       }
     },
     {
@@ -600,7 +600,7 @@
         "defendIntro": "Now you're in Leila's seat. You started at 07:00 and it's mid-morning: three calls are waiting and a sign-in prompt from overnight is still on your phone. Take them one at a time.",
         "conceptPanel": {
           "heading": "Why the call and the prompts are hard to stop",
-          "text": "The caller had Gordon's name, team, manager and staff reference, and every one was findable online, so none of them proved who was on the line. A caller asking to move someone's sign-in app to a new phone is asking for the same thing as a reset. An unrequested sign-in prompt is the same trick from another angle: whoever has the password sends approval requests and leans on when they arrive and how many to wear a tired person down until one tap lets them in.\n\nTo an attacker, an approval won from the desk or a prompt tapped through is a staff account at an insurer, reaching claimants' personal and financial records. Number matching breaks that chain, because an idle tap on a prompt nobody started then goes nowhere. If a prompt like this is approved, the account is taken and the whole team loses the afternoon locked out during the clean-up. An insurer's accounts hold health and other special-category data, so under UK GDPR the organisation reports a qualifying breach to the ICO within 72 hours and tells claimants where the risk to them is high."
+          "text": "The caller had Gordon's name, team, manager and staff reference, and every one was findable online, so none of them proved who was on the line. A caller asking to move someone's sign-in app to a new phone is asking for the same thing as a reset. An unrequested sign-in prompt is the same trick from another angle: whoever has the password sends approval requests and leans on when they arrive and how many to wear a tired person down until one tap lets them in.\n\nTo a real attacker, an approval won from the desk or a prompt tapped through is a staff account at an insurer, reaching claimants' personal and financial records. Number matching breaks that chain, because an idle tap on a prompt nobody started then goes nowhere. If a prompt like this is approved, the account is taken and the whole team loses the afternoon locked out during the clean-up. An insurer's accounts hold health and other special-category data, so under UK GDPR the organisation reports a qualifying breach to the ICO within 72 hours and tells claimants where the risk to them is high."
         }
       },
       "debrief": {
@@ -1243,7 +1243,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca03_there",
-              "condition": "false",
+              "condition": "value === true && globalVars.kit_ca03_out === false",
               "onceOnly": true,
               "delayMs": 4500,
               "setGlobal": {
@@ -1259,7 +1259,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca03_choice",
-              "condition": "value === 'stop'",
+              "condition": "value === 'stop' && globalVars.kit_ca03_out === true",
               "onceOnly": true,
               "delayMs": 1500,
               "setGlobal": {
@@ -1269,7 +1269,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca03_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'stop'",
+              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca03_out === true",
               "onceOnly": true,
               "delayMs": 1500,
               "setGlobal": {
@@ -1375,7 +1375,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca03_there",
-              "condition": "value === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === ''",
+              "condition": "value === true && globalVars.kit_ca03_out === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === ''",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "There's a caller saying he's from IT. He wants me to read him the number on this sign-in prompt, to clear the error. Should I?",
@@ -1390,7 +1390,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca03_there",
-              "condition": "value === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === ''",
+              "condition": "value === true && globalVars.kit_ca03_out === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === ''",
               "onceOnly": true,
               "delayMs": 4000,
               "setGlobal": {
@@ -1403,7 +1403,7 @@
             },
             {
               "eventPattern": "conversation_closed:kit_anjali_rao",
-              "condition": "globalVars.kit_ca03_choice === 'asked'",
+              "condition": "globalVars.kit_ca03_choice === 'asked' && globalVars.kit_ca03_out === true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca03_choice": "silent"

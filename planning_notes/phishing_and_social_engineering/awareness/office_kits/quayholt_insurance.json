@@ -251,16 +251,23 @@
             {
               "_kitKey": "chg_ca03_there",
               "eventPattern": "global_variable_changed:kit_ca03_there",
-              "condition": "value === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "There's a caller saying he's from IT. He wants me to read him the number on this sign-in prompt, to clear the error. Should I?",
               "targetKnot": "ca03_ask"
             },
             {
+              "_kitKey": "chg_ca03_done",
+              "eventPattern": "global_variable_changed:kit_ca03_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "needs": "resume"
+            },
+            {
               "_kitKey": "chg_ca03_there_sets_asked",
               "eventPattern": "global_variable_changed:kit_ca03_there",
-              "condition": "value === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true",
               "onceOnly": true,
               "delayMs": 4000,
               "setGlobal": {
@@ -270,18 +277,11 @@
             {
               "_kitKey": "conversation_closed_anjali_rao_sets_ca03_choice",
               "eventPattern": "conversation_closed:kit_anjali_rao",
-              "condition": "globalVars.kit_ca03_choice === 'asked'",
+              "condition": "globalVars.kit_ca03_choice === 'asked' && globalVars.kit_ca03_out === true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca03_choice": "silent"
               }
-            },
-            {
-              "_kitKey": "chg_ca03_done",
-              "eventPattern": "global_variable_changed:kit_ca03_done",
-              "condition": "value === true",
-              "onceOnly": true,
-              "needs": "resume"
             }
           ]
         },
@@ -308,7 +308,7 @@
         {
           "_kitKey": "chg_ca03_there_sets_ca03_done",
           "eventPattern": "global_variable_changed:kit_ca03_there",
-          "condition": "false",
+          "condition": "value === true && globalVars.kit_ca03_out === false",
           "onceOnly": true,
           "delayMs": 4500,
           "setGlobal": {
@@ -319,7 +319,7 @@
         {
           "_kitKey": "chg_ca03_choice_stop_sets_ca03_done",
           "eventPattern": "global_variable_changed:kit_ca03_choice",
-          "condition": "value === 'stop'",
+          "condition": "value === 'stop' && globalVars.kit_ca03_out === true",
           "onceOnly": true,
           "delayMs": 1500,
           "setGlobal": {
@@ -330,7 +330,7 @@
         {
           "_kitKey": "chg_ca03_choice_cost_sets_ca03_done",
           "eventPattern": "global_variable_changed:kit_ca03_choice",
-          "condition": "value !== '' && value !== 'asked' && value !== 'stop'",
+          "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca03_out === true",
           "onceOnly": true,
           "delayMs": 1500,
           "setGlobal": {
