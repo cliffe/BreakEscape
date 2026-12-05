@@ -1019,40 +1019,89 @@ test('a step off pressed against a wall ends at once (stall), long before the ti
     } finally { rig.restore(); }
 });
 
+// Lagged-rig mount: steps run in UPDATE with last frame's velocity, scene.update reads the stale sprite, then
+// the sprite is written back from the body. `pinAt` (px from the seat) stops the body there, as a wall would.
+async function laggedMount(gap, delta, { pinAt = null } = {}) {
+    const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'south', approach: { x: 87, y: 260 - gap }, statics: [] });
+    const loop = { delta: 58 };
+    rig.player.scene = { game: { loop } };
+    try {
+        assert.equal(seating.trySit(rig.chair), true);
+        rig.player.body.setVelocity(0, 0);   // the first frame reads at rest, then sets the velocity
+        let acc = 0, bx = rig.player.x, by = rig.player.y, n = 0;
+        const fx = rig.player.body.offset.x + rig.player.body.width / 2, fy = rig.player.body.offset.y + rig.player.body.height / 2;
+        while (seating.isMounting() && n < 100) {
+            loop.delta = delta();
+            acc += loop.delta;
+            while (acc >= 1000 / 60 - 1e-9) {
+                acc -= 1000 / 60;
+                const nx = bx + rig.player.body.velocity.x / 60, ny = by + rig.player.body.velocity.y / 60;
+                if (pinAt === null || Math.hypot(87 - (nx + fx), 260 - (ny + fy)) >= pinAt) { bx = nx; by = ny; }
+            }
+            seating.afterPlayerMovement();
+            if (!seating.isMounting()) break;
+            rig.player.x = bx; rig.player.y = by; rig.player.body.updateFromGameObject();   // POST_UPDATE
+            seating.place();
+            n++;
+        }
+        return { alerts: [...rig.alerts], seated: seating.isSeated() };
+    } finally { rig.restore(); }
+}
+
 test('58 ms frames (and 40 to 80 ms jitter) with the sprite one frame behind the body: the swivel mount swings past the seat and still sits, no alert (R2 M1)', async () => {
-    // Steps run in UPDATE with last frame's velocity, scene.update reads the stale sprite, then the sprite is
-    // written back from the body. At about 17 fps the approach overshoots the seat and swings back; the stall
-    // window ends mid-swing, so reach is judged by the closest the feet got, not by this frame's distance.
-    // Steady 58 ms from 27.55 px out failed without the fix; the jittered runs are the broader net.
+    // At about 17 fps the approach overshoots the seat and swings back; the stall window ends mid-swing, so
+    // reach is judged by the closest the feet got, not by this frame's distance. Steady 58 ms from 27.55 px
+    // out failed without the fix; the jittered runs are the broader net.
     let seed = 1;
     const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
     const runs = [{ gap: 27.55, delta: () => 58 }];
     for (let i = 0; i < 150; i++) runs.push({ gap: 20 + 20 * rnd(), delta: () => 40 + 40 * rnd() });
-    let alerts = 0;
     for (const [i, { gap, delta }] of runs.entries()) {
-        const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'south', approach: { x: 87, y: 260 - gap }, statics: [] });
-        const loop = { delta: 58 };
-        rig.player.scene = { game: { loop } };
-        try {
-            assert.equal(seating.trySit(rig.chair), true);
-            rig.player.body.setVelocity(0, 0);   // the first frame reads at rest, then sets the velocity
-            let acc = 0, bx = rig.player.x, by = rig.player.y, n = 0;
-            while (seating.isMounting() && n < 100) {
-                loop.delta = delta();
-                acc += loop.delta;
-                while (acc >= 1000 / 60 - 1e-9) { acc -= 1000 / 60; bx += rig.player.body.velocity.x / 60; by += rig.player.body.velocity.y / 60; }
-                seating.afterPlayerMovement();
-                if (!seating.isMounting()) break;
-                rig.player.x = bx; rig.player.y = by; rig.player.body.updateFromGameObject();   // POST_UPDATE
-                seating.place();
-                n++;
-            }
-            alerts += rig.alerts.length;
-            assert.deepEqual(rig.alerts, [], `run ${i} (${gap.toFixed(2)} px out): no "Can't reach that seat"`);
-            assert.equal(seating.isSeated(), true, `run ${i}: sat`);
-        } finally { rig.restore(); }
+        const r = await laggedMount(gap, delta);
+        assert.deepEqual(r.alerts, [], `run ${i} (${gap.toFixed(2)} px out): no "Can't reach that seat"`);
+        assert.equal(r.seated, true, `run ${i}: sat`);
     }
-    assert.equal(alerts, 0);
+});
+
+for (const ms of [100, 150, 200]) {
+    test(`steady ${ms} ms frames, gaps 10 to 60 px: the swivel mount sits with no false alert (speed d/dt, halved to d/(2 dt) above 2 physics steps)`, async () => {
+        const bad = [];
+        for (let gap = 10; gap <= 60; gap += 0.5) {
+            const r = await laggedMount(gap, () => ms);
+            if (r.alerts.length || !r.seated) bad.push(gap);
+        }
+        assert.deepEqual(bad, [], `gaps that alerted or did not sit at ${ms} ms frames`);
+    });
+}
+
+// Pins the min-over-history reach check in advanceMount (`Math.min(d, ...m.hist)`): judged on this frame's d alone,
+// the swing's phase at the stall decides, and wide gaps at 200 ms and alternating frames alert falsely.
+test('steady 200 ms frames, gaps 6 to 80 px: no false alert (reach is the closest the feet got, not this frame)', async () => {
+    const bad = [];
+    for (let gap = 6; gap <= 80; gap += 1) {
+        const r = await laggedMount(gap, () => 200);
+        if (r.alerts.length || !r.seated) bad.push(gap);
+    }
+    assert.deepEqual(bad, [], 'gaps that alerted or did not sit at 200 ms frames');
+});
+
+test('alternating 16.7 / 100 ms frames, gaps 6 to 80 px: no false alert (reach is the closest the feet got)', async () => {
+    const bad = [];
+    for (let gap = 6; gap <= 80; gap += 1) {
+        let k = 0;
+        const r = await laggedMount(gap, () => (k++ % 2 ? 100 : 16.7));
+        if (r.alerts.length || !r.seated) bad.push(gap);
+    }
+    assert.deepEqual(bad, [], 'gaps that alerted or did not sit with alternating frames');
+});
+
+test('a mount pinned 7 px out by a wall alerts (past swivel reach), pinned 4 px out sits', async () => {
+    const out = await laggedMount(30, () => 16.7, { pinAt: 7 });
+    assert.deepEqual(out.alerts, ["Can't reach that seat from here."]);
+    assert.equal(out.seated, false);
+    const near = await laggedMount(30, () => 16.7, { pinAt: 4 });
+    assert.deepEqual(near.alerts, []);
+    assert.equal(near.seated, true);
 });
 
 test('a swivel chair out of reach (blocked on the way): no sit, the walking body and the chair body come back', async () => {

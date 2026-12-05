@@ -82,12 +82,29 @@ test('patternForOwner proportions land near 60/32/8 over 2,000 names', () => {
     assert.equal(typeof hashString('x'), 'number');
 });
 
-test('generatePrint at 128 runs in under 150 ms', () => {
-    generatePrint({ owner: 'warm', pattern: 'loop' });
-    const worst = Math.max(...PATTERNS.map(pattern => {
-        const t = performance.now();
-        generatePrint({ owner: 'timing ' + pattern, pattern, variant: 'v', partial: true });
-        return performance.now() - t;
-    }));
-    assert.ok(worst < 150, `worst ${worst.toFixed(0)} ms`);
+test('generatePrint at 128 runs stays within a load-scaled budget', () => {
+    // Wall-clock guard that tolerates a loaded machine. Load only ever adds time, so
+    // take the best of several warmed runs per pattern, then the median across patterns.
+    // The budget is the nominal limit scaled by how slow a fixed CPU spin is right now
+    // (measured in this process), so a busy host loosens it and an algorithmic slowdown
+    // of a few times still trips it. Unloaded: warm print about 25 ms, budget 70 ms.
+    const spin = () => { const t = performance.now(); let x = 1; for (let i = 0; i < 3e6; i++) x = (x * 1664525 + 1013904223) >>> 0; return performance.now() - t; };
+    const SPIN_NOMINAL_MS = 10;
+    for (let i = 0; i < 3; i++) generatePrint({ owner: 'warm' + i, pattern: 'loop' }); // JIT warm-up
+    const RUNS = 5;
+    let calib = Infinity;
+    const best = PATTERNS.map(pattern => {
+        let min = Infinity;
+        for (let r = 0; r < RUNS; r++) {
+            calib = Math.min(calib, spin());
+            const t = performance.now();
+            generatePrint({ owner: 'timing ' + pattern + r, pattern, variant: 'v', partial: true });
+            min = Math.min(min, performance.now() - t);
+        }
+        return min;
+    }).sort((a, b) => a - b);
+    const median = best[Math.floor(best.length / 2)];
+    const scale = Math.max(1, calib / SPIN_NOMINAL_MS);
+    const budget = 70 * scale;
+    assert.ok(median < budget, `median of best-of-${RUNS} ${median.toFixed(0)} ms, budget ${budget.toFixed(0)} ms (load scale ${scale.toFixed(1)})`);
 });

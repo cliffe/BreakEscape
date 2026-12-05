@@ -29,9 +29,9 @@ function make(extra = {}) {
 
 test('vm starts a step and returns a job at once; vmwait returns its JSON line', async () => {
   const { vs } = make();
-  const t0 = Date.now();
   const started = await vs.vm({ cmd: 'vm', step: 'slow' });
-  assert.ok(Date.now() - t0 < 250, 'vm must not wait for the step');
+  // State, not elapsed ms: a loaded host can take over 250 ms just to spawn the child.
+  assert.equal(vs._jobs.get(started.job).finished, false, 'vm must not wait for the step');
   assert.match(started.job, /^vm-\d+$/);
   const done = await vs.vmwait({ cmd: 'vmwait', job: started.job });
   assert.equal(done.exit, 0);

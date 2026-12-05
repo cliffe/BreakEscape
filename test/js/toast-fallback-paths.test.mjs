@@ -161,12 +161,16 @@ test('an applyLanes that throws shows a waiting error at the stylesheet spot', a
   p.container.style.maxHeight = '90px';
   Object.defineProperty(p.win, 'innerWidth', { get() { throw new Error('boom'); }, configurable: true });
   const h = startHudLanes(p.doc, p.win);
-  const e = N.showNotification('denied', 'error', '', 5000);
+  // Disarm the 500 ms watchdog (its callback never runs) so only the fail-open can release the
+  // toast. That proves the path without comparing elapsed ms, which flakes on a loaded host.
+  const realSetTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = (fn, ms, ...a) => realSetTimeout(ms === N.TOAST_WATCHDOG_MS ? () => {} : fn, ms, ...a);
+  let e;
+  try { e = N.showNotification('denied', 'error', '', 5000); } finally { globalThis.setTimeout = realSetTimeout; }
   e.dataset.h = '80';
   assert.ok(pending(e));
   await flush();
-  assert.ok(!pending(e), 'shown well before the 500 ms watchdog');
-  assert.ok(e._toast.shownAt - Date.now() > -400, 'released by the fail-open, not the watchdog');
+  assert.ok(!pending(e), 'released by the fail-open, not the 500 ms watchdog');
   for (const k of ['top', 'left', 'width', 'maxHeight']) assert.equal(p.container.style[k], '', `${k} back to the stylesheet`);
   h.stop();
   p.win.close();
