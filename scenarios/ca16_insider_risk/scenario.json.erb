@@ -2272,7 +2272,7 @@
             },
             {
               "eventPattern": "global_variable_changed:episode_e16_insider_risk_state",
-              "condition": "data.value.debriefSeen === true && globalVars.kit_ca16_done !== true",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca16_done !== true && globalVars.kit_ca16_out === true",
               "onceOnly": true,
               "skipTask": "see_colleague"
             },

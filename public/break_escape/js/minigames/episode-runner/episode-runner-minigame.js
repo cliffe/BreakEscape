@@ -869,7 +869,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     _markDebriefSeen() {
         if (!stepAwayOn(this.episode)) return;
         const s = this._readState();
-        if (s.debriefSeen === true || s.done.includes('debrief')) return;
+        if (s.debriefSeen === true) return; // a debrief finished before the marker rode with Finish is backfilled here
         this._saveState({ ...s, debriefSeen: true });
     }
 

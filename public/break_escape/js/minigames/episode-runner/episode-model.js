@@ -774,6 +774,9 @@ export function completeStage(episode, state, stageId, patch = {}) {
         next.sent = null;
         delete next.mistakeChoices;
     }
+    // Finishing a step-away episode's debrief counts as seeing it: debriefSeen rides in the same save, so
+    // scenario mappings keyed on debriefSeen (the optional step-away objectives) also fire after Finish.
+    if (stageId === 'debrief' && stepAwayOn(episode)) next.debriefSeen = true;
     next.stage = nextStage(episode, next);
     return next;
 }
