@@ -45,15 +45,15 @@ Director Magnus Netherton: HaX runs you, Nightshade the technical side. Listen t
 
 Agent 0x47 'Nightshade': Morning. Whatever they've built, I'll take it apart from here. You just get me close to it.
 
-// m7: the job first. The short version (reason and cover name) and the three objectives
-// come straight after Netherton; the background is in the hub. knows_m2_connection was
-// set by every route through the old background, so it is set here.
+// m7: the job first. The short version (reason and cover name) plays only for a player
+// who goes straight to the objectives; the background is its own option and in the hub.
+// knows_m2_connection was set by every route through the old background, so it is set here.
 ~ knows_m2_connection = true
 #set_global:knows_m2_connection:true
 #speaker:agent_0x99
-Agent HaX: Short version: the exploit that took down St. Catherine's came from Zero Day, behind a pentest front called WhiteHat. We want their books.
-Agent HaX: The client roster, the logs, and whatever they're planning next. There's a Phase 2.
 * [What are my objectives?]
+    Agent HaX: Short version: the exploit that took down St. Catherine's came from Zero Day, behind a pentest front called WhiteHat. We want their books.
+    Agent HaX: The client roster, the logs, and whatever they're planning next. There's a Phase 2.
     -> objectives
 * [First, tell me about Zero Day and St. Catherine's.]
     ~ asked_background = true

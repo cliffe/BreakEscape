@@ -56,7 +56,7 @@ VAR night_answer_quiet = false
 { mission_phase == "act2_infiltration":
     -> start
 }
-// D5-19: the directions once, not on the return from company_overview.
+// D5-19: the directions come once, in each sign-in branch below; the return from company_overview comes back to them.
 { not topic_company_history:
     Ffion Rees: Sign in for me, and I'll print you a badge.
     Narrator: She slides a clipboard across the desk.

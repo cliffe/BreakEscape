@@ -93,7 +93,7 @@ On screen: "Map the training network and submit the scan flag", "Pull the FTP in
 | `door_executive_office` (key) | Step 11 | ✅ covered |
 | `lock_victoria_computer` (password) | Step 12 | ✅ covered |
 | `lock_exec_filing_cabinet` (key) | Step 14 | ✅ covered |
-| `lock_server_filing_cabinet` (pickable) | side loot (not on critical path); now holds the **Night Team Rota** (guard, Danny on evenings, Sable mails the shift number), label "NIGHT TEAM" | ✅ optional |
+| `lock_server_filing_cabinet` (pickable) | side loot (not on critical path); holds the **Training Lab Runbook** and the **Night Team Rota** (guard, Danny on evenings, Sable mails the shift number from her office), label "NIGHT TEAM" | ✅ optional |
 | `lock_wall_safe_server` (PIN 5829, from the draft) | Step 15 | ✅ covered |
 | `cyberchef_workstation` | Steps 10/13/16 | ✅ covered |
 | `vmch/vmfl_submit_*_flag` (×4) | Step 9 | ✅ covered |
@@ -119,8 +119,8 @@ Reconciliation is clean: every Puzzle Graph node maps to a walkthrough step (ser
 ---
 
 ## Testing Checklist
-- [ ] Opening briefing plays once; objectives come straight after Netherton, the background is a hub option, and the briefing never says the job is after hours; does not replay on resume
-- [ ] Server filing cabinet (pickable) holds the Night Team Rota: guard, Danny on evenings, Sable mails the shift number
+- [ ] Opening briefing plays once; objectives come straight after Netherton, the background is a hub option, and the objectives no longer say the job is after hours (the cover answer and the deployment line still do); does not replay on resume
+- [ ] Server filing cabinet (pickable) holds the Training Lab Runbook and the Night Team Rota: guard, Danny on evenings, Sable mails the shift number from her office
 - [ ] Zainab "Does anyone work late here?" (after-hours team, pizza boxes) and Yusuf "Who else works here?" (Danny after everyone's gone home) are new hub options with voiced replies
 - [ ] Flag 3 (`flag{pricing_intel_decoded}`): with the draft read HaX mentions Sterling's shift; without it the plain text arrives; either way the flag counts and the healthcare premium hint appears
 - [ ] Night turn: narrator says Sterling has moved her laptop to the conference room (not when she is knocked out)

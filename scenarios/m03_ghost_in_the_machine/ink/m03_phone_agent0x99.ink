@@ -500,7 +500,7 @@ There it is. The ProFTPD backdoor, line item on invoice ZDS-2024-0847. Twenty-fi
 And a line under it: "Target Selection Consultation", ten thousand. They chose the hospital for Ghost.
 Target line: St. Catherine's Regional. Sable's sign-off on the approval.
 St. Catherine's had the buyer's invoice. Now we have the seller's ledger, and a case with a name.
-I'm sending the ledger to Command tonight. It names Sable, not the Architect.
+I'm sending the ledger to Command tonight. Sable approved it, and the Architect signed it off.
 -> m2_revelation_choices
 
 // Pass 3c: choices live in text-free knots. When the phone reopens with changed
@@ -561,7 +561,7 @@ Finish up, then Sterling. And be careful. Reasonable as she sounds, she signed t
 ~ catalogue_call_heard = true
 The internal catalogue. Not the price list off their web host: this one has the buyers.
 The ProFTPD sale names Ghost and St. Catherine's outright. And there's stock held back for Critical Mass. Phase 2 has a shopping list.
-I'm passing the stock list to Command now. Whoever Critical Mass is buying for, they'll want a name.
+I'm passing the stock list to Command now. They'll want to know what Critical Mass means to hit with it.
 -> hub
 
 === on_architect_directive_found ===

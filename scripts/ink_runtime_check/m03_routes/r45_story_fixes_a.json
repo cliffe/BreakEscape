@@ -6,10 +6,11 @@
 {"talk":"zainab","picks":["Does anyone work late"]},
 {"said":["pizza boxes are in the recycling"]},
 {"talk":"yusuf","picks":["Who else works here"]},
-{"said":["Danny Foster, our consultant, comes in after we've all gone home"]},
+{"said":["Ms. Sterling, of course","Zainab reckons he only comes in evenings now"],"notSaid":["our consultant, comes in after we've all gone home"]},
 {"set":{"victoria_card_cloned":true}},
 {"talk":"night"},
 {"said":["moved her laptop into the conference room"]},
-{"talk":"debrief","picks":[0,0,0,0,0,0,0,0,0,0,0,0]},
-{"notSaid":["invoices by the body","This is the order book"]}
+{"set":{"victoria_fate":"recruited","victoria_choice_made":true}},
+{"talk":"debrief","picks":["Phase 2 puts thousands"]},
+{"said":["she signed those invoices herself","a trial run for this"]}
 ]}

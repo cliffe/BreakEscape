@@ -5,6 +5,7 @@ EXTERNAL player_name()
 // EXTERNAL throws the moment the conversation opens.
 VAR victoria_fate = ""
 VAR danny_fate = ""
+VAR danny_scene_opened = false // Synced scenario global: set once the Danny scene has opened
 VAR player_approach = ""
 VAR guard_detection_count = 0
 VAR lore_history_found = false
@@ -372,7 +373,11 @@ Agent HaX: The Phase 2 target list goes out unsigned. Substations get hardened, 
     -> danny_reply_ko
 }
 { danny_fate == "":
-    Agent HaX: You never went to see the consultant, Danny Foster. His name's still in the recon files, so it'll surface. Where he lands is anyone's guess now.
+    { danny_scene_opened:
+        Agent HaX: You saw Danny Foster and left him without a decision. His name's still in the recon files, so it'll surface.
+    - else:
+        Agent HaX: You never went to see the consultant, Danny Foster. His name's still in the recon files, so it'll surface. Where he lands is anyone's guess now.
+    }
     -> danny_reply_none
 }
 

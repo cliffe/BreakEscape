@@ -464,27 +464,28 @@ flowchart TD
   rc_npc_victoria_sterling_26("Victoria Sterling")
   rc_obj27_27{"Executive Keycard"}
   rc_server_filing_cabinet_28[["Filing Cabinet"]]
-  rc_obj29_29{"Night Team Rota"}
-  rc_wall_safe_server_30[["Wall Safe"]]
-  rc_obj31_31{"Exploit Catalogue"}
-  rc_obj32_32{"Server Room Whiteboard"}
-  rc_vm_launcher_zero_day_33{"Training Lab Terminal"}
-  rc_cyberchef_workstation_34{"CyberChef Workstation"}
-  rc_flag_station_dropsite_35{"Drop-Site Terminal"}
-  rc_npc_terry_mott_36("Terry Mott")
-  rc_exec_filing_cabinet_37[["Filing Cabinet"]]
-  rc_obj38_38{"Zero Day: A Brief History"}
-  rc_victoria_computer_39[["Executive Computer"]]
-  rc_obj40_40{"Unsent email to the night team (raw source)"}
-  rc_obj41_41{"Client Roster"}
-  rc_obj42_42[["Desk Drawer"]]
-  rc_obj43_43{"Hidden USB Drive"}
-  rc_obj44_44{"Performance Review"}
-  rc_obj45_45{"Family Photo"}
-  rc_obj46_46[["Danny's Workstation"]]
-  rc_obj47_47{"Folder: GHOST -- Hospital Infrastructure Assessment"}
-  rc_obj48_48{"Personal notes (unsent)"}
-  rc_npc_danny_foster_49("Danny Foster")
+  rc_obj29_29{"Training Lab Runbook"}
+  rc_obj30_30{"Night Team Rota"}
+  rc_wall_safe_server_31[["Wall Safe"]]
+  rc_obj32_32{"Exploit Catalogue"}
+  rc_obj33_33{"Server Room Whiteboard"}
+  rc_vm_launcher_zero_day_34{"Training Lab Terminal"}
+  rc_cyberchef_workstation_35{"CyberChef Workstation"}
+  rc_flag_station_dropsite_36{"Drop-Site Terminal"}
+  rc_npc_terry_mott_37("Terry Mott")
+  rc_exec_filing_cabinet_38[["Filing Cabinet"]]
+  rc_obj39_39{"Zero Day: A Brief History"}
+  rc_victoria_computer_40[["Executive Computer"]]
+  rc_obj41_41{"Unsent email to the night team (raw source)"}
+  rc_obj42_42{"Client Roster"}
+  rc_obj43_43[["Desk Drawer"]]
+  rc_obj44_44{"Hidden USB Drive"}
+  rc_obj45_45{"Performance Review"}
+  rc_obj46_46{"Family Photo"}
+  rc_obj47_47[["Danny's Workstation"]]
+  rc_obj48_48{"Folder: GHOST -- Hospital Infrastructure Assessment"}
+  rc_obj49_49{"Personal notes (unsent)"}
+  rc_npc_danny_foster_50("Danny Foster")
 
   reception_lobby --> main_hallway
   main_hallway --> conference_room_01
@@ -521,31 +522,32 @@ flowchart TD
   rc_npc_victoria_sterling_26 --> rc_obj27_27
   server_room --> rc_server_filing_cabinet_28
   rc_server_filing_cabinet_28 --> rc_obj29_29
-  server_room --> rc_wall_safe_server_30
-  rc_wall_safe_server_30 --> rc_obj31_31
-  server_room --> rc_obj32_32
-  server_room --> rc_vm_launcher_zero_day_33
-  server_room --> rc_cyberchef_workstation_34
-  server_room --> rc_flag_station_dropsite_35
-  executive_wing_hallway --> rc_npc_terry_mott_36
-  executive_office --> rc_exec_filing_cabinet_37
-  rc_exec_filing_cabinet_37 --> rc_obj38_38
-  executive_office --> rc_victoria_computer_39
-  rc_victoria_computer_39 --> rc_obj40_40
-  rc_victoria_computer_39 --> rc_obj41_41
-  executive_office --> rc_obj42_42
-  rc_obj42_42 --> rc_obj43_43
-  danny_office --> rc_obj44_44
+  rc_server_filing_cabinet_28 --> rc_obj30_30
+  server_room --> rc_wall_safe_server_31
+  rc_wall_safe_server_31 --> rc_obj32_32
+  server_room --> rc_obj33_33
+  server_room --> rc_vm_launcher_zero_day_34
+  server_room --> rc_cyberchef_workstation_35
+  server_room --> rc_flag_station_dropsite_36
+  executive_wing_hallway --> rc_npc_terry_mott_37
+  executive_office --> rc_exec_filing_cabinet_38
+  rc_exec_filing_cabinet_38 --> rc_obj39_39
+  executive_office --> rc_victoria_computer_40
+  rc_victoria_computer_40 --> rc_obj41_41
+  rc_victoria_computer_40 --> rc_obj42_42
+  executive_office --> rc_obj43_43
+  rc_obj43_43 --> rc_obj44_44
   danny_office --> rc_obj45_45
   danny_office --> rc_obj46_46
-  rc_obj46_46 --> rc_obj47_47
-  rc_obj46_46 --> rc_obj48_48
-  danny_office --> rc_npc_danny_foster_49
+  danny_office --> rc_obj47_47
+  rc_obj47_47 --> rc_obj48_48
+  rc_obj47_47 --> rc_obj49_49
+  danny_office --> rc_npc_danny_foster_50
 
   class reception_lobby,main_hallway,executive_wing_hallway,danny_office room
   class conference_room_01,server_room,executive_office lock
-  class rc_obj1_1,rc_obj2_2,rc_reception_coffee_3,rc_zainab_laptop_4,rc_visitor_badge_9,rc_obj10_10,rc_relayed_executive_keycard_14,rc_m03_rfid_field_guide_15,rc_m03_lockpicking_field_guide_16,rc_m03_recon_field_guide_17,rc_m03_netexploit_field_guide_18,rc_m03_cyberchef_field_guide_19,rc_m03_proftpd_field_guide_20,rc_hallway_cooler_23,rc_obj24_24,rc_obj25_25,rc_obj27_27,rc_obj29_29,rc_obj31_31,rc_obj32_32,rc_vm_launcher_zero_day_33,rc_cyberchef_workstation_34,rc_flag_station_dropsite_35,rc_obj38_38,rc_obj40_40,rc_obj41_41,rc_obj43_43,rc_obj44_44,rc_obj45_45,rc_obj47_47,rc_obj48_48 item
-  class rc_npc_agent_hax_5,rc_npc_director_magnus_netherton_6,rc_npc_agent_0x47_nightshade_7,rc_npc_ffion_rees_8,rc_npc_zainab_hussain_11,rc_npc_yusuf_demir_12,rc_npc_agent_hax_13,rc_npc_agent_hax_21,rc_npc_agent_0x00_22,rc_npc_victoria_sterling_26,rc_npc_terry_mott_36,rc_npc_danny_foster_49 npc
-  class rc_server_filing_cabinet_28,rc_wall_safe_server_30,rc_exec_filing_cabinet_37,rc_victoria_computer_39,rc_obj42_42,rc_obj46_46 container
+  class rc_obj1_1,rc_obj2_2,rc_reception_coffee_3,rc_zainab_laptop_4,rc_visitor_badge_9,rc_obj10_10,rc_relayed_executive_keycard_14,rc_m03_rfid_field_guide_15,rc_m03_lockpicking_field_guide_16,rc_m03_recon_field_guide_17,rc_m03_netexploit_field_guide_18,rc_m03_cyberchef_field_guide_19,rc_m03_proftpd_field_guide_20,rc_hallway_cooler_23,rc_obj24_24,rc_obj25_25,rc_obj27_27,rc_obj29_29,rc_obj30_30,rc_obj32_32,rc_obj33_33,rc_vm_launcher_zero_day_34,rc_cyberchef_workstation_35,rc_flag_station_dropsite_36,rc_obj39_39,rc_obj41_41,rc_obj42_42,rc_obj44_44,rc_obj45_45,rc_obj46_46,rc_obj48_48,rc_obj49_49 item
+  class rc_npc_agent_hax_5,rc_npc_director_magnus_netherton_6,rc_npc_agent_0x47_nightshade_7,rc_npc_ffion_rees_8,rc_npc_zainab_hussain_11,rc_npc_yusuf_demir_12,rc_npc_agent_hax_13,rc_npc_agent_hax_21,rc_npc_agent_0x00_22,rc_npc_victoria_sterling_26,rc_npc_terry_mott_37,rc_npc_danny_foster_50 npc
+  class rc_server_filing_cabinet_28,rc_wall_safe_server_31,rc_exec_filing_cabinet_38,rc_victoria_computer_40,rc_obj43_43,rc_obj47_47 container
   class node_start start
 ```
