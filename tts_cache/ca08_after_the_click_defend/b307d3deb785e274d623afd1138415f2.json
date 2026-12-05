@@ -1,0 +1,13 @@
+{
+  "key": "b307d3deb785e274d623afd1138415f2",
+  "npc": "kit_niamh_doherty",
+  "text": "Good catch. IT can only shut a machine off once somebody tells them, so the sooner the better.",
+  "voice": "Leda",
+  "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca08_after_the_click_defend",
+  "source": "generate",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T08:22:30Z"
+}
