@@ -1851,6 +1851,16 @@ export class ObjectivesManager {
   
   showAimCompleteNotification(aim) {
     this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
+    // An aim that closed because a task was skipped (see skipTask) is closed with a gap, not
+    // completed: no trophy, no fanfare, no "complete" wording for work the player did not do
+    if (Array.isArray(aim?.tasks) && aim.tasks.some(t => t.status === 'skipped')) {
+      if (window.objectivesPanel?.foldToast?.('Aim closed', aim.title)) {
+        window.gameAlert?.(`${aim.title}`, 'info', '', 5000, { brief: true, overEpisode: true });
+        return;
+      }
+      window.gameAlert?.(`${aim.title}: closed with a task skipped`, 'info', 'Objective Closed', 5000, { overEpisode: true });
+      return;
+    }
     if (window.playUISound) {
       window.playUISound('objective_complete');
     }

@@ -153,3 +153,21 @@ test('the server records the skip; a refusal leaves the task open', async () => 
     assert.equal(m.getTask('david_signoff').status, 'active', 'not shown as skipped if the server did not record it');
     delete globalThis.fetch;
 });
+
+test('an aim closed by a skip toasts "Objective Closed", never "Objective Complete!"; a normal completion still does', async () => {
+    const m = manager();
+    await m.completeTask('ravi_signoff');
+    await m.completeTask('confirm_panel');
+    await m.skipTask('david_signoff');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(m.getAim('isolate').status, 'completed', 'the aim still closes, with a gap');
+    assert.ok(!alerts.some((a) => /Objective Complete!/.test(a)), `no complete toast: ${JSON.stringify(alerts)}`);
+    assert.ok(alerts.some((a) => /^Objective Closed: Authorise Network Isolation: closed with a task skipped$/.test(a)), JSON.stringify(alerts));
+
+    const n = manager();
+    await n.completeTask('ravi_signoff');
+    await n.completeTask('david_signoff');
+    await n.completeTask('confirm_panel');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.ok(alerts.some((a) => /^Objective Complete!: /.test(a)), `a fully completed aim still says complete: ${JSON.stringify(alerts)}`);
+});
