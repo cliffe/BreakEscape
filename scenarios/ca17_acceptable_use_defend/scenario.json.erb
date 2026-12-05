@@ -2,7 +2,7 @@
   "scenario_id": "ca17_acceptable_use_defend",
   "scenario_name": "Acceptable use: can I?",
   "titleScreenName": "Acceptable use",
-  "scenario_brief": "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first against the firm's own rules, and handle a short inbox.",
+  "scenario_brief": "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.",
   "endGoal": "Look round the dispatch desk, set your week there, then sort the 'can I?' cards and handle the inbox at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -38,7 +38,7 @@
       "conclusionScreen": {
         "type": "success",
         "title": "Acceptable use done",
-        "body": "That's the dispatch desk, the 'can I?' moments and the inbox finished. If you haven't asked yet, Nilesh has time for one question: close this and talk to him."
+        "body": "That's the dispatch desk, the 'can I?' moments and the inbox finished. If you still have a question, Nilesh has time for one: close this and talk to him."
       },
       "tasks": [
         {
@@ -56,6 +56,7 @@
     "episode_e17_acceptable_use_defend_defend_percent": 0,
     "episode_e17_acceptable_use_defend_defend_reportRate": 0,
     "episode_e17_acceptable_use_defend_defend_complete": false,
+    "episode_e17_acceptable_use_defend_defend_drill_done": false,
     "e17_landed": false,
     "e17_pick_protection": "",
     "e17_pick_converter": "",
@@ -89,7 +90,7 @@
         "reportReply": "Thanks. The service desk has it and will tell you the approved way.",
         "id": "e17_acceptable_use_inbox",
         "title": "Tarrowby inbox: acceptable use",
-        "brief": "A short inbox at Tarrowby Logistics: everyday requests and reminders. For each one, choose Trust, Report, Delete or Verify (ask the service desk, or check with the sender on a route you already use), then tick what you noticed. When you're not sure, checking first is fine. Tick the sign that made you stop, because the reason matters as much as the choice, and a real item does take a colleague's time to check. An everyday request or offer that breaks one of the firm's rules is one to report, even when it comes from someone genuine.",
+        "brief": "A short inbox at Tarrowby Logistics: everyday requests and reminders. For each one, choose Trust, Report, Delete or Verify (ask the service desk, or check with the sender on a route you already use), then tick what you noticed. When you're not sure, checking first is fine. Tick the sign that made you stop, because the reason matters as much as the choice, and a real item does take a colleague's time to check. An everyday request or offer that breaks one of the firm's rules, like the ones on the cards you just sorted, is one to report, even when it comes from someone genuine.",
         "realLabel": "Genuine messages",
         "scoringProfile": "awareness",
         "scoring": {
@@ -676,7 +677,7 @@
               {
                 "id": "oneslip",
                 "ask": "Let one call slip, and only one. Does anyone get in?",
-                "shown": "This time, one slip. The next thing they needed wasn't there.",
+                "shown": "Found: with just one slip, the next thing they needed wasn't there.",
                 "test": {
                   "kind": "oneSlip"
                 }
@@ -684,7 +685,7 @@
               {
                 "id": "twoheld",
                 "ask": "Slip three, hold two, and still stop both visitors.",
-                "shown": "Two calls stopped these two. Three different pairs do it, and a third visitor would come a way none of them covers. That's why all five calls matter.",
+                "shown": "Found: holding just two calls can stop both visitors. Three different pairs do it, and a third visitor would come a way none of them covers. That's why all five calls matter.",
                 "near": "Both stopped. You held more than two.",
                 "test": {
                   "kind": "bothStopped",
@@ -694,7 +695,7 @@
               {
                 "id": "fewslips",
                 "ask": "What does the converter need? Let it through with as few slips as you can.",
-                "shown": "Three things had to line up for the converter. The caller only needed two.",
+                "shown": "Found: the converter needs three slips to line up. The caller needs only two.",
                 "near": "It got through. It didn't need all of those.",
                 "test": {
                   "kind": "visitThrough",
@@ -740,7 +741,7 @@
         },
         "weakestTells": "The reasons most often missed: {names} ({counts} each).",
         "weakestTell": "The reason most often missed: {names} ({counts}).",
-        "brief": "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first against the firm's own rules, and handle a short inbox.",
+        "brief": "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.",
         "conceptPanel": [
           {
             "heading": "Three answers, five responsibilities",
@@ -761,47 +762,47 @@
             "lines": [
               {
                 "condition": "globalVars.e17_pick_protection === 'pause'",
-                "text": "First Run, Monday, the antivirus: you paused it."
+                "text": "First run, Monday, the antivirus: you paused it."
               },
               {
                 "condition": "globalVars.e17_pick_protection === 'keep'",
-                "text": "First Run, Monday, the antivirus: you left it on and told the service desk."
+                "text": "First run, Monday, the antivirus: you left it on and told the service desk."
               },
               {
                 "condition": "globalVars.e17_pick_converter === 'install'",
-                "text": "First Run, Tuesday, the price list: you installed the free converter."
+                "text": "First run, Tuesday, the price list: you installed the free converter."
               },
               {
                 "condition": "globalVars.e17_pick_converter === 'portal'",
-                "text": "First Run, Tuesday, the price list: you got the reader from the software portal."
+                "text": "First run, Tuesday, the price list: you got the reader from the software portal."
               },
               {
                 "condition": "globalVars.e17_pick_converter === 'deskmsg'",
-                "text": "First Run, Tuesday, the price list: you messaged the service desk."
+                "text": "First run, Tuesday, the price list: you messaged the service desk."
               },
               {
                 "condition": "globalVars.e17_pick_signin === 'hers'",
-                "text": "First Run, Wednesday, the sign-in: you signed in as her and stayed signed in."
+                "text": "First run, Wednesday, the sign-in: you signed in as her and stayed signed in."
               },
               {
                 "condition": "globalVars.e17_pick_signin === 'mine'",
-                "text": "First Run, Wednesday, the sign-in: you asked the service desk for access in your own name."
+                "text": "First run, Wednesday, the sign-in: you asked the service desk for access in your own name."
               },
               {
                 "condition": "globalVars.e17_pick_file === 'desktop'",
-                "text": "First Run, Thursday, the customer export: you left it on the desktop."
+                "text": "First run, Thursday, the customer export: you left it on the desktop."
               },
               {
                 "condition": "globalVars.e17_pick_file === 'drive'",
-                "text": "First Run, Thursday, the customer export: you put it in the Accounts shared drive."
+                "text": "First run, Thursday, the customer export: you put it in the Accounts shared drive."
               },
               {
                 "condition": "globalVars.e17_pick_screen === 'leave'",
-                "text": "First Run, Friday, the screen: you left it open."
+                "text": "First run, Friday, the screen: you left it open."
               },
               {
                 "condition": "globalVars.e17_pick_screen === 'lock'",
-                "text": "First Run, Friday, the screen: you locked it."
+                "text": "First run, Friday, the screen: you locked it."
               },
               {
                 "condition": "globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_signin === 'hers' || globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_file === 'desktop'",
@@ -840,47 +841,47 @@
             "lines": [
               {
                 "condition": "globalVars.e17_pick_protection === 'pause'",
-                "text": "First Run, Monday, the antivirus: you paused it."
+                "text": "First run, Monday, the antivirus: you paused it."
               },
               {
                 "condition": "globalVars.e17_pick_protection === 'keep'",
-                "text": "First Run, Monday, the antivirus: you left it on and told the service desk."
+                "text": "First run, Monday, the antivirus: you left it on and told the service desk."
               },
               {
                 "condition": "globalVars.e17_pick_converter === 'install'",
-                "text": "First Run, Tuesday, the price list: you installed the free converter."
+                "text": "First run, Tuesday, the price list: you installed the free converter."
               },
               {
                 "condition": "globalVars.e17_pick_converter === 'portal'",
-                "text": "First Run, Tuesday, the price list: you got the reader from the software portal."
+                "text": "First run, Tuesday, the price list: you got the reader from the software portal."
               },
               {
                 "condition": "globalVars.e17_pick_converter === 'deskmsg'",
-                "text": "First Run, Tuesday, the price list: you messaged the service desk."
+                "text": "First run, Tuesday, the price list: you messaged the service desk."
               },
               {
                 "condition": "globalVars.e17_pick_signin === 'hers'",
-                "text": "First Run, Wednesday, the sign-in: you signed in as her and stayed signed in."
+                "text": "First run, Wednesday, the sign-in: you signed in as her and stayed signed in."
               },
               {
                 "condition": "globalVars.e17_pick_signin === 'mine'",
-                "text": "First Run, Wednesday, the sign-in: you asked the service desk for access in your own name."
+                "text": "First run, Wednesday, the sign-in: you asked the service desk for access in your own name."
               },
               {
                 "condition": "globalVars.e17_pick_file === 'desktop'",
-                "text": "First Run, Thursday, the customer export: you left it on the desktop."
+                "text": "First run, Thursday, the customer export: you left it on the desktop."
               },
               {
                 "condition": "globalVars.e17_pick_file === 'drive'",
-                "text": "First Run, Thursday, the customer export: you put it in the Accounts shared drive."
+                "text": "First run, Thursday, the customer export: you put it in the Accounts shared drive."
               },
               {
                 "condition": "globalVars.e17_pick_screen === 'leave'",
-                "text": "First Run, Friday, the screen: you left it open."
+                "text": "First run, Friday, the screen: you left it open."
               },
               {
                 "condition": "globalVars.e17_pick_screen === 'lock'",
-                "text": "First Run, Friday, the screen: you locked it."
+                "text": "First run, Friday, the screen: you locked it."
               },
               {
                 "condition": "globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_signin === 'hers' || globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_file === 'desktop'",
@@ -921,7 +922,15 @@
         "noBlameLine": "Honest mistakes reported quickly are fixed, not punished. Deliberate misuse is different, and the policy says what happens. The difference is intent and openness.",
         "noBlameLineCritical": "Rules are hard to carry in your head, so a miss here is no fault of yours. The points only show where to look next time.",
         "sendOff": "That's the desk and the 'can I?' moments done. Fake file converters are a real and current trick. When the rules really leave it open, ask first: the service desk would rather hear from you.",
-        "defendIntro": "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen, then handle the short inbox. Ask first is for when the rules really leave it open. There's no clock on you here."
+        "defendIntro": [
+          {
+            "condition": "globalVars.episode_e17_acceptable_use_defend_defend_drill_done === true",
+            "text": "The cards are sorted. Now handle the short inbox, one message at a time, and report anything that breaks the firm's rules. There's no clock on you here."
+          },
+          {
+            "text": "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen, then handle the short inbox. Ask first is for when the rules really leave it open. There's no clock on you here."
+          }
+        ]
       },
       "debrief": {
         "mondayCard": "slot:customer_report_route",
@@ -953,7 +962,7 @@
         "strings": {
           "title": "Can I?",
           "heading": "Sort the 'can I?' moments",
-          "intro": "Each card is an everyday moment at work. Put it in Allowed, Not allowed or Ask first, and the reason shows straight after.",
+          "intro": "Each card is an everyday moment at work. The firm's rules in short: reasonable personal use in your own time is fine; work data and devices stay on approved tools, and your logins and badge stay with you; look at and share only the data your job needs; be careful what you say or show; for unapproved software or setups, or anything the rules really leave open, ask first; and if you think you've made a mistake, say so straight away. Put each card in Allowed, Not allowed or Ask first, and the reason shows straight after.",
           "start": "Start sorting",
           "finish": "See where they went",
           "summaryHeading": "Where the cards went",
@@ -982,7 +991,7 @@
             "id": "S03",
             "situation": "Install a free PDF editor you found online",
             "answer": "ask",
-            "reason": "There's an approved one; unknown software can carry malware. Ask the service desk.",
+            "reason": "Not a flat no: there's an approved PDF tool, and unknown software can carry malware, so ask the service desk first.",
             "confirmed": true
           },
           {
@@ -1063,7 +1072,7 @@
             "id": "S14",
             "situation": "Install a game on your work phone",
             "answer": "ask",
-            "reason": "Only apps from the company app store go on work devices; ask the service desk.",
+            "reason": "Not a flat no: work devices take apps from the company app store, so ask the service desk first.",
             "confirmed": true
           },
           {
@@ -1109,7 +1118,7 @@
             "id": "S20",
             "situation": "Use your own laptop for work while yours is repaired",
             "answer": "ask",
-            "reason": "Only through the remote desktop service; ask the service desk.",
+            "reason": "Not a flat no: it's allowed through the remote desktop service, so ask the service desk to set that up.",
             "confirmed": true
           },
           {

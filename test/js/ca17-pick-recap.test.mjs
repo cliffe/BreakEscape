@@ -110,9 +110,9 @@ for (const landed of [true, false]) for (const combo of combos) {
         // one pick line per call, naming the option taken
         for (const [c, o] of combo) {
             const frag = PICK_TEXT[c][o.id];
-            const hits = shown.filter((t) => t.startsWith('First Run,') && t.includes(frag));
+            const hits = shown.filter((t) => t.startsWith('First run,') && t.includes(frag));
             assert.ok(hits.length >= 1, `pick line for ${c}=${o.id}`);
-            for (const [o2, f2] of Object.entries(PICK_TEXT[c])) if (o2 !== o.id) assert.equal(shown.some((t) => t.startsWith('First Run,') && t.includes(f2) && t.includes({ protection: 'antivirus', converter: 'price list', signin: 'sign-in', file: 'customer export', screen: 'screen' }[c])), false, `no line for ${c}=${o2}`);
+            for (const [o2, f2] of Object.entries(PICK_TEXT[c])) if (o2 !== o.id) assert.equal(shown.some((t) => t.startsWith('First run,') && t.includes(f2) && t.includes({ protection: 'antivirus', converter: 'price list', signin: 'sign-in', file: 'customer export', screen: 'screen' }[c])), false, `no line for ${c}=${o2}`);
         }
         // outcome lines: exactly one per visit, and it agrees with evalVisit
         for (const vid of ['converter', 'caller']) {
