@@ -145,6 +145,9 @@ export function updateInfoLabel() {
         if (!minigameWasOpen) {
             // first look at this minigame: was it opened from something E just acted on?
             minigameSource = interactionSource && now - interactionSource.at <= SOURCE_MAX_AGE ? interactionSource.sprite : null;
+            // a minigame the code reopens by itself (the episode runner's kiosk return) has no E, but it
+            // carries the object it was first opened from as params.lockable: latch off that
+            if (!minigameSource) minigameSource = window.MinigameFramework.currentMinigame?.params?.lockable || null;
             minigameText = minigameSource && lastSeen && lastSeen.target === minigameSource ? lastSeen.text : null;
         }
         minigameWasOpen = true;
