@@ -28,10 +28,10 @@
       "labels": {
         "verdictFeedback": {
           "verify": {
-            "phish": "Checking first is a sound habit. That one put the device at risk."
+            "phish": "Checking first is a sound habit. That one was a way in for an attacker."
           },
           "trust": {
-            "phish": "Not this time. That one put the device at risk."
+            "phish": "Not this time. That one was a way in for an attacker."
           }
         },
         "verdict": {
@@ -72,7 +72,7 @@
         "costBin": "Refusing a real update or sign-in has a cost: a device is left unpatched or a setup stalls.",
         "whyBothHalves": "Both halves matter: stopping the risky prompt protects the device, and accepting the real update keeps it patched."
       },
-      "criticalWhat": "agreeing to something that put the device at risk",
+      "criticalWhat": "agreeing to something that opened a way in",
       "skillNames": {
         "app_consent_grab": "Spotting an app asking for your access",
         "ransomware_note": "Recognising a ransom note",
@@ -165,7 +165,7 @@
             "flags": ["macro_enable_content", "senderTrust"],
             "perFlagNote": {
               "senderTrust": "The sender's address is on fernside-invoices.example, with an added word. Fernside Catering is fernside.example, so this came from a separate domain anyone can register",
-              "macro_enable_content": "'Enable content' switches on the small program (a macro) inside the file, and it runs with your access, able to reach what you can reach. A real document shows up as soon as you open it"
+              "macro_enable_content": "'Enable content' switches on the small program (a macro) inside the file, and it runs with your access, able to reach what you can reach. Being told to switch content on before a document will show is the warning sign, especially when you weren't expecting the file"
             },
             "ifTrusted": "Enabling it would run the file's hidden program as you, reaching whatever you can reach, before you ever saw a credit note.",
             "reportReply": "Thanks. You weren't expecting this credit note, and it asked you to switch content on before it would show. Leaving it shut and reporting it left nothing to clean up."
@@ -248,7 +248,7 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e19_malware_and_updates_defend), which has no mistake or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (flipHeading is harmless and unused in the defend-only shell, and flipMontageByChoice is never carried into it). The conceptPanel array is carried over, so all four concept cards show in the defend-only debrief (ENG-09b).",
-      "brief": "You're on a training day at Quayholt Insurance. You're covering a desk inbox this afternoon. Some of what turns up is ordinary, some is a program or a page trying to get you to open a door, and one is a colleague whose screen has just locked. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down. No real malware runs here.",
+      "brief": "A Quayholt desk inbox to sort this afternoon. Some of it is ordinary, some is a program or a page trying to open a door, and one is a colleague whose screen has just locked. Report or check anything that doesn't sit right. No real malware runs here.",
       "scopeNote": "Training day at Quayholt Insurance. In scope: the desk inbox."
     }
   }
