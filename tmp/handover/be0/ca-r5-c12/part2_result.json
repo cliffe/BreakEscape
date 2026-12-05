@@ -1,0 +1,45 @@
+{
+ "gid": "16797",
+ "proof": "ca20-c12-part2",
+ "signInPick": true,
+ "start": true,
+ "chatWhileConsoleOpen": null,
+ "globals": {
+  "caught": true,
+  "dud": false
+ },
+ "questionDialogue": {
+  "npcId": "zainab_hussain",
+  "speaker": "Zainab Hussain",
+  "text": "His laptop joined your copy, not the café's own. Why do you reckon it picked yours?",
+  "choices": [],
+  "canContinue": true,
+  "awaitingChoice": false,
+  "ended": false
+ },
+ "bodyDuring": "Objectives | ✓ | The attacker's morning | ✓ | When the kiosk sends you: plant the box in the café and copy its Wi-Fi | ◆ | Tell the safe networks and pages from the fakes | ○ | Sort the networks and pages | Plant by the window: A big leafy plant on the east side of the café, thick enough to hide a small box. | Task Complete: ✓ When the kiosk sends you: plant the box in the café and copy its Wi-Fi. Objective Complete!: 🏆 The attacker's morning. | × | Zainab Hussain | His laptop joined your copy, not the café's own. Why do you reckon it picked yours? | Skip [SPACE]",
+ "afterLines": [
+  "His laptop joined your copy, not the café's own. Why do you reckon it picked yours?",
+  "His laptop joined your copy, not the café's own. Why do you reckon it picked yours?",
+  "His laptop joined your copy, not the café's own. Why do you reckon it picked yours?",
+  "His laptop joined your copy, not the café's own. Why do you reckon it picked yours?",
+  "His laptop joined your copy, not the café's own. Why do you reckon it picked yours?",
+  "His laptop joined your copy, not the café's own. Why do you reckon it picked yours?",
+  "His laptop joined your copy, not the café's own. Why do you reckon it picked yours?",
+  "His laptop joined your copy, not the café's own. Why do you reckon it picked yours?",
+  "His laptop joined your copy, not the café's own. Why do you reckon it picked yours?",
+  "His laptop joined your copy, not the café's own. Why do you reckon it picked yours?"
+ ],
+ "trapDone": false,
+ "state": {
+  "room": "cafe",
+  "mg": "person-chat"
+ },
+ "btns": [
+  "1. The stronger signal.",
+  "2. The same name.",
+  "3. The page it showed him."
+ ],
+ "bodyAfter": "Objectives | ✓ | The attacker's morning | ✓ | When the kiosk sends you: plant the box in the café and copy its Wi-Fi | ◆ | Tell the safe networks and pages from the fakes | ○ | Sort the networks and pages | Plant by the window: A big leafy plant on the east side of the café, thick enough to hide a small box. | × | Zainab Hussain | His laptop joined your copy, not the café's own. Why do you reckon it picked yours? | 1. The stronger signal. | 2. The same name. | 3. The page it showed him.",
+ "errs": []
+}
