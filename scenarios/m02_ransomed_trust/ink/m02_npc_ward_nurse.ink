@@ -65,6 +65,7 @@ Sister Doyle: I've had four people through here tonight who weren't, and every o
     -> ward_tour
 
 * [No. Tell me to go and I'll go.]
+    ~ showed_empathy = true
     ~ influence += 2
     # influence_increased
     Sister Doyle: ...No. Stay.
@@ -219,7 +220,7 @@ Sister Doyle: Fuel's good till this afternoon. That's not what worries me. Every
 
 Sister Doyle: And the last hours before it does will be very bad ones, whatever anybody decides in a boardroom.
 
-Sister Doyle: The registrar worked out a risk per hour. Came and told me it at half two, like it was helpful.
+Sister Doyle: The registrar worked out a risk per hour. Came and told me it at three, like it was helpful.
 
 Sister Doyle: I asked him not to say it again on my ward.
 
@@ -230,8 +231,7 @@ Sister Doyle: If it's the emergency kit you're after: far end of this ward, thro
     Sister Doyle: There's a PIN safe on it. The override's the year this place was founded. It's on the plaque in the lobby.
     Sister Doyle: Twenty years and nobody's changed it. If knowing that gets those monitors back a minute sooner, I don't care who I'm not supposed to tell.
 - else:
-    Sister Doyle: There's a PIN safe on it. Old institutional code. It's written up in half a dozen places in this building, if you stop and look.
-    Sister Doyle: I haven't the time to walk you round it. I've patients to watch.
+    Sister Doyle: There's a PIN safe on it. The code's on Estates' snag list in the handover room. Go and read it. I've got patients.
 }
 
 + [I'll be as fast as I can.]

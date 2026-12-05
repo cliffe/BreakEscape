@@ -7,6 +7,8 @@
 VAR spoke_to_player = false
 // Pass 4 dialogue: re-entry line for a re-talk, skipped once after an answer or a goodbye.
 VAR hub_quiet = false
+// Synced scenario global: "stable" or "distressed" (ambient decline); the strike adds more states (S7a).
+VAR patient_bed2_state = "stable"
 
 === start ===
 {not spoke_to_player:
@@ -43,7 +45,11 @@ Mrs Hargreaves: Three weeks I've watched it.
 {hub_quiet:
     ~ hub_quiet = false
 - else:
-    Mrs Hargreaves: ...still at it, love?
+    {patient_bed2_state == "distressed":
+        Mrs Hargreaves: Can't get me breath right, love. Is it back yet?
+    - else:
+        Mrs Hargreaves: ...still at it, love?
+    }
 }
 + [I'll let you rest.]
     Mrs Hargreaves: Mind how you go.

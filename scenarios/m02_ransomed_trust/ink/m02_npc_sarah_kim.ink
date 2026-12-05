@@ -358,20 +358,14 @@ Dr. Sarah Kim: One thing. The offline key escrow. It's in a safe in the emergenc
 
 === escrow_safe ===
 ~ topic_escrow = true
-#set_global:found_safe_pin_clue:true
+#set_global:escrow_safe_known:true
 
 Dr. Sarah Kim: A four-digit keypad.
 
 Dr. Sarah Kim: Estates put it on the audit snag list. Three times. Item nineteen. I could give you the reference for most things by now.
 
 + [What's the code?]
-    Dr. Sarah Kim: The year we were founded. Never changed.
-    Dr. Sarah Kim: Nobody ever quite got to item nineteen. Including me. Especially me.
-    -> escrow_safe_out
-
-+ [Three times, and it's still on the default.]
-    Dr. Sarah Kim: Yes.
-    Dr. Sarah Kim: The year we were founded. I'm saying it quickly because it doesn't sound better slowly.
+    Dr. Sarah Kim: Sister Doyle has it. I'd have to look it up, and I never did.
     -> escrow_safe_out
 
 === hand_keys ===

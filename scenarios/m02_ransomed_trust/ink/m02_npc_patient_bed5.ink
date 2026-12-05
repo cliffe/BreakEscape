@@ -43,8 +43,14 @@ Ms Chen: Forty years I taught in Edinburgh and never once had to think about it.
 - else:
     Ms Chen: Any progress, or are we still guessing?
 }
-+ [Thank you for watching the others.]
+* [Thank you for watching the others.]
     Ms Chen: I'm in the same room as them. What else would I do?
+    ~ hub_quiet = true
+    -> hub
+
+* [You've been awake all night?]
+    Ms Chen: A man in a dark suit came through about twenty to four, heading for reception. No uniform.
+    Ms Chen: He came back five minutes later.
     ~ hub_quiet = true
     -> hub
 
