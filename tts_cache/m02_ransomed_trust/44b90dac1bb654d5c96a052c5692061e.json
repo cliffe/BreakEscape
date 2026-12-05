@@ -1,7 +1,7 @@
 {
-  "key": "415040089da0b8050d5cb0c540228a11",
+  "key": "44b90dac1bb654d5c96a052c5692061e",
   "npc": "narrator",
-  "text": "A secure operations room. On the wall screen, a hospital floor plan with every room in red. At the head of the table, a tall man in a creased suit you know only by name.",
+  "text": "Doyle and Raval are working on her.",
   "voice": "Algenib",
   "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "m02_ransomed_trust",
   "source": "generate",
   "generated": "2026-12-05",
-  "recorded_at": "2026-12-05T05:06:32Z"
+  "recorded_at": "2026-12-05T07:11:39Z"
 }
