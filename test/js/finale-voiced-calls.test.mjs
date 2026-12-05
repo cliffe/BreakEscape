@@ -22,8 +22,10 @@ const read = (p) => readFileSync(join(js, p), 'utf8');
 
 const dir = mkdtempSync(join(tmpdir(), 'voiced-call-test-'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), read('minigames/phone-chat/phone-chat-speaker.js'));
+writeFileSync(join(dir, 'dialogue-pacing.mjs'), read('minigames/person-chat/dialogue-pacing.js'));
 writeFileSync(join(dir, 'phone-call-voice.mjs'), read('minigames/phone-chat/phone-call-voice.js')
-    .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
+    .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
+    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'"));
 const speaker = await import(pathToFileURL(join(dir, 'phone-chat-speaker.mjs')).href);
 const voice = await import(pathToFileURL(join(dir, 'phone-call-voice.mjs')).href);
 const { isVoicedCall, phoneLineVoice, PhoneCallVoice, voicedCallKnots, callStartKnots, callHomeKnot } = voice;
