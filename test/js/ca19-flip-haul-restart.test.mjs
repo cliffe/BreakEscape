@@ -1,7 +1,7 @@
-// ca19 flipHaul coverage: for every kit_ca19_restart_choice value exactly one outcome row
-// (the rows after the "target you'd picked" row) resolves, so the haul never reads as
-// "picked a target, nothing happened". Real haulRows from the flip view, real ca19 scenario.
-// Run with: node --test test/js/ca19-flip-haul-restart.test.mjs
+// ca19 flipHaul coverage: the haul is one unconditional attacker box about the machine that
+// never finished its update, so it reads the same for every kit_ca19_restart_choice value and
+// never names a target the player never picked. Real haulRows from the flip view, real ca19
+// scenario. Run with: node --test test/js/ca19-flip-haul-restart.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
@@ -37,15 +37,15 @@ const { haulRows } = await import(pathToFileURL(join(dir, 'minigames/episode-run
 const scenario = JSON.parse(readFileSync(join(root, 'scenarios/ca19_malware_and_updates/scenario.json.erb'), 'utf8'));
 const haul = scenario.social.awarenessEpisode.flipHaul;
 
-// 'asked' is deliberately not covered: two eventMappings and the kit_ca19_t_tail timer turn it into
-// 'silent' before the haul, so no outcome row is conditioned on it.
+// The box is unconditional, so every restart_choice value (including the 'asked' transient that
+// becomes 'silent' before the haul) resolves to the same single row with no target-pick row.
 for (const choice of ['', 'monday', 'now', 'tonight', 'silent']) {
-    test(`restart_choice ${JSON.stringify(choice)}: the target row plus exactly one outcome row`, () => {
+    test(`restart_choice ${JSON.stringify(choice)}: exactly one unconditional attacker row, no target pick`, () => {
         const rows = haulRows(haul, { kit_ca19_restart_choice: choice });
-        assert.equal(rows[0].label, "The target you'd picked");
-        const outcomes = rows.slice(1);
-        assert.equal(outcomes.length, 1, outcomes.map((r) => r.value).join(' | '));
-        assert.ok(outcomes[0].value.length > 20);
+        assert.equal(rows.length, 1, rows.map((r) => r.value).join(' | '));
+        assert.equal(rows[0].label, "What the other side was waiting for");
+        assert.doesNotMatch(rows[0].value, /target|Darren/i);
+        assert.ok(rows[0].value.length > 20);
     });
 }
 
