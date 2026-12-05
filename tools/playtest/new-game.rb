@@ -603,12 +603,12 @@ else
          g.player.preference
 end
 begin
-  sprite, orig = AvatarSwap.apply!(g, pref, ENV['BE_SPRITE'], dir: __dir__)
+  sprite, orig = AvatarSwap.apply!(g, pref, ENV['BE_SPRITE'], dir: AvatarSwap.restore_dir(__dir__))
 rescue AvatarSwap::Error => e
   abort "AVATAR FAIL: #{e.message}"
 end
 # Fallback only: restores a swap an older new-game.rb left (quiet no-op with no restore file).
-at_exit { AvatarSwap.restore!(g.id, dir: __dir__) if $!.is_a?(SystemExit) ? !$!.success? : !$!.nil? }
+at_exit { AvatarSwap.restore!(g.id, dir: AvatarSwap.restore_dir(__dir__)) if $!.is_a?(SystemExit) ? !$!.success? : !$!.nil? }
 puts "SPRITE_PINNED=#{sprite} (#{ENV['BE_SPRITE'].to_s.strip.empty? ? 'neutral default' : 'BE_SPRITE'}; verified rendered; the saved sprite #{orig.inspect} is untouched)"
 
 valid = g.send(:extract_valid_flags_from_scenario)
