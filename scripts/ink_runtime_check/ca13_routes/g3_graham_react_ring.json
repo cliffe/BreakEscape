@@ -1,0 +1,11 @@
+{
+  "mission": "ca13_ai_assistant",
+  "globals": { "kit_ep": "ca13", "kit_defend_done": true, "kit_ca13_out": false, "kit_ca13_done": true, "kit_ca13_asked": false, "kit_ca13_send_choice": "ring" },
+  "steps": [
+    { "note": "Post-episode react after the player had Graham ring Pennine: room agrees with the debrief ring branch" },
+    { "talk": "graham", "knot": "start" },
+    { "said": ["Glad I rang Pennine", "reported the email to Gwen"], "notSaid": ["gone out", "checked it yourself"] },
+    { "choices": { "has": ["See you later"] } },
+    { "maxRun": 9 }
+  ]
+}
