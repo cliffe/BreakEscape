@@ -581,7 +581,21 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         }
     }
     const cards = el('div', 'aw-cards');
-    for (const a of reviewed) cards.appendChild(buildCard(a, messageFor(set, a.id), set, routeName, showScore));
+    // ca19 m3 (opt-in, strings.debriefCardsFold: true): each card keeps its title and "You chose ..."
+    // line and folds the rest (tells, what could have happened, score) into a closed <details>, so a
+    // debrief that already follows the same replies in immediate feedback stays short. Absent, as before.
+    const foldCards = isObj(strings) && strings.debriefCardsFold === true;
+    for (const a of reviewed) {
+        const card = buildCard(a, messageFor(set, a.id), set, routeName, showScore);
+        if (foldCards && card.children.length > 2) {
+            const rest = Array.from(card.children).slice(2);
+            const fold = el('details', 'aw-card-fold');
+            fold.appendChild(el('summary', 'aw-card-fold-summary', isStr(strings.debriefCardsFoldLabel) && strings.debriefCardsFoldLabel ? strings.debriefCardsFoldLabel : 'Why'));
+            for (const child of rest) fold.appendChild(child);
+            card.appendChild(fold);
+        }
+        cards.appendChild(card);
+    }
     root.appendChild(cards);
 
     // batch-12 item 3: the "signs most often missed" line only makes sense once the learner named at
@@ -658,7 +672,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // Each list is { situation, chosen?, right?, reason? }; the move line and heading are
     // overridable, and an absent or empty list renders nothing (so defend-only, which runs
     // neither stage, is unaffected). `move` is a template with {chosen}/{right}.
-    const recapSection = (list, { cls, headingKey, headingDefault, moveKey, moveDefault }) => {
+    const recapSection = (list, { cls, headingKey, headingDefault, moveKey, moveDefault, noReason = null }) => {
         const items = Array.isArray(list) ? list.filter((r) => isObj(r) && isStr(r.situation)) : [];
         if (!items.length) return 0;
         const box = el('section', cls);
@@ -673,7 +687,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
             if (isStr(r.chosen) && r.chosen && isStr(r.right) && r.right) {
                 li.appendChild(el('p', `${cls}-move`, moveTmpl.split('{chosen}').join(r.chosen).split('{right}').join(r.right)));
             }
-            if (isStr(r.reason) && r.reason) li.appendChild(el('p', `${cls}-reason`, r.reason));
+            if (isStr(r.reason) && r.reason && !(noReason && isObj(strings) && strings[noReason] === false)) li.appendChild(el('p', `${cls}-reason`, r.reason));
             ul.appendChild(li);
         }
         box.appendChild(ul);
@@ -691,7 +705,9 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     }
     const sandboxShown = recapSection(sandboxRecap, {
         cls: 'aw-sandbox-recap', headingKey: 'sandboxRecapHeading', headingDefault: 'Choices worth a second look',
-        moveKey: 'sandboxRecapMove', moveDefault: 'You chose ‘{chosen}’. The safer move was ‘{right}’.' });
+        moveKey: 'sandboxRecapMove', moveDefault: 'You chose ‘{chosen}’. The safer move was ‘{right}’.',
+        // ca19 m3 (opt-in): strings.sandboxRecapReason: false leaves out the "where it led" line the flip already showed.
+        noReason: 'sandboxRecapReason' });
     const assistantShown = recapSection(assistantRecap, {
         cls: 'aw-assistant-recap', headingKey: 'assistantRecapHeading', headingDefault: 'In the assistant window',
         moveKey: 'assistantRecapMove', moveDefault: 'You chose ‘{chosen}’. The safer move was ‘{right}’.' });
