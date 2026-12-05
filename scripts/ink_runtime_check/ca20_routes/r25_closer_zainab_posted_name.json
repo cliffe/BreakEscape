@@ -1,0 +1,17 @@
+{
+ "globals": {
+  "kit_defend_done": true,
+  "kit_key_caught": true,
+  "kit_caught": true,
+  "kit_hotel_caught": true,
+  "ca20_wifi_pick": "venue_or_hotspot", "ca20_call_pick": "call_back", "ca20_laptop_pick": "take_it"
+ },
+ "steps": [
+  {"note": "R1205 M2: Zainab's closing matches the triage (join the posted name; the tell is the sign-in page), no 'named like the venue is a trap' contradiction"},
+  {"talk": "zainab", "knot": "start"},
+  {"said": ["Join the exact name the venue's posted", "the tell is the sign-in page", "never give a Wi-Fi page your work password", "ring the moment a device goes missing"]},
+  {"notSaid": ["named like the venue's as a trap"]},
+  {"expect": {"kit_ca20_host_said": true}},
+  {"maxRun": 9}
+ ]
+}

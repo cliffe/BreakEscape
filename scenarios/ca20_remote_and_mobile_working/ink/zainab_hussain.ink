@@ -86,7 +86,8 @@ VAR kit_hotel_caught = false // Synced: the hotel look-alike network was reporte
                 Zainab Hussain: And in the café you locked up and kept the code to yourself. That's the habit.
             }
         }
-        Zainab Hussain: Treat a network named like the venue's as a trap, and ring in the moment a device goes missing. Reported fast, it's locked in minutes.
+        Zainab Hussain: Join the exact name the venue's posted, from the board or the staff. A stronger signal, or a "FREE" in the name, proves nothing on its own.
+        Zainab Hussain: A copy can carry that same name, so the tell is the sign-in page: never give a Wi-Fi page your work password. And ring the moment a device goes missing; reported fast, it's locked in minutes.
         ~ kit_ca20_host_said = true
     - else:
     { episode_e20_remote_and_mobile_working_defend_complete:
@@ -111,13 +112,13 @@ VAR kit_hotel_caught = false // Synced: the hotel look-alike network was reporte
 === set_trap ===
 Zainab Hussain: Before we're you, we're them. Half the depot buys its coffee here. #delivery: stepping into the attacker host role, conspiratorial but light
 #give_item:rogue_ap:ca20_kit_rogue_ap
-Zainab Hussain: This box copies a Wi-Fi name. Tuck it in the big plant by the window, then open its console. #delivery: stepping into the attacker host role, conspiratorial but light
+Zainab Hussain: This box copies a Wi-Fi name. Tuck it in the big leafy plant in the east corner, then open its console. #delivery: stepping into the attacker host role, conspiratorial but light
 ~ ca20_trap_given = true
 Zainab Hussain: Scan first. Then copy the one the regulars already trust. #delivery: stepping into the attacker host role, conspiratorial but light
 -> trap_choices
 
 === trap_again ===
-Zainab Hussain: The big leafy plant by the window, on the east side past the tables. Nobody looks at it till lunch. #delivery: a quick reminder, amused
+Zainab Hussain: The big leafy plant in the east corner, past the tables. Nobody looks at it till lunch. #delivery: a quick reminder, amused
 -> trap_choices
 
 === trap_choices ===

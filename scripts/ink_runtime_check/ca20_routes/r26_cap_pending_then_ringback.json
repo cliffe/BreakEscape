@@ -1,0 +1,17 @@
+{
+ "globals": {
+  "ca20_in_cafe": true
+ },
+ "steps": [
+  {"note": "R1205 M1: call comes in; player defers to ring back on their own number"},
+  {"talk": "lorna", "knot": "incoming", "picks": ["call you back"]},
+  {"expect": {"ca20_call_owed": true, "ca20_call_ended": false, "ca20_call_pick": "unfinished"}},
+  {"note": "the day cap fires while the call is still pending (sets ca20_cap_hit, not ca20_cafe_done)"},
+  {"set": {"ca20_cap_hit": true, "ca20_in_cafe": false}},
+  {"note": "the call is still answerable: step to the porch and ring Lorna back"},
+  {"talk": "lorna", "knot": "callback", "picks": ["Read out"]},
+  {"said": ["Thanks for ringing back"]},
+  {"expect": {"ca20_call_ended": true, "ca20_call_owed": false, "ca20_call_pick": "call_back"}},
+  {"maxRun": 9}
+ ]
+}

@@ -43,7 +43,7 @@
       "tasks": [
         {
           "taskId": "plant_the_box",
-          "title": "When the kiosk sends you: plant the box in the big plant by the café window and copy its Wi-Fi",
+          "title": "When the kiosk sends you: plant the box in the big leafy plant in the east corner and copy its Wi-Fi",
           "type": "custom",
           "optional": true,
           "status": "active"
@@ -65,7 +65,7 @@
       "conclusionScreen": {
         "type": "success",
         "title": "Remote and mobile working: finished",
-        "body": "That's this episode finished. The debrief goes through each choice and each network."
+        "body": "That's this episode finished."
       },
       "tasks": [
         {
@@ -79,13 +79,13 @@
     {
       "aimId": "cafe_day_aim",
       "title": "The café day",
-      "description": "On day two you work from BeanBarrow. Get online, take your call, and lock the laptop before you leave the table.",
+      "description": "On day two you work from BeanBarrow. Get online and take your call.",
       "status": "locked",
       "order": 1,
       "tasks": [
         {
           "taskId": "work_cafe_day",
-          "title": "Work the café day: get online, take your call, and lock the laptop before you step away from the table",
+          "title": "Work the café day: get online and take your call",
           "type": "manual",
           "status": "locked"
         }
@@ -99,8 +99,8 @@
   "timers": [
     { "id": "ca20_t_wifi_nudge", "startOnGlobal": "ca20_cafe_open", "delayMs": 90000, "cancelOnGlobal": "ca20_cafe_done", "condition": "globalVars.ca20_wifi_pick === ''", "setGlobal": { "ca20_wifi_nudge": true } },
     { "id": "ca20_t_call", "startOnGlobal": "ca20_cafe_open", "delayMs": 120000, "cancelOnGlobal": "ca20_cafe_done", "condition": "!globalVars.ca20_call_due", "setGlobal": { "ca20_call_due": true } },
-    { "id": "ca20_t_warn", "startOnGlobal": "ca20_cafe_open", "delayMs": 210000, "cancelOnGlobal": "ca20_cafe_done", "setGlobal": { "ca20_cafe_warn": true } },
-    { "id": "ca20_t_cap", "startOnGlobal": "ca20_cafe_open", "delayMs": 240000, "condition": "!globalVars.ca20_cafe_done", "setGlobal": { "ca20_cafe_done": true } }
+    { "id": "ca20_t_warn", "startOnGlobal": "ca20_cafe_open", "delayMs": 315000, "cancelOnGlobal": "ca20_cafe_done", "setGlobal": { "ca20_cafe_warn": true } },
+    { "id": "ca20_t_cap", "startOnGlobal": "ca20_cafe_open", "delayMs": 360000, "cancelOnGlobal": "ca20_cafe_done", "setGlobal": { "ca20_cap_hit": true } }
   ],
   "globalVariables": {
     "episode_e20_remote_and_mobile_working_state": {},
@@ -151,7 +151,8 @@
     "ca20_wifi_pick": "",
     "ca20_laptop_pick": "",
     "ca20_laptop_left_lit": false,
-    "ca20_call_pick": ""
+    "ca20_call_pick": "",
+    "ca20_cap_hit": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -631,15 +632,15 @@
         "brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
         "flipHeading": "Later that day",
         "worldBeatTrapHeading": "Before opening",
-        "worldBeatTrap": "You're the attacker. BeanBarrow opens in ten minutes, and Zainab has a box that copies Wi-Fi. Take it into the café, hide it in the big leafy plant by the window, then open its console to copy the network and see who joins. What will Jun's laptop give up?",
+        "worldBeatTrap": "You're the attacker. BeanBarrow opens in ten minutes, and Zainab has a box that copies Wi-Fi. Take it into the café, hide it in the big leafy plant in the east corner, then open its console to copy the network and see who joins. What will Jun's laptop give up?",
         "worldBeatTrapGo": "Plant the box",
         "worldBeatTrapSkip": "Skip the attacker's side",
         "worldBeatTrapBack": "I'm done with the trap",
         "worldBeatTrapTime": "About 3 minutes",
-        "worldBeatTrapWaiting": "Hide the box in the big leafy plant by the café window, then open its console to copy the network and wait for a laptop.",
+        "worldBeatTrapWaiting": "Hide the box in the big leafy plant in the east corner, then open its console to copy the network and wait for a laptop.",
         "worldBeatCafeHeading": "Day two",
-        "worldBeatCafe": "You're working from BeanBarrow today. Lock the laptop before you leave the table, or anyone nearby can read what's open on the screen.",
-        "worldBeatCafeWaiting": "Get online on your laptop at the window table, order from Kofi at the counter, and answer if your phone rings. Lock the laptop before you step away from the table.",
+        "worldBeatCafe": "You're working from BeanBarrow today. Settle in at the window table, get online, and take your day as it comes.",
+        "worldBeatCafeWaiting": "Get online on your laptop at the window table, order from Kofi at the counter, and answer if your phone rings.",
         "worldBeatCafeGo": "Go to the café",
         "worldBeatCafeSkip": "Skip the café day",
         "worldBeatCafeBack": "I'm done in the café",
@@ -803,13 +804,13 @@
             {
               "type": "rogue_ap",
               "id": "ca20_kit_rogue_ap",
-              "name": "Pocket rogue AP",
+              "name": "Wi-Fi copy box",
               "sprite": "rogue_ap",
               "takeable": true,
               "interactable": true,
               "active": true,
               "droppable": false,
-              "observations": "A pocket box that broadcasts a copy of a Wi-Fi network's name. Hide it in the big plant by the café window (the tall leafy one on the east side, not the fig by the door), then set it up from its console.",
+              "observations": "A pocket box that broadcasts a copy of a Wi-Fi network's name. Hide it in the big leafy plant in the east corner (not the fig by the door), then set it up from its console.",
               "hideable": {
                 "rooms": [
                   "cafe"
@@ -822,7 +823,7 @@
                 "overlay": {
                   "sprite": "rogue_ap_tucked"
                 },
-                "confirm": "Hide the pocket rogue AP in this plant?",
+                "confirm": "Hide the Wi-Fi copy box in this plant?",
                 "retireOnGlobal": "ca20_cafe_open"
               }
             }
@@ -904,7 +905,11 @@
             {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'cafe_day'", "onceOnly": true, "unlockAim": "cafe_day_aim"},
             {"eventPattern": "global_variable_changed:ca20_cafe_done", "condition": "value === true && globalVars.ca20_cafe_open === true", "onceOnly": true, "completeTask": "work_cafe_day"},
             {"eventPattern": "device_hidden:ca20_kit_rogue_ap", "onceOnly": true, "bark": "That's it tucked in. Tap the plant again to open its console."},
-            {"eventPattern": "global_variable_changed:ca20_copy_signed_in", "condition": "value === true && globalVars.ca20_cafe_open === true && globalVars.ca20_twin_guest === true", "setGlobal": {"ca20_wifi_pick": "sign_in_planted"}}
+            {"eventPattern": "global_variable_changed:ca20_copy_signed_in", "condition": "value === true && globalVars.ca20_cafe_open === true && globalVars.ca20_twin_guest === true", "setGlobal": {"ca20_wifi_pick": "sign_in_planted"}},
+            {"eventPattern": "global_variable_changed:ca20_cap_hit", "condition": "value === true && !globalVars.ca20_call_due", "setGlobal": {"ca20_cafe_done": true}},
+            {"eventPattern": "global_variable_changed:ca20_cap_hit", "condition": "value === true && globalVars.ca20_call_ended === true", "setGlobal": {"ca20_cafe_done": true}},
+            {"eventPattern": "global_variable_changed:ca20_call_ended", "condition": "value === true && globalVars.ca20_cap_hit === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
+            {"eventPattern": "global_variable_changed:ca20_cap_hit", "condition": "value === true && globalVars.ca20_call_due === true && !globalVars.ca20_call_ended", "bark": "Lorna's still waiting. Step out to the porch and ring her back, then we'll wrap up."}
           ]
         },
         {
@@ -1548,14 +1553,14 @@
         {
           "type": "plant",
           "id": "cafe_window_plant",
-          "name": "Plant by the window",
+          "name": "Leafy plant in the east corner",
           "sprite": "plant-large12",
           "position": { "x": 7.6, "y": 6.6 },
           "takeable": false,
           "interactable": true,
           "active": true,
           "hidingSpot": true,
-          "observations": "A big leafy plant on the east side of the café, thick enough to hide a small box."
+          "observations": "A big leafy plant in the east corner of the café, thick enough to hide a small box."
         },
         {
           "type": "pc",
@@ -1589,14 +1594,14 @@
         {
           "type": "pc",
           "id": "ca20_planted_ap",
-          "name": "Planted rogue AP",
+          "name": "Planted copy box",
           "sprite": "rogue_ap_planted",
           "hiddenWith": "ca20_kit_rogue_ap",
           "takeable": false,
           "interactable": true,
           "active": true,
           "wifiTwin": true,
-          "observations": "Your pocket box, tucked into the window plant. Click the plant to open its console.",
+          "observations": "Your pocket box, tucked into the plant in the east corner. Click the plant to open its console.",
           "apScan": [
             { "ssid": "BeanBarrow Guest", "security": "Open", "signal": 3, "clients": 3, "inScope": true,
               "cloneGlobals": { "ca20_twin_guest": true },
@@ -1636,11 +1641,11 @@
         {
           "type": "plant",
           "id": "cafe_plant_dressing",
-          "name": "Tall plant by the foosball",
+          "name": "Tall plant",
           "sprite": "plant-large13",
           "position": { "x": 5.25, "y": 6.9 },
           "takeable": false,
-          "observations": "A tall plant beside the foosball table."
+          "observations": "A tall plant near the middle of the café."
         },
         {
           "type": "plant",
