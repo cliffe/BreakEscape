@@ -11,7 +11,7 @@
    {"k": "quiet_off_debrief", "h": "056f47fe"}
   ],
   "npc:kit_agnieszka_duda": [
-   {"k": "chg_attack_done_agnieszka_ca01_cue", "h": "76e8ab1a"}
+   {"k": "enter_room_agnieszka_ca01_cue", "h": "34f4738a"}
   ]
  }
 }

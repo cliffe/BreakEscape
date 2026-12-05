@@ -1007,11 +1007,11 @@
           },
           "eventMappings": [
             {
-              "eventPattern": "global_variable_changed:kit_attack_done",
-              "condition": "value === true && globalVars.kit_defend_done === false",
+              "eventPattern": "room_entered:training_room",
+              "condition": "globalVars.kit_attack_done !== true && globalVars.kit_defend_done !== true",
               "onceOnly": true,
-              "delayMs": 2500,
-              "bark": "I've just forwarded Harlow's invoice for the September cartons to the payments inbox. Goods-in matched the delivery, so you'll be expecting that one."
+              "delayMs": 3000,
+              "bark": "I've just sent Harlow's September carton invoice through to payments."
             }
           ]
         },

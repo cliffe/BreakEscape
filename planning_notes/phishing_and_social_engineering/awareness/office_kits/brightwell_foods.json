@@ -118,18 +118,18 @@
       }
     },
     "ca01_recall_fallback": {
-      "_note": "CA R5 C1b F4 (option A, full shell only; the defend twin stays bark-free, D280). Agnieszka says aloud that she has forwarded the genuine Harlow invoice, so the player has an in-person cue that one message in the payments inbox is expected. It fires when the runner enters the defend stage (the host mapping sets kit_attack_done then). The kiosk is open at that point and the bark system holds every bark while a minigame is open, so the line is held and shown as a toast when the player next closes the kiosk, provided the inbox is still unsorted (the held line is re-checked and dropped once kit_defend_done is true; a player who finishes the defend set in one sitting never hears it). The condition reads kit_attack_done and kit_defend_done and the mapping sets nothing, so stillValid cannot cancel it. It names only the genuine invoice and nothing about bank details.",
+      "_note": "CA R5 C1b F4 (option A, full shell only; the defend twin stays bark-free, D280). Agnieszka says aloud that she has sent the genuine Harlow carton invoice to payments, so the player has an in-person cue before opening the kiosk that one message in the payments inbox is expected. It fires 3 s after the player enters the training room (room_entered:training_room, the start room, so it follows the first tick after load), while no minigame is open. Condition: kit_attack_done and kit_defend_done are not yet true; onceOnly. Why not kit_attack_done: the host sets that when the runner enters the defend stage, inside the open kiosk, and a delayed mapping reschedules itself every 500 ms while a minigame is open (npc-manager.js _scheduleDelayedMapping) and re-checks its condition when the kiosk closes, by which time a one-sitting player has set kit_defend_done, so the bark was never heard. If the player opens the kiosk within the 3 s the line waits for the close and is dropped once attack_done is set. The mapping sets nothing, so stillValid cannot cancel it. It names only the genuine invoice and nothing about bank details.",
       "globals": {},
       "staff": {
         "agnieszka_duda": {
           "eventMappings": [
             {
-              "_kitKey": "chg_attack_done_agnieszka_ca01_cue",
-              "eventPattern": "global_variable_changed:kit_attack_done",
-              "condition": "value === true && globalVars.kit_defend_done === false",
+              "_kitKey": "enter_room_agnieszka_ca01_cue",
+              "eventPattern": "room_entered:training_room",
+              "condition": "globalVars.kit_attack_done !== true && globalVars.kit_defend_done !== true",
               "onceOnly": true,
-              "delayMs": 2500,
-              "bark": "I've just forwarded Harlow's invoice for the September cartons to the payments inbox. Goods-in matched the delivery, so you'll be expecting that one."
+              "delayMs": 3000,
+              "bark": "I've just sent Harlow's September carton invoice through to payments."
             }
           ]
         }
