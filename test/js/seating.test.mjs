@@ -885,6 +885,34 @@ test('the jump off a chair moves the body at walking pace or less, with the pose
     } finally { rig.restore(); }
 });
 
+test('a slow but moving approach (20 fps loop, frames that run no physics step) still mounts and steps off', async () => {
+    const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'south', approach: { x: 87, y: 236 }, statics: [] });
+    const savedGame = window.game;
+    window.game = { ...(savedGame || {}), loop: { delta: 50 }, physics: savedGame?.physics };
+    // a frame: seating decides; physics moves the body 7 px on one frame in seven and none on the rest (an average
+    // of 1 px, a fifth of the 4.5 px free step at 20 fps, but moving). The flat check saw six still frames in a row.
+    let k = 0;
+    const slow = () => {
+        seating.afterPlayerMovement();
+        const b = rig.player.body, v = Math.hypot(b.velocity.x, b.velocity.y);
+        if (v > 0 && k++ % 7 === 6) { rig.player.x += b.velocity.x / v * 7; rig.player.y += b.velocity.y / v * 7; b.updateFromGameObject(); }
+        seating.place();
+    };
+    try {
+        assert.equal(seating.trySit(rig.chair), true);
+        let n = 0;
+        while (seating.isMounting() && n < 200) { slow(); n++; }
+        assert.equal(seating.isSeated(), true, 'sat');
+        assert.deepEqual(rig.alerts, [], 'no "Can\'t reach that seat"');
+        assert.ok(n > 10, `a slow walk (${n} frames)`);
+        const before = rig.feet();
+        seating.standUp();
+        for (let i = 0; i < 200 && seating.drivesPlayer(); i++) slow();
+        const after = rig.feet();
+        assert.ok(Math.hypot(after.x - before.x, after.y - before.y) > 8, 'the step off kept moving past the old flat check');
+    } finally { window.game = savedGame; rig.restore(); }
+});
+
 test('a swivel chair out of reach (blocked on the way): no sit, the walking body and the chair body come back', async () => {
     const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'south', approach: { x: 87, y: 220 }, statics: [] });
     try {
