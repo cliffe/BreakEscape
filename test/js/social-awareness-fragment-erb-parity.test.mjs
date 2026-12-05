@@ -78,6 +78,7 @@ const STRINGS_VALUE_EXEMPT = new Set(['defendIntro', 'conceptPanel']);
 //   - flipDefenderLineByGlobal (E5): the ca12 full shell carries it (one line per ending, chosen by the world's globals);
 //     the defend-only fragment has no flip. Keep it here until the ca12 shell uses it, then it stays: the defend twin never will.
 //   - flipPlay (caepfix): the landed and missed flip leads after a play stage; the defend twin drops play and flip.
+//   - flipHaulHeading (CA R5 C7b O2): the heading over the flip haul; only the full ca02 episode has a second-step haul, the defend twin has no flip.
 //   - stepAwayHeading, stepAway (ca12 fix 1A): the step-away panel copy lives only in the hand-written full shell,
 //     which has the panel; the defend-only fragment has none.
 //   - worldBeatHeading, worldBeat, worldBeatWaiting (ca15, plan E3): the copy for a mid-episode world beat in a `stepAways`
@@ -89,7 +90,7 @@ const STRINGS_ERB_ONLY_OK = new Set(['conceptPanel', 'flipCallIntro', 'flipPageI
     'worldBeatTrap', 'worldBeatTrapHeading', 'worldBeatTrapWaiting', 'worldBeatCafe', 'worldBeatCafeHeading', 'worldBeatCafeWaiting',
     'worldBeatSkip', 'worldBeatBack', 'worldBeatTime', 'worldBeatTag', 'worldBeatCornerSkip', 'worldBeatCornerTime', 'worldBeatTrapGo', 'worldBeatTrapSkip', 'worldBeatTrapBack', 'worldBeatTrapTime', 'worldBeatCafeGo', 'worldBeatCafeSkip', 'worldBeatCafeBack', 'worldBeatCafeTime',
     'flipGuessIntroNoSpray', 'flipDefenderLineNoSpray', 'flipPageIntroByHost', 'flipDefenderLineByHost', 'flipDefenderLineByGlobal', 'debriefHostLineByHost',
-    'flipPlay']);
+    'flipPlay', 'flipHaulHeading']);
 // triage-set-level keys allowed to exist only in the erb.
 const SET_ERB_ONLY_OK = new Set(['playerSentAuth']);
 
