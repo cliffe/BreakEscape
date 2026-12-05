@@ -142,16 +142,18 @@ export class SharedDeskMinigame extends SocialOverlayScene {
         if (over) this._renderSummary(); else this._renderLook();
         // A new look line or the send summary sits below the desk icons, a scroll area's height or more
         // from the item just clicked, so a click appeared to do nothing (ca17 R1205 Major 1, as the week
-        // scene's _showResults). Bring the panel to the top of the scroll area. The first render (nothing
-        // picked, nothing sent) shows only the intro and is left where it is. scrollIntoView moves every
-        // scrolling ancestor, the monitor frame included; test DOMs without it just skip.
+        // scene's _showResults). Bring the panel into view with the least scroll, so the desk icons stay
+        // visible for the next click (ca17 R1205 minor 4: 'start' put the panel at the top and hid them).
+        // The first render (nothing picked, nothing sent) shows only the intro and is left where it is.
+        // scrollIntoView moves every scrolling ancestor, the monitor frame included; test DOMs without it
+        // just skip.
         if (over || this.selected) this._showPanel();
     }
 
     _showPanel() {
         const el = this.panelEl;
         if (!el || typeof el.scrollIntoView !== 'function') return;
-        try { el.scrollIntoView({ block: 'start', inline: 'nearest' }); } catch (e) { /* nothing to scroll */ }
+        try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* nothing to scroll */ }
     }
 
     _renderLook() {
