@@ -13,8 +13,8 @@
    {"k": "step_away", "h": "9a0c7056"},
    {"k": "chg_ca02_cv_choice", "h": "5558f26e"},
    {"k": "chg_ca02_asked", "h": "2a9a4758"},
-   {"k": "ca02_cv_aim_skip_unseen", "h": "c8c519b7"},
-   {"k": "ca02_cv_aim_skip_asked", "h": "2e0a083a"},
+   {"k": "ca02_cv_aim_skip_unseen", "h": "69712e92"},
+   {"k": "ca02_cv_aim_skip_asked", "h": "ad129f59"},
    {"k": "ca02_debrief_aim_unlock", "h": "407377f2"},
    {"k": "ca02_debrief_aim_complete", "h": "96d5b03a"}
   ],

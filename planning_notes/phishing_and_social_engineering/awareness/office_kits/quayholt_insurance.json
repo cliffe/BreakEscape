@@ -1072,7 +1072,7 @@
         {
           "_kitKey": "state_debrief_skip_see_colleague",
           "eventPattern": "global_variable_changed:episode_e16_insider_risk_state",
-          "condition": "data.value.debriefSeen === true && globalVars.kit_ca16_done !== true",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca16_done !== true && globalVars.kit_ca16_out === true",
           "onceOnly": true,
           "skipTask": "see_colleague"
         },
@@ -1107,7 +1107,7 @@
         {
           "_kitKey": "state_debrief_skip_see_darren",
           "eventPattern": "global_variable_changed:episode_e5_signin_pages_state",
-          "condition": "data.value.debriefSeen === true && globalVars.kit_ca05_done !== true",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca05_done !== true && globalVars.kit_ca05_out === true",
           "onceOnly": true,
           "skipTask": "see_darren_desk"
         }
@@ -1381,7 +1381,7 @@
         {
           "_kitKey": "state_debrief_skip_see_darren",
           "eventPattern": "global_variable_changed:episode_e10_downloads_and_fake_checks_state",
-          "condition": "data.value.debriefSeen === true && globalVars.kit_ca10_done !== true",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca10_done !== true && globalVars.kit_ca10_out === true",
           "onceOnly": true,
           "skipTask": "see_darren_desk"
         }
