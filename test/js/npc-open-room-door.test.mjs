@@ -300,9 +300,10 @@ test('a stamp written by a click on the twin defers the NPC on its own sprite', 
 test('the click path stamps for an unlocked door, loaded room and unloaded room', async () => {
     for (const loaded of [true, false]) {
         const w = clickWorld({ loaded });
+        const before = Date.now();   // ordering, not an elapsed bound: the stamp is taken during the click
         await window.handleDoorInteraction(w.sprite);
         const e = D.doorwayOps.get('kitchen|office');
-        assert.ok(e && Date.now() - e.playerAt < 1000, `stamped (loaded=${loaded})`);
+        assert.ok(e && e.playerAt >= before && e.playerAt <= Date.now(), `stamped (loaded=${loaded})`);
         assert.equal(e.preLoad, null, 'preLoad cleared after the click');
         assert.equal(unlocks.length, 1);
         assert.equal(notifies.length, loaded ? 0 : 1, 'unloaded: the pre-load sent the one handshake');
@@ -436,11 +437,12 @@ test('n2: an entry pruned during the wait is re-fetched and re-stamped fresh', a
     const click = window.handleDoorInteraction(w.sprite);
     await sleep(30);
     D.doorwayOps.delete('kitchen|office');   // pruned while the click waited
+    const prunedAt = Date.now();
     settle();
     await click;
     const e = D.doorwayOps.get('kitchen|office');
     assert.ok(e, 'the entry was re-created');
-    assert.ok(Date.now() - e.playerAt < 1000, 'and stamped fresh');
+    assert.ok(e.playerAt >= prunedAt, 'and stamped fresh (after the prune)');
 });
 
 test('nit: a click that walks out of range during the wait clears its own stamp', async () => {
