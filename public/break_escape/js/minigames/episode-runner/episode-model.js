@@ -302,7 +302,9 @@ export function cleanMistake(raw) {
 // sort drill, the concern form, the privacy panel and the inbox. It is not an attack stage, so a defendOnly
 // twin runs it too. The scene reports `{ finished: true }` when the learner is through; the runner keeps
 // only `practice: { done: true }`, so a reopen or reload skips it. Closing with X keeps nothing and the
-// slot restarts. Nothing else about the practice is stored (no scores, no picks): synced state does not grow.
+// slot restarts. The state record holds nothing else about the practice (no scores, no picks), so it does not
+// grow. ca17 B3: the week scene writes the five picks of the first Run of the sitting in which Carry on is pressed, once, on Carry on, to five declared string
+// globals named by params.pickGlobals; they sync as a fixed set of keys, never as a growing record.
 
 const PRACTICE_LAUNCH = Object.freeze({
     heading: 'Now put it into practice',
@@ -383,6 +385,18 @@ export function drillLaunchCopy(episode) {
 /** The params the 'sort-drill' scene starts with. */
 export function drillLaunchParams(episode, overrides = null, extra = {}) {
     return { config: episode.sortDrill, ...(isObj(overrides) ? { overrides } : {}), skin: 'awareness', ...extra };
+}
+
+/**
+ * The globals a finished sort drill writes: `<prefix>drill_done` true and, for a scored drill,
+ * `<prefix>drill_wrong` (cards placed in a wrong bin: placed minus correct). Empty for a missing record.
+ */
+export function drillGlobals(episodeId, record) {
+    if (!isObj(record) || record.done !== true) return {};
+    const p = defendPrefix(episodeId);
+    const out = { [`${p}drill_done`]: true };
+    if (record.scored === true) out[`${p}drill_wrong`] = Math.max(0, (record.placed || 0) - (record.correct || 0));
+    return out;
 }
 
 /** The record to keep from the drill's result: counts, and a recap of any wrong placements. */
@@ -618,6 +632,17 @@ export function privacyLaunchCopy(episode) {
 /** The params the 'privacy-panel' scene starts with. */
 export function privacyLaunchParams(episode, extra = {}) {
     return { config: episode.privacyPanel, skin: 'awareness', ...extra };
+}
+
+/**
+ * The globals a finished privacy panel writes (ink and mappings read them): `<prefix>privacy_done`
+ * true and `<prefix>privacy_tightened` (settings changed). Fixed names, no scenario declaration.
+ * Empty for a missing record, so a part-way close writes nothing.
+ */
+export function privacyGlobals(episodeId, record) {
+    if (!isObj(record) || record.done !== true) return {};
+    const p = defendPrefix(episodeId);
+    return { [`${p}privacy_done`]: true, [`${p}privacy_tightened`]: Number.isFinite(record.tightened) ? record.tightened : 0 };
 }
 
 /** The record to keep from the panel's result: counts only. */

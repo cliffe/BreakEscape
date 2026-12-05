@@ -802,7 +802,7 @@ EPISODES = {
             'keep_stages': ['play'],
             'drop_strings': ['defendOnly'],
             'episode_keys': ['play', 'stepLabels'],
-            'globals': {'e17_landed': False},
+            'globals': {'e17_landed': False, 'e17_pick_protection': '', 'e17_pick_converter': '', 'e17_pick_signin': '', 'e17_pick_file': '', 'e17_pick_screen': ''},
         },
         'defend': {
             'name': 'Acceptable use: can I?',

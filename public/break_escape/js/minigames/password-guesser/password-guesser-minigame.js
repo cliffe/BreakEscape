@@ -8,7 +8,8 @@
 //
 // The scene 'password-guesser', launched by the episode runner through launchChild.
 //
-// Params: { config: awarenessEpisode.guess (see password-guesser-model.js; `mode` picks the builder,
+// Params: { targetName?: the display name of guess.target (the runner reads it from social.people),
+//           config: awarenessEpisode.guess (see password-guesser-model.js; `mode` picks the builder,
 //                    default 'target'),
 //           note?: strings.guessNote, the on-screen "nothing real is typed" line,
 //           globals?: the globals the facts are read from (default gameState.globalVariables),
@@ -49,13 +50,25 @@ export class PasswordGuesserMinigame extends SocialOverlayScene {
         this.mode = modeOf(this.config);
         const globals = isObj(this.params.globals) ? this.params.globals
             : ((typeof window !== 'undefined' ? window.gameState?.globalVariables : null) || {});
-        const built = this.mode ? buildRun(this.config, globals) : null;
+        const built = this.mode ? buildRun(this.config, globals, { targetName: this._targetName() }) : null;
         this.run = new GuesserRun(built);
         this.built = built;
         // strings.guessNote, passed by the runner, wins over the block's own note.
         if (built && isStr(this.params.note)) built.note = this.params.note;
         this.switchedOff = false;
         this.rowNodes = [];
+    }
+
+    /**
+     * The display name for the target line: params.targetName (the runner reads it from social.people), else, for
+     * a guesser opened from an exercise station, guess.target looked up in the scenario's social.people.
+     */
+    _targetName() {
+        if (isStr(this.params.targetName)) return this.params.targetName;
+        const people = typeof window !== 'undefined' ? window.gameScenario?.social?.people : null;
+        const p = Array.isArray(people) && isStr(this.config.target) ? people.find((x) => x?.id === this.config.target) : null;
+        const name = p?.forms?.full || p?.forms?.first || p?.name;
+        return isStr(name) ? name : null;
     }
 
     _text(key) { return textFor(this.config, key); }
@@ -104,6 +117,19 @@ export class PasswordGuesserMinigame extends SocialOverlayScene {
         }
         // The on-screen "nothing real here" line (strings.guessNote, else the block's note, else the default).
         card.appendChild(el('p', 'epr-gs-note se-notice', this.built.note));
+        // The colleague the list is built for (strings.target: the runner resolves guess.target through
+        // social.people). The role joins it only once the learner holds the role note.
+        const target = this.built.target;
+        if (target) {
+            const line = el('p', 'epr-gs-target', `${this._text('targetLabel')}: ${target.name}`);
+            line.dataset.target = 'true';
+            if (target.role) {
+                const role = el('span', 'epr-gs-target-role', `, ${target.role} (${this._text('targetFromNote')})`);
+                role.dataset.role = 'true';
+                line.appendChild(role);
+            }
+            card.appendChild(line);
+        }
         // E9 F1: a reload restarts the guess list, as the other stages warn for their rounds.
         const reload = this._text('reloadNote');
         if (isStr(reload)) card.appendChild(el('p', 'epr-gs-reload-note se-notice', reload));
@@ -122,6 +148,8 @@ export class PasswordGuesserMinigame extends SocialOverlayScene {
                 const text = el('span', 'epr-gs-text', row.text);
                 const status = el('span', 'epr-gs-status');
                 li.append(text, status);
+                // "From your notes": which of the learner's notes built this guess (built rows only).
+                if (isStr(row.source)) li.appendChild(el('p', 'epr-gs-source', row.source));
                 const note = isStr(row.note) ? el('p', 'epr-gs-row-note', row.note) : null;
                 if (note) { note.hidden = true; li.appendChild(note); }
                 list.appendChild(li);
@@ -162,7 +190,8 @@ export class PasswordGuesserMinigame extends SocialOverlayScene {
             node.li.dataset.state = state;
             node.li.className = `epr-gs-row epr-gs-${state}${row.address ? ' epr-gs-address' : ''}`;
             node.status.textContent = this._text(state);
-            if (node.note) node.note.hidden = state !== 'opened';
+            // A note shows once the row has been reached, and never on a row that could not be built.
+            if (node.note) node.note.hidden = !(this.run.isResolved(i) && row.outcome !== 'missing');
         });
         const done = this.run.switchOffReady;
         this.stepButton.disabled = done;
@@ -248,12 +277,13 @@ export class PasswordGuesserMinigame extends SocialOverlayScene {
             ...super.getTestState(),
             guesser: {
                 mode: this.mode,
+                target: this.built?.target ?? null,
                 total: this.run.total,
                 revealed: this.run.index,
                 landed: !!this.built && this.run.landed,
                 sprayLanded: !!this.built && this.run.sprayLanded,
                 switchedOff: this.switchedOff,
-                rows: (this.built?.rows ?? []).map((r, i) => ({ id: r.id, text: r.text, state: this.run.stateOf(i) }))
+                rows: (this.built?.rows ?? []).map((r, i) => ({ id: r.id, text: r.text, state: this.run.stateOf(i), source: r.source ?? null, noteShown: !!(r.note && this.run.isResolved(i) && r.outcome !== 'missing') }))
             }
         };
     }
