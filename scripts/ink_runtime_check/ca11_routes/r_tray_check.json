@@ -7,25 +7,27 @@
   },
   "steps": [
     {
-      "note": "Yusuf at the tray, choice shred"
+      "note": "Yusuf at the tray, Check first"
     },
     {
       "talk": "yusuf",
       "picks": [
-        "shredder",
-        "See you"
+        "Check who really asked"
       ]
     },
     {
       "said": [
-        "care home's resident list",
-        "never hears it went astray",
-        "walk it over to him now"
+        "ring Gwen on her desk line",
+        "She never left that note",
+        "Good job we checked"
+      ],
+      "notSaid": [
+        "She did ask"
       ]
     },
     {
       "expect": {
-        "kit_ca11_room_choice": "shred",
+        "kit_ca11_room_choice": "check",
         "kit_ca11_done": true
       }
     },

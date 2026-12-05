@@ -7,25 +7,24 @@
   },
   "steps": [
     {
-      "note": "Yusuf at the tray, choice return"
+      "note": "Yusuf at the tray, Just send it"
     },
     {
       "talk": "yusuf",
       "picks": [
-        "Scan it",
-        "See you"
+        "Send them"
       ]
     },
     {
       "said": [
-        "care home's resident list",
-        "one more place",
-        "walk it over to him now"
+        "That's what I told myself on Monday",
+        "Gwen says now she never asked",
+        "tell Tomasz straight away"
       ]
     },
     {
       "expect": {
-        "kit_ca11_room_choice": "return",
+        "kit_ca11_room_choice": "send",
         "kit_ca11_done": true
       }
     },

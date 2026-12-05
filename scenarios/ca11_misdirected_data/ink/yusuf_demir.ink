@@ -23,7 +23,7 @@ VAR kit_ca11_room_choice = ""
     + [Send them, she's asked.]
         Yusuf Demir: Right, sending. That's what I told myself on Monday too, mind. #set_global:kit_ca11_room_choice:send
         -> tray_done
-- kit_ca11_out:
+- kit_ca11_out && not kit_ca11_done:
     Yusuf Demir: Give me a second at the copier. There's a note in the tray I want to check with you. Come over.
     + [On my way.]
         Yusuf Demir: Good. See you over there.
@@ -49,7 +49,7 @@ VAR kit_ca11_room_choice = ""
 
 === tray_done ===
 { kit_ca11_room_choice == "check":
-    Yusuf Demir: Rang her. She did ask, but she wanted them on the shared drive, not emailed. Good job we checked. #set_global:kit_ca11_done:true
+    Yusuf Demir: Rang her. She never left that note. Somebody wanted those figures, and it wasn't Gwen. Good job we checked. #set_global:kit_ca11_done:true
 - else:
     Yusuf Demir: Sent. Gwen says now she never asked, the note wasn't hers. Same as Monday. I'll tell Tomasz straight away. #set_global:kit_ca11_done:true
 }
