@@ -41,10 +41,16 @@ test('beat data: both scene, labels and tag set, conclusion true on every route'
     assert.doesNotMatch(aim.conclusionScreen.body, /played the week out/);
 });
 
-test('the two skip mappings sit just before the three see_colleague mappings, which are last on Anjali', { skip }, () => {
+test('the two skip mappings sit just before the three see_colleague mappings and the desk-visited mapping, which are last on Anjali', { skip }, () => {
     const a = npcsOf(scenario).find((x) => x.id === 'anjali_rao').eventMappings;
-    assert.ok(a.slice(-3).every((m) => JSON.stringify(m).includes('see_colleague')));
-    const [m1, m2] = a.slice(-5, -3);
+    assert.ok(a.slice(-4, -1).every((m) => JSON.stringify(m).includes('see_colleague')));
+    // endAfter reads this global, which only the real desk visit sets (Straight to the debrief sets kit_ca16_done but not this)
+    const last = a[a.length - 1];
+    assert.equal(last.eventPattern, 'global_variable_changed:kit_ca16_done');
+    assert.ok(last.condition.includes('kit_ca16_out === true'));
+    assert.deepEqual(last.setGlobal, { kit_ca16_desk_visited: true });
+    assert.equal(scenario.social.awarenessEpisode.endAfter[0].global, 'kit_ca16_desk_visited');
+    const [m1, m2] = a.slice(-6, -4);
     assert.equal(m1.eventPattern, 'global_variable_changed:ca16_w1_done');
     assert.equal(m1.skipTask, 'clear_ross_desk');
     assert.equal(m2.eventPattern, 'global_variable_changed:ca16_w2_done');
