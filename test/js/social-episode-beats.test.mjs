@@ -1104,3 +1104,20 @@ test('slice 1: Ring again / Carry on is a different panel and keeps its words', 
 test('E3: no console errors across the cases', () => {
     assert.deepEqual(errors, []);
 });
+
+// R1205 ca16 persona: "reopening the kiosk mid-desk then closing it ended the beat" (game 16838) could not be
+// reproduced. Only the player's I'm done or the scenario's own timers write the done global; a reopen and a
+// close from the waiting panel must not, and a second reopen must show the same waiting panel again.
+test('R1205 mid-beat reopen: opening and closing the waiting panel (twice) writes no done global and keeps the beat live', () => {
+    lookUp();
+    calls.writes.length = 0;
+    open(listEpisode());
+    assert.deepEqual(epState().beatPanel, { id: 'red_stick', mode: 'waiting' });
+    FW.forceCloseMinigame();
+    open(listEpisode());
+    assert.deepEqual(epState().beatPanel, { id: 'red_stick', mode: 'waiting' }, 'still waiting on the second reopen');
+    FW.forceCloseMinigame();
+    assert.equal(calls.writes.filter(([n]) => n === 'drop_done').length, 0, 'no done global written by a reopen and close');
+    assert.notEqual(window.gameState.globalVariables.drop_done, true);
+    assert.equal(stored().worldBeatPickedVia, 'lookup', 'still marked as looked up, not resumed');
+});

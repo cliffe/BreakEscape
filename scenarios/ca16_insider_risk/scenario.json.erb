@@ -39,7 +39,7 @@
       "conclusionScreen": {
         "type": "success",
         "title": "Insider risk episode done",
-        "body": "That's this episode finished. The debrief goes through each choice and message."
+        "body": "That's this episode finished. You've been through the week's choices, the messages and the debrief."
       },
       "tasks": [
         {
@@ -369,7 +369,7 @@
         "title": "A leaver's week",
         "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify, then tick what you noticed.",
         "scoringProfile": "awareness",
-        "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
+        "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "falseClaimsCost": true },
         "verifyVerdict": true,
         "confirmPrompt": true,
         "feedbackMode": "immediate",
@@ -965,7 +965,7 @@
         "stepAwayGo": "Go to Niamh's desk",
         "replayLine": "Want to see another path? A second go could turn out differently at Ross's desk, the cooler or the kiosk.",
         "worldBeatHeading": "Ross's desk",
-        "worldBeat": "Friday afternoon. You're Ross for a minute: twelve years here, and HR at four. His desk is in the open-plan office next door. Clear it.",
+        "worldBeat": "Go to the open-plan office next door and clear Ross's desk. It's Friday afternoon and you're Ross for a minute: twelve years here, and HR at four.",
         "worldBeatWaiting": "Still at Ross's desk in the open-plan office. Go back to it, or press I'm done at the desk when you have finished.",
         "worldBeatGo": "Be Ross for a minute",
         "worldBeatSkip": "Skip Ross's desk",
@@ -997,6 +997,7 @@
         "flipHeading": "A week later",
         "allRight": "You handled every one of these the right way. Nothing to pick over here.",
         "allPhishRight": "Every risk was raised, with every sign named.",
+        "concernRecapNoConclusion": "You left the verdict out, which is right. If a worry about a colleague's wellbeing went in with the offer, that part is one for your manager or HR, not this security report.",
         "noBlameLine": "A well-made offer or a plausible rumour fools decent people. Raising an honest concern that turns out to be nothing is never a failure, and nobody is in trouble for being approached.",
         "noBlameLineCritical": "Offers and requests like these catch decent people, and a colleague asking for a login or a favour usually means well, so a miss here is no judgement on anyone. The points only show where to look next time.",
         "mondayCard": "On Monday, if a message like the one that offered you money for access turns up, screenshot it and send it to security without replying. If someone asks to borrow your login, point them to the service desk.",
@@ -3405,7 +3406,7 @@
           "droppable": true,
           "needsTag": "ca16_printout",
           "revealOnGlobal": "ca16_list_show",
-          "observations": "A spare printout of the client list, left on the copier tray. Leave it there and whoever comes to the copier next will see it; the confidential bin is right beside the copier.",
+          "observations": "A spare printout of the client list, left on the copier tray. Whoever comes to the copier next will see it. You could take it with you.",
           "position": {
             "x": 16.45,
             "y": 6.3,

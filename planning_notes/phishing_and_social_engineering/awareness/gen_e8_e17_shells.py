@@ -952,7 +952,7 @@ EPISODES = {
             'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Insider risk is harm that comes from people who already have access, mostly by accident, sometimes on purpose. Sort a short set of messages from a leaver's last week at Quayholt Insurance, and learn to raise a concern as facts, not a verdict. Each answer is explained, reporting when you're unsure is always fine, though a real message does take a colleague's time to check, and you are never asked to investigate anyone.",
             'minutes': 8,
             'defendIntro': "Raise a concern as facts, not a verdict on anyone, then go through the messages and decide what to do with each one. Keep your login to yourself, report what gets offered to you, and deny any sign-in prompt you didn't start. There's no clock on you here, and you are not being asked to investigate anyone.",
-            'conclusion': ('Leaver week done', "You've worked through the concern step and the messages. That's this episode finished. The debrief goes through each one."),
+            'conclusion': ('Leaver week done', "You've worked through the concern step, the messages and the debrief. That's this episode finished."),
         },
     },
     'e14': {
