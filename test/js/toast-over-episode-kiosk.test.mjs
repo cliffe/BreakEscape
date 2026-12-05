@@ -61,6 +61,26 @@ test('the objectives manager raises task and aim completions with overEpisode', 
     assert.match(src, /'Objective Complete!', 5000, \{ overEpisode: true \}/);
 });
 
+test('unlock toasts carry overEpisode too: the debrief aim unlock shows at defend-complete, not held to Finish (ca11, ca15)', async () => {
+    const src = readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8');
+    assert.match(src, /New Objective: \$\{aim\.title\}`, 'info', 'Mission Updated', 5000, \{ overEpisode: true \}/);
+    assert.match(src, /New Task: \$\{task\.title\}`, 'info', 'Objective Updated', 5000, \{ overEpisode: true \}/);
+    assert.match(src, /\$\{names\}\$\{more\}`, 'info', 'Objective Updated', 5000, \{ overEpisode: true \}/);
+    // The held copy was the bug: with the kiosk open the info toast shows at once with the option, waits without it
+    const appended = [];
+    stubDocument(appended);
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'episode-runner' } };
+    assert.notEqual(showNotification('New Objective: Go through the debrief', 'info', 'Mission Updated', 0, { overEpisode: true }), null);
+    assert.equal(appended.length, 1);
+    assert.equal(showNotification('New Objective: Go through the debrief', 'info', 'Mission Updated', 0), null, 'without the option it waits for Finish');
+    window.MinigameFramework.currentMinigame = null;
+    // Both scenarios use the same pair of mappings, so both get the fix
+    for (const id of ['ca11_misdirected_data', 'ca15_shadow_it']) {
+        const sc = readFileSync(join(root, 'scenarios', id, 'scenario.json.erb'), 'utf8');
+        assert.match(sc, /"unlockAim": "debrief_aim"/, id);
+    }
+});
+
 test('ca07 completes the Write-half task from the send itself (the attempts global, no delay)', () => {
     const erb = readFileSync(join(root, 'scenarios/ca07_voice_ceo/scenario.json.erb'), 'utf8');
     const i = erb.indexOf('"completeTask": "land_ceo_voice_target"');
