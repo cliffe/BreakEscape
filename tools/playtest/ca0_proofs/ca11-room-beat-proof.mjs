@@ -126,7 +126,13 @@ const xClose = async () => { for (let i = 0; i < 4; i++) { const b = await L.pag
 // Talk to Yusuf: pick the choice matching `re` when a choice appears; log every line; screenshot as it goes.
 const yusuf = async (re, tag) => {
   await L.page.evaluate(() => window.__test.moveToNear('kit_yusuf_demir')).catch(() => {});
-  const it = await L.page.evaluate(() => window.__test.interact('kit_yusuf_demir')).catch(e => ({ ok: false, error: String(e).slice(0, 200) }));
+  let it = null;
+  for (let a = 0; a < 5; a++) {
+    it = await L.page.evaluate(() => window.__test.interact('kit_yusuf_demir')).catch(e => ({ ok: false, error: String(e).slice(0, 200) }));
+    if (it?.ok) break;
+    await sleep(3000); await L.page.evaluate(() => window.__test.moveToNear('kit_yusuf_demir')).catch(() => {});
+  }
+  step('interact', it);
   await sleep(1500);
   const lines = []; let shots = 0, chosen = null;
   for (let k = 0; k < 40; k++) {
@@ -171,7 +177,7 @@ const playToGate = async () => {
   const ib = await cInbox('report');
   step('inbox', { plan: ib.plan.map(p => `${p.id}:${p.answered}`) });
   for (let k = 0; k < 6; k++) { const b = await clickBtn('^(see result|finish|see the debrief|next)'); if (!b) break; await sleep(900); }
-  let b0 = []; for (let i = 0; i < 40; i++) { b0 = await btns(); if (b0.some(b => /look up/i.test(b))) break; await sleep(700); }
+  let b0 = []; for (let i = 0; i < 40; i++) { b0 = await btns(); if (b0.some(b => /check the printer tray/i.test(b))) break; await sleep(700); }
   await shot('gate'); step('gate', { btns: b0, g: await G() });
 };
 const waitG = async (key, ms = 150000) => { for (let i = 0; i < ms / 2000; i++) { const g = await G(); if (g[key] === true) return true; await sleep(2000); } return false; };
@@ -201,7 +207,7 @@ await hook(); await hookAlerts();
 const choiceRe = route === 'send' ? /Send them/i : /Check who/i;
 if (route === 'check' || route === 'send' || route === 'reload') {
   await playToGate();
-  const lu = await clickBtn('^look up'); step('look-up', { lu, g: await G() });
+  const lu = await clickBtn('^check the printer tray'); step('look-up', { lu, g: await G() });
   await cClose(); await sleep(1500); await shot('after_lookup');
   const atTray = await waitG('kit_ca11_at_tray'); step('at-tray', { atTray, g: await G() });
   await sleep(1500); await shot('yusuf_at_tray'); step('barks', { b: await barks() });
@@ -230,9 +236,20 @@ if (route === 'check' || route === 'send' || route === 'reload') {
     const g2 = await G(); step('after-debrief', { st: String(g2.episode_e11_misdirected_data_state).slice(0, 200) });
   }
 }
+if (route === 'resume') {
+  // Fresh browser on a game left after the choice but before the outcome line (room_choice set, done false).
+  step('resume-globals', await G());
+  await dismissUi(); await sleep(1500);
+  const st = await L.page.evaluate(() => window.__test.getState?.() ?? null).catch(() => null);
+  step('resume-ui', { blockingUi: st?.blockingUi ?? null, mg: st?.activeMinigame ?? null });
+  const y = await yusuf(null, 'resume'); step('resume-yusuf', y);
+  const e = await L.page.evaluate(() => window.__test.getState?.()?.dialogue ?? null).catch(() => null);
+  await sleep(1500); const g2 = await G(); step('resume-final', { room_choice: g2.kit_ca11_room_choice, done: g2.kit_ca11_done });
+  await shot('resume_final');
+}
 if (route === 'carry') {
   await playToGate();
-  const co = await clickBtn('^carry on'); step('carry-on', { co, g: await G() });
+  const co = await clickBtn('^straight to the debrief'); step('carry-on', { co, g: await G() });
   await sleep(1500); await shot('carry_00_debrief');
   await hookAlerts();
   await debrief();
