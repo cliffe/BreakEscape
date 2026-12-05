@@ -188,7 +188,8 @@ test('ca17 R1205 Major 1: a look line and the send summary scroll into view; the
         click('[data-item-id="note"]');                    // a look line
         assert.equal(calls.length, 1);
         assert.match(calls[0][0], /shd-panel/);
-        assert.equal(calls[0][1].block, 'start');
+        assert.equal(calls[0][1].block, 'nearest');        // ca17 R1205 minor 4: 'nearest' keeps the desk icons in view
+
         click('.shd-send');                                // the summary
         assert.equal(calls.length, 2);
         assert.match(calls[1][0], /shd-summary/);
