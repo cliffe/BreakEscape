@@ -723,7 +723,7 @@ export class ObjectivesManager {
       task.status      = 'completed';
       task.completedAt = new Date().toISOString();
 
-      this.showTaskCompleteNotification(task);
+      this.raiseToast('task', task);
       this.processTaskCompletion(task);   // handles onComplete.unlockTask / unlockAim
 
       // Show the parent aim if it is still locked (see revealAimForTask)
@@ -1228,7 +1228,7 @@ export class ObjectivesManager {
     task.completedAt = new Date().toISOString();
     
     // Show notification
-    this.showTaskCompleteNotification(task);
+    this.raiseToast('task', task);
 
     // Process onComplete actions
     this.processTaskCompletion(task);
@@ -1529,7 +1529,7 @@ export class ObjectivesManager {
       aim.completedAt = new Date().toISOString();
       
       console.log(`🏆 Aim completed: ${aim.title}`);
-      this.showAimCompleteNotification(aim);
+      this.raiseToast('aim', aim);
       
       // Check if aim completion unlocks another aim
       this.aims.forEach(otherAim => {
@@ -1810,6 +1810,7 @@ export class ObjectivesManager {
    * that order today.
    */
   queueTaskUnlockToast(task) {
+    if (this.isEpisodeToastQueue()) { this.raiseToast('unlock', task); return; }
     if (!this._pendingUnlockToasts) this._pendingUnlockToasts = [];
     this._pendingUnlockToasts.push(task);
     if (this._unlockToastQueued) return;
@@ -1817,7 +1818,81 @@ export class ObjectivesManager {
     queueMicrotask(() => this.flushUnlockToasts());
   }
 
+  /**
+   * S2 (R1205): cyber awareness episodes (scenario social.awarenessEpisode) queue task, aim and unlock
+   * toasts in the order raised and flush them in one microtask, so a task that closes its aim in the
+   * same tick is one toast, not "Task Complete" then "Objective Complete!". Every other mission keeps
+   * its synchronous toasts. The queue is local and never synced.
+   */
+  isEpisodeToastQueue() {
+    const ep = window.gameScenario?.social?.awarenessEpisode;
+    return !!ep && typeof ep === 'object';
+  }
+
+  /** @param {'task'|'aim'|'unlock'} kind */
+  raiseToast(kind, subject) {
+    if (!this.isEpisodeToastQueue()) {
+      if (kind === 'task') this.showTaskCompleteNotification(subject);
+      else if (kind === 'aim') this.showAimCompleteNotification(subject);
+      else this.showTaskUnlockedNotification(subject);
+      return;
+    }
+    if (!this._toastQueue) this._toastQueue = [];
+    this._toastQueue.push({ kind, subject });
+    if (this._toastFlushQueued) return;
+    this._toastFlushQueued = true;
+    queueMicrotask(() => this.flushToastQueue());
+  }
+
+  /** Show the queued toasts in raised order. A task followed at once by the aim it closed is one toast;
+   *  unlocks raised in a row merge as before; anything between keeps its place. */
+  flushToastQueue() {
+    this._toastFlushQueued = false;
+    const q = this._toastQueue || [];
+    this._toastQueue = [];
+    for (let i = 0; i < q.length; i++) {
+      const e = q[i];
+      if (e.kind === 'unlock') {
+        const run = [e.subject];
+        while (q[i + 1]?.kind === 'unlock') run.push(q[++i].subject);
+        if (run.length === 1) this.showTaskUnlockedNotification(run[0]);
+        else this.showTasksUnlockedNotification(run);
+      } else if (e.kind === 'task') {
+        const next = q[i + 1];
+        if (next?.kind === 'aim' && e.subject.aimId === next.subject.aimId && this.aimToastIsComplete(next.subject)) {
+          i++;
+          this.showTaskAimCompleteNotification(e.subject, next.subject);
+        } else {
+          this.showTaskCompleteNotification(e.subject);
+        }
+      } else {
+        this.showAimCompleteNotification(e.subject);
+      }
+    }
+  }
+
+  /** The aim gets the trophy toast (not "closed by skip"), the only kind a task toast folds into. */
+  aimToastIsComplete(aim) {
+    const skippedGap = Array.isArray(aim?.tasks) && (() => {
+      const hasRequired = aim.tasks.some(t => !t.optional);
+      return aim.tasks.some(t => t.status === 'skipped' && (!hasRequired || !t.optional));
+    })();
+    return !(aimClosedBySkip(aim) || (window.gameScenario?.closedToastOnSkip === true && skippedGap));
+  }
+
+  /** One toast for a task and the aim it closed in the same tick: one chime, one phone fold line. */
+  showTaskAimCompleteNotification(task, aim) {
+    if (window.playUISound) window.playUISound('objective_complete');
+    const doneText = (typeof task.completionText === 'string' && task.completionText) ? task.completionText : task.title;
+    if (window.objectivesPanel?.foldToast?.('Aim complete', `${doneText} ${aim.title}`)) {
+      window.gameAlert?.(`🏆 ${doneText} ${aim.title}`, 'success', '', 5000, { brief: true, overEpisode: true });
+      return;
+    }
+    window.gameAlert?.(`✓ ${doneText}\n🏆 ${aim.title}`, 'success', 'Objective Complete!', 5000, { overEpisode: true });
+  }
+
   flushUnlockToasts() {
+    if (this._toastQueue?.length) { this.flushToastQueue(); return; }
     this._unlockToastQueued = false;
     const tasks = this._pendingUnlockToasts || [];
     this._pendingUnlockToasts = [];
