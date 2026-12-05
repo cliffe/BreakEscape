@@ -1434,7 +1434,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 ...spec.params,
                 // 2b: an empty Compose offers "Back to research". Mail closes as a normal exit; the reopened
                 // runner sees this mark and opens research on its first site.
-                onBackToResearch: () => { if (stagesFor(this.episode).includes('osint')) researchNext.add(this.episode.id); },
+                // Only an episode with a research stage offers it (m6): otherwise the button would only reopen write.
+                ...(stagesFor(this.episode).includes('osint') ? { onBackToResearch: () => { researchNext.add(this.episode.id); } } : {}),
                 onComplete: (success, result) => {
                     if (!isNormal(success, result)) return; // aborted: stay on write
                     // An episode child now closes normally even with nothing sent, so returnTo

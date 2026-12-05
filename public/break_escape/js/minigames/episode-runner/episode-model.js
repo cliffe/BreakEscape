@@ -387,13 +387,13 @@ export function drillLaunchParams(episode, overrides = null, extra = {}) {
 
 /**
  * The globals a finished sort drill writes: `<prefix>drill_done` true and, for a scored drill,
- * `<prefix>drill_wrong` (cards placed in a wrong bin). Empty for a missing record.
+ * `<prefix>drill_wrong` (cards placed in a wrong bin: placed minus correct). Empty for a missing record.
  */
 export function drillGlobals(episodeId, record) {
     if (!isObj(record) || record.done !== true) return {};
     const p = defendPrefix(episodeId);
     const out = { [`${p}drill_done`]: true };
-    if (record.scored === true) out[`${p}drill_wrong`] = Math.max(0, (record.total || 0) - (record.correct || 0));
+    if (record.scored === true) out[`${p}drill_wrong`] = Math.max(0, (record.placed || 0) - (record.correct || 0));
     return out;
 }
 

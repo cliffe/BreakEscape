@@ -216,3 +216,40 @@ test('a walkIn mapping claims before returning; a cancelled walk-in settles canc
         } finally { delete window.npcBehaviorManager; t.restore(); }
     }
 });
+
+test('m1: a whenPerceivable re-arm behind the kiosk while the NPC is out of view leaves no mark', () => {
+    const t = setup({ ...base, delayMs: 6000, whenPerceivable: true });
+    try {
+        openKiosk(); window.askCue = { perceivable: () => false };
+        emit(t);
+        t.runDue();   // delay up, kiosk still open, NPC out of view
+        assert.equal(t.m.dueReactions(), 0, 'not marked while out of view');
+        window.askCue = { perceivable: () => true };
+        t.runDue();   // now in view, kiosk still open: marked
+        assert.equal(t.m.dueReactions(), 1);
+    } finally { t.restore(); }
+});
+
+test('m2: expireReactions settles live tokens and clears marks', () => {
+    const t = setup({ ...base });
+    try {
+        openKiosk(); emit(t);
+        const tok = t.m._makeReactionToken('mole');
+        assert.equal(t.m.dueReactions(), 2);
+        t.m.expireReactions('cap');
+        assert.equal(t.m.dueReactions(), 0);
+        assert.equal(tok.settled, true);
+    } finally { t.restore(); }
+});
+
+test('m3: reactionVoicePlaying is true only while a live token flags its voice', () => {
+    const t = setup({ ...base });
+    try {
+        const tok = t.m._makeReactionToken('mole');
+        assert.equal(t.m.reactionVoicePlaying(), false);
+        tok.voicePlaying = true;
+        assert.equal(t.m.reactionVoicePlaying(), true);
+        tok.settle('heard');
+        assert.equal(t.m.reactionVoicePlaying(), false);
+    } finally { t.restore(); }
+});

@@ -415,6 +415,7 @@ export function confirmCaEpisodeEnd(deps = {}) {
             const now = deps.now || (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
             // Wall-clock time spent waiting on reactions with no scene open: a throttled timer does not stretch the cap
             let reactionMs = 0;
+            let mostDue = 0;
             let last = now();
             const started = last;
             waitingToAsk = new Promise((resolve) => {
@@ -426,13 +427,18 @@ export function confirmCaEpisodeEnd(deps = {}) {
                     last = t;
                     if (sceneOpen) {
                         if (waitingTicks++ < CA_WAIT_LIMIT) { schedule(tick, deps.pollMs ?? CA_WAIT_MS); return; }
-                    } else if (reactionDue() && reactionMs <= CA_REACTION_WAIT_MS) {
-                        schedule(tick, deps.pollMs ?? CA_WAIT_MS);
-                        return;
+                    } else if (reactionDue()) {
+                        mostDue = Math.max(mostDue, reactionCount());
+                        if (reactionMs <= reactionCapMs(mostDue)) {
+                            schedule(tick, deps.pollMs ?? CA_WAIT_MS);
+                            return;
+                        }
+                        // m2: the cap fired with a reaction still live; expire it so later asks do not each wait the cap
+                        try { win()?.npcManager?.expireReactions?.('cap'); } catch (e) { /* never block the question */ }
                     }
                     waitingToAsk = null;
                     waitingTicks = 0;
-                    console.log(`[ending-check] ca-episode: question opened (waited ${Math.round(t - started)} ms on reactions)`);
+                    console.log(`[ending-check] ca-episode: question opened (waited ${Math.round(t - started)} ms in total, ${Math.round(reactionMs)} ms on reactions)`);
                     resolve(confirmCaEpisodeEnd({ ...deps, forceOpen: true }));
                 };
                 schedule(tick, deps.pollMs ?? CA_WAIT_MS);
@@ -467,6 +473,22 @@ function reactionDue() {
     try { return win()?.npcManager?.dueReactions?.() > 0; } catch (e) { return false; }
 }
 
+function reactionCount() {
+    try { return win()?.npcManager?.dueReactions?.() || 0; } catch (e) { return 0; }
+}
+
+/**
+ * B1 m3: how long the question waits on reactions. The base covers one cached line; each further
+ * held reaction adds CA_REACTION_PER_MS, and while a reaction's voice is actually playing (an uncached
+ * line generated on demand) the cap rises to CA_REACTION_MAX_MS, so a line is never cut mid-speech.
+ * Never held forever: the ceiling is fixed.
+ */
+export function reactionCapMs(count = 1) {
+    let cap = Math.min(CA_REACTION_MAX_MS, CA_REACTION_WAIT_MS + Math.max(0, count - 1) * CA_REACTION_PER_MS);
+    try { if (win()?.npcManager?.reactionVoicePlaying?.()) cap = CA_REACTION_MAX_MS; } catch (e) { /* base cap */ }
+    return cap;
+}
+
 /** A minigame other than `ignore` is open and still on the page. */
 function otherSceneOpen(ignore) {
     const cur = win()?.MinigameFramework?.currentMinigame;
@@ -481,6 +503,8 @@ let waitingTicks = 0;
 let waitGen = 0;
 export const CA_WAIT_MS = 500;
 export const CA_REACTION_WAIT_MS = 25000; // B1: longest the question waits on a due reaction (a bark line stays up 20 s at most)
+export const CA_REACTION_PER_MS = 9000;  // B1 m3: extra wait for each further held reaction (about one line and its tail)
+export const CA_REACTION_MAX_MS = 60000; // B1 m3: ceiling while several are held or a voice is playing
 export const CA_WAIT_LIMIT = 180; // 90 seconds of polling, then ask anyway (a stuck scene must not hide the question)
 
 /**

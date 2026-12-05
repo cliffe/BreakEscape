@@ -1471,6 +1471,18 @@ test('2b: mail asks to go back to research: the reopened runner opens research o
     assert.equal(epState().stage, 'write', 'research closes back to the write stage');
 });
 
+test('2b m6: an episode with no research stage hands mail no Back to research callback', () => {
+    const ep = { ...fullEpisode(), stages: ['brief', 'write', 'flip', 'defend', 'debrief'] };
+    setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['brief'] } });
+    open(ep);
+    assert.equal(epState().stage, 'write');
+    stub.mailSend = false;
+    click('.epr-launch');
+    assert.equal(scene(), 'mail-client');
+    assert.equal(cur().params.onBackToResearch, undefined, 'no research stage: no callback, so no button');
+    closeChild();
+});
+
 test('2b: a plain close of mail does not open research', async () => {
     const ep = fullEpisode();
     setup(ep);

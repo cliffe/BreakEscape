@@ -999,6 +999,22 @@ export default class NPCManager {
     return n;
   }
 
+  /**
+   * B1 m2/m3: true while a tagged reaction's voice is actually playing (the bark system sets
+   * token.voicePlaying), so the end question may wait longer than its base cap for a long line.
+   */
+  reactionVoicePlaying() {
+    for (const set of this._reactionTokens.values()) for (const t of set) if (t.voicePlaying) return true;
+    return false;
+  }
+
+  /** B1 m2: settle every live token and drop every mark, so a stuck reaction taxes no later ask. */
+  expireReactions(reason = 'expired') {
+    this._dueMarks.clear();
+    for (const set of [...this._reactionTokens.values()]) for (const t of [...set]) t.settle(reason);
+    this._reactionTokens.clear();
+  }
+
   _addDueMark(npcId, eventKey) {
     if (!this._dueMarks.has(npcId)) this._dueMarks.set(npcId, new Set());
     this._dueMarks.get(npcId).add(eventKey);
@@ -1058,7 +1074,7 @@ export default class NPCManager {
       // fireDuringMinigame: a mapping that only writes globals or barks does not wait for the open minigame
       const passesMinigame = NPCManager.firesDuringMinigame(config);
       if (!config.ring && !cutsIn && !passesMinigame && window.MinigameFramework?.currentMinigame) {
-        if (reactionCandidate) this._addDueMark(npcId, check.eventKey);
+        if (reactionCandidate && !(config.whenPerceivable && window.askCue && !window.askCue.perceivable(npcId))) this._addDueMark(npcId, check.eventKey);
         pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
         return;
       }

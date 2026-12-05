@@ -908,7 +908,7 @@ export class MailComposer {
         if (!target) {
             // A non-target contact can be written to but is never judged (01 §2 To).
             this.gate = { ok: !!this.contactId, reason: this.contactId ? null : 'no-recipient',
-                line: this.contactId ? '' : (this.contacts.length ? 'Pick someone to write to.' : 'Nobody is noted yet. Find who to write to in your research first.') };
+                line: this.contactId ? '' : (this.contacts.length ? 'Pick someone to write to.' : (typeof this.opts.onBackToResearch === 'function' ? 'Nobody is noted yet. Find who to write to in your research first.' : 'Nobody is noted yet.')) };
             return this.gate;
         }
         // The pretext is chosen deliberately: block Send until the player picks one, so a

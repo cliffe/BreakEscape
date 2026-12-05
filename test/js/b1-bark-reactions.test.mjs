@@ -183,3 +183,93 @@ test('an untagged ambient toast leaves no reaction behind', () => {
     sys.showBark({ npcId: 'fatima', message: 'chatter' });
     assert.equal(sys._reactionPayloads.size, 0);
 });
+
+// ---------------------------------------------------------------- m5: the bubble route and the drop paths
+
+const bubbleHandle = () => ({ setAudioMs() {}, cancel() {} });
+function bubbleSystem(say) {
+    const sys = barkSystem();
+    window.npcWorldBubbles = { say };
+    sys._routeFor = () => 'bubble';
+    return sys;
+}
+
+test('a voiced bubble settles only after its voice ended plus the tail', async () => {
+    const sys = bubbleSystem(() => bubbleHandle());
+    const v = fakeVoice(sys, 'fatima', 60);
+    const p = payload({ useTTS: true });
+    sys.showBark(p);
+    await sleep(60);
+    assert.equal(sys.lastRoute?.route, 'bubble');
+    assert.equal(p.dueReaction.settled, false, 'voice still playing');
+    v.end();
+    await sleep(REACTION_TAIL_MS - 200);
+    assert.equal(p.dueReaction.settled, false, 'inside the tail');
+    await sleep(400);
+    assert.equal(p.dueReaction.reason, 'heard');
+});
+
+test('an unvoiced bubble settles after its reading time', async () => {
+    const sys = bubbleSystem(() => bubbleHandle());
+    const p = payload();
+    sys.showBark(p);
+    await sleep(300);
+    assert.equal(sys.lastRoute?.route, 'bubble');
+    assert.equal(p.dueReaction.settled, false);
+    await sleep(Math.max(0, barkLifetimeMs('Fatima: Nice catch.') - 300) + 200);
+    assert.equal(p.dueReaction.reason, 'heard');
+});
+
+test('a bubble cut synchronously inside say() goes on as a toast and the original tracker settles once', async () => {
+    const sys = bubbleSystem((id, text, opts) => { opts.onRemainder('the rest', {}); return bubbleHandle(); });
+    const p = payload();
+    sys.showBark(p);
+    await sleep(300);
+    assert.equal(p.dueReaction.settled, false, 'not settled early by the cut');
+    assert.equal(sys.deferredBarkQueue.length, 0);
+    assert.equal(document.querySelectorAll('.npc-bark').length, 1, 'the rest is a toast');
+    await sleep(Math.max(0, barkLifetimeMs('Fatima: Nice catch.') - 300) + 200);
+    assert.equal(p.dueReaction.reason, 'heard');
+});
+
+test('_dropStaleVisibleBarks settles a visible tagged bark stale', async () => {
+    const sys = barkSystem();
+    let ok = true;
+    const p = payload({ stillValid: () => ok });
+    sys.showBark(p);
+    await sleep(100);
+    assert.equal(document.querySelectorAll('.npc-bark').length, 1);
+    ok = false;
+    sys._dropStaleVisibleBarks();
+    assert.equal(p.dueReaction.reason, 'stale');
+});
+
+test('a held phone text over the cap with a copy in its thread settles capped', async () => {
+    const sys = barkSystem();
+    const history = [{ text: 'Old text.' }];
+    sys.npcManager = { getNPC: (id) => ({ id, displayName: id, npcType: 'phone' }), getConversationHistory: (id) => (id === 'pal' ? history : []) };
+    window.MinigameFramework = { currentMinigame: { x: 1 }, holdsBarks: () => true };
+    const first = payload({ npcId: 'pal', message: 'Old text.' });
+    sys.showBark(first);
+    for (let i = 0; i < 4; i++) sys.showBark({ npcId: 'other', message: `Line ${i}.` });
+    window.MinigameFramework = { currentMinigame: null, holdsBarks: () => false };
+    sys.drainDeferredBarks();
+    assert.equal(first.dueReaction.reason, 'capped');
+    sys.silence();
+});
+
+test('a held text whose thread opens meanwhile is folded into it and settles in thread', () => {
+    const sys = barkSystem();
+    sys.npcManager = { getNPC: (id) => ({ id, displayName: id, npcType: 'phone' }), getConversationHistory: () => [] };
+    window.MinigameFramework = { currentMinigame: { x: 1 }, holdsBarks: () => true };
+    const p = payload({ npcId: 'pal', message: 'See you at six.' });
+    sys.showBark(p);
+    assert.equal(sys.deferredBarkQueue.length, 1);
+    const added = [];
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'phone-chat', currentNPCId: 'pal', ui: { addMessage: (...a) => added.push(a), getCurrentView: () => 'conversation', historyDrawn: true } },
+        holdsBarks: () => false };
+    sys._foldHeldIntoOpenThread();
+    assert.equal(p.dueReaction.reason, 'in thread');
+    assert.equal(sys.deferredBarkQueue.length, 0);
+    assert.equal(added.length, 1);
+});

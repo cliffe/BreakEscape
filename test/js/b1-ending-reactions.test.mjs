@@ -74,7 +74,7 @@ test('a due reaction holds the question from a kiosk close with no other scene, 
     due = 0;
     r.run(1);
     assert.ok(overlay());
-    assert.ok(logs.some((l) => /question opened \(waited \d+ ms on reactions\)/.test(l)));
+    assert.ok(logs.some((l) => /question opened \(waited \d+ ms in total, \d+ ms on reactions\)/.test(l)));
     await close(asked);
 });
 
@@ -151,5 +151,47 @@ test('a reask starts its reaction clock at zero', async () => {
     due = 0;
     r.run(1);
     assert.ok(overlay());
+    await close(asked);
+});
+
+test('m2: when the cap fires the live reactions are expired, so the next ask opens at once', async () => {
+    setup();
+    due = 1;
+    let expired = 0;
+    window.npcManager = { dueReactions: () => due, expireReactions: () => { expired++; due = 0; } };
+    const r = rig(500);
+    const asked = E.confirmCaEpisodeEnd(r.deps);
+    let ticks = 0;
+    while (!overlay() && ticks < 1000) { r.run(1); ticks++; }
+    assert.ok(overlay());
+    assert.equal(expired, 1);
+    await close(asked);
+    // a later ask (the player kept looking around) finds nothing due
+    const again = E.confirmCaEpisodeEnd({ ...r.deps, reask: true });
+    assert.ok(overlay(), 'opens with no wait');
+    await close(again);
+});
+
+test('m3: the cap grows with each further held reaction, up to a ceiling', () => {
+    setup();
+    assert.equal(E.reactionCapMs(1), E.CA_REACTION_WAIT_MS);
+    assert.equal(E.reactionCapMs(3), E.CA_REACTION_WAIT_MS + 2 * E.CA_REACTION_PER_MS);
+    assert.equal(E.reactionCapMs(100), E.CA_REACTION_MAX_MS, 'never held forever');
+    assert.ok(E.CA_REACTION_MAX_MS > E.CA_REACTION_WAIT_MS);
+});
+
+test('m3: a reaction whose voice is playing lifts the cap to the ceiling and is not cut at 25 s', async () => {
+    setup();
+    due = 1;
+    window.npcManager = { dueReactions: () => due, reactionVoicePlaying: () => true, expireReactions: () => { due = 0; } };
+    assert.equal(E.reactionCapMs(1), E.CA_REACTION_MAX_MS);
+    const r = rig(500);
+    const asked = E.confirmCaEpisodeEnd(r.deps);
+    r.run(Math.ceil((E.CA_REACTION_WAIT_MS + 3000) / 500));
+    assert.equal(overlay(), null, 'still waiting past the base cap');
+    let ticks = 0;
+    while (!overlay() && ticks < 1000) { r.run(1); ticks++; }
+    assert.ok(overlay());
+    assert.ok(clock >= E.CA_REACTION_MAX_MS && clock <= E.CA_REACTION_MAX_MS + 1000, `opened at ${clock} ms`);
     await close(asked);
 });

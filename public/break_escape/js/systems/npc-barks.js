@@ -345,10 +345,12 @@ export default class NPCBarkSystem {
    */
   async _trackReaction(payload, started, n) {
     const token = payload?.dueReaction;
-    if (!token || n === undefined || token.settled) return;
+    if (!token || n === undefined || token.settled) { if (token?.settled) this._reactionPayloads?.delete?.(payload); return; }
     const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     const current = () => !token.settled && payload._reactionRender === n;
-    const voiced = await this._voiceEnd(payload.npcId, started);
+    token.voicePlaying = true;   // m3: lets the end question wait out a long (uncached) line
+    let voiced;
+    try { voiced = await this._voiceEnd(payload.npcId, started); } finally { token.voicePlaying = false; }
     if (!current()) return;
     const t0 = Date.now();
     if (voiced) {
@@ -620,7 +622,8 @@ export default class NPCBarkSystem {
     // "Name:" prefix naming the NPC, which the popup already shows and TTS would read out
     const contact = (npcId && this.npcManager?.getNPC?.(npcId)) || { id: npcId, displayName: npcName };
     const text = phoneBarkText(payload.text || payload.message || '', contact);
-    if (!text) { this._settleReaction(payload, 'not shown'); return null; }
+    if (!text) this._settleReaction(payload, 'not shown');
+    if (!text) return null;
     // Checked again here: a queued or released bark can reach this after its thread opened
     if (this._shownInOpenThread(payload)) {
       console.debug('[barks] dropped, already in the open thread:', text);
