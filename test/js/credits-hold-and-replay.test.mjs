@@ -28,7 +28,7 @@ for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
 // The real module, with the neighbours it needs from the game stubbed out
 const src = readFileSync(moduleSrc, 'utf8')
   .replace("import MusicController from './music-controller.js';",
-    "const MusicController = { isLeader: true, requestLeadership() {}, getState: () => ({ playing: globalThis.__playing }), skip() {}, pause() {}, resume() {}, stopAfterCurrentTrack() { globalThis.__stopAfter++; } };")
+    "const MusicController = { isLeader: true, requestLeadership() {}, getState: () => ({ playing: globalThis.__playing, isLeader: globalThis.__leader }), skip() {}, pause() {}, resume() {}, stopAfterCurrentTrack() { globalThis.__stopAfter++; } };")
   .replace(/import \{ silenceBackgroundForEnding, AUDIO_HOLD_TEXT \} from '\.\/ending-audio\.js';/, "const silenceBackgroundForEnding = () => {}; const AUDIO_HOLD_TEXT = 'HOLD';")
   .replace("'../utils/display-dashes.js'", `'${url('utils/display-dashes.js')}'`)
   .replace("'./credits-theme.js'", `'${url('music/credits-theme.js')}'`)
@@ -46,6 +46,7 @@ const lines = [{ text: 'MISSION COMPLETE' }, { text: 'SCORE 93 / 100' }];
 const roll = (n = 12) => { for (let i = 0; i < n; i++) mock.timers.tick(1000); };
 const press = (el) => el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
 globalThis.__playing = true;
+globalThis.__leader = true;
 globalThis.__stopAfter = 0;
 let musicStarts = 0;
 window.startEndingReplayMusic = () => { musicStarts++; return { autoStop: true }; };
@@ -162,6 +163,59 @@ test('REPLAY restarts the ending track when nothing is playing, and leaves a pla
   assert.equal(musicStarts, before + 1, 'track ended: restarted once');
   assert.equal(globalThis.__stopAfter, stops + 1, 'autoStop honoured again');
   globalThis.__playing = true;
+});
+
+test('a follower tab never restarts the ending track on REPLAY (it would take the music from the leader)', () => {
+  BondVisualiser.open({ credits: lines, missionOver: true, headerText: 'MISSION COMPLETE' });
+  roll();
+  const before = musicStarts, stops = globalThis.__stopAfter;
+  globalThis.__playing = false;
+  globalThis.__leader = false;
+  try {
+    press(replay());
+    assert.equal(musicStarts, before, 'follower: not restarted');
+    assert.equal(globalThis.__stopAfter, stops, 'follower: no stop flag');
+    mock.timers.tick(500);
+    assert.equal(label().textContent, 'MISSION COMPLETE', 'the roll itself still replays');
+  } finally {
+    globalThis.__leader = true;
+    globalThis.__playing = true;
+  }
+});
+
+test('REPLAY does not echo the credit lines into the review log a second time', () => {
+  const had = window.gameScenario;
+  window.gameScenario = { creditsTheme: 'cyber' };   // the theme that logs credits
+  try {
+    const logged = () => [...document.querySelectorAll('#bv-log-scroll .bv-log-line')].filter(e => /MISSION COMPLETE|SCORE 93/.test(e.textContent)).length;
+    BondVisualiser.open({ credits: lines, missionOver: true, headerText: 'MISSION COMPLETE' });
+    roll();
+    const first = logged();
+    assert.ok(first >= 1, 'the first roll logs the credit lines');
+    press(replay());
+    roll();
+    assert.equal(logged(), first, 'the replay adds no log lines');
+  } finally {
+    window.gameScenario = had;
+  }
+});
+
+test('showing REPLAY re-fits the credits band (the controls bar may wrap)', () => {
+  BondVisualiser.open({ credits: lines, missionOver: true, headerText: 'MISSION COMPLETE' });
+  mock.timers.tick(500);
+  const bar = document.querySelector('#bond-vis-overlay .bv-controls');
+  let measured = 0;
+  bar.getBoundingClientRect = () => { measured++; return { top: 0, bottom: 0, height: 0 }; };
+  for (let i = 0; i < 30 && label().textContent !== 'SCORE 93 / 100'; i++) mock.timers.tick(1000);
+  assert.equal(replay().hidden, true, 'the last line is up, REPLAY not yet');
+  measured = 0;                 // only the step that ends the roll counts
+  for (let i = 0; i < 30 && replay().hidden; i++) mock.timers.tick(1000);
+  assert.equal(replay().hidden, false);
+  assert.ok(measured > 0, 'the controls bar was measured when REPLAY appeared');
+  measured = 0;
+  press(replay());              // REPLAY hides again
+  assert.ok(measured > 0, 'and again when it hid');
+  delete bar.getBoundingClientRect;
 });
 
 test('a mission-over screen has no way back into the game: EXIT MISSION still leaves', () => {

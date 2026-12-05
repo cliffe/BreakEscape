@@ -1669,8 +1669,11 @@ function _holdCreditsEnd() {
 function _replayCredits() {
     if (_creditsActive || !_lastCredits?.length) return;
     // The ending track may have finished while the last frame was held (autoStop): start
-    // it again so the replay is not silent. Still playing: leave it alone.
-    if (!MusicController.getState?.()?.playing) {
+    // it again so the replay is not silent. Still playing: leave it alone. A follower tab
+    // never restarts it: startEndingReplayMusic requests leadership and would take the
+    // music from the tab that has it.
+    const music = MusicController.getState?.();
+    if (!music?.playing && music?.isLeader !== false) {
         const opts = window.startEndingReplayMusic?.(window.gameScenario);
         if (opts?.autoStop) MusicController.stopAfterCurrentTrack();
     }
