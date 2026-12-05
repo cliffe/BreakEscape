@@ -49,9 +49,11 @@ Graham Whitfield: Morning. Help yourself to a brew.
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.
 === ca13_send ===
-{ kit_ca13_moved || (kit_ca13_send_choice == "ring" && not kit_key_caught):
+// Ring without the injection caught stays a plain goodbye (the ca13 "glad I rang" line is earned by catching it).
+{ kit_ca13_send_choice == "ring" && not kit_key_caught:
     -> bye
 }
+// A made choice (or a beat the player let pass, so send_choice is send/silent and kit_ca13_moved is set) shows the room reaction, matching the debrief. This is checked before any "beat over" gate so silent/sent never fall back to the recap or the bare goodbye.
 { kit_ca13_send_choice == "ring" || kit_ca13_send_choice == "send" || kit_ca13_send_choice == "silent" || kit_ca13_done:
     -> ca13
 }
