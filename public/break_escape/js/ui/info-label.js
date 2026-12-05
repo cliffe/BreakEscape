@@ -147,7 +147,12 @@ export function updateInfoLabel() {
             minigameSource = interactionSource && now - interactionSource.at <= SOURCE_MAX_AGE ? interactionSource.sprite : null;
             // a minigame the code reopens by itself (the episode runner's kiosk return) has no E, but it
             // carries the object it was first opened from as params.lockable: latch off that
-            if (!minigameSource) minigameSource = window.MinigameFramework.currentMinigame?.params?.lockable || null;
+            const lockable = window.MinigameFramework.currentMinigame?.params?.lockable || null;
+            if (!minigameSource) minigameSource = lockable;
+            // a stale E (a door, a pickup: nothing opened) must not beat the lockable the minigame
+            // names, when that lockable is the very thing the player stood at on the last tick. A
+            // lockable that is a copy (unlock-system spreads it) never equals a pick, so E still wins there.
+            else if (lockable && lockable !== minigameSource && lastSeen && lastSeen.target === lockable) minigameSource = lockable;
             minigameText = minigameSource && lastSeen && lastSeen.target === minigameSource ? lastSeen.text : null;
         }
         minigameWasOpen = true;
