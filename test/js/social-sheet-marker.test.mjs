@@ -282,3 +282,12 @@ test('calls record who is calling and the answered value', () => {
     assert.equal(M.numberWord(4), 'four');
     assert.equal(M.numberWord(12), '12');
 });
+
+test('ca11: Department is optional on the resend, so keeping it is not flagged as an extra', () => {
+    const ca11 = JSON.parse(readFileSync(join(here, '../../scenarios/ca11_misdirected_data/scenario.json.erb'), 'utf8')).social.awarenessEpisode.defend.practice.params;
+    const c = M.resolveConfig(ca11);
+    const all = c.sheet.columns.map((col) => col.key);
+    const struck = all.filter((k) => !['name', 'department', 'hours', 'rate', 'payrollNumber'].includes(k));
+    const ev = M.evaluateSend(c, { ...M.newSender(c), struck, recipient: 'whitaker' });
+    assert.deepEqual(ev.extras, [], 'department is a team label the call opener uses');
+});
