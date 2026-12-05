@@ -932,7 +932,9 @@ const W5 = {
     partner: 'kit_agnieszka_duda', partnerStub: 'agnieszka_duda', partnerGuard: 'kit_ca13_moved && kit_key_caught', hostId: 'gwen_pritchard', hostSpeaks: false,
     there: 'kit_ca13_there', choice: 'kit_ca13_send_choice', silent: 'silent', knot: 'ca13_send', right: 'ring', wrong: 'send', values: ['ring', 'send', 'silent'],
     staffBarks: 3, hostBarks: 0, panelEntries: 5, extraReads: ['phish_assist_reader_landed', 'phish_assist_reader_plain_sent'], arrayWrap: true, walks: 1, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
-    pcName: "Graham's PC", pron: 'his', movedSprite: 'pc1', requestDelay: 5500 },
+    pcName: "Graham's PC", pron: 'his', movedSprite: 'pc1', requestDelay: 5500,
+    // CA lost-bark fix (Brightwell): as ca05, the follow-through pair drops !done and reads the live choice.
+    followThroughNoDone: true },
   ca14_social_media: { ep: 'ca14', company: 'merrin_sallow', setPiece: 'ca14_team_photo', colleague: 'kit_lorna_easton', stub: 'lorna_easton',
     partner: 'kit_delphine_arvanitis', partnerStub: 'delphine_arvanitis', partnerGuard: 'kit_ca14_moved', hostId: 'julian_sallow', hostSpeaks: false,
     there: 'kit_ca14_there', choice: 'kit_ca14_photo_choice', silent: 'silent', knot: 'ca14_photo', right: 'crop', wrong: 'post', values: ['crop', 'post', 'silent'],
@@ -972,6 +974,8 @@ const W6 = {
     there: 'kit_ca07_there', choice: 'kit_ca07_call_choice', silent: 'silent', knot: 'ca07_call', right: 'ringback', wrong: 'pay', values: ['ringback', 'pay', 'silent'],
     askedFirst: 'kit_ca13_asked', kioskVariants: 1, requestDelay: 5500, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
     pcName: "Graham's PC", pron: 'his', movedSprite: 'pc1', panelEntries: 2, arrayWrap: true, walks: 1,
+    // CA lost-bark fix (Brightwell): as ca05, the follow-through pair drops !done and reads the live choice.
+    followThroughNoDone: true,
   },
   ca18_credential_attacks_at_scale: {
     ep: 'ca18', company: 'merrin_sallow', setPiece: 'ca18_reset_password', colleague: 'kit_lorna_easton', stub: 'lorna_easton', hostId: 'ama_owusu',

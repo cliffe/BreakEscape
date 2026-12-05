@@ -45,7 +45,7 @@ async function openPhone(page, tag) {
     let d = await page.evaluate(() => window.__test.dismissBlockingUi('Resume'));
     if (miss(d)) d = await page.evaluate(() => window.__test.dismissBlockingUi('figure it out')); // tutorial offer
     if (miss(d)) d = await page.evaluate(() => window.__test.dismissBlockingUi('ready'));
-    if (miss(d)) d = await page.evaluate(() => window.__test.dismissBlockingUi());
+    if (miss(d)) d = (await page.evaluate(() => window.__test.getState?.()?.activeMinigame?.id) === 'person-chat') ? await page.evaluate(() => window.__test.minigame.chooseIndex(2)) : await page.evaluate(() => window.__test.dismissBlockingUi()); // an open intro chat: pick, never the X
     // An intro chat whose choices name neither Resume nor ready: take the last choice (1-based).
     if (d?.reason === 'ambiguous-blocking-ui' && last?.activeMinigame?.id === 'person-chat') d = await page.evaluate(() => window.__test.minigame.chooseIndex(2));
     // The title screen has no buttons: it continues on Space.

@@ -53,7 +53,9 @@ export class WifiPanelMinigame extends MinigameScene {
         const list = el('ul', 'tri-wifi-list');
         list.setAttribute('aria-label', 'Networks in range');
         for (const r of rows) {
-            const li = wifiRow({ ssid: r.label, secured: r.secured, signal: r.signal, note: r.joined ? 'Joined' : (r.extra ? null : undefined) }, LABELS);
+            const joinedExtra = r.extra && r.extraId === this._joinedExtraId;
+            const li = wifiRow({ ssid: r.label, secured: r.secured, signal: r.signal, note: (r.joined || joinedExtra) ? 'Joined' : (r.extra ? null : undefined) }, LABELS);
+            if (joinedExtra) li.classList.add('wifi-panel-row-joined');
             li.classList.add('wifi-panel-row');
             li.dataset.apId = r.apId || '';
             if (r.extraId) li.dataset.extraId = r.extraId;
@@ -72,6 +74,8 @@ export class WifiPanelMinigame extends MinigameScene {
     choose(row) {
         if (row.extra) {
             win().wifiPanel?.pickExtra?.(row.extraId);
+            // Confirm the pick on screen: the hotspot row now reads "Joined", as a venue join would.
+            this._joinedExtraId = row.extraId;
             this.renderList();
             return;
         }

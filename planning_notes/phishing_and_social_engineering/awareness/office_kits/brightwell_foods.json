@@ -336,7 +336,7 @@
             {
               "_kitKey": "chg_ca13_send_choice",
               "eventPattern": "global_variable_changed:kit_ca13_send_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca13_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && globalVars.kit_quiet === true && globalVars.kit_ca13_send_choice !== 'ring'",
               "onceOnly": true,
               "delayMs": 8000,
               "bark": "Graham, that supplier's replied already, thanking you for the list. Now they want each buyer's direct line."
@@ -413,7 +413,7 @@
             {
               "_kitKey": "chg_ca13_send_choice_sets_ca13_moved",
               "eventPattern": "global_variable_changed:kit_ca13_send_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && !globalVars.kit_ca13_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && globalVars.kit_ca13_send_choice !== 'ring'",
               "onceOnly": true,
               "delayMs": 8000,
               "setGlobal": {
@@ -563,7 +563,7 @@
         {
           "_kitKey": "chg_ca07_call_choice",
           "eventPattern": "global_variable_changed:kit_ca07_call_choice",
-          "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca07_done",
+          "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_call_choice !== 'ringback'",
           "onceOnly": true,
           "delayMs": 8000,
           "bark": "Ravinder's rung me too, Graham. He knew about Ashcarr, and wants his salary paid somewhere new."
@@ -665,7 +665,7 @@
             {
               "_kitKey": "chg_ca07_call_choice_sets_ca07_moved",
               "eventPattern": "global_variable_changed:kit_ca07_call_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && !globalVars.kit_ca07_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== 'ringback'",
               "onceOnly": true,
               "delayMs": 8000,
               "setGlobal": {
