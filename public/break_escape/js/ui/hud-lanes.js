@@ -302,8 +302,8 @@ export function outermostBoxes(boxes) {
  * open. Pure; every number is screen px.
  *
  * Blockers: `titles` (headings and the close X), `texts` (text the player reads, such as a phone
- * thread's message bubbles: avoided like titles, and in the fallback the place covering the least
- * text wins), `xs` (the close X on its own), `controls` (boxes;
+ * thread's message bubbles: avoided like titles; the last one is marked `newest: true`, and the
+ * fallback ranks places by it, see rung 1), `xs` (the close X on its own), `controls` (boxes;
  * those with `listRow: true` are rows in a scrolling list and are not avoided), `canvases` (play
  * canvases) and `banner` (the incoming-call banner, or null).
  *   1. the lane, at the lane width, when clear (checked first, so a block that moved comes back)
@@ -313,7 +313,8 @@ export function outermostBoxes(boxes) {
  *      that with `texts` the wider ones come last); for
  *      each width the tops in 8 px steps, nearest to the lane top first
  *   4. the fallback rungs, over the same places with the lane first; the X and the banner are
- *      never covered: (1) cover a title, (2) the fewest canvas pixels, (3) the fewest outermost
+ *      never covered: (1) cover a title (over `texts`: not the newest text if any place avoids it,
+ *      then the fewest texts touched, then the fewest pixels, then the side `current` is on), (2) the fewest canvas pixels, (3) the fewest outermost
  *      controls (title-free wins a tie), (4) nothing fits whole: the lane column, top just under
  *      any X or banner in it, cut at the viewport bottom
  * `heightAt(w)` is the block's height at width `w`. With `clearOnly` the fallback is not tried and
@@ -356,7 +357,7 @@ export function toastSpot({ vw, vh, lane, z = 1, heightAt, titles = [], texts = 
   if (texts.length) {
     for (const base of TOAST_SPOT_WIDTHS) {
       const w = Math.round(base * z);
-      if (w > laneW && !widths.includes(w)) widths.push(w);
+      if (w > laneW && !widths.includes(w)) widths.push(w);   // 480 before 360: the wide one is wanted; 360 only if 480 finds no clear place
     }
   }
   const sides = [['lane-side', w => lane.left + lane.width - w], ['centre', w => (vw - w) / 2], ['left', () => gutter]];
@@ -382,11 +383,22 @@ export function toastSpot({ vw, vh, lane, z = 1, heightAt, titles = [], texts = 
   const all = [laneP, ...places()].filter(p => p.height && fits(p));
   const titleHit = (p) => titles.some(overlaps(p.left, p.top, p.width, p.height, margin));
   const textPx = (p) => texts.reduce((a, k) => a + areaOver(p.left, p.top, p.width, p.height, k), 0);
+  // Over text the places are ranked by what the player loses: (1) the newest message untouched if
+  // any place allows it, (2) the fewest messages touched, (3) the fewest pixels, (4) on a tie the
+  // side the block is on now, so it does not swap sides for a few pixels
+  const sideNow = current?.side;
+  const score = (p) => {
+    const hit = texts.filter(k => areaOver(p.left, p.top, p.width, p.height, k) > 0);
+    return [hit.some(k => k.newest) ? 1 : 0, hit.length, textPx(p), p.side === sideNow ? 0 : 1];
+  };
+  const better = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
   let r1 = null;
+  let r1Score = null;
   for (const p of all) {
     if (!clearOf(p, [...hard, ...ctl, ...canvases])) continue;
-    if (!r1 || textPx(p) < textPx(r1)) r1 = p;
-    if (!texts.length || textPx(r1) === 0) break;
+    const sc = texts.length ? score(p) : [0, 0, 0, 0];
+    if (!r1 || better(sc, r1Score)) { r1 = p; r1Score = sc; }
+    if (!texts.length || (r1Score[1] === 0 && r1Score[3] === 0)) break;
   }
   if (r1) return { ...r1, name: 'fallback', rung: 1, covers: { titles: titles.filter(overlaps(r1.left, r1.top, r1.width, r1.height, margin)).length } };
   if (canvases.length) {
@@ -720,6 +732,8 @@ export function measureMinigame(doc, win, cursor = null) {
         const box = { left: Math.max(r.left, tb.left), top: Math.max(r.top, tb.top), right: Math.min(r.right, tb.right), bottom: Math.min(r.bottom, tb.bottom) };
         if (box.right > box.left && box.bottom > box.top) texts.push(box);
       }
+      // The last message the player can see is the newest (bubbles are in DOM order, oldest first)
+      if (texts.length) texts[texts.length - 1].newest = true;
     }
     mg.querySelectorAll(MINIGAME_CONTROLS.join(', ')).forEach(add);
     mg.querySelectorAll('*').forEach((el) => { if (!seen.has(el) && pointerCursor(el, cursor)) add(el); });

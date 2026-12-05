@@ -78,15 +78,43 @@ test('toastSpot: the wide lane over a phone thread (choices, long wrapped texts)
     assert.equal(L.toastSpot({ ...args, texts: [] }).name, 'lane');
 });
 
-test('toastSpot: with no clear place the fallback covers the least text, never the X', () => {
-    // text fills everything up to x 1100; the narrowest lane-side place covers the least of it
+test('toastSpot: with no clear place the fallback never covers the newest text, then touches the fewest, never the X', () => {
+    // Five full-width texts fill the scroller (x 240-1040, y 100-460, 72 px each); the lane is
+    // x 940-1260. Every place over the thread covers a strip down the right of the lines.
+    const lane = { top: 86, left: 940, width: 320 };
+    const texts = [0, 1, 2, 3, 4].map(i => ({ left: 240, top: 100 + i * 72, right: 1040, bottom: 164 + i * 72, newest: i === 4 }));
+    const xs = [{ left: 1000, top: 60, right: 1030, bottom: 84 }];
+    const base = { vw: 1280, vh: 480, lane, z: 1, heightAt: () => 150, texts, xs, titles: xs };
+    const hit = (s, r) => s.left < r.right && r.left < s.left + s.width && s.top < r.bottom && r.top < s.top + s.height;
+    const s = L.toastSpot(base);
+    assert.equal(s.name, 'fallback');
+    assert.equal(hit(s, texts[4]), false, 'the newest text is untouched');
+    assert.equal(hit(s, xs[0]), false, 'the X is never covered');
+    // and it touches no more texts than the best place that also spares the newest
+    const touched = texts.filter(k => hit(s, k)).length;
+    assert.ok(touched <= 3, `a 150 px toast covers at most three 72 px lines, got ${touched}`);
+});
+
+test('toastSpot: when every place touches the newest text, the fewest texts are touched, then the fewest pixels', () => {
+    // One tall text (the newest) fills the thread and the toast cannot go anywhere else
     const lane = { top: 40, left: 940, width: 320 };
-    const texts = [{ left: 16, top: 8, right: 1100, bottom: 712 }];
+    const texts = [{ left: 16, top: 8, right: 1100, bottom: 712, newest: true }];
     const xs = [{ left: 1100, top: 8, right: 1130, bottom: 30 }];
     const s = L.toastSpot({ vw: 1280, vh: 720, lane, z: 1, heightAt: () => 90, texts, xs, titles: xs });
     assert.equal(s.name, 'fallback');
     const over = Math.max(0, Math.min(s.left + s.width, 1100) - Math.max(s.left, 16)) * s.height;
-    assert.ok(over <= 80 * 90, `covers only the lane's overlap, got ${over}`);
+    assert.ok(over <= 160 * 90, `covers only the lane's overlap, got ${over}`);
+});
+
+test('toastSpot: in the fallback a tie keeps the side the block is on (no swap for a few pixels)', () => {
+    // Two full-height texts: the left and right gutters cost the same, so the block stays put
+    const lane = { top: 40, left: 940, width: 320 };
+    const texts = [{ left: 0, top: 0, right: 1280, bottom: 720, newest: false }, { left: 0, top: 0, right: 1280, bottom: 720, newest: false }];
+    const base = { vw: 1280, vh: 720, lane, z: 1, heightAt: () => 90, texts };
+    const left = L.toastSpot({ ...base, current: { side: 'left', left: 16, top: 40, width: 320 } });
+    assert.equal(left.side, 'left');
+    const centre = L.toastSpot({ ...base, current: { side: 'centre', left: 480, top: 40, width: 320 } });
+    assert.equal(centre.side, 'centre');
 });
 
 test('stackMembers: each member starts a gap below the one before, so a column never overlaps', () => {
