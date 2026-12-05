@@ -15,6 +15,7 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { playDebrief } from './m02-debrief-helper.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -777,6 +778,12 @@ test('r8a: Bed 3 first (Doyle busy), Bed 2 next, reset after Doyle frees; port 1
     assert.equal(w.G.bed4_window_closed, false);
     assert.equal(w.G.patient_bed2_deceased, false);
     assert.ok(!w.said(DOYLE, DOYLE_AFTER.died));
+    // S10a: the debrief names the pump found and isolated at the bed, and the lead cut at the source
+    const t = playDebrief(w.G).text;
+    assert.match(t, /You found the pump and pulled it off his network, and Sister Doyle reset it\./);
+    assert.match(t, /His lead in the IT cabinet came out that night\./);
+    assert.doesNotMatch(t, /found the pump\.|before anyone found it|survived the arrest|never recovered/);
+    assert.doesNotMatch(t, /Ghost turned Bed 2's noradrenaline down from outside the building\. You cut/);
 });
 
 test('r8b: IT first, port 17 in the crisis, Doyle finds it within the clock, HaX text, console call comes', () => {
@@ -849,6 +856,13 @@ test('r9: clock runs out, arrest window (port 17 still offered, ward busy), revi
     w.advance(20000);
     assert.equal(w.G.restore_aftermath_shown, true);
     assert.ok(w.said(DOYLE, DOYLE_AFTER.escrow) && !w.said(DOYLE, DOYLE_AFTER.combined));
+    // S10a: the debrief names her heart stopping and her death, and counts four deaths (Pryce bagged)
+    const t = playDebrief(w.G).text;
+    assert.match(t, /Her heart stopped before anyone found it\./);
+    assert.match(t, /Mrs Hargreaves never recovered from the arrest\. The console told you she wouldn't last eight hours on paper\./);
+    assert.match(t, /Four people died in that window\./);
+    assert.match(t, /It would have been five\. Mr Pryce/);
+    assert.doesNotMatch(t, /survived the arrest/);
     // the combined restore at the same point: Doyle's four-hour line, no warning flag, she lives
     const c = makeWorld(); c.strike(); c.advance(195000);
     assert.equal(c.G.bed2_back, true);
@@ -858,6 +872,9 @@ test('r9: clock runs out, arrest window (port 17 still offered, ward busy), revi
     c.advance(300000);
     assert.equal(c.G.patient_bed2_deceased, false);
     assert.ok(c.said(DOYLE, DOYLE_AFTER.combined) && !c.said(DOYLE, DOYLE_AFTER.died));
+    const ct = playDebrief(c.G).text;
+    assert.match(ct, /Mrs Hargreaves survived the arrest\./);
+    assert.doesNotMatch(ct, /never recovered/);
     // escrow, Pryce lost instead of bagged: the death setter closes the window and the decline follows
     const d = makeWorld(); d.strike(); d.advance(195000);
     chooseRoute(d, 'offline_keys_only');
@@ -866,6 +883,10 @@ test('r9: clock runs out, arrest window (port 17 still offered, ward busy), revi
     assert.equal(d.G.bed4_window_closed, true);
     d.advance(21000);
     assert.equal(d.G.patient_bed2_deceased, true);
+    // five deaths when Pryce was not bagged
+    const dt = playDebrief(d.G).text;
+    assert.match(dt, /Five people died in that window\./);
+    assert.match(dt, /Mrs Hargreaves never recovered from the arrest/);
 });
 
 test('r9b: restore chosen before flag 4, then strike, clock runs out: arrest and revive, decision-first texts', () => {
@@ -894,6 +915,12 @@ test('r9b: restore chosen before flag 4, then strike, clock runs out: arrest and
     e.advance(60000);
     assert.equal(e.G.patient_bed2_deceased, false);
     assert.ok(!e.said(DOYLE, DOYLE_AFTER.died));
+    // S10a: the debrief says she survived the arrest, and counts no death for her
+    e.set('bed4_manually_stabilised', false);
+    const et = playDebrief(e.G).text;
+    assert.match(et, /Mrs Hargreaves survived the arrest\./);
+    assert.doesNotMatch(et, /never recovered/);
+    assert.match(et, /Four people died in that window\./);
 });
 
 test('r9c: port 17 pulled before flag 4: early-cut text, no clock, no lights drop, docks stay idle', () => {

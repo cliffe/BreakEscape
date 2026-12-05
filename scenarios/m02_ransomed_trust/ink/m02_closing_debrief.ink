@@ -69,6 +69,19 @@ VAR raval_ko = false
 VAR patient_assaulted = false
 VAR patient_bed4_ko = false
 
+// Ward 3 strike outcomes (m02 story rework, PLAN_R5 2.3.5 / 2.4.5): how the player ended
+// Ghost's change to Bed 2's pump, and whether Mrs Hargreaves's fate was settled by the restore choice.
+VAR bed2_pump_hijacked = false
+VAR bed2_saved_at_bed = false
+VAR bed2_found_by_doyle = false
+VAR bed2_arrested = false
+VAR bed2_back = false
+VAR bed2_arrest_known_at_decision = false
+VAR bed2_warning_seen = false
+VAR patient_bed2_deceased = false
+VAR ghost_clinical_cut = false
+VAR val_vouched = false
+
 // Local
 VAR asked_about_the_call = false
 
@@ -80,6 +93,58 @@ VAR player_cold = false
 EXTERNAL player_name()
 
 // ===========================================
+// HELPERS
+// ===========================================
+
+// The nurse who found or reset Bed 2's pump: Sister Doyle, or Raval if Doyle is down, or the ward.
+=== function nurse_name() ===
+{ward_nurse_ko:
+    {raval_ko:
+        ~ return "the ward"
+    - else:
+        ~ return "Raval"
+    }
+- else:
+    ~ return "Sister Doyle"
+}
+
+// Mrs Hargreaves's fate was settled by the restore choice: she had arrested, the console warned
+// the player she would not last eight hours on paper, and the player chose that route anyway.
+// Keys on the settled state, not on patient_bed2_deceased, which the late-decline timer sets.
+=== function bed2_fate_settled() ===
+~ return bed2_arrest_known_at_decision and bed2_warning_seen and not ward_recovering
+
+// Deaths on the escrow-alone route: Bay B's two and one Renal patient, Mr Pryce unless bagged,
+// and Mrs Hargreaves once her fate is settled.
+=== function slow_deaths() ===
+~ temp n = 3
+{not bed4_manually_stabilised:
+    ~ n = n + 1
+}
+{bed2_fate_settled():
+    ~ n = n + 1
+}
+~ return n
+
+=== function number_cap(n) ===
+{n:
+- 2: ~ return "Two"
+- 3: ~ return "Three"
+- 4: ~ return "Four"
+- 5: ~ return "Five"
+- else: ~ return "{n}"
+}
+
+=== function number_word(n) ===
+{n:
+- 2: ~ return "two"
+- 3: ~ return "three"
+- 4: ~ return "four"
+- 5: ~ return "five"
+- else: ~ return "{n}"
+}
+
+// ===========================================
 // DEBRIEF START
 // ===========================================
 
@@ -88,14 +153,14 @@ EXTERNAL player_name()
 // scenario completes hear_debrief if the last line was never reached.
 #set_global:debrief_played:true
 #speaker:narrator
-Narrator: SAFETYNET headquarters. Forty-eight hours after St. Catherine's.
+Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 
 #speaker:agent_0x99
 Agent HaX: Agent. Sit down. You've earned the chair.
 
 Agent HaX: Systems are back. Patients are stable. But I've read your field notes twice and I keep landing on the same thing.
 
-Agent HaX: This wasn't a burglary. Ghost didn't want money. They wanted a lesson taught in bodies.
+Agent HaX: This wasn't a burglary. {paid_ransom:Ghost took the money, and it was never the point.|Ghost never needed the money.} They wanted a lesson taught in bodies.
 
 Agent HaX: Casualties, calculated in advance, signed off before the operation started.
 
@@ -108,8 +173,7 @@ Agent HaX: We've seen that signature before. You've seen it before.
     -> debrief_hub
 * [Say that plainly. Who's really behind this?]
     ~ player_shaken = true
-    Agent HaX: You already know the answer you don't want. So do I.
-    Agent HaX: We'll get to it. Ask me what you need first.
+    Agent HaX: The Architect. Ask me about them.
     -> debrief_hub
 
 // ===========================================
@@ -128,7 +192,7 @@ Agent HaX: {&What do you want to know?|What else?|Anything more before we get to
     -> q_ghost_identity
 * {q_entropy_link < 1} [This was ENTROPY again -- like Derek's cell at Viral Dynamics.]
     -> q_entropy_link
-* {q_entropy_link > 0 and q_architect < 1} [Then who's running the cells? The Architect?]
+* {(q_entropy_link > 0 or player_shaken) and q_architect < 1} [Then who's running the cells? The Architect?]
     -> q_architect
 * {cover_burned and not asked_about_the_call} [Someone took my name off their system mid-job. I want to talk about that.]
     -> q_the_phone_call
@@ -256,18 +320,6 @@ Agent HaX: We don't have a name. We have a philosophy, a signature, and now two 
 === mission_summary ===
 #speaker:agent_0x99
 
-// Round 1 (VM alignment): the projections are in the manifesto, not the flag-4 log.
-{lore_ghosts_manifesto_found:
-    Agent HaX: You found Ghost's manifesto. The mortality calculations.
-}
-
-// R6: the technical-arc recap is unconditional now. It used to be gated to
-// players who did NOT submit the ghost log and did NOT find the manifesto, so the
-// completionist -- who most earned the reflection -- was routed to the manifesto
-// lines and never heard it. Same line, always fires; it sits alongside, not
-// instead of, the manifesto beats above.
-Agent HaX: The exploit chain was exactly what Ghost's communications suggested. The ProFTPD 1.3.3c backdoor, fourteen years unpatched. Standard ENTROPY playbook.
-
 {ghost_keys_used:
     Agent HaX: And you took Ghost's keys. Free, on Ghost's terms. The restore ran on the attacker's goodwill, and the price was a promise.
     Agent HaX: The ethics of it depend entirely on what you did at the press terminal.
@@ -275,6 +327,42 @@ Agent HaX: The exploit chain was exactly what Ghost's communications suggested. 
     {ghost_deal_accepted:
         Agent HaX: You shook on Ghost's deal and then never used their keys. I'm not sure Ghost knows what to make of that. I'm not sure I do.
     }
+}
+
+-> ward3_pump
+
+// ===========================================
+// WARD 3 PUMP -- how the player ended Ghost's strike on Bed 2
+// Each line names what the player did and what it caused.
+// ===========================================
+
+=== ward3_pump ===
+#speaker:agent_0x99
+
+{bed2_saved_at_bed:
+    Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You found the pump and pulled it off his network, and {nurse_name()} reset it.
+}
+{bed2_found_by_doyle:
+    Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You cut his lead in IT, and {nurse_name()} found the pump.
+}
+{bed2_arrested and not bed2_saved_at_bed and not bed2_found_by_doyle:
+    Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. Her heart stopped before anyone found it.
+    {bed2_back:
+        Agent HaX: They got her back.
+    }
+    {not bed2_fate_settled():
+        Agent HaX: Mrs Hargreaves survived the arrest.
+    }
+}
+{ghost_clinical_cut and not bed2_found_by_doyle:
+    {bed2_pump_hijacked:
+        Agent HaX: His lead in the IT cabinet came out that night.
+    - else:
+        Agent HaX: You pulled his lead from the IT cabinet before he used it on Ward 3.
+    }
+}
+{ghost_clinical_cut and ghost_keys_used:
+    Agent HaX: You cut his wire into the ward devices. Taking his keys let him back into the servers anyway.
 }
 
 -> patient_outcomes
@@ -332,12 +420,9 @@ Agent HaX: The hundred and fifty thousand. You should know where it goes.
 
 Agent HaX: Ghost's keys. The wards were back inside the hour and St. Catherine's didn't pay a penny for it.
 
-Agent HaX: Ghost's restore brought the ward monitors up first, before anything else in the estate.
-Agent HaX: One died in the night, and she was critical before any of this started. It's the best number any route had.
+Agent HaX: Ghost's restore brought the ward monitors up first. One died in the night, and she was critical before any of this started. It's the best number any route had.
 
-Agent HaX: And Ghost is still in that network. The keys were Ghost's, so every host they decrypted is a host Ghost can reach again.
-Agent HaX: The trust's incident team has found three ways back in so far, and they don't think that's all of them.
-Agent HaX: Remember that the next time anybody offers you something for free.
+Agent HaX: And Ghost is still in that network. Every host they decrypted is a host Ghost can reach again. The trust's incident team has found three ways back in so far, and they don't think that's all of them.
 
 -> entropy_funding_discussion
 
@@ -346,13 +431,9 @@ Agent HaX: Remember that the next time anybody offers you something for free.
 
 Agent HaX: You ran the combined restore. Ghost's own key material from the staging cache and the physical set from the safe, together.
 
-Agent HaX: Four hours. Systems back well inside the window.
-
-Agent HaX: Two died, both of them critical long before ENTROPY got anywhere near that building. The wards held.
+Agent HaX: Four hours. Systems back well inside the window. Two died, both of them critical long before ENTROPY got anywhere near that building.
 
 Agent HaX: And you paid ENTROPY nothing. That's the closest thing to a clean result this night had.
-
-Agent HaX: It cost you the legwork instead of costing them the win.
 
 -> entropy_funding_discussion
 
@@ -361,21 +442,29 @@ Agent HaX: It cost you the legwork instead of costing them the win.
 
 Agent HaX: Offline keys alone. Eight hours to the wards, and they came back mid-afternoon with the generators nearly dry.
 
-Agent HaX: {bed4_manually_stabilised:Five|Six} people died in that window. Ventilator complications, a dialysis failure, two cardiac arrests that nobody was watching a screen for.
+Agent HaX: {number_cap(slow_deaths())} people died in that window.
+Agent HaX: Bay B had two patients critical before any of this started. You saw it on the ward board.
+Agent HaX: One of the Renal patients went when the dialysis failed on paper obs.
 
 {patient_bed4_deceased and patient_bed4_ko:
-    Agent HaX: One of the six was Mr Pryce in Bed 4. You struck him earlier in the night.
+    Agent HaX: Mr Pryce in Bed 4 was one of them. You struck him earlier in the night.
     Agent HaX: When his circuit alarmed he couldn't call out, and nobody reached him in time. That one I am putting on you.
 }
 {patient_bed4_deceased and not patient_bed4_ko:
-    Agent HaX: One of the six was the ventilated gentleman in Bed 4. Mr Pryce.
+    Agent HaX: Mr Pryce in Bed 4 was one of them.
     Agent HaX: His circuit alarmed with no relay to carry it to the desk, and by the time a nurse got down the row it was over.
     Agent HaX: You were in the building when it happened. I'm not putting that on you. But a faster route home might have reached him.
 }
+{not patient_bed4_deceased and not bed4_manually_stabilised:
+    Agent HaX: Mr Pryce in Bed 4 died, and nobody got to the bag.
+}
 {bed4_manually_stabilised:
-    Agent HaX: It would have been six. Mr Pryce in Bed 4 went into a high-pressure alarm with nothing to carry it to the station.
+    Agent HaX: It would have been {number_word(slow_deaths() + 1)}. Mr Pryce in Bed 4 went into a high-pressure alarm with nothing to carry it to the station.
     Agent HaX: You bagged him by hand until a nurse could take over. He's alive because you were standing there when the machine turned on him.
     Agent HaX: Sister Doyle asked me to make sure that was written down.
+}
+{bed2_fate_settled():
+    Agent HaX: Mrs Hargreaves never recovered from the arrest. The console told you she wouldn't last eight hours on paper.
 }
 
 * [Those deaths are on the timeline I chose.]
@@ -387,7 +476,7 @@ Agent HaX: {bed4_manually_stabilised:Five|Six} people died in that window. Venti
 === manual_recovery_guilt ===
 #speaker:agent_0x99
 
-Agent HaX: {bed4_manually_stabilised:Three|Four} people died in a crisis Ghost built. You were the one trying to put it out.
+Agent HaX: {number_cap(slow_deaths())} people died in a crisis Ghost built. You were the one trying to put it out.
 
 Agent HaX: The review will make a lot of the fact that two of them were already very ill.
 Agent HaX: Better you hear that from me than read it. And better you don't lean on it.
@@ -417,15 +506,14 @@ Agent HaX: Ghost's next hospital target is delayed. Possibly cancelled.
 #speaker:agent_0x99
 
 {paid_ransom:
-    Agent HaX: Paid in Bitcoin. We watched it move for about six hours.
-    Agent HaX: Then it went through a swap service in a jurisdiction that doesn't answer us, and came out as something with no readable ledger.
-    Agent HaX: Which means Ransomware Incorporated is funded for their next two or three operations, and we have a very tidy report about the first six hours of it.
+    Agent HaX: We watched the payment move for about six hours. Then it went through a swap service that doesn't answer us, and came out with no readable ledger.
+    Agent HaX: Ransomware Incorporated is funded for their next two or three operations.
 }
 {not paid_ransom:
     Agent HaX: No transaction means no financial trail, which cuts both ways. Less to trace, but they have less too.
 }
 
--> hospital_status
+-> ghost_status
 
 // ===========================================
 // HOSPITAL STATUS
@@ -532,7 +620,7 @@ Agent HaX: He's Director of Cyber Security at Royal Northern now. Full team, pro
 
 Agent HaX: He asked us to pass something on: "Tell the agent who documented my warnings. They gave me my career back."
 
--> ghost_status
+-> aftermath_hub
 
 === gary_unprotected_exposed ===
 #speaker:agent_0x99
@@ -545,7 +633,7 @@ Agent HaX: He survived it. But he asked me: "Does the agency know what happened 
 
 Agent HaX: I told him yes. We know.
 
--> ghost_status
+-> aftermath_hub
 
 // ===========================================
 // NPC OUTCOMES (Quiet Path)
@@ -577,7 +665,7 @@ Agent HaX: Promoted to Director of Cyber Security, full budget authority.
 
 Agent HaX: He sent a message. "Thank whoever documented the warnings. Saved my career."
 
--> ghost_status
+-> aftermath_hub
 
 === gary_unprotected_quiet ===
 #speaker:agent_0x99
@@ -598,7 +686,7 @@ Agent HaX: That's the injustice that radicalises people. The ones who did the ri
 
 Agent HaX: Ghost isn't wrong about the problem.
 
--> ghost_status
+-> aftermath_hub
 
 // ===========================================
 // GHOST STATUS
@@ -621,7 +709,7 @@ Agent HaX: Ransomware Incorporated is still operational.
     {paid_ransom:
         Agent HaX: We have a transaction trail. Financial data for an operation further down the line.
     - else:
-        Agent HaX: And they paid for tonight out of their own pocket.
+        Agent HaX: And they paid for that night out of their own pocket.
     }
     -> insider_status
 
@@ -656,13 +744,7 @@ Agent HaX: Ransomware Incorporated is still operational.
 #speaker:agent_0x99
 #set_global:reeves_fate:arrested
 
-Agent HaX: And you got the one Ghost planted inside. Graham Reeves, badge SC-4471.
-
-Agent HaX: He authorised the fire drill that put ENTROPY's device on the LAN, six weeks before you walked in.
-
-{cover_burned:
-    Agent HaX: And he made the phone call. Which means the man slowing you down all night was standing four feet from the evidence, being helpful.
-}
+Agent HaX: Graham Reeves, badge SC-4471, the one Ghost planted inside. He authorised the fire drill that put the device on the network.
 
 {reeves_stance == "quiet":
     Agent HaX: You took him quietly. No scene in the boardroom, and he held his wrists out before you asked.
@@ -672,12 +754,9 @@ Agent HaX: He authorised the fire drill that put ENTROPY's device on the LAN, si
     Agent HaX: You named him publicly alongside the board. He'll stand next to their negligence in every story that runs.
 }
 
-Agent HaX: We've had his post assignments, his access logs, his handler contacts for six hours now.
+Agent HaX: We've had his post assignments, his access logs, his handler contacts for two weeks now.
 
 Agent HaX: One arrest, and a thread into the whole cell.
-
-Agent HaX: Underpaid, ignored, radicalised by the same negligence he helped punish.
-
 
 -> entropy_coordination_reveal
 
@@ -764,23 +843,46 @@ Agent HaX: Next time we go into one of these, we look harder for the person hold
 {lore_zds_invoice_found:
     Agent HaX: That invoice from the boardroom safe confirmed it. Zero Day Syndicate sourced the ProFTPD exploit.
 }
-Agent HaX: Crypto Anarchists handle payment processing across all cells.
-
 {lore_cryptosecure_found:
     Agent HaX: The CryptoSecure intelligence you recovered. That's their financial front. We're building a picture of the network.
 }
 
 {lore_ghosts_manifesto_found:
-    Agent HaX: And the manifesto. Ghost's own statement of intent, staged on their own hardware, signed off by the Architect.
-    Agent HaX: Analysts have had it two days and nobody's slept. We expected ravings.
-    Agent HaX: It's a costed argument with an error bar on it, and the last line reads: "I am not asking to be forgiven. I am asking to be understood."
+    Agent HaX: Analysts have had Ghost's manifesto two weeks and nobody's slept. We expected ravings. It's a costed argument with an error bar on it.
     Agent HaX: That document is the best thing you brought out of that building. It tells us what we're actually fighting.
 }
 
 Agent HaX: The Zero Day Syndicate is next in our sights. The Crypto Anarchists, further down the line.
 
+-> aftermath_hub
 
--> staff_outcomes
+// ===========================================
+// AFTERMATH HUB -- optional: the hospital and its people. The player can skip to the end.
+// ===========================================
+
+=== aftermath_hub ===
+#speaker:agent_0x99
+
+- (options)
+{hospital_status + npc_outcomes_exposed + npc_outcomes_quiet == 0:
+    Agent HaX: That's the operation. Anything about the hospital you want to hear before I let you go?
+- else:
+    Agent HaX: Anything else about the hospital?
+}
+
+* {hospital_status == 0} [What happened to St. Catherine's?]
+    -> hospital_status
+* {hospital_status > 0 and npc_outcomes_exposed + npc_outcomes_quiet == 0} [What happened to Dr. Kim and Gary?]
+    -> kim_gary_by_path
++ [That's enough. Who else do I owe?]
+    -> staff_outcomes
+
+=== kim_gary_by_path ===
+{exposed_hospital:
+    -> npc_outcomes_exposed
+- else:
+    -> npc_outcomes_quiet
+}
 
 // ===========================================
 // THE PEOPLE WHO HELPED -- the mission's social ledger
@@ -788,8 +890,6 @@ Agent HaX: The Zero Day Syndicate is next in our sights. The Crypto Anarchists, 
 
 === staff_outcomes ===
 #speaker:agent_0x99
-
-Agent HaX: One last section, and then I'll let you go. The people.
 
 {bernie_vouched:
     Agent HaX: Bernadette Nwosu, night reception. She put her own staff number against a stranger on the word of one honest conversation, and she was right.
@@ -835,8 +935,10 @@ Agent HaX: One last section, and then I'll let you go. The people.
     }
     {insider_identified:
         Agent HaX: Val Okonkwo had Reeves in her notebook for six weeks and was told twice to leave it.
-    Agent HaX: Her log is now the spine of the case against him.
-        Agent HaX: She has asked, through her union, that the record show she raised it. It will.
+        Agent HaX: Her log is now the spine of the case against him. She has asked, through her union, that the record show she raised it. It will.
+    }
+    {val_vouched:
+        Agent HaX: Val Okonkwo's name is still in her own book next to yours. Nobody's asked her to take it out.
     }
 }
 
@@ -875,7 +977,7 @@ Agent HaX: Here's what I'll say, Agent.
     Agent HaX: You named Derek the moment I raised it. Cold. Focused. Useful, in this work.
 }
 {player_shaken:
-    Agent HaX: You couldn't say the Architect's name out loud when you came in. Good. The day this stops costing you something is the day I start worrying about you.
+    Agent HaX: You asked me who was really behind it before you'd sat down. Good. The day this stops costing you something is the day I start worrying about you.
 }
 
 {advised_board_refuse and paid_ransom:
@@ -927,7 +1029,7 @@ Agent HaX: You made it anyway, at four in the morning, with half the facts and f
                 Agent HaX: You gave ENTROPY nothing and still had the wards back in four hours. Two died who were most likely going regardless. That is about as well as this ends.
             - else:
                 Agent HaX: ENTROPY went home empty-handed. Long-term, that matters.
-                Agent HaX: {bed4_manually_stabilised:Three|Four} people died in the downtime. That also matters.
+                Agent HaX: {number_cap(slow_deaths())} people died in the downtime. That also matters.
             }
         }
     }
@@ -951,9 +1053,7 @@ Agent HaX: You made it anyway, at four in the morning, with half the facts and f
     Agent HaX: Zero Day Syndicate. Our analysts traced Ghost's exploit back to them after you left. They picked St. Catherine's out of 214 hospitals.
 }
 
-Agent HaX: Shut down their exploit marketplace and ENTROPY loses its technical supply chain across all cells.
-
-Agent HaX: Operation Cyber Arsenal.
+Agent HaX: Shut down their exploit marketplace and ENTROPY loses its technical supply chain across all cells. Operation Cyber Arsenal.
 
 * [Let's take them down.]
     -> debrief_close
