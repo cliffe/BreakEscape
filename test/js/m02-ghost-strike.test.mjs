@@ -1,0 +1,612 @@
+// m02 S7a: Ghost's strike on Ward 3 (PLAN_R5 2.3, section 8 "Strike routes and tests").
+// Runs the real ScenarioTimerDispatcher over the rendered scenario's timers, and the real
+// NPCManager condition and once-only checks over the rendered eventMappings, on a small
+// synchronous event bus that applies each firing mapping's setGlobal in key order, as
+// npc-manager.js does. HaX and Ghost are phone NPCs (registered at game start); Doyle and
+// Raval only hear events once the ward has loaded (systems/npc-lazy-loader.js).
+// The dock and port-17 rows are S7b objects: until they exist the test checks the plan's
+// row conditions (2.3.3, 2.3.4) over every state the strike can reach.
+// Run with: node --test test/js/m02-ghost-strike.test.mjs
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '../..');
+const js = join(root, 'public/break_escape/js');
+const sys = join(js, 'systems');
+const quiet = { log: console.log, warn: console.warn, info: console.info, error: console.error };
+const hush = () => { console.log = console.warn = console.info = () => {}; };
+const loud = () => { Object.assign(console, quiet); };
+
+// ---------------------------------------------------------------- the scenario, rendered
+
+function renderedScenario() {
+    const script = `$stdout = File.open(File::NULL, 'w'); $stderr = File.open(File::NULL, 'w')
+      require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      json, = render_erb_to_json(File.join(${JSON.stringify(root)}, 'scenarios/m02_ransomed_trust/scenario.json.erb'))
+      STDOUT.puts JSON.generate(json)`;
+    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+}
+const SC = renderedScenario();
+const findNpc = (node, id) => {
+    if (Array.isArray(node)) { for (const x of node) { const r = findNpc(x, id); if (r) return r; } return null; }
+    if (node && typeof node === 'object') {
+        if (node.id === id && Array.isArray(node.eventMappings)) return node;
+        for (const x of Object.values(node)) { const r = findNpc(x, id); if (r) return r; }
+    }
+    return null;
+};
+const HAX = 'agent_0x99', GHOST = 'ghost', DOYLE = 'ward_nurse', RAVAL = 'roaming_ward_nurse';
+const NPCS = Object.fromEntries([HAX, GHOST, DOYLE, RAVAL].map(id => [id, findNpc(SC, id)]));
+const TIMERS = Object.fromEntries(SC.timers.map(t => [t.id, t]));
+const DEFAULTS = SC.globalVariables;
+
+// ---------------------------------------------------------------- engine modules
+
+globalThis.window = { gameState: { globalVariables: {} } };
+const dataUrl = src => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+const dir = mkdtempSync(join(tmpdir(), 'm02-ghost-strike-'));
+writeFileSync(join(dir, 'npc-los.mjs'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
+writeFileSync(join(dir, 'phone-chat-speaker.mjs'), readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
+writeFileSync(join(dir, 'npc-manager.mjs'),
+    readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'")
+        .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
+hush();
+const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);
+const { ScenarioTimerDispatcher } = await import(dataUrl(readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8')
+    .split("'../systems/apply-actions.js'").join(`'${dataUrl('export function applyActions() {}')}'`)));
+const MGR = new NPCManager({ on() {}, off() {}, emit() {} }, null);
+loud();
+const NORM = Object.fromEntries(Object.entries(NPCS).map(([id, n]) => [id, MGR._normalizeEventMappings(n.eventMappings)]));
+const evalCond = (cond, globals) => ScenarioTimerDispatcher.prototype._evaluateCondition.call({}, cond, globals);
+
+// ---------------------------------------------------------------- the world: bus, timers, mappings
+
+const T0 = 1_700_000_000_000;
+let NOW = T0;
+Date.now = () => NOW;
+
+function makeWorld({ globals = {}, ward = true } = {}) {
+    const G = { ...DEFAULTS, ...globals };
+    const handlers = new Map();
+    const bus = {
+        on(e, h) { if (!handlers.has(e)) handlers.set(e, []); handlers.get(e).push(h); },
+        off(e, h) { const a = handlers.get(e); if (a) a.splice(a.indexOf(h) >>> 0, 1); },
+        emit(e, p) { for (const h of [...(handlers.get(e) || [])]) h(p); }
+    };
+    NOW = T0;
+    window.gameState = { globalVariables: G };
+    window.eventDispatcher = bus;
+    window.isVmContextActive = () => false;
+    window.MinigameFramework = null;
+    MGR.triggeredEvents = new Map();
+    const fired = [];   // { owner, idx, pattern, text, at }
+    const loaded = new Set();
+    const subscribe = owner => {
+        if (loaded.has(owner)) return;
+        loaded.add(owner);
+        const norm = NORM[owner];
+        for (const pattern of new Set(norm.map(m => m.eventPattern))) {
+            bus.on(pattern, payload => {
+                norm.forEach((mp, idx) => {
+                    if (mp.eventPattern !== pattern) return;
+                    const config = MGR._buildMappingConfig(mp, idx);
+                    const check = MGR._mappingWouldFire(owner, pattern, config, payload);
+                    if (!check.fire) return;
+                    MGR.triggeredEvents.set(check.eventKey, { count: 1, lastTime: 0 });
+                    fired.push({ owner, idx, pattern, text: mp.bark || mp.sendTimedMessage?.message || null, at: NOW - T0 });
+                    for (const [k, v] of Object.entries(mp.setGlobal || {})) {
+                        const oldValue = G[k];
+                        G[k] = v;
+                        bus.emit(`global_variable_changed:${k}`, { name: k, value: v, oldValue });
+                    }
+                });
+            });
+        }
+    };
+    subscribe(HAX); subscribe(GHOST);
+    hush();
+    const disp = new ScenarioTimerDispatcher({ timers: SC.timers }, { startTime: T0 });
+    loud();
+    const w = {
+        G, fired, disp,
+        loadWard() { subscribe(DOYLE); subscribe(RAVAL); },
+        set(k, v) { const oldValue = G[k]; G[k] = v; hush(); try { bus.emit(`global_variable_changed:${k}`, { name: k, value: v, oldValue }); } finally { loud(); } },
+        emit(e, p) { hush(); try { bus.emit(e, p); } finally { loud(); } },
+        advance(ms) { hush(); try { for (let t = 0; t < ms; t += 1000) { NOW += 1000; disp.update(NOW); } } finally { loud(); } },
+        // ghost_strike_go comes from the flag-4 HaX mapping; the arm fires 5 s later
+        strike() { w.set('ghost_strike_go', true); w.advance(6000); },
+        row: rows => rows.filter(r => evalCond(r.cond, G)),
+        // the player's three pulls, offered only through a confirm row that holds
+        pull2() { if (!w.row(BED2).some(r => r.confirm)) return false; w.set('bed2_pump_isolated', true); return true; },
+        pull3() { if (!w.row(BED3).some(r => r.confirm)) return false; w.set('doyle_busy_bed3', true); w.set('bed3_pump_isolated', true); return true; },
+        cut17() { if (!w.row(PORT17).some(r => r.confirm)) return false; w.set('ghost_clinical_cut', true); return true; },
+        said: (owner, idx) => fired.some(f => f.owner === owner && f.idx === idx)
+    };
+    if (ward) w.loadWard();
+    return w;
+}
+
+// ---------------------------------------------------------------- rows (PLAN_R5 2.3.3, 2.3.4, 2.3.9)
+
+const g = s => s.replace(/(!?)\b([a-z][a-z0-9_]*)\b/g, (m, bang, name) => `${bang}globalVars.${name}`);
+const BED2 = [
+    { id: 'idle', cond: g('!bed2_pump_hijacked') },
+    { id: 'pull', confirm: true, cond: g('bed2_crisis_live && !ghost_clinical_cut && !bed2_pump_isolated') },
+    { id: 'point', confirm: true, cond: g('bed2_crisis_live && ghost_clinical_cut && !bed2_pump_isolated') },
+    { id: 'on_it', cond: g('bed2_pump_isolated && bed2_crisis_live') },
+    { id: 'arrest', cond: g('bed2_arrested && !bed2_back') },
+    { id: 'over', cond: g('bed2_crisis_over') }
+];
+const BED3 = [
+    { id: 'idle', cond: g('!bed2_pump_hijacked') },
+    { id: 'pull', confirm: true, cond: g('bed2_crisis_live && !ghost_clinical_cut && !bed3_pump_isolated && !bed2_reset_underway') },
+    { id: 'cut', cond: g('bed2_crisis_live && ghost_clinical_cut') },
+    { id: 'doyle_at_bed2', cond: g('bed2_crisis_live && !ghost_clinical_cut && !bed3_pump_isolated && bed2_reset_underway') },
+    { id: 'alarm', cond: g('bed2_crisis_live && !ghost_clinical_cut && bed3_pump_isolated') },
+    { id: 'arrest', cond: g('bed2_arrested && !bed2_back') },
+    { id: 'over', cond: g('bed2_crisis_over') }
+];
+const PORT17 = [
+    { id: 'pre', confirm: true, cond: g('!bed2_pump_hijacked && !ghost_clinical_cut') },
+    { id: 'crisis', confirm: true, cond: g('bed2_crisis_live && !ghost_clinical_cut') },
+    { id: 'after', confirm: true, cond: g('!bed2_crisis_live && bed2_pump_hijacked && !ghost_clinical_cut') },
+    { id: 'empty', cond: g('ghost_clinical_cut') }
+];
+const LIGHTS_DOWN = g('bed2_pump_hijacked && !ghost_clinical_cut && !ward3_lights_restored');
+const STATE_KEYS = ['bed2_pump_hijacked', 'bed2_crisis_live', 'bed2_crisis_over', 'bed2_arrested', 'bed2_back',
+    'ghost_clinical_cut', 'bed2_pump_isolated', 'bed3_pump_isolated', 'bed2_reset_underway'];
+const stateKey = G => STATE_KEYS.map(k => (G[k] ? k : null)).filter(Boolean).join(',') || '(pre-strike)';
+
+// ---------------------------------------------------------------- mapping lookups
+
+const tail = (owner, n) => NORM[owner].slice(-n).map(m => m.eventPattern.replace('global_variable_changed:', ''));
+const idx = (owner, pattern, pred = () => true) => {
+    const i = NORM[owner].findIndex(m => m.eventPattern === pattern && pred(m));
+    assert.ok(i >= 0, `${owner} has a mapping on ${pattern}`);
+    return i;
+};
+const gv = name => `global_variable_changed:${name}`;
+const RDM = m => /(^|[^!])globalVars\.ransom_decision_made/.test(m.condition);
+const NOT_RDM = m => /!globalVars\.ransom_decision_made/.test(m.condition);
+const H = {
+    saved: idx(HAX, gv('bed2_saved_at_bed')), found: idx(HAX, gv('bed2_found_by_doyle')),
+    back: idx(HAX, gv('bed2_back'), NOT_RDM), backDecided: idx(HAX, gv('bed2_back'), RDM),
+    pointer: idx(HAX, gv('bed2_crisis_over')), estates: idx(HAX, gv('ward3_lights_restored'))
+};
+const GH = {
+    strike: idx(GHOST, gv('bed2_pump_hijacked')), early: idx(GHOST, gv('ghost_strike_go')),
+    arrestKnown: idx(GHOST, gv('ransom_decision_made'), m => m.setGlobal?.bed2_arrest_known_at_decision === true),
+    underway: idx(GHOST, gv('bed2_pump_isolated'), m => m.setGlobal?.bed2_reset_underway === true),
+    saved: idx(GHOST, gv('bed2_saved_at_bed')), found: idx(GHOST, gv('bed2_found_by_doyle')),
+    back: idx(GHOST, gv('bed2_back'), NOT_RDM), backDecided: idx(GHOST, gv('bed2_back'), RDM),
+    consoleFirst: NORM[GHOST].findIndex(m => m.targetKnot === 'on_recovery_console'),
+    consoleSecond: NORM[GHOST].findIndex((m, i) => i !== NORM[GHOST].findIndex(x => x.targetKnot === 'on_recovery_console')
+        && /backup_recovery/.test(m.condition || '') && /ghost_offer_made === true/.test(m.condition || ''))
+};
+// The two Ghost console calls, read the way the engine reads them, at the given globals.
+function consoleCallsHold(G) {
+    const probe = (i, extra) => {
+        const saved = window.gameState;
+        window.gameState = { globalVariables: { ...G, ...extra } };
+        try {
+            const cfg = MGR._buildMappingConfig(NORM[GHOST][i], 9000 + i);
+            return MGR._mappingWouldFire('console-probe', NORM[GHOST][i].eventPattern, cfg, { objectType: 'backup_recovery' }).fire;
+        } finally { window.gameState = saved; }
+    };
+    return [probe(GH.consoleFirst, { restore_manifest_obtained: true }), probe(GH.consoleSecond, { ghost_offer_made: true })];
+}
+const findAll = (node, pred, out = []) => {
+    if (Array.isArray(node)) node.forEach(x => findAll(x, pred, out));
+    else if (node && typeof node === 'object') { if (pred(node)) out.push(node); Object.values(node).forEach(x => findAll(x, pred, out)); }
+    return out;
+};
+
+// ================================================================ structure
+
+test('mappings: appended last on each owner list, in order, with the right guards', () => {
+    assert.deepEqual(tail(HAX, 6), ['bed2_saved_at_bed', 'bed2_found_by_doyle', 'bed2_back', 'bed2_crisis_over', 'ward3_lights_restored', 'bed2_back']);
+    assert.deepEqual(tail(GHOST, 8), ['bed2_pump_hijacked', 'ghost_strike_go', 'ransom_decision_made', 'bed2_pump_isolated',
+        'bed2_saved_at_bed', 'bed2_found_by_doyle', 'bed2_back', 'bed2_back']);
+    assert.deepEqual(tail(DOYLE, 6), ['room_entered:hospital_ward', 'bed2_pump_isolated', 'bed2_pump_isolated', 'bed3_pump_isolated', 'bed2_arrested', 'bed2_back']);
+    assert.deepEqual(tail(RAVAL, 5), ['bed2_pump_hijacked', 'bed2_arrested', 'bed2_pump_isolated', 'bed2_pump_isolated', 'bed3_pump_isolated']);
+    for (const m of NORM[DOYLE].slice(-6)) assert.match(m.condition, /!globalVars\.ward_nurse_ko/, `Doyle ${m.eventPattern} is guarded`);
+    for (const m of NORM[RAVAL].slice(-5)) assert.match(m.condition, /!globalVars\.raval_ko/, `Raval ${m.eventPattern} is guarded`);
+    // the two setters: on Ghost's list (registered at game start, never knocked out), no nurse guard
+    for (const i of [GH.arrestKnown, GH.underway]) assert.doesNotMatch(NORM[GHOST][i].condition, /_ko\b/, 'setter has no knock-out guard');
+    // the bed2_back pair splits on ransom_decision_made; the twins are the last on each list
+    assert.equal(H.backDecided, NORM[HAX].length - 1);
+    assert.equal(GH.backDecided, NORM[GHOST].length - 1);
+    assert.doesNotMatch(NORM[HAX][H.backDecided].sendTimedMessage.message, /eight hours/);
+    assert.doesNotMatch(NORM[GHOST][GH.backDecided].sendTimedMessage.message, /eight hours/);
+    // the flag-4 HaX mapping starts the strike: ghost_strike_go is its last setGlobal key
+    const flag4 = NORM[HAX].filter(m => m.setGlobal && 'ghost_strike_go' in m.setGlobal);
+    assert.equal(flag4.length, 1, 'one mapping sets ghost_strike_go');
+    assert.equal(Object.keys(flag4[0].setGlobal).at(-1), 'ghost_strike_go');
+});
+
+test("Ghost's reaction texts: value === true is the only positive term (bar the decided twin) and they sit last", () => {
+    const reactions = NORM[GHOST].slice(-4);
+    const positive = c => [...c.matchAll(/(!?)globalVars\.(\w+)/g)].filter(m => !m[1]).map(m => m[2]);
+    for (const m of reactions.slice(0, 3)) {
+        assert.match(m.condition, /^value === true\b/);
+        assert.deepEqual(positive(m.condition), [], `${m.eventPattern} reads no positive global`);
+        assert.ok(m.sendTimedMessage && m.sendTimedMessage.delay === 6000);
+    }
+    assert.deepEqual(positive(reactions[3].condition), ['ransom_decision_made'], 'the decided twin reads only the decision');
+    assert.equal(reactions[3].sendTimedMessage.delay, 6000);
+    assert.equal(NORM[GHOST][GH.saved].condition, 'value === true && !globalVars.ghost_clinical_cut');
+});
+
+test("Raval's Bed 2 mapping has both free and busy variants (Doyle down)", () => {
+    const r = NORM[RAVAL].filter(m => m.eventPattern === gv('bed2_pump_isolated'));
+    assert.equal(r.length, 2);
+    assert.ok(r.some(m => /!globalVars\.doyle_busy_bed3/.test(m.condition)) && r.some(m => /globalVars\.doyle_busy_bed3 === true/.test(m.condition)));
+    for (const m of r) assert.match(m.condition, /globalVars\.ward_nurse_ko === true/);
+});
+
+test('timers: arm, clock, resets, revive and lights as planned; outcome flags set last', () => {
+    const arm = TIMERS.bed2_hijack_arm;
+    assert.equal(arm.startOnGlobal, 'ghost_strike_go');
+    assert.equal(arm.waitUntilIdle, true);
+    assert.equal(arm.condition, '!globalVars.ward_nurse_ko && !globalVars.patient_bed2_ko && !globalVars.ghost_clinical_cut');
+    assert.equal(Object.keys(arm.setGlobal).at(-1), 'bed2_pump_hijacked');
+    const clock = TIMERS.bed2_pump_window;
+    assert.equal(clock.showCountdown, true);
+    assert.equal(clock.label, 'WARD 3 PUMP');
+    assert.equal(Object.keys(clock.setGlobal).at(-1), 'bed2_arrested');
+    assert.ok(!('bed2_crisis_over' in clock.setGlobal), 'the arrest does not set bed2_crisis_over');
+    assert.equal(evalCond(clock.condition, { bed2_crisis_live: true, bed2_reset_underway: true }), false, 'the clock fails while a reset is underway');
+    assert.equal(evalCond(clock.condition, { bed2_crisis_live: true }), true);
+    for (const id of ['bed2_pump_window', 'bed2_reset_by_hand', 'bed2_reset_after_bed3', 'bed2_found_by_hand']) {
+        assert.equal(TIMERS[id].cancelOnGlobal, 'bed2_pump_reset', `${id} cancels on bed2_pump_reset`);
+    }
+    assert.ok(!('cancelOnGlobal' in TIMERS.bed3_alarm_silenced), 'bed3_alarm_silenced has no cancelOnGlobal');
+    const ending = ['bed2_crisis_live', 'bed2_ward_busy', 'bed2_pump_reset', 'patient_bed2_state', 'bed2_crisis_over'];
+    assert.deepEqual(Object.keys(TIMERS.bed2_reset_by_hand.setGlobal), [...ending, 'bed2_saved_at_bed']);
+    assert.deepEqual(Object.keys(TIMERS.bed2_reset_after_bed3.setGlobal), [...ending, 'bed2_saved_at_bed']);
+    assert.deepEqual(Object.keys(TIMERS.bed2_found_by_hand.setGlobal), [...ending, 'bed2_found_by_doyle']);
+    assert.deepEqual(Object.keys(TIMERS.bed2_revive.setGlobal), ending.slice(1).concat('bed2_back'));
+    assert.equal(TIMERS.bed2_revive.startOnGlobal, 'bed2_arrested');
+    assert.equal(TIMERS.ward3_lights_estates.startOnGlobal, 'bed2_crisis_over');
+    assert.deepEqual(TIMERS.ward3_lights_estates.setGlobal, { ward3_lights_restored: true });
+    // the dispatcher marks a timer fired at load when every setGlobal key already holds its value
+    for (const id of ['bed2_hijack_arm', 'bed2_pump_window', 'bed2_reset_by_hand', 'bed3_alarm_silenced', 'bed2_reset_after_bed3',
+        'bed2_found_by_hand', 'bed2_revive', 'ward3_lights_estates']) {
+        const t = TIMERS[id];
+        assert.ok(Object.entries(t.setGlobal).some(([k, v]) => DEFAULTS[k] !== v), `${id} sets something other than defaults`);
+        for (const k of Object.keys(t.setGlobal)) assert.ok(k in DEFAULTS, `${k} is a declared global`);
+    }
+    assert.match(TIMERS.bed2_ambient_drift.condition, /!globalVars\.bed2_pump_hijacked/);
+});
+
+// ================================================================ the strike, simulated
+
+test('a load with flag-3 evidence and no ghost_strike_go leaves the arm dormant', () => {
+    const w = makeWorld({ globals: { insider_badge_id_found: true } });
+    w.advance(60000);
+    assert.equal(w.disp._timerStartTimes.get('bed2_hijack_arm'), null);
+    assert.equal(w.G.bed2_pump_hijacked, false);
+    assert.equal(w.G.bed2_crisis_live, false);
+});
+
+test('arming: 5 s after ghost_strike_go; no strike with Doyle down, Mrs Hargreaves down, or port 17 already pulled', () => {
+    const w = makeWorld();
+    w.set('ghost_strike_go', true);
+    w.advance(4000);
+    assert.equal(w.G.bed2_pump_hijacked, false);
+    w.advance(1000);
+    assert.equal(w.G.bed2_pump_hijacked, true);
+    assert.equal(w.G.bed2_crisis_live, true);
+    assert.equal(w.G.bed2_ward_busy, true);
+    assert.ok(w.said(GHOST, GH.strike), "Ghost's strike text");
+    assert.ok(!w.said(GHOST, GH.early));
+    for (const ko of [{ ward_nurse_ko: true }, { patient_bed2_ko: true }]) {
+        const k = makeWorld({ globals: ko });
+        k.strike(); k.advance(300000);
+        assert.equal(k.G.bed2_pump_hijacked, false, `no strike with ${Object.keys(ko)[0]}`);
+        assert.equal(k.G.bed2_arrested, false);
+    }
+    const c = makeWorld();
+    assert.ok(c.cut17(), 'port 17 can be pulled before flag 4');
+    c.strike(); c.advance(300000);
+    assert.equal(c.G.bed2_pump_hijacked, false);
+    assert.ok(c.said(GHOST, GH.early), "Ghost's early-cut text");
+    assert.ok(!c.said(GHOST, GH.strike));
+});
+
+test('waitUntilIdle: the arm holds for the VM context, person-chat, phone-chat and notes, not for backup-recovery', () => {
+    for (const busy of ['vm', 'person-chat', 'phone-chat', 'notes', 'backup-recovery']) {
+        const w = makeWorld();
+        if (busy === 'vm') window.isVmContextActive = () => true;
+        else window.MinigameFramework = { isOpen: s => s === busy, currentMinigame: { params: {} } };
+        w.set('ghost_strike_go', true);
+        w.advance(20000);
+        if (busy === 'backup-recovery') { assert.equal(w.G.bed2_pump_hijacked, true, 'the console does not hold the strike'); continue; }
+        assert.equal(w.G.bed2_pump_hijacked, false, `${busy} holds the arm`);
+        window.isVmContextActive = () => false; window.MinigameFramework = null;
+        w.advance(1000);
+        assert.equal(w.G.bed2_pump_hijacked, true, `released after ${busy}`);
+    }
+});
+
+test('ending 1, saved at the bed: Doyle resets in 8 s; crisis and ward-busy clear; both console calls hold', () => {
+    const w = makeWorld();
+    w.strike();
+    assert.deepEqual(consoleCallsHold(w.G), [false, false], 'no console call during the crisis');
+    w.advance(30000);
+    assert.ok(w.pull2());
+    assert.equal(w.G.bed2_reset_underway, true);
+    w.advance(8000);
+    assert.equal(w.G.bed2_saved_at_bed, true);
+    assert.equal(w.G.bed2_crisis_live, false);
+    assert.equal(w.G.bed2_ward_busy, false);
+    assert.equal(w.G.patient_bed2_state, 'stable');
+    assert.deepEqual(consoleCallsHold(w.G), [true, true]);
+    w.advance(300000);
+    assert.equal(w.G.bed2_arrested, false, 'the cancelled clock never fires');
+    assert.ok(w.said(HAX, H.saved) && w.said(HAX, H.pointer) && w.said(GHOST, GH.saved));
+    assert.ok(!w.said(HAX, H.found) && !w.said(HAX, H.back));
+});
+
+test('ending 2, found by Doyle: port 17 during the crisis; 90 s later she is found; Estates text silent', () => {
+    const w = makeWorld();
+    w.strike();
+    w.advance(20000);
+    assert.equal(evalCond(LIGHTS_DOWN, w.G), true, 'the lights are down during the crisis');
+    assert.ok(w.cut17());
+    assert.equal(evalCond(LIGHTS_DOWN, w.G), false, 'port 17 brings the lights back at once');
+    w.advance(89000);
+    assert.equal(w.G.bed2_found_by_doyle, false);
+    w.advance(1000);
+    assert.equal(w.G.bed2_found_by_doyle, true);
+    assert.equal(w.G.bed2_crisis_live, false);
+    assert.equal(w.G.bed2_ward_busy, false);
+    assert.deepEqual(consoleCallsHold(w.G), [true, true]);
+    w.advance(120000);
+    assert.equal(w.G.ward3_lights_restored, true);
+    assert.ok(!w.said(HAX, H.estates), 'the Estates text is silent after a port-17 cut');
+    assert.ok(w.said(HAX, H.found) && w.said(GHOST, GH.found));
+    assert.equal(w.G.bed2_arrested, false);
+});
+
+test('ending 3, the clock runs out: arrest window blocks the console; the revive releases it; crisis_over only at the revive', () => {
+    const w = makeWorld();
+    w.strike();
+    w.advance(208000);
+    assert.equal(w.G.bed2_arrested, false);
+    w.advance(1000);
+    assert.equal(w.G.bed2_arrested, true);
+    assert.equal(w.G.bed2_crisis_live, false);
+    assert.equal(w.G.bed2_crisis_over, false, 'the arrest does not set bed2_crisis_over');
+    assert.equal(w.G.bed2_ward_busy, true, 'ward-busy holds through the arrest window');
+    assert.equal(w.G.patient_bed2_state, 'critical');
+    assert.deepEqual(consoleCallsHold(w.G), [false, false], 'no console call in the arrest window');
+    const block = findAll(SC, n => n.confirmBlockedWhen && typeof n.confirmBlockedWhen.condition === 'string')[0]?.confirmBlockedWhen;
+    if (block) assert.equal(evalCond(block.condition, w.G), true, 'the console confirm is blocked in the arrest window');
+    w.advance(14000);
+    assert.equal(w.G.bed2_back, false);
+    w.advance(1000);
+    assert.equal(w.G.bed2_back, true);
+    assert.equal(w.G.bed2_crisis_over, true);
+    assert.equal(w.G.bed2_ward_busy, false);
+    assert.deepEqual(consoleCallsHold(w.G), [true, true]);
+    if (block) assert.equal(evalCond(block.condition, w.G), false, 'the revive lifts the confirm block');
+    assert.ok(w.said(HAX, H.back) && w.said(HAX, H.pointer) && w.said(GHOST, GH.back));
+    assert.ok(!w.said(HAX, H.backDecided) && !w.said(GHOST, GH.backDecided));
+    assert.ok(w.said(DOYLE, idx(DOYLE, gv('bed2_arrested'))) && w.said(RAVAL, idx(RAVAL, gv('bed2_arrested'))));
+});
+
+test('confirm block: the console condition exists (S8)', t => {
+    if (!findAll(SC, n => n.confirmBlockedWhen).length) t.skip('no confirmBlockedWhen in the scenario yet (S8); the arrest-window test checks it once it exists');
+});
+
+test('restore chosen before flag 4: the clock runs out, the bed2_back twins speak, no "eight hours", no pointer, no death setter', () => {
+    const w = makeWorld({ globals: { ransom_decision_made: true } });
+    w.strike();
+    w.advance(240000);
+    assert.equal(w.G.bed2_back, true);
+    assert.ok(w.said(HAX, H.backDecided) && w.said(GHOST, GH.backDecided));
+    assert.ok(!w.said(HAX, H.back) && !w.said(GHOST, GH.back));
+    assert.ok(!w.said(HAX, H.pointer), 'no console pointer after a decision');
+    assert.equal(w.G.bed2_arrest_known_at_decision, false);
+    assert.ok(!w.fired.some(f => /eight hours/.test(f.text || '')));
+});
+
+test("Ghost's setters fire with no ward NPCs loaded", () => {
+    // a decision after the arrest, made by a player who never loaded the ward
+    const w = makeWorld({ ward: false });
+    w.strike();
+    w.advance(240000);
+    assert.equal(w.G.bed2_back, true);
+    assert.ok(!w.fired.some(f => f.owner === DOYLE || f.owner === RAVAL));
+    w.set('ransom_decision_made', true);
+    assert.equal(w.G.bed2_arrest_known_at_decision, true);
+    // a Bed 2 pull with the ward unloaded (as the dock would, through set_global): underway, then the reset
+    const u = makeWorld({ ward: false });
+    u.strike();
+    u.set('bed2_pump_isolated', true);
+    assert.equal(u.G.bed2_reset_underway, true);
+    u.advance(8000);
+    assert.equal(u.G.bed2_saved_at_bed, true);
+});
+
+test('both nurses down: the underway setter still runs and the reset still lands; no nurse barks', () => {
+    const w = makeWorld();
+    w.strike();
+    w.set('ward_nurse_ko', true); w.set('raval_ko', true);
+    w.advance(200000);
+    assert.ok(w.pull2());
+    assert.equal(w.G.bed2_reset_underway, true);
+    w.advance(10000);
+    assert.equal(w.G.bed2_arrested, false, 'a pull at 205 s of the clock cannot end in an arrest');
+    assert.equal(w.G.bed2_saved_at_bed, true);
+    const pulls = w.fired.filter(f => (f.owner === DOYLE || f.owner === RAVAL) && f.pattern === gv('bed2_pump_isolated'));
+    assert.equal(pulls.length, 0);
+});
+
+test('Bed 3 first: Doyle busy 45 s, a Bed 2 pull meanwhile takes the busy line and resets after Bed 3', () => {
+    const w = makeWorld();
+    w.strike();
+    assert.ok(w.pull3());
+    assert.equal(w.G.doyle_busy_bed3, true);
+    assert.ok(w.pull2());
+    assert.equal(w.G.bed2_reset_underway, false, 'the busy case does not set underway');
+    assert.ok(w.said(DOYLE, idx(DOYLE, gv('bed2_pump_isolated'), m => /doyle_busy_bed3 === true/.test(m.condition))));
+    w.advance(44000);
+    assert.equal(w.G.bed2_saved_at_bed, false);
+    w.advance(9000);
+    assert.equal(w.G.doyle_busy_bed3, false);
+    assert.equal(w.G.bed2_saved_at_bed, true);
+});
+
+test('a port-17 pull after a bedside save leaves bed2_found_by_doyle unset; the Estates text stays silent', () => {
+    const w = makeWorld();
+    w.strike();
+    w.pull2();
+    w.advance(10000);
+    assert.equal(w.G.bed2_saved_at_bed, true);
+    assert.equal(evalCond(LIGHTS_DOWN, w.G), true, 'a bedside save leaves the lights down');
+    assert.ok(w.cut17(), 'port 17 can still be pulled after the crisis');
+    assert.equal(evalCond(LIGHTS_DOWN, w.G), false);
+    w.advance(200000);
+    assert.equal(w.G.bed2_found_by_doyle, false);
+    assert.ok(!w.said(HAX, H.found));
+    assert.equal(w.G.ward3_lights_restored, true);
+    assert.ok(!w.said(HAX, H.estates));
+    // no cut: Estates bring the lights back after 60 s and HaX says so
+    const e = makeWorld();
+    e.strike(); e.pull2(); e.advance(10000);
+    e.advance(57000);   // saved at 14 s, Estates at 74 s
+    assert.equal(evalCond(LIGHTS_DOWN, e.G), true);
+    e.advance(3000);
+    assert.equal(evalCond(LIGHTS_DOWN, e.G), false);
+    assert.ok(e.said(HAX, H.estates));
+});
+
+test("Doyle's crisis line on entering the ward, only while the crisis is live", () => {
+    const i = idx(DOYLE, 'room_entered:hospital_ward', m => /bed2_crisis_live/.test(m.condition));
+    const w = makeWorld();
+    w.emit('room_entered:hospital_ward', { roomId: 'hospital_ward' });
+    assert.ok(!w.said(DOYLE, i));
+    w.strike();
+    w.emit('room_entered:hospital_ward', { roomId: 'hospital_ward' });
+    assert.ok(w.said(DOYLE, i));
+});
+
+// ================================================================ rows over every reachable state
+
+const ACTIONS = ['pull2', 'pull3', 'cut17', 'w5', 'w40', 'w100', 'w220'];
+function explore() {
+    const states = new Map();   // key -> example path
+    const record = (w, path) => { const k = stateKey(w.G); if (!states.has(k)) states.set(k, { path, G: { ...w.G } }); };
+    const starts = [
+        ['strike', w => w.strike()],
+        ['cut17,strike', w => { w.cut17(); w.strike(); }],
+        ['decided,strike', w => { w.set('ransom_decision_made', true); w.strike(); }],
+        ['nurses-down,strike', w => { w.strike(); w.set('ward_nurse_ko', true); w.set('raval_ko', true); }]
+    ];
+    const run = (startFn, seq) => {
+        const w = makeWorld();
+        record(w, ['(pre-strike)']);
+        startFn(w);
+        return w;
+    };
+    for (const [name, startFn] of starts) {
+        const go = (seq) => {
+            const w = run(startFn, seq);
+            record(w, [name]);
+            const path = [name];
+            for (const a of seq) {
+                if (a.startsWith('w')) w.advance(Number(a.slice(1)) * 1000); else w[a]();
+                path.push(a);
+                record(w, [...path]);
+            }
+            w.advance(300000);
+            record(w, [...path, 'w300']);
+        };
+        const depth = (seq, d) => { go(seq); if (d === 0) return; for (const a of ACTIONS) depth([...seq, a], d - 1); };
+        depth([], 3);
+    }
+    return states;
+}
+
+test('dock and port-17 rows: at most one row per object in every reachable state; Bed 3 call and lights rules hold', t => {
+    const states = explore();
+    t.diagnostic(`${states.size} reachable states: ${[...states.keys()].join(' | ')}`);
+    for (const [key, { path, G }] of states) {
+        for (const [name, rows] of [['Bed 2 dock', BED2], ['Bed 3 dock', BED3], ['port 17', PORT17]]) {
+            const hold = rows.filter(r => evalCond(r.cond, G)).map(r => r.id);
+            assert.ok(hold.length <= 1, `${name}: ${hold.join(', ')} all hold at ${key} (path ${path.join(' > ')})`);
+        }
+        const b3 = BED3.filter(r => evalCond(r.cond, G)).map(r => r.id);
+        // after a Bed 2 pull (underway), Bed 3 offers only "Doyle is at Bed 2", so the reset is never failed by busy
+        if (G.bed2_reset_underway && G.bed2_crisis_live && !G.ghost_clinical_cut && !G.bed3_pump_isolated) assert.deepEqual(b3, ['doyle_at_bed2'], key);
+        // after a source cut, Bed 3 offers no call
+        if (G.bed2_crisis_live && G.ghost_clinical_cut) assert.deepEqual(b3, ['cut'], key);
+        // underway never stands beside a busy Doyle while the crisis is live
+        if (G.bed2_crisis_live && G.bed2_reset_underway) assert.equal(G.doyle_busy_bed3, false, key);
+        // lights: down only between the hijack and the cut or Estates
+        assert.equal(evalCond(LIGHTS_DOWN, G), !!(G.bed2_pump_hijacked && !G.ghost_clinical_cut && !G.ward3_lights_restored));
+        if (!G.bed2_pump_hijacked) assert.equal(evalCond(LIGHTS_DOWN, G), false, `lights up before the strike (${key})`);
+        // every ending leaves the ward free
+        if (G.bed2_crisis_over) { assert.equal(G.bed2_crisis_live, false, key); assert.equal(G.bed2_ward_busy, false, key); }
+        // at most one outcome
+        assert.ok([G.bed2_saved_at_bed, G.bed2_found_by_doyle, G.bed2_back].filter(Boolean).length <= 1, `one outcome at ${key}`);
+    }
+    assert.ok(states.size >= 12, 'the exploration reaches the crisis, the arrest window and every ending');
+});
+
+test('scenario objects: dock/port rows and Ward 3 lighting variants match the plan when they exist (S7b)', t => {
+    const rowsOf = needle => findAll(SC, n => Array.isArray(n.triggerOnInteract) && JSON.stringify(n.triggerOnInteract).includes(needle));
+    const docks = [...rowsOf('bed2_pump_isolated'), ...rowsOf('bed3_pump_isolated'), ...rowsOf('ghost_clinical_cut')];
+    const lit = findAll(SC, n => n.lighting && Array.isArray(n.lighting.variants)
+        && n.lighting.variants.some(v => /bed2_pump_hijacked/.test(v.condition || '')));
+    if (!docks.length && !lit.length) { t.skip('no dock, port-17 or lighting-variant objects yet (S7b); the plan rows above stand in'); return; }
+    for (const room of lit) {
+        const v = room.lighting.variants.find(x => /bed2_pump_hijacked/.test(x.condition));
+        assert.equal(v.condition, LIGHTS_DOWN);
+    }
+});
+
+test('Bed 3 confirm sets doyle_busy_bed3 before bed3_pump_isolated (applyActions re-checks each action in turn)', t => {
+    // An action list where an element sets bed3_pump_isolated: the busy flag must come first, in the
+    // same element's key order or an earlier element, or the busy action's own row condition
+    // (!bed3_pump_isolated) would fail once isolated is set.
+    const lists = findAll(SC, n => Object.values(n).some(v => Array.isArray(v)
+        && v.some(e => e && typeof e === 'object' && e.type && JSON.stringify(e).includes('bed3_pump_isolated'))));
+    const sites = [];
+    for (const n of lists) for (const v of Object.values(n)) {
+        if (!Array.isArray(v)) continue;
+        const s = v.map(e => JSON.stringify(e ?? ''));
+        const iso = s.findIndex(x => x.includes('"bed3_pump_isolated"') && !/startOnGlobal/.test(x));
+        if (iso < 0) continue;
+        const busy = s.findIndex(x => x.includes('"doyle_busy_bed3"'));
+        sites.push({ iso, busy, same: s[iso] });
+    }
+    if (!sites.length) { t.skip('no Bed 3 dock yet (S7b): nothing sets bed3_pump_isolated'); return; }
+    for (const { iso, busy, same } of sites) {
+        assert.ok(busy >= 0, 'the Bed 3 confirm also sets doyle_busy_bed3');
+        if (busy === iso) assert.ok(same.indexOf('doyle_busy_bed3') < same.indexOf('bed3_pump_isolated'));
+        else assert.ok(busy < iso, 'doyle_busy_bed3 is set first');
+    }
+});
+
+test('S8 checks: the Bed 2 death timer and the bed4_window_closed setters', t => {
+    const death = SC.timers.filter(x => x.setGlobal && 'patient_bed2_deceased' in x.setGlobal);
+    const closers = [...SC.timers.filter(x => x.setGlobal && 'bed4_window_closed' in x.setGlobal),
+        ...Object.values(NORM).flat().filter(m => m.setGlobal && 'bed4_window_closed' in m.setGlobal)];
+    if (!death.length && !closers.length) { t.skip('S8 not landed: no death timer or bed4_window_closed setter yet'); return; }
+    for (const d of death) {
+        assert.match(d.condition || '', /globalVars\.bed2_arrest_known_at_decision/);
+        assert.match(d.condition || '', /globalVars\.bed2_warning_seen/);
+    }
+    for (const c of closers) assert.match(c.condition || '', /slow_path_window_open/);
+});

@@ -1492,7 +1492,7 @@ wall_safe_pin = "5829"
             },
             {
               "eventPattern": "global_variable_changed:bed2_back",
-              "condition": "value === true",
+              "condition": "value === true && !globalVars.ransom_decision_made",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Bed 2 arrested. They got her back. Ghost had cut her blood-pressure drug to a tenth. She won't last eight hours on paper." }
             },
@@ -1508,6 +1508,13 @@ wall_safe_pin = "5829"
               "condition": "value === true && !globalVars.ghost_clinical_cut",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "message": "Estates have Ward 3's lights back on manual. Ghost is still on that network." }
+            },
+            {
+              "_comment": "S7a: bed2_back after a restore chosen before flag 4. The choice is made, so the strike cannot cost her life and the 'eight hours on paper' line (index 99) is skipped.",
+              "eventPattern": "global_variable_changed:bed2_back",
+              "condition": "value === true && globalVars.ransom_decision_made",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Bed 2 arrested. They got her back. Ghost had cut her blood-pressure drug to a tenth." }
             }
           ]
         },
@@ -1648,9 +1655,16 @@ wall_safe_pin = "5829"
             },
             {
               "eventPattern": "global_variable_changed:bed2_back",
-              "condition": "value === true",
+              "condition": "value === true && !globalVars.ransom_decision_made",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "message": "Bed 2 is alive. She won't last eight hours on paper." }
+            },
+            {
+              "_comment": "S7a: bed2_back after a restore chosen before flag 4 (index 14's twin): the choice is made, so no 'eight hours' threat.",
+              "eventPattern": "global_variable_changed:bed2_back",
+              "condition": "value === true && globalVars.ransom_decision_made",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6000, "message": "Bed 2 is alive. That one was a warning." }
             }
           ]
         },
