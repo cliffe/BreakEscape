@@ -53,6 +53,7 @@ export const CA_HEADING = 'Episode complete';
 export const CA_BODY = "Look around and talk to anyone you like before you go. End the episode when you're ready.";
 export const CA_END_LABEL = 'End the episode';
 export const CA_KEEP_LABEL = 'Keep looking around';
+export const CA_KEEP_HINT = "When you're ready to finish, go back to the kiosk, or use End the episode on the objectives panel.";
 export const CA_REASON = 'ca-episode';
 const CA_CLOSED_GLOBAL = '__ca_debrief_closed';     // the debrief has closed and the question was put
 const CA_RELEASED_GLOBAL = '__ca_episode_ended';     // the player chose to end the episode
@@ -431,7 +432,11 @@ export function confirmCaEpisodeEnd(deps = {}) {
             showing = null;
             finishOpen = null;
             if (endNow) { if (reask) endHeldEnding(); else releaseCaEpisode(); }
-            else if (!reask) holdCaEnding();
+            else {
+                if (!reask) holdCaEnding();
+                // ca16 R5 (n-8/d-2): say how to get back to the end once the player chooses to look around
+                try { win()?.gameAlert?.(CA_KEEP_HINT, 'info', CA_HEADING, 7000); } catch (e) { /* a toast fault must never break the choice */ }
+            }
             console.log(`[ending-check] ca-episode: ${endNow ? 'end the episode' : 'keep looking around'}`);
             resolve(endNow);
         }, copy);

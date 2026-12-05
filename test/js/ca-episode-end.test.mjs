@@ -150,3 +150,25 @@ test('non-CA: the optional-objective warning and its panel label are unchanged',
     assert.equal(E.heldEndingLabel(), 'End the mission');
     assert.equal(S.successScreenHeld(), false);
 });
+
+test('CA: keep looking around raises one pointer toast back to the kiosk and the panel button', async () => {
+    setup(true);
+    const toasts = [];
+    window.gameAlert = (...a) => { toasts.push(a); };
+    const asked = E.confirmCaEpisodeEnd(syncDeps());
+    await tick();
+    click('ending-check-keep');
+    assert.equal(await asked, false);
+    assert.equal(toasts.length, 1);
+    assert.equal(toasts[0][0], E.CA_KEEP_HINT);
+    assert.match(toasts[0][0], /kiosk/);
+    // ending the episode raises no pointer
+    setup(true);
+    toasts.length = 0;
+    const ended = E.confirmCaEpisodeEnd(syncDeps());
+    await tick();
+    click('ending-check-end');
+    assert.equal(await ended, true);
+    assert.equal(toasts.length, 0);
+    delete window.gameAlert;
+});

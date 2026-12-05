@@ -4304,6 +4304,7 @@
               }
             },
             "flipMontageIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "ENG-04: the line above the montage; default 'Here is where each of those choices led.'"},
+            "flipMontageTagUnsafe": {"type": "string", "description": "The tag under a montage beat where the player took the unsafe route (default 'Your call'); ca16 uses 'Your call: the risky route'"},
             "sandbox": {
               "type": "object",
               "description": "ENG-04: the consequence sandbox's own lines over its defaults (consequence-sandbox.js). progress may hold {n} and {total}",
@@ -5464,6 +5465,7 @@
         "targetCount": { "type": "integer" },
         "currentCount": { "type": "integer" },
         "showProgress": { "type": "boolean" },
+        "completionText": { "type": "string", "description": "The line the Task Complete toast shows instead of repeating the title (ca16)" },
         "skippedLabel": { "type": "string", "description": "The word the objectives panel shows beside this task when it is skipped (default \"skipped\"), e.g. \"lost\"." },
         "requireServerGlobal": { "type": "string", "description": "Opt-in. The task completes only while this server-written global is true (complete_task! refuses otherwise; a forged client write never counts). A locked task carrying it may be completed. The global must be one a server list writes (a deduction onClose set_global, DL33)." },
         "refuseWhenServerGlobal": { "type": "string", "description": "Opt-in. While this server-written global is true the task cannot be completed and an untrusted skip (POST skip_task) is refused; the server's own skip still runs. The global must be one a server list writes (DL33)." },
