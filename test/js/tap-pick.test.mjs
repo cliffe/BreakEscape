@@ -310,7 +310,7 @@ test('game.js: pointerdown builds the far lists with farUnderTap and the pick li
     assert.match(src, /withoutLeavingNpcsIfObjects\(withoutChairsIfOthers\(gathered\)\)/);
     assert.match(src, /pendingTapUse\.clear\(\)/);
     assert.match(src, /pendingTapUse\.update\(Date\.now\(\)\)/);
-    assert.match(src, /window\.__clearPendingTapUse = \(\) => \{ pendingTapUse\.clear\(\); clearOverlapWalk\(\); \}/);
+    assert.match(src, /window\.__clearPendingTapUse = \(\) => \{ pendingTapUse\.clear\(\); pendingNpcTalk\.clear\(\); clearOverlapWalk\(\); \}/);
     assert.match(src, /pendingOverlapWalk\.update\(Date\.now\(\)\)/);
 });
 
