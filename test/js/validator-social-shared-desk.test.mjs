@@ -123,3 +123,44 @@ test('week finds: kinds, visit ids and at least two fitting sets, counted by hel
   // Find two with held:3 fits only the sets of three held calls that stop both: many more than two. Fine.
   assert.deepEqual(shd(mutWeek((p) => { p.finds[1].test.held = 3; })), []);
 });
+
+// ---- B3: pickGlobals and conceptPanel lines -----------------------------------------------------
+const PICKG = { protection: 'e99_pick_protection', converter: 'e99_pick_converter', signin: 'e99_pick_signin', file: 'e99_pick_file', screen: 'e99_pick_screen' };
+const withPicks = (fn) => {
+  const j = fixture();
+  j.globalVariables = { ...(j.globalVariables || {}), ...Object.fromEntries(Object.values(PICKG).map((g) => [g, ''])) };
+  ep(j).defend.practice.params.pickGlobals = { ...PICKG };
+  ep(j).strings = { ...(ep(j).strings || {}), conceptPanel: [{ heading: 'Your week', text: 'You ran it.', lines: [
+    { condition: "globalVars.e99_pick_protection === 'pause'", text: 'You paused it.' }, { text: 'Always.' }] }] };
+  fn(j);
+  return lint(j);
+};
+const pk = (arr) => arr.filter((s) => /pickGlobals|conceptPanel entry \d+ lines/.test(s));
+
+test('pickGlobals: a clean map and a clean lines entry lint clean', { skip }, () => {
+  assert.deepEqual(pk(withPicks(() => {})), []);
+});
+
+test('sd_pick_globals_checks: call ids, name type, kit_ prefix, declared and string default', { skip }, () => {
+  expectIn(withPicks((j) => { ep(j).defend.practice.params.pickGlobals.ghost = 'e99_pick_protection'; }), /pickGlobals\.ghost is not a call id/);
+  expectIn(withPicks((j) => { ep(j).defend.practice.params.pickGlobals.screen = 7; }), /pickGlobals\.screen must be a global name/);
+  expectIn(withPicks((j) => { ep(j).defend.practice.params.pickGlobals = ['screen']; }), /pickGlobals must be an object/);
+  expectIn(withPicks((j) => { j.globalVariables.kit_pick = ''; ep(j).defend.practice.params.pickGlobals.screen = 'kit_pick'; }), /pickGlobals\.screen names 'kit_pick', which starts with kit_/);
+  expectIn(withPicks((j) => { ep(j).defend.practice.params.pickGlobals.screen = 'e99_undeclared'; }), /pickGlobals\.screen names 'e99_undeclared', which is not declared/);
+  expectIn(withPicks((j) => { j.globalVariables.e99_pick_screen = false; }), /pickGlobals\.screen names 'e99_pick_screen', whose default must be a string/);
+  expectIn(withPicks((j) => { ep(j).defend.practice.params.pickGlobals.screen = 'e99_pick_file'; }), /pickGlobals maps 2 calls to 'e99_pick_file'/);
+});
+
+test('concept_lines_checks: shape, text, condition grammar, undeclared and unwritten pick globals, impossible values', { skip }, () => {
+  const lines = (fn) => withPicks((j) => fn(ep(j).strings.conceptPanel[0], j));
+  expectIn(lines((e) => { e.lines = []; }), /lines must be a non-empty array/);
+  expectIn(lines((e) => { e.lines = 'no'; }), /lines must be a non-empty array/);
+  expectIn(lines((e) => { e.lines = ['x']; }), /lines\[0\] must be an object/);
+  expectIn(lines((e) => { e.lines[1].text = '  '; }), /lines\[1\] has no text/);
+  expectIn(lines((e) => { e.lines[0].condition = '(globalVars.x)'; }), /lines\[0\] condition/);
+  expectIn(lines((e) => { e.lines[0].condition = "globalVars.e99_nowhere === 'a'"; }), /lines\[0\] condition reads globalVars\.e99_nowhere, which is not declared/);
+  expectIn(lines((e, j) => { j.globalVariables.e99_pick_extra = ''; e.lines[0].condition = "globalVars.e99_pick_extra === 'a'"; }), /looks like a pick global but is not a value of the week's pickGlobals/);
+  expectIn(lines((e) => { e.lines[0].condition = "globalVars.e99_pick_protection === 'ignore'"; }), /which is not an option id of that call \(pause, keep\).*it can never hold/);
+  expectIn(lines((e) => { e.lines[0].condition = 'globalVars.e99_pick_protection === "ignore"'; }), /which is not an option id of that call \(pause, keep\).*it can never hold/);
+  expectIn(lines((e) => { e.lines[0].condition = "globalVars.e99_pick_protection !== 'ignore'"; }), /!== 'ignore', which is not an option id of that call \(pause, keep\); it always holds/);
+});
