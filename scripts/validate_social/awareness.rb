@@ -1934,6 +1934,11 @@ module ValidateSocial
           issues << err("#{at}.resumeAfterGlobal must be the name of a declared global") if !b['resumeAfterGlobal'].is_a?(String) || b['resumeAfterGlobal'].strip.empty?
           issues << warn_("#{at}.resumeAfterGlobal is set but resumeOnDone is not true; nothing returns the learner, so it has no effect") unless b['resumeOnDone'] == true
         end
+        if b.key?('outcomeGlobal')
+          og = b['outcomeGlobal']
+          issues << err("#{at}.outcomeGlobal must be the name of a declared global") if !og.is_a?(String) || og.strip.empty?
+          issues << warn_("#{at}.outcomeGlobal is set but resumeOnDone is not true; the waiting card only shows on a resumeOnDone beat, so it has no effect") unless b['resumeOnDone'] == true
+        end
         pre = b['strings'] || (defend ? 'stepAway' : 'worldBeat')
         strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
         # the post-defend beat has built-in copy (STEP_AWAY_COPY), so only the other beats warn
@@ -1998,6 +2003,8 @@ module ValidateSocial
         if done.is_a?(String) && server_owned_globals(ctx).include?(done)
           issues << err("stepAways[#{i}].doneGlobal '#{done}' is a server-owned global (worn, imported or credit); the client write of it would be refused on sync")
         end
+        og = b['outcomeGlobal']
+        issues << err("stepAways[#{i}].outcomeGlobal '#{og}' is not declared in globalVariables; an undeclared name is never true") if og.is_a?(String) && !og.strip.empty? && !ctx.all_globals.key?(og)
         after = b['resumeAfterGlobal']
         issues << err("stepAways[#{i}].resumeAfterGlobal '#{after}' is not declared in globalVariables; an undeclared name is never true") if after.is_a?(String) && !after.strip.empty? && !ctx.all_globals.key?(after)
         if after.is_a?(String) && ctx.all_globals.key?(after) && !after.start_with?('episode_') && !server_owned_globals(ctx).include?(after) && !ValidateSocial::Pretext.sets_global?(ctx, after)

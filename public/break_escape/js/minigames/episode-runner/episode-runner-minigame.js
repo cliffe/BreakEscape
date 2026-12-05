@@ -611,15 +611,28 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         const p = beat.strings;
         const heading = isStr(s[`${p}WaitingHeading`]) ? s[`${p}WaitingHeading`]
             : (isStr(s.stepAwayHeading) ? s.stepAwayHeading : STEP_AWAY_COPY.heading);
-        const text = isStr(s[`${p}Waiting`]) ? s[`${p}Waiting`] : BEAT_COPY.waiting;
+        // Opt-in (beat.outcomeGlobal + strings.<prefix>WaitingOutcome): once the outcome has happened in
+        // the world but the scene is not over, the card says what happened, so a learner camping at the
+        // kiosk (the modal hides the room's barks) still hears the result before the debrief.
+        const outcomeText = s[`${p}WaitingOutcome`];
+        const outcomeSeen = !!beat.outcomeGlobal && isStr(outcomeText) && this.globals?.[beat.outcomeGlobal] === true;
+        const text = outcomeSeen ? outcomeText
+            : (isStr(s[`${p}Waiting`]) ? s[`${p}Waiting`] : BEAT_COPY.waiting);
         const panel = this._panel(heading, text);
         panel.classList.add('epr-step-away', 'epr-world-beat', 'epr-debrief-hold');
+        if (outcomeSeen) panel.classList.add('epr-hold-outcome');
         this._beatTagAndTime(panel, beat, false);
-        this._watchReady(() => {
-            if (this.globals?.[beat.doneGlobal] !== true) return;
+        const rerender = () => {
             this._render();
             this._focus();
-        }, beat.doneGlobal);
+        };
+        // One watcher over the done global and (when opted in and not yet seen) the outcome global.
+        const watched = [beat.doneGlobal];
+        if (beat.outcomeGlobal && isStr(outcomeText) && !outcomeSeen) watched.push(beat.outcomeGlobal);
+        this._watchReady(() => {
+            if (this.globals?.[beat.doneGlobal] === true
+                || (beat.outcomeGlobal && this.globals?.[beat.outcomeGlobal] === true)) rerender();
+        }, watched);
     }
 
     /**
@@ -764,14 +777,16 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         return btn;
     }
 
+    /** Calls fn when the named global (or any of an array of them) changes; one watch at a time. */
     _watchReady(fn, global = STEP_AWAY_READY_GLOBAL) {
         this._unwatchReady();
         const events = win().eventDispatcher;
-        if (!global || typeof events?.on !== 'function') return;
-        const name = `global_variable_changed:${global}`;
+        const names = (Array.isArray(global) ? global : [global]).filter(Boolean);
+        if (!names.length || typeof events?.on !== 'function') return;
         const handler = () => { try { fn(); } catch (e) { /* the panel may be gone */ } };
-        events.on(name, handler);
-        this._readyOff = () => { try { events.off?.(name, handler); } catch (e) { /* no dispatcher */ } };
+        const events_ = names.map(g => `global_variable_changed:${g}`);
+        events_.forEach(name => events.on(name, handler));
+        this._readyOff = () => { try { events_.forEach(name => events.off?.(name, handler)); } catch (e) { /* no dispatcher */ } };
     }
 
     _unwatchReady() {
