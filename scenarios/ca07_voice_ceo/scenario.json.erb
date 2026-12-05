@@ -5,6 +5,7 @@
   "scenario_brief": "The cross-role finale. Your target is Brightwell Foods. First you play the scammer: research what's public about the chief executive, then write the email in his name that would go with a cloned-voice call, pushing accounts payable to release an urgent payment. Then you swap seats and cover the finance office's phone and inbox, where a call and an email like that land together. Only the inbox side is scored.",
   "endGoal": "Write the message in the CEO's name, then cover the finance line at the training kiosk.",
   "version": "1.0",
+  "closedToastOnSkip": true,
   "disableAttacks": true,
   "npcThoughts": false,
   "startRoom": "training_room",
@@ -61,6 +62,23 @@
           "title": "Cover the finance line",
           "type": "custom",
           "status": "active"
+        }
+      ]
+    },
+    {
+      "aimId": "hear_the_call_aim",
+      "title": "Hear the call out",
+      "description": "After the finance line, the kiosk sends you to listen in on a call at Graham's desk. You can skip it and go straight to the debrief.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "hear_ca07_call",
+          "title": "When the kiosk sends you out: go to Graham Whitfield's desk, hear the call out, then return to the kiosk for the debrief",
+          "completionText": "You heard the call out. The kiosk brings you back for the debrief.",
+          "type": "custom",
+          "status": "locked",
+          "optional": true
         }
       ]
     }
@@ -161,7 +179,7 @@
         "id": "e7_finance_line",
         "playerSentAuth": { "accounts": { "analyst": { "spf": "pass", "dkim": "fail", "dmarc": "fail", "envelopeFrom": "bounce.brightwell-foods.example", "replyTo": "{account_address}" } } },
         "title": "Finance office: phone and inbox",
-        "brief": "You're covering the finance office's phone and inbox on Friday afternoon while the team is in the quarter-end meeting. Adaeze Okafor, the finance manager, is the one who signs off payments here. Three voicemails and two emails have come in. Press Play to hear each voicemail. For each one, choose Trust, Report, Delete or Verify (ring the person back on a number you already hold), then tick what you noticed. Nobody will ask whether a voice sounded real: what counts is what each message asks you to do. Caller ID can be faked, so the number on the screen alone doesn't prove who is calling. A familiar voice can be faked just as easily on a live call as in a voicemail, so ring the person back on a number you already hold rather than trust the voice. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "You're covering the finance office's phone and inbox on Friday afternoon while the team is in the quarter-end meeting. Adaeze Okafor, the finance manager, is the one who signs off payments here. Three voicemails and two emails have come in. Press Play to hear each voicemail. For each one, choose Trust, Report, Delete or Verify (ring the person back on a number you already hold), then tick what you noticed. Nobody will ask whether a voice sounded real: what counts is what each message asks you to do. Caller ID can be faked, so the number on the screen alone doesn't prove who is calling. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
         "scoringProfile": "awareness",
         "verifyVerdict": true,
         "feedbackMode": "immediate",
@@ -321,7 +339,7 @@
                 "vish_callback_pressure": "'Reply here rather than calling' is there to stop you doing the one thing that would catch this: ringing Ravinder back on the number you already hold. A sender who talks you out of checking is the warning sign, not the reassurance."
               },
               "ifTrusted": "£18,400 would go to an account the sender controls. The real Ravinder never asked for it.",
-              "reportReply": "Thanks. Ravinder knows nothing about it, and his real address is on brightwellfoods.example. The voicemail it mentions needs the same check, so we'll pass that on too."
+              "reportReply": "Thanks. Ravinder knows nothing about it, and his real address is on brightwellfoods.example. The voicemail it mentions is the same trick from the same sender, so the same check settles it."
             }
           },
           {
@@ -397,6 +415,8 @@
       "strings": {
         "stepAway": "Go and see a colleague at their desk for a minute. They may ask you something about a call on hold. Your place on the kiosk is saved.",
         "stepAwayGo": "Listen in on the call",
+        "stepAwayWaiting": "The call is still playing out at Graham's desk. The kiosk will bring you back for the debrief as soon as it is over.",
+        "stepAwayWaitingOutcome": "Graham has sent the payment to Ashcarr Haulage's new account. The call is over for you. The kiosk will bring you back for the debrief in a moment.",
         "brief": "Your target is Brightwell Foods. First you play the scammer: write an email in the name of Brightwell's chief executive, Ravinder Sandhu, asking for something he would never ask for. It's the message that would land alongside a cloned-voice call to accounts payable. Then you swap seats: you're Tom Reilly in accounts payable, covering the finance office's phone and inbox, with three voicemails and two emails waiting. Only the second part is scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the message you wrote, as Tom in the finance office would find it. The lines picked out below are what make it believable.",
@@ -412,7 +432,7 @@
         "noBlameLine": "A familiar voice is hard to doubt, and these calls were built to lean on exactly that trust, so anyone can be caught by one.",
         "mondayCard": "On Monday: a voice you recognise is not proof of who is calling, and neither is an email that backs it up. If a call or voicemail asks for money, secrecy or a skipped step, ring the person back on a number you already hold, then report it using the route in the box below.",
         "defendOnly": "A familiar voice feels like proof, and these messages were made to use that, so anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away and why ringing back on a number you already hold works whoever is speaking.",
-        "defendIntro": "Go through the voicemails and emails and decide what to do with each one. Read each voicemail's transcript: what it asks you to do matters more than whose voice it is. Work through them at your own pace; it all comes back to ringing the person yourself.",
+        "defendIntro": "Go through the voicemails and emails and decide what to do with each one. Read each voicemail's transcript: what it asks you to do matters more than whose voice it is. Work through them at your own pace.",
         "voicePanel": {
           "heading": "How a voice gets copied",
           "text": "Recordings of someone speaking in public, such as a talk, an interview or a company video, can be used to make new sentences in a voice that sounds like theirs. If you can't reach the person to check, ask someone who would know, such as the finance manager."
@@ -420,7 +440,7 @@
         "conceptPanel": [
           {
             "heading": "When the voice wins",
-            "text": "To a real attacker, a payment released on a familiar voice is a large sum moved straight on and gone before anyone checks, and the plea to keep it quiet buys exactly that time. Ringing back on a number you already hold, and treating the voice as no proof at all, is where the chain breaks, because the payment is confirmed before it ever leaves.\n\nA voice you recognise is not proof of who is calling, and neither is an email that backs it up. A payment released on a voice and an email that agree can be moved on before anyone looks, and every recent payment may then need re-checking by hand. Whether the payment left depended on the person who took the call. Ring the person back on a number you already hold before any money moves."
+            "text": "To a real attacker, a payment released on a familiar voice is a large sum moved straight on and gone before anyone checks, and the plea to keep it quiet buys exactly that time. Ringing back on a number you already hold, and treating the voice as no proof at all, is where the chain breaks, because the payment is confirmed before it ever leaves.\n\nA payment released on a voice and an email that agree can be moved on before anyone looks, and every recent payment may then need re-checking by hand. Whether the payment left depended on the person who took the call."
           },
           {
             "heading": "Ringing back",
@@ -438,7 +458,20 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca07_done",
+          "outcomeGlobal": "kit_ca07_moved",
+          "holdDebrief": true,
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
@@ -942,7 +975,27 @@
               "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== 'ringback'",
               "onceOnly": true,
               "delayMs": 8000,
+              "whenPerceivable": true,
               "bark": "Ravinder's rung me too, Graham. He knew about Ashcarr, and wants his salary paid somewhere new."
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "unlockAim": "hear_the_call_aim",
+              "unlockTask": "hear_ca07_call"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true",
+              "onceOnly": true,
+              "completeTask": "hear_ca07_call"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e7_voice_ceo_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca07_done !== true",
+              "onceOnly": true,
+              "skipTask": "hear_ca07_call"
             }
           ]
         },
@@ -986,8 +1039,9 @@
           "chatter": {
             "kit_brightwell": {
               "lines": [
-                "Anyone for a brew?",
-                "Kettle's just boiled."
+                "Kettle's on if anyone wants one.",
+                "Adaeze's stuck in meetings all day.",
+                "Graham lives on that coffee machine."
               ],
               "requireGlobal": {
                 "kit_quiet": false
@@ -1057,9 +1111,9 @@
           "chatter": {
             "kit_brightwell": {
               "lines": [
-                "Year-end's creeping up.",
-                "Ledgers won't balance themselves.",
-                "That's my second cup."
+                "Year-end's creeping up fast.",
+                "Second cup and it's not even lunch.",
+                "Gwen wants me on decaf. Not a chance."
               ],
               "requireGlobal": {
                 "kit_quiet": false
@@ -1118,6 +1172,7 @@
               "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== 'ringback'",
               "onceOnly": true,
               "delayMs": 8000,
+              "fireDuringMinigame": true,
               "setGlobal": {
                 "kit_ca07_moved": true
               }
@@ -1127,6 +1182,7 @@
               "condition": "value === 'ringback' && globalVars.kit_ca07_out === true && !globalVars.kit_ca07_done",
               "onceOnly": true,
               "delayMs": 4000,
+              "fireDuringMinigame": true,
               "setGlobal": {
                 "kit_ca07_done": true
               }
@@ -1136,6 +1192,7 @@
               "condition": "value === true && globalVars.kit_ca07_out === true",
               "onceOnly": true,
               "delayMs": 5000,
+              "fireDuringMinigame": true,
               "setGlobal": {
                 "kit_ca07_done": true
               }

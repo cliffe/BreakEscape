@@ -39,7 +39,7 @@
       "needsSpeed": 90,
       "chatterCooldownMin": 5,
       "needs": { "caffeine": { "decayPerMin": 30, "urgentAt": 50, "initial": 65 } },
-      "chatterLines": ["Anyone for a brew?", "Kettle's just boiled."]
+      "chatterLines": ["Kettle's on if anyone wants one.", "Adaeze's stuck in meetings all day.", "Graham lives on that coffee machine."]
     },
     "agnieszka_duda": {
       "displayName": "Agnieszka Duda",
@@ -61,7 +61,7 @@
       "needsSpeed": 90,
       "chatterCooldownMin": 5,
       "needs": { "caffeine": { "decayPerMin": 30, "urgentAt": 50, "initial": 65 } },
-      "chatterLines": ["Year-end's creeping up.", "Ledgers won't balance themselves.", "That's my second cup."]
+      "chatterLines": ["Year-end's creeping up fast.", "Second cup and it's not even lunch.", "Gwen wants me on decaf. Not a chance."]
     }
   },
   "setPieces": {
@@ -566,7 +566,30 @@
           "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_call_choice !== 'ringback'",
           "onceOnly": true,
           "delayMs": 8000,
+          "whenPerceivable": true,
           "bark": "Ravinder's rung me too, Graham. He knew about Ashcarr, and wants his salary paid somewhere new."
+        },
+        {
+          "_kitKey": "step_away_unlock_hear_ca07_call",
+          "eventPattern": "episode_step_away",
+          "condition": "globalVars.kit_defend_done === true",
+          "onceOnly": true,
+          "unlockAim": "hear_the_call_aim",
+          "unlockTask": "hear_ca07_call"
+        },
+        {
+          "_kitKey": "chg_ca07_done_complete_hear_ca07_call",
+          "eventPattern": "global_variable_changed:kit_ca07_done",
+          "condition": "value === true && globalVars.{out} === true",
+          "onceOnly": true,
+          "completeTask": "hear_ca07_call"
+        },
+        {
+          "_kitKey": "state_debrief_skip_hear_ca07_call",
+          "eventPattern": "global_variable_changed:episode_e7_voice_ceo_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca07_done !== true",
+          "onceOnly": true,
+          "skipTask": "hear_ca07_call"
         }
       ],
       "staff": {
@@ -668,6 +691,7 @@
               "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== 'ringback'",
               "onceOnly": true,
               "delayMs": 8000,
+              "fireDuringMinigame": true,
               "setGlobal": {
                 "kit_ca07_moved": true
               }
@@ -678,6 +702,7 @@
               "condition": "value === 'ringback' && globalVars.kit_ca07_out === true && !globalVars.kit_ca07_done",
               "onceOnly": true,
               "delayMs": 4000,
+              "fireDuringMinigame": true,
               "setGlobal": {
                 "kit_ca07_done": true
               }
@@ -688,6 +713,7 @@
               "condition": "value === true && globalVars.kit_ca07_out === true",
               "onceOnly": true,
               "delayMs": 5000,
+              "fireDuringMinigame": true,
               "setGlobal": {
                 "kit_ca07_done": true
               }
