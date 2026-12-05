@@ -1,6 +1,9 @@
 // Live proof: the player's seat mount and step off use a windowed stall check, so a slow approach
 // at throttleFps(20) is not treated as stuck. Sits and steps off three times each.
-//   node tools/playtest/player-seat-stuck-proof.mjs <gameId> <port> [outDir]
+//   [THROTTLE=20] [BLOCKED=1] node tools/playtest/player-seat-stuck-proof.mjs <gameId> <port> [outDir]
+// THROTTLE=<fps> calls window.__test.throttleFps (unset or 0: unthrottled). BLOCKED=1 pins the player's feet in
+// the page (a body pushing against a wall) and expects the "Can't reach that seat"
+// alert promptly instead of a sit. The real loop rate is measured from loop.frame, not loop.actualFps.
 // Drive only a game id new-game.rb printed in this run. Headless; BE_SPRITE pins the avatar at game creation.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -30,9 +33,15 @@ try {
         if (!busy) break;
         await page.mouse.click(801, 39); await t(700);   // the brief's X at this viewport
     }
-    await page.evaluate(() => window.__test.throttleFps(20));
-    const fps = await page.evaluate(async () => { await new Promise(r => setTimeout(r, 1500)); const l = window.game.sys.game.loop; return { actualFps: Math.round(l.actualFps), physicsFps: window.game.physics.world.fps, targetFps: l.targetFps }; });
-    console.log('fps', JSON.stringify(fps));
+    const THROTTLE = Number(process.env.THROTTLE || 0);
+    let thr = null;
+    if (THROTTLE > 0) thr = await page.evaluate((n) => window.__test.throttleFps(n), THROTTLE);
+    const fps = await page.evaluate(async () => {
+        const l = window.game.sys.game.loop; const f0 = l.frame, t0 = performance.now();
+        await new Promise(r => setTimeout(r, 3000));
+        return { measuredFps: Math.round((l.frame - f0) / ((performance.now() - t0) / 1000)), actualFps: Math.round(l.actualFps), physicsFps: window.game.physics.world.fps, targetFps: l.targetFps, delta: Math.round(l.delta * 10) / 10 };
+    });
+    console.log('throttle', JSON.stringify(thr), 'fps', JSON.stringify(fps));
     const shot = async name => page.screenshot({ path: `${outDir}/${name}.png` });
     const alerts = [];
     await page.exposeFunction('__rec', m => alerts.push(m));
@@ -54,6 +63,17 @@ try {
         }, want);
         row.away = await page.evaluate(([x, y]) => window.__test.moveTo(x, y, { timeoutMs: 15000 }), [pos.x, pos.y + pos.h / 2 + 30]);
         await t(400);
+        if (process.env.BLOCKED) {
+            // pin the player's feet where they stand, every frame after physics: what a body pushing against a wall
+            // looks like to the mount check (velocity is set, nothing moves). A physics wall is not enough: the seat
+            // walk turns the player's colliders off.
+            row.wall = await page.evaluate(() => {
+                const sc = window.game, p = window.player, x = p.x, y = p.y;
+                window.__proofPin = () => { p.body.reset(x, y); };
+                sc.events.on('postupdate', window.__proofPin);
+                return { x: Math.round(x), y: Math.round(y) };
+            });
+        }
         row.before = await page.evaluate(() => [Math.round(window.player.x), Math.round(window.player.y)]);
         const a0 = alerts.length;
         const sit = await page.evaluate(async (id) => {
@@ -70,6 +90,7 @@ try {
         }, want);
         row.sit = sit; row.sitAlerts = alerts.slice(a0);
         await t(500); await shot(`sit-${n}`);
+        if (process.env.BLOCKED) { await page.evaluate(() => { window.game.events.off('postupdate', window.__proofPin); window.__proofPin = null; }); rows.push(row); continue; }
         const st0 = await page.evaluate(() => [Math.round(window.player.x), Math.round(window.player.y)]);
         const step = await page.evaluate(async () => {
             window.seating.standUp();
@@ -81,9 +102,11 @@ try {
         await t(400); await shot(`step-${n}`);
         rows.push(row);
     }
-    fs.writeFileSync(`${outDir}/result.json`, JSON.stringify({ gid, port, fps, seat: want, rows, alerts, errs }, null, 2));
+    fs.writeFileSync(`${outDir}/result.json`, JSON.stringify({ gid, port, throttle: thr, blocked: !!process.env.BLOCKED, fps, seat: want, rows, alerts, errs }, null, 2));
     console.log(JSON.stringify({ rows, alerts, errs }, null, 1));
-    const bad = rows.filter(r => !r.sit.seated || r.sit.mounting || r.step.seated || r.step.driving).length + alerts.length + errs.length;
+    const bad = process.env.BLOCKED
+        ? rows.filter(r => r.sit.seated || r.sit.mounting || r.sitAlerts.length !== 1 || r.sit.ms > 1500).length + errs.length
+        : rows.filter(r => !r.sit.seated || r.sit.mounting || r.step.seated || r.step.driving).length + alerts.length + errs.length;
     code = bad ? 1 : 0;
 } catch (e) { console.error('PROOF ERROR', e); code = 2; }
 await browser.close();
