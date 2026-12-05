@@ -229,26 +229,17 @@ body.hud-compact .npc-bark--phone {
 }
 .npc-bark-clear-all:hover { background: #18222e; }
 
+/* Fade only, no vertical slide: the notify lane stacks its texts in one column with an 8 px gap,
+   and a text that slid 20 px as it arrived or left drew over its neighbour for 0.3 s (m02 live
+   check, 5 Dec: the leaving text ran 12 px under the newer one). */
 @keyframes bark-slide-up {
-  from {
-    transform: translateY(20px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes bark-slide-out {
-  from {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  to {
-    transform: translateY(20px);
-    opacity: 0;
-  }
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 /* Phone access button (will be added later) */

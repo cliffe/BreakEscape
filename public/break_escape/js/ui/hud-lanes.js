@@ -28,6 +28,11 @@
 export const LANE_GAP = 8;          // px between a lane and its neighbours, and between members
 export const SIDE_GUTTER = 16;      // px either side of a lane on a phone
 export const DESKTOP_RIGHT = 20;    // px from the right edge to the notify lane on a wide screen
+// The narrowest a toast lane gets on a wide screen (times the HUD zoom). A wide panel such as the
+// terminal-themed phone (880 px of a 1280 px screen) leaves 164 px beside it, which is one letter
+// per line (m02 live check, 5 Dec). Below this the lane keeps its width and runs under the panel's
+// edge instead; with a panel open toastSpot then finds the toast a clear place.
+export const NOTIFY_MIN_WIDTH = 320;
 // The free height between the top bar and the dock: the two lanes together may use at most this
 // share of it, so the rest always stays world view. Space no message needs is split in the
 // ratio of the shares below; when the messages need more than the budget, it is split by need.
@@ -140,13 +145,14 @@ export function dialogLayerOpen(doc = (typeof document !== 'undefined' ? documen
  *                   page without the rail gets today's lanes. A wide screen's notify lane ends
  *                   LANE_GAP left of it and the message lane keeps clear of it, centred.
  *   notifyWidth     wide screens: the notify lane's preferred width (600 at zoom 1)
+ *   notifyMinWidth  wide screens: the narrowest the lane gets (NOTIFY_MIN_WIDTH at zoom 1), even when a wide panel leaves less
  *   messageWidth    the message lane's preferred width (720 at zoom 1)
  *   notifyFloor     height the notify lane must have whole (a finished-task line, review R2 M4):
  *                   it may take the world view's reserve, and the message lane keeps what is left
  * @returns {{ notify: {top,left,width,maxHeight}, message: {bottom,left,width,maxHeight}, world: {top,bottom} }}
  */
 export function computeLanes({ vw, vh, compact, topBarBottom = 0, dockTop = null, leftPanelRight = 0,
-  notifyWidth = 600, messageWidth = 720, notifyTopMin = 0, notifyContent = 0, messageContent = 0, notifyFloor = 0,
+  notifyWidth = 600, notifyMinWidth = NOTIFY_MIN_WIDTH, messageWidth = 720, notifyTopMin = 0, notifyContent = 0, messageContent = 0, notifyFloor = 0,
   rightRailLeft = vw } = {}) {
   // A missing or non-finite value is "no rail" (without this, min(vw - 20, undefined - 8) is NaN)
   const railLeft = Number.isFinite(rightRailLeft) ? rightRailLeft : vw;
@@ -186,6 +192,7 @@ export function computeLanes({ vw, vh, compact, topBarBottom = 0, dockTop = null
     const clearLeft = Math.max(SIDE_GUTTER, leftPanelRight + SIDE_GUTTER);
     const nRight = Math.min(vw - DESKTOP_RIGHT, railLeft - LANE_GAP);
     nWidth = Math.max(0, Math.min(notifyWidth, nRight - clearLeft));
+    if (nWidth < notifyMinWidth) nWidth = Math.max(nWidth, Math.min(notifyWidth, notifyMinWidth, nRight - SIDE_GUTTER));
     nLeft = nRight - nWidth;
   }
   const side = compact ? SIDE_GUTTER : Math.max(SIDE_GUTTER, vw - railLeft + LANE_GAP);
@@ -529,7 +536,7 @@ export function measureHud(doc = document, win = window) {
   // The notify lane starts where it always did on a wide screen (86 px below the top, zoomed),
   // under the music and VM buttons even before they draw
   const z = parseFloat(gcs(doc.documentElement).getPropertyValue('--hud-zoom')) || 1;
-  return { vw, vh, compact, topBarBottom, dockTop, leftPanelRight, notifyWidth: 600 * z, messageWidth: 720 * z,
+  return { vw, vh, compact, topBarBottom, dockTop, leftPanelRight, notifyWidth: 600 * z, notifyMinWidth: NOTIFY_MIN_WIDTH * z, messageWidth: 720 * z,
     notifyTopMin: compact ? 0 : 78 * z, menuLeft, rightRailLeft };
 }
 
