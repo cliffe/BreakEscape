@@ -1860,7 +1860,10 @@ test('wave 5: knot guard: the request knot opens with the moved guard, then the 
     const lines = w5Lines(body);
     // lines 0-2: the moved guard
     assert.ok(/^\{.*:\s*$/.test(lines[0]) && lines[0].includes(`kit_${w.ep}_moved`), `${name}: line 0 is the moved guard`);
-    assert.equal(lines[1].trim(), '-> bye', `${name}: the moved guard diverts to bye`);
+    // ca18's moved (wrong-reset) path diverts to a consequence knot, not straight to bye, so a second
+    // visit lands an outcome line (persona R1205 m3, 5 Dec); the other wave shells still go to bye.
+    const movedTarget = w.ep === 'ca18' ? '-> ca18_after_reset' : '-> bye';
+    assert.equal(lines[1].trim(), movedTarget, `${name}: the moved guard diverts to ${movedTarget}`);
     assert.equal(lines[2].trim(), '}', `${name}: the moved guard closes`);
     if (w.ep === 'ca13') assert.ok(lines[0].includes(`${w.choice} == "${w.right}" && not kit_key_caught`), `${name}: the moved guard also sends "${w.right}" with the key message not caught to bye`);
     else assert.ok(!lines[0].includes('kit_key_caught'), `${name}: the moved guard has no key-message term`);
@@ -2260,7 +2263,10 @@ test('wave 6: knot guard: the request knot opens with the moved guard, then the 
     assert.ok(body, `${name}: knot ${w.knot}`);
     const lines = w5Lines(body);
     assert.ok(/^\{.*:\s*$/.test(lines[0]) && lines[0].includes(`kit_${w.ep}_moved`), `${name}: line 0 is the moved guard`);
-    assert.equal(lines[1].trim(), '-> bye', `${name}: the moved guard diverts to bye`);
+    // ca18's moved (wrong-reset) path diverts to a consequence knot, not straight to bye, so a second
+    // visit lands an outcome line (persona R1205 m3, 5 Dec); the other wave shells still go to bye.
+    const movedTarget = w.ep === 'ca18' ? '-> ca18_after_reset' : '-> bye';
+    assert.equal(lines[1].trim(), movedTarget, `${name}: the moved guard diverts to ${movedTarget}`);
     assert.equal(lines[2].trim(), '}', `${name}: the moved guard closes`);
     const guard = lines[3];
     assert.ok(/^\{.*:\s*$/.test(guard) && lines[4].trim() === `-> ${w.ep}` && lines[5].trim() === '}', `${name}: lines 3-5 are a value guard that diverts to the stub knot`);
