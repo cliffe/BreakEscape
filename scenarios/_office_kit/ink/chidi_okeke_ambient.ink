@@ -98,7 +98,7 @@ Chidi Okeke: Microsoft's blocked it. He's sent steps to get round it. Do I?
 { kit_ca02_cv_choice == "":
     ~ kit_ca02_cv_choice = "asked"
 }
-+ [Report it and tell Fatima. A real CV opens without that.]
++ [Report it and tell Fatima.]
     ~ kit_ca02_cv_choice = "report"
     Chidi Okeke: Right. Reported it, and I'll give Fatima a shout.
     #exit_conversation
