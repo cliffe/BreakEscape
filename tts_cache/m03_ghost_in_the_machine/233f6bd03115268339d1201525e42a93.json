@@ -1,0 +1,13 @@
+{
+  "key": "233f6bd03115268339d1201525e42a93",
+  "npc": "yusuf_demir",
+  "text": "Ffion, Zainab and me by day. Danny Foster, our consultant, comes in after we've all gone home.",
+  "voice": "Alnilam",
+  "style": "Senior security consultant, mid-forties, British Turkish. Steady and careful, a deadpan line in understatement; never hurried.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T11:20:17Z"
+}
