@@ -206,8 +206,7 @@
           "enable_content_prompt"
         ],
         "flagChips": {
-          "enable_content_prompt": "It wants a second step before I can see it",
-          "addressedTo": "It's not addressed to anyone by name"
+          "enable_content_prompt": "It wants a second step before I can see it"
         },
         "outcome": {
           "setGlobalPrefix": "episode_e2_cv_lures_defend_",
@@ -259,7 +258,7 @@
               "whyFine": {
                 "lookalike_domain": "kettlewick.example is the agency's real domain, the one Tarrowby already deals with.",
                 "attachmentPlausible": "Three PDFs for three shortlisted candidates is exactly what she said she'd send, and PDFs open in the viewer without asking for anything.",
-                "default": "The agency you already use, writing from its real address, following up a conversation you know about."
+                "default": "The agency you already use, writing from its real address about the night-supervisor role Colin is filling."
               },
               "falseAlarmCost": "Reported or deleted, Kettlewick's three candidates would wait, and Colin's night-supervisor role stays open."
             }
@@ -342,7 +341,7 @@
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "senderTrust": "Candidates apply from their personal email, so an mailgrove.example address is normal here. The name and the address match.",
+                "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here. The name and the address match.",
                 "attachmentPlausible": "It says the CV is attached, and it is: one PDF, which opens in the viewer.",
                 "addressedTo": "It's addressed to Fatima by name and names the job.",
                 "default": "A personal address is normal for a candidate. The CV is attached, the email names the job and the person, and it asks for nothing but an interview."
@@ -382,12 +381,10 @@
             "truth": {
               "isPhish": true,
               "flags": [
-                "enable_content_prompt",
-                "addressedTo"
+                "enable_content_prompt"
               ],
               "perFlagNote": {
-                "enable_content_prompt": "A real CV shows up as soon as you open it. This one stays blank until you switch content on, and the email tells you how: that switch is the step the file needs before it can run anything",
-                "addressedTo": "'Dear Hiring Manager' and 'the vacancy', with no name and no job: it could have gone to any company with any job open"
+                "enable_content_prompt": "A real CV shows up as soon as you open it. This one stays blank until you switch content on, and the email tells you how: that switch is the step the file needs before it can run anything. The 'Dear Hiring Manager', with no name and no job named, is a supporting sign of a scattergun send, but that switch-on-content step is the tell that matters."
               },
               "ifTrusted": "Switching on content would let the document run a small program on your computer, which could give whoever sent it a way into Tarrowby's network.",
               "reportReply": "Thanks. That file was set up to run a hidden program once content was switched on. We've blocked the sender and checked nobody else opened it.",
@@ -427,7 +424,7 @@
               "whyFine": {
                 "enable_content_prompt": "It's a Word file, which is normal for a CV. It opens read-only in Protected View, often with a yellow Enable Editing bar, and you can read the whole CV without pressing it. Nothing asks for a second step.",
                 "attachmentPlausible": "A CV attached to an application is what you'd expect, and a Word document is a common way to send one.",
-                "senderTrust": "Candidates apply from their personal email, so an mailgrove.example address is normal here.",
+                "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here.",
                 "default": "A named job, a named person, a CV that's really attached, and nothing to switch on or sign in to."
               },
               "falseAlarmCost": "Reported or deleted, Darius's driver application stalls, and the Class 1 vacancy stays unfilled."
@@ -573,7 +570,7 @@
         "conceptPanel": [
           {
             "heading": "Why a CV that wants a second step matters",
-            "text": "Office documents can carry macros, small programs that run inside the file. Since mid-2022, Office blocks macros in files that come from the internet or email by default, so a booby-trapped CV on its own is stopped behind a red security bar. Attackers now need you to take one more step for them: switch content on, unpack a zip with a password from the email, or follow a 'view my CV' link and sign in. A real CV just opens, in the viewer or in Protected View, Word's read-only mode for files from email, and never needs any of that.\n\nTo a real attacker, that second step is a foothold on an HR machine full of candidate records, and from there a way into the candidate database and the recruitment mailbox. The habit you just practised, giving any CV that wants a second step a second look, is what breaks that chain, because the step is never taken and the file never runs.\n\nWhen a file like this does get its second step, it runs on the HR machine, which goes out of action while it is rebuilt, and HR spend the afternoon re-contacting candidates by hand. Because CVs are personal data, under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; candidates are told where the risk to them is high."
+            "text": "Office documents can carry macros, small programs that run inside the file. Since mid-2022 Office blocks macros in files from the internet or email by default, so a booby-trapped CV on its own is stopped behind a red security bar. The attacker needs you to take one more step to clear that block: switch content on, unpack a zip with a password from the email, or follow a 'view my CV' link and sign in. A real CV just opens, in the viewer or in Protected View, and never needs any of that. Giving any CV that wants a second step a second look breaks the chain, because the step is never taken and the file never runs."
           },
           {
             "heading": "Reporting it",
@@ -1000,7 +997,7 @@
           }
         },
         "replies": {
-          "landed": "Thanks for your application. I'll open your CV and pass it to the hiring manager.",
+          "landed": "Thanks for your application. I've opened your CV and passed it on to the hiring manager.",
           "missed": "Thanks for this. I'll open the CV in the viewer, and if it asks me to switch anything on, type a password or sign in to see it, I'll leave it and ask you to send it another way."
         },
         "hints": [

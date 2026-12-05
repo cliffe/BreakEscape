@@ -21,7 +21,7 @@ VAR kit_ca02_moved = false
     { kit_ep == "ca02": -> ca02 }
     { kit_ep == "ca06": -> ca06 }
 }
-Zainab Hussain: Hiya. Help yourself to the drinks machine, it's just there.
+Zainab Hussain: Hiya. Your spot's the training kiosk over there when you're ready. Help yourself to the drinks machine too, it's just there.
 -> bye
 
 === ca02 ===
