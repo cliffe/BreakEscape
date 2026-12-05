@@ -279,7 +279,7 @@
         {
           "id": "kit_ca12_t_screen_tail",
           "startOnGlobal": "kit_ca12_screen_asked",
-          "delayMs": 20000,
+          "delayMs": 40000,
           "condition": "globalVars.kit_ca12_screen_choice === ''",
           "setGlobal": {
             "kit_ca12_screen_done": true
