@@ -845,6 +845,9 @@ export async function attachPretext(minigame, { chat, judge: injected = null } =
             cancelVoiceWait = () => { cancelled = true; clearTimeout(timer); debriefPending = false; cancelVoiceWait = () => {}; };
             const done = (why) => {
                 if (cancelled) return;
+                // Drawn once: the ceiling timer and the outcome-line promise can both arrive here
+                cancelled = true;
+                clearTimeout(timer);
                 console.log(`🎙️ [pretext] finish card after ${Date.now() - startedAt} ms wait (${why})`);
                 drawDebrief();
             };
@@ -873,7 +876,8 @@ export async function attachPretext(minigame, { chat, judge: injected = null } =
         // disableClose timer, a story end) must not cut the call short. A player close
         // (Esc, the ×) comes as complete(false): stop waiting and close, drawing nothing.
         if (debriefPending) {
-            if (success === false) { cancelVoiceWait(); originalComplete(false); }
+            // The outcome is already final, so the close is a normal end, not minigame_failed
+            if (success === false) { cancelVoiceWait(); originalComplete(true); }
             return;
         }
         // The debrief is already up: Esc or the × dismisses it as a normal end.

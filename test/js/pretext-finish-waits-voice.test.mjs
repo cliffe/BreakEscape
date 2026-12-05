@@ -34,6 +34,8 @@ const judge = await imp('systems/pretext-judge.js');
 const { installSocialInfluence } = await imp('systems/social-influence.js');
 const P = await imp('minigames/person-chat/person-chat-pretext.js');
 const { PersonChatMinigame } = await imp('minigames/person-chat/person-chat-minigame.js');
+const { PhoneCallVoice } = await imp('minigames/phone-chat/phone-call-voice.js');
+const { PhoneChatMinigame } = await imp('minigames/phone-chat/phone-chat-minigame.js');
 
 const CALL = 'service_desk_call';
 const CARD = { intern: { value: 'lord_full', label: 'Sofia Lord' }, team: { value: 'finance', label: 'Finance' } };
@@ -191,11 +193,85 @@ test('Esc or the X (complete(false)) during the wait closes, draws nothing, keep
     voice.playing = true;
     mg.showConversationOverMessage('x');
     mg.complete(false);
-    assert.deepEqual(rec.completes, [false]);
+    assert.deepEqual(rec.completes, [true], 'a finished call closes as a normal end, not minigame_failed');
     voice.playing = false;
     await sleep(150);
     assert.equal(card(), null, 'cancelled wait draws nothing');
     assert.equal(mg.gameResult.outcome, 'walked_away');
+});
+
+test('ceiling fires before the outcome line resolves: the card is drawn once', async () => {
+    P.PRETEXT_VOICE_WAIT.ceilingMs = 100;
+    let resolve;
+    const { mg } = await chat({ shape: 'phone', speakOutcomeLine: () => new Promise((r) => { resolve = r; }) });
+    mg.showConversationOverMessage('x');
+    await waitFor(() => card(), 600);
+    resolve();
+    await sleep(300);
+    assert.equal(document.querySelectorAll('.pretext-debrief').length, 1, 'one backdrop, not two');
+});
+
+test('superseded during the wait cancels it: no card from the old chat', async () => {
+    const { mg, voice } = await chat();
+    voice.playing = true;
+    mg.showConversationOverMessage('x');
+    window.MinigameFramework.currentMinigame = {};
+    voice.playing = false;
+    await sleep(150);
+    assert.equal(card(), null);
+});
+
+test('teardown during the wait cancels it', async () => {
+    const { mg, handle, voice } = await chat();
+    voice.playing = true;
+    mg.showConversationOverMessage('x');
+    handle.teardown();
+    voice.playing = false;
+    await sleep(150);
+    assert.equal(card(), null);
+});
+
+// Plan v5 item E: the phone back button during the last line. A real PhoneCallVoice over a
+// fake tts, the real speakOutcomeLine and the real _leavePretextCall.
+function fakeTts() {
+    const t = { playing: false, stops: 0, ended: null, errored: null };
+    t.play = async () => { t.playing = true; return 60000; };
+    t.stop = () => { t.stops++; t.playing = false; };
+    t.isPlaying = () => t.playing;
+    t.onEnded = (cb) => { t.ended = cb; };
+    t.onError = (cb) => { t.errored = cb; };
+    t.setVoiceFX = () => {};
+    return t;
+}
+
+test('phone back button during the outcome line: voice stopped, card drawn within one poll, chat open', async () => {
+    P.PRETEXT_VOICE_WAIT.ceilingMs = 6000;
+    const tts = fakeTts();
+    const contact = { id: 'dev_service_desk', voice: { name: 'x' } };
+    const mg = {
+        params: { voiced: true },
+        npcManager: { getNPC: () => contact, npcs: new Map([[contact.id, contact]]) },
+        currentNPCId: contact.id,
+        ui: { setCallSpeaking() {}, elements: {} },
+        _callVoice: new PhoneCallVoice(tts),
+        _flushPendingMessages() {}
+    };
+    mg.speakOutcomeLine = PhoneChatMinigame.prototype.speakOutcomeLine;
+    const real = await chat({ shape: 'none', speakOutcomeLine: (txt) => mg.speakOutcomeLine(txt) });
+    mg.complete = real.mg.complete; // the wrapped complete
+    Object.defineProperty(mg, '_pretext', { get: () => real.handle });
+    mg.showConversationOverMessage = real.mg.showConversationOverMessage;
+    mg.showConversationOverMessage('x');
+    // the real voice is now playing the outcome line
+    await waitFor(() => tts.playing);
+    await sleep(60);
+    assert.equal(card(), null, 'card waits behind the playing line');
+    const stopsBefore = tts.stops;
+    PhoneChatMinigame.prototype._leavePretextCall.call(mg);
+    assert.ok(tts.stops > stopsBefore, 'tts.stop was called');
+    await waitFor(() => card(), P.PRETEXT_VOICE_WAIT.pollMs * 3 + 100);
+    assert.ok(card(), 'card drawn');
+    assert.deepEqual(real.rec.completes, [], 'complete was not called: the chat stays open');
 });
 
 test('showConversationOverMessage on a finished pretext never shows the ESC line', () => {
