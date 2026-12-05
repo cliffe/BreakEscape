@@ -35,12 +35,16 @@ test('red_stick beat is attack with the attacker labels', { skip }, () => {
     assert.doesNotMatch(JSON.stringify(ep.strings), /red team/i);
 });
 
-test('the new skip mapping is last on Nilesh', { skip }, () => {
+test('the skip mapping keeps its place and the debrief_aim mappings come after it on Nilesh', { skip }, () => {
     const n = npcsOf(scenario).find((x) => x.id === 'nilesh_solanki').eventMappings;
-    const last = n[n.length - 1];
-    assert.equal(last.eventPattern, 'global_variable_changed:ca15_drop_done');
-    assert.deepEqual(last.skipTask, tasks);
-    assert.match(last.condition, /!globalVars\.ca15_drop_given/);
+    const [unlock, done] = n.slice(-2);
+    assert.equal(unlock.eventPattern, 'global_variable_changed:episode_e15_shadow_it_defend_complete');
+    assert.equal(unlock.unlockAim, 'debrief_aim');
+    assert.equal(done.completeTask, 'go_through_debrief');
+    const skipMap = n[n.length - 3];
+    assert.equal(skipMap.eventPattern, 'global_variable_changed:ca15_drop_done');
+    assert.deepEqual(skipMap.skipTask, tasks);
+    assert.match(skipMap.condition, /!globalVars\.ca15_drop_given/);
 });
 
 const dropEvent = (s) => s.fire('item_dropped:ca15_red_stick', { roomId: 'open_plan' });

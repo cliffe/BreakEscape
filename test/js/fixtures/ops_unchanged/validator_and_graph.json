@@ -3108,7 +3108,7 @@
       "graphHtmlHash": "de715f00a2bfcb71533e240d359f2f47dbf7e7cb6e96da0aeeec42cdbd0a2ff9"
     },
     "ca03_helpdesk_reset": {
-      "sourceHash": "e8eebd862ddb1c5c2b4db6b381e0b47d58dabee64a55c6390a0d8c4579ebe302",
+      "sourceHash": "d41d6306d0044f903720a8ce0041857072b190a0daeb28cf13e37eb22e0cf477",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca03_helpdesk_reset/scenario.json.erb",
@@ -3218,8 +3218,8 @@
         "nodes": [],
         "edges": []
       },
-      "graphMdHash": "cec7dc2379bf7a9336727f342f8a59eee9dcd3f2a50775187cb4280e7bdc1fca",
-      "graphHtmlHash": "a2ce3699dd787fd2114b8b17cca48edbefb919b8b5654b61aacde5c137f348e8"
+      "graphMdHash": "89bab16eb8cf0ae36c111162f246014f1cebe63578d5762fe9b861023dbad592",
+      "graphHtmlHash": "651a960a79a052f66b24188b7dca91baa70f5625b8d23b66739d843b6ab389b2"
     },
     "ca12_visitor_tailgater": {
       "sourceHash": "9917d901738c097c1cf124ae8c1e01f7e901509d3bee8f242d2f1db6057c9c98",

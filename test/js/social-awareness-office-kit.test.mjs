@@ -313,6 +313,9 @@ const barkGateOk = (m, sc) => {
   // time done would be true). It must still read out, exclude the right answer (captured value and live choice) and not
   // read kit_quiet; onceOnly keeps it to a single play.
   const ft = Object.values(W56).find((w) => w.followThroughNoDone && m.eventPattern === `global_variable_changed:${w.choice}`);
+  // A right-answer bark (ca18's good-path Ama line, value === right) cannot misfire: nothing flips the choice back off the
+  // right answer, so it needs only out, no !done and no kit_quiet. Every other row on the choice is a wrong-answer bark.
+  if (ft && hasBackstop(sc) && c.includes(`value === '${ft.right}'`)) return !/kit_quiet/.test(c) && !/!globalVars\.kit_ca\d+_done/.test(c) && c.includes(`globalVars.kit_${ft.ep}_out === true`);
   if (ft && hasBackstop(sc)) return !/kit_quiet/.test(c) && !/!globalVars\.kit_ca\d+_done/.test(c) && c.includes(`globalVars.kit_${ft.ep}_out === true`) && c.includes(`value !== '${ft.right}'`) && c.includes(`globalVars.${ft.choice} !== '${ft.right}'`);
   if (/^global_variable_changed:kit_ca\d+_\w+_choice$/.test(m.eventPattern) && hasBackstop(sc)) return /!globalVars\.kit_ca\d+_done/.test(c);
   return /globalVars\.kit_quiet === true/.test(c);
@@ -963,11 +966,13 @@ const W6 = {
   },
   ca18_credential_attacks_at_scale: {
     ep: 'ca18', company: 'merrin_sallow', setPiece: 'ca18_reset_password', colleague: 'kit_lorna_easton', stub: 'lorna_easton', hostId: 'ama_owusu',
-    hostSpeaks: true, hostBarks: 1, staffBarks: 2,
+    hostSpeaks: true, hostBarks: 2, staffBarks: 2,
     partner: 'kit_delphine_arvanitis', partnerStub: 'delphine_arvanitis', partnerGuard: 'kit_ca18_moved && kit_key_caught',
     there: 'kit_ca18_there', choice: 'kit_ca18_reset_choice', silent: 'silent', knot: 'ca18_reset', right: 'words', wrong: 'save', values: ['words', 'save', 'silent'],
     askedFirst: 'kit_ca14_asked', kioskVariants: 1, requestDelay: 5500, spawn: { x: 3.9, y: 6 }, pcPos: { x: 3.28125, y: 6.96875, elevation: 24.2 },
     pcName: "Lorna's PC", pron: 'hers', movedSprite: 'pc1', panelEntries: 2, arrayWrap: false, walks: 1,
+    // CA R5 C10: both follow-through rows drop !done and read the live choice (same shape as ca05).
+    followThroughNoDone: true,
   },
 };
 // keyed by shell name (the map's own keys), not by `ep` as W5_WALK is
