@@ -1,13 +1,13 @@
 {
-  "key": "aadc49482617daf5b193ffe8e2540378",
+  "key": "06f56fb213318b92dffd325312266d3e",
   "npc": "ward_nurse",
-  "text": "There's a PIN safe on it. The override's the year this place was founded. It's on the plaque in the lobby.",
+  "text": "The offline decryption keys are in the store at the far end of this ward, through the door at the back.",
   "voice": "Kore",
   "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m02_ransomed_trust",
-  "source": "manifest",
-  "generated": "2026-10-09",
-  "recorded_at": "2026-10-09T12:34:47Z"
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T09:06:44Z"
 }
