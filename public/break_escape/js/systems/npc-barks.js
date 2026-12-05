@@ -255,6 +255,8 @@ export default class NPCBarkSystem {
    */
   showBark(payload = {}) {
     this._takeReaction(payload);
+    // R2 m1: a reaction the end question's cap already expired is dropped, never played over the question
+    if (payload.dueReaction?.settled) { this._reactionPayloads?.delete(payload); return null; }
     if (this.silenced) { this._settleReaction(payload, 'silenced'); return null; }   // mission over: no new barks, toasts or voices
     if (!this.container) this.init();
     // A text for another thread is already in its history: the open phone's back button counts it
@@ -350,7 +352,8 @@ export default class NPCBarkSystem {
     const current = () => !token.settled && payload._reactionRender === n;
     token.voicePlaying = true;   // m3: lets the end question wait out a long (uncached) line
     let voiced;
-    try { voiced = await this._voiceEnd(payload.npcId, started); } finally { token.voicePlaying = false; }
+    try { voiced = await this._voiceEnd(payload.npcId, started); }
+    finally { if (payload._reactionRender === n) token.voicePlaying = false; }   // R2 n1: a newer render owns the flag
     if (!current()) return;
     const t0 = Date.now();
     if (voiced) {
@@ -617,6 +620,7 @@ export default class NPCBarkSystem {
    */
   async _renderBark(payload = {}) {
     if (this.silenced) { this._settleReaction(payload, 'silenced'); return null; }
+    if (payload.dueReaction?.settled) { this._reactionPayloads?.delete(payload); return null; }   // expired while queued or held
     const { npcId, npcName, avatar } = payload;
     // The popup and its voice carry only the NPC's own words: no "You: …" line (U3) and no
     // "Name:" prefix naming the NPC, which the popup already shows and TTS would read out

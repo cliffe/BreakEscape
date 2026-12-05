@@ -416,6 +416,8 @@ export function confirmCaEpisodeEnd(deps = {}) {
             // Wall-clock time spent waiting on reactions with no scene open: a throttled timer does not stretch the cap
             let reactionMs = 0;
             let mostDue = 0;
+            // R2 m1: reactionMs when a reaction voice was last seen playing; the base cap counts from there
+            let voiceAnchor = 0;
             let last = now();
             const started = last;
             waitingToAsk = new Promise((resolve) => {
@@ -429,7 +431,11 @@ export function confirmCaEpisodeEnd(deps = {}) {
                         if (waitingTicks++ < CA_WAIT_LIMIT) { schedule(tick, deps.pollMs ?? CA_WAIT_MS); return; }
                     } else if (reactionDue()) {
                         mostDue = Math.max(mostDue, reactionCount());
-                        if (reactionMs <= reactionCapMs(mostDue)) {
+                        const playing = reactionVoicePlayingNow();
+                        if (playing && reactionMs <= CA_REACTION_MAX_MS) voiceAnchor = reactionMs;
+                        // Waiting on a voice: the ceiling. Once it ends, each reaction gets its base allowance from that moment.
+                        const allowed = playing ? CA_REACTION_MAX_MS : Math.min(voiceAnchor + reactionCapMs(mostDue, false), voiceAnchor + CA_REACTION_MAX_MS);
+                        if (reactionMs <= allowed) {
                             schedule(tick, deps.pollMs ?? CA_WAIT_MS);
                             return;
                         }
@@ -483,10 +489,14 @@ function reactionCount() {
  * line generated on demand) the cap rises to CA_REACTION_MAX_MS, so a line is never cut mid-speech.
  * Never held forever: the ceiling is fixed.
  */
-export function reactionCapMs(count = 1) {
+export function reactionCapMs(count = 1, withVoice = true) {
     let cap = Math.min(CA_REACTION_MAX_MS, CA_REACTION_WAIT_MS + Math.max(0, count - 1) * CA_REACTION_PER_MS);
-    try { if (win()?.npcManager?.reactionVoicePlaying?.()) cap = CA_REACTION_MAX_MS; } catch (e) { /* base cap */ }
+    if (withVoice && reactionVoicePlayingNow()) cap = CA_REACTION_MAX_MS;
     return cap;
+}
+
+function reactionVoicePlayingNow() {
+    try { return !!win()?.npcManager?.reactionVoicePlaying?.(); } catch (e) { return false; }
 }
 
 /** A minigame other than `ignore` is open and still on the page. */

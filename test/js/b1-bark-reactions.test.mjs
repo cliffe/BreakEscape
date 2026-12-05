@@ -273,3 +273,70 @@ test('a held text whose thread opens meanwhile is folded into it and settles in 
     assert.equal(sys.deferredBarkQueue.length, 0);
     assert.equal(added.length, 1);
 });
+
+// ---------------------------------------------------------------- R2: voicePlaying, supersede, expiry
+
+test('R2 m2: voicePlaying is true while the real tracker waits on the voice and false once it ends', async () => {
+    const sys = barkSystem();
+    const v = fakeVoice(sys, 'fatima', 60);
+    const p = payload({ useTTS: true });
+    sys.showBark(p);
+    await sleep(40);
+    assert.equal(p.dueReaction.voicePlaying, true, 'set while the voice plays');
+    v.end();
+    await sleep(40);
+    assert.equal(p.dueReaction.voicePlaying, false, 'cleared when the voice ends');
+    assert.equal(p.dueReaction.settled, false, 'still inside the tail');
+    await sleep(REACTION_TAIL_MS);
+    assert.equal(p.dueReaction.reason, 'heard');
+});
+
+test('R2 n1: a superseded render\'s tracker does not clear voicePlaying for the newer voice', async () => {
+    const sys = barkSystem();
+    const ends = [];
+    sys._voiceEnd = () => new Promise((r) => { ends.push(r); });
+    const p = payload();
+    p.dueReaction.claim();
+    const n1 = sys._nextRender(p);
+    const first = sys._trackReaction(p, Promise.resolve(1), n1);
+    const n2 = sys._nextRender(p);
+    const second = sys._trackReaction(p, Promise.resolve(1), n2);
+    assert.equal(p.dueReaction.voicePlaying, true);
+    ends[0](true);   // the first voice's end arrives after the second began
+    await first;
+    assert.equal(p.dueReaction.voicePlaying, true, 'the new voice still owns the flag');
+    ends[1](false);
+    await sleep(10);
+    assert.equal(p.dueReaction.voicePlaying, false, 'the current render clears it');
+    p.dueReaction.settle('test');
+    await second;
+});
+
+test('R2 m1: a reaction expired while it waited in the hold queue is dropped when released', async () => {
+    const sys = barkSystem();
+    window.MinigameFramework = { currentMinigame: { x: 1 }, holdsBarks: () => true };
+    const p = payload();
+    sys.showBark(p);
+    assert.equal(sys.deferredBarkQueue.length, 1);
+    p.dueReaction.settle('cap');   // the end question's cap expired it
+    window.MinigameFramework = { currentMinigame: null, holdsBarks: () => false };
+    await sys.drainDeferredBarks();
+    await sleep(50);
+    assert.equal(document.querySelectorAll('.npc-bark').length, 0, 'no toast over the question');
+    assert.equal(sys._reactionPayloads.size, 0);
+});
+
+test('R2 m1: a reaction expired while queued behind another bark is dropped, and one that arrives already expired too', async () => {
+    const sys = barkSystem();
+    const p = payload();
+    p.dueReaction.settle('cap');
+    sys.showBark(p);
+    await sleep(50);
+    assert.equal(document.querySelectorAll('.npc-bark').length, 0);
+    const q = payload();
+    q.dueReaction.claim();
+    sys.barkQueue.push(q);
+    q.dueReaction.settle('cap');
+    await sys._processBarkQueue();
+    assert.equal(document.querySelectorAll('.npc-bark').length, 0);
+});

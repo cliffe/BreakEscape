@@ -1527,7 +1527,7 @@ test('4: a finished scored drill writes drill_done and drill_wrong; a part-way c
     open(ep);
     click('.epr-launch');
     assert.equal(scene(), 'sort-drill');
-    cur().gameResult = { scored: true, total: 5, placed: 5, correct: 3, percent: 60 };
+    cur().gameResult = { scored: true, total: 6, placed: 5, correct: 3, percent: 60 };
     cur().complete(true);
     assert.equal(g4().episode_e4_fixture_defend_drill_done, true);
     assert.equal(g4().episode_e4_fixture_defend_drill_wrong, 2);

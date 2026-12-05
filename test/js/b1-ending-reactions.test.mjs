@@ -195,3 +195,52 @@ test('m3: a reaction whose voice is playing lifts the cap to the ceiling and is 
     assert.ok(clock >= E.CA_REACTION_MAX_MS && clock <= E.CA_REACTION_MAX_MS + 1000, `opened at ${clock} ms`);
     await close(asked);
 });
+
+test('R2 m1: after a long voice the cap counts from its end, so the 800 ms tail is not cut', async () => {
+    setup();
+    let expired = 0;
+    window.npcManager = {
+        dueReactions: () => (clock < 41000 ? 1 : 0),          // the token settles 1 s after the voice ended
+        reactionVoicePlaying: () => clock < 40000,             // a voice that ran 40 s, past the 25 s base cap
+        expireReactions: () => { expired++; }
+    };
+    const r = rig(500);
+    const asked = E.confirmCaEpisodeEnd(r.deps);
+    let ticks = 0;
+    while (!overlay() && ticks < 1000) { r.run(1); ticks++; }
+    assert.ok(overlay());
+    assert.equal(expired, 0, 'the tail was not expired');
+    assert.ok(clock >= 41000, `opened at ${clock} ms`);
+    await close(asked);
+});
+
+test('R2 m1: a queued second reaction gets its own allowance after the first voice ends, and is not expired', async () => {
+    setup();
+    let expired = 0;
+    window.npcManager = {
+        dueReactions: () => (clock < 70000 ? 2 : 0),
+        reactionVoicePlaying: () => clock < 40000,
+        expireReactions: () => { expired++; }
+    };
+    const r = rig(500);
+    const asked = E.confirmCaEpisodeEnd(r.deps);
+    let ticks = 0;
+    while (!overlay() && ticks < 1000) { r.run(1); ticks++; }
+    assert.ok(overlay());
+    assert.equal(expired, 0, 'the second reaction was not expired at the old 34 s cap');
+    await close(asked);
+});
+
+test('R2 m1: a voice that never ends still cannot hold the question past the ceiling plus the allowance', async () => {
+    setup();
+    let expired = 0;
+    window.npcManager = { dueReactions: () => 1, reactionVoicePlaying: () => true, expireReactions: () => { expired++; } };
+    const r = rig(500);
+    const asked = E.confirmCaEpisodeEnd(r.deps);
+    let ticks = 0;
+    while (!overlay() && ticks < 1000) { r.run(1); ticks++; }
+    assert.ok(overlay());
+    assert.equal(expired, 1);
+    assert.ok(clock <= E.CA_REACTION_MAX_MS + 1000, `opened at ${clock} ms`);
+    await close(asked);
+});
