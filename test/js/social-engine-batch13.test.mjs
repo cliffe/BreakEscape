@@ -414,6 +414,22 @@ test('item 3: a genuine call\'s deleteLine is used on the debrief card too', () 
     assert.match(host.querySelector('.aw-card[data-message-id="c1"] .aw-card-verdict').textContent, /That was a real visitor, now waiting at the desk\./);
 });
 
+test('ca08 R1205 m2: a genuine item reportLine shows on the card, replacing the generic report-cost line', () => {
+    const rLine = 'Reported, and that is a fair call here. A data incident, so passing it to security puts the right people on it.';
+    const s = openTriage(awareSet([
+        real('r1', { truth: { isPhish: false, flags: [], reportLine: rLine, whyFine: { default: 'A real colleague.' } } }),
+        real('r2', { truth: { isPhish: false, flags: [], whyFine: { default: 'A real colleague.' } } }),
+    ], { confirmPrompt: false }));
+    startRound(s);
+    answer(s, 'r1', 'report');
+    assert.ok(cardText(s, 'r1').includes(rLine), 'genuine reportLine shows');
+    assert.ok(!cardText(s, 'r1').includes('costs a colleague a little time to check'), 'the generic report-cost line is replaced');
+    click($(s, '.tri-next'));
+    answer(s, 'r2', 'report');
+    assert.ok(cardText(s, 'r2').includes('costs a colleague a little time to check'),
+        'a genuine item with no reportLine keeps the default report line');
+});
+
 test('item 6: the no-ticks confirm prompt is on by default; a second Confirm locks', () => {
     const s = openTriage(awareSet([phish('p1'), real('r1')])); // no confirmPrompt key
     startRound(s);
