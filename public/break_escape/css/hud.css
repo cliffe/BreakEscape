@@ -722,7 +722,7 @@ html .game-display-dialog {
 /* Two-clock HUD: the second pending timer sits under the first, with its own urgency colour */
 .scenario-timer-row2 {
     display: none;
-    text-align: center;
+    text-align: left;
     margin-top: 4px;
     padding-top: 6px;
     border-top: 2px solid rgba(255, 255, 255, 0.35);
