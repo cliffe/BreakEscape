@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "113940bb750b898cae5b68a5bfa17d3839138856fa13dd99f4c5e2f22c0a0562",
+      "sourceHash": "04ccc15e7024c1c011358bc39c83ed9c8a7896cb808f81f8fae8560ae34efa2f",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5819,7 +5819,7 @@
         "23. ⚠️ WARNING: office life V4: needs NPC 'gary_whitlock' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals gary_ko, KO tasks talk_to_gary, held items keycard,gary_contractor_lanyard.",
         "24. ⚠️ WARNING: office life V4: needs NPC 'ernesto_bautista' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals ernesto_bautista_ko, KO tasks -, held items -.",
         "25. ⚠️ WARNING: office life V4: needs NPC 'hodan_warsame' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals hodan_warsame_ko, KO tasks -, held items -.",
-        "26. ⚠️ WARNING: event 'objective_task_completed:submit_ghost_log_flag' can send timed texts less than 4 s apart that fire together: agent_0x99 @1500 ms \"That's all four. Ghost's operational\" + agent_0x99 @3000 ms \"Ghost's key material is in the rack \". Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
+        "26. ⚠️ WARNING: event 'objective_task_completed:submit_ghost_log_flag' can send timed texts less than 4 s apart that fire together: agent_0x99 @1500 ms \"That's all four. Ghost's operational\" + agent_0x99 @3000 ms \"Ghost's key material is in the stagi\". Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
         "27. 💡 SUGGESTION: credits section \"DECISION\" (/music/events[6]/credits) has 7 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
         "28. ❌ ERROR: importGlobals[0]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
         "29. ❌ ERROR: importGlobals[1]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
