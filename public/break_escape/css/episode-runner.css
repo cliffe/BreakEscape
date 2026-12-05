@@ -353,7 +353,7 @@
     color: var(--ui-text, #eef1f8);
     box-sizing: border-box;
     max-width: 640px;
-    max-height: min(92vh, 760px);
+    max-height: min(calc(100vh - 140px), 760px);
     overflow-y: auto;
     margin: 2vh auto;
     padding: 12px;
@@ -402,3 +402,18 @@
 .rb-asks { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .rb-ask-item { display: flex; flex-direction: column; padding: 8px 12px; border: 2px solid var(--ui-line, #4c5b80); }
 .rb-ask-label { color: var(--ui-accent, #ffcc44); }
+
+/* Reply board action buttons stay in view: the board is taller than a 720px or 1000px window, so
+   Send / Submit / Continue were below the fold (ca16 24_pick). Pinned to the bottom of the
+   scrolling .rb-root, on the board's own solid surface so scrolled rows do not show through it. The
+   offset equals .rb-root's 12px padding so the bar sits flush with the frame edge. */
+.rb-body > .rb-send,
+.rb-body > .rb-submit,
+.rb-body > .rb-see,
+.rb-body > .rb-next,
+.rb-body > .rb-finish {
+    position: sticky;
+    bottom: -12px;
+    z-index: 1;
+    background: var(--ui-surface-raised, rgb(38, 48, 74));
+}
