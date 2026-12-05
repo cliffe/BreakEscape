@@ -27,7 +27,7 @@ VAR bed2_back = false
     -> DONE
 }
 {bed2_arrested and not bed2_back:
-    Narrator: Doyle and Raval are working on her.
+    Narrator: The crash team are working on her.
     #exit_conversation
     -> DONE
 }

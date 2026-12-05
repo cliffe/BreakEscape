@@ -183,7 +183,10 @@ test('a live refresh that changes the text under a selected source sets the noti
     set('bed2_back', true);
     assert.ok(mg.changeNotice, 'notice shown without waiting for a click');
     assert.equal(mg.confirmHoldUntil, 20000 + mg.confirmHoldMs);
-    assert.equal(mg.gameContainer.querySelector('.backup-recovery-notice, [class*="notice"]')?.hidden ?? false, false);
+    const noticeEl = mg.gameContainer.querySelector('#backup-recovery-notice');
+    assert.ok(noticeEl, 'the notice element exists');
+    assert.equal(noticeEl.hidden, false);
+    assert.equal(noticeEl.textContent, mg.changeNotice, 'the notice element shows the change notice');
 });
 
 test('a live refresh with no source selected sets neither notice nor hold', () => {

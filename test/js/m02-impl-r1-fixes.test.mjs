@@ -89,7 +89,7 @@ test('Mrs Hargreaves: nothing ordinary during the crisis or the arrest; her usua
     assert.deepEqual(crisis.lines, ['Mrs Hargreaves: Dizzy, love. Something\'s wrong.']);
     assert.ok(crisis.tags.includes('exit_conversation'));
     const arrest = play('m02_npc_patient_bed2', 'start', { bed2_arrested: true, bed2_back: false });
-    assert.deepEqual(arrest.lines, ['Narrator: Doyle and Raval are working on her.']);
+    assert.deepEqual(arrest.lines, ['Narrator: The crash team are working on her.']);
     assert.ok(arrest.tags.includes('exit_conversation'));
     const back = play('m02_npc_patient_bed2', 'start', { bed2_arrested: true, bed2_back: true, spoke_to_player: true, patient_bed2_state: 'critical' });
     assert.match(back.text, /Can't get me breath/);
@@ -99,12 +99,12 @@ test('Mrs Hargreaves: nothing ordinary during the crisis or the arrest; her usua
 });
 
 // ---- finding 8: timed-text clusters
-test('flag 4: one HaX text on the flag-4 event, carrying the badge and the staging cache', () => {
+test('flag 4: one HaX text on the flag-4 event, carrying the badge and the open key cache', () => {
     const hax = npc('agent_0x99');
     const msgs = hax.eventMappings.filter(m => m.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && m.sendTimedMessage);
     assert.equal(msgs.length, 1, 'no second text stacks on the first');
     assert.match(msgs[0].sendTimedMessage.message, /SC-4471/);
-    assert.match(msgs[0].sendTimedMessage.message, /staging cache/);
+    assert.match(msgs[0].sendTimedMessage.message, /key cache is open/);
     assert.equal(msgs[0].sendTimedMessage.delay, 1500);
 });
 test('strike: HaX\'s Ward 3 text lands at least 4 s after Ghost\'s', () => {

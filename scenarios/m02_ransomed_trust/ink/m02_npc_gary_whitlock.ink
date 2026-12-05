@@ -56,6 +56,7 @@ VAR board_coverup_email_found = false
 VAR kim_statement_given = false      // Synced scenario global: Dr Kim has signed her statement for the player to carry
 VAR cover_burned = false // Synced scenario global: the player's booking has been pulled; also set by the talk_to_gary task mapping
 VAR cover_restored = false
+VAR radio_burn_heard = false         // local: Gary's radio has announced the burned booking, so the "pulled my booking" option is earned
 VAR insider_evidence_partial = false
 VAR insider_identified = false
 // Round 3 (best M4): retire the lanyard and sticky-note options once those are in hand.
@@ -466,6 +467,12 @@ Gary Whitlock: If you can get into it, take the lot. Better your hands than the 
 {gary_defensive:
     -> defensive_hub
 }
+{gave_keycard and not radio_burn_heard:
+    ~ radio_burn_heard = true
+    ~ hub_quiet = true
+    Narrator: Gary's radio crackles. Security control: a visitor claiming a booking, no booking on record. Anyone sees them, call it in.
+    Gary Whitlock: That'll be you, then.
+}
 {hub_quiet:
     ~ hub_quiet = false
 - else:
@@ -776,6 +783,12 @@ Gary Whitlock: Whether she opens it for you is between you and her.
 -> defensive_hub
 
 === defensive_hub ===
+{gave_keycard and not radio_burn_heard:
+    ~ radio_burn_heard = true
+    ~ hub_quiet = true
+    Narrator: Gary's radio crackles. Security control: a visitor claiming a booking, no booking on record. Anyone sees them, call it in.
+    Gary Whitlock: That'll be you, then.
+}
 {hub_quiet:
     ~ hub_quiet = false
 - else:

@@ -317,7 +317,7 @@ This is somebody standing in the building with a telephone and a working knowled
 {insider_evidence_partial:
     And you've already found that an ENTROPY affiliate is embedded in that staff. Stop treating those as two problems. They're one.
 - else:
-    Which means when Ghost tells you they had help inside -- and they will -- take it seriously.
+    Which means somebody inside is helping them. Weigh every friendly face with a key to this building.
 }
 
 + [So I'm looking for staff, not an intruder.]
