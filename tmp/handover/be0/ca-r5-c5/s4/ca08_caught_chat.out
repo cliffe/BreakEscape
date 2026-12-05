@@ -1,0 +1,7 @@
+interact-darren {"ok":true,"via":"minigame","opened":{"id":"person-chat","title":"Darren Price"}}
+chat0 {"speaker":"Darren Price","text":"My account was being used against me, and you flagged it fast. Once someone's signed in as you, a quick shout boxes them in.","choices":[]}
+chat1 {"speaker":"Darren Price","text":"My account was being used against me, and you flagged it fast. Once someone's signed in as you, a quick shout boxes them in.","choices":["See you later."]}
+chat2 {"speaker":"playtest","text":"See you later.","choices":[]}
+chat3 {}
+end {"g":{"kit_ep":"ca08","ca08_said":false,"kit_quiet":true,"kit_caught":false,"kit_ca08_out":true,"kit_ca08_done":true,"kit_ca08_there":true,"kit_key_caught":true,"kit_attack_done":true,"kit_defend_done":true,"kit_ca08_reported":true,"kit_ca08_response":"tell","kit_ca08_host_said":false,"kit_ca08_hour_landed":true}}
+exit 0

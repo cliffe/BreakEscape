@@ -1,0 +1,16 @@
+skipped-say-it {}
+inbox {"text":"Ayaan's inbox after the click | 1 Brief | (done) | 2 Sort | 3 Review | 4 Result | × | 0 of 6 sorted | Signs reported or checked for the team: 0 | Unread. | Quayholt Sign-in | 15:02 | Sign-in prompt Quayholt Sign-in: sign-in request | Unread. | Ayaan Warsame | 15:08 | Your settlement payment | Unread"}
+answer I think I've sent something to the wrong client {"sel":true,"ok":true,"v":"report"}
+answer Sign-in prompt {"sel":true,"ok":true,"v":"report"}
+answer Your settlement payment {"sel":true,"ok":true,"v":"report"}
+answer Your claims system password was reset {"sel":true,"ok":true,"v":"report"}
+answer Your files are locked {"sel":true,"ok":true,"v":"report"}
+answer Planned maintenance on the claims system, Saturday 08:00 to 12:00 {"sel":true,"ok":true,"v":"report"}
+adv0 {"mg":"InboxTriageMinigame","text":"Ayaan's inbox after the click | 1 Brief | (done) | 2 Sort | 3 Review | 4 Result | × | Verdict locked: Report. | 6 of 6 sorted | Signs reported or checked for the team: 4 | Quayholt Sign-in | 15:02 | S","btns":["×","Quayholt Sign-in\n15:02\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported","Ayaan Warsame\n15:08\nYour settlement payment\nReported","Quayholt IT\n15:05\nYour claims system password was reset\nReported","Reuben Ofori\n09:21\nI think I've sent something to the wrong client\nReported","shared drive\n15:40\nWeb page Your files are locked\nReported","Quayholt IT\n08:05\nPlanned maintenance on the claims system, Saturday 08:00 to
+step-away-clicked {"went":true,"g":{"kit_ep":"ca08","ca08_said":false,"kit_quiet":true,"kit_caught":false,"kit_ca08_out":true,"kit_ca08_done":false,"kit_ca08_there":false,"kit_key_caught":true,"kit_attack_done":true,"kit_defend_done":true,"kit_ca08_reported":true,"kit_ca08_response":"tell","kit_ca08_host_said":false,"kit_ca08_hour_landed":true}}
+bark {"bark":null,"g":{"kit_ep":"ca08","ca08_said":false,"kit_quiet":true,"kit_caught":false,"kit_ca08_out":true,"kit_ca08_done":true,"kit_ca08_there":true,"kit_key_caught":true,"kit_attack_done":true,"kit_defend_done":true,"kit_ca08_reported":true,"kit_ca08_response":"tell","kit_ca08_host_said":false,"kit_ca08_hour_landed":true}}
+bark-elements {"bt":["Clear all"]}
+interact-darren {"ok":false}
+chat0 {}
+end {"g":{"kit_ep":"ca08","ca08_said":false,"kit_quiet":true,"kit_caught":false,"kit_ca08_out":true,"kit_ca08_done":true,"kit_ca08_there":true,"kit_key_caught":true,"kit_attack_done":true,"kit_defend_done":true,"kit_ca08_reported":true,"kit_ca08_response":"tell","kit_ca08_host_said":false,"kit_ca08_hour_landed":true}}
+exit 0
