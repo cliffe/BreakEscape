@@ -37,6 +37,7 @@ const { scoreTriage, isCaughtVerdict, caughtVerdictsFor, caughtHow, deletedNotRe
 const { renderDebrief } = await mod('minigames/episode-runner/debrief-view.js');
 
 const MAP = { ransom: ['report', 'verify'] };
+const FLAG = { headlineUsesCaughtVerdicts: true };
 const msg = (id, isPhish = true) => ({ id, kind: 'email', truth: { isPhish, flags: [] } });
 const MSGS = [msg('a'), msg('b'), msg('ransom'), msg('c')];
 const ans = (ransom) => [['a', 'report'], ['b', 'delete'], ['ransom', ransom], ['c', 'report']].map(([id, verdict]) => ({ id, verdict, flags: [] }));
@@ -61,17 +62,17 @@ test('caughtVerdictsFor: map lookup, junk gives null', () => {
 });
 
 test('phishCaught: Delete on a report-only message is not caught; Report is; unlisted messages unchanged', () => {
-    const del = scoreTriage({ messages: MSGS, answers: ans('delete'), caughtVerdicts: MAP });
+    const del = scoreTriage({ messages: MSGS, answers: ans('delete'), caughtVerdicts: MAP, scoring: FLAG });
     assert.equal(del.phishTotal, 4);
     assert.equal(del.phishCaught, 3);
     assert.equal(del.perMessage.find((m) => m.id === 'ransom').notCaught, true);
     assert.equal(del.perMessage.find((m) => m.id === 'b').notCaught, undefined, 'Delete on an unlisted message still counts');
-    const rep = scoreTriage({ messages: MSGS, answers: ans('report'), caughtVerdicts: MAP });
+    const rep = scoreTriage({ messages: MSGS, answers: ans('report'), caughtVerdicts: MAP, scoring: FLAG });
     assert.equal(rep.phishCaught, 4);
     assert.equal(rep.perMessage.find((m) => m.id === 'ransom').notCaught, undefined);
-    const ver = scoreTriage({ messages: MSGS, answers: ans('verify'), caughtVerdicts: MAP });
+    const ver = scoreTriage({ messages: MSGS, answers: ans('verify'), caughtVerdicts: MAP, scoring: FLAG });
     assert.equal(ver.phishCaught, 4);
-    const trust = scoreTriage({ messages: MSGS, answers: ans('trust'), caughtVerdicts: MAP });
+    const trust = scoreTriage({ messages: MSGS, answers: ans('trust'), caughtVerdicts: MAP, scoring: FLAG });
     assert.equal(trust.phishCaught, 3);
     assert.equal(trust.perMessage.find((m) => m.id === 'ransom').notCaught, undefined, 'a Trust is a plain miss, not a "deleted" one');
 });
@@ -84,7 +85,7 @@ test('no map: behaviour is as before (all three verdicts catch)', () => {
 });
 
 const resultFor = (ransom) => {
-    const s = scoreTriage({ messages: MSGS, answers: ans(ransom), caughtVerdicts: MAP });
+    const s = scoreTriage({ messages: MSGS, answers: ans(ransom), caughtVerdicts: MAP, scoring: FLAG });
     const { perMessage, ...rest } = s;
     return { ...rest, answers: perMessage.map((pm) => ({ id: pm.id, verdict: pm.verdict, flags: [], score: pm.score, isPhish: pm.isPhish, ...(pm.notCaught ? { notCaught: true } : {}) })) };
 };
@@ -115,7 +116,7 @@ test('shipped ca19 sets list the ransom note as report/verify and score it that 
         const set = sc.social.triageSets.find((s) => s.outcome?.messageCaughtVerdicts?.e19_ransom_note);
         assert.ok(set, d);
         const m = set.messages.find((x) => x.id === 'e19_ransom_note');
-        const mk = (verdict) => scoreTriage({ messages: [m], answers: [{ id: m.id, verdict, flags: [] }], caughtVerdicts: set.outcome.messageCaughtVerdicts }).phishCaught;
+        const mk = (verdict) => scoreTriage({ messages: [m], answers: [{ id: m.id, verdict, flags: [] }], caughtVerdicts: set.outcome.messageCaughtVerdicts, scoring: set.scoring }).phishCaught;
         assert.equal(mk('delete'), 0, d);
         assert.equal(mk('report'), 1, d);
     }

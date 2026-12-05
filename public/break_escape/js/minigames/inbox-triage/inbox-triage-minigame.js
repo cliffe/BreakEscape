@@ -1932,7 +1932,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // batch-12 item 16: relabel the split's verbs for a set that renamed its verdicts.
                 const how = caughtHow(result, (id) => kindOf(this.messages.find((m) => m.id === id)),
                     verdictVerbOverride(this.labels));
-                const noted = deletedNotReportedText(result, this.set?.scoring);
+                const noted = deletedNotReportedText(result, this.set?.scoring, (id) => kindOf(this.messages.find((m) => m.id === id)));
                 const parts = how.length ? how.join(', ') + (noted ? `; ${noted}` : '') : noted;
                 if (parts) caughtValue += ` (${parts})`;
             }

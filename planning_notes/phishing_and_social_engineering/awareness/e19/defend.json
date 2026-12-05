@@ -13,7 +13,7 @@
       "title": "The desk inbox",
       "brief": "You're covering a Quayholt desk inbox this afternoon. For each item, choose Trust, Report, Delete or Verify (check it yourself through a route you already trust, like ringing the service desk or Anjali on a number you already hold), then tick what you noticed. Some of it is ordinary and some of it isn't. Reporting when you're unsure is always fine and never marked down. A message telling you about an incident is one to report to security, not only to answer.",
       "scoringProfile": "awareness",
-      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
+      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "headlineUsesCaughtVerdicts": true },
       "verifyVerdict": true,
       "feedbackMode": "immediate",
       "headerPanel": "off",
