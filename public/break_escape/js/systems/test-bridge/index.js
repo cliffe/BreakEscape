@@ -895,6 +895,34 @@ function blockedByMinigame() {
     return null;
 }
 
+
+// dismissBlockingUi with no label: what counts as a close control. Selector is for the X buttons
+// the engine draws (minigame frames, display dialogs, kiosk cards); the label test is for a lone
+// button that merely acknowledges ("OK", "Got it"), never for game actions.
+const CLOSE_CONTROL_SELECTOR = '.minigame-close-button, [aria-label="Close"], [class*="-close"]';
+const CLOSE_LIKE_LABEL = /^(x|\u00d7|\u2715|\u2716|ok|okay|continue|got it|dismiss|done reading|understood|close(\b.*)?)\W*$/i;
+function isCloseControl(el) {
+    try { return !!el.matches?.(CLOSE_CONTROL_SELECTOR); } catch { return false; }
+}
+function isCloseLikeLabel(el) {
+    const label = ((el.innerText || '').trim() || (el.getAttribute?.('aria-label') || '').trim());
+    return CLOSE_LIKE_LABEL.test(label);
+}
+function findCloseControl(start, panel) {
+    const seen = new Set();
+    const canvasHost = document.querySelector('#game-container');
+    let node = start || panel;
+    for (let hops = 0; node && node !== document.body && hops < 12; hops++, node = node.parentElement) {
+        if (canvasHost && node.contains?.(canvasHost)) break; // never widen into the game itself
+        if (seen.has(node)) break;
+        seen.add(node);
+        const found = Array.from(node.querySelectorAll?.(CLOSE_CONTROL_SELECTOR) || [])
+            .find(el => el.getBoundingClientRect().width > 0);
+        if (found) return found;
+    }
+    return null;
+}
+
 const bridge = {
     version: '1.0.0',
 
@@ -1708,14 +1736,28 @@ const bridge = {
             const want = String(labelMatch).toLowerCase();
             target = buttons.find(b => ((b.innerText || '') + ' ' + (b.getAttribute('aria-label') || '')).toLowerCase().includes(want));
             if (!target) return fail(`no-button-matching:${labelMatch}`, { blocker });
-        } else if (buttons.length === 1) {
-            target = buttons[0];
         } else {
-            return fail('ambiguous-blocking-ui', {
-                blocker,
-                choices: buttons.map(b => (b.innerText || '').trim()),
-                hint: 'Several buttons and some may be destructive — pass a label substring, e.g. dismissBlockingUi("Resume").'
-            });
+            // No label: prefer the overlay's own close control (X), searched across the whole
+            // overlay root rather than only the panel the walk above landed on, because a panel
+            // can hold just an action button ("I'm done at the desk", "Read the debrief again")
+            // while the X sits in a sibling. Never press an action button to close something.
+            const restricted = sessionOverlayShowing() || !!endingOverlay;
+            const closer = restricted
+                ? buttons.find(b => isCloseControl(b))
+                : findCloseControl(stack[0], panel);
+            if (closer) {
+                target = closer;
+            } else if (buttons.length === 1 && isCloseLikeLabel(buttons[0])) {
+                target = buttons[0];
+            } else {
+                const labels = buttons.map(b => (b.innerText || b.getAttribute?.('aria-label') || '').trim());
+                return fail('ambiguous-blocking-ui', {
+                    blocker,
+                    labels,
+                    choices: labels,
+                    hint: 'No close control and no lone close-like button; some of these are real game actions or destructive. Pass a label substring, e.g. dismissBlockingUi("Resume").'
+                });
+            }
         }
 
         clickElementDom(target);

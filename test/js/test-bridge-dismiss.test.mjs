@@ -70,7 +70,16 @@ writeFileSync(join(dir, 'core/player.js'), 'export const movePlayerToPoint = () 
 // A minimal DOM: one overlay panel holding one button, over a sized canvas.
 const button = { innerText: 'OK', getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 20 }) };
 const resumeBtn = { innerText: 'Resume', getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 20 }) };
-const panel = { closest: () => panel, querySelectorAll: () => [button] };
+// Tests can swap the panel's buttons via globalThis.__buttons; a button with __close:true
+// matches the close-control selector the way .minigame-close-button / [class*=-close] do.
+const CLOSE_SEL = '.minigame-close-button';
+const panel = {
+    closest: () => panel,
+    querySelectorAll: (sel) => {
+        const list = globalThis.__buttons || [button];
+        return String(sel).includes(CLOSE_SEL) ? list.filter(b => b.__close) : list;
+    }
+};
 const canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }) };
 globalThis.document = {
     querySelector: (sel) => {
@@ -147,4 +156,65 @@ test('enterRoom clears a stray game menu before checking for blocking UI', async
     const r = await bridge.enterRoom('room_b');
     assert.equal(r.reason, 'no-player');
     assert.deepEqual(globalThis.__clickLog, ['Resume']);
+});
+
+// ---- No-label dismiss must never press a real game action (ca16 kiosk, 2026-12) ----
+const mk = (label, close = false) => ({
+    innerText: label,
+    __close: close,
+    matches: () => close,
+    getAttribute: () => null,
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 20 }),
+});
+function withButtons(list) { globalThis.__buttons = list; globalThis.__clickLog = []; globalThis.__menuOpen = false; }
+
+test('waiting kiosk: the X is clicked, "I\'m done at the desk" is not', async () => {
+    withButtons([mk('Close objectives'), mk('x', true), mk("I'm done at the desk")]);
+    detectSequence([{ kind: 'overlay' }]);
+    const r = await bridge.dismissBlockingUi();
+    assert.deepEqual(globalThis.__clickLog, ['x']);
+    assert.equal(r.ok, true);
+});
+
+test('finished kiosk card: the X is clicked, "Read the debrief again" is not', async () => {
+    withButtons([mk('Read the debrief again'), mk('x', true)]);
+    detectSequence([{ kind: 'overlay' }]);
+    const r = await bridge.dismissBlockingUi();
+    assert.deepEqual(globalThis.__clickLog, ['x']);
+    assert.equal(r.ok, true);
+});
+
+test('a lone close-like button is clicked', async () => {
+    for (const label of ['Close', 'OK', 'Continue', 'Got it', 'Done reading', 'Dismiss']) {
+        withButtons([mk(label)]);
+        detectSequence([{ kind: 'overlay' }]);
+        const r = await bridge.dismissBlockingUi();
+        assert.deepEqual(globalThis.__clickLog, [label], label);
+        assert.equal(r.ok, true);
+    }
+});
+
+test('a lone action button is not clicked: ambiguous-blocking-ui with the labels', async () => {
+    withButtons([mk('Read the debrief again')]);
+    detectSequence([{ kind: 'overlay' }]);
+    const r = await bridge.dismissBlockingUi();
+    assert.deepEqual(globalThis.__clickLog, []);
+    assert.equal(r.ok, false);
+    assert.equal(r.reason, 'ambiguous-blocking-ui');
+    assert.deepEqual(r.labels, ['Read the debrief again']);
+});
+
+test('several action buttons and no close control: still ambiguous, nothing clicked', async () => {
+    withButtons([mk("I'm done at the desk"), mk('Read the debrief again')]);
+    detectSequence([{ kind: 'overlay' }]);
+    const r = await bridge.dismissBlockingUi();
+    assert.deepEqual(globalThis.__clickLog, []);
+    assert.equal(r.reason, 'ambiguous-blocking-ui');
+});
+
+test('labelMatch path is unchanged: an explicit label clicks that button even over an X', async () => {
+    withButtons([mk("I'm done at the desk"), mk('x', true)]);
+    detectSequence([{ kind: 'overlay' }]);
+    await bridge.dismissBlockingUi('done at the desk');
+    assert.deepEqual(globalThis.__clickLog, ["I'm done at the desk"]);
 });

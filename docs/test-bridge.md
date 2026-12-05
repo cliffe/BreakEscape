@@ -266,9 +266,14 @@ hit-tests the centre of the canvas and reports whatever is actually on top:
 }
 ```
 
-`dismissBlockingUi(labelMatch?)` clicks one of its **real buttons**. It refuses to
-guess when there is more than one button and no `labelMatch` is given, returning
-`reason: 'ambiguous-blocking-ui'` with the choices — because some of these are
+`dismissBlockingUi(labelMatch?)` clicks one of its **real buttons**. With a
+`labelMatch` it clicks the first button whose text or `aria-label` contains it. With
+none it only ever closes: it looks for a close control (`.minigame-close-button`,
+`[aria-label="Close"]`, `[class*="-close"]`) across the whole overlay, and clicks a
+lone button only if its label is close-like (close, ok, continue, got it, done
+reading, dismiss, x). Anything else (a lone "I'm done at the desk", a card with only
+"Read the debrief again") is a real game action, so it clicks nothing and returns
+`reason: 'ambiguous-blocking-ui'` with `labels` and `choices` — because some of these are
 destructive (the session-resume overlay offers Resume / Restart / **New Session**,
 and picking wrong discards a save or reloads the page mid-run).
 
