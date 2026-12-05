@@ -330,9 +330,9 @@ const tw = await advance(async () => (await wid()) === 'inbox-triage', 60);
 const ts = tw ? await triStart() : { msgs: [] };
 for (const m of ts.msgs) { await triVerdict(m, m.id === 'e16_offer' ? 'delete' : 'report'); await triNext(); }
 let btns = [];
-for (let i = 0; i < 60; i++) { btns = await L.page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent).map(b => b.innerText.trim())); if (btns.some(b => /^look up/i.test(b))) break; await sleep(700); }
+for (let i = 0; i < 60; i++) { btns = await L.page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent).map(b => b.innerText.trim())); if (btns.some(b => /^(be ross for a minute|go out to the office)/i.test(b))) break; await sleep(700); }
 await shot('p2_gate');
-step('b-gate', btns.some(b => /^look up/i.test(b)), { btns });
+step('b-gate', btns.some(b => /^(be ross for a minute|go out to the office)/i.test(b)), { btns });
 };
 const place = async (id, recv, re) => {
   const rb0 = await recvInfo(recv);
@@ -351,7 +351,7 @@ const place = async (id, recv, re) => {
 };
 const pickUp = async id => { await L.page.evaluate(i => window.__test.moveToNear(i), id).catch(() => {}); const it = await L.page.evaluate(i => window.__test.interact(i), id).catch(e => String(e).slice(0, 100)); await sleep(700); return it?.ok ?? it; };
 const lookUp = async tag => {
-  const lu = await clickBtnRe('^look up');
+  const lu = await clickBtnRe('^(be ross for a minute|go out to the office)');
   const on = await waitG(tag, true, 25);
   await sleep(1500); await closeAll();
   return { clicked: lu, live: on };
@@ -364,11 +364,11 @@ const afterW1ToCorner = async () => {
   let btn2 = [];
   for (let i = 0; i < 60; i++) {
     btn2 = await visBtns();
-    if (btn2.some(b => /^look up/i.test(b))) break;
+    if (btn2.some(b => /^(be ross for a minute|go out to the office)/i.test(b))) break;
     if ((await wid()) === 'reply-board') { await driveBoard(90); await sleep(1500); continue; }
     await advance(async () => false, 1); await sleep(700);
   }
-  step('corner-gate', btn2.some(b => /^look up/i.test(b)), { btns: btn2 });
+  step('corner-gate', btn2.some(b => /^(be ross for a minute|go out to the office)/i.test(b)), { btns: btn2 });
 };
 const timerInfo = () => L.page.evaluate(() => { try { return JSON.stringify(window.scenarioTimerDispatcher?.exportState?.() ?? null).slice(0, 600); } catch (e) { return String(e).slice(0, 100); } }).catch(() => null);
 
@@ -391,12 +391,12 @@ if (V === 'A') {
   const ts = tw ? await triStart() : { msgs: [] };
   for (const m of ts.msgs) { await triVerdict(m, m.id === 'e16_offer' ? 'delete' : 'report'); await triNext(); }
   let btns = [];
-  for (let i = 0; i < 60; i++) { btns = await visBtns(); if (btns.some(b => /^look up/i.test(b))) break; await sleep(700); }
+  for (let i = 0; i < 60; i++) { btns = await visBtns(); if (btns.some(b => /^(be ross for a minute|go out to the office)/i.test(b))) break; await sleep(700); }
   const ba = await barks();
   const rossBark = ba.find(b => b.npc === 'ross_garside_intro');
   const rossPos = await npcAnywhere('ross_garside_intro');
   await shot('a2_gate_after_early_kiosk');
-  step('a-no-intro-bark-and-ross-gone', !rossBark && !(rossPos && rossPos.visible), { secsSinceReady: Math.round((Date.now() - tReady) / 1000), rossBark: rossBark || null, rossPos, gate: btns.some(b => /^look up/i.test(b)) });
+  step('a-no-intro-bark-and-ross-gone', !rossBark && !(rossPos && rossPos.visible), { secsSinceReady: Math.round((Date.now() - tReady) / 1000), rossBark: rossBark || null, rossPos, gate: btns.some(b => /^(be ross for a minute|go out to the office)/i.test(b)) });
   // W1
   const l1 = await lookUp('ca16_w1_live');
   step('w1-lookup', l1.live, l1);
