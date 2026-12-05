@@ -422,7 +422,7 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
             else if (only && isCaughtVerdict(verdict)) perMessage[perMessage.length - 1].notCaught = true;
             if (verdict === 'report') reportCount += 1;
             // A Verify the set does not count as a catch stays out of the "checked" tally too, so the
-            // headline split adds up; deletedNotReportedText names it ("checked but not reported").
+            // headline split adds up; notCaughtText names it ("checked but not reported").
             if (verdict === 'verify' && (caught || !only)) phishVerified += 1;
             flagsCaught += caughtUnits;
             flagsAuthored += units.length;
@@ -808,7 +808,7 @@ export function caughtHow(result, kindOfId, verbOf = null) {
  * `notCaught`): a Delete reads "deleted" (a push "denied", a call "turned away", as caughtHow does,
  * via `kindOfId`) and an excluded Verify reads "checked but not reported". '' when nothing applies.
  */
-export function deletedNotReportedText(result, scoring, kindOfId = null) {
+export function notCaughtText(result, scoring, kindOfId = null) {
     const all = isObj(scoring) && scoring.deleteCountsAsCaught === false;
     const answers = Array.isArray(result?.answers) ? result.answers : [];
     let deleted = 0, denied = 0, refused = 0, checked = 0;

@@ -3,7 +3,7 @@
 // heads-up). Run with: node --test test/js/ca19-caught-verdicts-headline.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -13,6 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
 const js = join(root, 'public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'ca19-caught-'));
+test.after(() => rmSync(dir, { recursive: true, force: true }));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
     'minigames/episode-runner/debrief-view.js', 'minigames/episode-runner/episode-model.js', 'utils/global-condition.js',
@@ -33,7 +34,7 @@ console.log = () => {};
 console.warn = () => {};
 window.gameState = { globalVariables: {} };
 const mod = (rel) => import(pathToFileURL(join(dir, rel)));
-const { scoreTriage, isCaughtVerdict, caughtVerdictsFor, caughtHow, deletedNotReportedText } = await mod('minigames/inbox-triage/triage-scoring.js');
+const { scoreTriage, isCaughtVerdict, caughtVerdictsFor, caughtHow, notCaughtText } = await mod('minigames/inbox-triage/triage-scoring.js');
 const { renderDebrief } = await mod('minigames/episode-runner/debrief-view.js');
 
 const MAP = { ransom: ['report', 'verify'] };
@@ -98,7 +99,7 @@ const headline = (result) => {
 test('headline and breakdown agree with the card when the report-only message is deleted', () => {
     const r = resultFor('delete');
     assert.deepEqual(caughtHow(r, () => 'email'), ['2 reported', '1 deleted']);
-    assert.equal(deletedNotReportedText(r, null), '1 deleted without reporting');
+    assert.equal(notCaughtText(r, null), '1 deleted without reporting');
     const text = headline(r);
     assert.match(text, /Problems caught: 3 of 4 \(2 reported, 1 deleted; 1 deleted without reporting\)/);
     assert.doesNotMatch(text, /4 of 4/);
@@ -106,7 +107,7 @@ test('headline and breakdown agree with the card when the report-only message is
 
 test('headline when the report-only message is reported: 4 of 4, with the split', () => {
     const r = resultFor('report');
-    assert.equal(deletedNotReportedText(r, null), '');
+    assert.equal(notCaughtText(r, null), '');
     assert.match(headline(r), /Problems caught: 4 of 4 \(3 reported, 1 deleted\)/);
 });
 

@@ -42,7 +42,7 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
-    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, caughtHow, deletedNotReportedText } from './triage-scoring.js';
+    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, caughtHow, notCaughtText } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import {
@@ -1932,7 +1932,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // batch-12 item 16: relabel the split's verbs for a set that renamed its verdicts.
                 const how = caughtHow(result, (id) => kindOf(this.messages.find((m) => m.id === id)),
                     verdictVerbOverride(this.labels));
-                const noted = deletedNotReportedText(result, this.set?.scoring, (id) => kindOf(this.messages.find((m) => m.id === id)));
+                const noted = notCaughtText(result, this.set?.scoring, (id) => kindOf(this.messages.find((m) => m.id === id)));
                 const parts = how.length ? how.join(', ') + (noted ? `; ${noted}` : '') : noted;
                 if (parts) caughtValue += ` (${parts})`;
             }
