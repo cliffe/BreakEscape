@@ -75,7 +75,7 @@
         {
           "taskId": "deal_with_printout",
           "title": "When the kiosk sends you: deal with the printout on the copier",
-          "completionText": "The printout is dealt with.",
+          "completionText": "The printout is dealt with. Nobody walking past can read it now.",
           "type": "custom",
           "status": "active",
           "optional": true
@@ -2239,14 +2239,7 @@
               "condition": "data.into === 'ca16_copier_bin' && !globalVars.ca16_w2_done",
               "setGlobal": {
                 "ca16_list_to": "waste"
-              },
-              "actions": [
-                {
-                  "type": "hint",
-                  "title": "The copier",
-                  "message": "The printout goes into the confidential bin. Nobody walking past can read it now."
-                }
-              ]
+              }
             },
             {
               "eventPattern": "global_variable_changed:ca16_w1_done",

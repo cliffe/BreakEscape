@@ -172,3 +172,29 @@ test('CA: keep looking around raises one pointer toast back to the kiosk and the
     assert.equal(toasts.length, 0);
     delete window.gameAlert;
 });
+
+test('CA: the keep-looking pointer is not repeated on a re-ask, and not raised when the overlay vanishes', async () => {
+    setup(true);
+    const toasts = [];
+    window.gameAlert = (...a) => { toasts.push(a); };
+    let asked = E.confirmCaEpisodeEnd(syncDeps());
+    await tick();
+    click('ending-check-keep');
+    await asked;
+    assert.equal(toasts.length, 1, 'first Keep: one pointer');
+    asked = E.confirmCaEpisodeEnd({ ...syncDeps(), reask: true });
+    await tick();
+    click('ending-check-keep');
+    assert.equal(await asked, false);
+    assert.equal(toasts.length, 1, 'a re-ask Keep raises no second pointer');
+    // an overlay removed by other code is answered Keep without a pointer
+    setup(true);
+    toasts.length = 0;
+    const gone = E.confirmCaEpisodeEnd(syncDeps());
+    await tick();
+    overlay().remove();
+    assert.equal(E.endingIsAsking(), false);
+    assert.equal(await gone, false);
+    assert.equal(toasts.length, 0);
+    delete window.gameAlert;
+});

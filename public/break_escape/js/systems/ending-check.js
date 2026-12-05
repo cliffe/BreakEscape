@@ -146,6 +146,7 @@ export function confirmOpenObjectives(deps = {}) {
 }
 let showing = null;            // the open modal's promise, shared by a second asker
 let finishOpen = null;         // answers the open modal (finish(endNow)), while it is up
+let overlayVanished = false;   // set while endingIsAsking answers a vanished overlay (no pointer toast then)
 let held = null;               // { proceed, reason } after "Keep going" from a late trigger
 let watching = false;
 
@@ -224,7 +225,7 @@ export function endingIsAsking() {
     const doc = typeof document !== 'undefined' ? document : null;
     if (doc && !doc.getElementById(ENDING_CHECK_ID)) {
         console.warn('[ending-check] the question\'s overlay is gone without an answer: treating it as "Keep going"');
-        if (finishOpen) finishOpen(false);
+        if (finishOpen) { overlayVanished = true; finishOpen(false); overlayVanished = false; }
         else showing = null;
         return showing !== null;
     }
@@ -434,8 +435,9 @@ export function confirmCaEpisodeEnd(deps = {}) {
             if (endNow) { if (reask) endHeldEnding(); else releaseCaEpisode(); }
             else {
                 if (!reask) holdCaEnding();
-                // ca16 R5 (n-8/d-2): say how to get back to the end once the player chooses to look around
-                try { win()?.gameAlert?.(CA_KEEP_HINT, 'info', CA_HEADING, 7000); } catch (e) { /* a toast fault must never break the choice */ }
+                // ca16 R5 (n-8/d-2): say how to get back to the end once the player chooses to look around.
+                // Only the first time (m1: a re-ask must not repeat it) and only on a real choice (nit2: not a vanished overlay).
+                if (!reask && !overlayVanished) try { win()?.gameAlert?.(CA_KEEP_HINT, 'info', CA_HEADING, 7000); } catch (e) { /* a toast fault must never break the choice */ }
             }
             console.log(`[ending-check] ca-episode: ${endNow ? 'end the episode' : 'keep looking around'}`);
             resolve(endNow);

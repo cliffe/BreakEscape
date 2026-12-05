@@ -70,7 +70,7 @@ const DEFAULTS = Object.freeze({
     flipMontageHeading: 'Where each choice led',
     flipMontageIntro: 'Here is where each of those choices led.',
     flipMontageTagSafe: 'Your call: the safe route',
-    flipMontageTagUnsafe: 'Your call',
+    flipMontageTagUnsafe: 'Your call: the risky route',
     flipMontageTagUnplayed: 'Not reached',
     flipNoSend: 'You did not send a message this time, so there is nothing to flip. On to the next step.',
     flipMissed: 'Your attempt did not land this time, so there is nothing to show from the other side. The defence is the same either way. On to the next step.',
