@@ -924,7 +924,7 @@ const W3 = {
   ca19_malware_and_updates: { ep: 'ca19', setPiece: 'ca19_isolated_beside_running', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca19_there', hostReply: false, push: false, verdicts: ['report', 'verify'] },
 };
 const W4 = {
-  ca06_texts_and_qr: { ep: 'ca06', company: 'tarrowby_logistics', setPiece: 'ca06_notice', walker: 'kit_zainab_hussain', partner: 'kit_fatima_begum', hostId: 'chidi_okeke', there: 'kit_ca06_there', choice: 'kit_ca06_notice_choice', silent: 'silent', knot: 'ca06_notice', stub: 'zainab_hussain', staffBarks: 2, verdicts: ['report', 'verify'], values: ['check', 'fine', 'silent'], panelEntries: 3, extraReads: ['kit_key_caught'], arrayWrap: true },
+  ca06_texts_and_qr: { ep: 'ca06', company: 'tarrowby_logistics', setPiece: 'ca06_notice', walker: 'kit_zainab_hussain', partner: 'kit_fatima_begum', hostId: 'chidi_okeke', there: 'kit_ca06_there', choice: 'kit_ca06_notice_choice', silent: 'silent', knot: 'ca06_notice', stub: 'zainab_hussain', staffBarks: 2, verdicts: ['report', 'verify'], values: ['check', 'fine', 'silent'], panelEntries: 4, extraReads: ['kit_key_caught', 'kit_ca06_out'], arrayWrap: true },
   ca09_passwords: { ep: 'ca09', company: 'tarrowby_logistics', setPiece: 'ca09_note_on_screen', walker: 'kit_chidi_okeke', partner: 'kit_fatima_begum', hostId: 'nilesh_solanki', there: 'kit_ca09_note_up', choice: 'kit_ca09_note_choice', silent: 'silent', knot: 'ca09_note', stub: 'chidi_okeke', staffBarks: 2, verdicts: undefined, values: ['mention', 'fine', 'silent'], panelEntries: 2, arrayWrap: false },
   ca15_shadow_it: { ep: 'ca15', company: 'tarrowby_logistics', setPiece: 'ca15_found_stick', walker: 'kit_fatima_begum', partner: 'kit_chidi_okeke', hostId: 'nilesh_solanki', there: 'kit_ca15_there', choice: 'kit_ca15_stick_choice', silent: 'leave', knot: 'ca15_stick', stub: 'fatima_begum', staffBarks: 3, verdicts: ['report', 'verify'], values: ['handin', 'lost', 'leave'], panelEntries: 3, arrayWrap: true },
   ca16_insider_risk: { ep: 'ca16', company: 'quayholt_insurance', setPiece: 'ca16_borrowed_login', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca16_there', choice: 'kit_ca16_signin_choice', silent: 'silent', knot: 'ca16_signin', stub: 'niamh_doherty', staffBarks: 2, verdicts: ['report', 'verify'], values: ['desk', 'lend', 'silent'], panelEntries: 6, extraReads: ['kit_key_caught'], arrayWrap: false },
@@ -1546,7 +1546,9 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
       assert.ok(!g.includes('"asked"'), `${name}: knot guard does not divert while the choice is asked (it re-offers)`);
     }
     const dm = cm.find((m) => m.eventPattern === `global_variable_changed:${ep === 'ca15' ? 'kit_ca15_done' : done}` && m.setGlobal && m.setGlobal[ch] === w.silent);
-    assert.ok(dm && dm.condition.includes(`${ch} === 'asked'`), `${name}: done turns asked into ${w.silent}`);
+    // ca06 (2026-12-05): done also settles a heard-but-unanswered ask (choice still empty): asked heard and no real answer
+    if (ep === 'ca06') assert.ok(dm && dm.condition.includes('globalVars.kit_ca06_asked === true') && ['check', 'fine', 'silent'].every((v) => dm.condition.includes(`${ch} !== '${v}'`)) && !dm.condition.includes('||'), `${name}: done turns an unanswered heard ask into ${w.silent}`);
+    else assert.ok(dm && dm.condition.includes(`${ch} === 'asked'`), `${name}: done turns asked into ${w.silent}`);
     const tail = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_tail`);
     // ca06 (2026-12-05): the tail counts from the question being put (ink writes 'asked'), not from the notice read
     const tailStart = ep === 'ca06' ? ch : asked, tailCond = ep === 'ca06' ? `globalVars.${ch} === 'asked'` : `globalVars.${ch} === ''`;
@@ -1671,7 +1673,7 @@ test('wave 4: each request knot guards itself, offers only allowed values, and t
     // start diverts on asked into the knot, before any kit_defend_done divert
     const startBody = ink.match(/=== start ===([\s\S]*?)(?=\n=== )/)[1].split('\n').filter((l) => l.trim() && !l.trim().startsWith('//'));
     // the divert may also fire on an early click: asked || (out && not done) (social-early-click-request.test.mjs)
-    assert.ok(/^\{\s*kit_\w+_asked(\s*\|\|\s*\(kit_\w+_out && (not kit_\w+_done|\(kit_\w+_notice_choice == \"\" \|\| kit_\w+_notice_choice == \"asked\"\))\))?\s*:\s*$/.test(startBody[0]) && startBody[0].includes(`kit_${w.ep}_asked`) && startBody[1].trim() === `-> ${w.knot}`, `${name}: start's first statement diverts on asked into ${w.knot}`);
+    assert.ok(/^\{\s*(?:not kit_\w+_debriefed && \()?kit_\w+_asked(\s*\|\|\s*\(kit_\w+_out && (not kit_\w+_done|\(kit_\w+_notice_choice == \"\" \|\| kit_\w+_notice_choice == \"asked\"\))\))?\)?\s*:\s*$/.test(startBody[0]) && startBody[0].includes(`kit_${w.ep}_asked`) && startBody[1].trim() === `-> ${w.knot}`, `${name}: start's first statement diverts on asked into ${w.knot}`);
     assert.ok(startBody.findIndex((l) => l.includes('kit_defend_done')) > 1, `${name}: the asked divert comes before the kit_defend_done divert`);
     // one + option writes each value, and the first spoken line is the request bark
     for (const v of w.values) {

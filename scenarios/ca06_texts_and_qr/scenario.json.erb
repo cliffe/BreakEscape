@@ -1077,7 +1077,7 @@
             },
             {
               "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
-              "condition": "data.value.debriefSeen === true",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca06_out === true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca06_debriefed": true
@@ -1085,7 +1085,7 @@
             },
             {
               "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
-              "condition": "data.value.done.includes('debrief')",
+              "condition": "data.value.done.includes('debrief') && globalVars.kit_ca06_out === true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca06_debriefed": true
