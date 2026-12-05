@@ -1064,7 +1064,7 @@ test('58 ms frames (and 40 to 80 ms jitter) with the sprite one frame behind the
 });
 
 for (const ms of [100, 150, 200]) {
-    test(`steady ${ms} ms frames, gaps 10 to 60 px: the swivel mount sits with no false alert (speed capped at d/dt)`, async () => {
+    test(`steady ${ms} ms frames, gaps 10 to 60 px: the swivel mount sits with no false alert (speed d/dt, halved to d/(2 dt) above 2 physics steps)`, async () => {
         const bad = [];
         for (let gap = 10; gap <= 60; gap += 0.5) {
             const r = await laggedMount(gap, () => ms);
@@ -1073,6 +1073,27 @@ for (const ms of [100, 150, 200]) {
         assert.deepEqual(bad, [], `gaps that alerted or did not sit at ${ms} ms frames`);
     });
 }
+
+// Pins the min-over-history reach check in advanceMount (`Math.min(d, ...m.hist)`): judged on this frame's d alone,
+// the swing's phase at the stall decides, and wide gaps at 200 ms and alternating frames alert falsely.
+test('steady 200 ms frames, gaps 6 to 80 px: no false alert (reach is the closest the feet got, not this frame)', async () => {
+    const bad = [];
+    for (let gap = 6; gap <= 80; gap += 1) {
+        const r = await laggedMount(gap, () => 200);
+        if (r.alerts.length || !r.seated) bad.push(gap);
+    }
+    assert.deepEqual(bad, [], 'gaps that alerted or did not sit at 200 ms frames');
+});
+
+test('alternating 16.7 / 100 ms frames, gaps 6 to 80 px: no false alert (reach is the closest the feet got)', async () => {
+    const bad = [];
+    for (let gap = 6; gap <= 80; gap += 1) {
+        let k = 0;
+        const r = await laggedMount(gap, () => (k++ % 2 ? 100 : 16.7));
+        if (r.alerts.length || !r.seated) bad.push(gap);
+    }
+    assert.deepEqual(bad, [], 'gaps that alerted or did not sit with alternating frames');
+});
 
 test('a mount pinned 7 px out by a wall alerts (past swivel reach), pinned 4 px out sits', async () => {
     const out = await laggedMount(30, () => 16.7, { pinAt: 7 });
