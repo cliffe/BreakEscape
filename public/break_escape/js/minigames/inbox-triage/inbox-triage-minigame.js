@@ -1858,6 +1858,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 if (pm.notCaught === true) out.notCaught = true;
                 // D227 A3: a Trust with no sheet, so the debrief names its tells neutrally.
                 if (a.sheetless === true) out.sheetless = true;
+                if (pm.tellsCredited === true) out.tellsCredited = true;
                 if (Array.isArray(a.rang) && a.rang.length) out.rang = [...a.rang];
                 return out;
             })
