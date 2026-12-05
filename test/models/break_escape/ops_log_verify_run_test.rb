@@ -10,6 +10,9 @@ module BreakEscape
                                detail: { 'tag' => %w[a b] } } }.freeze
 
     setup do
+      # The game stamps opsLogClockAt (epoch ms) when it is created, and the script prints it. Freeze the clock
+      # before the game exists so the printed value cannot contain PIN by chance; TimeHelpers travels back after each test.
+      travel_to Time.utc(2026, 1, 1, 12, 0, 0)
       Thread.current[:ops_log_overlay] = { events: EVENTS, kinds: {} }
       scenario = {
         'startRoom' => 'lobby',
