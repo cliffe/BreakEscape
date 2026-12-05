@@ -8,14 +8,14 @@ Phone only. You're on a training day at Tarrowby Logistics. First you play the a
 
 | Metric | Value |
 |---|---|
-| Story aims | 3 |
-| Total tasks | 3 (0 optional) |
+| Story aims | 4 |
+| Total tasks | 4 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 0 |
 | Puzzle graph nodes / edges | 0 / 0 |
-| Story graph nodes / edges | 4 / 1 |
+| Story graph nodes / edges | 5 / 1 |
 
 ## Critical Path
 
@@ -101,11 +101,12 @@ flowchart TD
   aim_red_team_aim{{"Send the parking message in Facilities' name"}}
   aim_work_phone_aim{{"Check the work phone"}}
   aim_parking_notice_aim{{"The parking notice"}}
+  aim_debrief_aim{{"Go through the debrief"}}
   story_episode_step_away>"episode step away"]
 
   story_episode_step_away -.->|unlockAim| aim_parking_notice_aim
 
-  class aim_red_team_aim,aim_work_phone_aim aim
+  class aim_red_team_aim,aim_work_phone_aim,aim_debrief_aim aim
   class aim_parking_notice_aim,story_episode_step_away critical
 ```
 
@@ -137,12 +138,13 @@ flowchart TD
   aim_red_team_aim{{"Send the parking message in Facilities' name"}}
   aim_work_phone_aim{{"Check the work phone"}}
   aim_parking_notice_aim{{"The parking notice"}}
+  aim_debrief_aim{{"Go through the debrief"}}
   story_episode_step_away>"episode step away"]
   training_room("Training Room")
 
   story_episode_step_away -.->|unlockAim| aim_parking_notice_aim
 
-  class aim_red_team_aim,aim_work_phone_aim aim
+  class aim_red_team_aim,aim_work_phone_aim,aim_debrief_aim aim
   class aim_parking_notice_aim,story_episode_step_away critical
   class training_room room
   class node_start start

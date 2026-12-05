@@ -44,7 +44,9 @@ function term(t, ctx) {
         for (const p of parts.slice(1)) v = v == null ? undefined : v[p];
         return v;
     };
-    let m = t.match(/^!\s*((?:value|data|globalVars)(?:\.\w+)*)$/);
+    let m = t.match(/^((?:value|data|globalVars)(?:\.\w+)*)\.includes\('([^']*)'\)$/);
+    if (m) { const v = read(m[1]); return Array.isArray(v) || typeof v === 'string' ? v.includes(m[2]) : false; }
+    m = t.match(/^!\s*((?:value|data|globalVars)(?:\.\w+)*)$/);
     if (m) return !read(m[1]);
     m = t.match(/^((?:value|data|globalVars)(?:\.\w+)*)$/);
     if (m) return !!read(m[1]);
