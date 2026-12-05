@@ -892,7 +892,7 @@
             {"eventPattern": "global_variable_changed:ca20_twin_guest", "condition": "value === true", "onceOnly": true, "completeTask": "plant_the_box"},
             {"eventPattern": "global_variable_changed:ca20_trap_done", "condition": "value === true && !globalVars.ca20_twin_guest", "onceOnly": true, "skipTask": "plant_the_box"},
             {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'set_trap'", "onceOnly": true, "unlockTask": "plant_the_box"},
-            {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'cafe_day'", "onceOnly": true, "unlockAim": "cafe_day_aim", "unlockTask": "work_cafe_day"},
+            {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'cafe_day'", "onceOnly": true, "unlockAim": "cafe_day_aim"},
             {"eventPattern": "global_variable_changed:ca20_cafe_done", "condition": "value === true && globalVars.ca20_cafe_open === true", "onceOnly": true, "completeTask": "work_cafe_day"},
             {"eventPattern": "device_hidden:ca20_kit_rogue_ap", "onceOnly": true, "bark": "That's it tucked in. Tap the plant again to open its console."}
           ]

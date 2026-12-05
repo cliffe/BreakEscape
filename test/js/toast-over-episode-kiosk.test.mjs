@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -56,14 +57,14 @@ test('showsOverEpisode needs the option, an open kiosk and no modal dialog', () 
 });
 
 test('the objectives manager raises task and aim completions with overEpisode', () => {
-    const src = readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8');
+    const src = shimAim(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8'));
     assert.match(src, /'Task Complete', 5000, \{ overEpisode: true \}/);
     assert.match(src, /'Objective Complete!', 5000, \{ overEpisode: true \}/);
 });
 
 // Unlock toasts wait behind the open kiosk and carry staleIf: released when the kiosk closes (the learner steps
 // away), dropped when the task has moved on (Finish ticked it first). The ticks show at once over the kiosk.
-const mgrSrc = readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8');
+const mgrSrc = shimAim(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8'));
 const { ObjectivesManager } = await import(dataUrl(mgrSrc));
 const mkManager = () => {
     window.gameState = { globalVariables: {}, objectives: null };

@@ -706,6 +706,11 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         wrap.appendChild(el('p', 'smk-line', M.fmt(S.carried, { columns: ev.kept.map((k) => M.columnLabel(sheet, k)).join(', ') })));
         if (ev.extras.length && isStr(S.extras)) wrap.appendChild(el('p', 'smk-line smk-bad', M.fmt(S.extras, { extras: ev.extras.map((k) => M.columnLabel(sheet, k)).join(', ') })));
         if (ev.warningShown) wrap.appendChild(el('p', 'smk-line smk-warning-note', S.warningShown));
+        if (ev.recipientWrongInternal && isStr(S.recipientWrongInternal)) {
+            wrap.appendChild(el('p', 'smk-line smk-bad', M.fmt(S.recipientWrongInternal, {
+                name: ev.recipient.name, dept: ev.recipient.dept, correct: ev.correctRecipient ? ev.correctRecipient.name : ''
+            })));
+        }
         const cols = el('div', 'smk-cols');
         const mine = el('div', 'smk-col');
         mine.appendChild(el('h4', 'smk-h', S.yourFile));

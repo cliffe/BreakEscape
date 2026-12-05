@@ -19,6 +19,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { JSDOM } from 'jsdom';
 import { inventoryMenuUrl } from './fixtures/inventory-menu-url.mjs';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
 // jsdom's window and the engine's timers keep the loop alive; the exit code is the runner's
@@ -533,7 +534,7 @@ test('walkThroughTarget: the far side is the other room, even for a player in th
 });
 
 // ── ui/objectives-panel.js ──────────────────────────────────────────────────────────
-const panelSrc = readFileSync(join(js, 'ui/objectives-panel.js'), 'utf8')
+const panelSrc = shimAim(readFileSync(join(js, 'ui/objectives-panel.js'), 'utf8'))
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'./modal-stack.js'").join(`'${dataUrl('export const openModalCount = () => 0;')}'`)
     .split("'./hud-lanes.js'").join(`'${dataUrl(readFileSync(join(js, 'ui/hud-lanes.js'), 'utf8'))}'`);

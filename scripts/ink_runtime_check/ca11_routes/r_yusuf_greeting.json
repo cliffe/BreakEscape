@@ -1,0 +1,29 @@
+{
+  "globals": {
+    "kit_ep": "ca11"
+  },
+  "steps": [
+    {
+      "note": "Day-one greeting: before the defend set is done and before any room beat, Yusuf gives the plain hello (else branch)."
+    },
+    {
+      "talk": "yusuf",
+      "picks": [
+        "See you"
+      ]
+    },
+    {
+      "said": [
+        "I keep an eye on security here"
+      ],
+      "notSaid": [
+        "Come over",
+        "note in the tray",
+        "Next time I won't ask"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

@@ -250,23 +250,20 @@
             "truth": {
               "isPhish": true,
               "flags": [
-                "senderTrust",
-                "lookalike_domain",
                 "changed_bank_details"
               ],
               "flagAlternatives": [
                 [
-                  "senderTrust",
-                  "lookalike_domain"
+                  "changed_bank_details",
+                  "lookalike_domain",
+                  "senderTrust"
                 ]
               ],
               "perFlagNote": {
-                "senderTrust": "The sender line reads as Pennine, and nothing earlier in this inbox shows you their real address to compare it with, so the address alone can't settle it. A bank change from a supplier, however calm, gets checked on the number in your supplier file.",
-                "lookalike_domain": "This domain puts a hyphen between pennine and oatmills. Pennine's own mail comes from pennineoatmills.example, which you could only know from your supplier record, not from this inbox.",
-                "changed_bank_details": "A new bank account is the change invoice fraud depends on, and the calm 'no rush' tone does the work the urgency did in the other one: it keeps you from stopping to ring and check. Ring Pennine on the number in your supplier file before you pay the new account."
+                "changed_bank_details": "A supplier asking you to move their payment to a new account is the exact move invoice fraud turns on, and the calm 'no rush' does the work urgency does elsewhere: it keeps you from stopping to check. The address looks almost right and you can't settle it from this inbox, so ring Pennine on the number in your supplier file before you pay the new account."
               },
               "ifTrusted": "When Pennine's invoice for PO-4471 comes in, you'd pay it to the sender's account, and Pennine would still be waiting to be paid.",
-              "reportReply": "Thanks. That isn't Pennine's domain: pennine-oatmills adds a hyphen. We've rung them on the number on file, and their bank hasn't changed."
+              "reportReply": "Thanks. We rang Pennine on the number in our supplier file, and their bank hasn't changed, so this one was a fake. The address was made to look almost right, which is why the call settles it, not the look of the address."
             }
           },
           {
@@ -369,13 +366,13 @@
                 ]
               ],
               "perFlagNote": {
-                "senderTrust": "It signs off as Derek Mason at Harlow, the supplier contact the team deals with, but the address only looks like Harlow's: it's harlow-packaging.example, with a hyphen. Harlow's own mail comes from harlowpackaging.example.",
-                "lookalike_domain": "Harlow's real domain is harlowpackaging.example; this one puts a hyphen between harlow and packaging.",
+                "senderTrust": "It signs off as Derek Mason at Harlow, but the address isn't the one Harlow really uses. Harlow's genuine invoice higher up this inbox comes from accounts@harlowpackaging.example; this one is close but not the same, so it doesn't match the sender you already have.",
+                "lookalike_domain": "Compare it with Harlow's genuine invoice in this same inbox, from accounts@harlowpackaging.example. This one is a near-copy, not the address you already hold for Harlow: it's the mismatch that gives it away, not any single character.",
                 "changed_bank_details": "A new bank account on the open invoice INV-2217 is the exact move invoice fraud turns on. Ring Harlow on the number in your supplier file before you change the payee.",
                 "urgencyCalibrated": "'Before this afternoon's payment run' and 'otherwise the payment will bounce' push you to change the account before you'd stop to ring Harlow and check."
               },
               "ifTrusted": "Harlow's payment for INV-2217 would go to an account the sender controls, and Harlow would still be waiting to be paid.",
-              "reportReply": "Thanks. That isn't Harlow's domain: harlow-packaging adds a hyphen. We've rung Derek on the number on file, and Harlow's bank hasn't changed."
+              "reportReply": "Thanks. That address isn't the one Harlow uses: their genuine invoice this morning is from accounts@harlowpackaging.example. We rang Derek on the number on file, and Harlow's bank hasn't changed."
             }
           }
         ]

@@ -694,12 +694,12 @@
             {
               "_kitKey": "npc_arrived_niamh_doherty_sets_ca19_there",
               "eventPattern": "npc_arrived:kit_niamh_doherty",
-              "condition": "data.owner !== 'needs' && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca19_there": true
               },
-              "bark": "IT are checking every laptop on this floor this afternoon, so I'm on pen and paper till mine's back."
+              "bark": "On pen and paper while IT check every laptop."
             },
             {
               "_kitKey": "chg_ca19_there",
@@ -715,6 +715,16 @@
               "condition": "value === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "_kitKey": "npc_arrived_niamh_doherty_sets_ca19_there_rebuild",
+              "eventPattern": "npc_arrived:kit_niamh_doherty",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca19_there": true
+              },
+              "bark": "On pen and paper while IT rebuild mine."
             }
           ]
         },
@@ -761,7 +771,7 @@
               "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true && globalVars.kit_ca19_restart_choice === ''",
               "onceOnly": true,
               "delayMs": 4500,
-              "bark": "Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Monday?",
+              "bark": "Got a minute? It's this restart again.",
               "targetKnot": "ca19_restart"
             },
             {
@@ -1102,8 +1112,7 @@
           "eventPattern": "episode_step_away",
           "condition": "globalVars.kit_defend_done === true",
           "onceOnly": true,
-          "unlockAim": "colleague_visit_aim",
-          "unlockTask": "see_colleague"
+          "unlockAim": "colleague_visit_aim"
         },
         {
           "_kitKey": "chg_ca16_done_complete_see_colleague",
@@ -1115,7 +1124,7 @@
         {
           "_kitKey": "state_debrief_skip_see_colleague",
           "eventPattern": "global_variable_changed:episode_e16_insider_risk_state",
-          "condition": "data.value.debriefSeen === true && globalVars.kit_ca16_done !== true",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca16_done !== true && globalVars.kit_ca16_out === true",
           "onceOnly": true,
           "skipTask": "see_colleague"
         },
@@ -1150,7 +1159,7 @@
         {
           "_kitKey": "state_debrief_skip_see_darren",
           "eventPattern": "global_variable_changed:episode_e5_signin_pages_state",
-          "condition": "data.value.debriefSeen === true && globalVars.kit_ca05_done !== true",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca05_done !== true && globalVars.kit_ca05_out === true",
           "onceOnly": true,
           "skipTask": "see_darren_desk"
         }
@@ -1424,7 +1433,7 @@
         {
           "_kitKey": "state_debrief_skip_see_darren",
           "eventPattern": "global_variable_changed:episode_e10_downloads_and_fake_checks_state",
-          "condition": "data.value.debriefSeen === true && globalVars.kit_ca10_done !== true",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca10_done !== true && globalVars.kit_ca10_out === true",
           "onceOnly": true,
           "skipTask": "see_darren_desk"
         }

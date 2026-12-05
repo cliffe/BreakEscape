@@ -52,6 +52,11 @@ Zainab Hussain: Hiya. Here to see Sterling? Good luck.
     Zainab Hussain: Anyway, this lanyard's only got my van keys on it.
     ~ hub_quiet = true
     -> hub
+* [Does anyone work late here?]
+    Zainab Hussain: There's an after-hours team. I've never met them, but their pizza boxes are in the recycling every morning.
+    Zainab Hussain: Nobody will say who they are. Not my business, apparently.
+    ~ hub_quiet = true
+    -> hub
 + [I'll let you get on.]
     Zainab Hussain: Ta-ra, love.
     ~ hub_quiet = true

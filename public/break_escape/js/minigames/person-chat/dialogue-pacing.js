@@ -19,6 +19,17 @@ export function readingTimeMs(text) {
     return Math.min(READ_MAX_MS, Math.max(READ_MIN_MS, ms));
 }
 
+export const SPOKEN_MIN_MS = 2000;
+export const SPOKEN_MS_PER_CHAR = 90;
+
+/**
+ * Estimate in ms for how long a line takes to speak (about 120 wpm, slower than TTS, so it errs
+ * long). Used when a clip is playing but its length is unknown (NaN or Infinity).
+ */
+export function spokenEstimateMs(text) {
+    return Math.max(SPOKEN_MIN_MS, String(text ?? '').length * SPOKEN_MS_PER_CHAR);
+}
+
 /**
  * How long to hold a line before auto-advancing.
  * @param {string} text - the line as shown

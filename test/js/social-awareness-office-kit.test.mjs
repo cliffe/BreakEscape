@@ -410,19 +410,31 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // ca11's Yusuf also has four episode barks (defend lead-in, practice done, reported, not reported): they follow the
     // episode state and the kit verdict globals, not the printout chain, so they are not chain barks
     const episodeBark = (x) => name === 'ca11_misdirected_data' && /^global_variable_changed:(episode_e11_misdirected_data_state|kit_key_caught|kit_defend_done)$/.test(x.m.eventPattern);
-    const barks = staffMaps.filter((x) => x.m.bark && !episodeBark(x));
+    // Mutually exclusive alternatives count as one chain bark: same NPC, same event, conditions identical except one
+    // `globalVars.G === true` against `globalVars.G !== true` (ca19's Niamh arrival bark, split on kit_key_caught). Only one
+    // of the pair can ever fire in a run. Anything else (a third variant, a differing clause) still counts on its own.
+    const barkRows = staffMaps.filter((x) => x.m.bark && !episodeBark(x));
+    const flipKey = (x) => `${x.who}|${x.m.eventPattern}|${String(x.m.condition || '').replace(/(globalVars\.\w+) !== true/g, '$1 === true')}`;
+    const groups = new Map();
+    for (const x of barkRows) groups.set(flipKey(x), [...(groups.get(flipKey(x)) || []), x]);
+    const complementary = (g) => g.length === 2 && g.filter((x) => /globalVars\.\w+ !== true/.test(x.m.condition || '')).length === 1 && g.filter((x) => String(x.m.condition || '') === flipKey(x).split('|').slice(2).join('|')).length === 1;
+    const barks = [...groups.values()].flatMap((g) => (complementary(g) ? [g[0]] : g));
     // ca11 (CA0 B1, 27 Nov): the two long printout barks are split into four short ones so each fits one bubble page
     const barkCap = (name === 'ca11_misdirected_data' ? 4 : row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0);   // every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
-    assert.ok(barks.length >= 1 && barks.length <= barkCap, where(`1 to ${barkCap} chain barks (including the re-arm), found ${barks.length}`));
-    for (const { m, who } of barks) {
+    assert.ok(barks.length >= 1 && barks.length <= barkCap, where(`1 to ${barkCap} chain barks (including the re-arm; a complementary === true / !== true pair counts once), found ${barks.length}`));
+    for (const { m, who } of barkRows) {
       assert.ok(barkGateOk(m, sc), where(`${who} bark gate (ask: no kit_quiet, !done, empty choice; others: kit_quiet)`));
       assert.ok(globalsRead(m.condition).includes(outG), where(`${who} bark needs ${outG} (plan 4.5)`));
     }
     // the only episode_step_away mapping is the host's, and it sets only the out global
     // (a task-only step-away mapping, ca06's unlockTask for the notice objective, sets no global and is not the out mapping)
+    // unlockAim already opens its aim's first task, so a step-away mapping opens a task by unlockTask or by unlockAim
+    // (the redundant pair was dropped to stop two overlapping toasts); neither present still fails
+    const aimsById = Object.fromEntries((sc.objectives || []).map((a) => [a.aimId, a]));
+    const opensTask = (m) => !!m.unlockTask || [].concat(m.unlockAim || []).some((id) => aimsById[id]?.tasks?.[0]?.taskId);
     const steps = maps.filter((x) => x.m.eventPattern === 'episode_step_away' && x.m.setGlobal);
     assert.ok(steps.length === 1 && steps[0].host, where('one step-away mapping, on the host'));
-    assert.ok(maps.filter((x) => x.m.eventPattern === 'episode_step_away' && !x.m.setGlobal).every((x) => x.host && x.m.onceOnly === true && x.m.unlockTask && !x.m.bark), where('other step-away mappings are host-only, once, unlockTask only'));
+    assert.ok(maps.filter((x) => x.m.eventPattern === 'episode_step_away' && !x.m.setGlobal).every((x) => x.host && x.m.onceOnly === true && opensTask(x.m) && !x.m.bark), where('other step-away mappings are host-only, once, and open a task (unlockTask, or unlockAim whose first task is that task) only'));
     assert.deepEqual(Object.keys(steps[0].m.setGlobal), [outG], where('step-away sets only the out global'));
     // every staff mapping listens on the out global, a kit_ global, or a chain event, with the out global in its condition
     const chainEvents = /^(npc_returned_post|workstation_owner_\w+|npc_use_failed|conversation_closed|game_loaded|npc_arrived:[\w]+|npc_use_started:[\w]+)/;
@@ -1115,6 +1127,10 @@ test('wave 3: chain barks, the walk, the partner and the timer have the shape th
       assert.deepEqual([t.startOnGlobal, t.delayMs, t.condition, t.setGlobal], ['kit_ca03_asked', 65000, `!globalVars.${done}`, { [done]: true }], `${name}: t_done starts on the ask`);
       assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [out, 125000, `!globalVars.${done} && globalVars.kit_ca03_asked !== true`, { [done]: true }], `${name}: t_done_out backstop`);
       assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal], ['kit_ca03_asked', 45000, "globalVars.kit_ca03_choice === ''", { kit_ca03_choice: 'silent' }], `${name}: t_tail`);
+    } else if (w.ep === 'ca11') {
+      // ca11 (room-beat fix, 2026-12-05): the tray beat is chat-driven. Yusuf's tray_done sets the done global, so no
+      // fallback timer exists; the debrief-done backstop skips the optional task instead.
+      assert.equal(t, undefined, `${name}: no fallback timer, the beat is chat-driven`);
     } else {
       assert.ok(t && t.startOnGlobal === out && t.setGlobal[done] === true && t.condition === `!globalVars.${done}` && t.delayMs >= 10000, `${name}: fallback timer`);
     }

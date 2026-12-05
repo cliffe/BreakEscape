@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -21,7 +22,7 @@ window.gameAlert = () => {};
 
 const inkjs = createRequire(import.meta.url)(join(js, '../assets/vendor/ink.js'));
 const { exchangeLinesFromStory } = await import(join(js, 'systems/npc-needs-chatter.js'));
-const { ObjectivesManager } = await import(dataUrl(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8')));
+const { ObjectivesManager } = await import(dataUrl(shimAim(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8'))));
 
 test('ca16_cooler_talk: every line has a speaker, Craig and Sofia, none from a tag', () => {
     const craig = npcs.find(n => n.id === 'craig_pickering');
