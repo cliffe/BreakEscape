@@ -4,6 +4,7 @@
   "organiser_note": "place this as the opening mission so a learner meets it before their first episode.",
   "difficulty_level": 1,
   "scoring": "completion",
+  "endingCheck": false,
   "secgen_scenario": null,
   "collection": "training",
   "ui_theme": "general",
