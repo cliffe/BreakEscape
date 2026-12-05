@@ -14,6 +14,10 @@ import { inventoryBlockedByForcedMinigame } from './forced-minigame-guard.js';
 import { barkSource, arrowDirection, startHudLanes, dialogLayerOpen } from '../ui/hud-lanes.js';
 import { applyHeadshotBox } from '../utils/npc-headshot.js';
 
+// B1: how long a reaction's line stays counted after its voice ends. Same value as AUDIO_TAIL_MS in
+// npc-world-bubbles.js, which keeps a bubble's last page up after the audio (a local copy, no import).
+export const REACTION_TAIL_MS = 800;
+
 // The phone notification's icon (B2 option A): 16x16 pixel art at 1x
 export const PHONE_ICON_URL = '/break_escape/assets/icons/npc-phone.png';
 
@@ -55,6 +59,7 @@ export default class NPCBarkSystem {
 
     // Barks deferred while a person-chat conversation is open
     this.deferredBarkQueue = [];
+    this._reactionPayloads = new Set();  // B1: payloads carrying a live due-reaction token
     this.isDrainingDeferred = false;
 
     // Set once the mission-over screen opens (BondVisualiser.open with missionOver): nothing
@@ -162,6 +167,8 @@ export default class NPCBarkSystem {
   silence() {
     if (this.silenced) return;
     this.silenced = true;
+    // B1: a due reaction in a queue or still being tracked is over with the mission
+    for (const p of [...this.barkQueue, ...this.deferredBarkQueue, ...this._reactionPayloads]) this._settleReaction(p, 'silenced');
     this.barkQueue.length = 0;
     this.deferredBarkQueue.length = 0;   // in place: a running release holds this array
     for (const mgr of this.ttsManagers.values()) { try { mgr.stop(); } catch (e) { /* already stopped */ } }
@@ -247,7 +254,8 @@ export default class NPCBarkSystem {
    * plays (one at a time) after the conversation closes.
    */
   showBark(payload = {}) {
-    if (this.silenced) return null;   // mission over: no new barks, toasts or voices
+    this._takeReaction(payload);
+    if (this.silenced) { this._settleReaction(payload, 'silenced'); return null; }   // mission over: no new barks, toasts or voices
     if (!this.container) this.init();
     // A text for another thread is already in its history: the open phone's back button counts it
     this._refreshPhoneUnread();
@@ -257,13 +265,14 @@ export default class NPCBarkSystem {
     if (this._shownInOpenThread(payload)) {
       console.debug('[barks] dropped, already in the open thread:', payload.text || payload.message);
       if (payload.npcId && phoneThreadOpenFor(payload.npcId)) this._markThreadRead(payload.npcId);
+      this._settleReaction(payload, 'in thread');
       return null;
     }
 
     // A phone text for the contact whose conversation is open on the player's phone: the
     // thread takes it (drawn live, marked read) and no toast follows, now or after the phone
     // closes (A11). Another contact, the list view and a closed phone all keep the bark.
-    if (this._foldIntoOpenThread(payload)) return null;
+    if (this._foldIntoOpenThread(payload)) { this._settleReaction(payload, 'in thread'); return null; }
 
     // HOLD POLICY (code in bark-release-policy.js; README_scenario_design.md "Bark notifications").
     // While a person-chat or another full-screen minigame is open, hold the bark (it covered
@@ -290,6 +299,68 @@ export default class NPCBarkSystem {
     this._processBarkQueue();
 
     return null; // Return null since we're processing async
+  }
+
+  /**
+   * B1: a bark carrying a due-reaction token (npc-manager.js _makeReactionToken). It claims the
+   * token, wraps stillValid so every stale drop settles it, and is tracked until it is heard.
+   * A continuation never carries one: the original's tracker alone settles the token.
+   */
+  _takeReaction(payload) {
+    if (!payload || !payload.dueReaction) return;
+    if (payload.continuation === true) { payload.dueReaction = undefined; payload._reactionRender = undefined; return; }
+    const token = payload.dueReaction;
+    token.claim?.();
+    if (token.settled || this._reactionPayloads.has(payload)) return;
+    this._reactionPayloads.add(payload);
+    if (typeof payload.stillValid === 'function') {
+      const inner = payload.stillValid;
+      payload.stillValid = (...a) => {
+        const ok = inner(...a);   // a throw propagates: the release policy keeps the bark
+        if (ok === false) this._settleReaction(payload, 'stale');
+        return ok;
+      };
+    }
+  }
+
+  /** B1: settle the payload's due-reaction token, if it has one. */
+  _settleReaction(payload, reason) {
+    if (!payload) return;
+    this._reactionPayloads.delete(payload);
+    payload.dueReaction?.settle?.(reason);
+  }
+
+  /** B1: the render number for a tagged payload (taken before _renderBark runs), else undefined. */
+  _nextRender(payload) {
+    if (!payload?.dueReaction) return undefined;
+    payload._reactionRender = (payload._reactionRender || 0) + 1;
+    return payload._reactionRender;
+  }
+
+  /**
+   * B1: settle a tagged payload's token once its line has been seen and heard: its voice's end
+   * plus REACTION_TAIL_MS, or its reading time when there is no voice. A render superseded by a
+   * newer one (a cut bubble held and shown again) settles nothing.
+   */
+  async _trackReaction(payload, started, n) {
+    const token = payload?.dueReaction;
+    if (!token || n === undefined || token.settled) return;
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    const current = () => !token.settled && payload._reactionRender === n;
+    const voiced = await this._voiceEnd(payload.npcId, started);
+    if (!current()) return;
+    const t0 = Date.now();
+    if (voiced) {
+      await sleep(REACTION_TAIL_MS);
+      if (!current()) return;
+      console.log(`[barks] reaction done ${payload.npcId}: voice ended`);
+    } else {
+      const text = `${payload.npcName || payload.npcId || ''}: ${payload.text || payload.message || ''}`;
+      await sleep(barkLifetimeMs(text));
+      if (!current()) return;
+      console.log(`[barks] reaction done ${payload.npcId}: shown ${Date.now() - t0} ms, no voice`);
+    }
+    this._settleReaction(payload, 'heard');
   }
 
   /**
@@ -436,14 +507,18 @@ export default class NPCBarkSystem {
    */
   _foldHeldIntoOpenThread() {
     const q = this.deferredBarkQueue;
-    const kept = q.filter(p => !this._foldIntoOpenThread(p)); // in arrival order
+    const kept = q.filter(p => {
+      const folded = this._foldIntoOpenThread(p);
+      if (folded) this._settleReaction(p, 'in thread');
+      return !folded;
+    }); // in arrival order
     if (kept.length !== q.length) q.splice(0, q.length, ...kept);
   }
 
   async drainDeferredBarks() {
     this._foldHeldIntoOpenThread();
     if (!this._shouldDefer()) this._dropStaleVisibleBarks();
-    if (this.silenced) { this.deferredBarkQueue.length = 0; return; }
+    if (this.silenced) { for (const p of this.deferredBarkQueue) this._settleReaction(p, 'silenced'); this.deferredBarkQueue.length = 0; return; }
     if (this.isDrainingDeferred || this.deferredBarkQueue.length === 0) return;
     // Another minigame opened (drained when it closes), or a dialog is open: a minigame that
     // closes under a dialog drains here, so the dialog's watch must start now or nothing
@@ -454,8 +529,17 @@ export default class NPCBarkSystem {
     try {
       await releaseHeldBarks(this.deferredBarkQueue, {
         shouldHold: () => this._shouldDefer(),
-        render: (payload) => ({ voiceEnd: this._voiceEnd(payload.npcId, this._renderBark(payload)) }),
-        hasPersistentCopy: (payload) => this._hasPersistentCopy(payload)
+        render: (payload) => {
+          const n = this._nextRender(payload);
+          const started = this._renderBark(payload);
+          this._trackReaction(payload, started, n);
+          return { voiceEnd: this._voiceEnd(payload.npcId, started) };
+        },
+        hasPersistentCopy: (payload) => {
+          const yes = this._hasPersistentCopy(payload);
+          if (yes) this._settleReaction(payload, 'capped');
+          return yes;
+        }
       });
     } finally {
       this.isDrainingDeferred = false;
@@ -500,7 +584,7 @@ export default class NPCBarkSystem {
    * OPTIMIZATION: Process queued barks with limits
    */
   async _processBarkQueue() {
-    if (this.silenced) { this.barkQueue.length = 0; return; }
+    if (this.silenced) { for (const p of this.barkQueue) this._settleReaction(p, 'silenced'); this.barkQueue.length = 0; return; }
     if (this.isProcessingQueue || this.barkQueue.length === 0) return;
     
     if (this.activeBarkCount >= this.maxSimultaneousBarks) {
@@ -513,7 +597,10 @@ export default class NPCBarkSystem {
     const payload = this.barkQueue.shift();
     
     try {
-      await this._renderBark(payload);
+      const n = this._nextRender(payload);
+      const started = this._renderBark(payload);
+      this._trackReaction(payload, started, n);
+      await started;
     } finally {
       this.isProcessingQueue = false;
       if (this.barkQueue.length > 0) {
@@ -526,16 +613,17 @@ export default class NPCBarkSystem {
    * Actually render the bark to DOM
    */
   async _renderBark(payload = {}) {
-    if (this.silenced) return null;
+    if (this.silenced) { this._settleReaction(payload, 'silenced'); return null; }
     const { npcId, npcName, avatar } = payload;
     // The popup and its voice carry only the NPC's own words: no "You: …" line (U3) and no
     // "Name:" prefix naming the NPC, which the popup already shows and TTS would read out
     const contact = (npcId && this.npcManager?.getNPC?.(npcId)) || { id: npcId, displayName: npcName };
     const text = phoneBarkText(payload.text || payload.message || '', contact);
-    if (!text) return null;
+    if (!text) { this._settleReaction(payload, 'not shown'); return null; }
     // Checked again here: a queued or released bark can reach this after its thread opened
     if (this._shownInOpenThread(payload)) {
       console.debug('[barks] dropped, already in the open thread:', text);
+      this._settleReaction(payload, 'not shown');
       return null;
     }
     const playSound = payload.playSound !== false; // Default true
@@ -746,7 +834,7 @@ export default class NPCBarkSystem {
     // The rest already holds any follow-up pages still to come. continuationVoice: the bubble's
     // voice, which the toast stays up for (it may still be loading)
     this.showBark({ ...payload, message: rest, text: undefined, followUp: null, playSound: false, useTTS: false, forceToast: true,
-      continuation: true, continuationVoice: voice });
+      continuation: true, continuationVoice: voice, dueReaction: undefined, _reactionRender: undefined });
   }
 
   /**
@@ -757,6 +845,8 @@ export default class NPCBarkSystem {
    */
   _bubbleLeft(payload, rest, info, voice) {
     if (voice && voice.live() && this._shouldDefer(payload)) {
+      // B1: bump the render number first, so the cancelled voice's tracker sees a newer render and settles nothing
+      if (payload.dueReaction) payload._reactionRender = (payload._reactionRender || 0) + 1;
       voice.cancel();
       console.debug('[barks] panel opened over a speaking bubble; line held with its voice:', payload.text || payload.message);
       this.deferredBarkQueue.unshift(payload);
@@ -802,7 +892,7 @@ export default class NPCBarkSystem {
   _toastFollowUp(payload, hint) {
     if (!hint) return;
     this.showBark({ ...payload, message: hint, text: undefined, followUp: null, playSound: false, useTTS: false,
-      forceToast: true, stillValid: undefined, continuation: true });
+      forceToast: true, stillValid: undefined, continuation: true, dueReaction: undefined, _reactionRender: undefined });
   }
 
   _startAutoClose(el, ms) {

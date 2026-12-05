@@ -268,6 +268,9 @@ export default class NPCManager {
     this._savedPhoneState = new Map(); // npcId -> saved phone thread, applied when the NPC registers
     this._delayedMappings = new Map(); // npcId -> Map(eventKey -> timer id) for mappings with delayMs
     this._delayedBarkSeq = 0;          // key counter for barkDelay timers kept in _delayedMappings
+    this._dueMarks = new Map();        // npcId -> Set(eventKey): bark mappings parked behind a minigame (B1)
+    this._reactionTokens = new Map();  // npcId -> Set(token): reactions fired and not yet seen and heard (B1)
+    this._reactionSeq = 0;
     this._scriptedCall = null;        // the scripted conversation starting or open: { npcId, minigame }
     this._scriptedCallQueue = [];     // scripted conversations that arrived while one was starting or open
     this._heldRecordsPending = this._readHeldRecords().length > 0;   // saved fight holds not yet read back (resumeHeldConversations)
@@ -965,10 +968,74 @@ export default class NPCManager {
    */
   static firesDuringMinigame(config) {
     if (!config || config.fireDuringMinigame !== true) return false;
+    return NPCManager.opensNothing(config);
+  }
+
+  /**
+   * Whether a mapping opens nothing: no conversationMode, ring, openMinigame or endingCheck, and no
+   * confirm_action, open_wifi_panel or show_end_screen action. A bark mapping is one that opens nothing.
+   */
+  static opensNothing(config) {
+    if (!config) return false;
     if (config.conversationMode || config.ring || config.openMinigame || config.endingCheck === true) return false;
     const opening = ['confirm_action', 'open_wifi_panel', 'show_end_screen'];
     if (Array.isArray(config.actions) && config.actions.some(a => a && opening.includes(a.type))) return false;
     return true;
+  }
+
+  /** Whether a mapping can speak a line (a bark, message or knot). A setVisible or set_global beat cannot. */
+  static canBark(config) {
+    return !!(config && (config.bark || config.message || config.knot));
+  }
+
+  /** Longest delay a parked bark mapping may have and still count as a reaction (B1). */
+  static REACTION_MARK_MAX_DELAY_MS = 5000;
+
+  /** Reactions due: marks parked behind a minigame plus tokens fired and not yet heard (B1). Read by ending-check. */
+  dueReactions() {
+    let n = 0;
+    for (const set of this._dueMarks.values()) n += set.size;
+    for (const set of this._reactionTokens.values()) n += set.size;
+    return n;
+  }
+
+  _addDueMark(npcId, eventKey) {
+    if (!this._dueMarks.has(npcId)) this._dueMarks.set(npcId, new Set());
+    this._dueMarks.get(npcId).add(eventKey);
+  }
+
+  _removeDueMark(npcId, eventKey) {
+    const set = this._dueMarks.get(npcId);
+    if (!set) return false;
+    const had = set.delete(eventKey);
+    if (set.size === 0) this._dueMarks.delete(npcId);
+    return had;
+  }
+
+  /** A reaction token: settle() is idempotent and removes it from the NPC's set. */
+  _makeReactionToken(npcId) {
+    const set = this._reactionTokens.get(npcId) || new Set();
+    this._reactionTokens.set(npcId, set);
+    const token = {
+      id: ++this._reactionSeq, npcId, claimed: false, settled: false,
+      claim: () => { token.claimed = true; },
+      settle: (reason) => {
+        if (token.settled) return;
+        token.settled = true;
+        const live = this._reactionTokens.get(npcId);
+        if (live) { live.delete(token); if (live.size === 0) this._reactionTokens.delete(npcId); }
+        console.log(`[npc] reaction ${npcId} settled: ${reason}`);
+      }
+    };
+    set.add(token);
+    return token;
+  }
+
+  _clearReactions(npcId, reason) {
+    this._dueMarks.delete(npcId);
+    const tokens = this._reactionTokens.get(npcId);
+    if (tokens) for (const t of [...tokens]) t.settle(reason);
+    this._reactionTokens.delete(npcId);
   }
 
   _scheduleDelayedMapping(npcId, eventPattern, config, eventData) {
@@ -981,6 +1048,8 @@ export default class NPCManager {
     const pending = this._delayedMappings.get(npcId);
     if (pending.has(check.eventKey)) return;
 
+    // B1: a bark mapping armed while a minigame is open is a reaction the end question waits for
+    const reactionCandidate = NPCManager.opensNothing(config) && NPCManager.canBark(config);
     const fire = () => {
       // A ring mapping does not wait for the minigame to close: the ringer's table decides (2.9).
       // Nor does an interrupt video call: it goes on to _queueScriptedConversation, which
@@ -989,18 +1058,29 @@ export default class NPCManager {
       // fireDuringMinigame: a mapping that only writes globals or barks does not wait for the open minigame
       const passesMinigame = NPCManager.firesDuringMinigame(config);
       if (!config.ring && !cutsIn && !passesMinigame && window.MinigameFramework?.currentMinigame) {
+        if (reactionCandidate) this._addDueMark(npcId, check.eventKey);
         pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
         return;
       }
       // An ask the player could not see or hear waits (no conversation open, the colleague on camera or in the room)
       if (config.whenPerceivable && window.askCue && !window.askCue.perceivable(npcId)) {
+        this._removeDueMark(npcId, check.eventKey);
         pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
         return;
       }
       pending.delete(check.eventKey);
-      this._handleEventMapping(npcId, eventPattern, config, eventData);
+      const token = this._removeDueMark(npcId, check.eventKey) ? this._makeReactionToken(npcId) : null;
+      try {
+        this._handleEventMapping(npcId, eventPattern, config, eventData, token);
+      } finally {
+        if (token && !token.claimed) token.settle('unclaimed');
+      }
     };
     pending.set(check.eventKey, setTimeout(fire, config.delayMs));
+    const unseen = config.whenPerceivable && window.askCue && !window.askCue.perceivable(npcId);
+    if (reactionCandidate && window.MinigameFramework?.currentMinigame && !(Number(config.delayMs) > NPCManager.REACTION_MARK_MAX_DELAY_MS) && !unseen) {
+      this._addDueMark(npcId, check.eventKey);
+    }
     console.log(`⏳ ${eventPattern} for ${npcId} fires in ${config.delayMs}ms (condition re-checked then)`);
   }
 
@@ -1477,6 +1557,7 @@ export default class NPCManager {
 
   /** Cancel an NPC's pending delayMs mappings and barkDelay barks. */
   _cancelDelayedMappings(npcId) {
+    this._clearReactions(npcId, 'cancelled');
     const pending = this._delayedMappings.get(npcId);
     if (!pending) return;
     for (const timer of pending.values()) clearTimeout(timer);
@@ -1711,8 +1792,9 @@ export default class NPCManager {
    * hold keeps its bark. Timers live with the NPC's delayMs timers, so _cancelDelayedMappings
    * (NPC re-registered or removed, manager destroyed) cancels them too.
    */
-  _delayBark(npcId, delayMs, show, stillValid) {
+  _delayBark(npcId, delayMs, show, stillValid, reaction = null) {
     if (!(delayMs > 0)) { show(stillValid); return; }
+    reaction?.claim();   // B1: this timer lives in _delayedMappings, so a cancel settles the token
     const where = () => {
       const npc = this.getNPC(npcId);
       const room = window.npcBehaviorManager?.getBehavior?.(npcId)?.roomId ?? npc?.roomId ?? null;
@@ -1735,7 +1817,7 @@ export default class NPCManager {
     pending.set(key, setTimeout(() => {
       pending.delete(key);
       const reason = lapse(true);
-      if (reason) { console.log(`⏭️ Delayed bark for ${npcId} dropped: ${reason}`); return; }
+      if (reason) { console.log(`⏭️ Delayed bark for ${npcId} dropped: ${reason}`); reaction?.settle('lapse'); return; }
       show(() => {
         const why = lapse(false);
         if (why) console.log(`⏭️ Held delayed bark for ${npcId} is stale: ${why}`);
@@ -1745,7 +1827,7 @@ export default class NPCManager {
   }
 
   // Handle when a mapped event fires
-  _handleEventMapping(npcId, eventPattern, config, eventData) {
+  _handleEventMapping(npcId, eventPattern, config, eventData, reaction = null) {
     console.log(`🎯 Event triggered: ${eventPattern} for NPC: ${npcId}`, eventData);
     
     const npc = this.getNPC(npcId);
@@ -2186,6 +2268,8 @@ export default class NPCManager {
       const answered = (!delayed && hasText) ? this._markAnsweredInView(npcId, eventData) : null;
 
       const fireBark = (stillValid) => {
+        // B1: a due-reaction token rides on the bark; showBark claims it (a lapsed _delayBark settles it)
+        if (!reaction?.settled) reaction?.claim();
         // Add bark message to conversation history (marked as bark)
         this.addMessage(npcId, 'npc', barkText, {
           eventPattern,
@@ -2206,11 +2290,12 @@ export default class NPCManager {
           useTTS: npc.npcType === 'person' && !!npc.voice,
           stillValid,
           eventPattern,
-          followUp: answered?.followUp || null
+          followUp: answered?.followUp || null,
+          dueReaction: reaction || undefined
         });
       };
 
-      this._delayBark(npcId, config.barkDelay, fireBark, this._barkStillValid(npcId, config, eventData));
+      this._delayBark(npcId, config.barkDelay, fireBark, this._barkStillValid(npcId, config, eventData), reaction);
     }
     // Otherwise, if we have a knot, load the Ink story and get the text
     else if (this.barkSystem && config.knot && npc.storyPath) {
@@ -2226,15 +2311,17 @@ export default class NPCManager {
         ? null
         : () => (inTime ? this._markAnsweredInView(npcId, eventData) : null);
       this._delayBark(npcId, config.barkDelay,
-        (valid) => this._showBarkFromKnot(npcId, npc, config.knot, eventPattern, valid, onText), stillValid);
+        (valid) => this._showBarkFromKnot(npcId, npc, config.knot, eventPattern, valid, onText, reaction), stillValid, reaction);
       inTime = false;
     }
     
     console.log(`[NPCManager] Event '${eventPattern}' triggered for NPC '${npcId}' → knot '${config.knot}'`);
     };
     if (walkInPending) {
+      // B1: the speech tail owns the reaction token from here
+      reaction?.claim();
       // A cancelled walk-in (a walk-out took over) says nothing
-      walkInPending.then((how) => { if (how !== 'cancelled') speak(); })
+      walkInPending.then((how) => { if (how !== 'cancelled') speak(); else reaction?.settle('cancelled'); })
         .catch((e) => { console.warn(`⚠️ walkIn ${npcId} failed, speaking now`, e); speak(); });
       return;
     }
@@ -2548,7 +2635,8 @@ export default class NPCManager {
   }
 
   // Load Ink story, navigate to knot, and show the text as a bark
-  async _showBarkFromKnot(npcId, npc, knotName, eventPattern, stillValid, onText = null) {
+  async _showBarkFromKnot(npcId, npc, knotName, eventPattern, stillValid, onText = null, reaction = null) {
+    reaction?.claim();   // before the first await, so an uncached story load leaves it claimed (B1)
     try {
       // OPTIMIZATION: Fetch story from cache (ours or the room loader's: R4 n3) or network
       let storyJson = this._storyFromLoader(npc.storyPath);
@@ -2627,13 +2715,16 @@ export default class NPCManager {
           useTTS: npc.npcType === 'person' && !!npc.voice,
           stillValid,
           eventPattern,
-          followUp: answered?.followUp || null
+          followUp: answered?.followUp || null,
+          dueReaction: reaction || undefined
         });
       } else {
         console.warn(`⚠️ No text found in knot: ${knotName}`);
+        reaction?.settle('no text');
       }
     } catch (error) {
       console.error(`❌ Error loading bark from knot ${knotName}:`, error);
+      reaction?.settle('error');
     }
   }
 
@@ -3926,7 +4017,7 @@ export default class NPCManager {
   destroy() {
     this._clearLOSVisualizations();
     this.stopTimedMessages();
-    for (const npcId of [...this._delayedMappings.keys()]) this._cancelDelayedMappings(npcId);
+    for (const npcId of [...new Set([...this._delayedMappings.keys(), ...this._dueMarks.keys(), ...this._reactionTokens.keys()])]) this._cancelDelayedMappings(npcId);
     clearTimeout(this._scriptedCallTimer);
     this._scriptedCallTimer = null;
     this._scriptedCallQueue = [];

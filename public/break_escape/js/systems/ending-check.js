@@ -405,16 +405,32 @@ export function confirmCaEpisodeEnd(deps = {}) {
     // CA R5 E2b: never open over a conversation or another minigame (a finish card mid-chat, a closing
     // beat still to play). Wait, polling like the step-away watch, and ask once nothing else is open.
     // The scene that is closing now (deps.ignore) and a scene whose container has left the page do not count.
-    if (!deps.forceOpen && otherSceneOpen(deps.ignore)) {
+    // B1: a reaction (a colleague's bark that fell due while the kiosk was open) is seen and heard first.
+    if (!deps.forceOpen && (otherSceneOpen(deps.ignore) || reactionDue())) {
         if (!waitingToAsk) {
             const gen = waitGen;
             const schedule = deps.schedule || ((fn, ms) => setTimeout(fn, ms));
+            const now = deps.now || (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
+            // Wall-clock time spent waiting on reactions with no scene open: a throttled timer does not stretch the cap
+            let reactionMs = 0;
+            let last = now();
+            const started = last;
             waitingToAsk = new Promise((resolve) => {
                 const tick = () => {
                     if (gen !== waitGen) { resolve(false); return; }
-                    if (otherSceneOpen(deps.ignore) && waitingTicks++ < CA_WAIT_LIMIT) { schedule(tick, deps.pollMs ?? CA_WAIT_MS); return; }
+                    const t = now();
+                    const sceneOpen = otherSceneOpen(deps.ignore);
+                    if (!sceneOpen) reactionMs += Math.max(0, t - last);
+                    last = t;
+                    if (sceneOpen) {
+                        if (waitingTicks++ < CA_WAIT_LIMIT) { schedule(tick, deps.pollMs ?? CA_WAIT_MS); return; }
+                    } else if (reactionDue() && reactionMs <= CA_REACTION_WAIT_MS) {
+                        schedule(tick, deps.pollMs ?? CA_WAIT_MS);
+                        return;
+                    }
                     waitingToAsk = null;
                     waitingTicks = 0;
+                    console.log(`[ending-check] ca-episode: question opened (waited ${Math.round(t - started)} ms on reactions)`);
                     resolve(confirmCaEpisodeEnd({ ...deps, forceOpen: true }));
                 };
                 schedule(tick, deps.pollMs ?? CA_WAIT_MS);
@@ -439,6 +455,11 @@ export function confirmCaEpisodeEnd(deps = {}) {
     return showing;
 }
 
+/** B1: a bark reaction is parked behind a minigame or still being seen and heard (npc-manager dueReactions). */
+function reactionDue() {
+    try { return win()?.npcManager?.dueReactions?.() > 0; } catch (e) { return false; }
+}
+
 /** A minigame other than `ignore` is open and still on the page. */
 function otherSceneOpen(ignore) {
     const cur = win()?.MinigameFramework?.currentMinigame;
@@ -452,6 +473,7 @@ let waitingToAsk = null;
 let waitingTicks = 0;
 let waitGen = 0;
 export const CA_WAIT_MS = 500;
+export const CA_REACTION_WAIT_MS = 25000; // B1: longest the question waits on a due reaction (a bark line stays up 20 s at most)
 export const CA_WAIT_LIMIT = 180; // 90 seconds of polling, then ask anyway (a stuck scene must not hide the question)
 
 /**
