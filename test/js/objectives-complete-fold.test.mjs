@@ -93,6 +93,7 @@ test('CA: several tasks of one aim in one tick: earlier ones alone, the last fol
         ['Objective Complete!', '✓ Do t2\n🏆 Aim A'],
         ['Mission Updated', 'New Objective: Aim B'],
     ]);
+    assert.equal(sounds.length, 2, 'N tasks closing an aim: N chimes, the aim adds none of its own');
 });
 
 test('CA: a skip-closed aim keeps its own "Objective Closed" toast', async () => {

@@ -1844,6 +1844,12 @@ export class ObjectivesManager {
     queueMicrotask(() => this.flushToastQueue());
   }
 
+  /**
+   * Chime rule (R1205 S2): one chime per toast shown, never one per event. A task and the aim it closed
+   * merge into ONE toast with ONE chime. Several tasks of one aim in a tick: each task shows its own toast
+   * and chime in the order raised, and the aim comes last, merged into the final task's toast (so N tasks
+   * closing an aim give N toasts and N chimes, none lost or doubled). Skip-closed aims chime as before (none).
+   */
   /** Show the queued toasts in raised order. A task followed at once by the aim it closed is one toast;
    *  unlocks raised in a row merge as before; anything between keeps its place. */
   flushToastQueue() {
