@@ -31,11 +31,11 @@ await import(join(js, 'utils/global-condition.js'));
 
 const quiet = (fn) => { const s = [console.log, console.warn]; console.log = console.warn = () => {}; try { return fn(); } finally { [console.log, console.warn] = s; } };
 const ids = ['kit_ca06_t_tail', 'kit_ca06_t_done', 'kit_ca06_t_done_out'];
-const make = () => {
+const make = (initial = {}, opts = {}) => {
     listeners.clear(); hints.length = 0;
-    const gv = { ...full.globalVariables };
+    const gv = { ...full.globalVariables, ...initial };
     window.gameState.globalVariables = gv;
-    const d = quiet(() => new ScenarioTimerDispatcher({ timers: full.timers.filter((t) => ids.includes(t.id)) }));
+    const d = quiet(() => new ScenarioTimerDispatcher({ timers: full.timers.filter((t) => ids.includes(t.id)) }, opts));
     const set = (k, v) => { gv[k] = v; quiet(() => bus.emit(`global_variable_changed:${k}`, { value: v })); };
     return { d, gv, set, at: (ms) => quiet(() => d.update(Date.now() + ms)) };
 };
@@ -82,4 +82,14 @@ test('backstops: done is set 145 s after out when never asked, and 85 s after an
     m.set('kit_ca06_asked', true);
     m.at(90000);
     assert.equal(m.gv.kit_ca06_done, true);
+});
+
+test('reload resume: a tail saved 30 s into its 45 s window goes silent about 15 s later, not 45 s', () => {
+    const { gv, at } = make(
+        { kit_ca06_out: true, kit_ca06_asked: true, kit_ca06_notice_choice: 'asked' },
+        { saved: { elapsedMs: 30000, started: { kit_ca06_t_tail: 30000 } } });
+    at(10000);
+    assert.equal(gv.kit_ca06_notice_choice, 'asked', 'not yet');
+    at(20000);
+    assert.equal(gv.kit_ca06_notice_choice, 'silent', 'silent about 15 s after the reload');
 });
