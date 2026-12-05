@@ -114,7 +114,7 @@ s9Test('HaX press-terminal nudge: rota-only players get one, and the pair never 
     const sc = JSON.parse(r.stdout.trim().split('\n').pop());
     const maps = [];
     (function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') { if (n.eventPattern === 'global_variable_changed:ransom_decision_made' && n.sendTimedMessage && /Before the press terminal/.test(n.sendTimedMessage.message)) maps.push(n); Object.values(n).forEach(walk); } })(sc);
-    s9Assert.equal(maps.length, 2);
+    s9Assert.equal(maps.length, 3);
     const ev = (c, g) => new Function('value', 'globalVars', `return (${c});`)(true, g);
     const open = { insider_badge_id_found: true, insider_identified: false };
     for (const g of [{}, { inspected_asset_post: true }, { read_night_rota: true }, { inspected_asset_post: true, read_night_rota: true }]) {
