@@ -224,12 +224,17 @@ test('ca10 shell: the flip lines carry a bookmark wording for the genuine host a
         assert.match(look, /look-alike address/, key + ' lookalike');
         assert.match(unrel, /nothing to do with Fernside/, key + ' unrelated');
         // ca10 has no link to send (brief, hint): no host's line may say the player sent one.
-        // R1205 M1: the look-alike line says why it never reached Leo (his bookmark goes to the real site);
-        // the unrelated line stays address-only.
+        // R1205 M1: the look-alike line says why it never reached Leo (his bookmark goes to the real site).
+        // R1205 delta (2026-12-05, M-A): the unrelated line now tells the SAME never-reached-him story as
+        // the look-alike (no link, so Leo's bookmark goes to the real site and the page never reached him),
+        // keeping the teaching point that an unrelated address is the weakest attacker choice. It may now
+        // carry the bookmark/no-link wording; like the look-alike it still must not claim the player sent a link.
         assert.match(look, /no link/, key + ' lookalike says the email carried no link');
         assert.match(look, /bookmark/, key + ' lookalike explains the bookmark route');
         assert.ok(!/(you|your email) (sent|included|carried) (a|the) link/.test(look), key + ' lookalike must not claim a link was sent');
-        assert.ok(!/bookmark|every week|\blink\b/.test(unrel), key + ' unrelated must not claim a bookmark or a link');
+        assert.match(unrel, /no link/, key + ' unrelated now tells the same no-link story');
+        assert.match(unrel, /bookmark/, key + ' unrelated now explains the bookmark route');
+        assert.ok(!/(you|your email) (sent|included|carried) (a|the) link/.test(unrel), key + ' unrelated must not claim a link was sent');
     }
     for (const k of ['flipPageIntro', 'flipDefenderLine']) {
         assert.ok(!/bookmark|every week|\blink\b/.test(get(k)), k);
