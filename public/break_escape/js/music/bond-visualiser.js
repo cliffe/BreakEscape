@@ -253,7 +253,7 @@ function _buildOverlay() {
       <div class="bv-status-line"><span class="label">STATUS:</span><span class="val bv-blink" id="bv-status-val">MONITORING</span></div>
       <div class="bv-status-line"><span class="label">THREAT:</span><span class="val" id="bv-threat-level" style="color:var(--bv-green)">LOW</span></div>
     </div>
-    <button class="bv-replay-btn" id="bv-replay-btn" hidden title="Roll the credits again">↻ REPLAY</button>
+    <button class="bv-replay-btn" id="bv-replay-btn" hidden title="Roll the credits again">REPLAY</button>
     <button class="bv-close-btn" id="bv-close-btn">✕ CLOSE</button>
   </header>
 
