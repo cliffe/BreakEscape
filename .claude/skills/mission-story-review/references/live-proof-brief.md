@@ -21,7 +21,8 @@ Games: create every game yourself with
   PLAYTEST_PORT=<port> tools/playtest/new-game.sh <scenario> [shortcut flags]
 and use only the id it prints in this run. Never a guessed, typed or reused id. Before any
 write (a browser session, a flag submit), confirm read-only that the game is this mission:
-  psql break_escape_development -c "select mission_id from break_escape_games where id=<id>"
+  BUNDLE_PATH=<main checkout>/vendor/bundle bin/rails runner 'puts BreakEscape::Game.find(<id>).mission_id'
+(read-only; a psql query against a guessed table name went wrong once in m02)
 and that it matches <mission id>. Never edit a game row's scenario copy or state. Pass the
 printed FLAGS_XML to tools/playtest/session-start.sh --url <URL> --flags <path>.
 
