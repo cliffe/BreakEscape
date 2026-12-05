@@ -1229,7 +1229,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             const { messages } = buildTriageMessages(set, { mailState: this.mailState, social: this.social, globals: this.globals || {} });
             const s = scoreTriage({
                 messages, answers: kept, profile: set.scoringProfile === 'analyst' ? 'analyst' : 'awareness',
-                bands: set.bands, scoring: set.scoring || null
+                bands: set.bands, scoring: set.scoring || null,
+                caughtVerdicts: set.outcome?.messageCaughtVerdicts
             });
             const byId = new Map(kept.map((a) => [a.id, a]));
             const { perMessage, ...rest } = s;
@@ -1240,6 +1241,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                     const out = { id: pm.id, verdict: pm.verdict, flags: a.flags || [], score: pm.score, ms: a.ms ?? 0, isPhish: pm.isPhish === true };
                     if (a.action) out.action = a.action;
                     if (a.none === true) out.none = true;
+                    if (pm.notCaught === true) out.notCaught = true;
                     if (a.sheetless === true) out.sheetless = true;
                     return out;
                 })
