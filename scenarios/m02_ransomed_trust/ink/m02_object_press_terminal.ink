@@ -69,6 +69,11 @@ VAR patient_bed2_deceased = false
 === function bed2_settled_dead ===
 ~ return patient_bed2_deceased or (bed2_arrest_known_at_decision and bed2_warning_seen and not ward_recovering)
 
+// S10c: set on every way out of the decision menu, so the run after #exit_conversation does not
+// type the ward status into the closing thread. A reopen re-runs decision_menu with the flag clear
+// and shows the status as it is now (the phone shows only the lines that changed).
+VAR menu_quiet = false
+
 === start ===
 #speaker:computer
 
@@ -96,11 +101,13 @@ Evidence package, sent as one bundle, all of it or none:
 
 Transmission is irreversible. Once sent, this evidence enters permanent public record.
 
--> ward_status
+-> decision_menu
 
-// What the restore choice cost, read when the terminal opens. Only reached once
-// ransom_decision_made (the incident gate above), so it never shows a half-made choice.
-// Stepping away returns to decision_menu, so a reopen does not reprint it.
+// What the restore choice cost, read at the top of decision_menu: on the first open, and again on
+// a reopen (the phone re-runs decision_menu when a global changed), so it is never stale. Only
+// reached once ransom_decision_made (the incident gate in start), so it never shows a half-made choice.
+// Bed 2 says "died" only once the world has her dead (patient_bed2_deceased, about 20 s after the
+// Bed 4 window); a settled fate before that reads as failing, as the ops board does.
 === ward_status ===
 ~ temp escrow = slow_path_window_open and not ward_recovering
 ~ temp bed4 = ""
@@ -116,12 +123,13 @@ Transmission is irreversible. Once sent, this evidence enters permanent public r
         }
     }
 }
-{bed2_settled_dead():
+{
+- patient_bed2_deceased:
     ~ bed2 = "Ward 3 Bed 2: died"
-- else:
-    {bed2_arrested:
-        ~ bed2 = "Ward 3 Bed 2: post-arrest, holding"
-    }
+- bed2_settled_dead():
+    ~ bed2 = "Ward 3 Bed 2: failing on paper obs, not expected to recover"
+- bed2_arrested:
+    ~ bed2 = "Ward 3 Bed 2: post-arrest, holding"
 }
 {ghost_keys_used:
     WARD STATUS · Bay B: 1 deteriorating, family called · 1 stable on returned monitoring
@@ -137,8 +145,7 @@ Transmission is irreversible. Once sent, this evidence enters permanent public r
 - else:
     {bed4}{bed2}
 }
-
--> decision_menu
+->->
 
 // ===========================================
 // GATES: the investigation must be complete AND the incident resolved
@@ -199,6 +206,11 @@ Recover the patient systems and log the ransom decision at the recovery console 
     -> relay_locked_incident_choices
 
 === decision_menu ===
+{menu_quiet:
+    ~ menu_quiet = false
+- else:
+    -> ward_status ->
+}
 
 + [I'm transmitting everything. The public needs to see this.]
     -> confirm_upload
@@ -208,6 +220,7 @@ Recover the patient systems and log the ransom decision at the recovery console 
 
 + [I'll step away from the terminal for now.]
     // Back to the menu (not DONE) so reopening offers the decision again.
+    ~ menu_quiet = true
     #exit_conversation
     -> decision_menu
 
@@ -232,6 +245,7 @@ This is the last thing you do in this building. Anyone you still want to see, se
     -> do_upload
 
 + [Not yet. I've people to see first.]
+    ~ menu_quiet = true
     #exit_conversation
     -> decision_menu
 
@@ -294,6 +308,7 @@ The sector-wide vulnerability profile does not become public knowledge.
     -> do_stay_quiet
 
 + [Not yet. I've people to see first.]
+    ~ menu_quiet = true
     #exit_conversation
     -> decision_menu
 

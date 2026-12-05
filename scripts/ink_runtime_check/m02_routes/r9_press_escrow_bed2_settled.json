@@ -12,12 +12,14 @@
     "Forensic record of the attack",
     "WARD STATUS · Bay B: 2 deteriorating, families called · Renal: one dialysis line failing, renal team called",
     "Ward 3 Bed 4: on manual ventilation",
-    "Ward 3 Bed 2: died"
+    "Ward 3 Bed 2: failing on paper obs, not expected to recover"
    ],
-   "notSaid": ["SAFETYNET", "Wait -- let me reconsider", "ventilator out of sync", "post-arrest"] },
+   "notSaid": ["SAFETYNET", "Wait -- let me reconsider", "ventilator out of sync", "post-arrest", "Bed 2: died"] },
+  { "note": "S10c: the decline timer fires while the terminal is closed; the reopen reprints the ward status with her death." },
+  { "set": { "patient_bed2_deceased": true } },
   { "note": "Reopen (the engine resumes at the saved choices): the decision menu is there, and the terminal is not decided." },
   { "talk": "press", "reload": "page", "knot": "decision_menu", "picks": ["transmitting everything", "Not yet"] },
-  { "said": ["CONFIRM UPLOAD?", "[choice] I'm transmitting everything", "[choice] Confirmed. Send it all.", "[choice] Not yet. I've people to see first."],
+  { "said": ["Ward 3 Bed 2: died", "CONFIRM UPLOAD?", "[choice] I'm transmitting everything", "[choice] Confirmed. Send it all.", "[choice] Not yet. I've people to see first."],
     "notSaid": ["TRANSMITTING...", "let me reconsider"] },
   { "expect": { "mission_complete": false, "awaiting_ambush": false, "exposed_hospital": false } },
   { "talk": "press", "picks": ["I'm leaving this undisclosed", "Not yet"] },

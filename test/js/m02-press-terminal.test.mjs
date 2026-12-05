@@ -67,7 +67,10 @@ test('Bed 4 line follows what happened to Pryce (escrow alone only)', () => {
 });
 
 test('settled-fate rule: Bed 2 died once arrested before the choice, warning seen, and not a fast restore', () => {
-    assert.match(press({ ...ROUTE.escrow, ...ARRESTED_KNOWN }).text, /Ward 3 Bed 2: died/, 'settled, timer global not set yet');
+    // S10c: settled but not dead yet reads as failing, as the ops board does; "died" only once the world has her dead
+    assert.match(press({ ...ROUTE.escrow, ...ARRESTED_KNOWN }).text, /Ward 3 Bed 2: failing on paper obs, not expected to recover/, 'settled, timer global not set yet');
+    assert.doesNotMatch(press({ ...ROUTE.escrow, ...ARRESTED_KNOWN }).text, /Bed 2: died/);
+    assert.match(press({ ...ROUTE.escrow, ...ARRESTED_KNOWN, patient_bed2_deceased: true }).text, /Ward 3 Bed 2: died/);
     assert.match(press({ ...ROUTE.escrow, patient_bed2_deceased: true }).text, /Ward 3 Bed 2: died/);
     // a player who read the escrow tile and then chose a faster route is not counted
     for (const k of ['ransom', 'ghost', 'combined']) {
@@ -141,4 +144,16 @@ test('credits WARD 3 PUMP lines per strike outcome', () => {
     assert.deepEqual(pump({}), [], 'no strike, no line');
     // r8a: saved at the bed, then port 17 pulled: "found and isolated" only (the cut is the debrief's line)
     assert.deepEqual(pump({ bed2_pump_hijacked: true, bed2_saved_at_bed: true, ghost_clinical_cut: true }), ['WARD 3 PUMP: found and isolated']);
+});
+
+test('S10c: a reopen at decision_menu reprints the ward status as it is now; leaving does not type it into the thread', () => {
+    const p = press({ ...ROUTE.escrow, ...ARRESTED_KNOWN });
+    p.s.ChooseChoiceIndex(p.choices.findIndex(c => /step away/.test(c)));
+    const after = []; while (p.s.canContinue) after.push(p.s.Continue().trim());
+    assert.ok(!after.some(l => /WARD STATUS/.test(l)), 'no status after the exit');
+    p.s.variablesState['patient_bed2_deceased'] = true;
+    p.s.ChoosePathString('decision_menu');
+    const re = []; while (p.s.canContinue) re.push(p.s.Continue().trim());
+    assert.ok(re.some(l => /Ward 3 Bed 2: died/.test(l)), re.join('|'));
+    assert.ok(re.filter(Boolean).length <= 9);
 });
