@@ -1,0 +1,251 @@
+// CA shared pass, S1 item B: the objectives pill says "episode" for a CA game and, while a step-away or world beat is
+// live, names the place the player was sent to (the side aim) instead of the kiosk task; the first-active rule is
+// unchanged for every other case. Real sources run in jsdom.
+// Every test names the step that fails on main (BE_JS_ROOT=<main checkout>/public/break_escape/js runs it there).
+// Run with: node test/js/objectives-pill-ca.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { JSDOM } from 'jsdom';
+import { copyJs, EPISODE_STARTER_DEPS, repoRoot } from './helpers/ca-s1-harness.mjs';
+
+const imp = copyJs(['ui/objectives-panel.js', 'utils/aim-closed-by-skip.js', 'utils/display-dashes.js', 'ui/modal-stack.js', 'ui/hud-lanes.js', ...EPISODE_STARTER_DEPS], 'objectives-pill-ca');
+
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'https://game.example/break_escape/games/1' });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+globalThis.requestAnimationFrame = (f) => setTimeout(f, 0);
+window.requestAnimationFrame = globalThis.requestAnimationFrame;
+['log', 'info', 'warn', 'debug'].forEach((k) => { console[k] = () => {}; });
+window.gameState = { globalVariables: {} };
+
+const { ObjectivesPanel } = await imp('ui/objectives-panel.js');
+const ST = await imp('systems/episode-starter.js');
+const M = await imp('minigames/episode-runner/episode-model.js');
+
+const scenario = (name) => JSON.parse(readFileSync(join(repoRoot, 'scenarios', name, 'scenario.json.erb'), 'utf8'));
+const task = (taskId, title, status = 'active', optional = false) => ({ taskId, title, status, ...(optional ? { optional: true } : {}) });
+const SIDE = 'Look around the printer corner';
+const aimsFixture = () => [
+    { aimId: 'kiosk', title: 'Finish the episode at the kiosk', status: 'active', missionConclusion: true, tasks: [task('fin', 'Finish the episode at the kiosk')] },
+    { aimId: 'side', title: SIDE, status: 'active', tasks: [task('tray', 'Check the printer tray', 'active', true), task('note', 'Read the notice', 'active', true)] }
+];
+
+// ── pillSummary / nextTaskTitle. FAILS on main: the beat-live row names the kiosk aim (ctx ignored) ──
+test('CA, conclusion aim first, a side aim of optional tasks: no beat live names the conclusion aim; a live beat names the side aim and its first open task', () => {
+    const aims = aimsFixture();
+    const calm = { ca: true, beatLive: false };
+    assert.equal(ObjectivesPanel.pillSummary(aims, calm).title, 'Finish the episode at the kiosk');
+    assert.equal(ObjectivesPanel.nextTaskTitle(aims, calm), 'Finish the episode at the kiosk');
+    const live = { ca: true, beatLive: true };
+    assert.equal(ObjectivesPanel.pillSummary(aims, live).title, SIDE);
+    assert.deepEqual(ObjectivesPanel.pillSummary(aims, live), { title: SIDE, done: 0, total: 2 });
+    assert.equal(ObjectivesPanel.nextTaskTitle(aims, live), 'Check the printer tray');
+    // the first task done: the next open one
+    aims[1].tasks[0].status = 'completed';
+    assert.equal(ObjectivesPanel.nextTaskTitle(aims, live), 'Read the notice');
+    // side aim fully done: falls back to the first-active rule
+    aims[1].tasks[1].status = 'skipped';
+    assert.equal(ObjectivesPanel.pillSummary(aims, live).title, 'Finish the episode at the kiosk');
+});
+
+test('non-CA with the same data, and no ctx at all: the first active aim, as before', () => {
+    const aims = aimsFixture();
+    assert.equal(ObjectivesPanel.pillSummary(aims, { ca: false, beatLive: true }).title, 'Finish the episode at the kiosk');
+    assert.equal(ObjectivesPanel.pillSummary(aims).title, 'Finish the episode at the kiosk');
+    assert.equal(ObjectivesPanel.nextTaskTitle(aims, { ca: false, beatLive: true }), 'Finish the episode at the kiosk');
+    assert.equal(ObjectivesPanel.nextTaskTitle(aims), 'Finish the episode at the kiosk');
+    // a locked first aim is skipped by the old rule
+    aims[0].status = 'locked';
+    assert.equal(ObjectivesPanel.pillSummary(aims).title, SIDE);
+});
+
+test('everything done or locked: no summary, and the panel falls back to NO_ACTIVE_TEXT', () => {
+    const aims = aimsFixture().map((a) => ({ ...a, status: 'completed' }));
+    assert.equal(ObjectivesPanel.pillSummary(aims, { ca: true, beatLive: true }), null);
+    assert.equal(ObjectivesPanel.nextTaskTitle(aims, { ca: true, beatLive: true }), '');
+    const { panel } = panelFor(aims);
+    panel.updatePill(aims);
+    assert.equal(pillText(panel), ObjectivesPanel.NO_ACTIVE_TEXT);
+    panel.destroy();
+    // a conclusion aim that is the only active aim stays the pick even with a beat live
+    const only = [{ ...aimsFixture()[0] }];
+    assert.equal(ObjectivesPanel.pillSummary(only, { ca: true, beatLive: true }).title, 'Finish the episode at the kiosk');
+});
+
+// ── panel harness ──
+function panelFor(aims, { ca = true, held = null, label = '', scenarioJson = null, globals = {} } = {}) {
+    document.body.innerHTML = '';
+    window.gameState = { globalVariables: { ...globals } };
+    window.gameScenario = scenarioJson;
+    const handlers = {};
+    window.eventDispatcher = { handlers, onCalls: {}, on(n, f) { (handlers[n] ||= []).push(f); window.eventDispatcher.onCalls[n] = (window.eventDispatcher.onCalls[n] || 0) + 1; },
+        emit(n) { (handlers[n] || []).slice().forEach((f) => f()); } };
+    const state = { ca, held, label };
+    window.endingCheck = { isCa: () => state.ca, hasHeld: () => !!state.held, heldReason: () => state.held, heldLabel: () => state.label };
+    const panel = new ObjectivesPanel({ addListener() {}, removeListener() {}, getActiveAims: () => aims });
+    return { panel, state };
+}
+const pillText = (panel) => panel.container.querySelector('.objectives-pill-text').textContent;
+const headerTitle = (panel) => panel.container.querySelector('.objectives-header').title;
+
+// ── held words. FAILS on main: pill "Open to end the mission" for a CA hold, no CA_DONE text, innerHTML button ──
+test('held texts: CA end says episode, a finished CA episode offers the return, a non-CA hold is unchanged', () => {
+    const aims = aimsFixture();
+    const { panel, state } = panelFor(aims, { held: 'ca-episode', label: 'End the episode' });
+    panel.updatePill(aims);
+    assert.equal(pillText(panel), 'Open to end the episode');
+    assert.match(headerTitle(panel), /\(the episode can be ended\)$/);
+    panel.render(aims);
+    let btn = panel.container.querySelector('.objectives-end-button');
+    assert.equal(btn.textContent, 'End the episode');
+    assert.equal(btn.title, 'You can keep looking around first');
+
+    state.held = 'ca-episode-done'; state.label = 'Return to episodes';
+    panel.updatePill(aims); panel.render(aims);
+    assert.equal(pillText(panel), 'Open to return');
+    assert.match(headerTitle(panel), /\(the episode has ended\)$/);
+    btn = panel.container.querySelector('.objectives-end-button');
+    assert.equal(btn.textContent, 'Return to episodes');
+    assert.equal(btn.title, 'The episode has ended');
+
+    state.ca = false; state.held = 'credits'; state.label = 'End the mission';
+    panel.updatePill(aims); panel.render(aims);
+    assert.equal(pillText(panel), 'Open to end the mission');
+    assert.match(headerTitle(panel), /\(the mission can be ended\)$/);
+    btn = panel.container.querySelector('.objectives-end-button');
+    assert.equal(btn.textContent, 'End the mission');
+    assert.equal(btn.title, 'Some optional objectives are still open');
+    panel.destroy();
+});
+
+test('a held label holding markup renders as text, not elements', () => {
+    const aims = aimsFixture();
+    const hostile = '<img src=x onerror=alert(1)><b>Go</b>';
+    const { panel } = panelFor(aims, { held: 'ca-episode-done', label: hostile });
+    panel.render(aims);
+    const btn = panel.container.querySelector('.objectives-end-button');
+    assert.equal(btn.textContent, hostile);
+    assert.equal(btn.children.length, 0, 'no elements inside the button');
+    panel.destroy();
+});
+
+test('a stub endingCheck with no heldReason still gets the CA wording for a CA game', () => {
+    const aims = aimsFixture();
+    const { panel } = panelFor(aims, { held: 'ca-episode', label: 'End the episode' });
+    window.endingCheck = { isCa: () => true, hasHeld: () => true, heldLabel: () => 'End the episode' };
+    panel.render(aims);
+    assert.equal(panel.container.querySelector('.objectives-end-button').title, 'You can keep looking around first');
+    panel.destroy();
+});
+
+// ── episodeBeatLive ──
+test('episodeBeatLive: the kit pair, a lookup beat with done false, resumed, and done true', () => {
+    const ep = scenario('test_ca_end_route').social.awarenessEpisode;
+    const live = (globals) => { window.gameState = { globalVariables: globals }; window.gameScenario = { social: { awarenessEpisode: ep } }; return window.episodeBeatLive(); };
+    assert.equal(live({}), false, 'nothing set');
+    assert.equal(live({ kit_x_out: true }), true, 'kit pair: out, not done');
+    assert.equal(live({ kit_x_out: true, kit_x_done: true }), false, 'kit pair done');
+    assert.equal(live({ kit_x_out: false }), false, 'Carry on never sets _out');
+    const key = M.stateKey(ep.id);
+    assert.equal(live({ [key]: { stepAwayPicked: 'a', stepAwayPickedVia: 'lookup' }, route_place_done: false }), true, 'lookup, done false');
+    assert.equal(live({ [key]: { stepAwayPicked: 'a', stepAwayPickedVia: 'resumed' }, route_place_done: false }), false, 'resumed');
+    assert.equal(live({ [key]: { stepAwayPicked: 'a', stepAwayPickedVia: 'lookup' }, route_place_done: true }), false, 'done true');
+    window.gameScenario = null;
+    assert.equal(window.episodeBeatLive(), false, 'no episode');
+});
+
+// ── the real pill on the focused scenario ──
+test('test_ca_end_route: the pill names the kiosk task at load and the printer-corner task while the beat is live', () => {
+    const j = scenario('test_ca_end_route');
+    const ep = j.social.awarenessEpisode;
+    const key = M.stateKey(ep.id);
+    const { panel } = panelFor(j.objectives, { scenarioJson: j });
+    panel.updatePill(j.objectives);
+    assert.match(pillText(panel), /kiosk/i);
+    const beatState = { [key]: { stepAwayPicked: 'x', stepAwayPickedVia: 'lookup' } };
+    window.gameState.globalVariables = { ...beatState };
+    panel.updatePill(j.objectives);
+    assert.equal(pillText(panel), 'When the kiosk sends you: check the printer tray in the printer corner');
+    window.gameState.globalVariables = { ...beatState, route_place_done: true };
+    panel.updatePill(j.objectives);
+    assert.match(pillText(panel), /kiosk/i, 'back to the kiosk task once the place is done');
+    panel.destroy();
+});
+
+// ── subscriptions ──
+test('a scenario loaded after the panel is built refreshes the pill on a beat event; a second game_loaded does not double the subscriptions', () => {
+    const j = scenario('test_ca_end_route');
+    const { panel } = panelFor(j.objectives, { scenarioJson: null });
+    let updates = 0;
+    const real = panel.updatePill.bind(panel);
+    panel.updatePill = (...a) => { updates += 1; return real(...a); };
+    panel._lastAims = j.objectives;
+    const ed = window.eventDispatcher;
+    assert.equal(ed.onCalls.episode_step_away, undefined, 'not subscribed at construction (no scenario yet)');
+    window.gameScenario = j;
+    ed.emit('game_loaded');
+    assert.equal(ed.onCalls.episode_step_away, 1);
+    assert.ok(ed.onCalls['global_variable_changed:route_place_done'] >= 1, "the beat's done global");
+    assert.ok(ed.onCalls['global_variable_changed:kit_*'] >= 1, 'the kit pair wildcard');
+    ed.emit('game_loaded');
+    assert.equal(ed.onCalls.episode_step_away, 1, 'a second game_loaded adds no subscription');
+    assert.equal(ed.handlers.episode_step_away.length, 1);
+    updates = 0;
+    ed.emit('episode_step_away');
+    assert.equal(updates, 1, 'one refresh per event');
+    ed.emit('global_variable_changed:route_place_done');
+    assert.equal(updates, 2);
+    panel.destroy();
+});
+
+test('a scenario already loaded when the panel first updates subscribes on that update, once', () => {
+    const j = scenario('test_ca_end_route');
+    const { panel } = panelFor(j.objectives, { scenarioJson: j });
+    panel.updatePill(j.objectives); panel.updatePill(j.objectives);
+    assert.equal(window.eventDispatcher.onCalls.episode_step_away, 1);
+    panel.destroy();
+});
+
+// ── fixtures: all CA episodes ──
+test('fixture scan: with no beat live the CA pick is the first-active pick for every scenarios/ca* file; with each ca15/ca16 beat live the picks are the place aims', () => {
+    const root = join(repoRoot, 'scenarios');
+    let n = 0;
+    const firstActive = (aims) => (aims || []).find((a) => a && a.status !== 'completed' && a.status !== 'locked') || null;
+    for (const d of readdirSync(root).filter((x) => /^ca/.test(x))) {
+        let j;
+        try { j = scenario(d); } catch { continue; }
+        window.gameState = { globalVariables: {} };
+        window.gameScenario = j;
+        const live = window.episodeBeatLive();
+        assert.equal(live, false, `${d}: no beat live from a fresh game`);
+        const ctx = { ca: true, beatLive: live };
+        assert.equal(ObjectivesPanel.pillAim(j.objectives, ctx), firstActive(j.objectives), d);
+        n++;
+    }
+    assert.ok(n >= 64, `${n} scenarios scanned`);
+
+    const pick = (name, beatId, unlock = []) => {
+        const j = scenario(name);
+        const ep = j.social.awarenessEpisode;
+        const beat = M.stepAwayBeats(ep).find((b) => b.id === beatId);
+        assert.ok(beat, `${name} has beat ${beatId}`);
+        for (const aimId of unlock) {
+            const a = j.objectives.find((x) => x.aimId === aimId);
+            a.status = 'active'; a.tasks.forEach((t) => { t.status = 'active'; });
+        }
+        window.gameScenario = j;
+        // a resumeOnDone beat is live from the saved Via; one without it is live from the shell's kit_<ep>_out / _done pair
+        window.gameState = { globalVariables: beat.resumeOnDone
+            ? { [M.stateKey(ep.id)]: { [beat.pickedKey]: 'x', [`${beat.pickedKey}Via`]: 'lookup' } }
+            : { kit_test_out: true } };
+        assert.equal(window.episodeBeatLive(), true, `${name} ${beatId} is live`);
+        return ObjectivesPanel.pillAim(j.objectives, { ca: true, beatLive: true }).aimId;
+    };
+    assert.equal(pick('ca15_shadow_it', 'red_stick'), 'red_team_drop_aim');
+    assert.equal(pick('ca15_shadow_it', 'found_stick', ['debrief_aim']), 'debrief_aim', 'no worse than main');
+    assert.equal(pick('ca16_insider_risk', 'ross_desk'), 'leaver_desk_aim');
+    assert.equal(pick('ca16_insider_risk', 'corner'), 'leaver_desk_aim');
+    assert.equal(pick('ca16_insider_risk', 'found_stick', ['colleague_visit_aim']), 'colleague_visit_aim');
+});
