@@ -1,0 +1,46 @@
+{
+ "globals": {
+  "kit_ep": "ca04",
+  "kit_key_caught": true,
+  "kit_ca04_vm_caught": false,
+  "kit_caught": false,
+  "kit_defend_done": true,
+  "episode_e4_exec_whaling_defend_defend_complete": true
+ },
+ "steps": [
+  {
+   "talk": "thandiwe",
+   "picks": [
+    "Thanks, Thandiwe"
+   ]
+  },
+  {
+   "said": [
+    "You held that urgent payment in Catherine's name, so it never left for an account that wasn't hers.",
+    "A voice can be copied. When a voicemail says don't ring back, ring her on the number you already hold."
+   ]
+  },
+  {
+   "talk": "julian",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "You held the payment itself, and that's what counts. A voicemail in her voice still nearly got one through, so give the debrief another look."
+   ]
+  },
+  {
+   "talk": "lorna",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "You stopped the big one. A voicemail still slipped past, though, so it's worth a second look in the debrief."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ],
+ "mission": "scenarios/ca04_exec_whaling_defend"
+}
