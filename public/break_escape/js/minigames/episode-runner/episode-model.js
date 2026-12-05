@@ -385,6 +385,18 @@ export function drillLaunchParams(episode, overrides = null, extra = {}) {
     return { config: episode.sortDrill, ...(isObj(overrides) ? { overrides } : {}), skin: 'awareness', ...extra };
 }
 
+/**
+ * The globals a finished sort drill writes: `<prefix>drill_done` true and, for a scored drill,
+ * `<prefix>drill_wrong` (cards placed in a wrong bin). Empty for a missing record.
+ */
+export function drillGlobals(episodeId, record) {
+    if (!isObj(record) || record.done !== true) return {};
+    const p = defendPrefix(episodeId);
+    const out = { [`${p}drill_done`]: true };
+    if (record.scored === true) out[`${p}drill_wrong`] = Math.max(0, (record.total || 0) - (record.correct || 0));
+    return out;
+}
+
 /** The record to keep from the drill's result: counts, and a recap of any wrong placements. */
 export function drillRecord(result) {
     return isObj(result) ? cleanDrill({ ...result, done: true }) : null;
@@ -618,6 +630,17 @@ export function privacyLaunchCopy(episode) {
 /** The params the 'privacy-panel' scene starts with. */
 export function privacyLaunchParams(episode, extra = {}) {
     return { config: episode.privacyPanel, skin: 'awareness', ...extra };
+}
+
+/**
+ * The globals a finished privacy panel writes (ink and mappings read them): `<prefix>privacy_done`
+ * true and `<prefix>privacy_tightened` (settings changed). Fixed names, no scenario declaration.
+ * Empty for a missing record, so a part-way close writes nothing.
+ */
+export function privacyGlobals(episodeId, record) {
+    if (!isObj(record) || record.done !== true) return {};
+    const p = defendPrefix(episodeId);
+    return { [`${p}privacy_done`]: true, [`${p}privacy_tightened`]: Number.isFinite(record.tightened) ? record.tightened : 0 };
 }
 
 /** The record to keep from the panel's result: counts only. */

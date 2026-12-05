@@ -908,7 +908,7 @@ export class MailComposer {
         if (!target) {
             // A non-target contact can be written to but is never judged (01 §2 To).
             this.gate = { ok: !!this.contactId, reason: this.contactId ? null : 'no-recipient',
-                line: this.contactId ? '' : 'Pick someone to write to.' };
+                line: this.contactId ? '' : (this.contacts.length ? 'Pick someone to write to.' : 'Nobody is noted yet. Find who to write to in your research first.') };
             return this.gate;
         }
         // The pretext is chosen deliberately: block Send until the player picks one, so a
@@ -1187,6 +1187,14 @@ export class MailComposer {
         select.addEventListener('change', () => this.selectContact(select.value));
         row.append(label, select);
         this.root.appendChild(row);
+        // 2b: with nobody noted the composer is a dead end. A host that can send the learner back to
+        // research (the episode runner) gets a button here; without the callback nothing is drawn.
+        if (!this.contacts.length && typeof this.opts.onBackToResearch === 'function') {
+            const back = el('button', 'mail-compose-back-research minigame-button', 'Back to research');
+            back.type = 'button';
+            back.addEventListener('click', () => this.opts.onBackToResearch());
+            this.root.appendChild(back);
+        }
     }
 
     _renderFrom() {
