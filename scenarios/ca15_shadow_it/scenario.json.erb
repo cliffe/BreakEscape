@@ -1247,6 +1247,15 @@
             },
             {
               "eventPattern": "global_variable_changed:episode_e15_shadow_it_state",
+              "condition": "data.value.stage === 'debrief'",
+              "onceOnly": true,
+              "skipTask": [
+                "drop_the_stick",
+                "watch_who_finds_it"
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e15_shadow_it_state",
               "condition": "data.value.done.includes('debrief')",
               "onceOnly": true,
               "skipTask": [
