@@ -1877,7 +1877,11 @@ export class ObjectivesManager {
     if (window.objectivesPanel?.foldToast?.('New aim', aim.title)) return;
     if (window.gameAlert) {
       window.gameAlert(`New Objective: ${aim.title}`, 'info', 'Mission Updated', 5000, {
-        staleIf: () => aim.status !== 'active',
+        // Stale once the aim is done, or while its last open task is completing: the aim
+        // stays active for one server round trip after that task leaves 'active'. An aim
+        // with no active task for another reason (later tasks still locked) stays fresh.
+        staleIf: () => aim.status !== 'active'
+          || (aim.tasks.some(t => t.status === 'completing') && !aim.tasks.some(t => t.status === 'active')),
       });
     }
   }

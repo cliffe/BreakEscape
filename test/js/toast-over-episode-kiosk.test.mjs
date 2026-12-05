@@ -116,6 +116,40 @@ test('Finish before stepping away drops the held unlock, so no stale New Objecti
     assert.equal(appended.length, 0, 'dropped unseen');
 });
 
+test('a held New Objective is dropped while its last task is completing (aim still active for the round trip)', async () => {
+    window.MinigameFramework = { currentMinigame: null };
+    await flush(700);
+    const appended = [];
+    stubDocument(appended);
+    window.gameAlert = showNotification;
+    const m = mkManager();
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'episode-runner' } };
+    m.unlockAim('debrief_aim');
+    await flush(100);
+    m.taskIndex.go_through_debrief.status = 'completing';   // Finish sent, server not back yet
+    assert.equal(m.aimIndex.debrief_aim.status, 'active');
+    window.MinigameFramework.currentMinigame = null;
+    await flush(1400);
+    assert.equal(appended.length, 0, 'dropped in the completing window');
+});
+
+test('an aim with no active task because later tasks are still locked keeps its New Objective', async () => {
+    window.MinigameFramework = { currentMinigame: null };
+    await flush(700);
+    const appended = [];
+    stubDocument(appended);
+    window.gameAlert = showNotification;
+    const m = mkManager();
+    m.aimIndex.debrief_aim.tasks.push({ taskId: 'later', title: 'Later', type: 'manual', status: 'locked' });
+    m.taskIndex.go_through_debrief.status = 'completed';   // done while the aim was hidden
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'episode-runner' } };
+    m.unlockAim('debrief_aim');
+    await flush(100);
+    window.MinigameFramework.currentMinigame = null;
+    await flush(1400);
+    assert.ok(appended.length >= 1, 'released, not dropped');
+});
+
 test('staleIf is general: dropStaleHeldNotifications drops any held entry whose staleIf is true, keeps the rest and order', () => {
     const q = [['a', 'info', '', 0, false, { staleIf: () => true }], ['b', 'info', '', 0, false, {}],
         ['c', 'success', '', 0, false, { staleIf: () => false }], ['d', 'info', '', 0, false, { staleIf: () => { throw new Error('x'); } }]];
