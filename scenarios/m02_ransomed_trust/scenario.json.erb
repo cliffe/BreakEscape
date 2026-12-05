@@ -1503,7 +1503,7 @@ wall_safe_pin = "5829"
             {
               "eventPattern": "objective_task_completed:submit_proftpd_flag",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 9000, "targetKnot": "on_proftpd_exploited", "message": "Interesting choice of exploit. Pick up when you're done at the drop-site." }
+              "sendTimedMessage": { "delay": 9000, "targetKnot": "on_proftpd_exploited", "skipIfGlobal": "ghost_proftpd_scene_seen", "message": "Interesting choice of exploit. Answer me when you're done at the drop-site." }
             },
             {
               "eventPattern": "item_picked_up:pin-cracker",
@@ -1514,7 +1514,7 @@ wall_safe_pin = "5829"
             {
               "eventPattern": "objective_task_completed:submit_database_flag",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 16000, "targetKnot": "on_backup_located", "message": "Did you notice your network blink just now? Pick up." }
+              "sendTimedMessage": { "delay": 16000, "targetKnot": "on_backup_located", "skipIfGlobal": "ghost_backup_scene_seen", "message": "Did you notice your network blink just now? That was me. Answer me." }
             },
 <%# Pass 4: the offer has to come BEFORE the console choice it is meant to change.
     It used to fire on initiate_backup_recovery, after the source was already locked
@@ -1549,7 +1549,7 @@ wall_safe_pin = "5829"
             },
             {
               "eventPattern": "global_variable_changed:offline_keys_recovered",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.ghost_contacted_player === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "message": "You found the physical keys. Clever. 30 minutes to full recovery, against whatever your manual restore takes. The patients are waiting." }
             }
@@ -3980,6 +3980,10 @@ wall_safe_pin = "5829"
     "cyberchef_guide_offered": false,
 
     "ghost_contacted_player": false,
+    "ghost_proftpd_scene_seen": false,
+    "ghost_backup_scene_seen": false,
+    "bed2_arrest_known_at_decision": false,
+    "bed2_warning_seen": false,
     "ghost_offer_made": false,
     "ghost_deal_refused": false,
     "ghost_keys_used": false,
