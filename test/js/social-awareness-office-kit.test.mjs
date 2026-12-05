@@ -180,12 +180,14 @@ test('kit: every non-fixture kit row has its shell, and the shell holds exactly 
   for (const r of rows) {
     const sc = readShell(r.id);
     const want = exportKit(r.id);
+    // a kit mapping need not name a kit_ global (ca11's debrief_aim pair does not), so the tool's own records count too
+    const wantMaps = new Set((want.mappings || []).map(canon));
     const tr = sc.rooms.training_room;
     const got = {
       npcs: tr.npcs.filter((n) => n.id.startsWith('kit_')),
       objects: tr.objects.filter((o) => o.id.startsWith('kit_')),
       globals: Object.fromEntries(Object.entries(sc.globalVariables).filter(([k]) => k.startsWith('kit_'))),
-      mappings: (hostOf(sc).eventMappings || []).filter(isKitMapping),
+      mappings: (hostOf(sc).eventMappings || []).filter((m) => isKitMapping(m) || wantMaps.has(canon(m))),
       timers: (sc.timers || []).filter((t) => String(t.id || '').startsWith('kit_')),
       scenario: {
         ...(sc.npcThoughts !== undefined ? { npcThoughts: sc.npcThoughts } : {}),

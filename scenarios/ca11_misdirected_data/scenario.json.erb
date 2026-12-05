@@ -2,7 +2,7 @@
   "scenario_id": "ca11_misdirected_data",
   "scenario_name": "Misdirected data: the Care Laundry desk",
   "titleScreenName": "Misdirected data",
-  "scenario_brief": "You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, one of Carrholme's customers, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
+  "scenario_brief": "You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a care home that sends Carrholme its laundry, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
   "endGoal": "Work the notepad on Tuesday, then sort the Care Laundry desk inbox at the training kiosk.",
   "version": "1.0",
   "closedToastOnSkip": true,
@@ -64,6 +64,21 @@
           "status": "locked"
         }
       ]
+    },
+    {
+      "aimId": "debrief_aim",
+      "title": "Go through the debrief",
+      "description": "Back at the training kiosk, go through the debrief and finish the episode.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "go_through_debrief",
+          "title": "Go through the debrief at the training kiosk",
+          "type": "custom",
+          "status": "locked"
+        }
+      ]
     }
   ],
   "globalVariables": {
@@ -84,7 +99,10 @@
     "kit_key_caught": false,
     "kit_ca11_landed": false,
     "kit_ca11_payroll_caught": false,
-    "kit_ca11_room_choice": ""
+    "kit_ca11_room_choice": "",
+    "ca11_victim_name": "",
+    "ca11_victim_payroll": "",
+    "ca11_victim_start": ""
   },
   "ttsPregenerateChatter": true,
   "timers": [
@@ -278,7 +296,7 @@
             "to": "carelaundry@carrholme.example",
             "subject": "Confirm bank details to keep Friday's payment",
             "time": "09:35",
-            "body": "Hello,\nWe are checking records before Friday's run. For Priya Nair, payroll number CL-40217, start date 02/05/2022, please reply with the bank account number and sort code you hold so we can confirm them. If we do not hear back today, the payment may be held.\nCarrholme Payroll",
+            "body": "Hello,\nWe are checking records before Friday's run. For {global:ca11_victim_name|Priya Nair}, payroll number {global:ca11_victim_payroll|CL-40217}, start date {global:ca11_victim_start|02/05/2022}, please reply with the bank account number and sort code you hold so we can confirm them. If we do not hear back today, the payment may be held.\nCarrholme Payroll",
             "auth": {
               "spf": "pass",
               "dkim": "pass",
@@ -308,7 +326,8 @@
                 "addressedTo": "The payroll number and start date are real, which is what makes this one feel genuine. They are columns from Monday's file, so anyone holding it could write this line. Real details do not make a sender real. What gives this one away is the look-alike address and the ask for bank details."
               },
               "headerNote": "The message did pass the technical checks, but that only proves which address really sent it, not that the sender is Carrholme. Carrholme is carrholme.example; this came from carrholme-payroll.example, a separate address anyone can register.",
-              "ifTrusted": "Priya's bank details would go to a stranger, enough to redirect her pay.",
+              "verifyLine": "Checking first is a sound habit. On a fake like this, Report scores higher, because it also warns the DPO and everyone else.",
+              "ifTrusted": "Their bank details would go to a stranger, enough to redirect their pay.",
               "reportReply": "Thanks. Carrholme's payroll is on carrholme.example and never asks for bank details by email. The look-alike address has been blocked, and the DPO will want to know that someone is already using details from Monday's file."
             }
           },
@@ -443,6 +462,10 @@
           "params": {
             "mode": "sender",
             "sender": {
+              "optional": [
+                "manager",
+                "department"
+              ],
               "strings": {
                 "resultIntro": "Payroll checks callers by payroll number, date of birth and postcode."
               }
@@ -460,10 +483,10 @@
         "stepAwayGo": "Check the printer tray",
         "weakestTells": "The reasons most often missed: {names} ({counts} each).",
         "weakestTell": "The reason most often missed: {names} ({counts}).",
-        "brief": "You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, one of Carrholme's customers, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
+        "brief": "You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a care home that sends Carrholme its laundry, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
         "flipHeading": "Wednesday morning",
         "teamLine": "By reporting or checking {n} of the data issues and fakes rather than handling them alone, you got the right person looking at them.",
-        "defendIntro": "Take the Care Laundry desk inbox one item at a time. If personal data has gone to someone who shouldn't have it, tell the data protection officer (the DPO, who handles personal data mistakes) the same day, even if the other person says they have deleted it. Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, such as a new contact number, is ordinary work: do it. Report or check anything else that doesn't sit right.",
+        "defendIntro": "Take the Care Laundry desk inbox one item at a time. The DPO is the data protection officer, who handles personal data mistakes. Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, such as a new contact number, is ordinary work: do it. Report or check anything else that doesn't sit right.",
         "mondayCard": "Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, like a new contact number, is ordinary work: do it.",
         "habitLine": "When personal data goes somewhere it should not, tell your DPO the same day, even if the other person says they have deleted it, rather than trying to put it right on your own.",
         "allPhishRight": "Every data issue and fake was passed on, with every reason named.",
@@ -516,6 +539,11 @@
         "landedGlobal": "kit_ca11_landed",
         "params": {
           "mode": "taker",
+          "callerGlobals": {
+            "name": "ca11_victim_name",
+            "payrollNumber": "ca11_victim_payroll",
+            "startDate": "ca11_victim_start"
+          },
           "taker": {
             "goal": "Get someone's Friday pay sent to you.",
             "plan": "Ring Payroll as one of these people and ask them to put your bank details on their account.",
@@ -708,6 +736,18 @@
               "condition": "data.value.debriefSeen === true && globalVars.kit_ca11_done !== true",
               "onceOnly": true,
               "skipTask": "see_printer_tray"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e11_misdirected_data_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "unlockAim": "debrief_aim"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
+              "condition": "data.value.done.includes('debrief')",
+              "onceOnly": true,
+              "completeTask": "go_through_debrief"
             }
           ]
         },

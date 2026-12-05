@@ -1321,8 +1321,7 @@
           "eventPattern": "global_variable_changed:episode_e2_cv_lures_defend_complete",
           "condition": "value === true && globalVars.kit_ca02_out !== true",
           "onceOnly": true,
-          "unlockAim": "debrief_aim",
-          "unlockTask": "go_through_debrief"
+          "unlockAim": "debrief_aim"
         },
         {
           "_kitKey": "ca02_debrief_aim_complete",
