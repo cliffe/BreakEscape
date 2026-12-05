@@ -171,20 +171,6 @@ function limited(picks, out) {
     });
 }
 
-/** The first unhidden sign landing in (after, upTo] among picks that stand, or null. */
-function firstSignAfter(entries, after, upTo) {
-    const done = entries.filter((e) => e.status === 'done');
-    let best = null;
-    for (const e of done) {
-        const a = BY_ID[e.id];
-        if (!a.sign || e.end <= after || e.end > upTo) continue;
-        const hidden = a.sign === 'email' && ruleHides(done.filter((d) => d.id !== e.id), e.end);
-        if (hidden) continue;
-        if (best === null || e.end < best) best = e.end;
-    }
-    return best;
-}
-
 function tallyOf({ entries, intervals, desk, ringAt, firstOut }) {
     const done = new Set(entries.filter((e) => e.status === 'done').map((e) => e.id));
     const minutes = intervals.reduce((n, [a, b]) => n + Math.max(0, Math.min(b, END) - a), 0);
@@ -199,12 +185,14 @@ function tallyOf({ entries, intervals, desk, ringAt, firstOut }) {
     };
 }
 
-/** One replay of a kept run: { entries, events, tally, anchor, desk }. */
+/** One replay of a kept run: { entries, events, tally, anchor, desk }.
+ *  Only the player's explicit "tell" choice brings in the service desk. Changing the password
+ *  and saying nothing, or letting it go, never rings the desk: each screen shows only what that
+ *  choice did, so silence is never drawn as if the desk had acted. */
 export function replay(state, mode) {
     const anchor = anchorOf(state);
     const picks = planned(state);
     const events = [];
-    const keptRangAtAnchor = state.ring !== null && state.ring === anchor;
 
     if (mode === 'tell') {
         const out = anchor + DESK_DELAY;
@@ -214,30 +202,24 @@ export function replay(state, mode) {
     }
 
     if (mode === 'let') {
-        let ringAt;
-        if (!keptRangAtAnchor) ringAt = state.ring;
-        else ringAt = firstSignAfter(limited(picks, null), anchor, Infinity);
-        const out = ringAt === null ? null : ringAt + DESK_DELAY;
-        const entries = limited(picks, out);
-        if (ringAt !== null) events.push({ type: 'ring', at: ringAt }, { type: 'signout', at: out, by: 'desk' });
-        else events.push({ type: 'still', at: END });
-        return finish(entries, events, [[START, out === null ? END : out]], ringAt !== null, ringAt, out, anchor);
+        // She tells no one and does nothing, so the stranger runs the whole hour and the desk never knows.
+        const entries = limited(picks, null);
+        events.push({ type: 'still', at: END });
+        return finish(entries, events, [[START, END]], false, null, null, anchor);
     }
 
-    // password: her five minutes on the real site, then the session drops
+    // password: her five minutes on the real site, then the session drops. She tells no one, so the
+    // desk never acts; a phone the stranger added lets them straight back in to finish the hour.
     const drop = anchor + DESK_DELAY;
     const first = limited(picks, drop);
     const intervals = [[START, drop]];
     events.push({ type: 'drop', at: drop });
     let entries = first.slice();
-    let ringAt = firstSignAfter(first, anchor, drop);
-    let desk = ringAt !== null;
-    let firstOut = drop;
     const phoneDone = first.some((e) => e.id === 'phone' && e.status === 'done');
-    if (ringAt === null && phoneDone) {
+    if (phoneDone) {
         const back = drop + COME_BACK_DELAY;
-        events.push({ type: 'back', at: back });
         if (back <= END) {
+            events.push({ type: 'back', at: back });
             const rest = first.filter((e) => e.status !== 'done');
             const rerun = [];
             let t = back;
@@ -247,19 +229,14 @@ export function replay(state, mode) {
                 rerun.push({ id: p.id, start: t, end: t + m, again: true });
                 t += m;
             }
-            const r = firstSignAfter(rerun.map((e) => ({ ...e, status: 'done' })).concat(first.filter((e) => e.status === 'done')), back - 1, Infinity);
-            let out = null;
-            if (r !== null) { ringAt = r; desk = true; out = r + DESK_DELAY; events.push({ type: 'ring', at: r }, { type: 'signout', at: out, by: 'desk' }); }
-            const stamped = limited(rerun, out);
+            const stamped = limited(rerun, null);
             entries = [...first.filter((e) => e.status === 'done'), ...first.filter((e) => e.status !== 'done').map((e) => ({ ...e, status: 'struck' })), ...stamped];
             // the first-pass pending picks are replaced by their re-runs
             entries = entries.filter((e) => !(e.status === 'struck' && !e.again && stamped.some((x) => x.id === e.id)));
-            intervals.push([back, out === null ? END : out]);
+            intervals.push([back, END]);
         }
-    } else if (ringAt !== null) {
-        events.push({ type: 'ring', at: ringAt });
     }
-    return finish(entries, events, intervals, desk, ringAt, firstOut, anchor);
+    return finish(entries, events, intervals, false, null, drop, anchor);
 }
 
 function finish(entries, events, intervals, desk, ringAt, firstOut, anchor) {
