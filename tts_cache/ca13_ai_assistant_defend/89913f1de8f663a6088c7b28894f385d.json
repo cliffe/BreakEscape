@@ -1,13 +1,13 @@
 {
-  "key": "9bd23b76f9dab6121334c61eea404d4d",
+  "key": "89913f1de8f663a6088c7b28894f385d",
   "npc": "kit_graham_whitfield",
-  "text": "That's my second cup.",
+  "text": "Gwen wants me on decaf. Not a chance.",
   "voice": "Umbriel",
   "style": "Brightwell's finance training lead, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
-  "scenario": "ca13_ai_assistant",
+  "scenario": "ca13_ai_assistant_defend",
   "source": "generate",
-  "generated": "2026-11-22",
-  "recorded_at": "2026-11-22T15:01:21Z"
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T11:18:03Z"
 }
