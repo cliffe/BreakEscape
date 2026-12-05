@@ -156,3 +156,42 @@ test('m1: the player chatting with this NPC during the start delay keeps the kno
         assert.equal(pendingKnotOnReopen({ stateRestored: true, npc: rec, story: atHub }), null, 'reopen resumes, no re-entry');
     } finally { w.restore(); }
 });
+
+// R1 m1/m2/n1: only a chat that entered (or is about to enter) the set knot keeps it.
+test('m2: a non-chat minigame tied to this NPC (container) open at the drop: knot restored', async () => {
+    const w = world([hubGuard()], { fighting: false });
+    try {
+        register(w, 'guard', [mapping()]);
+        w.dispatcher.emit('player_in_view:guard', {});
+        await w.advance(100);
+        w.fw.currentMinigame = { npcId: 'guard' }; // container-minigame style: no conversation
+        await w.advance(1500);
+        assert.equal(w.calls.started.length, 0, 'dropped');
+        assert.equal(w.nm.npcs.get('guard').currentKnot, 'hub');
+    } finally { w.restore(); }
+});
+
+test('n1: a chat resumed without entering the set knot (one-shot, restartOnRetalk false): knot restored', async () => {
+    const w = world([hubGuard()], { fighting: false });
+    try {
+        register(w, 'guard', [mapping()]);
+        w.dispatcher.emit('player_in_view:guard', {});
+        await w.advance(100);
+        w.fw.currentMinigame = { npcId: 'guard', conversation: {} }; // loaded, never entered the set knot
+        await w.advance(1500);
+        assert.equal(w.calls.started.length, 0, 'dropped');
+        assert.equal(w.nm.npcs.get('guard').currentKnot, 'hub');
+    } finally { w.restore(); }
+});
+
+test('n2: a chat constructed but not yet loaded keeps the set knot, it will enter it', async () => {
+    const w = world([hubGuard()], { fighting: false });
+    try {
+        register(w, 'guard', [mapping()]);
+        w.dispatcher.emit('player_in_view:guard', {});
+        await w.advance(100);
+        w.fw.currentMinigame = { npcId: 'guard', conversation: null };
+        await w.advance(1500);
+        assert.equal(w.nm.npcs.get('guard').currentKnot, 'challenge');
+    } finally { w.restore(); }
+});
