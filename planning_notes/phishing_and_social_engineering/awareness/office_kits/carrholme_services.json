@@ -187,7 +187,7 @@
               "setGlobal": {
                 "kit_ca11_at_tray": true
               },
-              "bark": "There's a note in our tray. Gwen wants Monday's figures sent to a payroll address she's put on it."
+              "bark": "There's a note in our tray. Gwen wants Monday's figures resent."
             },
             {
               "_kitKey": "chg_ca11_at_tray",

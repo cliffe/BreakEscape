@@ -20,7 +20,7 @@
   "npc:kit_yusuf_demir": [
    {"k": "chg_ca11_out", "h": "5b35cf64"},
    {"k": "chg_ca11_out_2", "h": "15736101"},
-   {"k": "npc_arrived_yusuf_demir_sets_ca11_at_tray", "h": "475fd1e0"},
+   {"k": "npc_arrived_yusuf_demir_sets_ca11_at_tray", "h": "8cdc621d"},
    {"k": "chg_ca11_at_tray", "h": "9cd9c686"},
    {"k": "chg_ca11_at_tray_sets_ca11_done", "h": "17b8b58d"},
    {"k": "chg_ca11_done", "h": "fb280ec1"},
