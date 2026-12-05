@@ -52,12 +52,12 @@ Not checked here: P2-3 from game 3285. The stand-in flag tokens are numbered by 
 
 ## Follow-ups after the release (none block it)
 
-- Launch panel final state: clear the "armed" header and the reward line when ABORT or LAUNCH is chosen (flag-station-minigame.js showFinalState).
+- Done before 5 Dec (f0b31855a0, test flag-station-launch-final-state.test.mjs; live proof 5 Dec, tmp/handover/ac0/reviews/release-fu-proof/): Launch panel final state: clear the "armed" header and the reward line when ABORT or LAUNCH is chosen (flag-station-minigame.js showFinalState).
 - PC polish (breakescape-d3, after its slice 6): the desktop and taskbar stop repeating observations; the interaction menu drops the observations line once a PC is unlocked; the CONTINGENCY label stops wrapping mid-word.
 - The network map closes itself about 2 s after SEVER; confirm it is intended.
 - sis02: the isolation scope can stay unchosen.
-- A clip whose duration reads NaN counts as silent (see Held bark overlap).
-- Harness: interact() clicks an object's top-left origin, which can land on a neighbour's hit box; moveToNear can click an object while walking. For the tools backlog.
+- Done 5 Dec (fix/release-followups-1205; bark path 6ff8ac9581, phone call voice, chatter and tts-manager now too, test tts-nan-duration.test.mjs): A clip whose duration reads NaN counts as silent (see Held bark overlap).
+- Done before 5 Dec (0518e8218b, R1 and R2 reviews; test e-aim-centre.test.mjs): Harness: interact() clicks an object's top-left origin, which can land on a neighbour's hit box; moveToNear can click an object while walking. For the tools backlog.
 - After a reload the player respawns at the start point: by design (js/core/resume-spawn.js); progress survives.
 
 ## Waiting on the user
