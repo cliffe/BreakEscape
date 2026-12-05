@@ -72,6 +72,31 @@ const MGR = new NPCManager({ on() {}, off() {}, emit() {} }, null);
 loud();
 const NORM = Object.fromEntries(Object.entries(NPCS).map(([id, n]) => [id, MGR._normalizeEventMappings(n.eventMappings)]));
 const evalCond = (cond, globals) => ScenarioTimerDispatcher.prototype._evaluateCondition.call({}, cond, globals);
+// S8: the recovery console's real variant logic (computeView) over the rendered minigameData
+const BRM_SRC = readFileSync(join(js, 'minigames/backup-recovery/backup-recovery-minigame.js'), 'utf8')
+    .split("'../framework/base-minigame.js'").join(`'${dataUrl('export class MinigameScene {}')}'`)
+    .split("'../../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
+    .split("'../../utils/global-condition.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8'))}'`);
+const { BackupRecoveryMinigame } = await import(dataUrl(BRM_SRC));
+const CONSOLE = findAll(SC, n => n.id === 'hospital_recovery_console')[0].minigameData;
+function consoleView(G) {
+    const c = Object.create(BackupRecoveryMinigame.prototype);
+    c.getMinigameData = () => CONSOLE;
+    c.baseSources = CONSOLE.backupRecoverySources;
+    const saved = window.gameState;
+    window.gameState = { globalVariables: { ...G } };
+    try { return c.computeView(); } finally { window.gameState = saved; }
+}
+// The player picks a route at the console: selecting it writes the shown variant's setsGlobal
+// (applyVariantGlobals) before the confirm sets backup_recovery_source.
+function chooseRoute(w, id) {
+    const s = consoleView(w.G).sources.find(x => x.id === id);
+    assert.ok(s, `console source ${id}`);
+    assert.equal(consoleView(w.G).block, null, 'confirm is not blocked');
+    for (const [k, v] of Object.entries(s.variantSetsGlobal || {})) w.set(k, v);
+    w.set('backup_recovery_source', id);
+    return s;
+}
 
 // ---------------------------------------------------------------- the world: bus, timers, mappings
 
@@ -201,6 +226,14 @@ const GH = {
     consoleSecond: NORM[GHOST].findIndex((m, i) => i !== NORM[GHOST].findIndex(x => x.targetKnot === 'on_recovery_console')
         && /backup_recovery/.test(m.condition || '') && /ghost_offer_made === true/.test(m.condition || ''))
 };
+// S8: Doyle's aftermath barks (one per route) and Mrs Hargreaves's death bark
+const DOYLE_AFTER = {
+    escrow: idx(DOYLE, gv('restore_aftermath_shown'), m => /slow_path_window_open/.test(m.condition)),
+    ransom: idx(DOYLE, gv('restore_aftermath_shown'), m => /globalVars\.paid_ransom === true/.test(m.condition)),
+    ghost: idx(DOYLE, gv('restore_aftermath_shown'), m => /globalVars\.ghost_keys_used === true/.test(m.condition)),
+    combined: idx(DOYLE, gv('restore_aftermath_shown'), m => /!globalVars\.paid_ransom && !globalVars\.ghost_keys_used/.test(m.condition)),
+    died: idx(DOYLE, gv('patient_bed2_deceased'))
+};
 // The two Ghost console calls, read the way the engine reads them, at the given globals.
 function consoleCallsHold(G) {
     const probe = (i, extra) => {
@@ -217,17 +250,21 @@ function consoleCallsHold(G) {
 // ================================================================ structure
 
 test('mappings: appended last on each owner list, in order, with the right guards', () => {
-    // S7d appended three after the twin: two setter twins (lockpicking, keypad safe) and the port 17 text, last
-    assert.deepEqual(tail(HAX, 9), ['bed2_saved_at_bed', 'bed2_found_by_doyle', 'bed2_back', 'bed2_crisis_over', 'ward3_lights_restored', 'bed2_back',
-        'conversation_closed:opening_briefing_cutscene', 'room_entered:security_office', 'ghost_clinical_cut']);
+    // S7d appended three after the twin: two setter twins (lockpicking, keypad safe) and the port 17 text;
+    // S8 appended the two bed4_window_closed setters last
+    assert.deepEqual(tail(HAX, 11), ['bed2_saved_at_bed', 'bed2_found_by_doyle', 'bed2_back', 'bed2_crisis_over', 'ward3_lights_restored', 'bed2_back',
+        'conversation_closed:opening_briefing_cutscene', 'room_entered:security_office', 'ghost_clinical_cut',
+        'bed4_manually_stabilised', 'patient_bed4_deceased']);
     assert.deepEqual(tail(GHOST, 8), ['bed2_pump_hijacked', 'ghost_strike_go', 'ransom_decision_made', 'bed2_pump_isolated',
         'bed2_saved_at_bed', 'bed2_found_by_doyle', 'bed2_back', 'bed2_back']);
-    assert.deepEqual(tail(DOYLE, 8), ['room_entered:hospital_ward', 'bed2_pump_isolated', 'bed2_pump_isolated', 'bed3_pump_isolated', 'bed2_arrested', 'bed2_back', 'bed2_pump_hijacked', 'room_entered:hospital_ward']);
+    // S8 appended five barks after the S7d lit twin: four route barks and Mrs Hargreaves's death
+    assert.deepEqual(tail(DOYLE, 13), ['room_entered:hospital_ward', 'bed2_pump_isolated', 'bed2_pump_isolated', 'bed3_pump_isolated', 'bed2_arrested', 'bed2_back', 'bed2_pump_hijacked', 'room_entered:hospital_ward',
+        'restore_aftermath_shown', 'restore_aftermath_shown', 'restore_aftermath_shown', 'restore_aftermath_shown', 'patient_bed2_deceased']);
     assert.deepEqual(tail(RAVAL, 6), ['bed2_pump_hijacked', 'bed2_arrested', 'bed2_pump_isolated', 'bed2_pump_isolated', 'bed3_pump_isolated', 'room_entered:hospital_ward']);
-    for (const m of [...NORM[DOYLE].slice(-8, -2), NORM[DOYLE].at(-1)]) assert.match(m.condition, /!globalVars\.ward_nurse_ko/, `Doyle ${m.eventPattern} is guarded`);
+    for (const m of [...NORM[DOYLE].slice(-13, -7), ...NORM[DOYLE].slice(-6)]) assert.match(m.condition, /!globalVars\.ward_nurse_ko/, `Doyle ${m.eventPattern} is guarded`);
     for (const m of NORM[RAVAL].slice(-6)) assert.match(m.condition, /!globalVars\.raval_ko/, `Raval ${m.eventPattern} is guarded`);
     // the mapping before Doyle's last (the lit twin) is Raval's lights-bark setter: no bark, no guard, sets only raval_lights_bark_done
-    const setter = NORM[DOYLE].at(-2);
+    const setter = NORM[DOYLE].at(-7);
     assert.deepEqual(setter.setGlobal, { raval_lights_bark_done: true });
     assert.ok(!setter.bark && !setter.sendTimedMessage && !/_ko\b/.test(setter.condition));
     assert.ok(!NORM[RAVAL].some(m => m.setGlobal && 'raval_lights_bark_done' in m.setGlobal), 'no Raval bark sets the flag its own condition reads');
@@ -235,7 +272,7 @@ test('mappings: appended last on each owner list, in order, with the right guard
     // the two setters: on Ghost's list (registered at game start, never knocked out), no nurse guard
     for (const i of [GH.arrestKnown, GH.underway]) assert.doesNotMatch(NORM[GHOST][i].condition, /_ko\b/, 'setter has no knock-out guard');
     // the bed2_back pair splits on ransom_decision_made; the twins are the last on each list
-    assert.equal(H.backDecided, NORM[HAX].length - 4);
+    assert.equal(H.backDecided, NORM[HAX].length - 6, "S7d added three and S8 two after the HaX twin");
     assert.equal(GH.backDecided, NORM[GHOST].length - 1);
     assert.doesNotMatch(NORM[HAX][H.backDecided].sendTimedMessage.message, /eight hours/);
     assert.doesNotMatch(NORM[GHOST][GH.backDecided].sendTimedMessage.message, /eight hours/);
@@ -417,8 +454,32 @@ test('ending 3, the clock runs out: arrest window blocks the console; the revive
     assert.ok(w.said(DOYLE, idx(DOYLE, gv('bed2_arrested'))) && w.said(RAVAL, idx(RAVAL, gv('bed2_arrested'))));
 });
 
-test('confirm block: the console condition exists (S8)', t => {
-    if (!findAll(SC, n => n.confirmBlockedWhen).length) t.skip('no confirmBlockedWhen in the scenario yet (S8); the arrest-window test checks it once it exists');
+test("confirm block (S8): on in the crisis and the arrest window, off at the revive; Ghost's console calls held across both", () => {
+    const blocks = findAll(SC, n => n.confirmBlockedWhen);
+    assert.equal(blocks.length, 1, 'one console declares confirmBlockedWhen');
+    assert.equal(CONSOLE.confirmBlockedWhen.condition, 'globalVars.bed2_ward_busy');
+    const w = makeWorld();
+    assert.equal(consoleView(w.G).block, null, 'no block before the strike');
+    w.strike();
+    assert.equal(w.G.bed2_crisis_live, true);
+    assert.equal(consoleView(w.G).block.message, 'Ward 3 first. The restore can wait until the ward is safe.');
+    assert.deepEqual(consoleView(w.G).headerLines.map(l => l.text).slice(1), ['WARD 3: A PUMP IS UNDER REMOTE CONTROL. Restore waits until it is safe.']);
+    assert.deepEqual(consoleCallsHold(w.G), [false, false], 'no console call in the crisis');
+    w.advance(180000);
+    assert.equal(w.G.bed2_arrested, true);
+    assert.ok(consoleView(w.G).block, 'blocked in the arrest window');
+    assert.deepEqual(consoleView(w.G).headerLines.map(l => l.text).slice(1), ['WARD 3: A PATIENT HAS ARRESTED. Restore waits until the team has finished.']);
+    assert.deepEqual(consoleCallsHold(w.G), [false, false], 'no console call in the arrest window');
+    w.advance(15000);
+    assert.equal(w.G.bed2_back, true);
+    assert.equal(consoleView(w.G).block, null, 'the revive lifts the block');
+    assert.equal(consoleView(w.G).headerLines.length, 1, 'only the fuel strip after the revive');
+    assert.deepEqual(consoleCallsHold(w.G), [true, true]);
+    // a bedside save lifts it as well
+    const s = makeWorld(); s.strike(); assert.ok(s.pull2()); s.advance(10000);
+    assert.equal(s.G.bed2_crisis_over, true);
+    assert.equal(consoleView(s.G).block, null);
+    assert.ok(consoleView(s.G).sources.every(x => x.variantIndex === -1), 'no arrest: every route shows its base text');
 });
 
 test('restore chosen before flag 4: the clock runs out, the bed2_back twins speak, no "eight hours", no pointer, no death setter', () => {
@@ -622,16 +683,29 @@ test('Bed 3 confirm sets doyle_busy_bed3 before bed3_pump_isolated (applyActions
     assert.equal(setters.length, 1, 'only the Bed 3 dock confirm sets bed3_pump_isolated');
 });
 
-test('S8 checks: the Bed 2 death timer and the bed4_window_closed setters', t => {
+test('S8 checks: the Bed 2 death timer and the bed4_window_closed setters', () => {
     const death = SC.timers.filter(x => x.setGlobal && 'patient_bed2_deceased' in x.setGlobal);
     const closers = [...SC.timers.filter(x => x.setGlobal && 'bed4_window_closed' in x.setGlobal),
         ...Object.values(NORM).flat().filter(m => m.setGlobal && 'bed4_window_closed' in m.setGlobal)];
-    if (!death.length && !closers.length) { t.skip('S8 not landed: no death timer or bed4_window_closed setter yet'); return; }
+    assert.equal(death.length, 1, 'one Bed 2 death timer');
+    assert.equal(closers.length, 2, 'two bed4_window_closed setters');
     for (const d of death) {
+        assert.equal(d.id, 'bed2_late_decline');
+        assert.equal(d.startOnGlobal, 'bed4_window_closed');
+        assert.equal(d.delayMs, 20000);
         assert.match(d.condition || '', /globalVars\.bed2_arrest_known_at_decision/);
         assert.match(d.condition || '', /globalVars\.bed2_warning_seen/);
+        assert.match(d.condition || '', /globalVars\.slow_path_window_open/);
+        assert.equal(Object.keys(d.setGlobal).at(-1), 'patient_bed2_deceased', 'outcome flag last');
+        assert.equal(d.showCountdown, false);
     }
     for (const c of closers) assert.match(c.condition || '', /slow_path_window_open/);
+    // the setters are HaX's last two (registered at game start, never knocked out)
+    assert.deepEqual(NORM[HAX].slice(-2).map(m => [m.eventPattern, m.setGlobal]),
+        [[gv('bed4_manually_stabilised'), { bed4_window_closed: true }], [gv('patient_bed4_deceased'), { bed4_window_closed: true }]]);
+    const after = TIMERS.restore_aftermath;
+    assert.deepEqual([after.delayMs, after.startOnGlobal, after.setGlobal, after.showCountdown], [60000, 'ransom_decision_made', { restore_aftermath_shown: true }, false]);
+    for (const g of ['restore_aftermath_shown', 'bed4_window_closed']) assert.equal(DEFAULTS[g], false, `${g} declared false`);
 });
 
 // ================================================================ S7c: dock lines in the ended states
@@ -689,6 +763,20 @@ test('r8a: Bed 3 first (Doyle busy), Bed 2 next, reset after Doyle frees; port 1
     assert.ok(!w.said(HAX, H.found), 'no "Doyle found it" text');
     assert.equal(w.G.bed2_arrested, false);
     assert.ok(settled(w.G) && w.G.ghost_clinical_cut && w.G.bed2_saved_at_bed, 'combined restore state: saved and cut');
+    // S8: the combined restore with no arrest: no Doyle line, no warning, no death
+    const s = chooseRoute(w, 'combined_recovery');
+    assert.equal(s.variantIndex, -1);
+    assert.ok(!s.bullets.some(b => /Sister Doyle/.test(b)));
+    assert.equal(w.G.bed2_warning_seen, false);
+    assert.equal(w.G.ward_recovering, true);
+    assert.ok(w.said(HAX, idx(HAX, gv('backup_recovery_source'), m => m.condition === "value === 'combined_recovery'")));
+    w.advance(61000);
+    assert.equal(w.G.restore_aftermath_shown, true);
+    assert.ok(w.said(DOYLE, DOYLE_AFTER.combined) && !w.said(DOYLE, DOYLE_AFTER.escrow) && !w.said(DOYLE, DOYLE_AFTER.ransom) && !w.said(DOYLE, DOYLE_AFTER.ghost));
+    w.advance(300000);
+    assert.equal(w.G.bed4_window_closed, false);
+    assert.equal(w.G.patient_bed2_deceased, false);
+    assert.ok(!w.said(DOYLE, DOYLE_AFTER.died));
 });
 
 test('r8b: IT first, port 17 in the crisis, Doyle finds it within the clock, HaX text, console call comes', () => {
@@ -741,6 +829,43 @@ test('r9: clock runs out, arrest window (port 17 still offered, ward busy), revi
     assert.equal(w.G.bed2_arrest_known_at_decision, false);
     assert.equal(w.G.patient_bed2_deceased, false, 'she dies only through the restore choice (S8)');
     assert.ok(w.said(HAX, H.back) && w.said(HAX, H.pointer) && w.said(GHOST, GH.back));
+    // S8: escrow alone after the revive. The console shows Doyle's warning, which sets bed2_warning_seen
+    const s = chooseRoute(w, 'offline_keys_only');
+    assert.equal(s.variantIndex, 0);
+    assert.equal(s.bullets.at(-1), "Ward 3 (Sister Doyle): Bed 2 won't last eight hours on paper.");
+    assert.equal(w.G.bed2_warning_seen, true);
+    assert.equal(w.G.bed2_arrest_known_at_decision, true);
+    assert.equal(w.G.slow_path_window_open, true);
+    w.advance(30000);
+    assert.equal(w.G.bed4_window_closed, false);
+    w.set('bed4_manually_stabilised', true);   // the player bags Mr Pryce
+    assert.equal(w.G.bed4_window_closed, true);
+    w.advance(19000);
+    assert.equal(w.G.patient_bed2_deceased, false, 'not while the player is still at Bed 4');
+    w.advance(2000);
+    assert.equal(w.G.patient_bed2_deceased, true);
+    assert.equal(w.G.patient_bed2_state, 'deceased');
+    assert.ok(w.said(DOYLE, DOYLE_AFTER.died));
+    w.advance(20000);
+    assert.equal(w.G.restore_aftermath_shown, true);
+    assert.ok(w.said(DOYLE, DOYLE_AFTER.escrow) && !w.said(DOYLE, DOYLE_AFTER.combined));
+    // the combined restore at the same point: Doyle's four-hour line, no warning flag, she lives
+    const c = makeWorld(); c.strike(); c.advance(195000);
+    assert.equal(c.G.bed2_back, true);
+    const cs = chooseRoute(c, 'combined_recovery');
+    assert.equal(cs.bullets.at(-1), 'Ward 3 (Sister Doyle): Bed 2 should hold for four hours.');
+    assert.equal(c.G.bed2_warning_seen, false);
+    c.advance(300000);
+    assert.equal(c.G.patient_bed2_deceased, false);
+    assert.ok(c.said(DOYLE, DOYLE_AFTER.combined) && !c.said(DOYLE, DOYLE_AFTER.died));
+    // escrow, Pryce lost instead of bagged: the death setter closes the window and the decline follows
+    const d = makeWorld(); d.strike(); d.advance(195000);
+    chooseRoute(d, 'offline_keys_only');
+    d.advance(146000);
+    assert.equal(d.G.patient_bed4_deceased, true);
+    assert.equal(d.G.bed4_window_closed, true);
+    d.advance(21000);
+    assert.equal(d.G.patient_bed2_deceased, true);
 });
 
 test('r9b: restore chosen before flag 4, then strike, clock runs out: arrest and revive, decision-first texts', () => {
@@ -757,6 +882,18 @@ test('r9b: restore chosen before flag 4, then strike, clock runs out: arrest and
     assert.equal(v.G.bed2_arrested, true);
     v.set('ransom_decision_made', true);
     assert.equal(v.G.bed2_arrest_known_at_decision, true);
+    // S8: escrow chosen before flag 4, then the arrest: Bed 4's window closes, but she does not die
+    const e = makeWorld();
+    chooseRoute(e, 'offline_keys_only');
+    assert.equal(e.G.bed2_warning_seen, false, 'no arrest yet: no warning shown');
+    e.strike();
+    e.advance(230000);
+    assert.equal(e.G.bed2_back, true);
+    assert.equal(e.G.bed2_arrest_known_at_decision, false);
+    assert.equal(e.G.bed4_window_closed, true, 'Pryce was lost in the meantime');
+    e.advance(60000);
+    assert.equal(e.G.patient_bed2_deceased, false);
+    assert.ok(!e.said(DOYLE, DOYLE_AFTER.died));
 });
 
 test('r9c: port 17 pulled before flag 4: early-cut text, no clock, no lights drop, docks stay idle', () => {
@@ -846,7 +983,8 @@ test('Raval twin: the bark is not dropped as stale (its condition reads no globa
 
 const GHOST_LINE = 'You read my log. Now you know I can reach the bedside too. One pump on Ward 3 is mine. So are the lights. Three minutes.';
 const DOYLE_DARK = idx(DOYLE, 'room_entered:hospital_ward');
-const DOYLE_LIT = NORM[DOYLE].length - 1;
+// the lit twin: the last room-entered mapping on her list (S8 appended its barks after it)
+const DOYLE_LIT = NORM[DOYLE].findLastIndex(m => m.eventPattern === 'room_entered:hospital_ward');
 
 test('S7d clock: the visible clock is 180 s and Ghost says three minutes', () => {
     assert.equal(TIMERS.bed2_pump_window.delayMs, 180000);
@@ -877,7 +1015,7 @@ test('S7d: a cut after 90 s of the clock still ends in an arrest (the search nee
     assert.equal(e.G.bed2_arrested, false);
 });
 
-test("S7d Doyle's room-entered bark: dark variant while the lights are down, lit twin (last on her list) after port 17", () => {
+test("S7d Doyle's room-entered bark: dark variant while the lights are down, lit twin (her last room-entered bark) after port 17", () => {
     assert.equal(NORM[DOYLE][DOYLE_DARK].bark, "Leave the lights. Mrs Hargreaves is dropping and I can't see why.");
     assert.equal(NORM[DOYLE][DOYLE_LIT].bark, "Not now. Mrs Hargreaves is dropping and I can't see why.");
     assert.equal(DOYLE_DARK, NORM[DOYLE].findIndex(m => m.eventPattern === 'room_entered:hospital_ward'), 'the dark bark stays in place');
@@ -973,13 +1111,14 @@ test('S7d ambient gate: every HaX mapping that can speak during the clock is gat
     assert.deepEqual(w.fired.slice(before).filter(f => f.owner === HAX && f.text), []);
 });
 
-test('S7d port 17 text: HaX says what is happening after a cut during the crisis, last on his list, once, brisk', () => {
-    const last = NORM[HAX].at(-1);
-    assert.equal(last.eventPattern, gv('ghost_clinical_cut'));
+test('S7d port 17 text: HaX says what is happening after a cut during the crisis, last of his texts, once, brisk', () => {
+    // last on his list until S8, which appended the two bed4_window_closed setters after it
+    const I = NORM[HAX].findLastIndex(m => m.eventPattern === gv('ghost_clinical_cut'));
+    assert.equal(I, NORM[HAX].length - 3);
+    const last = NORM[HAX][I];
     const msg = last.sendTimedMessage.message;
     assert.equal(msg, "Port 17's dead. The pump's still on Ghost's rate. Get to Bed 2, or Doyle finds it by hand.");
     assert.ok(msg.split(/\s+/).length <= 24, 'about twenty words');
-    const I = NORM[HAX].length - 1;
     const w = makeWorld(); w.strike();
     assert.ok(w.cut17());
     assert.ok(w.said(HAX, I));
