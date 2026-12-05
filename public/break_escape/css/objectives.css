@@ -245,6 +245,14 @@
   text-decoration: line-through;
 }
 
+/* Closed by a skip, nothing done: same grey and strike as a skipped task, a dash not a tick */
+.aim-skipped .aim-header {
+  color: #888;
+}
+.aim-skipped .aim-title {
+  text-decoration: line-through;
+}
+
 .aim-icon {
   font-size: 12px;
   flex-shrink: 0;
