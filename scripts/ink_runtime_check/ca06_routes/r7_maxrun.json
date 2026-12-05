@@ -1,0 +1,8 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_ca06_out": true, "kit_ca06_notice_choice": "" },
+  "steps": [
+    { "talk": "zainab", "knot": "start", "picks": ["Say nothing"] },
+    { "maxRun": 9 }
+  ]
+}
