@@ -1404,9 +1404,14 @@ class CA02LiamBark(unittest.TestCase):
 
     def test_bark_is_last_host_mapping(self):
         r, b = self.build()
-        self.assertEqual(b['mappings'][-1]['bark'], self.LINE)
-        self.assertEqual([m for m in b['mappings'] if m.get('bark') == self.LINE], [b['mappings'][-1]])
-        self.assertTrue(b['mappings'][-1]['whenPerceivable'])
+        # The Liam bark is the last mapping that barks (the server keys by index). The ca02 P1 objective rows are
+        # appended after it as kit records (episode-state events cannot sit on a staff list); none of them speaks.
+        barking = [m for m in b['mappings'] if m.get('bark')]
+        self.assertEqual(barking[-1]['bark'], self.LINE)
+        self.assertEqual([m for m in b['mappings'] if m.get('bark') == self.LINE], [barking[-1]])
+        self.assertTrue(barking[-1]['whenPerceivable'])
+        tail = b['mappings'][b['mappings'].index(barking[-1]) + 1:]
+        self.assertTrue(all(not m.get('bark') and m.get('onceOnly') for m in tail))
 
     def test_piece_message_globals_must_be_kit_names(self):
         r, _ = self.build()

@@ -1297,6 +1297,35 @@
           "delayMs": 9000,
           "whenPerceivable": true,
           "bark": "IT have asked anyone who opened that careers link to change their password today."
+        },
+        {
+          "_kitKey": "ca02_cv_aim_skip_unseen",
+          "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === ''",
+          "onceOnly": true,
+          "skipTask": "see_chidis_cv"
+        },
+        {
+          "_kitKey": "ca02_cv_aim_skip_asked",
+          "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === 'asked'",
+          "onceOnly": true,
+          "skipTask": "see_chidis_cv"
+        },
+        {
+          "_kitKey": "ca02_debrief_aim_unlock",
+          "eventPattern": "global_variable_changed:episode_e2_cv_lures_defend_complete",
+          "condition": "value === true && globalVars.kit_ca02_out !== true",
+          "onceOnly": true,
+          "unlockAim": "debrief_aim",
+          "unlockTask": "go_through_debrief"
+        },
+        {
+          "_kitKey": "ca02_debrief_aim_complete",
+          "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
+          "condition": "data.value.done.includes('debrief') && globalVars.kit_ep === 'ca02'",
+          "onceOnly": true,
+          "completeTask": "go_through_debrief"
         }
       ],
       "staff": {
@@ -1315,7 +1344,22 @@
               "condition": "value === true && globalVars.kit_ca02_out === true",
               "onceOnly": true,
               "needs": "resume"
-            }
+            },
+              {
+                "_kitKey": "ca02_cv_aim_unlock",
+                "eventPattern": "global_variable_changed:kit_ca02_there",
+                "condition": "value === true && globalVars.kit_ca02_out === true",
+                "onceOnly": true,
+                "unlockAim": "colleague_cv_aim",
+                "unlockTask": "see_chidis_cv"
+              },
+              {
+                "_kitKey": "ca02_cv_aim_complete",
+                "eventPattern": "global_variable_changed:kit_ca02_cv_choice",
+                "condition": "value !== '' && value !== 'asked'",
+                "onceOnly": true,
+                "completeTask": "see_chidis_cv"
+              }
           ]
         },
         "chidi_okeke": {
