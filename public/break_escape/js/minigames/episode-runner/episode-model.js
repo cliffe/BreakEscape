@@ -302,7 +302,9 @@ export function cleanMistake(raw) {
 // sort drill, the concern form, the privacy panel and the inbox. It is not an attack stage, so a defendOnly
 // twin runs it too. The scene reports `{ finished: true }` when the learner is through; the runner keeps
 // only `practice: { done: true }`, so a reopen or reload skips it. Closing with X keeps nothing and the
-// slot restarts. Nothing else about the practice is stored (no scores, no picks): synced state does not grow.
+// slot restarts. The state record holds nothing else about the practice (no scores, no picks), so it does not
+// grow. ca17 B3: the week scene writes the five picks of the first Run of the sitting in which Carry on is pressed, once, on Carry on, to five declared string
+// globals named by params.pickGlobals; they sync as a fixed set of keys, never as a growing record.
 
 const PRACTICE_LAUNCH = Object.freeze({
     heading: 'Now put it into practice',
