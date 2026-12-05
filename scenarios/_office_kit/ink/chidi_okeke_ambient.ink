@@ -23,6 +23,7 @@ VAR kit_ca02_done = false
     { kit_ep == "ca02": -> ca02 }
     { kit_ep == "ca09": -> ca09 }
     { kit_ep == "ca15": -> ca15 }
+    { kit_ep == "ca17": -> ca17 }
     { kit_ep == "ca20": -> ca20 }
 }
 Chidi Okeke: Now then. Drinks machine's over there if you fancy one.
@@ -58,6 +59,10 @@ Chidi Okeke: Now then. Drinks machine's over there if you fancy one.
 - else:
     Chidi Okeke: Half my week's out of the van. You forget what's sat on that tablet if you leave it somewhere.
 }
+-> bye
+
+=== ca17 ===
+Chidi Okeke: Cheers for getting through that lot. And I shouldn't have asked you to log in as me the other day. The service desk can give you proper access to my inbox, so there's no need to pass passwords about.
 -> bye
 
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
