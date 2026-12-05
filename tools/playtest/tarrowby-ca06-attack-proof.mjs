@@ -34,6 +34,24 @@ try {
   R.composeState = await ev(h, () => { const c = window.MinigameFramework.currentMinigame.composer; return { choice: { ...c.choice }, gate: c.gate?.reason ?? null, sendDisabled: document.querySelector('.mail-compose-send')?.disabled }; });
   await shot(h, out, 'ca06_attack_03_composed');
   R.btnsAfterCompose = await btns();
+  // Real click on Send, wait for the scheduled reply, then read it from the open mail client.
+  await h.page.click('.mail-compose-send', { timeout: 4000 }); await h.t(2500);
+  R.afterSend = await ev(h, () => document.body.innerText.slice(-600));
+  await shot(h, out, 'ca06_attack_04_after_send');
+  for (let i = 0; i < 6; i++) { await h.t(2500); R.mailText = await ev(h, () => document.body.innerText); if (/Cheers Dev|card|owt/.test(R.mailText)) break; }
+  R.mailHasKaylee = /Cheers Dev/.test(R.mailText || '');
+  R.mailText = (R.mailText || '').slice(-900);
+  await shot(h, out, 'ca06_attack_05_mail_reply');
+  // Leave mail, reopen the kiosk, advance to the flip stage and read Kaylee's reply there.
+  await ev(h, () => window.MinigameFramework.currentMinigame?.complete?.(true)); await h.t(1500);
+  await openKiosk(h); await h.t(1200);
+  R.kioskBtns = await btns();
+  for (let i = 0; i < 4 && !/flip/i.test(await ev(h, () => document.body.innerText)); i++) {
+    await clickText(h, /Continue|Next|Flip|Go to/); await h.t(1200);
+  }
+  R.flipText = (await ev(h, () => document.body.innerText)).slice(-1200);
+  R.flipHasKaylee = /Cheers Dev/.test(R.flipText) && /owt about paying/.test(R.flipText);
+  await shot(h, out, 'ca06_attack_06_flip');
 } finally {
   writeFileSync(`${out}/ca06_attack_trace.json`, JSON.stringify(R, null, 1));
   console.log(JSON.stringify(R, null, 1));
