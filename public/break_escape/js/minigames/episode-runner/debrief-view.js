@@ -581,18 +581,25 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         }
     }
     const cards = el('div', 'aw-cards');
-    // ca19 m3 (opt-in, strings.debriefCardsFold: true): each card keeps its title and "You chose ..."
-    // line and folds the rest (tells, what could have happened, score) into a closed <details>, so a
-    // debrief that already follows the same replies in immediate feedback stays short. Absent, as before.
+    // ca19 m3 (opt-in, strings.debriefCardsFold: true): a card the learner got right keeps its title,
+    // its "You chose ..." line and any "At work, that means" route line, and folds the rest (tells,
+    // score) into a closed <details>, so a debrief that already follows the same replies in immediate
+    // feedback stays short. A card with a wrong verdict stays open: its consequence and missed signs
+    // are the lesson. Absent, as before.
     const foldCards = isObj(strings) && strings.debriefCardsFold === true;
+    const foldLabel = isStr(strings?.debriefCardsFoldLabel) && strings.debriefCardsFoldLabel.trim() ? strings.debriefCardsFoldLabel.trim() : 'Why';
     for (const a of reviewed) {
-        const card = buildCard(a, messageFor(set, a.id), set, routeName, showScore);
-        if (foldCards && card.children.length > 2) {
-            const rest = Array.from(card.children).slice(2);
-            const fold = el('details', 'aw-card-fold');
-            fold.appendChild(el('summary', 'aw-card-fold-summary', isStr(strings.debriefCardsFoldLabel) && strings.debriefCardsFoldLabel ? strings.debriefCardsFoldLabel : 'Why'));
-            for (const child of rest) fold.appendChild(child);
-            card.appendChild(fold);
+        const msg = messageFor(set, a.id);
+        const card = buildCard(a, msg, set, routeName, showScore);
+        if (foldCards && isStr(a.verdict) && wrongVerdict(a, msg, 'awareness', set?.scoring) === false) {
+            const keep = card.querySelector(':scope > .aw-card-route') ? 3 : 2;
+            if (card.children.length > keep) {
+                const rest = Array.from(card.children).slice(keep);
+                const fold = el('details', 'aw-card-fold');
+                fold.appendChild(el('summary', 'aw-card-fold-summary', foldLabel));
+                for (const child of rest) fold.appendChild(child);
+                card.appendChild(fold);
+            }
         }
         cards.appendChild(card);
     }
