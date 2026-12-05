@@ -174,7 +174,7 @@ const STEP_AWAY_COPY = Object.freeze({
 // it; <prefix>Go, <prefix>Skip (choose mode) and <prefix>Back (waiting mode) replace the labels).
 // The held-debrief card (a beat with holdDebrief: true) has its own default text: it names the I'm done button it shows.
 const HOLD_COPY = Object.freeze({
-    waiting: "The scene is still playing out in the room. The kiosk will bring you back for the debrief when it is over, or press I'm done out there if you would rather carry on now."
+    waiting: "The scene is still playing out in the room. The kiosk brings you back for the debrief when it is over. Press I'm done out there to leave now, which ends the scene."
 });
 const BEAT_COPY = Object.freeze({
     heading: 'Out in the room',
