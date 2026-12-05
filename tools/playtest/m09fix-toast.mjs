@@ -52,9 +52,10 @@ if (mode === 'ko' || mode === 'talk' || mode === 'cabinet') {
   await ev(() => { window.__toasts.length = 0; });
 }
 if (mode === 'cabinet') {
-  await ev(() => window.__test.dismissBlockingUi());
+  const amb = (d) => { if (d && d.reason === 'ambiguous-blocking-ui') { log('ambiguous-blocking-ui', d.labels); process.exit(1); } return d; };
+  amb(await ev(() => window.__test.dismissBlockingUi()));
   // head start: plan_cabinet seeded as unlocked on this fresh game (Game#unlock_object!), no biometric play
-  await t(2500); log('dismiss', await ev(() => window.__test.dismissBlockingUi())); const mv2 = await ev(() => window.__test.moveToNear('plan_cabinet')); log('move', mv2.ok ? 'ok' : mv2);
+  await t(2500); log('dismiss', amb(await ev(() => window.__test.dismissBlockingUi()))); const mv2 = await ev(() => window.__test.moveToNear('plan_cabinet')); log('move', mv2.ok ? 'ok' : mv2);
   // a lifted print of Margaret Sorensen (the stamp's owner), as dusting would store it; the server merges known owners
   log('sample', await ev(async () => { const m = await import('/break_escape/js/systems/biometric-samples.js'); const r = m.addBiometricSample({ owner: 'Margaret Sorensen', quality: 0.8, identified: true, sourceObjectId: 'sorensen_stamp', sourceName: 'Rubber Stamp' }); await new Promise(r => setTimeout(r, 1500)); return !!r; }));
   log('interact', await ev(() => window.__test.interact('plan_cabinet')));
