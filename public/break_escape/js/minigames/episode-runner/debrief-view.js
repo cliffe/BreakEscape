@@ -662,19 +662,29 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
             const ids = Array.isArray(weak.ties) && weak.ties.length ? weak.ties : [weak.id];
             // Every miss in the weakest skill(s) was a tick skipped on an item whose call was right
             // (denied and reported, reported the phish): say so, and say "named", not "spotted".
-            const unnamed = unnamedOnRightCalls(answers, set, set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness', set?.scoring);
+            const profile = set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness';
+            const unnamed = unnamedOnRightCalls(answers, set, profile, set?.scoring);
             const onlyUnnamed = ids.every((id) => (unnamed[id] || 0) >= (result.perFactor[id]?.missed || 0));
             const counts = `${onlyUnnamed ? 'named' : 'spotted'} ${weak.caught} of ${weak.caught + weak.missed}`;
             const names = ids.map((id) => skillName(id, set));
+            // M1 (ca02 persona R, 5 Dec): the "Your call(s) were right, but ..." phrasing is a global
+            // claim and must never appear when the learner got a verdict wrong. On a mixed round (a
+            // tell skipped on an item they did call right, alongside at least one wrong call) the line
+            // speaks only of the right calls, so it no longer reads as "so that one was fine after all".
+            const anyWrong = answers.some((a) => wrongVerdict(a, messageFor(set, a.id), profile, set?.scoring));
             // batch-8: the "tell(s) most often missed" frame is overridable (strings.weakestTell /
             // weakestTells, with {names} and {counts}) for a non-phishing set where "tell" reads as
             // phishing jargon; the skill names themselves already follow set.skillNames. Default unchanged.
             const one = names.length === 1;
             const joined = one ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
             const tmpl = onlyUnnamed
-                ? (one
-                    ? (isObj(strings) && isStr(strings.weakestUnnamed) ? strings.weakestUnnamed : 'Your call was right, but you did not name this tell: {names} ({counts}).')
-                    : (isObj(strings) && isStr(strings.weakestUnnameds) ? strings.weakestUnnameds : 'Your calls were right, but you did not name these tells: {names} ({counts} each).'))
+                ? (anyWrong
+                    ? (one
+                        ? (isObj(strings) && isStr(strings.weakestUnnamedMixed) ? strings.weakestUnnamedMixed : 'One tell slipped past on a call you did get right: {names} ({counts}).')
+                        : (isObj(strings) && isStr(strings.weakestUnnamedsMixed) ? strings.weakestUnnamedsMixed : 'These tells slipped past on the calls you did get right: {names} ({counts} each).'))
+                    : (one
+                        ? (isObj(strings) && isStr(strings.weakestUnnamed) ? strings.weakestUnnamed : 'Your call was right, but you did not name this tell: {names} ({counts}).')
+                        : (isObj(strings) && isStr(strings.weakestUnnameds) ? strings.weakestUnnameds : 'Your calls were right, but you did not name these tells: {names} ({counts} each).')))
                 : one
                 ? (isObj(strings) && isStr(strings.weakestTell) ? strings.weakestTell : 'The tell most often missed: {names} ({counts}).')
                 : (isObj(strings) && isStr(strings.weakestTells) ? strings.weakestTells : 'The tells most often missed: {names} ({counts} each).');
