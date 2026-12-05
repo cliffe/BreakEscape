@@ -2439,3 +2439,25 @@ test('Tarrowby lost-bark fix: ca02, ca06 and ca15 lead-in barks (and their reloa
     assert.ok(asks.length >= 2 && asks.every((m) => m.condition.includes(`!globalVars.kit_${ep}_done`)), `${name}: the asked-setting mappings keep !done`);
   }
 });
+
+// ca06 R12 (review R3 M1, m1): the notice objective's skip and complete mappings
+test('ca06: the notice skip needs the learner to have gone out; the complete mapping stops after the debrief', () => {
+  const sc = w4Shell('ca06_texts_and_qr');
+  const maps = hostOf(sc).eventMappings || [];
+  const skip = maps.find((m) => m.skipTask === 'read_parking_notice');
+  const complete = maps.find((m) => m.completeTask === 'read_parking_notice');
+  assert.ok(skip && complete, 'both notice mappings exist on the host');
+  assert.ok(skip.condition.includes('globalVars.kit_ca06_out === true'), 'skip requires kit_ca06_out');
+  assert.ok(complete.condition.includes('globalVars.kit_ca06_debriefed !== true'), 'complete stops once debriefed');
+  const run = (cond, globalVars, data = {}, value) => new Function('globalVars', 'data', 'value', `return (${cond});`)(globalVars, data, value);
+  // Carry-on route: never went out, Finish set debriefSeen: no skip (no "Aim closed" toast)
+  assert.strictEqual(run(skip.condition, { kit_ca06_out: false }, { value: { debriefSeen: true } }), false);
+  assert.strictEqual(run(skip.condition, {}, { value: { debriefSeen: true } }), false);
+  // went out, debrief seen, notice not done: still skips
+  assert.strictEqual(run(skip.condition, { kit_ca06_out: true }, { value: { debriefSeen: true } }), true);
+  // went out and finished the notice: no skip
+  assert.strictEqual(run(skip.condition, { kit_ca06_out: true, kit_ca06_done: true }, { value: { debriefSeen: true } }), false);
+  // the 145 s timer after Finish cannot complete the skipped task
+  assert.strictEqual(run(complete.condition, { kit_ca06_out: true, kit_ca06_debriefed: true }, {}, true), false);
+  assert.strictEqual(run(complete.condition, { kit_ca06_out: true, kit_ca06_debriefed: false }, {}, true), true);
+});

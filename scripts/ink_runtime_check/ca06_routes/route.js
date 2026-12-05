@@ -1,6 +1,6 @@
 // Route driver: plays the ca06 (texts and QR) Zainab ambient conversations with shared globals.
 // (the route file's "mission" key); Zainab's shared _office_kit ambient ink carries the ca06 permit beat.
-// Adapted from lab_pp_routes/route.js. Every route enters a talk at knot `start`.
+// Adapted from lab_pp_routes/route.js. A talk step enters knot `start` unless it names a "knot" (r11 enters `ca06_notice`).
 // usage: node scripts/ink_runtime_check/ca06_routes/route.js scripts/ink_runtime_check/ca06_routes/<name>.json
 //
 // Route file: { "globals": {...}, "steps": [ step, ... ] } where a step is one of

@@ -239,7 +239,10 @@ def step_away_defaults(piece):
     the asked global gets `askCue` (a marker and a toast naming the colleague when it fires) and
     `whenPerceivable` (it waits until no minigame is open and the colleague is on camera or in the
     player's room, so the clock starts when the ask can be noticed); the colleague's ask bark
-    mapping on the same event waits with it. Both need a delayMs to wait on, so at least 1 ms."""
+    mapping on the same event waits with it. Both need a delayMs to wait on, so at least 1 ms.
+    Optional piece keys: `leadInNoDone`, `tailFromChoice`, and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
+    stop re-asking after the debrief). It must be one `&&`-safe term: the engine's condition evaluator rejects
+    parentheses and `||`, so the guard is appended bare."""
     piece = copy.deepcopy(piece)
     asked = set()
     choice_key = None

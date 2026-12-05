@@ -1405,6 +1405,7 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertEqual(len(rearms), 3)
         for m in rearms:
             self.assertEqual(m['condition'].count(guard), 1, m['condition'])
+            self.assertNotIn('(', m['condition'])   # the engine's condition evaluator rejects parentheses
         # the first two (bark and ask) keep their own conditions apart from the re-arm ones
         self.assertEqual(len(maps), 5)
         # without the key every re-arm is unchanged

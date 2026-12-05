@@ -1053,13 +1053,13 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_done",
-              "condition": "value === true && globalVars.kit_ca06_out === true",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_debriefed !== true",
               "onceOnly": true,
               "completeTask": "read_parking_notice"
             },
             {
               "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
-              "condition": "data.value.debriefSeen === true && globalVars.kit_ca06_done !== true",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca06_done !== true && globalVars.kit_ca06_out === true",
               "onceOnly": true,
               "skipTask": "read_parking_notice"
             },
