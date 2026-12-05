@@ -158,6 +158,7 @@
       }
     },
     "ca06_notice": {
+      "rearmGuard": "globalVars.kit_ca06_debriefed !== true",
       "leadInNoDone": true,
       "tailFromChoice": true,
       "globals": {
@@ -207,6 +208,13 @@
           "setGlobal": {
             "kit_ca06_debriefed": true
           }
+        },
+        {
+          "_kitKey": "ca06_notice_skip_done",
+          "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+          "condition": "data.value.done.includes('debrief') && globalVars.kit_ca06_out === true && globalVars.kit_ca06_done !== true",
+          "onceOnly": true,
+          "skipTask": "read_parking_notice"
         }
       ],
       "objects": [
@@ -329,7 +337,7 @@
             {
               "_kitKey": "chg_ca06_there_knot_ca06_notice",
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_quiet === true && globalVars.kit_ca06_notice_choice === ''",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_quiet === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
@@ -338,7 +346,7 @@
             {
               "_kitKey": "chg_ca06_there_sets_ca06_asked",
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_debriefed !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "setGlobal": {

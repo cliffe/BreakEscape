@@ -1664,6 +1664,11 @@ test('wave 4: each request knot guards itself, offers only allowed values, and t
     const body = m[1];
     // the guard is the knot's first statement
     const lines = body.split('\n').filter((l) => l.trim() && !l.trim().startsWith('//'));
+    // ca06 opens with a debriefed guard (a bark's pending knot can land here after the debrief), then the answered-value guard
+    if (w.ep === 'ca06') {
+      assert.ok(/^\{\s*kit_ca06_debriefed:\s*$/.test(lines[0]) && lines[1].trim() === '-> ca06' && lines[2].trim() === '}', `${name}: a debriefed guard comes first`);
+      lines.splice(0, 3);
+    }
     const guard = lines[0];
     assert.ok(/^\{.*:\s*$/.test(guard) && /^\s+-> \w+\s*$/.test(lines[1]) && lines[2].trim() === '}', `${name}: the knot opens with a guard block that diverts`);
     // ca06 deliberately leaves the done timer out of its guard: the backstop timer sets done, and a player who only now walks up must still get the question (R7 fix)

@@ -1395,6 +1395,22 @@ class StepAwayDefaults(unittest.TestCase):
         # the other staff record is not given a re-arm
         self.assertEqual(len(out['staff']['w']['eventMappings']), 1)
 
+    def test_rearm_guard_is_on_every_rearm_and_only_when_the_piece_sets_it(self):
+        """ca06: a reload after the debrief must not re-arm the bark, the ask or the marker."""
+        guard = 'globalVars.kit_x_debriefed !== true'
+        piece = self.full_piece()
+        piece['rearmGuard'] = guard
+        maps = ok.step_away_defaults(piece)['staff']['p']['eventMappings']
+        rearms = [m for m in maps if m['eventPattern'] == 'game_loaded']
+        self.assertEqual(len(rearms), 3)
+        for m in rearms:
+            self.assertEqual(m['condition'].count(guard), 1, m['condition'])
+        # the first two (bark and ask) keep their own conditions apart from the re-arm ones
+        self.assertEqual(len(maps), 5)
+        # without the key every re-arm is unchanged
+        base = ok.step_away_defaults(self.full_piece())['staff']['p']['eventMappings']
+        self.assertFalse(any('debriefed' in m['condition'] for m in base))
+
     @staticmethod
     def closure(timers, start):
         """Globals that must become true from `start` by timers alone (every timer's condition assumed to hold)."""

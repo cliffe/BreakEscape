@@ -93,3 +93,20 @@ test('reload resume: a tail saved 30 s into its 45 s window goes silent about 15
     at(20000);
     assert.equal(gv.kit_ca06_notice_choice, 'silent', 'silent about 15 s after the reload');
 });
+
+test('R11: after the debrief nothing re-asks (bark, ask and every re-arm carry the clause) and Finish closes the notice task', () => {
+    const npc = (full.rooms.training_room.npcs || []).find((n) => n.id === 'kit_zainab_hussain');
+    const maps = npc.eventMappings;
+    const clause = 'globalVars.kit_ca06_debriefed !== true';
+    const bark = maps.filter((m) => m.targetKnot === 'ca06_notice');
+    const asks = maps.filter((m) => m.setGlobal && 'kit_ca06_asked' in m.setGlobal);
+    const cues = maps.filter((m) => m.askCue);
+    assert.ok(bark.length >= 2 && asks.length >= 2 && cues.length >= 2, 'bark, ask and cue, live and re-armed');
+    for (const m of [...bark, ...asks, ...cues]) assert.ok(m.condition.includes(clause), `${m.eventPattern}: ${m.condition}`);
+    // the re-arms (game_loaded) are the ones the kit builds itself
+    assert.equal(maps.filter((m) => m.eventPattern === 'game_loaded' && m.condition.includes(clause)).length, 3);
+    const host = full.rooms.training_room.npcs.flatMap((n) => n.eventMappings || []);
+    const skip = host.filter((m) => m.skipTask === 'read_parking_notice');
+    assert.equal(skip.length, 2);
+    assert.ok(skip.some((m) => m.condition.includes("done.includes('debrief')") && m.condition.includes('kit_ca06_out === true') && m.condition.includes('kit_ca06_done !== true')));
+});

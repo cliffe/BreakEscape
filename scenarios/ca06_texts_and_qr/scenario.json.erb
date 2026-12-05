@@ -489,8 +489,8 @@
             "condition": "globalVars.kit_ca06_notice_choice === 'fine' || globalVars.kit_ca06_notice_choice === 'silent'"
           },
           {
-            "heading": "The notice nobody answered",
-            "text": "Zainab asked about the parking notice and nobody got back to her, so it stayed on the wall. A quick check with Facilities would have told her whether it was real before anyone scanned the code.",
+            "heading": "The notice nobody checked",
+            "text": "Nobody followed up the parking notice, so it stayed on the wall, code and all. A quick call to Facilities would have shown whether it was real before anyone scanned it.",
             "condition": "globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === ''"
           }
         ]
@@ -1090,6 +1090,12 @@
               "setGlobal": {
                 "kit_ca06_debriefed": true
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+              "condition": "data.value.done.includes('debrief') && globalVars.kit_ca06_out === true && globalVars.kit_ca06_done !== true",
+              "onceOnly": true,
+              "skipTask": "read_parking_notice"
             }
           ]
         },
@@ -1247,7 +1253,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === ''",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
@@ -1256,7 +1262,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === ''",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_debriefed !== true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === ''",
               "onceOnly": true,
               "delayMs": 4000,
               "setGlobal": {
@@ -1309,7 +1315,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_asked !== true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
@@ -1318,7 +1324,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_asked !== true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "setGlobal": {
@@ -1331,7 +1337,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_asked === true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked === true",
               "onceOnly": true,
               "delayMs": 4000,
               "askCue": true,

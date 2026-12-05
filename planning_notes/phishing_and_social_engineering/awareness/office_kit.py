@@ -205,7 +205,7 @@ def _ask_condition(cond, done_key, choice_key, with_done=True):
     return cond
 
 
-def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_no_done=False):
+def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_no_done=False, guard=None):
     """Re-arm after a reload. Pending and held mappings live in memory only, so a player who reloaded while
     the ask waited (its trigger already true, so it never fires again) would never be asked. On `game_loaded`:
     ask now if the beat is live, nobody has been asked and it is not over; or, if the ask was made and not
@@ -214,6 +214,8 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_
         return []   # not a global-change trigger: nothing to catch up after a reload
     trigger = str(ask['eventPattern']).split(':', 1)[1]
     live = f'globalVars.{trigger} === true && globalVars.{out_key} === true && !globalVars.{done_key} && globalVars.{choice_key} === \'\''
+    if guard:
+        live += f' && {guard}'   # a piece's `rearmGuard` (ca06: not after the debrief) stays on every re-arm
     out = []
     for src in twins + [ask]:
         m = copy.deepcopy(src)
@@ -314,7 +316,7 @@ def step_away_defaults(piece):
                     x_done = lambda x: x is m or not no_done
                     for x in [m] + twins:
                         x['condition'] = _ask_condition(x.get('condition'), done_key, choice_key, x_done(x))
-                    rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key, no_done)
+                    rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key, no_done, piece.get('rearmGuard'))
         if done_key and choice_key:
             # the follow-through (a witness reacts to the colleague's answer) is not tied to the quiet flag either
             for m in maps:

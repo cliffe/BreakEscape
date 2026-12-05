@@ -48,6 +48,10 @@ Zainab Hussain: Hiya. Help yourself to the drinks machine, it's just there.
 // lands after the recap. The timeout flag kit_ca06_done does not count as resolved here, so a
 // player who only now walks up still gets the question.
 === ca06_notice ===
+// A bark's pending knot can still land here after the debrief: the question is over by then.
+{ kit_ca06_debriefed:
+    -> ca06
+}
 { kit_ca06_notice_choice == "check" || kit_ca06_notice_choice == "fine" || kit_ca06_notice_choice == "silent":
     -> ca06
 }
