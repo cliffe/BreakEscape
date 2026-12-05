@@ -4,8 +4,8 @@
 // synchronous event bus that applies each firing mapping's setGlobal in key order, as
 // npc-manager.js does. HaX and Ghost are phone NPCs (registered at game start); Doyle and
 // Raval only hear events once the ward has loaded (systems/npc-lazy-loader.js).
-// The dock and port-17 rows are S7b objects: until they exist the test checks the plan's
-// row conditions (2.3.3, 2.3.4) over every state the strike can reach.
+// The dock and port-17 rows are read from the rendered scenario's own objects (bed2_pump_dock,
+// bed3_pump_dock, port17_lead) and checked over every state the strike can reach.
 // Run with: node --test test/js/m02-ghost-strike.test.mjs
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -42,6 +42,11 @@ const findNpc = (node, id) => {
         for (const x of Object.values(node)) { const r = findNpc(x, id); if (r) return r; }
     }
     return null;
+};
+const findAll = (node, pred, out = []) => {
+    if (Array.isArray(node)) node.forEach(x => findAll(x, pred, out));
+    else if (node && typeof node === 'object') { if (pred(node)) out.push(node); Object.values(node).forEach(x => findAll(x, pred, out)); }
+    return out;
 };
 const HAX = 'agent_0x99', GHOST = 'ghost', DOYLE = 'ward_nurse', RAVAL = 'roaming_ward_nurse';
 const NPCS = Object.fromEntries([HAX, GHOST, DOYLE, RAVAL].map(id => [id, findNpc(SC, id)]));
@@ -124,43 +129,47 @@ function makeWorld({ globals = {}, ward = true } = {}) {
         // ghost_strike_go comes from the flag-4 HaX mapping; the arm fires 5 s later
         strike() { w.set('ghost_strike_go', true); w.advance(6000); },
         row: rows => rows.filter(r => evalCond(r.cond, G)),
+        // click through the confirm row that holds: run its real onConfirm set_global actions in list order
+        confirm(rows) {
+            const r = w.row(rows).find(x => x.confirm);
+            if (!r) return false;
+            for (const a of r.onConfirm) { assert.equal(a.type, 'set_global'); w.set(a.key, a.value); }
+            return true;
+        },
         // the player's three pulls, offered only through a confirm row that holds
-        pull2() { if (!w.row(BED2).some(r => r.confirm)) return false; w.set('bed2_pump_isolated', true); return true; },
-        pull3() { if (!w.row(BED3).some(r => r.confirm)) return false; w.set('doyle_busy_bed3', true); w.set('bed3_pump_isolated', true); return true; },
-        cut17() { if (!w.row(PORT17).some(r => r.confirm)) return false; w.set('ghost_clinical_cut', true); return true; },
+        pull2() { return w.confirm(BED2); },
+        pull3() { return w.confirm(BED3); },
+        cut17() { return w.confirm(PORT17); },
         said: (owner, idx) => fired.some(f => f.owner === owner && f.idx === idx)
     };
     if (ward) w.loadWard();
     return w;
 }
 
-// ---------------------------------------------------------------- rows (PLAN_R5 2.3.3, 2.3.4, 2.3.9)
+// ---------------------------------------------------------------- rows (the real objects, PLAN_R5 2.3.3, 2.3.4, 2.3.9)
 
-const g = s => s.replace(/(!?)\b([a-z][a-z0-9_]*)\b/g, (m, bang, name) => `${bang}globalVars.${name}`);
-const BED2 = [
-    { id: 'idle', cond: g('!bed2_pump_hijacked') },
-    { id: 'pull', confirm: true, cond: g('bed2_crisis_live && !ghost_clinical_cut && !bed2_pump_isolated') },
-    { id: 'point', confirm: true, cond: g('bed2_crisis_live && ghost_clinical_cut && !bed2_pump_isolated') },
-    { id: 'on_it', cond: g('bed2_pump_isolated && bed2_crisis_live') },
-    { id: 'arrest', cond: g('bed2_arrested && !bed2_back') },
-    { id: 'over', cond: g('bed2_crisis_over') }
-];
-const BED3 = [
-    { id: 'idle', cond: g('!bed2_pump_hijacked') },
-    { id: 'pull', confirm: true, cond: g('bed2_crisis_live && !ghost_clinical_cut && !bed3_pump_isolated && !bed2_reset_underway') },
-    { id: 'cut', cond: g('bed2_crisis_live && ghost_clinical_cut') },
-    { id: 'doyle_at_bed2', cond: g('bed2_crisis_live && !ghost_clinical_cut && !bed3_pump_isolated && bed2_reset_underway') },
-    { id: 'alarm', cond: g('bed2_crisis_live && !ghost_clinical_cut && bed3_pump_isolated') },
-    { id: 'arrest', cond: g('bed2_arrested && !bed2_back') },
-    { id: 'over', cond: g('bed2_crisis_over') }
-];
-const PORT17 = [
-    { id: 'pre', confirm: true, cond: g('!bed2_pump_hijacked && !ghost_clinical_cut') },
-    { id: 'crisis', confirm: true, cond: g('bed2_crisis_live && !ghost_clinical_cut') },
-    { id: 'after', confirm: true, cond: g('!bed2_crisis_live && bed2_pump_hijacked && !ghost_clinical_cut') },
-    { id: 'empty', cond: g('ghost_clinical_cut') }
-];
-const LIGHTS_DOWN = g('bed2_pump_hijacked && !ghost_clinical_cut && !ward3_lights_restored');
+// Each row is one triggerOnInteract action of the rendered object, with its own condition; a
+// confirm row is a confirm_action, and onConfirm is its real action list.
+const objectById = id => {
+    const o = findAll(SC, n => n.id === id && Array.isArray(n.triggerOnInteract));
+    assert.equal(o.length, 1, `exactly one object ${id} with triggerOnInteract`);
+    return o[0];
+};
+const rowsOfObject = (id, names) => {
+    const acts = objectById(id).triggerOnInteract;
+    assert.equal(acts.length, names.length, `${id} has ${names.length} rows`);
+    return acts.map((a, i) => ({ id: names[i], confirm: a.type === 'confirm_action', cond: a.condition, onConfirm: a.onConfirm || [], action: a }));
+};
+const BED2 = rowsOfObject('bed2_pump_dock', ['idle', 'pull', 'point', 'on_it', 'arrest', 'over']);
+const BED3 = rowsOfObject('bed3_pump_dock', ['idle', 'pull', 'cut', 'doyle_at_bed2', 'alarm', 'arrest', 'over']);
+const PORT17 = rowsOfObject('port17_lead', ['pre', 'crisis', 'after', 'empty']);
+const roomLighting = id => SC.rooms[id].lighting;
+const darkVariant = id => {
+    const v = (roomLighting(id).variants || []).filter(x => /bed2_pump_hijacked/.test(x.condition || ''));
+    assert.equal(v.length, 1, `${id} has one Ward 3 emergency variant`);
+    return v[0];
+};
+const LIGHTS_DOWN = darkVariant('hospital_ward').condition;
 const STATE_KEYS = ['bed2_pump_hijacked', 'bed2_crisis_live', 'bed2_crisis_over', 'bed2_arrested', 'bed2_back',
     'ghost_clinical_cut', 'bed2_pump_isolated', 'bed3_pump_isolated', 'bed2_reset_underway'];
 const stateKey = G => STATE_KEYS.map(k => (G[k] ? k : null)).filter(Boolean).join(',') || '(pre-strike)';
@@ -203,11 +212,6 @@ function consoleCallsHold(G) {
     };
     return [probe(GH.consoleFirst, { restore_manifest_obtained: true }), probe(GH.consoleSecond, { ghost_offer_made: true })];
 }
-const findAll = (node, pred, out = []) => {
-    if (Array.isArray(node)) node.forEach(x => findAll(x, pred, out));
-    else if (node && typeof node === 'object') { if (pred(node)) out.push(node); Object.values(node).forEach(x => findAll(x, pred, out)); }
-    return out;
-};
 
 // ================================================================ structure
 
@@ -564,39 +568,48 @@ test('dock and port-17 rows: at most one row per object in every reachable state
     assert.ok(states.size >= 12, 'the exploration reaches the crisis, the arrest window and every ending');
 });
 
-test('scenario objects: dock/port rows and Ward 3 lighting variants match the plan when they exist (S7b)', t => {
-    const rowsOf = needle => findAll(SC, n => Array.isArray(n.triggerOnInteract) && JSON.stringify(n.triggerOnInteract).includes(needle));
-    const docks = [...rowsOf('bed2_pump_isolated'), ...rowsOf('bed3_pump_isolated'), ...rowsOf('ghost_clinical_cut')];
-    const lit = findAll(SC, n => n.lighting && Array.isArray(n.lighting.variants)
-        && n.lighting.variants.some(v => /bed2_pump_hijacked/.test(v.condition || '')));
-    if (!docks.length && !lit.length) { t.skip('no dock, port-17 or lighting-variant objects yet (S7b); the plan rows above stand in'); return; }
-    for (const room of lit) {
-        const v = room.lighting.variants.find(x => /bed2_pump_hijacked/.test(x.condition));
-        assert.equal(v.condition, LIGHTS_DOWN);
+test('scenario objects: dock and port-17 rows are real, confirms use closeX, lighting variants match the plan', () => {
+    for (const [name, rows] of [['Bed 2 dock', BED2], ['Bed 3 dock', BED3], ['port 17', PORT17]]) {
+        for (const r of rows) assert.equal(typeof r.cond, 'string', `${name} ${r.id} has a condition`);
+        for (const r of rows.filter(x => x.confirm)) {
+            assert.equal(r.action.closeX, true, `${name} ${r.id} closes with the X`);
+            assert.ok(r.action.confirmLabel && r.action.cancelLabel && r.action.text, `${name} ${r.id} is labelled`);
+            assert.ok(r.onConfirm.length && r.onConfirm.every(a => a.type === 'set_global'), `${name} ${r.id} only sets globals`);
+        }
     }
+    assert.deepEqual(BED2.filter(r => r.confirm).map(r => r.id), ['pull', 'point']);
+    assert.deepEqual(BED3.filter(r => r.confirm).map(r => r.id), ['pull']);
+    assert.deepEqual(PORT17.filter(r => r.confirm).map(r => r.id), ['pre', 'crisis', 'after']);
+    // what each confirm sets
+    for (const r of BED2.filter(x => x.confirm)) assert.deepEqual(r.onConfirm.map(a => a.key), ['bed2_pump_isolated']);
+    for (const r of PORT17.filter(x => x.confirm)) assert.deepEqual(r.onConfirm.map(a => a.key), ['ghost_clinical_cut']);
+    // lights: the same strike condition on both rooms, as the plan has it
+    const expect = 'globalVars.bed2_pump_hijacked && !globalVars.ghost_clinical_cut && !globalVars.ward3_lights_restored';
+    for (const room of ['hospital_ward', 'ward_hall']) {
+        const v = darkVariant(room);
+        assert.equal(v.condition, expect, `${room} variant condition`);
+        assert.equal(v.mode, 'dark');
+        assert.ok(Array.isArray(v.lights) && v.lights.length > 0, `${room} variant has lights`);
+    }
+    // the dock emitters key on the real object ids
+    const em = roomLighting('hospital_ward').emitters;
+    for (const id of ['bed2_pump_dock', 'bed3_pump_dock', 'bed2_monitor']) assert.ok(em[id], `emitter for ${id}`);
+    assert.ok(objectById('bed2_pump_dock') && SC.rooms.it_department.objects.some(o => o.id === 'port17_lead'), 'port17_lead is in it_department');
+    assert.ok(SC.rooms.hospital_ward.objects.some(o => o.id === 'bed2_pump_dock') && SC.rooms.hospital_ward.objects.some(o => o.id === 'bed3_pump_dock'));
 });
 
-test('Bed 3 confirm sets doyle_busy_bed3 before bed3_pump_isolated (applyActions re-checks each action in turn)', t => {
-    // An action list where an element sets bed3_pump_isolated: the busy flag must come first, in the
-    // same element's key order or an earlier element, or the busy action's own row condition
-    // (!bed3_pump_isolated) would fail once isolated is set.
-    const lists = findAll(SC, n => Object.values(n).some(v => Array.isArray(v)
-        && v.some(e => e && typeof e === 'object' && e.type && JSON.stringify(e).includes('bed3_pump_isolated'))));
-    const sites = [];
-    for (const n of lists) for (const v of Object.values(n)) {
-        if (!Array.isArray(v)) continue;
-        const s = v.map(e => JSON.stringify(e ?? ''));
-        const iso = s.findIndex(x => x.includes('"bed3_pump_isolated"') && !/startOnGlobal/.test(x));
-        if (iso < 0) continue;
-        const busy = s.findIndex(x => x.includes('"doyle_busy_bed3"'));
-        sites.push({ iso, busy, same: s[iso] });
-    }
-    if (!sites.length) { t.skip('no Bed 3 dock yet (S7b): nothing sets bed3_pump_isolated'); return; }
-    for (const { iso, busy, same } of sites) {
-        assert.ok(busy >= 0, 'the Bed 3 confirm also sets doyle_busy_bed3');
-        if (busy === iso) assert.ok(same.indexOf('doyle_busy_bed3') < same.indexOf('bed3_pump_isolated'));
-        else assert.ok(busy < iso, 'doyle_busy_bed3 is set first');
-    }
+test('Bed 3 confirm sets doyle_busy_bed3 before bed3_pump_isolated (applyActions re-checks each action in turn)', () => {
+    // Read the confirm's onConfirm list structurally. applyActions re-checks each action's condition,
+    // so setting bed3_pump_isolated first would fail the busy action's !bed3_pump_isolated row.
+    const confirms = BED3.filter(r => r.confirm);
+    assert.equal(confirms.length, 1, 'one Bed 3 confirm');
+    const keys = confirms[0].onConfirm.filter(a => a.type === 'set_global').map(a => a.key);
+    const busy = keys.indexOf('doyle_busy_bed3'), iso = keys.indexOf('bed3_pump_isolated');
+    assert.ok(busy >= 0 && iso >= 0, 'the confirm sets both doyle_busy_bed3 and bed3_pump_isolated');
+    assert.ok(busy < iso, `doyle_busy_bed3 (${busy}) is set before bed3_pump_isolated (${iso})`);
+    // and nothing else in the scenario sets bed3_pump_isolated through an action list
+    const setters = findAll(SC, n => n.type === 'set_global' && n.key === 'bed3_pump_isolated');
+    assert.equal(setters.length, 1, 'only the Bed 3 dock confirm sets bed3_pump_isolated');
 });
 
 test('S8 checks: the Bed 2 death timer and the bed4_window_closed setters', t => {
