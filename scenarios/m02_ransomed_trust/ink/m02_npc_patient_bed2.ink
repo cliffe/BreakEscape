@@ -32,7 +32,7 @@ VAR bed2_back = false
     -> DONE
 }
 {bed2_crisis_live:
-    Mrs Hargreaves: Dizzy, love. Something's wrong. #delivery: faint, frightened
+    Mrs Hargreaves: Dizzy, love. Something's wrong.
     #exit_conversation
     -> DONE
 }
