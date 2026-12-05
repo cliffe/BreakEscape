@@ -4,6 +4,7 @@ const [gid, port, out] = process.argv.slice(2);
 const BRANCH = process.env.BRANCH || 'caught';
 const L = await launch(gid, port, out);
 await L.page.evaluate(() => { window.__barkSeen = []; const seen = new Set(); const scan = (n) => { const t = (n.textContent || ''); const m = t.match(/My screen's locked me out[^\n]{0,80}/); if (m && !seen.has(m[0])) { seen.add(m[0]); window.__barkSeen.push({ t: Date.now(), text: m[0], cls: (n.className || n.parentElement?.className || '').toString().slice(0, 60) }); } }; new MutationObserver((ms) => { for (const m of ms) { m.addedNodes.forEach((n) => scan(n.nodeType === 1 ? n : n.parentElement || document.body)); if (m.type === 'characterData') scan(m.target.parentElement || document.body); } }).observe(document.body, { childList: true, subtree: true, characterData: true }); });
+await L.page.evaluate(() => { window.__barkCalls = []; const bs = window.barkSystem; if (bs && !bs.__wrapped) { bs.__wrapped = true; const o = bs.showBark.bind(bs); bs.showBark = (pl = {}) => { const r = o(pl); window.__barkCalls.push({ t: Date.now(), npc: pl.npcId, msg: String(pl.message ?? pl.text ?? '').slice(0, 120), route: bs.lastRoute?.route ?? null }); return r; }; } });
 const res = { branch: BRANCH, steps: [] };
 const step = (n, o = {}) => { res.steps.push({ n, ...o }); console.log(n, JSON.stringify(o).slice(0, 700)); };
 const btns = () => L.page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent).map(b => (b.innerText || '').trim()).filter(Boolean).slice(0, 30));
@@ -56,7 +57,12 @@ await sleep(800);
 await L.page.evaluate(() => window.MinigameFramework?.currentMinigame?.requestClose?.()).catch(() => {}); await sleep(500);
 // Darren arrives and barks
 let bark = null;
-for (let i = 0; i < 90 && !bark; i++) {
+for (let i = 0; i < 60 && !bark; i++) {
+  const c = await L.page.evaluate(() => window.__barkCalls.find(x => /locked me out/.test(x.msg)) ?? null);
+  if (c) { bark = c.msg; step('bark-call', c); await L.shot('04a_darren_bark_bubble'); await sleep(600); await L.shot('04b_darren_bark_bubble'); break; }
+  await sleep(500);
+}
+for (let i = 0; i < 0 && !bark; i++) {
   bark = await L.page.evaluate(() => { if (window.__barkSeen?.length) return window.__barkSeen[0].text; const t = document.body.innerText; const m = t.match(/My screen's locked me out[^\n]*/); return m ? m[0] : null; });
   if (!bark) await sleep(1000);
 }

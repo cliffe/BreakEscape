@@ -1,0 +1,227 @@
+{
+ "branch": "other",
+ "steps": [
+  {
+   "n": "seat-opening",
+   "text": "This is the same minute, from Hana's side. Nobody is in trouble for clicking a convincing page; it happens to careful people. The tally below only shows what each choice would and would not clear up.",
+   "order": [
+    "epr-tc-seat-heading",
+    "epr-tc-noblame",
+    "epr-tc-prompt",
+    "epr-tc-log epr-tc-replay-log",
+    "epr-tc-tail",
+    "epr-tc-fixed",
+    "epr-tc-choices"
+   ]
+  },
+  {
+   "n": "seat-after-pick",
+   "text": "This is the same minute, from Hana's side. Nobody is in trouble for clicking a convincing page; it happens to careful people. The tally below only shows what each choice would and would not clear up.",
+   "order": [
+    "epr-tc-seat-heading",
+    "epr-tc-noblame",
+    "epr-tc-log epr-tc-replay-log",
+    "epr-tc-tail",
+    "epr-tc-fixed",
+    "epr-tc-choices",
+    "epr-tc-continue"
+   ]
+  },
+  {
+   "n": "after-continue",
+   "g": {
+    "kit_ep": "ca08",
+    "ca08_said": false,
+    "kit_quiet": true,
+    "kit_caught": false,
+    "kit_ca08_out": false,
+    "kit_ca08_done": false,
+    "kit_ca08_there": false,
+    "kit_key_caught": false,
+    "kit_attack_done": false,
+    "kit_defend_done": false,
+    "kit_ca08_reported": false,
+    "kit_ca08_response": "tell",
+    "kit_ca08_host_said": false,
+    "kit_ca08_hour_landed": true
+   },
+   "text": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | The first hour | (done) | 3 | Ayaan | 4 | Defend | 5 | Debrief | Try it in the room | Say it out loud | Now say it out loud. Anjali Rao is over there: go and tell her what you would report. Your place on the kiosk is saved. "
+  },
+  {
+   "n": "interact-failed",
+   "ok": false,
+   "reason": "minigame-active",
+   "activeMinigame": {
+    "id": "episode-runner",
+    "type": "EpisodeRunnerMinigame",
+    "title": "Training kiosk",
+    "isActive": true
+   },
+   "hint": "episode-runner is open and main-world input is disabled, so a player cannot reach this target either. Close it first (window.__test.minigame.close()) or drive window.__test.minigame."
+  },
+  {
+   "n": "skipped-say-it"
+  },
+  {
+   "n": "inbox",
+   "text": "Ayaan's inbox after the click | 1 Brief | (done) | 2 Sort | 3 Review | 4 Result | × | 0 of 6 sorted | Signs reported or checked for the team: 0 | Unread. | Quayholt Sign-in | 15:02 | Sign-in prompt Quayholt Sign-in: sign-in request | Unread. | Ayaan Warsame | 15:08 | Your settlement payment | Unread"
+  },
+  {
+   "n": "answer I think I've sent something to the wrong client",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "answer Sign-in prompt",
+   "sel": true,
+   "ok": true,
+   "v": "trust"
+  },
+  {
+   "n": "answer Your settlement payment",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "answer Your claims system password was reset",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "answer Your files are locked",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "answer Planned maintenance on the claims system, Saturday 08:00 to 12:00",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "adv0",
+   "mg": "InboxTriageMinigame",
+   "text": "Ayaan's inbox after the click | 1 Brief | (done) | 2 Sort | 3 Review | 4 Result | × | Verdict locked: Report. | 6 of 6 sorted | Signs reported or checked for the team: 3 | Quayholt Sign-in | 15:02 | S",
+   "btns": [
+    "×",
+    "Quayholt Sign-in\n15:02\nSign-in prompt Quayholt Sign-in: sign-in request\nApproved",
+    "Ayaan Warsame\n15:08\nYour settlement payment\nReported",
+    "Quayholt IT\n15:05\nYour claims system password was reset\nReported",
+    "Reuben Ofori\n09:21\nI think I've sent something to the wrong client\nReported",
+    "shared drive\n15:40\nWeb page Your files are locked\nReported",
+    "Quayholt IT\n08:05\nPlanned maintenance on the claims system, Saturday 08:00 to 12:00\nReported",
+    "See result"
+   ]
+  },
+  {
+   "n": "step-away-clicked",
+   "went": true,
+   "g": {
+    "kit_ep": "ca08",
+    "ca08_said": false,
+    "kit_quiet": true,
+    "kit_caught": false,
+    "kit_ca08_out": true,
+    "kit_ca08_done": false,
+    "kit_ca08_there": false,
+    "kit_key_caught": false,
+    "kit_attack_done": true,
+    "kit_defend_done": true,
+    "kit_ca08_reported": true,
+    "kit_ca08_response": "tell",
+    "kit_ca08_host_said": false,
+    "kit_ca08_hour_landed": true
+   }
+  },
+  {
+   "n": "bark-call",
+   "t": 1796429575708,
+   "npc": "kit_darren_price",
+   "msg": "My screen's locked me out. If someone's in my account, I'm reporting it now.",
+   "route": "bubble"
+  },
+  {
+   "n": "bark",
+   "seen": [],
+   "bark": "My screen's locked me out. If someone's in my account, I'm reporting it now.",
+   "g": {
+    "kit_ep": "ca08",
+    "ca08_said": false,
+    "kit_quiet": true,
+    "kit_caught": false,
+    "kit_ca08_out": true,
+    "kit_ca08_done": false,
+    "kit_ca08_there": true,
+    "kit_key_caught": false,
+    "kit_attack_done": true,
+    "kit_defend_done": true,
+    "kit_ca08_reported": true,
+    "kit_ca08_response": "tell",
+    "kit_ca08_host_said": false,
+    "kit_ca08_hour_landed": true
+   }
+  },
+  {
+   "n": "bark-elements",
+   "bt": [
+    "Clear all"
+   ]
+  },
+  {
+   "n": "interact-darren",
+   "ok": true,
+   "via": "minigame",
+   "opened": {
+    "id": "person-chat",
+    "title": "Darren Price"
+   }
+  },
+  {
+   "n": "chat0",
+   "speaker": "Darren Price",
+   "text": "My account had someone else in it after a click. The first odd sign is the one to report, and the sooner the less they reach.",
+   "choices": []
+  },
+  {
+   "n": "chat1",
+   "speaker": "Darren Price",
+   "text": "My account had someone else in it after a click. The first odd sign is the one to report, and the sooner the less they reach.",
+   "choices": [
+    "See you later."
+   ]
+  },
+  {
+   "n": "chat2",
+   "speaker": "playtest",
+   "text": "See you later.",
+   "choices": []
+  },
+  {
+   "n": "chat3"
+  },
+  {
+   "n": "end",
+   "g": {
+    "kit_ep": "ca08",
+    "ca08_said": false,
+    "kit_quiet": true,
+    "kit_caught": false,
+    "kit_ca08_out": true,
+    "kit_ca08_done": false,
+    "kit_ca08_there": true,
+    "kit_key_caught": false,
+    "kit_attack_done": true,
+    "kit_defend_done": true,
+    "kit_ca08_reported": true,
+    "kit_ca08_response": "tell",
+    "kit_ca08_host_said": false,
+    "kit_ca08_hour_landed": true
+   }
+  }
+ ],
+ "errs": []
+}

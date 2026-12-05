@@ -1,0 +1,334 @@
+{
+ "steps": [
+  {
+   "n": "kiosk",
+   "text": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | 2 | Research | 3 | Build | 4 | Write | 5 | Your message | 6 | Defend | 7 | Debrief | Quayholt Insurance | You're on a training day at Qua"
+  },
+  {
+   "n": "after-osint",
+   "text": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | Research | (done) | 3 | Build | 4 | Write | 5 | Your message | 6 | Defend | 7 | Debrief | Build | Build the page your messag"
+  },
+  {
+   "n": "built",
+   "r": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "built": true,
+   "domain": "lookalike"
+  },
+  {
+   "n": "sent",
+   "landed": true
+  },
+  {
+   "n": "flip",
+   "stage": "flip",
+   "text": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | Research | (done) | 3 | Build | (done) | 4 | Write | (done) | 5 | Your message | 6 | Defend | 7 | Debrief | Now it lands on a colleague | The message | This is the email you sent Leo, the operations colleague who places the weekly Fernside order. The parts picked out below are what would give it away. | This week's Fernside order | From | Quayholt Operations <operations@quayholt.example> | To | leo.brennan@quayholt.example | Time | 09:05 | Hi Leo, | This week's Fernside catering order is still outstanding and Friday's delivery depends on it going in today. | Place the order through the Fernside portal you've got bookmarked, as you always do. | The From line carries the operations address Leo acts on, so the reminder reads as routine, but it was forged: operations never sent it. | This pushes you to place the order today, before you stop to wonder why the portal is asking you to prove you are human. | The page you built | This is the page you built, as Leo Brennan meets it on your look-alike address, which he takes for the Fernside portal. Anything that would give it away is picked out below. | orders-fernside.example | Verify you are human | A smooth, routine-looking accessibility check | What did this page copy? | Something about this one did not add up. | Your page sat on a look-alike address, not Fer",
+   "page": true
+  },
+  {
+   "n": "defend-open",
+   "text": "A morning of Quayholt web pages | 1 Brief | 2 Sort | 3 Review | 4 Result | × | Pages to check: 7 pages | The kiosk has a morning's worth of web pages open, the kind that turn up while you're trying to"
+  },
+  {
+   "n": "stepaway-panel",
+   "panel": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | Research | (done) | 3 | Build | (done) | 4 | Write | (done) | 5 | Your message | (done) | 6 | Defend | (done) | 7 | Debrief | Try it in the room | Before the debrief | Go and see Darren at his workstation for a minute. He may ask you something about a supplier page. Your place on the kiosk is saved. | See Darren at his deskStraight to the debrief",
+   "g": {
+    "kit_ep": "ca10",
+    "kit_quiet": true,
+    "kit_caught": true,
+    "kit_ca10_out": false,
+    "kit_ca10_done": false,
+    "kit_ca10_asked": false,
+    "kit_ca10_moved": false,
+    "kit_ca10_there": false,
+    "kit_key_caught": true,
+    "kit_attack_done": true,
+    "kit_defend_done": true,
+    "se_landing_pages": {
+     "fake_check_fernside": {
+      "pageId": "fake_check_fernside",
+      "targetId": "order_colleague",
+      "choices": {
+       "brand": null,
+       "purpose": null,
+       "domainId": null,
+       "logo": null,
+       "wording": null,
+       "fields": [],
+       "padlock": false,
+       "check": {
+        "hostId": "lookalike",
+        "pretextId": "fits",
+        "urgencyId": "calm",
+        "stepsId": "smooth"
+       }
+      },
+      "credibility": 83,
+      "gatesPassed": true,
+      "meetsThreshold": true,
+      "tellsFound": [],
+      "victim": null,
+      "built": true
+     }
+    },
+    "kit_ca10_host_said": false,
+    "kit_ca10_check_choice": "",
+    "phish_order_colleague_landed": true,
+    "phish_order_colleague_attempts": 1,
+    "landing_fake_check_fernside_built": true,
+    "landing_fake_check_fernside_domain": "lookalike",
+    "se_landing_drafts": {
+     "fake_check_fernside": {
+      "brand": null,
+      "purpose": null,
+      "domainId": null,
+      "logo": null,
+      "wording": null,
+      "fields": [],
+      "padlock": false,
+      "check": {
+       "hostId": "lookalike",
+       "pretextId": "fits",
+       "urgencyId": "calm",
+       "stepsId": "smooth"
+      }
+     }
+    }
+   }
+  },
+  {
+   "n": "task-state-before-click",
+   "hud": [
+    "Objectives",
+    "Objectives",
+    "Objectives",
+    "✓\nBuild and send the page\n✓\nSend your lure email\n✓\nWork through the morning's web pages\n✓\nWork through the web pages",
+    "✓\nBuild and send the page\n✓\nSend your lure email",
+    "✓\nSend your lure email",
+    "✓\nSend your lure email",
+    "✓"
+   ],
+   "tasks": "null"
+  },
+  {
+   "n": "after-go",
+   "g": {
+    "kit_ep": "ca10",
+    "kit_quiet": true,
+    "kit_caught": true,
+    "kit_ca10_out": true,
+    "kit_ca10_done": false,
+    "kit_ca10_asked": false,
+    "kit_ca10_moved": false,
+    "kit_ca10_there": true,
+    "kit_key_caught": true,
+    "kit_attack_done": true,
+    "kit_defend_done": true,
+    "se_landing_pages": {
+     "fake_check_fernside": {
+      "pageId": "fake_check_fernside",
+      "targetId": "order_colleague",
+      "choices": {
+       "brand": null,
+       "purpose": null,
+       "domainId": null,
+       "logo": null,
+       "wording": null,
+       "fields": [],
+       "padlock": false,
+       "check": {
+        "hostId": "lookalike",
+        "pretextId": "fits",
+        "urgencyId": "calm",
+        "stepsId": "smooth"
+       }
+      },
+      "credibility": 83,
+      "gatesPassed": true,
+      "meetsThreshold": true,
+      "tellsFound": [],
+      "victim": null,
+      "built": true
+     }
+    },
+    "kit_ca10_host_said": false,
+    "kit_ca10_check_choice": "",
+    "phish_order_colleague_landed": true,
+    "phish_order_colleague_attempts": 1,
+    "landing_fake_check_fernside_built": true,
+    "landing_fake_check_fernside_domain": "lookalike",
+    "se_landing_drafts": {
+     "fake_check_fernside": {
+      "brand": null,
+      "purpose": null,
+      "domainId": null,
+      "logo": null,
+      "wording": null,
+      "fields": [],
+      "padlock": false,
+      "check": {
+       "hostId": "lookalike",
+       "pretextId": "fits",
+       "urgencyId": "calm",
+       "stepsId": "smooth"
+      }
+     }
+    }
+   },
+   "hud": [
+    "Objectives",
+    "Objectives",
+    "Objectives",
+    "✓\nBuild and send the page\n✓\nSend your lure email\n✓\nWork through the morning's web pages\n✓\nWork through the web pages\n◆\nSee Darren at his desk\n○\nSee Darren at his workstation",
+    "✓\nBuild and send the page\n✓\nSend your lure email",
+    "✓\nSend your lure email",
+    "✓\nSend your lure email",
+    "✓"
+   ],
+   "tasks": "null"
+  },
+  {
+   "n": "cue",
+   "hud": [
+    "Objectives",
+    "Objectives",
+    "Objectives",
+    "✓\nBuild and send the page\n✓\nSend your lure email\n✓\nWork through the morning's web pages\n✓\nWork through the web pages\n◆\nSee Darren at his desk\n○\nSee Darren at his workstation",
+    "✓\nBuild and send the page\n✓\nSend your lure email",
+    "✓\nSend your lure email",
+    "✓\nSend your lure email",
+    "✓"
+   ],
+   "blocking": null,
+   "bodyCue": [
+    "New Objective: See Darren at his desk",
+    "New Task: See Darren at his workstation",
+    "See Darren at his desk",
+    "See Darren at his workstation",
+    "Objective Updated: New Task: See Darren at his workstation"
+   ]
+  },
+  {
+   "n": "interact-darren",
+   "ok": true,
+   "via": "minigame",
+   "opened": {
+    "id": "person-chat",
+    "title": "Darren Price"
+   }
+  },
+  {
+   "n": "chat0",
+   "speaker": "Darren Price",
+   "text": "It says press Windows and R, then paste and press Enter. It's off my bookmarks. Shall I?",
+   "choices": []
+  },
+  {
+   "n": "chat1",
+   "speaker": "Darren Price",
+   "text": "It says press Windows and R, then paste and press Enter. It's off my bookmarks. Shall I?",
+   "choices": [
+    "Close that tab and ring security now.",
+    "Go on. Your phone prompt still guards the account.",
+    "[Say nothing]"
+   ]
+  },
+  {
+   "n": "chat2",
+   "speaker": "playtest",
+   "text": "Close that tab and ring security now.",
+   "choices": []
+  },
+  {
+   "n": "chat3",
+   "speaker": "Darren Price",
+   "text": "Closing it. I'll ring security.",
+   "choices": []
+  },
+  {
+   "n": "chat4"
+  },
+  {
+   "n": "end",
+   "g": {
+    "kit_ep": "ca10",
+    "kit_quiet": true,
+    "kit_caught": true,
+    "kit_ca10_out": true,
+    "kit_ca10_done": true,
+    "kit_ca10_asked": true,
+    "kit_ca10_moved": false,
+    "kit_ca10_there": true,
+    "kit_key_caught": true,
+    "kit_attack_done": true,
+    "kit_defend_done": true,
+    "se_landing_pages": {
+     "fake_check_fernside": {
+      "pageId": "fake_check_fernside",
+      "targetId": "order_colleague",
+      "choices": {
+       "brand": null,
+       "purpose": null,
+       "domainId": null,
+       "logo": null,
+       "wording": null,
+       "fields": [],
+       "padlock": false,
+       "check": {
+        "hostId": "lookalike",
+        "pretextId": "fits",
+        "urgencyId": "calm",
+        "stepsId": "smooth"
+       }
+      },
+      "credibility": 83,
+      "gatesPassed": true,
+      "meetsThreshold": true,
+      "tellsFound": [],
+      "victim": null,
+      "built": true
+     }
+    },
+    "kit_ca10_host_said": false,
+    "kit_ca10_check_choice": "close",
+    "phish_order_colleague_landed": true,
+    "phish_order_colleague_attempts": 1,
+    "landing_fake_check_fernside_built": true,
+    "landing_fake_check_fernside_domain": "lookalike",
+    "se_landing_drafts": {
+     "fake_check_fernside": {
+      "brand": null,
+      "purpose": null,
+      "domainId": null,
+      "logo": null,
+      "wording": null,
+      "fields": [],
+      "padlock": false,
+      "check": {
+       "hostId": "lookalike",
+       "pretextId": "fits",
+       "urgencyId": "calm",
+       "stepsId": "smooth"
+      }
+     }
+    }
+   },
+   "hud": [
+    "Objectives",
+    "Objectives",
+    "Objectives",
+    "✓\nBuild and send the page\n✓\nSend your lure email\n✓\nWork through the morning's web pages\n✓\nWork through the web pages\n✓\nSee Darren at his desk\n✓\nSee Darren at his workstation",
+    "✓\nBuild and send the page\n✓\nSend your lure email",
+    "✓\nSend your lure email",
+    "✓\nSend your lure email",
+    "✓"
+   ],
+   "tasks": "null"
+  }
+ ],
+ "errs": []
+}

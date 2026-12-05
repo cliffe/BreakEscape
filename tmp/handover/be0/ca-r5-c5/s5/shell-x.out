@@ -1,0 +1,285 @@
+capture-log 1400x1000                    ok
+capture-log 915x412                      ok
+capture-log 800x600                      ok
+capture-log 390x844                      ok
+rogue-ap 1400x1000                       ok
+rogue-ap 915x412                         ok
+rogue-ap 800x600                         ok
+rogue-ap 390x844                         ok
+wifi-panel 1400x1000                     ok
+wifi-panel 915x412                       ok
+wifi-panel 800x600                       ok
+wifi-panel 390x844                       ok
+lockpicking 1400x1000                    ok
+lockpicking 915x412                      ok
+lockpicking 800x600                      ok
+lockpicking 390x844                      ok
+lockpicking-phaser 1400x1000             ok
+lockpicking-phaser 915x412               ok
+lockpicking-phaser 800x600               ok
+lockpicking-phaser 390x844               ok
+dusting 1400x1000                        ok
+dusting 915x412                          ok
+dusting 800x600                          ok
+dusting 390x844                          ok
+notes 1400x1000                          ok
+notes 915x412                            ok
+notes 800x600                            ok
+notes 390x844                            ok
+bluetooth-scanner 1400x1000              ok
+bluetooth-scanner 915x412                ok
+bluetooth-scanner 800x600                ok
+bluetooth-scanner 390x844                ok
+ble-scanner 1400x1000                    ok
+ble-scanner 915x412                      ok
+ble-scanner 800x600                      ok
+ble-scanner 390x844                      ok
+biometrics 1400x1000                     ok
+biometrics 915x412                       ok
+biometrics 800x600                       ok
+biometrics 390x844                       ok
+fingerprint-reader 1400x1000             ok
+fingerprint-reader 915x412               ok
+fingerprint-reader 800x600               ok
+fingerprint-reader 390x844               ok
+container 1400x1000                      ok
+container 915x412                        ok
+container 800x600                        ok
+container 390x844                        ok
+phone-chat 1400x1000                     ok
+phone-chat 915x412                       ok
+phone-chat 800x600                       ok
+phone-chat 390x844                       ok
+mail-client 1400x1000                    no X (disableClose scene)
+mail-client 915x412                      no X (disableClose scene)
+mail-client 800x600                      no X (disableClose scene)
+mail-client 390x844                      no X (disableClose scene)
+intel-board 1400x1000                    no X (disableClose scene)
+intel-board 915x412                      no X (disableClose scene)
+intel-board 800x600                      no X (disableClose scene)
+intel-board 390x844                      no X (disableClose scene)
+osint-browser 1400x1000                  no X (disableClose scene)
+osint-browser 915x412                    no X (disableClose scene)
+osint-browser 800x600                    no X (disableClose scene)
+osint-browser 390x844                    no X (disableClose scene)
+inbox-triage 1400x1000                   no X (disableClose scene)
+inbox-triage 915x412                     no X (disableClose scene)
+inbox-triage 800x600                     no X (disableClose scene)
+inbox-triage 390x844                     no X (disableClose scene)
+episode-runner 1400x1000                 no X (disableClose scene)
+episode-runner 915x412                   no X (disableClose scene)
+episode-runner 800x600                   no X (disableClose scene)
+episode-runner 390x844                   no X (disableClose scene)
+consequence-sandbox 1400x1000            no X (disableClose scene)
+consequence-sandbox 915x412              no X (disableClose scene)
+consequence-sandbox 800x600              no X (disableClose scene)
+consequence-sandbox 390x844              no X (disableClose scene)
+pretext-prep 1400x1000                   no X (disableClose scene)
+pretext-prep 915x412                     no X (disableClose scene)
+pretext-prep 800x600                     no X (disableClose scene)
+pretext-prep 390x844                     no X (disableClose scene)
+landing-page-builder 1400x1000           no X (disableClose scene)
+landing-page-builder 915x412             no X (disableClose scene)
+landing-page-builder 800x600             no X (disableClose scene)
+landing-page-builder 390x844             no X (disableClose scene)
+sort-drill 1400x1000                     no X (disableClose scene)
+sort-drill 915x412                       no X (disableClose scene)
+sort-drill 800x600                       no X (disableClose scene)
+sort-drill 390x844                       no X (disableClose scene)
+concern-form 1400x1000                   ok
+concern-form 915x412                     ok
+concern-form 800x600                     ok
+concern-form 390x844                     ok
+helpdesk-request 1400x1000               no X (disableClose scene)
+helpdesk-request 915x412                 no X (disableClose scene)
+helpdesk-request 800x600                 no X (disableClose scene)
+helpdesk-request 390x844                 no X (disableClose scene)
+privacy-panel 1400x1000                  no X (disableClose scene)
+privacy-panel 915x412                    no X (disableClose scene)
+privacy-panel 800x600                    no X (disableClose scene)
+privacy-panel 390x844                    no X (disableClose scene)
+password-guesser 1400x1000               no X (disableClose scene)
+password-guesser 915x412                 no X (disableClose scene)
+password-guesser 800x600                 no X (disableClose scene)
+password-guesser 390x844                 no X (disableClose scene)
+play-stage-test 1400x1000                no X (disableClose scene)
+play-stage-test 915x412                  no X (disableClose scene)
+play-stage-test 800x600                  no X (disableClose scene)
+play-stage-test 390x844                  no X (disableClose scene)
+sheet-marker 1400x1000                   no X (disableClose scene)
+sheet-marker 915x412                     no X (disableClose scene)
+sheet-marker 800x600                     no X (disableClose scene)
+sheet-marker 390x844                     no X (disableClose scene)
+reply-board 1400x1000                    no X (disableClose scene)
+reply-board 915x412                      no X (disableClose scene)
+reply-board 800x600                      no X (disableClose scene)
+reply-board 390x844                      no X (disableClose scene)
+shared-desk 1400x1000                    no X (disableClose scene)
+shared-desk 915x412                      no X (disableClose scene)
+shared-desk 800x600                      no X (disableClose scene)
+shared-desk 390x844                      no X (disableClose scene)
+takeover-clock 1400x1000                 no X (disableClose scene)
+takeover-clock 915x412                   no X (disableClose scene)
+takeover-clock 800x600                   no X (disableClose scene)
+takeover-clock 390x844                   no X (disableClose scene)
+ops-cracker 1400x1000                    no X (disableClose scene)
+ops-cracker 915x412                      no X (disableClose scene)
+ops-cracker 800x600                      no X (disableClose scene)
+ops-cracker 390x844                      no X (disableClose scene)
+assistant-chat 1400x1000                 no X (disableClose scene)
+assistant-chat 915x412                   no X (disableClose scene)
+assistant-chat 800x600                   no X (disableClose scene)
+assistant-chat 390x844                   no X (disableClose scene)
+engagement-report 1400x1000              no X (disableClose scene)
+engagement-report 915x412                no X (disableClose scene)
+engagement-report 800x600                no X (disableClose scene)
+engagement-report 390x844                no X (disableClose scene)
+authenticator 1400x1000                  no X (disableClose scene)
+authenticator 915x412                    no X (disableClose scene)
+authenticator 800x600                    no X (disableClose scene)
+authenticator 390x844                    no X (disableClose scene)
+authenticator-live 1400x1000             no X (disableClose scene)
+authenticator-live 915x412               no X (disableClose scene)
+authenticator-live 800x600               no X (disableClose scene)
+authenticator-live 390x844               no X (disableClose scene)
+code-device 1400x1000                    no X (disableClose scene)
+code-device 915x412                      no X (disableClose scene)
+code-device 800x600                      no X (disableClose scene)
+code-device 390x844                      no X (disableClose scene)
+pin 1400x1000                            ok
+pin 915x412                              ok
+pin 800x600                              ok
+pin 390x844                              ok
+password 1400x1000                       ok
+password 915x412                         ok
+password 800x600                         ok
+password 390x844                         ok
+text-file 1400x1000                      ok
+text-file 915x412                        ok
+text-file 800x600                        ok
+text-file 390x844                        ok
+title-screen 1400x1000                   no X (disableClose scene)
+title-screen 915x412                     no X (disableClose scene)
+title-screen 800x600                     no X (disableClose scene)
+title-screen 390x844                     no X (disableClose scene)
+rfid 1400x1000                           ok
+rfid 915x412                             ok
+rfid 800x600                             ok
+rfid 390x844                             ok
+vm-launcher 1400x1000                    ok
+vm-launcher 915x412                      ok
+vm-launcher 800x600                      ok
+vm-launcher 390x844                      ok
+flag-station 1400x1000                   ok
+flag-station 915x412                     ok
+flag-station 800x600                     ok
+flag-station 390x844                     ok
+ransomware-display 1400x1000             ok
+ransomware-display 915x412               ok
+ransomware-display 800x600               ok
+ransomware-display 390x844               ok
+siem-dashboard 1400x1000                 ok
+siem-dashboard 915x412                   ok
+siem-dashboard 800x600                   ok
+siem-dashboard 390x844                   ok
+network-segmentation-map 1400x1000       ok
+network-segmentation-map 915x412         ok
+network-segmentation-map 800x600         ok
+network-segmentation-map 390x844         ok
+ehr-terminal 1400x1000                   ok
+ehr-terminal 915x412                     ok
+ehr-terminal 800x600                     ok
+ehr-terminal 390x844                     ok
+backup-recovery 1400x1000                ok
+backup-recovery 915x412                  ok
+backup-recovery 800x600                  ok
+backup-recovery 390x844                  ok
+command-board 1400x1000                  ok
+command-board 915x412                    ok
+command-board 800x600                    ok
+command-board 390x844                    ok
+esd-pushbutton 1400x1000                 ok
+esd-pushbutton 915x412                   ok
+esd-pushbutton 800x600                   ok
+esd-pushbutton 390x844                   ok
+infusion-pump 1400x1000                  ok
+infusion-pump 915x412                    ok
+infusion-pump 800x600                    ok
+infusion-pump 390x844                    ok
+sis-config-threshold 1400x1000           ok
+sis-config-threshold 915x412             ok
+sis-config-threshold 800x600             ok
+sis-config-threshold 390x844             ok
+network-architecture 1400x1000           ok
+network-architecture 915x412             ok
+network-architecture 800x600             ok
+network-architecture 390x844             ok
+alarm-panel 1400x1000                    ok
+alarm-panel 915x412                      ok
+alarm-panel 800x600                      ok
+alarm-panel 390x844                      ok
+claims-management-system 1400x1000       ok
+claims-management-system 915x412         ok
+claims-management-system 800x600         ok
+claims-management-system 390x844         ok
+forensic-data-platform 1400x1000         ok
+forensic-data-platform 915x412           ok
+forensic-data-platform 800x600           ok
+forensic-data-platform 390x844           ok
+ncsc-brief 1400x1000                     ok
+ncsc-brief 915x412                       ok
+ncsc-brief 800x600                       ok
+ncsc-brief 390x844                       ok
+scada-historian 1400x1000                ok
+scada-historian 915x412                  ok
+scada-historian 800x600                  ok
+scada-historian 390x844                  ok
+log-filter 1400x1000                     ok
+log-filter 915x412                       ok
+log-filter 800x600                       ok
+log-filter 390x844                       ok
+ops-log 1400x1000                        ok
+ops-log 915x412                          ok
+ops-log 800x600                          ok
+ops-log 390x844                          ok
+drug-library-integrity 1400x1000         ok
+drug-library-integrity 915x412           ok
+drug-library-integrity 800x600           ok
+drug-library-integrity 390x844           ok
+coverage-decision-form 1400x1000         ok
+coverage-decision-form 915x412           ok
+coverage-decision-form 800x600           ok
+coverage-decision-form 390x844           ok
+warranty-checklist 1400x1000             ok
+warranty-checklist 915x412               ok
+warranty-checklist 800x600               ok
+warranty-checklist 390x844               ok
+blockchain-explorer 1400x1000            ok
+blockchain-explorer 915x412              ok
+blockchain-explorer 800x600              ok
+blockchain-explorer 390x844              ok
+shredded-document 1400x1000              ok
+shredded-document 915x412                ok
+shredded-document 800x600                ok
+shredded-document 390x844                ok
+cryptex 1400x1000                        ok
+cryptex 915x412                          ok
+cryptex 800x600                          ok
+cryptex 390x844                          ok
+combination 1400x1000                    ok
+combination 915x412                      ok
+combination 800x600                      ok
+combination 390x844                      ok
+examine 1400x1000                        ok
+examine 915x412                          ok
+examine 800x600                          ok
+examine 390x844                          ok
+patch-panel 1400x1000                    ok
+patch-panel 915x412                      ok
+patch-panel 800x600                      ok
+patch-panel 390x844                      ok
+pin message 1400x1000                    ok keys stay at 390
+pin message 915x412                      ok keys stay at 149
+pin message 800x600                      ok keys stay at 231
+pin message 390x844                      ok keys stay at 348
+SHELL-X-CHECK 188 checked, 0 failed
