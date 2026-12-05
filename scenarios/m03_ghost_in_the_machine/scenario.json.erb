@@ -77,7 +77,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
 
 %>
 {
-  "scenario_brief": "Somebody sold Ghost the way into St. Catherine's. The trail leads to WhiteHat Security, a respectable pentest firm with Zero Day Syndicate's exploit market running out of its back rooms. Walk in as a recruit, clone your way past the card readers, and come back after hours for their training network and the paper trail. Then decide what happens to the people who made that night possible.",
+  "scenario_brief": "Somebody sold Ghost the way into St. Catherine's. The trail leads to WhiteHat Security, a respectable pentest firm with Zero Day Syndicate's exploit market running out of its back rooms. Walk in as a recruit, clone your way past the card readers, and go after their training network and the paper trail. Then decide what happens to the people who made that night possible.",
 
   "show_scenario_brief": "once",
 
@@ -209,7 +209,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           { "text": "DANNY FOSTER: LEFT TO CHOOSE, phone off, whereabouts unknown", "style": "warning", "condition": "globalVars.danny_fate === 'left' && globalVars.danny_ko !== true" },
           { "text": "DANNY FOSTER: TAKEN DOWN IN HIS OWN OFFICE", "style": "warning", "condition": "globalVars.danny_fate === 'ko'" },
           { "text": "DANNY FOSTER: KNOCKED OUT AFTER YOU'D SPOKEN, picked up in his office", "style": "warning", "condition": "globalVars.danny_ko === true && globalVars.danny_fate !== 'ko' && !!globalVars.danny_fate" },
-          { "text": "DANNY FOSTER: NEVER FOUND, his name is still in the recon files", "style": "warning", "condition": "!globalVars.danny_fate" },
+          { "text": "DANNY FOSTER: NOT SEEN, his name is still in the recon files", "style": "warning", "condition": "!globalVars.danny_fate" },
           { "text": "NINE MORE HOSPITALS ON THE SAME FTP BUILD: named by Foster, patched before the next job", "style": "entry", "condition": "globalVars.danny_named_sites === true" },
           { "text": "THE NEXT HOSPITAL: somewhere on the 214-site survey, still running St. Catherine's build", "style": "warning", "condition": "globalVars.danny_named_sites !== true" },
           { "text": "TERRY MOTT, NIGHT GUARD: KNOCKED OUT ON SHIFT", "style": "warning", "condition": "globalVars.guard_knocked_out === true" },
@@ -984,7 +984,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "timedMessages": [
             {
               "delay": 3000,
-              "message": "Your interview's with Victoria Sterling in the conference room, behind a staff card reader. Reception will sign you in. Message me if you get stuck.",
+              "message": "Your interview's with Victoria Sterling in the conference room. Reception will sign you in. Message me if you get stuck.",
               "type": "text",
               "waitForEvent": "conversation_closed:briefing_cutscene"
             }
@@ -1079,7 +1079,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:victoria_card_cloned",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "skipIfGlobal": "clone_call_done", "message": "Card's saved. Thank her. Once you step out into the hallway the day's over: you leave with the visitors, and we come back after dark." }
+              "sendTimedMessage": { "delay": 2500, "skipIfGlobal": "clone_call_done", "message": "Card's saved. Thank her. Once you step out into the hallway the day's over: you leave with the visitors." }
             },
             {
               "_comment": "P1-8/P1-18: reading the printed transaction log completes find_operational_logs (its own visible beat). onRead on the drop-site log item sets transaction_log_read.",
@@ -1099,7 +1099,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "_comment": "Pass 4: the post-clone phone call is replaced by the night_transition cutscene (reception_lobby), which plays on the first hallway entry after the clone. HaX's instruction follows as a text the player can reread.",
               "eventPattern": "conversation_closed:night_transition",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 0, "message": "You're in. Server room's at the north end of the main hallway: use Sterling's card at the reader. Mind the guard in the executive wing." }
+              "sendTimedMessage": { "delay": 0, "message": "You're in. Server room's at the north end of the main hallway: use Sterling's card at the reader." }
             },
             {
               "eventPattern": "item_picked_up:workstation",
@@ -1179,10 +1179,12 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "sendTimedMessage": { "delay": 2000, "message": "FTP's in. Read the note: they rehearse St. Catherine's before every healthcare job. The survey has a next hospital, and its author's out cold. We'll find it the slow way." }
             },
             {
+              "_comment": "Story pass m5: conditioned on draft_seen (the text names Sterling's own shift, which only a player who read her draft has). The neutral twin at the end of this list sets flag_http_submitted for everyone else; this mapping's setGlobal is skipped when the condition is false, so both set it.",
               "eventPattern": "objective_task_completed:submit_http_flag",
+              "condition": "globalVars.draft_seen === true",
               "onceOnly": true,
               "setGlobal": { "flag_http_submitted": true },
-              "sendTimedMessage": { "delay": 2000, "message": "Price list's in, unlocked with Sterling's own shift. Read the healthcare tier and you'll see why we're here." }
+              "sendTimedMessage": { "delay": 2000, "message": "Price list's in, unlocked with Sterling's own shift. Worth reading the healthcare line: it carries a forty per cent premium." }
             },
             {
               "_comment": "P3-3: a text that opens the revelation call when clicked (m02 A7 pattern), so the drop-site isn't closed under the player. revelation_heard is still set at the end of the call, so the all-flags text still waits for it.",
@@ -1388,7 +1390,10 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "sendTimedMessage": { "delay": 6500, "message": "Reception had company. Get the badge and get out." } },
             { "eventPattern": "global_variable_changed:wh_staff_attacked", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Leave the staff alone. You're here to clone cards, not start fights." } },
-              { "_comment": "Server trust S9 (review m1): a pickup-set latch for the relayed item, so the re-offer does not rest on the has_* sync alone. Appended last (index rule).", "eventPattern": "item_picked_up:keycard", "condition": "data.itemId === 'relayed_executive_keycard'", "onceOnly": true, "setGlobal": { "relay_card_received": true } }
+              { "_comment": "Server trust S9 (review m1): a pickup-set latch for the relayed item, so the re-offer does not rest on the has_* sync alone. Appended last (index rule).", "eventPattern": "item_picked_up:keycard", "condition": "data.itemId === 'relayed_executive_keycard'", "onceOnly": true, "setGlobal": { "relay_card_received": true } },
+            { "_comment": "Story pass m5 (flag 3): the original flag-3 mapping now needs draft_seen, so its text can say the shift was Sterling's own. This neutral twin, appended last (index rule), covers a player who decoded the price list another way and sets flag_http_submitted, which the guarded mapping would skip.",
+              "eventPattern": "objective_task_completed:submit_http_flag", "condition": "globalVars.draft_seen !== true", "onceOnly": true, "setGlobal": { "flag_http_submitted": true },
+              "sendTimedMessage": { "delay": 2000, "message": "Price list's in. Worth reading the healthcare line: it carries a forty per cent premium." } }
           ]
         },
         {
@@ -1730,14 +1735,14 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "lockType": "key",
           "keyPins": [30, 45, 35, 50],
           "difficulty": "easy",
-          "observations": "A four-drawer filing cabinet, locked. The label on the top drawer reads TRAINING LAB -- STUDENT MATERIALS.",
+          "observations": "A four-drawer filing cabinet, locked. The label on the top drawer reads NIGHT TEAM.",
           "contents": [
             {
               "type": "notes",
-              "name": "Training Lab Runbook",
+              "name": "Night Team Rota",
               "takeable": true,
               "readable": true,
-              "text": "STUDENT RUNBOOK -- TRAINING LAB\n\n1. nmap the lab network from the server room terminal. Everything you need answers a scan.\n2. The FTP box runs ProFTPD 1.3.3c, the trojaned 2010 build. Anonymous login works; nothing that matters lives in the anonymous folder.\n3. The web host serves the price list. It used to be plain ROT13; Sable has put it on her own shift and mails the number to clients. Still only a letter shift, not real encryption: twenty-five possible keys, so ROT13 Brute Force on the CyberChef laptop will list them all.\n4. The legacy build runs distcc. Do not run exploits against it without sign-off.\n\nInstructor note: the legacy box is not a toy. Leave it alone."
+              "text": "NIGHT TEAM ROTA -- WHITEHAT SECURITY\n\nSecurity: T. Mott, nightly, executive wing and main hallway.\nD. Foster: evenings, own office. Not on the client-site rota.\nV. Sterling (Sable): mails the shift number for the price list to the night team from this room, whenever she cuts a new one.\n\nAnything for the night team goes through Sable. Do not leave this rota out."
             }
           ]
         },
@@ -1771,7 +1776,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "takeable": false,
           "readable": true,
           "text": "<%= whiteboard_message_encoded %>",
-          "observations": "Every letter has moved the same number of places along the alphabet. A shift like that has only twenty-five possible keys, so ROT13 Brute Force on the laptop can show them all.",
+          "observations": "Every letter has moved the same number of places along the alphabet.",
           "onRead": { "setVariable": { "whiteboard_seen": true } },
           "puzzle_graph_role": "clue",
           "puzzle_graph_unlocks": ["wall_safe_server"],
@@ -1807,7 +1812,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           ],
           "puzzle_graph_role": "tool",
           "puzzle_graph_note": "Decoding tool — take it, then paste the whiteboard, Sterling's draft, the client roster and the desk drive to reveal the intel",
-          "observations": "A laptop left open on CyberChef. Take it, then paste anything encoded you find: ROT13, Base64, hex, and layered combinations all decode here. ROT13 is only a letter shift of 13; the same operation takes any amount, so a different shift needs only its number. With no number, a letter shift has just twenty-five keys: ROT13 Brute Force tries them all, and you pick the one that reads as English."
+          "observations": "The CyberChef workstation, left open. Take it, then paste anything encoded you find: ROT13, Base64, hex, and layered combinations all decode here. ROT13 is only a letter shift of 13; the same operation takes any amount, so a different shift needs only its number. With no number, a letter shift has just twenty-five keys: ROT13 Brute Force tries them all, and you pick the one that reads as English."
         },
         {
           "type": "flag-station",
@@ -1861,7 +1866,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "Zero Day Price List",
               "takeable": true,
               "readable": true,
-              "text": "ZERO DAY SYNDICATE // Q4 PRICE LIST\nDecoded from the lab's web box with Sable's own shift, the number out of her own mail. A shift is not real encryption: twenty-five possible keys, and she posted hers.\n\nLINE ITEM                          PRICE\nFile-transfer source backdoor      25,000\n  + healthcare sector premium      +40%\nTarget selection consultation      on request\n\nNote the premium: they charge more to aim it at a hospital.",
+              "text": "ZERO DAY SYNDICATE // Q4 PRICE LIST\nDecoded from the lab's web box with Sable's own shift, the number out of her own mail. A shift is not real encryption, and she posted hers.\n\nLINE ITEM                          PRICE\nFile-transfer source backdoor      25,000\n  + healthcare sector premium      +40%\nTarget selection consultation      on request\n\nNote the premium: they charge more to aim it at a hospital.",
               "observations": "The price board off the web box, decoded with the shift from Sterling's mail. The healthcare premium is why we are here -- they charge extra to point it at a hospital.",
               "puzzle_graph_role": "reward"
             },

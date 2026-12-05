@@ -250,7 +250,7 @@ VAR fight_was_reset = false
     - else:
         ~ guard_influence = guard_influence + 10
         # influence_increased
-        Terry Mott: Ms. Sterling mentioned a potential recruit... alright.
+        Terry Mott: Ms. Sterling told me nothing about it. Still, she keeps odd hours. Alright.
     }
     -> excuse_victoria
 * [Building maintenance, late shift. Checking the air con.]

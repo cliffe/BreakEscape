@@ -14,8 +14,12 @@ VAR asked_about_victoria = false
 VAR asked_clone = false
 VAR asked_network = false
 VAR asked_cover = false
+// m7 (story pass): the Zero Day / St. Catherine's background is a hub option now, so the three
+// objectives come straight after Netherton. Local.
+VAR asked_background = false
+VAR objectives_given = false
 // D2-10: the short route. Local; replaces the dead player_approach "direct" write.
-VAR skipped_background = false
+VAR skipped_background = false // retired by m7: nothing sets it now
 // Imported (read-only) from m02 (docs/agents/CARRY_OVER_PLAN.md): false when the
 // player never finished m02. Never assign these here. Read in the same order as
 // m02's own debrief (m02_closing_debrief.ink patient_outcomes).
@@ -41,6 +45,23 @@ Director Magnus Netherton: HaX runs you, Nightshade the technical side. Listen t
 
 Agent 0x47 'Nightshade': Morning. Whatever they've built, I'll take it apart from here. You just get me close to it.
 
+// m7: the job first. The short version (reason and cover name) and the three objectives
+// come straight after Netherton; the background is in the hub. knows_m2_connection was
+// set by every route through the old background, so it is set here.
+~ knows_m2_connection = true
+#set_global:knows_m2_connection:true
+#speaker:agent_0x99
+Agent HaX: Short version: the exploit that took down St. Catherine's came from Zero Day, behind a pentest front called WhiteHat. We want their books.
+Agent HaX: The client roster, the logs, and whatever they're planning next. There's a Phase 2.
+* [What are my objectives?]
+    -> objectives
+* [First, tell me about Zero Day and St. Catherine's.]
+    ~ asked_background = true
+    -> zero_day_background
+
+// The old opening menu, now behind a hub option.
+=== zero_day_background ===
+#speaker:agent_0x99
 Agent HaX: Right. Zero Day Syndicate. You heard of them?
 * [Remind me what their deal is.]
     -> briefing_main
@@ -49,23 +70,9 @@ Agent HaX: Right. Zero Day Syndicate. You heard of them?
     # influence_increased
     Agent HaX: That's them. And they're escalating.
     -> briefing_main
-* [Skip the background. What's the mission?]
-    ~ skipped_background = true
-    Agent HaX: Right to business.
-    -> briefing_main
 
 === briefing_main ===
 #speaker:agent_0x99
-// D2-10 / D4-18: the short route carries the reason for the mission and the cover
-// name in two lines, and skips the background it asked to skip.
-{ skipped_background:
-    ~ knows_m2_connection = true
-    #set_global:knows_m2_connection:true
-    Agent HaX: Short version: the exploit that took down St. Catherine's came from Zero Day, behind a pentest front called WhiteHat. We want their books.
-    // D5-20: sets up Phase 2 on the short route.
-    Agent HaX: The client roster, the logs, and whatever they're planning next. There's a Phase 2.
-    -> objectives
-}
 Agent HaX: Zero Day runs behind a real pentest firm -- WhiteHat Security Services. Legitimate audits by day. An exploit marketplace in the back rooms.
 Agent HaX: They don't run the attacks. They arm the cells that do.
 * [Which cells buy from them?]
@@ -133,25 +140,36 @@ Agent HaX: They sold it as a product. Twenty-five thousand on the invoice, healt
     # influence_increased
     #set_global:called_it_murder:true
     Agent HaX: They knew, and they billed for knowing. That's the case we're building. And there's a Phase 2 behind it.
-    -> objectives
+    -> after_background
 * [Then we take the supplier off the board.]
     ~ handler_trust = handler_trust + 5
     # influence_increased
     Agent HaX: That's the mission.
-    -> objectives
+    -> after_background
 * [What else are they planning?]
     Agent HaX: There's a Phase 2. That's the other thing you're going in to find.
-    -> objectives
+    -> after_background
+
+// The background ends at the objectives if the player has not heard them yet, else back at the hub.
+=== after_background ===
+{ objectives_given:
+    -> briefing_hub
+}
+-> objectives
 
 === objectives ===
 #speaker:agent_0x99
-Agent HaX: {skipped_background:Three things.|Three things, then.} One: get inside and clone Victoria Sterling's executive keycard. She's the front's CEO, and she runs this end of the cell for 0day.
-Agent HaX: Two: after hours, get onto their training network and pull the flags. Recon, the services, and the legacy distcc box where their records sit.
+Agent HaX: Three things. One: get inside and clone Victoria Sterling's executive keycard. She's the front's CEO, and she runs this end of the cell for 0day.
+Agent HaX: Two: get onto their training network and pull the flags. Recon, the services, and the legacy distcc box where their records sit.
 Agent HaX: Three: the physical paper trail. Client roster, the catalogue, anything naming St. Catherine's or Phase 2.
 Agent HaX: Ask me whatever you need before you go in.
+~ objectives_given = true
 -> briefing_hub
 
 === briefing_hub ===
++ {not asked_background} [Tell me about Zero Day and St. Catherine's.]
+    ~ asked_background = true
+    -> zero_day_background
 + {not asked_about_victoria} [Who is Victoria Sterling?]
     ~ asked_about_victoria = true
     -> topic_victoria
@@ -196,7 +214,6 @@ Agent HaX: Two stages, reception first. The receptionist's badge opens the confe
 Agent HaX: Then Sterling's executive card in the meeting. Custom keys, so it's Darkside -- about half a minute.
 Agent HaX: Your moment's at the whiteboard. Stand close and keep her talking while it reads.
 Agent 0x47 'Nightshade': Capture and replay. Her card broadcasts, we copy it, we wear it. Same trick they use on us.
-Agent 0x47 'Nightshade': One day it'll be our badge somebody clones. Remember how easy it was.
 Agent HaX: Picks for anything keyed, the cloner for anything carded. No PIN cracker this time. Nightshade still has ours in pieces from St. Catherine's.
 * [What if she notices?]
     Agent HaX: Play the curious recruit. She loves talking about the work. The cloner is passive until you trigger it.
@@ -237,7 +254,7 @@ Agent HaX: Your call.
     #set_global:player_approach:cautious
     // A4 fix pass: a reply that answers this option, not a generic one.
     Agent HaX: Good. Zero Day invoices everything, so somewhere in that building St. Catherine's is on paper. Bring me the paper.
-    Agent HaX: Thorough takes time, though, and there's a guard on nights. Don't let him find you reading.
+    Agent HaX: Thorough takes time, though, so don't linger where you shouldn't be seen.
     -> final_instructions
 + [I move fast, grab the objectives, get out.]
     ~ player_approach = "aggressive"
@@ -249,7 +266,7 @@ Agent HaX: Your call.
     #set_global:player_approach:diplomatic
     ~ handler_trust = handler_trust + 10
     # influence_increased
-    Agent HaX: Then watch Sterling, not the furniture. Whatever she wants most is your way in. Call if you need me.
+    Agent HaX: Then listen for what Sterling wants most. That's your way in. Call if you need me.
     -> final_instructions
 
 === final_instructions ===

@@ -48,6 +48,10 @@ Yusuf Demir: Afternoon. If you're my client, you're very late.
     Yusuf Demir: Here, at least, somebody else has to fix it.
     ~ hub_quiet = true
     -> hub
+* [Who else works here?]
+    Yusuf Demir: Ffion, Zainab and me by day. Danny Foster, our consultant, comes in after we've all gone home.
+    ~ hub_quiet = true
+    -> hub
 + [I'll leave you to it.]
     Yusuf Demir: Good luck in there.
     ~ hub_quiet = true

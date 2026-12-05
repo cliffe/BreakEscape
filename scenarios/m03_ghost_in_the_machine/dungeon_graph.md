@@ -2,7 +2,7 @@
 
 # m03_ghost_in_the_machine — Scenario Graph Reference
 
-Somebody sold Ghost the way into St. Catherine's. The trail leads to WhiteHat Security, a respectable pentest firm with Zero Day Syndicate's exploit market running out of its back rooms. Walk in as a recruit, clone your way past the card readers, and come back after hours for their training network and the paper trail. Then decide what happens to the people who made that night possible.
+Somebody sold Ghost the way into St. Catherine's. The trail leads to WhiteHat Security, a respectable pentest firm with Zero Day Syndicate's exploit market running out of its back rooms. Walk in as a recruit, clone your way past the card readers, and go after their training network and the paper trail. Then decide what happens to the people who made that night possible.
 
 ## Scenario Statistics
 
@@ -464,7 +464,7 @@ flowchart TD
   rc_npc_victoria_sterling_26("Victoria Sterling")
   rc_obj27_27{"Executive Keycard"}
   rc_server_filing_cabinet_28[["Filing Cabinet"]]
-  rc_obj29_29{"Training Lab Runbook"}
+  rc_obj29_29{"Night Team Rota"}
   rc_wall_safe_server_30[["Wall Safe"]]
   rc_obj31_31{"Exploit Catalogue"}
   rc_obj32_32{"Server Room Whiteboard"}

@@ -156,7 +156,7 @@ Agent HaX: And now she's ours. That was a hell of a call -- turning her instead 
     Agent HaX: I agree. Just stay clear-eyed. Someone who thinks they're right is the hardest asset to hold.
     -> victoria_recruited_path
 * [Phase 2 puts thousands at risk. Her intelligence gets us in front of it.]
-    Agent HaX: If she delivers. If she isn't burned. If the Architect doesn't smell it. A lot of ifs riding on a woman who invoices by the body.
+    Agent HaX: If she delivers. If she isn't burned. If the Architect doesn't smell it. A lot of ifs, and she signed those invoices herself.
     -> victoria_recruited_path
 * [Given the whole picture, it was the right call.]
     ~ handler_trust = handler_trust + 10
@@ -259,7 +259,7 @@ Agent HaX: Grid storage, substation control, hospitals on generator for when the
 { victoria_fate == "escaped":
     Agent HaX: She told you St. Catherine's was a proof of concept. She wasn't showing off.
 - else:
-    Agent HaX: St. Catherine's was the test run. This is the order book.
+    Agent HaX: St. Catherine's was a trial run for this.
 }
 * [That's mass-casualty scale. An attack on everyone under the grid.]
     Agent HaX: It is. And timed across cells.
@@ -372,7 +372,7 @@ Agent HaX: The Phase 2 target list goes out unsigned. Substations get hardened, 
     -> danny_reply_ko
 }
 { danny_fate == "":
-    Agent HaX: You never found the consultant, Danny Foster. His name's still in the recon files, so it'll surface. Where he lands is anyone's guess now.
+    Agent HaX: You never went to see the consultant, Danny Foster. His name's still in the recon files, so it'll surface. Where he lands is anyone's guess now.
     -> danny_reply_none
 }
 

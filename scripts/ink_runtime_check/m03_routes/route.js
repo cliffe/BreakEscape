@@ -19,7 +19,8 @@ const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'
 const DIR = path.join(REPO, 'scenarios/m03_ghost_in_the_machine/ink'); // compiled ink JSON
 const FILES = { victoria: 'm03_npc_victoria', terry: 'm03_npc_terry_mott', ffion: 'm03_npc_ffion_rees',
   danny: 'm03_danny_choice', debrief: 'm03_closing_debrief', briefing: 'm03_opening_briefing',
-  phone: 'm03_phone_agent0x99', night: 'm03_night_transition' };
+  phone: 'm03_phone_agent0x99', night: 'm03_night_transition',
+  zainab: 'm03_npc_zainab_hussain', yusuf: 'm03_npc_yusuf_demir' };
 const erb = fs.readFileSync(path.join(REPO, 'scenarios/m03_ghost_in_the_machine/scenario.json.erb'), 'utf8');
 const gv = JSON.parse(erb.slice(erb.indexOf('{', erb.indexOf('"globalVariables"')), erb.indexOf('}', erb.indexOf('"globalVariables"')) + 1));
 const route = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
