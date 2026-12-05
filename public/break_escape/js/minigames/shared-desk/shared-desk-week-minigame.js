@@ -10,6 +10,7 @@
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { mountPcMonitor } from '../../utils/pc-monitor.js';
+import { writeGlobal } from '../../systems/global-writer.js';
 import {
     cleanWeekConfig, createWeekState, setOption, optionOf, allSet, runWeek, canCarryOn, weekResult, heldKey
 } from './shared-desk-week-model.js';
@@ -105,7 +106,27 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
     carryOn() {
         if (!this.week || this.finished || !canCarryOn(this.week)) return;
         this.finished = true;
+        this.writePickGlobals();
         this.close();
+    }
+
+    /**
+     * ca17 B3: on Carry on, write the FIRST Run's picks (what the learner chose before seeing a
+     * lunchtime) to the globals named by params.pickGlobals ({ callId: globalName }), so the debrief can
+     * recap them. One short option id per declared global, written once (a finished practice is never
+     * reopened), and a value already equal is not rewritten. X writes nothing. No pickGlobals, no writes.
+     */
+    writePickGlobals() {
+        const map = this.params?.pickGlobals;
+        const first = this.week?.runs?.[0]?.strip;
+        if (!map || typeof map !== 'object' || !first) return;
+        const globals = (typeof window !== 'undefined') ? window.gameState?.globalVariables : null;
+        for (const [callId, name] of Object.entries(map)) {
+            const value = first[callId];
+            if (typeof name !== 'string' || typeof value !== 'string' || !value) continue;
+            if (globals && globals[name] === value) continue;
+            writeGlobal(name, value, { openChat: false });
+        }
     }
 
     _stripKey() {

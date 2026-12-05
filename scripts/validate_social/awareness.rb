@@ -706,7 +706,9 @@ module ValidateSocial
         if key == 'conceptPanel' && v.is_a?(Array)
           # ENG-09b: several concept panels, drawn in order; each needs text.
           issues << err('strings.conceptPanel is an empty list; the debrief would show no panel') if v.empty?
+          pick_map = concept_pick_map(ep)
           v.each_with_index do |entry, i|
+            concept_lines_checks(entry, i, ep, pick_map, ctx, issues)
             t = entry.is_a?(Hash) ? entry['text'] : nil
             issues << err("strings.conceptPanel entry #{i + 1} has no text; the debrief would show an empty panel") if !t.is_a?(String) || t.strip.empty?
             # An unconditioned panel in a shell with a write stage is read by every learner, including
@@ -1155,7 +1157,7 @@ module ValidateSocial
         return
       end
       issues << err("awarenessEpisode.defend.practice.scene '#{scene}' is not registered in minigames/index.js (registerScene)") unless registered_scenes.include?(scene)
-      shared_desk_week_checks(practice['params'], issues) if scene == SHARED_DESK_SCENE && practice['params'].is_a?(Hash)
+      shared_desk_week_checks(practice['params'], issues, ctx) if scene == SHARED_DESK_SCENE && practice['params'].is_a?(Hash)
       return unless scene == PLAY_TEST_SCENE && !ctx.json['scenario_id'].to_s.start_with?('test_')
 
       issues << err("awarenessEpisode.defend.practice.scene '#{PLAY_TEST_SCENE}' is the test stand-in; only a test_* scenario may use it")
@@ -1182,10 +1184,59 @@ module ValidateSocial
     # ---- the shared-desk scene's config (caepfix ca17: look-round in play, week in defend.practice) ----
 
     SHARED_DESK_SCENE = 'shared-desk'
+    # B3: { globalName => [option ids] } for the week's pickGlobals, or {} when the episode has none.
+    def self.concept_pick_map(ep)
+      params = ep.is_a?(Hash) ? ep.dig('defend', 'practice', 'params') : nil
+      return {} unless params.is_a?(Hash) && params['pickGlobals'].is_a?(Hash) && params['week'].is_a?(Array)
+
+      params['pickGlobals'].each_with_object({}) do |(call_id, name), out|
+        call = params['week'].find { |c| c.is_a?(Hash) && c['id'] == call_id }
+        next unless call && name.is_a?(String)
+
+        out[name] = Array(call['options']).select { |o| o.is_a?(Hash) }.map { |o| o['id'] }
+      end
+    end
+
+    # B3: a conceptPanel entry's `lines: [{ condition?, text }]`. Each line needs text and a readable condition
+    # over declared globals. A comparison of a pick global to a string that is not one of that call's option ids
+    # is a WARN (it can never hold), as is a line that reads an e17_pick_-style global the week does not write.
+    def self.concept_lines_checks(entry, idx, ep, pick_map, ctx, issues)
+      return unless entry.is_a?(Hash) && entry.key?('lines')
+
+      label = "strings.conceptPanel entry #{idx + 1} lines"
+      lines = entry['lines']
+      return issues << err("#{label} must be a non-empty array of { condition?, text }") unless lines.is_a?(Array) && !lines.empty?
+
+      lines.each_with_index do |line, j|
+        l = "#{label}[#{j}]"
+        next issues << err("#{l} must be an object") unless line.is_a?(Hash)
+
+        issues << err("#{l} has no text; the panel would draw an empty paragraph") unless sd_str?(line['text'])
+        next unless line.key?('condition')
+
+        cond = line['condition']
+        if respond_to?(:action_condition_problem, true) && (problem = send(:action_condition_problem, cond))
+          issues << err("#{l} condition #{problem}; the debrief reads the global-condition grammar " \
+                        '(globalVars.x, !globalVars.x, globalVars.x === literal, joined by && or ||, no parentheses) and hides a line it cannot read')
+        end
+        next unless cond.is_a?(String)
+
+        cond.scan(/globalVars\.(\w+)/).flatten.uniq.each do |g|
+          issues << warn_("#{l} condition reads globalVars.#{g}, which is not declared in globalVariables; nothing is known to set it") unless ctx.all_globals.key?(g)
+          issues << warn_("#{l} condition reads globalVars.#{g}, which looks like a pick global but is not a value of the week's pickGlobals; nothing writes it") if g =~ /\Ae\d+_pick_/ && !pick_map.key?(g)
+        end
+        cond.scan(/globalVars\.(\w+)\s*[!=]==\s*'([^']*)'/).each do |g, val|
+          next unless pick_map.key?(g) && !pick_map[g].include?(val)
+
+          issues << warn_("#{l} condition compares globalVars.#{g} to '#{val}', which is not an option id of that call (#{pick_map[g].join(', ')}); it can never hold")
+        end
+      end
+    end
+
     SD_FIND_KINDS = %w[oneSlip bothStopped visitThrough].freeze
     SD_TEXT_KEYS = %w[heading intro unsetLabel stripLabel runLabel runHint carryLabel carryHint repliesLabel visitsLabel findsLabel
                       pointsLabel stillLabel earliestLabel stateOpen stateStopped statePassed].freeze
-    SD_WEEK_KEYS = (%w[mode week visits finds minRuns points] + SD_TEXT_KEYS).freeze
+    SD_WEEK_KEYS = (%w[mode week visits finds minRuns points pickGlobals] + SD_TEXT_KEYS).freeze
     SD_MAX_CALLS = 10
 
     def self.sd_str?(value)
@@ -1234,7 +1285,7 @@ module ValidateSocial
     end
 
     # Week (defend.practice): schema, then the design invariants over every set of held calls.
-    def self.shared_desk_week_checks(params, issues)
+    def self.shared_desk_week_checks(params, issues, ctx = nil)
       w = 'awarenessEpisode.defend.practice.params'
       return issues << err("#{w}.mode must be 'week'; the practice step runs the week, not the look-round") unless params['mode'] == 'week'
 
@@ -1247,12 +1298,36 @@ module ValidateSocial
       calls = sd_calls_checks(params['week'], w, issues)
       return if calls.nil?
 
+      sd_pick_globals_checks(params['pickGlobals'], calls, w, issues, ctx) if params.key?('pickGlobals')
+
       layers = calls.map { |c| c['layer'] || c['id'] }
       visits = sd_visits_checks(params['visits'], layers, w, issues)
       return if visits.nil?
 
       sd_invariants(visits, layers, w, issues)
       sd_finds_checks(params['finds'], visits, layers, w, issues)
+    end
+
+    # B3: params.pickGlobals { callId => globalName }. The week scene writes the first Run's pick of each call to
+    # its global on Carry on, so each key is a call id, and each value a declared string global that is not a
+    # kit_ global (the kit splice replaces every kit_ key).
+    def self.sd_pick_globals_checks(map, calls, w, issues, ctx)
+      return issues << err("#{w}.pickGlobals must be an object of { callId: globalName }") unless map.is_a?(Hash)
+
+      ids = calls.map { |c| c['id'] }
+      map.each do |call_id, name|
+        issues << err("#{w}.pickGlobals.#{call_id} is not a call id in #{w}.week (#{ids.join(', ')})") unless ids.include?(call_id)
+        next issues << err("#{w}.pickGlobals.#{call_id} must be a global name") unless sd_str?(name)
+
+        issues << err("#{w}.pickGlobals.#{call_id} names '#{name}', which starts with kit_; the kit splice replaces every kit_ global") if name.start_with?('kit_')
+        next if ctx.nil?
+
+        if !ctx.all_globals.key?(name)
+          issues << err("#{w}.pickGlobals.#{call_id} names '#{name}', which is not declared in globalVariables")
+        elsif !ctx.all_globals[name].is_a?(String)
+          issues << err("#{w}.pickGlobals.#{call_id} names '#{name}', whose default must be a string (an option id)")
+        end
+      end
     end
 
     # Record an error and return false, so callers can write `ok = sd_bad(issues, msg)`.
