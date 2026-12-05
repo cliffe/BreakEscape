@@ -1853,10 +1853,14 @@ export class ObjectivesManager {
     this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
     // Opt-in (scenario `closedToastOnSkip`, set in the CA episodes): an aim that closed with a
     // required task skipped is closed with a gap, not completed. No trophy, no sound, no
-    // "complete" wording for work the player did not do. Optional skips never count, and every
-    // other mission keeps the trophy toast.
-    if (window.gameScenario?.closedToastOnSkip === true && Array.isArray(aim?.tasks)
-        && aim.tasks.some(t => t.status === 'skipped' && !t.optional)) {
+    // "complete" wording for work the player did not do. A skipped optional task does not count
+    // while the aim has a required one (checkAimCompletion ignores it too); an aim whose tasks
+    // are all optional (ca14's photo aim) counts them all. Every other mission keeps the trophy.
+    const skippedGap = Array.isArray(aim?.tasks) && (() => {
+      const hasRequired = aim.tasks.some(t => !t.optional);
+      return aim.tasks.some(t => t.status === 'skipped' && (!hasRequired || !t.optional));
+    })();
+    if (window.gameScenario?.closedToastOnSkip === true && skippedGap) {
       if (window.objectivesPanel?.foldToast?.('Aim closed', aim.title)) {
         window.gameAlert?.(`Aim closed: ${aim.title}`, 'info', '', 5000, { brief: true, overEpisode: true });
         return;

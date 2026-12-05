@@ -214,6 +214,21 @@ test('(b) opted-in scenario, only an OPTIONAL task skipped: "Objective Complete!
     assert.equal(sounds.length, 2, 'one task chime plus the aim chime');
 }));
 
+test('(b2) opted-in scenario, an aim whose tasks are ALL optional closes with a skip: "Objective Closed"', withToastSpies(async () => {
+    window.gameScenario = { closedToastOnSkip: true };
+    window.gameState = { globalVariables: {}, objectives: null };
+    window.breakEscapeConfig = {};
+    alerts.length = 0;
+    const m = new ObjectivesManager(dispatcher());
+    m.initialize([{ aimId: 'photo', title: 'Team photo', status: 'active', order: 0,
+                    tasks: [task('look', { optional: true })] }]);
+    await m.skipTask('look');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(m.getAim('photo').status, 'completed');
+    assert.ok(alerts.some((a) => /^Objective Closed: Team photo \(a task was skipped\)$/.test(a)), JSON.stringify(alerts));
+    assert.equal(sounds.length, 0);
+}));
+
 test('(c) scenario without the opt-in, required task skipped: "Objective Complete!"', withToastSpies(async () => {
     window.gameScenario = {};
     await closeIsolateWithSkip(manager());
