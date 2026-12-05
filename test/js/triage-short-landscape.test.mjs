@@ -245,4 +245,9 @@ test('CSL R3 m3 and twin: the script-focused band shows no focus ring; the folde
     eq(find(skin, '.aw-genuine-fold summary', 'min-height'), '44px', 'folded It was real row');
     eq(find(skin, '.aw-genuine-fold summary', 'box-sizing'), 'border-box', 'folded row box');
     eq(find(skin, '.aw-genuine-fold summary', 'padding'), '12px 0', 'folded row label centred');
+    // ca19 m3: the per-card "Why" fold shares the same rule, so the two folds cannot drift
+    eq(find(skin, '.aw-card-fold summary', 'min-height'), '44px', 'card fold row');
+    eq(find(skin, '.aw-card-fold summary', 'box-sizing'), 'border-box', 'card fold row box');
+    eq(find(skin, '.aw-card-fold summary', 'padding'), '12px 0', 'card fold row label centred');
+    eq(find(skin, '.aw-card-fold summary', 'cursor'), 'pointer', 'card fold row cursor');
 });

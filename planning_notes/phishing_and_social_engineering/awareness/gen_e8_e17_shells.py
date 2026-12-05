@@ -608,7 +608,7 @@ LINES = {
         "That's the lot, thanks. When you're not sure, ask first, the service desk usually answers the same day. And if you make a mistake, report it.",
         'Thanks, Nilesh.', 'Any time.'),
     ('e19', 'defend'): (
-        "You're covering this desk inbox. Some of it is ordinary, some of it tries to open a door. If you didn't expect it or start it, report it.",
+        "Anjali Rao, information security. I'm the one who gets the call when something looks wrong, and I'd rather hear about nothing than miss something.\n        Anjali Rao: You're covering this desk inbox at the kiosk. Some of it is ordinary, some tries to open a door. If you didn't expect it, report it.",
         {'catch': ('You caught Leo\'s locked screen straight away, so his machine came off the network before it spread.',
                    'A locked screen with a countdown is ransomware. Report it at once, and don\'t pay or try to fix it.'),
          'miss': ('Leo\'s locked screen, with the countdown and the demand to pay, was the one to report at once.',
@@ -824,11 +824,12 @@ EPISODES = {
         'full_id': 'e19_malware_and_updates',
         'defend_set': 'e19_lock_the_doors',
         'defend_host': 'anjali',
+        'host_position': {'x': 4.0, 'y': 3.8},
         'cybok': [{'ka': 'HF', 'topic': 'Human Factors',
                    'keywords': ['Malware', 'Ransomware', 'Software updates', 'Security awareness', 'Incident reporting']}],
         'defend': {
             'name': 'Malware and updates: the desk inbox',
-            'brief': "You're on a training day at Quayholt Insurance. You're covering a desk inbox this afternoon. Some of what turns up is ordinary, and some is trying to catch you out. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down. No real malware runs here.",
+            'brief': "You're on a training day at Quayholt Insurance. Sort the desk inbox this afternoon: report or check anything that doesn't sit right. No real malware runs here.",
             'endGoal': 'Sort the desk inbox at the training kiosk.',
             'aim': ('lock_the_doors_aim', 'Sort the desk inbox', 'Sort the items waiting at the desk at the training kiosk.'),
             'task': ('lock_the_doors', 'Sort the desk inbox'),
@@ -1181,6 +1182,10 @@ def defend_only(ekey):
     sc = scenario(mission, d['name'], d['brief'], d['endGoal'], d['aim'], d['task'], done, globals_,
                   social, host, ink_name, d['kiosk'], d['conclusion'],
                   tier=office_kit.tier_of(row), kit_row=row)
+    if cfg.get('host_position'):
+        # ca19 persona R1 m6: the host stands where she would block the kiosk approach after her chat.
+        # An episode may move her; HOST_POSITION (shared by every episode) stays as it is.
+        sc['rooms']['training_room']['npcs'][0]['position'] = copy.deepcopy(cfg['host_position'])
     # titleScreenName sits right after scenario_name.
     sc = {k2: v2 for k, v in sc.items() for k2, v2 in
           (((k, v), ('titleScreenName', TITLE_NAMES[ekey])) if k == 'scenario_name' else ((k, v),))}
