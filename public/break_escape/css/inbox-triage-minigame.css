@@ -489,6 +489,9 @@
 .tri-qr-cell.on { background: #111111; }
 .tri-qr-caption { margin: 0 0 8px; text-align: center; font-size: 16px; }
 .tri-qr-where { min-height: 44px; }
+/* ca06 m4: the opt-in in-play nudge toward the Where-does-this-code-go button, dim and centred
+   under it (set.labels.qrWhereNudge). */
+.tri-qr-where-nudge { margin: 6px 0 0; text-align: center; font-size: 16px; color: var(--ui-text-dim, #a8b2c8); }
 
 /* Browser card */
 .tri-browser { max-width: 520px; background: #e9edf5; border: 2px solid #8792ad; color: #1d2333; }
