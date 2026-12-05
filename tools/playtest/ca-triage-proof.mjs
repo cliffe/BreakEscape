@@ -10,11 +10,20 @@ const vis = () => ev(h, () => ({ mg: window.__test.getState().activeMinigame?.id
 const press = (re) => ev(h, (src) => { const b = [...document.querySelectorAll('button')].find(b => b.offsetParent && !b.disabled && new RegExp(src, 'i').test(b.textContent.trim())); if (b) { b.click(); return b.textContent.trim().slice(0, 40); } return null; }, re.source);
 await openKiosk(h);
 // walk brief, drills and kiosk cards until the inbox rows exist
-for (let i = 0; i < 60; i++) {
+for (let i = 0; i < 25; i++) {
   const v = await vis();
   if (v.rows.length) break;
   let r = null;
   if (v.mg === 'sort-drill' && v.btns.some(b => /^1/.test(b)) && !v.btns.some(b => /^(next card|see where|done)/i.test(b))) r = await press(/^1/);
+  else if (v.mg === 'concern-form' && !v.btns.includes('Start')) {
+    // pick the first option of each fact group, leave the theories alone, then take any enabled forward button
+    r = await ev(h, () => { const g = (document.querySelector('.minigame-container, body')); const bs = [...document.querySelectorAll('button')].filter(b => b.offsetParent && !b.disabled);
+      const fwd = bs.find(b => /^done/i.test(b.textContent.trim())) || bs.find(b => /^(check|send|submit|raise|report|done|continue|next|finish|open)/i.test(b.textContent.trim()));
+      if (!window.__picked) { window.__picked = true; for (const t of ['An unknown contact', 'The message came', 'Through a messaging', 'It came to me']) bs.find(b => b.textContent.trim().startsWith(t))?.click(); return 'picked'; }
+      if (fwd) { fwd.click(); return 'fwd:' + fwd.textContent.trim(); }
+      return 'none'; });
+    console.log("form", r, v.btns.filter(b => /^(check|send|submit|raise|report|done|continue|next|finish|open)/i.test(b)).join("|"));
+  }
   else r = await press(/^(start|next card|see where|done|continue|open|begin|finish)/);
   if (!r) { console.log('stuck', JSON.stringify(v)); break; }
   await h.t(600);
