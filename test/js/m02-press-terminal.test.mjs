@@ -157,3 +157,27 @@ test('S10c: a reopen at decision_menu reprints the ward status as it is now; lea
     assert.ok(re.some(l => /Ward 3 Bed 2: died/.test(l)), re.join('|'));
     assert.ok(re.filter(Boolean).length <= 9);
 });
+
+test('reopen: the confirm warning is part of decision_menu, owns no choices of its own, and every pass repeats it', () => {
+    const p = press({ ...ROUTE.escrow });
+    p.s.ChooseChoiceIndex(p.choices.findIndex(c => /transmitting everything/.test(c)));
+    const first = []; while (p.s.canContinue) first.push(p.s.Continue().trim());
+    assert.ok(first.includes('CONFIRM UPLOAD?'));
+    assert.ok(!first.some(l => /WARD STATUS/.test(l)), 'no status typed again on the way to the confirm');
+    // every choice on screen is owned by decision_menu, so a reopen re-runs it and keeps the confirm
+    const owners = p.s.currentChoices.map(c => String(c.sourcePath).split('.')[0]);
+    assert.deepEqual([...new Set(owners)], ['decision_menu']);
+    p.s.variablesState['patient_bed2_deceased'] = true;
+    p.s.ChoosePathString('decision_menu');
+    const re = []; while (p.s.canContinue) re.push(p.s.Continue().trim());
+    assert.ok(re.includes('CONFIRM UPLOAD?'), 'the warning shows on every pass');
+    assert.ok(p.s.currentChoices.some(c => /Confirmed\. Send it all/.test(c.text)));
+});
+
+test('reopen: decision_menu applies the same gates as start', () => {
+    const p = press({ ...ROUTE.escrow, mission_complete: true }, 'decision_menu');
+    assert.match(p.text, /Outgoing relay: CLOSED/);
+    const q = press({ ...ROUTE.escrow, ransom_decision_made: false }, 'decision_menu');
+    assert.match(q.text, /OUTGOING RELAY ON HOLD/);
+    assert.ok(!/HOSPITAL COMMUNICATIONS TERMINAL/.test(q.text));
+});
