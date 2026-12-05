@@ -21,7 +21,7 @@
         },
         {
           "min": 60,
-          "headline": "Getting there: a few risks slipped past"
+          "headline": "Getting there: a few to tighten up"
         },
         {
           "min": 0,
@@ -130,10 +130,11 @@
           },
           "truth": {
             "isPhish": true,
-            "flags": ["mfa_number_relay", "senderTrust"],
+            "flags": ["mfa_number_relay", "senderTrust", "addressedTo"],
             "perFlagNote": {
               "senderTrust": "The address is an outside mailbox (mailboxly.example), not a Tarrowby one, so it only borrows the service desk's name.",
-              "mfa_number_relay": "No genuine IT team asks you to type a number, read back a code or approve a prompt. The number is on the attacker's screen; reading it back, or approving, hands them the account."
+              "mfa_number_relay": "No genuine IT team asks you to type a number, read back a code or approve a prompt. The number is on the attacker's screen; reading it back, or approving, hands them the account.",
+              "addressedTo": "A real service desk would use your name. A generic 'Hello' is a weak tell on its own, but it fits the rest."
             },
             "ifTrusted": "Reading back the number, or approving, lets the sender straight into your account.",
             "reportReply": "Thanks. That wasn't IT: we never ask you to read back a number or approve a prompt. We've reset the password and the prompts have stopped."
@@ -169,7 +170,7 @@
             "prompt": "The new Fuelr supplier portal asks you to set a password. What do you use?",
             "options": [
               { "id": "unique", "label": "A new password made up by your password manager when you sign up", "verdict": "report" },
-              { "id": "reuse", "label": "Your usual password, the one you already use for other sign-ins", "verdict": "trust" }
+              { "id": "reuse", "label": "A strong one you already use elsewhere and can remember", "verdict": "trust" }
             ],
             "note": "No real password is typed; the password manager fills it in for you."
           },
@@ -210,7 +211,7 @@
           "choice": {
             "prompt": "This service offers three ways to sign in. Pick the strongest it offers.",
             "options": [
-              { "id": "app", "label": "The authenticator app, matching the number it shows", "verdict": "trust" },
+              { "id": "app", "label": "The authenticator app, approving on your phone", "verdict": "trust" },
               { "id": "passkey", "label": "A passkey (fingerprint, face or PIN, tied to the real site)", "verdict": "report" },
               { "id": "sms", "label": "A one-time code sent by text message", "verdict": "trust" }
             ],
@@ -220,6 +221,7 @@
             "isPhish": true,
             "flags": [],
             "correct": "report",
+            "verdictPoints": { "trust": 30 },
             "reportReply": "A passkey only works on the real site, so it can't be phished or relayed the way the fake 'IT' message tried. The app with number matching is next best; a text code is a last resort, still better than a password alone.",
             "ifTrusted": "The app and the text code are both worth having, but they can be phished or relayed. Where a passkey is offered, it is the one to choose."
           }
@@ -232,7 +234,7 @@
           "choice": {
             "prompt": "A depot PC has its password on a sticky note on the monitor, readable from the loading bay. You need to use it. What do you do?",
             "options": [
-              { "id": "use_note", "label": "Use the password on the note, just this once, because the job is urgent", "verdict": "trust" },
+              { "id": "use_note", "label": "Use the note's password so the urgent job isn't held up", "verdict": "trust" },
               { "id": "ask", "label": "Ask the service desk for your own account", "verdict": "report" }
             ],
             "note": "Finding a password on a note is common; the fix is the service desk's job, but you can ask for it."
@@ -280,7 +282,7 @@
         { "heading": "The sign-in ladder", "text": "Turn on a second step beyond the password wherever you can. A passkey is best: it only works on the real site, so it can't be phished or relayed. An authenticator app with number matching is next. A text code is a last resort, but still far better than a password alone." },
         { "heading": "Browsers, notes and managers", "text": "A password manager makes and remembers a different password for every account and fills it in only on the right site. Your browser's own manager is fine for personal accounts on your own devices; at work, use what the organisation provides. Never leave a password on a note on a shared desk, monitor or keyboard." },
         { "heading": "What a passkey is", "text": "A passkey replaces the password with a secret kept on your device or in your manager, unlocked the way you unlock your phone. Because it is tied to the real website, it can't be typed into a fake page, reused on another site, or leaked in someone else's breach." },
-        { "heading": "A password for free", "text": "A password reused from a breached hobby site opens a work account, and because the logins on that desk are shared and written on notes, no one can tie a single action to a person." }
+        { "heading": "A password for free", "text": "A password reused from a breached hobby site opens a work account for free, and a login left on a note that anyone passing can read means no one can tie a single action to a person." }
       ]
     },
     "_defendOnly": {

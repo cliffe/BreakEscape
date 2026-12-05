@@ -37,10 +37,14 @@ Chidi Okeke: Now then. Drinks machine's over there if you fancy one.
 -> bye
 
 === ca09 ===
-{ kit_key_caught:
-    Chidi Okeke: Nice. Get everyone on a manager and a passkey and each sign-in's one person's, no more shared logins on sticky notes.
+{ kit_ca09_done:
+    { kit_key_caught:
+        Chidi Okeke: Nice. Get everyone on a manager and a passkey and each sign-in's one person's, no more shared logins on sticky notes.
+    - else:
+        Chidi Okeke: We still share a login or two on the fleet desk. Nobody could say who did what, mind.
+    }
 - else:
-    Chidi Okeke: We still share a login or two on the fleet desk. Nobody could say who did what, mind.
+    Chidi Okeke: Head's down a minute, just sorting my sign-in out. I'll give you a shout.
 }
 -> bye
 
@@ -70,6 +74,10 @@ Chidi Okeke: Right, sorted. New one's on a sticky note on my screen so I don't f
 { kit_ca09_note_choice == "":
     ~ kit_ca09_note_choice = "asked"
 }
++ {not kit_ca09_note_seen} [Give me a sec, let me look at your screen first.]
+    Chidi Okeke: Aye, go on. It's there on the sign-in.
+    #exit_conversation
+    -> DONE
 + {kit_ca09_note_seen} [I'd take that note down. Anyone passing can read it.]
     ~ kit_ca09_note_choice = "mention"
     Chidi Okeke: Fair point, that. I'll have it down and ask Nilesh about a password manager.
