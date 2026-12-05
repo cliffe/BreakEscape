@@ -225,7 +225,7 @@ export function endingIsAsking() {
     const doc = typeof document !== 'undefined' ? document : null;
     if (doc && !doc.getElementById(ENDING_CHECK_ID)) {
         console.warn('[ending-check] the question\'s overlay is gone without an answer: treating it as "Keep going"');
-        if (finishOpen) { overlayVanished = true; finishOpen(false); overlayVanished = false; }
+        if (finishOpen) { try { overlayVanished = true; finishOpen(false); } finally { overlayVanished = false; } }
         else showing = null;
         return showing !== null;
     }

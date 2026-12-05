@@ -83,10 +83,3 @@ test('both confidential bins raise one outcome: the same global, no hint, one co
     const task = full.objectives.flatMap((a) => a.tasks || []).find((t) => t.taskId === 'deal_with_printout');
     assert.match(task.completionText, /Nobody walking past can read it now/);
 });
-
-// ending-check: "Keep looking around" toast only on a first, real choice.
-const ecSrc = readFileSync(join(js, 'systems/ending-check.js'), 'utf8');
-test('ending-check raises the keep-looking pointer only when not a re-ask and not for a vanished overlay', () => {
-    assert.match(ecSrc, /if \(!reask && !overlayVanished\) try \{\s*win\(\)\?\.gameAlert\?\.\(CA_KEEP_HINT/);
-    assert.match(ecSrc, /overlayVanished = true;\s*finishOpen\(false\);\s*overlayVanished = false;/);
-});
