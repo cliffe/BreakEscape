@@ -1,0 +1,13 @@
+{
+  "key": "50d821ad4dee305774f684bbca316cae",
+  "npc": "zainab_hussain",
+  "text": "Nobody will say who they are. Not my business, apparently.",
+  "voice": "Achernar",
+  "style": "Field engineer, mid-thirties, British Bangladeshi, from Leeds. Dry, down-to-earth and quick; short practical sentences, a light Yorkshire edge, mildly amused by the office.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T11:20:12Z"
+}

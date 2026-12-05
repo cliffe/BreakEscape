@@ -1198,6 +1198,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         } else {
             // E12 C4: a genuine item's own trustLine / deleteLine must also win before the call and
             // push kinds' set override below, or a call set with labels.verdictFeedback never shows them.
+            // E8 m2 (ca08 R1205): a genuine item that is right to report or check (a colleague's data
+            // slip, where the generic "a report costs a little time" line reads as over-caution) may
+            // carry its own reportLine / verifyLine, winning the same way, for every kind.
+            if (verdict === 'report' && isStr(rec.truth.reportLine)) return rec.truth.reportLine;
+            if (verdict === 'verify' && isStr(rec.truth.verifyLine)) return rec.truth.verifyLine;
             if (verdict === 'trust' && isStr(rec.truth.trustLine)) return rec.truth.trustLine;
             if (verdict === 'delete' && isStr(rec.truth.deleteLine)) return rec.truth.deleteLine;
         }
@@ -1858,6 +1863,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 if (pm.notCaught === true) out.notCaught = true;
                 // D227 A3: a Trust with no sheet, so the debrief names its tells neutrally.
                 if (a.sheetless === true) out.sheetless = true;
+                if (pm.tellsCredited === true) out.tellsCredited = true;
                 if (Array.isArray(a.rang) && a.rang.length) out.rang = [...a.rang];
                 return out;
             })

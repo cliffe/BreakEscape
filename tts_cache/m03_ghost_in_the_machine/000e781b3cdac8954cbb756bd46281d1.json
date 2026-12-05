@@ -1,0 +1,13 @@
+{
+  "key": "000e781b3cdac8954cbb756bd46281d1",
+  "npc": "narrator",
+  "text": "Sterling has moved her laptop into the conference room tonight. The window there looks over the car park.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T11:20:48Z"
+}

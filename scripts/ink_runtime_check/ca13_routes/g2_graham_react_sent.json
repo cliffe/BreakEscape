@@ -1,0 +1,11 @@
+{
+  "mission": "ca13_ai_assistant",
+  "globals": { "kit_ep": "ca13", "kit_defend_done": true, "kit_ca13_out": true, "kit_ca13_done": true, "kit_ca13_asked": true, "kit_ca13_moved": true, "kit_ca13_send_choice": "silent" },
+  "steps": [
+    { "note": "Post-episode react after Graham went ahead (silent/sent). Live state: the request was asked and the beat moved on, so start routes through ca13_send; the room must still agree with the debrief send branch and not fall back to the recap or a bare goodbye." },
+    { "talk": "graham", "knot": "start" },
+    { "said": ["That reply's gone out", "warn them"], "notSaid": ["checked it yourself", "Glad I rang Pennine", "Just send it?"] },
+    { "choices": { "has": ["See you later"] } },
+    { "maxRun": 9 }
+  ]
+}
