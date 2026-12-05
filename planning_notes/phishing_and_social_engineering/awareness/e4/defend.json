@@ -54,7 +54,7 @@
       "_prefix": "Prefix for the full episode (id e4_exec_whaling). The defend-only shell (id e4_exec_whaling_defend) sets episode_e4_exec_whaling_defend_defend_ instead, as E1, E3 and E5 do. No stage on purpose, as in E1.",
       "_order": "Teaching order: the genuine itinerary (what is public about the trip), the email that uses it, the copied-voice follow-up, then her real voicemail straight after (the similar item after a likely miss, 11 section 4.3: same voice, and only the number and the request tell them apart), then a look-alike of the travel agent from item 1.",
       "title": "Merrin & Sallow PA inbox",
-      "brief": "You're Tomás Carvalho, PA to Catherine Merrin, the managing partner, and she flies to Lisbon this morning. Yasmin in finance approves the firm's payments. Five emails and voicemails are waiting. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. A voice you know is not proof on its own. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "brief": "You're Tomás Carvalho, PA to Catherine Merrin, the managing partner, who flies to Lisbon this morning. Yasmin in finance approves payments. Five emails and voicemails are waiting. For each, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. Checking or reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
       "scoringProfile": "awareness",
       "verifyVerdict": true,
       "feedbackMode": "immediate",
@@ -93,6 +93,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "borrowed_authority", "secrecy_or_bypass", "urgencyCalibrated"],
+            "chipsOmit": ["vish_callback_pressure"],
             "perFlagNote": {
               "senderTrust": "A payment request from the managing partner on a free webmail inbox (mailgrove.example), not her merrinsallow.example address. Anyone can open a free inbox in a name you know, so stop and ring her on the number in your contacts",
               "borrowed_authority": "'I'll sign it off when I land' leans on the managing partner's own authority to push the payment past Yasmin's approval. A name in the From line is no proof she sent it",

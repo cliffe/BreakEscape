@@ -1393,6 +1393,16 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 this._focus();
             }, 'epr-reread aw-button-secondary');
         }
+        // Femi R1205 finding 5: in a Cyber Aware world run the player can answer "Keep looking around"
+        // and reopen the kiosk to this finished panel. While the episode ending is still held, offer
+        // the same "End the episode" the objectives panel carries, so the route to the credits is never
+        // lost. Uses the window.endingCheck global (no new import), so the test harness copy lists are
+        // unchanged.
+        const ec = win().endingCheck;
+        if (ec?.isCa?.() && ec?.caHeld?.() && ec?.hasHeld?.()) {
+            const label = isStr(ec.heldLabel?.()) ? ec.heldLabel() : 'End the episode';
+            this._button(panel, label, () => { ec.endHeld(); this.close(); }, 'epr-end-episode');
+        }
     }
 
     /** { targetName } for the guesser's target line: the person's full (else first) name, or {} when unknown. */

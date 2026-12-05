@@ -1,6 +1,7 @@
 VAR kit_defend_done = false
 VAR kit_ep = ""
 VAR kit_key_caught = false
+VAR kit_caught = false
 
 === start ===
 { kit_defend_done:
@@ -16,7 +17,11 @@ Julian Sallow: {kit_key_caught: Glad the gate held. Most of what's on my desk is
 
 === ca04 ===
 { kit_key_caught:
-    Julian Sallow: Good instinct. A voicemail is no way to approve a payment.
+    { kit_caught:
+        Julian Sallow: Good instinct. A voicemail is no way to approve a payment.
+    - else:
+        Julian Sallow: You held the payment itself, and that's what counts. A voicemail in her voice still nearly got one through, so give the debrief another look.
+    }
 - else:
     Julian Sallow: The real supplier's chasing money that went to the wrong account. Messy.
 }
