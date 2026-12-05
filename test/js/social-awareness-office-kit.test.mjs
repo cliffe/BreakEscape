@@ -950,7 +950,9 @@ const W5 = {
     partner: 'kit_zainab_hussain', partnerStub: 'zainab_hussain', partnerGuard: 'kit_ca02_moved', hostId: 'fatima_begum', hostSpeaks: true,
     there: 'kit_ca02_there', choice: 'kit_ca02_cv_choice', silent: 'silent', knot: 'ca02_cv', right: 'report', wrong: 'enable', values: ['report', 'enable', 'silent'],
     staffBarks: 2, hostBarks: 1, panelEntries: 3, arrayWrap: true, walks: 0, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
-    pcName: "Chidi's PC", pron: 'his', movedSprite: 'pc1_locked_isolated', requestDelay: 5500 },
+    pcName: "Chidi's PC", pron: 'his', movedSprite: 'pc1_locked_isolated', requestDelay: 5500,
+    // CA lost-bark fix (Tarrowby): as ca05, the follow-through pair drops !done and reads the live choice.
+    followThroughNoDone: true },
 };
 // Wave 6 (WAVE6_BUILD.md s12): ca10, ca07 and ca18, in the wave 5 shape. EMPTY until each shell's kit step (sheet s13 steps 3-5)
 // adds its entry; every W6 case loops over it, so an empty map passes. Fields as W5's, plus askedFirst, kioskVariants and requestDelay.
