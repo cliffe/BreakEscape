@@ -77,14 +77,14 @@
     },
     {
       "aimId": "cafe_day_aim",
-      "title": "The cafe day",
+      "title": "The café day",
       "description": "On day two you work from BeanBarrow. Get online, take your call, and lock the laptop before you leave the table.",
       "status": "locked",
       "order": 1,
       "tasks": [
         {
           "taskId": "work_cafe_day",
-          "title": "Work the cafe day: get online, take your call, and lock the laptop before you step away from the table",
+          "title": "Work the café day: get online, take your call, and lock the laptop before you step away from the table",
           "type": "manual",
           "status": "locked"
         }
@@ -549,6 +549,11 @@
                 "label": "Didn't give them out on the call as it came in",
                 "safe": true,
                 "approvedRoute": true
+              },
+              {
+                "id": "unfinished",
+                "label": "Said you'd ring back, and the café day ran out first",
+                "safe": false
               }
             ]
           },
@@ -678,7 +683,8 @@
           },
           "cafe_call": {
             "read_it_out": "You read the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them. Merrin & Sallow changed the code the next day.",
-            "call_back": "You gave nothing to a call you hadn't checked. If the code went anywhere, it went to Lorna's own number, from somewhere nobody could hear."
+            "call_back": "You didn't give the code to the call as it came in. You rang Lorna back on the number you already had, out on the porch where no one could hear, and read it to her there. The cleaners got in, and the code went to her and nobody else.",
+            "unfinished": "Lorna's call went unfinished. You never read the code out, and the café day ran out before you rang her back on your own number. You gave nothing away, but the cleaners were still locked out, waiting on you."
           },
           "mind_laptop": {
             "leave_it": "When you walked away, you left the screen open on the table. Anyone at the next table could read your inbox without meaning to; the screen was just there.",
@@ -886,7 +892,8 @@
             {"eventPattern": "global_variable_changed:ca20_trap_done", "condition": "value === true && !globalVars.ca20_twin_guest", "onceOnly": true, "skipTask": "plant_the_box"},
             {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'set_trap'", "onceOnly": true, "unlockTask": "plant_the_box"},
             {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'cafe_day'", "onceOnly": true, "unlockAim": "cafe_day_aim", "unlockTask": "work_cafe_day"},
-            {"eventPattern": "global_variable_changed:ca20_cafe_done", "condition": "value === true && globalVars.ca20_cafe_open === true", "onceOnly": true, "completeTask": "work_cafe_day"}
+            {"eventPattern": "global_variable_changed:ca20_cafe_done", "condition": "value === true && globalVars.ca20_cafe_open === true", "onceOnly": true, "completeTask": "work_cafe_day"},
+            {"eventPattern": "device_hidden:ca20_kit_rogue_ap", "onceOnly": true, "bark": "That's it tucked in. Tap the plant again to open its console."}
           ]
         },
         {
@@ -1035,14 +1042,16 @@
               "eventPattern": "phone_call_missed:lorna_easton",
               "condition": "!globalVars.ca20_call_ended",
               "setGlobal": {
-                "ca20_call_owed": true
+                "ca20_call_owed": true,
+                "ca20_call_pick": "unfinished"
               }
             },
             {
               "eventPattern": "phone_call_declined:lorna_easton",
               "condition": "!globalVars.ca20_call_ended",
               "setGlobal": {
-                "ca20_call_owed": true
+                "ca20_call_owed": true,
+                "ca20_call_pick": "unfinished"
               }
             },
             {
@@ -1054,7 +1063,7 @@
               },
               "sendTimedMessage": {
                 "delay": 0,
-                "message": "Whenever you're somewhere quiet. L."
+                "message": "Step out to the porch and ring me when you can. L."
               }
             },
             {
@@ -1066,7 +1075,7 @@
               },
               "sendTimedMessage": {
                 "delay": 0,
-                "message": "Whenever you're somewhere quiet. L."
+                "message": "Step out to the porch and ring me when you can. L."
               }
             },
             {
@@ -1078,7 +1087,7 @@
               },
               "sendTimedMessage": {
                 "delay": 0,
-                "message": "Whenever you're somewhere quiet. L."
+                "message": "Step out to the porch and ring me when you can. L."
               }
             }
           ]
