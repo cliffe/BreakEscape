@@ -1,0 +1,201 @@
+// Scenario timer field `waitUntilIdle` (E1c) and the two-clock HUD (E1d).
+// A due waitUntilIdle timer holds while the VM context is active or a person-chat,
+// phone-chat or notes minigame is open, and fires on the first idle frame. The recovery
+// console ('backup-recovery') does not hold it. The HUD lists up to two pending visible
+// timers, soonest first.
+// Run with: node --test test/js/timer-wait-until-idle.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
+const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+
+let vmActive = false;
+let openScene = null;
+globalThis.window = {
+    gameState: { globalVariables: {} },
+    eventDispatcher: { on() {}, off() {}, emit() {} },
+    isVmContextActive: () => vmActive,
+    MinigameFramework: { isOpen: (name) => openScene === name }
+};
+const applyUrl = dataUrl('export function applyActions() { return []; }');
+const dSrc = readFileSync(join(js, 'ui/scenario-timer-dispatcher.js'), 'utf8')
+    .split("'../systems/apply-actions.js'").join(`'${applyUrl}'`);
+const { ScenarioTimerDispatcher } = await import(dataUrl(dSrc));
+await import(join(js, 'utils/global-condition.js'));
+const uSrc = readFileSync(join(js, 'ui/scenario-timer.js'), 'utf8')
+    .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`);
+const { ScenarioTimerUI } = await import(dataUrl(uSrc));
+
+const quiet = (fn) => { const s = [console.log, console.warn]; console.log = console.warn = () => {}; try { return fn(); } finally { [console.log, console.warn] = s; } };
+const make = (timers) => {
+    window.gameState.globalVariables = {};
+    const d = quiet(() => new ScenarioTimerDispatcher({ timers }));
+    d.fired = [];
+    d._executeSetGlobal = (g) => d.fired.push(Object.keys(g)[0]);
+    return d;
+};
+const idle = () => { vmActive = false; openScene = null; };
+
+test('a due waitUntilIdle timer fires at once when the player is idle', () => {
+    idle();
+    const d = make([{ id: 'a', delayMs: 1000, waitUntilIdle: true, setGlobal: { a: true } }]);
+    quiet(() => d.update(d.startTime + 999));
+    assert.deepEqual(d.fired, [], 'not due yet');
+    quiet(() => d.update(d.startTime + 1000));
+    assert.deepEqual(d.fired, ['a']);
+});
+
+test('it holds while the VM context is active and fires on the first idle frame', () => {
+    idle(); vmActive = true;
+    const d = make([{ id: 'a', delayMs: 1000, waitUntilIdle: true, setGlobal: { a: true } }]);
+    quiet(() => { for (let i = 0; i < 50; i++) d.update(d.startTime + 1000 + i * 1000); });
+    assert.deepEqual(d.fired, [], 'held far past its delay');
+    assert.ok(!d.isDone('a'));
+    vmActive = false;
+    quiet(() => d.update(d.startTime + 90000));
+    assert.deepEqual(d.fired, ['a']);
+    quiet(() => d.update(d.startTime + 91000));
+    assert.equal(d.fired.length, 1, 'once only');
+    idle();
+});
+
+for (const scene of ['person-chat', 'phone-chat', 'notes']) {
+    test(`it holds while ${scene} is open and fires when it closes`, () => {
+        idle(); openScene = scene;
+        const d = make([{ id: 'a', delayMs: 1000, waitUntilIdle: true, setGlobal: { a: true } }]);
+        quiet(() => d.update(d.startTime + 5000));
+        assert.deepEqual(d.fired, []);
+        openScene = null;
+        quiet(() => d.update(d.startTime + 5016));
+        assert.deepEqual(d.fired, ['a']);
+    });
+}
+
+test('the recovery console (backup-recovery) and other minigames do not hold it', () => {
+    for (const scene of ['backup-recovery', 'lockpicking', 'bluetooth']) {
+        idle(); openScene = scene;
+        const d = make([{ id: 'a', delayMs: 1000, waitUntilIdle: true, setGlobal: { a: true } }]);
+        quiet(() => d.update(d.startTime + 1000));
+        assert.deepEqual(d.fired, ['a'], scene);
+    }
+    idle();
+});
+
+test('a timer without waitUntilIdle ignores busy state', () => {
+    idle(); vmActive = true; openScene = 'person-chat';
+    const d = make([{ id: 'a', delayMs: 1000, setGlobal: { a: true } }]);
+    quiet(() => d.update(d.startTime + 1000));
+    assert.deepEqual(d.fired, ['a']);
+    idle();
+});
+
+test('a held startOnGlobal timer fires after the hold, counted from its start', () => {
+    idle();
+    window.gameState.globalVariables = { go: true };
+    const d = quiet(() => new ScenarioTimerDispatcher({ timers: [{ id: 'arm', delayMs: 5000, startOnGlobal: 'go', waitUntilIdle: true, condition: '!globalVars.stop', setGlobal: { armed: true } }] }));
+    d.fired = []; d._executeSetGlobal = (g) => d.fired.push(Object.keys(g)[0]);
+    const t0 = d.getTimerStartTime(d.timers[0]);
+    openScene = 'notes';
+    quiet(() => d.update(t0 + 4000));
+    quiet(() => d.update(t0 + 20000));
+    assert.deepEqual(d.fired, []);
+    openScene = null;
+    quiet(() => d.update(t0 + 20016));
+    assert.deepEqual(d.fired, ['armed']);
+});
+
+test('the condition is checked when the held timer fires, not before', () => {
+    idle(); openScene = 'person-chat';
+    const d = make([{ id: 'a', delayMs: 1000, waitUntilIdle: true, condition: '!globalVars.stop', setGlobal: { a: true } }]);
+    quiet(() => d.update(d.startTime + 2000));
+    window.gameState.globalVariables.stop = true;
+    openScene = null;
+    quiet(() => d.update(d.startTime + 3000));
+    assert.deepEqual(d.fired, [], 'condition false at fire time: skipped');
+    assert.ok(d.isDone('a'));
+});
+
+test('a reload resumes the hold: a fresh dispatcher on the same clock holds then fires', () => {
+    idle();
+    const d1 = make([{ id: 'a', delayMs: 1000, waitUntilIdle: true, setGlobal: { a: true } }]);
+    const saved = d1.exportState(d1.startTime + 8000);
+    openScene = 'phone-chat';
+    window.gameState.globalVariables = {};
+    const d2 = quiet(() => ScenarioTimerDispatcher.forGame({ timers: d1.timers }, { startTime: d1.startTime }, saved, 8000));
+    d2.fired = []; d2._executeSetGlobal = (g) => d2.fired.push(Object.keys(g)[0]);
+    quiet(() => d2.update(d1.startTime + 9000));
+    assert.deepEqual(d2.fired, []);
+    openScene = null;
+    quiet(() => d2.update(d1.startTime + 9100));
+    assert.deepEqual(d2.fired, ['a']);
+});
+
+// ---- E1d: two-clock HUD ----
+const hud = (timers) => {
+    const mk = () => ({ style: {}, textContent: '', className: '', classList: { _s: new Set(), add(c) { this._s.add(c); }, remove(...c) { c.forEach(x => this._s.delete(x)); }, has(c) { return this._s.has(c); } }, appendChild() {} });
+    globalThis.document = { getElementById: () => null, createElement: mk, body: { appendChild() {} } };
+    window.gameState.globalVariables = {};
+    const ui = quiet(() => new ScenarioTimerUI(null, { timers }));
+    clearInterval(ui.tickInterval);
+    return ui;
+};
+
+test('the HUD shows two pending visible timers, soonest first', () => {
+    const ui = hud([
+        { id: 'late', label: 'Late', delayMs: 600000, showCountdown: true },
+        { id: 'soon', label: 'Soon', delayMs: 120000, showCountdown: true },
+        { id: 'mid', label: 'Mid', delayMs: 300000, showCountdown: true },
+        { id: 'hidden', label: 'Hidden', delayMs: 1000, showCountdown: false }
+    ]);
+    quiet(() => ui._tick());
+    assert.equal(ui.labelElement.textContent, 'Soon');
+    assert.match(ui.clockElement.textContent, /^0[12]:\d\d$/);
+    assert.equal(ui.label2Element.textContent, 'Mid');
+    assert.match(ui.clock2Element.textContent, /^0[45]:\d\d$/);
+    assert.equal(ui.row2Element.style.display, 'block');
+    ui.markFired('soon');
+    quiet(() => ui._tick());
+    assert.equal(ui.labelElement.textContent, 'Mid');
+    assert.equal(ui.label2Element.textContent, 'Late');
+    ui.markFired('mid');
+    quiet(() => ui._tick());
+    assert.equal(ui.labelElement.textContent, 'Late');
+    assert.equal(ui.row2Element.style.display, 'none', 'one pending: no second clock');
+    assert.equal(ui.label2Element.textContent, '');
+    delete globalThis.document;
+});
+
+test('the HUD skips dormant startOnGlobal timers and same-label stages (sis01 Patient Deterioration)', () => {
+    const ui = hud([
+        { id: 'd1', label: 'Patient Deterioration', delayMs: 480000, showCountdown: true },
+        { id: 'd2', label: 'Patient Deterioration', delayMs: 900000, showCountdown: true },
+        { id: 'dormant', label: 'Dormant', delayMs: 1000, startOnGlobal: 'never', showCountdown: true },
+        { id: 'ico', label: 'ICO deadline', delayMs: 2700000, countdownHours: 63, showCountdown: true }
+    ]);
+    quiet(() => ui._tick());
+    assert.equal(ui.labelElement.textContent, 'Patient Deterioration');
+    assert.match(ui.clockElement.textContent, /^0[78]:\d\d$/);
+    assert.equal(ui.label2Element.textContent, 'ICO deadline');
+    assert.equal(ui.clock2Element.textContent, '63 h left');
+    ui.markFired('d1');
+    quiet(() => ui._tick());
+    assert.match(ui.clockElement.textContent, /^1[45]:\d\d$/, 'the next stage replaces the fired one');
+    delete globalThis.document;
+});
+
+test('the box colour follows the soonest clock and the second row has its own', () => {
+    const ui = hud([
+        { id: 'a', label: 'A', delayMs: 30000, showCountdown: true },
+        { id: 'b', label: 'B', delayMs: 200000, showCountdown: true }
+    ]);
+    quiet(() => ui._tick());
+    assert.ok(ui.displayElement.classList.has('scenario-timer--red'));
+    assert.ok(ui.row2Element.classList.has('scenario-timer--amber'));
+    delete globalThis.document;
+});
+
+test.after(() => setTimeout(() => process.exit(process.exitCode || 0), 50).unref?.());

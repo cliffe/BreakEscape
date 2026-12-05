@@ -237,11 +237,37 @@ class ScenarioTimerDispatcher {
         elapsedMs = currentTimeMs - this.startTime;
       }
 
-      // Check if delay has elapsed
+      // Check if delay has elapsed. A waitUntilIdle timer that is due holds (nothing is
+      // stored, so a reload resumes it from the same wall-clock arithmetic) until the
+      // first frame the player is not busy.
       if (elapsedMs >= timer.delayMs) {
+        if (timer.waitUntilIdle && this._playerBusy()) continue;
         this._fireTimer(timer);
       }
     }
+  }
+
+  /**
+   * True while the player is away from the game or in a screen that a timed event
+   * should not interrupt: the VM context (flag station, VM launcher, VM controls, a hidden
+   * tab or a window blurred to a console, read as core/game.js does, from window) or an open
+   * conversation, phone chat or notebook (which also shows the mission brief). The recovery
+   * console ('backup-recovery') is deliberately not busy. Used by `waitUntilIdle` timers.
+   * @returns {boolean}
+   */
+  _playerBusy() {
+    try {
+      if (window.isVmContextActive?.()) return true;
+      const fw = window.MinigameFramework;
+      if (fw?.isOpen) {
+        for (const scene of ['person-chat', 'phone-chat', 'notes']) {
+          if (fw.isOpen(scene)) return true;
+        }
+      }
+    } catch (error) {
+      console.warn(`⚠️ waitUntilIdle busy check failed: ${error.message}`);
+    }
+    return false;
   }
 
   /**

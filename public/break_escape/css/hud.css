@@ -718,3 +718,31 @@ html .game-display-dialog {
     border: none;
     background: #ffffff;
 }
+
+/* Two-clock HUD: the second pending timer sits under the first, with its own urgency colour */
+.scenario-timer-row2 {
+    display: none;
+    text-align: center;
+    margin-top: 4px;
+    padding-top: 6px;
+    border-top: 2px solid rgba(255, 255, 255, 0.35);
+}
+
+.scenario-timer-row2 .scenario-timer-clock {
+    font-size: 14px;
+}
+
+#scenario-timer-display .scenario-timer-row2 .scenario-timer-label,
+#scenario-timer-display .scenario-timer-row2 .scenario-timer-clock {
+    color: #ffffff;
+}
+
+#scenario-timer-display .scenario-timer-row2.scenario-timer--amber .scenario-timer-label,
+#scenario-timer-display .scenario-timer-row2.scenario-timer--amber .scenario-timer-clock {
+    color: #ffb400;
+}
+
+#scenario-timer-display .scenario-timer-row2.scenario-timer--red .scenario-timer-label,
+#scenario-timer-display .scenario-timer-row2.scenario-timer--red .scenario-timer-clock {
+    color: #ff0000;
+}

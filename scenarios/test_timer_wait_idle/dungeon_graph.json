@@ -1,0 +1,10 @@
+{
+  "scenario": "test_timer_wait_idle",
+  "start_room": "test_room_1",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}
