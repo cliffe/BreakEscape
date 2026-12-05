@@ -3219,7 +3219,8 @@ const pendingTapUse = createPendingTapUse({
 });
 // A person tapped from out of reach: talked to once the walk there ends in reach, as a tap on her in
 // reach does (the walk used to stop beside her with her talk icon up and nothing opened until a second
-// tap, ca13 m6). Never a hostile (a tap there would punch on arrival).
+// tap, ca13 m6). A far hostile is armed too, but alive() drops it on the next update, so it is never
+// struck on arrival.
 const pendingNpcTalk = createPendingTapUse({
     inReach: (npc) => isObjectInInteractionRange(npc),
     isMoving: () => playerIsMoving,
@@ -3231,8 +3232,8 @@ const pendingNpcTalk = createPendingTapUse({
     alive: (npc) => !!npc && !npc.destroyed && npc.active !== false && npc.visible !== false
         && !(npc.npcId && window.npcHostileSystem && (window.npcHostileSystem.isNPCHostile(npc.npcId) || window.npcHostileSystem.isNPCKO(npc.npcId))),
     feet: () => (window.player ? playerFeet(window.player) : null),
-    onBlocked: () => tapWalkBlocked(),
-    onStoppedShort: () => tapWalkStoppedShort(),
+    onBlocked: (npc) => npcWalkBlocked(npc),
+    onStoppedShort: (npc) => npcWalkStoppedShort(npc),
     busy: () => tapWalkBusy()
 });
 // A far NPC: walk towards her, stopping just short (also the overlap walk's hand-over, which is
@@ -3354,6 +3355,7 @@ function overlapStoppedShort(hits) {
 }
 if (typeof window !== 'undefined') {
     window.__pendingTapUse = () => pendingTapUse.get();
+    window.__pendingNpcTalk = () => pendingNpcTalk.get();   // read-only, for live proofs
     window.__pendingOverlapWalk = () => pendingOverlapWalk.get();
     // The E key (player.js) and the bridge's no-click moves drop both
     window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingNpcTalk.clear(); clearOverlapWalk(); };
@@ -3370,6 +3372,15 @@ function tapWalkStoppedShort() {
     window.gameAlert?.(npcBesidePlayer() ? "Someone's in the way." : "Can't reach it from here.", 'info', '', 2500, { low: true });
 }
 
+// The same two toasts for a walk to a person: she is named, not "it", and she is not the one in the way
+function npcWalkBlocked(npc) {
+    window.gameAlert?.(npcBesidePlayer(npc) ? "Someone's in the way." : "Something's in the way.", 'info', '', 2500, { low: true });
+}
+function npcWalkStoppedShort(npc) {
+    const name = (npc?.npcId && window.npcManager?.getNPC?.(npc.npcId)?.displayName) || 'them';
+    window.gameAlert?.(npcBesidePlayer(npc) ? "Someone's in the way." : `Can't reach ${name} from here.`, 'info', '', 2500, { low: true });
+}
+
 // Something else took over on the way: a minigame, the pick-one menu or a confirm dialog;
 // or the player cannot move (knocked out, game over, frozen), so no toast (R3 m2)
 function tapWalkBusy() {
@@ -3379,13 +3390,13 @@ function tapWalkBusy() {
 }
 
 // An NPC within about a tile of the player's feet (a blocked walk's message)
-function npcBesidePlayer() {
+function npcBesidePlayer(except = null) {
     const p = window.player;
     if (!p) return false;
     const f = playerFeet(p);
     const ko = window.npcHostileSystem;
     // A knocked-out body on the floor is not "someone" in the way (code review R3 n2)
-    return allNpcSprites().some(s => s.visible !== false && s.active !== false
+    return allNpcSprites().some(s => s !== except && s.visible !== false && s.active !== false
         && !(ko?.isNPCKO && s.npcId && ko.isNPCKO(s.npcId))
         && Math.hypot((s.body?.center?.x ?? s.x) - f.x, (s.body?.center?.y ?? s.y) - f.y) <= TILE_SIZE);
 }

@@ -312,6 +312,8 @@ test('game.js: pointerdown builds the far lists with farUnderTap and the pick li
     assert.match(src, /pendingTapUse\.update\(Date\.now\(\)\)/);
     assert.match(src, /window\.__clearPendingTapUse = \(\) => \{ pendingTapUse\.clear\(\); pendingNpcTalk\.clear\(\); clearOverlapWalk\(\); \}/);
     assert.match(src, /pendingOverlapWalk\.update\(Date\.now\(\)\)/);
+    assert.match(src, /pendingNpcTalk\.update\(Date\.now\(\)\)/, 'the scene update hands the far talk on');
+    assert.match(src, /pendingNpcTalk\.clear\(\);\s+\/\/ \.\.\.and a far tap on a person/);
 });
 
 test('player.js: the E key drops a far tap\'s pending use before interacting (R1 m4)', () => {

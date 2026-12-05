@@ -282,7 +282,7 @@ test('the folded pill says so when no aim is active, instead of going blank (ca0
     const p = make();
     p.updatePill(list);
     const text = document.querySelector('.objectives-pill-text').textContent;
-    assert.equal(text, ObjectivesPanel.NO_ACTIVE_TEXT);
+    assert.equal(text, 'No active objectives');
     assert.ok(text.length > 0);
     assert.equal(document.querySelector('.objectives-pill-count').hidden, true);
   }
