@@ -1,0 +1,12 @@
+{
+  "mission": "ca15_shadow_it",
+  "globals": { "kit_ca15_out": true, "kit_ca15_there": true, "kit_ca15_asked": true, "kit_defend_done": true, "kit_ep": "ca15" },
+  "steps": [
+    { "note": "Answered path: the ask opens with four choices; Hand it to Nilesh sets handin and ends the chat." },
+    { "talk": "fatima", "knot": "start" },
+    { "said": ["What do you reckon I do with it"], "choices": { "has": ["Give it to Nilesh", "Put it in lost property", "Leave it where it is", "Say nothing"], "count": 4 } },
+    { "talk": "fatima", "picks": ["Give it to Nilesh"] },
+    { "said": ["take it to Nilesh just as it is"] },
+    { "expect": { "kit_ca15_stick_choice": "handin" } }
+  ]
+}
