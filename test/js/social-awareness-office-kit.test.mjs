@@ -964,6 +964,8 @@ const W6 = {
     there: 'kit_ca10_there', choice: 'kit_ca10_check_choice', silent: 'silent', knot: 'ca10_check', right: 'close', wrong: 'paste', values: ['close', 'paste', 'silent'],
     askedFirst: 'kit_ca05_asked', kioskVariants: 2, requestDelay: 5500, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
     pcName: "Darren's workstation", pron: 'his', movedSprite: 'pc1', panelEntries: 2, arrayWrap: false, walks: 1,
+    // CA lost-bark fix (Quayholt): as ca05, the follow-through pair drops !done and reads the live choice.
+    followThroughNoDone: true,
   },
   ca07_voice_ceo: {
     ep: 'ca07', company: 'brightwell_foods', setPiece: 'ca07_call_on_hold', colleague: 'kit_graham_whitfield', stub: 'graham_whitfield', hostId: 'agnieszka_duda',
