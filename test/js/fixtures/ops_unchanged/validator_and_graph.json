@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "b101a2008bca3dceba3a7674b98027bab2ee27d442d4261c7a6bd97fdcd7695e",
+      "sourceHash": "75728f60713ce60e4072551a9cf2fc679fe953376e430994b3f94771f65a49a5",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2060,8 +2060,10 @@
         "✓ All ink files valid",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
-        "⚠️ WARNING: 17 dialogue lint finding(s)",
-        "  Totals by rule: phone-self-prefix=12 exit-no-reply=4 blank-reentry=1",
+        "⚠️ WARNING: 18 dialogue lint finding(s)",
+        "  Totals by rule: phone-self-prefix=12 exit-no-reply=4 blank-reentry=1 line-len=1",
+        "  line-len (1):",
+        "    ERROR <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:90  36 words (cap 30)  | A copy can carry that same name, so the tell is the sign-in ...",
         "  phone-self-prefix (12):",
         "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/lorna_easton.ink:19  drop \"Lorna Easton:\" — a phone contact's own lines take no prefix (PASS4_BRIEF; m01's phone ink has none)  | Lorna Easton: No rush. Ring me back when you're somewhere qu...",
         "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/lorna_easton.ink:29  drop \"Lorna Easton:\" — a phone contact's own lines take no prefix (PASS4_BRIEF; m01's phone ink has none)  | Lorna Easton: Hello, it's Lorna at Merrin and Sallow. Have y...",
@@ -2070,9 +2072,9 @@
         "    ...and 8 more",
         "  exit-no-reply (4):",
         "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/cafe_barista.ink:31  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | That's all, thanks.",
-        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:126  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | On it.",
-        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:152  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Back to the kiosk.",
-        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:167  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Will do.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:127  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | On it.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:153  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Back to the kiosk.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:168  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Will do.",
         "  blank-reentry (1):",
         "    CHECK <scenarios>/ca20_remote_and_mobile_working/ink/cafe_barista.ink:32  the chat parks at \"hub\" and a re-talk re-enters it, but it prints nothing before its choices. Add a re-entry line for better context, skipped once aft...  | -> hub",
         "",
@@ -2230,8 +2232,8 @@
           }
         ]
       },
-      "graphMdHash": "26529bb427ed9386c2b46347567c0db61b54ec29ed5e4b55c7d4c31a061aee87",
-      "graphHtmlHash": "508f9cebd64ed162cb0c763c83879fdab2d91cbcb179f789cd71e19de0f55f12"
+      "graphMdHash": "35f84b7b96ac29604a695973b36104205814f8e402b923fdc2917d7fe5cab364",
+      "graphHtmlHash": "8d49b04110e1b78faca730a171ecb0e6dccc5a131cb7729092fd6ff1e01fc602"
     },
     "ca20_remote_and_mobile_working_defend": {
       "sourceHash": "bf98b6c9001163f544954e407b7d9a419721f19f6a7a4f42624f5c7d03823059",

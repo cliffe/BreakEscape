@@ -54,7 +54,8 @@ test('beat data: trap is attack, cafe is scene, labels and the skip label are se
 
 test('conclusion body is true on every route', { skip }, () => {
     const aim = scenario.objectives.find((a) => a.missionConclusion);
-    assert.equal(aim.conclusionScreen.body, "That's this episode finished. The debrief goes through each choice and each network.");
+    // R1205 n3: the "debrief goes through each choice" sentence was dropped (CA success screen, no credits)
+    assert.equal(aim.conclusionScreen.body, "That's this episode finished.");
 });
 
 test('mappings: set_trap sets ca20_trap_on in place; new mappings are last on Zainab', { skip }, () => {
@@ -78,7 +79,17 @@ test('mappings: set_trap sets ca20_trap_on in place; new mappings are last on Za
     // regate2: the planted-copy wifi pick mapping is appended last
     assert.equal(z[37].setGlobal.ca20_wifi_pick, 'sign_in_planted');
     assert.match(z[37].condition, /ca20_twin_guest/);
-    assert.equal(z.length, 38, 'five C7 mappings, the C12 plant-hide bark, then the regate2 planted-pick mapping last');
+    // R1205 M1: four cap-with-call-pending mappings appended last (end the day only once the call is settled)
+    assert.equal(z[38].setGlobal.ca20_cafe_done, true);
+    assert.equal(z[38].eventPattern, 'global_variable_changed:ca20_cap_hit');
+    assert.match(z[38].condition, /!globalVars\.ca20_call_due/);
+    assert.equal(z[39].setGlobal.ca20_cafe_done, true);
+    assert.equal(z[39].eventPattern, 'global_variable_changed:ca20_cap_hit');
+    assert.match(z[39].condition, /ca20_call_ended/);
+    assert.equal(z[40].setGlobal.ca20_cafe_done, true);
+    assert.equal(z[40].eventPattern, 'global_variable_changed:ca20_call_ended');
+    assert.match(z[41].bark, /ring her back/);
+    assert.equal(z.length, 42, 'five C7 mappings, the C12 plant-hide bark, the regate2 planted-pick mapping, then the four R1205 cap mappings last');
 });
 
 async function go(s) { await s.fire('episode_world_beat', { beatId: 'set_trap' }); }
