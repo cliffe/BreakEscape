@@ -156,6 +156,75 @@ test('engine: with nothing set since, a reopen still resumes the saved choices (
     assert.deepEqual(toChoices(second.mg.inkEngine.story), ['See you later.']);
 });
 
+test('engine: entered at ca06_react, X-closed at bye, reopened with nothing changed: resumes, no react replay (m1)', async () => {
+    // currentKnot is an event knot that diverted into the hub: not `start`, but also not pending,
+    // because the conversation itself entered it (lastEnteredKnot). A naive "currentKnot !== start" would replay it.
+    setGlobals({});
+    const npc = { id: ID, currentKnot: 'ca06_react', storyJSON: zainabJson };
+    manager.clearNPCState(ID);
+    const first = chat(npc);
+    await first.mg.startConversation();
+    assert.match(text(first.shown), REACT, text(first.shown));
+    assert.equal(npc.lastEnteredKnot, 'ca06_react');
+    const story = first.mg.inkEngine.story;
+    assert.deepEqual(toChoices(story), ['See you later.']);
+    manager.saveNPCState(ID, story);
+    const second = chat(npc);
+    await second.mg.startConversation();
+    assert.doesNotMatch(text(second.shown), REACT, 'the react line is not replayed');
+    assert.deepEqual(toChoices(second.mg.inkEngine.story), ['See you later.']);
+});
+
+test('engine: owner guard: a story resting on the knot\'s own choices is not re-entered (question not replayed) (m1)', async () => {
+    // Saved at the ca06_notice choices (lastEnteredKnot start, as when the bye guard diverted there
+    // from start): currentKnot is now ca06_notice, but the story already rests on that knot's choices.
+    setGlobals({ kit_ca06_out: true, kit_ca06_asked: true });
+    const npc = { id: ID, currentKnot: 'start', storyJSON: zainabJson };
+    manager.clearNPCState(ID);
+    const first = chat(npc);
+    await first.mg.startConversation();
+    assert.match(text(first.shown), QUESTION, text(first.shown));
+    const story = first.mg.inkEngine.story;
+    assert.equal(toChoices(story).length, 3);
+    manager.saveNPCState(ID, story);
+    npc.currentKnot = 'ca06_notice';
+    npc.lastEnteredKnot = 'start';
+    const second = chat(npc);
+    await second.mg.startConversation();
+    // The resume re-shows her last line (showCurrentDialogue), so the text cannot tell a resume from
+    // a re-entry. goToKnot records the knot it enters: it stays `start` when the story is resumed.
+    assert.equal(npc.lastEnteredKnot, 'start', 'the knot was not re-entered');
+    assert.equal(toChoices(second.mg.inkEngine.story).length, 3, 'the choices are back');
+});
+
+test('m2: restartOnRetalk false and nothing left in the restored story: a pending knot is not entered', () => {
+    const npc = { currentKnot: 'ca06_notice', lastEnteredKnot: 'start' };
+    const spent = { canContinue: false, currentChoices: [] };
+    assert.equal(pendingKnotOnReopen({ stateRestored: true, npc, story: spent, restartOnRetalk: false }), null);
+    assert.equal(pendingKnotOnReopen({ stateRestored: true, npc, story: spent, restartOnRetalk: true }), 'ca06_notice', 'default: unchanged');
+    const open = { canContinue: false, currentChoices: [{ sourcePath: 'bye.0.c-0' }] };
+    assert.equal(pendingKnotOnReopen({ stateRestored: true, npc, story: open, restartOnRetalk: false }), 'ca06_notice', 'a story with choices left still takes it');
+});
+
+test('m2 engine: restartOnRetalk false, story spent: the reopen stays closed, no knot entered', async () => {
+    setGlobals({ kit_ca06_out: false });
+    const npc = { id: ID, currentKnot: 'start', storyJSON: zainabJson, restartOnRetalk: false };
+    manager.clearNPCState(ID);
+    const first = chat(npc);
+    await first.mg.startConversation();
+    const story = first.mg.inkEngine.story;
+    toChoices(story);
+    story.ChooseChoiceIndex(0);
+    while (story.canContinue) story.Continue();   // ran to its end
+    assert.equal(story.currentChoices.length, 0);
+    manager.saveNPCState(ID, story);
+    npc.currentKnot = 'ca06_react';
+    const second = chat(npc);
+    await second.mg.startConversation();
+    assert.doesNotMatch(text(second.shown), REACT, 'the one-shot scene stays closed');
+    assert.equal(npc.lastEnteredKnot, 'start');
+});
+
 test('ca06: a final answer is not re-asked by a reopen at bye (no ca06_notice -> ca06 -> bye loop)', async () => {
     setGlobals({ kit_ca06_out: true, kit_ca06_asked: true, kit_ca06_notice_choice: 'silent' });
     const npc = { id: ID, currentKnot: 'start', storyJSON: zainabJson };

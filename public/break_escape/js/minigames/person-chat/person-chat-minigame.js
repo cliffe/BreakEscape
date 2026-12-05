@@ -557,7 +557,7 @@ export class PersonChatMinigame extends MinigameScene {
                     // A knot set on the NPC since its last visit (a bark's targetKnot) wins over
                     // resuming the old choices, as it does for a finished story (person-chat-reopen.js)
                     const pendingKnot = storyIsFinished ? null
-                        : pendingKnotOnReopen({ stateRestored, npc: this.npc, story: restoredStory });
+                        : pendingKnotOnReopen({ stateRestored, npc: this.npc, story: restoredStory, restartOnRetalk: this.npc.restartOnRetalk });
                     if (storyIsFinished && this.conversation.restartAfterEnd()) {
                         console.log(`🔁 Previous conversation had ended - restarting ${this.npcId} at knot: ${this.npc.currentKnot}`);
                     } else if (pendingKnot && this.conversation.goToKnot(pendingKnot)) {

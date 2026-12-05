@@ -293,10 +293,13 @@ export function restoredStoryShouldRestart({ stateRestored, seededFromSave, rest
  * @param {boolean|string} opts.stateRestored - restoreNPCState's result (true: full state)
  * @param {Object} opts.npc - the NPC record (currentKnot, lastEnteredKnot)
  * @param {Object} opts.story - the restored inkjs Story
+ * @param {*} [opts.restartOnRetalk] - the NPC's setting: false keeps a one-shot scene closed, so a
+ *   restored story with nothing left (no text, no choices) takes no pending knot either
  * @returns {string|null}
  */
-export function pendingKnotOnReopen({ stateRestored, npc, story }) {
+export function pendingKnotOnReopen({ stateRestored, npc, story, restartOnRetalk }) {
     if (stateRestored !== true || !npc) return null;
+    if (restartOnRetalk === false && !story?.canContinue && !(story?.currentChoices?.length > 0)) return null;
     const current = npc.currentKnot;
     if (typeof current !== 'string' || !current) return null;
     if (typeof npc.lastEnteredKnot !== 'string' || current === npc.lastEnteredKnot) return null;
