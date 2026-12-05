@@ -15,7 +15,7 @@
 ## Aim: Get Inside WhiteHat (`act1_gain_access`)
 [Active at start]
 
-1. **Reception (game load)** — Opening briefing cutscene (Agent HaX) plays once → `briefing_played` set (`skipIfGlobal`), `#start_gameplay`. Briefing is a question-hub: ask any/all topics, then "let's talk approach" → sets `player_approach` / `handler_trust`.
+1. **Reception (game load)** — Opening briefing cutscene (Agent HaX) plays once → `briefing_played` set (`skipIfGlobal`), `#start_gameplay`. Order (story fixes): Netherton, Nightshade and HaX's two short-version lines play for everyone, then a menu: "What are my objectives?" (objectives straight away, then the hub) or "First, tell me about Zero Day and St. Catherine's." The background (old opening menu, St. Catherine's connection, stakes) is also a hub option, "Tell me about Zero Day and St. Catherine's."; it ends at the objectives if you have not heard them, else back at the hub. There is no "skip the background" option now (objectives-first is the default); `knows_m2_connection` is set at the start. Then ask any/all topics and "let's talk approach" → sets `player_approach` / `handler_trust`. Test routes pick by substring: the menu needs "What are my objectives" or "tell me about Zero Day" first. The briefing no longer says the job is after hours; the night turn is a surprise.
 2. **Reception — Company Founding Plaque** — Read → note **2010** (the root of the computer password `Sterling2010`; **not** the wall-safe PIN). Building Directory flags conference = RFID access. *Knowledge step; no task.*
 3. **Reception — Receptionist** — Sign in ("Thank you – sign in" / "Just sign quickly") → `#give_item:id_badge:visitor_badge`, `badge_received`.
 4. **Reception — Receptionist hub** — the clone choice **"[Lean in by her lanyard and let the cloner read her badge.]"** appears only once `conference_reader_tried` (you tapped the conference reader) or `cloner_explained` (you asked HaX about cloning, took the RFID guide, or heard the briefing clone topic) is set (pass 5, P2-16). It runs `clone_badge_opportunity` → `#clone_keycard:receptionist_badge`. **Save** the read: the `card_cloned` mapping (on the receptionist) sets `reception_badge_cloned` and completes **`clone_reception_badge`**. Closing the flipper before Save leaves the option on her hub for another try.
@@ -38,7 +38,7 @@
 9. **Server Room — VM Access Terminal** — Launch `ghost_in_machine_vm_network`; submit flags at the **Drop-Site Terminal**:
    - `flag{network_scan_complete}` → **submit_network_scan_flag**
    - `flag{ftp_intel_gathered}` → **submit_ftp_flag**
-   - `flag{pricing_intel_decoded}` → **submit_http_flag**
+   - `flag{pricing_intel_decoded}` → **submit_http_flag**. HaX's reply is gated on `draft_seen`: with Sterling's draft read (step 12) the text is "Price list's in, unlocked with Sterling's own shift. Worth reading the healthcare line…"; without it a twin mapping (appended last on agent_0x99, `draft_seen !== true`, once only) sends the shorter "Price list's in. Worth reading the healthcare line…" and still sets `flag_http_submitted`, so `night_confrontation_ready` never depends on the draft.
    - `flag{distcc_legacy_compromised}` → **submit_distcc_flag** → HaX `m2_revelation_call`, completes **find_operational_logs**, sets `flag_distcc_submitted`; the drop-site hands over the **Zero Day Transaction Log** (flag reward). `night_confrontation_ready` is set once all four `flag_*_submitted` globals are true.
 10. **Server Room — Whiteboard** — Read the ROT13 whiteboard ("…SHE IS MAILING THE NEW ONE FROM HER OFFICE…"; pass 3b) → `whiteboard_seen` → handler completes **decode_whiteboard** (pass 3: now in `collect_lore`, titled "Read the night team's whiteboard"). Take the **CyberChef Workstation** (real tool) and paste the text to reveal the Phase-2 intel.
 
@@ -93,7 +93,7 @@ On screen: "Map the training network and submit the scan flag", "Pull the FTP in
 | `door_executive_office` (key) | Step 11 | ✅ covered |
 | `lock_victoria_computer` (password) | Step 12 | ✅ covered |
 | `lock_exec_filing_cabinet` (key) | Step 14 | ✅ covered |
-| `lock_server_filing_cabinet` (key) | side loot (not on critical path) | ✅ optional |
+| `lock_server_filing_cabinet` (pickable) | side loot (not on critical path); now holds the **Night Team Rota** (guard, Danny on evenings, Sable mails the shift number), label "NIGHT TEAM" | ✅ optional |
 | `lock_wall_safe_server` (PIN 5829, from the draft) | Step 15 | ✅ covered |
 | `cyberchef_workstation` | Steps 10/13/16 | ✅ covered |
 | `vmch/vmfl_submit_*_flag` (×4) | Step 9 | ✅ covered |
@@ -119,7 +119,11 @@ Reconciliation is clean: every Puzzle Graph node maps to a walkthrough step (ser
 ---
 
 ## Testing Checklist
-- [ ] Opening briefing plays once; question-hub lets you read every topic; does not replay on resume
+- [ ] Opening briefing plays once; objectives come straight after Netherton, the background is a hub option, and the briefing never says the job is after hours; does not replay on resume
+- [ ] Server filing cabinet (pickable) holds the Night Team Rota: guard, Danny on evenings, Sable mails the shift number
+- [ ] Zainab "Does anyone work late here?" (after-hours team, pizza boxes) and Yusuf "Who else works here?" (Danny after everyone's gone home) are new hub options with voiced replies
+- [ ] Flag 3 (`flag{pricing_intel_decoded}`): with the draft read HaX mentions Sterling's shift; without it the plain text arrives; either way the flag counts and the healthcare premium hint appears
+- [ ] Night turn: narrator says Sterling has moved her laptop to the conference room (not when she is knocked out)
 - [ ] Founding plaque shows **2010**; root of `Sterling2010` only; the safe is `5829`
 - [ ] Receptionist hands over visitor badge; the clone choice "[Lean in by her lanyard and let the cloner read her badge.]" appears only after tapping the conference reader or asking HaX about cloning, and completes `clone_reception_badge`
 - [ ] Conference door opens with the cloned badge **or** the looted physical keycard
