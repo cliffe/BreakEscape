@@ -1,0 +1,41 @@
+{
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca11",
+    "kit_ca11_out": true,
+    "kit_ca11_at_tray": true,
+    "kit_quiet": true,
+    "kit_ca11_room_choice": "send",
+    "kit_ca11_done": false
+  },
+  "steps": [
+    {
+      "note": "m1 guard: a reload after the choice but before the consequence line restarts at start with room_choice set and done still false; start must route straight to tray_done so the beat finishes."
+    },
+    {
+      "talk": "yusuf",
+      "picks": [
+        "See you"
+      ]
+    },
+    {
+      "said": [
+        "Gwen came by",
+        "tell Tomasz"
+      ],
+      "notSaid": [
+        "Do we send them",
+        "Give me a second at the copier"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca11_room_choice": "send",
+        "kit_ca11_done": true
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

@@ -8,6 +8,7 @@ VAR kit_ca11_out = false
 VAR kit_ca11_at_tray = false
 VAR kit_ca11_done = false
 VAR kit_ca11_room_choice = ""
+VAR kit_quiet = false
 
 // Every branch of start ends on its own choice, so the engine's re-navigation (which re-runs the
 // knot of the first visible choice after the globals are synced in) always lands back on start and
@@ -15,15 +16,20 @@ VAR kit_ca11_room_choice = ""
 // would freeze the routing on the first, pre-sync pass (GATE_A: first-open globals default false).
 === start ===
 {
+- kit_ca11_room_choice != "" && not kit_ca11_done:
+    // m1 guard: a reload between the choice and the consequence line restarts at start with
+    // room_choice persisted but done not yet set. Route straight to the consequence so the beat
+    // finishes (it ends on bye's choice, which is right once done is set).
+    -> tray_done
 - kit_ca11_at_tray && not kit_ca11_done && kit_ca11_room_choice == "":
-    Yusuf Demir: While you're here. Gwen's left a note asking me to resend Monday's overtime figures, properly this time. I was about to do it. Do we just send them?
+    Yusuf Demir: While you're here. Gwen's left a note asking me to resend Monday's figures to a new payroll address. I was about to do it. Do we send them?
     + [Check who really asked first.]
         Yusuf Demir: Good. I'll ring Gwen on her desk line before anything leaves. One minute now against another wrong send. #set_global:kit_ca11_room_choice:check
         -> tray_done
     + [Send them, she's asked.]
         Yusuf Demir: Right, sending. That's what I told myself on Monday too, mind. #set_global:kit_ca11_room_choice:send
         -> tray_done
-- kit_ca11_out && not kit_ca11_done:
+- kit_ca11_out && not kit_ca11_done && kit_quiet:
     Yusuf Demir: Give me a second at the copier. There's a note in the tray I want to check with you. Come over.
     + [On my way.]
         Yusuf Demir: Good. See you over there.
@@ -49,9 +55,9 @@ VAR kit_ca11_room_choice = ""
 
 === tray_done ===
 { kit_ca11_room_choice == "check":
-    Yusuf Demir: Rang her. She never left that note. Somebody wanted those figures, and it wasn't Gwen. Good job we checked. #set_global:kit_ca11_done:true
+    Yusuf Demir: Rang her. She never left that note, and that address isn't Payroll's. Somebody wanted those figures. The phone call caught it. I'll take the note to Tomasz now. #set_global:kit_ca11_done:true
 - else:
-    Yusuf Demir: Sent. Gwen says now she never asked, the note wasn't hers. Same as Monday. I'll tell Tomasz straight away. #set_global:kit_ca11_done:true
+    Yusuf Demir: Sent. Gwen came by, and she never left that note. That address wasn't Payroll's, so the figures went to whoever wrote it. No check, same as Monday. I'll tell Tomasz. #set_global:kit_ca11_done:true
 }
 -> bye
 

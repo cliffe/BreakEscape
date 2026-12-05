@@ -12,15 +12,15 @@
    {"k": "step_away", "h": "72d4738a"},
    {"k": "step_away_unlock_see_printer_tray", "h": "dc664e9e"},
    {"k": "chg_ca11_done_complete_see_printer_tray", "h": "0997a9dd"},
-   {"k": "state_debrief_skip_see_printer_tray", "h": "162104b0"},
+   {"k": "state_debrief_skip_see_printer_tray", "h": "1ccd4786"},
    {"k": "defend_done_unlock_debrief_aim", "h": "610eac8c"},
    {"k": "state_debrief_complete_go_through_debrief", "h": "43979b7f"},
-   {"k": "state_debrief_done_skip_see_printer_tray", "h": "e50e2abd"}
+   {"k": "state_debrief_done_skip_see_printer_tray", "h": "357610fd"}
   ],
   "npc:kit_yusuf_demir": [
    {"k": "chg_ca11_out", "h": "5b35cf64"},
    {"k": "chg_ca11_out_2", "h": "15736101"},
-   {"k": "npc_arrived_yusuf_demir_sets_ca11_at_tray", "h": "8cdc621d"},
+   {"k": "npc_arrived_yusuf_demir_sets_ca11_at_tray", "h": "475fd1e0"},
    {"k": "chg_ca11_at_tray", "h": "9cd9c686"},
    {"k": "chg_ca11_at_tray_sets_ca11_done", "h": "17b8b58d"},
    {"k": "chg_ca11_done", "h": "fb280ec1"},

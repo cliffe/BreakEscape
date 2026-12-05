@@ -489,12 +489,12 @@
           },
           {
             "heading": "The resend ask at the copier",
-            "text": "You made Yusuf check before he sent Monday's figures again. He rang Gwen, and she had never left that note. Someone else wanted those figures. That is the same minute that would have caught Monday's mistake: confirm who a 'resend it properly' ask really comes from, through a route you trust, before the data leaves.",
+            "text": "You made Yusuf check before he resent Monday's figures. He rang Gwen on her desk line, and she had never left that note. Someone else wanted those figures, at an address that was not Payroll's. On Monday the data left with no check too: the wrong Sam was picked from the address book and an HR export went with it. The habit that catches both is to confirm who is really asking, on a number you already hold, before any data leaves.",
             "condition": "globalVars.kit_ca11_room_choice === 'check'"
           },
           {
             "heading": "The resend ask at the copier",
-            "text": "You told Yusuf to send Monday's figures on the strength of the note. Gwen never left it, so a second set of payroll data went to someone who had forged the ask. That is how Monday happened: a request taken at face value. Ringing the person on a number you already hold is the minute that would have stopped it.",
+            "text": "You told Yusuf to send on the strength of the note. Gwen never left it, so a second set of payroll data went to the address on it, to whoever wrote it. On Monday it was the same pattern: the wrong Sam picked from the address book and an HR export attached, a send without a check. Ringing the person on a number you already hold is the minute that would have stopped both.",
             "condition": "globalVars.kit_ca11_room_choice === 'send'"
           }
         ],
@@ -717,7 +717,7 @@
             },
             {
               "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
-              "condition": "data.value.debriefSeen === true && globalVars.kit_ca11_done !== true",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca11_out === true && globalVars.kit_ca11_done !== true",
               "onceOnly": true,
               "skipTask": "see_printer_tray"
             },
@@ -735,7 +735,7 @@
             },
             {
               "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
-              "condition": "data.value.done.includes('debrief') && globalVars.kit_ca11_done !== true",
+              "condition": "data.value.done.includes('debrief') && globalVars.kit_ca11_out === true && globalVars.kit_ca11_done !== true",
               "onceOnly": true,
               "skipTask": "see_printer_tray"
             }
@@ -804,7 +804,7 @@
               "setGlobal": {
                 "kit_ca11_at_tray": true
               },
-              "bark": "There's a note in our tray. Gwen wants Monday's figures resent."
+              "bark": "There's a note in our tray. Gwen wants Monday's figures sent to a payroll address she's put on it."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca11_at_tray",
@@ -942,7 +942,7 @@
             "elevation": 20
           },
           "revealOnGlobal": "kit_ca11_out",
-          "observations": "A note in the tray asking me to resend Monday's figures. Signed Gwen."
+          "observations": "A note in the tray asking Yusuf to resend Monday's figures to payroll@carrholme-services.example, properly this time. Signed Gwen."
         }
       ]
     }

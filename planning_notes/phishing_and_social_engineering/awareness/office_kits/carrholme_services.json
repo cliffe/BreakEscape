@@ -90,7 +90,7 @@
         {
           "_kitKey": "state_debrief_skip_see_printer_tray",
           "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
-          "condition": "data.value.debriefSeen === true && globalVars.kit_ca11_done !== true",
+          "condition": "data.value.debriefSeen === true && globalVars.{out} === true && globalVars.kit_ca11_done !== true",
           "onceOnly": true,
           "skipTask": "see_printer_tray"
         },
@@ -111,7 +111,7 @@
         {
           "_kitKey": "state_debrief_done_skip_see_printer_tray",
           "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
-          "condition": "data.value.done.includes('debrief') && globalVars.kit_ca11_done !== true",
+          "condition": "data.value.done.includes('debrief') && globalVars.{out} === true && globalVars.kit_ca11_done !== true",
           "onceOnly": true,
           "skipTask": "see_printer_tray"
         }
@@ -151,7 +151,7 @@
             "elevation": 20
           },
           "revealOnGlobal": "kit_ca11_out",
-          "observations": "A note in the tray asking me to resend Monday's figures. Signed Gwen."
+          "observations": "A note in the tray asking Yusuf to resend Monday's figures to payroll@carrholme-services.example, properly this time. Signed Gwen."
         }
       ],
       "timers": [],
@@ -187,7 +187,7 @@
               "setGlobal": {
                 "kit_ca11_at_tray": true
               },
-              "bark": "There's a note in our tray. Gwen wants Monday's figures resent."
+              "bark": "There's a note in our tray. Gwen wants Monday's figures sent to a payroll address she's put on it."
             },
             {
               "_kitKey": "chg_ca11_at_tray",

@@ -2,7 +2,8 @@
   "globals": {
     "kit_defend_done": true,
     "kit_ep": "ca11",
-    "kit_ca11_out": true
+    "kit_ca11_out": true,
+    "kit_quiet": true
   },
   "steps": [
     {

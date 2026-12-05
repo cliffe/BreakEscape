@@ -21,7 +21,9 @@ test('the debrief mappings are the last two before the skip backstop on Tomasz a
     // the server keys them by index), so the two debrief mappings now sit just before it.
     const last = m[m.length - 1];
     assert.equal(last.skipTask, 'see_printer_tray');
-    assert.match(last.condition, /done\.includes\('debrief'\) && globalVars\.kit_ca11_done !== true/);
+    // The skip is guarded on kit_ca11_out so a learner who finished the debrief without ever
+    // entering the step-away beat (Carry-on) is not shown "Aim closed" for an aim they never saw.
+    assert.match(last.condition, /done\.includes\('debrief'\) && globalVars\.kit_ca11_out === true && globalVars\.kit_ca11_done !== true/);
     const [unlock, done] = m.slice(-3, -1);
     assert.equal(unlock.eventPattern, 'global_variable_changed:episode_e11_misdirected_data_defend_complete');
     assert.equal(unlock.unlockAim, 'debrief_aim');
@@ -41,4 +43,27 @@ test('defend complete opens the debrief task; the debrief finishing completes it
     assert.equal(sim.status('go_through_debrief'), 'active', 'still pointing at the kiosk until Finish');
     await sim.set('episode_e11_misdirected_data_state', { stage: 'debrief', done: ['defend', 'debrief'] });
     assert.equal(sim.status('go_through_debrief'), 'completed');
+});
+
+test('both see_printer_tray skips are guarded on kit_ca11_out (Carry-on never saw the beat)', { skip }, () => {
+    const m = npcsOf(scenario).find((x) => x.id === 'tomasz_wisniewski').eventMappings;
+    const skips = m.filter((x) => x.skipTask === 'see_printer_tray');
+    assert.equal(skips.length, 2, 'the debriefSeen-keyed skip and the done-keyed backstop');
+    for (const s of skips) assert.match(s.condition, /globalVars\.kit_ca11_out === true/, s.condition);
+});
+
+test('the debrief finishing skips see_printer_tray only when the beat was entered', { skip }, async () => {
+    // Carry-on: debrief finished, step-away beat never entered (kit_ca11_out stays false).
+    const carryOn = await makeSim(scenario);
+    await carryOn.set('episode_e11_misdirected_data_state', { stage: 'debrief', debriefSeen: true, done: ['defend', 'debrief'] });
+    assert.notEqual(carryOn.status('see_printer_tray'), 'skipped', 'an aim they never saw is not closed');
+
+    // Entered the beat (kit_ca11_out true) but left it undone before the debrief finished: it is skipped.
+    const entered = await makeSim(scenario);
+    await entered.set('kit_defend_done', true);
+    await entered.fire('episode_step_away', {});
+    assert.equal(entered.status('see_printer_tray'), 'active', 'the step-away unlocked the task');
+    await entered.set('kit_ca11_out', true);
+    await entered.set('episode_e11_misdirected_data_state', { stage: 'debrief', debriefSeen: true, done: ['defend', 'debrief'] });
+    assert.equal(entered.status('see_printer_tray'), 'skipped');
 });
