@@ -2,7 +2,7 @@
   "scenario_id": "ca11_misdirected_data",
   "scenario_name": "Misdirected data: the Care Laundry desk",
   "titleScreenName": "Misdirected data",
-  "scenario_brief": "You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a customer, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
+  "scenario_brief": "You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, one of Carrholme's customers, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
   "endGoal": "Work the notepad on Tuesday, then sort the Care Laundry desk inbox at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -48,6 +48,21 @@
           "status": "active"
         }
       ]
+    },
+    {
+      "aimId": "see_printer_tray_aim",
+      "title": "Check the printer tray",
+      "description": "Optional: before the debrief, go to the photocopier by the back wall. Yusuf found something in the tray and wants a word.",
+      "status": "locked",
+      "order": 1,
+      "tasks": [
+        {
+          "taskId": "see_printer_tray",
+          "title": "See Yusuf at the photocopier",
+          "type": "manual",
+          "status": "locked"
+        }
+      ]
     }
   ],
   "globalVariables": {
@@ -67,14 +82,15 @@
     "kit_ca11_host_said": false,
     "kit_key_caught": false,
     "kit_ca11_landed": false,
-    "kit_ca11_payroll_caught": false
+    "kit_ca11_payroll_caught": false,
+    "kit_ca11_room_choice": ""
   },
   "ttsPregenerateChatter": true,
   "timers": [
     {
       "id": "kit_ca11_t_done",
       "startOnGlobal": "kit_ca11_out",
-      "delayMs": 14000,
+      "delayMs": 145000,
       "condition": "!globalVars.kit_ca11_done",
       "setGlobal": {
         "kit_ca11_done": true
@@ -214,7 +230,7 @@
                 "personal_data_breach": "Yes. You tell the DPO, and you tell Yusuf you're doing it with him. Owning up the same day is what let Payroll reverse the change before Friday. The address book put two Sams next to each other, and that is what gets fixed."
               },
               "ifTrusted": "Nobody told the DPO about the file. The six people on the sheet were never told their details were out, and the 72 hours a firm has to tell the regulator had passed before anyone who could do it knew. Carrholme still had to tell the ICO, late, and explain why. And unless someone reported or checked the Payroll notice, the bank change stood: on Friday one person's pay went to a stranger's account. Carrholme paid her again the following week; the first payment never came back.",
-              "reportReply": "Logged as a personal data breach that morning. Tomasz rang Payroll, who found Tuesday's change and reversed it before Friday's run. The six people on the sheet were told the same day what had gone out and what to watch for. The file held dates of birth, home addresses and contacts for six people and had sat in another firm's inbox, so the DPO judged it a risk to them and told the ICO, the UK's data protection regulator. A firm has 72 hours to do that from when it finds out. Payroll now rings back on the number it holds before changing anyone's bank details."
+              "reportReply": "Logged as a personal data breach that morning. Tomasz rang Payroll, who found Tuesday's change and reversed it before Friday's run. The six people on the sheet were told the same day what had gone out and what to watch for. The file held dates of birth, home postcodes and contacts for six people and had sat in another firm's inbox, so the DPO judged it a risk to them and told the ICO, the UK's data protection regulator. A firm has 72 hours to do that from when it finds out. Payroll now rings back on the number it holds before changing anyone's bank details."
             }
           },
           {
@@ -407,6 +423,7 @@
         "accent": "#4a6b57"
       },
       "variant": "full",
+      "foldResult": false,
       "durationTargetMin": 14,
       "scopeNote": "Nothing you do here leaves the game.",
       "stages": [
@@ -438,24 +455,41 @@
         }
       },
       "strings": {
-        "stepAway": "Go and see the photocopier. Someone may ask you something. It takes a few seconds. Your place on the kiosk is saved.",
+        "stepAway": "Go to the photocopier by the back wall. Yusuf's found something in the tray and wants a word. Your place at the kiosk is saved.",
         "stepAwayGo": "Check the printer tray",
         "weakestTells": "The reasons most often missed: {names} ({counts} each).",
         "weakestTell": "The reason most often missed: {names} ({counts}).",
-        "brief": "You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a customer, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
+        "brief": "You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, one of Carrholme's customers, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
         "flipHeading": "Wednesday morning",
         "teamLine": "By reporting or checking {n} of the data issues and fakes rather than handling them alone, you got the right person looking at them.",
         "defendIntro": "Take the Care Laundry desk inbox one item at a time. If personal data has gone to someone who shouldn't have it, tell the data protection officer (the DPO, who handles personal data mistakes) the same day, even if the other person says they have deleted it. Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, such as a new contact number, is ordinary work: do it. Report or check anything else that doesn't sit right.",
-        "mondayCard": "If personal data goes somewhere it should not, tell your DPO the same day, even if the other person says they have deleted it. Do not wait to be sure, and do not try to fix it alone. Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, like a new contact number, is ordinary work.",
+        "mondayCard": "Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, like a new contact number, is ordinary work: do it.",
         "habitLine": "When personal data goes somewhere it should not, tell your DPO the same day, even if the other person says they have deleted it, rather than trying to put it right on your own.",
         "allPhishRight": "Every data issue and fake was passed on, with every reason named.",
         "allRight": "You read every one of these the right way. The habit below is the one to keep.",
         "noBlameLine": "Mistakes with personal data happen to careful people, usually when they are busy. The weak spot is the process, such as an address book with two Sams one line apart. What turns a mistake into harm is silence. Nobody at Carrholme is in trouble for reporting, including their own slip.",
         "defendOnly": "Any of these can catch a careful person on a busy morning. The ones you were caught out by are shown below, with what good looks like. Reporting fast is what limits the harm.",
-        "conceptPanel": {
-          "heading": "Behind every row is a person",
-          "text": "To a real attacker, a file sent astray is a gift. Here it held a payroll number, a date of birth and a home postcode for each of six people, which is everything Payroll asked for before it would change a bank account. Checking who a file is really going to before it leaves is where the chain breaks. When one slips out anyway, a quick report limits how long anyone has to use it.\n\nWhen personal details go to the wrong recipient, the DPO loses the week to a recall, to deletion requests and to letters to the people affected. Under UK GDPR a breach like this is reported to the ICO within 72 hours of the firm becoming aware of it, unless it is unlikely to be a risk, and the DPO decides whether it is reportable. The people affected are told where the risk to them is high, so the six people whose details were on the sheet were told."
-        },
+        "conceptPanel": [
+          {
+            "heading": "Behind every row is a person",
+            "text": "To a real attacker, a file sent astray is a gift. Here it held a payroll number, a date of birth and a home postcode for each of six people, which is everything Payroll asked for before it would change a bank account. Checking who a file is really going to before it leaves is where the chain breaks. When one slips out anyway, a quick report limits how long anyone has to use it.\n\nWhen personal details go to the wrong recipient, the DPO loses the week to a recall, to deletion requests and to letters to the people affected. Under UK GDPR a breach like this is reported to the ICO within 72 hours of the firm becoming aware of it, unless it is unlikely to be a risk, and the DPO decides whether it is reportable. The people affected are told where the risk to them is high, so the six people whose details were on the sheet were told."
+          },
+          {
+            "heading": "What you did with the tray file",
+            "text": "You handed the stray resident list to Tomasz the same day. He logs where it came from, tells the care home, and arranges safe deletion. That is the whole habit: misdirected personal data goes to the DPO, not back out and not in the bin.",
+            "condition": "globalVars.kit_ca11_room_choice === 'dpo'"
+          },
+          {
+            "heading": "What you did with the tray file",
+            "text": "You went to shred the stray resident list. It feels tidy, but then the care home never learns it went astray and whoever misdirected it still holds a copy. A misdirected file goes to the DPO, who records it and tells the people affected.",
+            "condition": "globalVars.kit_ca11_room_choice === 'shred'"
+          },
+          {
+            "heading": "What you did with the tray file",
+            "text": "You went to email the stray resident list back to the care home yourself. Sending it on puts their residents' details in one more inbox. A misdirected file goes to the DPO, who decides how it is returned or deleted.",
+            "condition": "globalVars.kit_ca11_room_choice === 'return'"
+          }
+        ],
         "flipPlay": {
           "landed": "The change went in yesterday. Friday is pay day. Now you're on the Care Laundry desk at Carrholme, where your colleague Yusuf sent that email on Monday. Everything from here is what stops it.",
           "missed": "Payroll didn't take it from you. Somebody else on that front desk had the file open by lunchtime and made the call you didn't. Now you're on the Care Laundry desk at Carrholme, where your colleague Yusuf sent that email on Monday."
@@ -655,6 +689,24 @@
               "setGlobal": {
                 "kit_ca11_out": true
               }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "unlockTask": "see_printer_tray"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca11_done",
+              "condition": "value === true && globalVars.kit_ca11_out === true",
+              "onceOnly": true,
+              "completeTask": "see_printer_tray"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca11_done !== true",
+              "onceOnly": true,
+              "skipTask": "see_printer_tray"
             }
           ]
         },
@@ -738,7 +790,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca11_at_tray",
-              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true && globalVars.kit_ca11_room_choice === ''",
               "onceOnly": true,
               "delayMs": 7000,
               "bark": "You'll want this today. It's a shortlist of vulnerable people."
@@ -751,26 +803,23 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca11_at_tray",
-              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true && globalVars.kit_ca11_room_choice === ''",
               "onceOnly": true,
               "delayMs": 3500,
               "bark": "It has health notes on it. Someone sent it here by mistake."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca11_at_tray",
-              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true && globalVars.kit_ca11_room_choice === ''",
               "onceOnly": true,
               "delayMs": 10500,
-              "setGlobal": {
-                "kit_ca11_done": true
-              },
-              "bark": "Addresses and all, in the wrong hands, handed over for free."
+              "bark": "Addresses and all. Come and tell me what we do with it first."
             },
             {
               "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
               "condition": "data.value && data.value.stage === 'defend'",
               "onceOnly": true,
-              "bark": "That Monday email was mine. Could you resend those figures, properly?"
+              "bark": "That Monday email was mine: wrong Sam. Glad you're on the desk."
             },
             {
               "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
