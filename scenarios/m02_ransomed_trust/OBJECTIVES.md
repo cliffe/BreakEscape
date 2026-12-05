@@ -99,8 +99,8 @@ The VM aim. The four tasks are `submit_flags` tasks against the flag station's d
 | --- | --- | --- | --- |
 | `submit_database_flag` Map the backup server and submit the flag left in its public files (flag 3) | | active | Flag 3 submitted. Drop-site reward: the Verified Restore Manifest goes into the inventory. Sets `flag_database_submitted` |
 | `submit_ssh_flag` Get a foothold on the backup server and submit the SSH flag (flag 1) | | active | Flag 1 submitted. Sets `flag_ssh_submitted`, offers the field guides, unlocks `submit_proftpd_flag` and `submit_ghost_log_flag` |
-| `submit_proftpd_flag` Exploit the ProFTPD backdoor and submit the flag (flag 2) | | locked until flag 1 | Flag 2 submitted. Sets `flag_proftpd_submitted`; opens aim 5 and completes `unmask_db_window` and `unmask_gather_evidence` |
-| `submit_ghost_log_flag` Recover Ghost's operational log and submit the flag (flag 4) | | locked until flag 1 | Flag 4 submitted. Sets `flag_ghost_log_submitted`, `backdoor_fully_exploited`, `network_isolated`, `insider_badge_id_found`, starts the Ghost strike (`ghost_strike_go`). The drop-site reward opens the ENTROPY Staging Cache |
+| `submit_proftpd_flag` Exploit the ProFTPD backdoor and submit the flag (flag 2) | | locked until flag 1 or flag 3 | Flag 2 submitted. Sets `flag_proftpd_submitted`; opens aim 5 and completes `unmask_db_window` and `unmask_gather_evidence` |
+| `submit_ghost_log_flag` Recover Ghost's operational log and submit the flag (flag 4) | | locked until flag 1 or flag 3 | Flag 4 submitted. Sets `flag_ghost_log_submitted`, `backdoor_fully_exploited`, `network_isolated`, `insider_badge_id_found`, starts the Ghost strike (`ghost_strike_go`). The drop-site reward opens the ENTROPY Staging Cache |
 
 **Gates and locks:** the VM Access Terminal and flag station (Server Room); the ENTROPY Staging Cache (`flag` lock, opens on flag 4); the optional Sealed Equipment Case (pick it) holding the PIN Cracker and ENTROPY Asset Tag; the ROT13 rack note (CyberChef, optional).
 **Aim completes when:** all four flag tasks are done. That opens the Ghost strike, Put A Name To The Badge's naming step and Bring The Wards Back.
@@ -114,7 +114,7 @@ The VM aim. The four tasks are `submit_flags` tasks against the flag station's d
 
 | Task | Opt | Type | Completes when |
 | --- | --- | --- | --- |
-| `unmask_gather_evidence` Find evidence that someone on staff is working for ENTROPY | | manual | Any source that sets `insider_evidence_partial`: Night Handover Board, Night Rota, Boardroom proposal, Val's notebook or drill question, Kim's `fire_drill` knot, ENTROPY Asset Tag; or flag 2 |
+| `unmask_gather_evidence` Find evidence that someone on staff is working for ENTROPY | | manual | Any source that sets `insider_evidence_partial`: Night Handover Board, Night Rota, Boardroom proposal, Val's notebook or drill question, Kim's `fire_drill` knot, ENTROPY Asset Tag, Supervisor's Wall Safe form (Drill Override Authorisation); or flag 2 |
 | `unmask_db_window` Find out how they let ENTROPY in | | manual | Flag 2 submitted (HaX quotes Ghost's deployment log) |
 
 **Aim completes when:** both tasks are done. In practice flag 2 finishes it.
@@ -131,7 +131,7 @@ The VM aim. The four tasks are `submit_flags` tasks against the flag station's d
 | `unmask_ghost_badge` Recover the badge number from Ghost's operational log | | manual | Flag 4 submitted (badge SC-4471; the log gives no name) |
 | `unmask_identify` Find whose badge SC-4471 is, and name them -- to HaX, or to their face | | manual | The player names the right person: HaX's hub "I know whose badge SC-4471 is" (`name_the_badge`, then a reason), or Reeves' `name_him` once `inspected_asset_post`. Sets `insider_identified`. A backstop mapping completes it on any other setter |
 
-**The deduction chain** (no step names him): Night Handover Board (Friday's drill ran on a security override) > flag 4 (badge SC-4471) > Night Rota (Val is SC-2208; the Estates note says "Still no G. REEVES on this") > Boardroom Night Security Post Log (SC-4471 stands the comms post; `inspected_asset_post`) > name Graham Reeves. The Boardroom door PIN `0417` comes from Kim's Desk Diary. Naming Val is the red herring (`accused_wrong_suspect`, WRONG SUSPECT credit).
+**The deduction chain** (no required step names him; the optional Supervisor's Wall Safe form, PIN-cracker only, does): Night Handover Board (Friday's drill ran on a security override) > flag 4 (badge SC-4471) > Night Rota (Val is SC-2208; the Estates note says "Still no G. REEVES on this") > Boardroom Night Security Post Log (SC-4471 stands the comms post; `inspected_asset_post`) > name Graham Reeves. The Boardroom door PIN `0417` comes from Kim's Desk Diary. Optional: the Supervisor's Wall Safe (security office, PIN `5829`, cracker only) holds the Drill Override Authorisation form "Requested by: G. REEVES, Night Security Supervisor"; reading it sets `insider_evidence_partial`, `reeves_known` and `reeves_safe_opened`. Naming Val is the red herring (`accused_wrong_suspect`, WRONG SUSPECT credit).
 **Aim completes when:** both tasks are done. If the player never names Reeves, the press terminal sets `awaiting_ambush` and the walk-out ambush ends the mission with him escaped.
 
 ---
@@ -183,8 +183,8 @@ Trigger: flag 4 sets `ghost_strike_go`. HaX texts at 1.5 s (badge SC-4471, stagi
 | Outcome | Trigger | Globals | Credit line |
 | --- | --- | --- | --- |
 | Saved at the bed | Pull Bed 2's pump dock lead (10.20.3.41, noradrenaline) inside 180 s | `bed2_pump_isolated`, `bed2_saved_at_bed`, `bed2_crisis_over` | WARD 3 PUMP: found and isolated |
-| Wrong pump first | Pulling Bed 3's lead (heparin) pins Doyle at Bed 3; she silences it after 45 s, then resets Bed 2 8 s later | `bed3_pump_isolated`, `doyle_busy_bed3` | depends on the final outcome |
-| Cut at the source | Pull the unlogged Port 17 lead in the IT Comms Cabinet during the strike; the nurses find the pump by hand after 90 s | `ghost_clinical_cut`, `bed2_found_by_hand`, `bed2_found_by_doyle` | WARD 3 PUMP: cut at the source |
+| Wrong pump first | Pulling Bed 3's lead (heparin) pins Doyle at Bed 3; she silences it after 45 s. She then resets Bed 2 8 s later only if Bed 2's lead was also pulled (nothing resets it otherwise, and the 180 s window ends in an arrest) | `bed3_pump_isolated`, `doyle_busy_bed3` | depends on the final outcome |
+| Cut at the source | Pull the unlogged Port 17 lead in the IT Comms Cabinet during the strike; the nurses find the pump by hand after 90 s | `ghost_clinical_cut`, `bed2_found_by_hand`, `bed2_found_by_doyle` | WARD 3 PUMP: cut at the source (hand-find); found and isolated if the player points Doyle |
 | Arrest | The 180 s window lapses | `bed2_arrested`; 15 s later `bed2_back` (critical) | WARD 3 PUMP: patient arrested |
 | Cut before use | Pull Port 17 before flag 4 | `ghost_clinical_cut`, no hijack | WARD 3 PUMP: cut before they used it |
 
