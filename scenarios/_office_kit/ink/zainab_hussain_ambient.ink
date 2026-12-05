@@ -5,11 +5,16 @@ VAR kit_ca06_out = false  // Synced scenario global
 VAR kit_ca06_asked = false
 VAR kit_ca06_notice_choice = ""  // Synced scenario global
 VAR kit_ca06_done = false
+VAR kit_ca06_debriefed = false  // Synced scenario global
 VAR kit_ca02_moved = false
 
 === start ===
-// A click before the request bark lands (or the ask flag is set) still opens the request, so an early click never strands it.
-{ kit_ca06_asked || (kit_ca06_out && not kit_ca06_done):
+// Deliver the permit question whenever the beat is live and still unresolved (no final choice yet),
+// so a player who reads the notice and then talks to Zainab always gets it, even after the backstop
+// timer has set kit_ca06_done. A final choice (check/fine/silent) falls through to the ca06 recap.
+// "asked" is the transient marker ca06_notice sets on first entry and still counts as unresolved.
+// Once the debrief has been seen the question is over, whatever the player did.
+{ not kit_ca06_debriefed && (kit_ca06_asked || (kit_ca06_out && (kit_ca06_notice_choice == "" || kit_ca06_notice_choice == "asked"))):
     -> ca06_notice
 }
 { kit_defend_done:
@@ -39,9 +44,15 @@ Zainab Hussain: Hiya. Help yourself to the drinks machine, it's just there.
 -> bye
 
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
-// Once the beat is over a late click gets the stub, so no answer lands after the recap.
+// Once the beat is resolved (a real choice was made) a late click gets the stub, so no answer
+// lands after the recap. The timeout flag kit_ca06_done does not count as resolved here, so a
+// player who only now walks up still gets the question.
 === ca06_notice ===
-{ kit_ca06_notice_choice == "check" || kit_ca06_notice_choice == "fine" || kit_ca06_notice_choice == "silent" || kit_ca06_done:
+// A bark's pending knot can still land here after the debrief: the question is over by then.
+{ kit_ca06_debriefed:
+    -> ca06
+}
+{ kit_ca06_notice_choice == "check" || kit_ca06_notice_choice == "fine" || kit_ca06_notice_choice == "silent":
     -> ca06
 }
 Zainab Hussain: This one says my parking permit needs renewing. Is it one of ours?

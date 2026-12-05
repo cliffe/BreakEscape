@@ -118,3 +118,8 @@ test('labels.reportScoredLess validates, and blank is rejected', { skip }, () =>
   assert.deepEqual(errors(lintJson(withLabels({ reportScoredLess: 'Asking was fine; checking scored more.' }))), []);
   assert.ok(errors(lintJson(withLabels({ reportScoredLess: ' ' }))).some((e) => /labels\.reportScoredLess must be a non-empty string/.test(e)));
 });
+
+test('labels.qrWhereNudge validates, and blank is rejected', { skip }, () => {
+  assert.deepEqual(errors(lintJson(withLabels({ qrWhereNudge: 'Not sure a code is genuine? Check where it leads first.' }))), []);
+  assert.ok(errors(lintJson(withLabels({ qrWhereNudge: '  ' }))).some((e) => /labels\.qrWhereNudge must be a non-empty string/.test(e)));
+});
