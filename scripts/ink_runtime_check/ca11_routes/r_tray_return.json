@@ -1,0 +1,36 @@
+{
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca11",
+    "kit_ca11_at_tray": true,
+    "kit_ca11_out": true
+  },
+  "steps": [
+    {
+      "note": "Yusuf at the tray, choice return"
+    },
+    {
+      "talk": "yusuf",
+      "picks": [
+        "Scan it",
+        "See you"
+      ]
+    },
+    {
+      "said": [
+        "care home's resident list",
+        "one more place",
+        "walk it over to him now"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca11_room_choice": "return",
+        "kit_ca11_done": true
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

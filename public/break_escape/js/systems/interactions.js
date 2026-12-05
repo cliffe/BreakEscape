@@ -915,6 +915,9 @@ export function handleObjectInteraction(sprite) {
         return;
     }
 
+    // the info label latches off the object a minigame opens from (ui/info-label.js)
+    window.noteInteractionSource?.(sprite);
+
     // interactionWarning gate: show the author's "are you sure?" before anything else,
     // including the object_interacted event below. Returns true when it has taken over
     // this interaction (warning shown, or dropped because the player is busy).

@@ -120,6 +120,15 @@ export class ReplyBoardMinigame extends SocialOverlayScene {
         return b;
     }
 
+    /** The pinned action bar: a full-width strip (CSS sticky) holding the optional hint above its button. */
+    _actions(body, button, hint = null) {
+        const bar = el('div', 'rb-actions');
+        if (hint) bar.appendChild(hint);
+        bar.appendChild(button);
+        body.appendChild(bar);
+        return bar;
+    }
+
     _chips(parent, views) {
         const list = el('ul', 'rb-chips');
         for (const v of views) {
@@ -142,12 +151,19 @@ export class ReplyBoardMinigame extends SocialOverlayScene {
     _renderSend(body) {
         body.appendChild(el('p', 'rb-offer', this.config.offer));
         this._chips(body, this.model.rowViews());
-        body.appendChild(this._button(this.strings.sendButton, 'rb-send', () => { this.model.send(); this.render(); }));
+        this._actions(body, this._button(this.strings.sendButton, 'rb-send', () => { this.model.send(); this.render(); }));
     }
 
     _renderBoard(body) {
         const m = this.model;
         this._counter(body);
+        // The target's last reply sits at the top, where it is read first, not after the pinned bar.
+        if (this.lastEntry) {
+            const card = this._logCard(this.lastEntry);
+            body.appendChild(card);
+            // a re-render keeps the scroll offset: return to the top so the fresh reply is in view above the pinned bar
+            if (this.root) this.root.scrollTop = 0;
+        }
         const pips = el('p', 'rb-pips');
         const used = m.config.messages - m.left;
         for (let i = 0; i < m.config.messages; i++) pips.appendChild(el('span', i < used ? 'rb-pip rb-pip-used' : 'rb-pip', ''));
@@ -191,10 +207,10 @@ export class ReplyBoardMinigame extends SocialOverlayScene {
         body.appendChild(asksSet);
 
         this.submitButton = this._button('', 'rb-submit', () => this._submit());
-        body.appendChild(this.submitButton);
         this.hint = el('p', 'rb-hint', this.strings.pickHint);
-        body.appendChild(this.hint);
-        if (this.lastEntry) body.appendChild(this._logCard(this.lastEntry));
+        this.hint.id = 'rb-hint';
+        this.submitButton.setAttribute('aria-describedby', 'rb-hint');
+        this._actions(body, this.submitButton, this.hint);
         this._sync();
     }
 
@@ -230,14 +246,14 @@ export class ReplyBoardMinigame extends SocialOverlayScene {
         this._counter(body);
         if (this.lastEntry) body.appendChild(this._logCard(this.lastEntry));
         if (this.config.quiet) body.appendChild(el('p', 'rb-text rb-quiet', this.config.quiet));
-        body.appendChild(this._button(this.strings.seeButton, 'rb-see', () => { this.model.advance(); this.render(); }));
+        this._actions(body, this._button(this.strings.seeButton, 'rb-see', () => { this.model.advance(); this.render(); }));
     }
 
     _renderReveal(body) {
         if (this.strings.revealNote) body.appendChild(el('p', 'rb-note', this.strings.revealNote));
         this._chips(body, this.model.rowViews());
         for (const t of this.config.report.lines) body.appendChild(el('p', 'rb-text rb-report', t));
-        body.appendChild(this._button(this.strings.continueButton, 'rb-next', () => { this.model.advance(); this.render(); }));
+        this._actions(body, this._button(this.strings.continueButton, 'rb-next', () => { this.model.advance(); this.render(); }));
     }
 
     _renderLast(body) {
@@ -254,7 +270,7 @@ export class ReplyBoardMinigame extends SocialOverlayScene {
                 body.appendChild(ul);
             } else body.appendChild(el('p', l.kind === 'you' ? 'rb-text rb-you' : 'rb-text', l.text));
         }
-        body.appendChild(this._button(this.strings.finishButton, 'rb-finish', () => this._finish()));
+        this._actions(body, this._button(this.strings.finishButton, 'rb-finish', () => this._finish()));
     }
 
     /** Finish: write the landed global when one is authored, then report a finished result. */
