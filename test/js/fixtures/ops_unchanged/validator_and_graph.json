@@ -5685,7 +5685,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "a414ffc3203016be115d5104441cff255e8725119dd5c8fcce4fa96b9a1e3d85",
+      "sourceHash": "f3647488fb98bd2de23e3a5f5cf045d15d64893989aeeec6f7119e4aa3e51e11",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5717,8 +5717,10 @@
         "1. 💡 SUGGESTION: 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink' lines 288, 290: 'Status:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
-        "⚠️ WARNING: 3 dialogue lint finding(s)",
-        "  Totals by rule: not-x-but-y=2 you-after-choice=1",
+        "⚠️ WARNING: 4 dialogue lint finding(s)",
+        "  Totals by rule: not-x-but-y=2 you-after-choice=1 text-len=1",
+        "  text-len (1):",
+        "    ERROR <scenarios>/m02_ransomed_trust/scenario.json.erb:1265  31 words (cap 30)  | The offline escrow keys. Your alternative to paying: eight h...",
         "  not-x-but-y (2):",
         "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_npc_asset.ink:255  \"That's not a counter-argument. That\"  | That's not a counter-argument. That's my closing statement.",
         "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:577  \"Not the money. The lesson.\"  | Not the money. The lesson. The money was only ever how I mad...",
@@ -6264,7 +6266,7 @@
           },
           {
             "id": "action_meet_dr_kim",
-            "label": "Get Kim's verbal authorisation",
+            "label": "Get Kim's countersignature",
             "kind": "action",
             "optional": false
           },
@@ -7144,8 +7146,8 @@
           }
         ]
       },
-      "graphMdHash": "2811970521601bea8eb7713eff5e306ffdf49f28f206e8ea7a2dcbf0118b479a",
-      "graphHtmlHash": "6350d72ebb86edd4f25aaba9d7b52ef587e7a0dd21359ed5a4e64221e638cbd5"
+      "graphMdHash": "11fdeacaec02fb1866874c4e2debf54a75e45c4b88e6cd51e260f5f4923f9e6c",
+      "graphHtmlHash": "f189d244b64cc695cf0939cea831b3bad5921b1b20e9b03094e498d4c72c477d"
     }
   },
   "description": "Validator lines and dungeon graph JSON for the scenarios of ops core plan section 10 part 2, recorded before any ops-core edit. Re-record only as test/js/ops-unchanged-validator.test.mjs says.",

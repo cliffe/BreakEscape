@@ -2,14 +2,14 @@
 
 # m02_ransomed_trust — Scenario Graph Reference
 
-St. Catherine's Regional went dark at 02:47. Every clinical system is encrypted, forty-seven patients are running on backup generators, and the board votes on paying ENTROPY's ransom in four hours. You are in as an emergency security consultant -- which buys you a paper badge and nothing else, because the ransomware took the access control server too. Nobody in this building can grant you access. You will have to earn every door.
+St. Catherine's Regional went dark at 02:47. Every clinical system is encrypted, forty-seven patients are on generators, and the board votes at eight on paying ENTROPY's ransom. You're going in as the emergency security consultant their CTO asked for. Start at reception.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 8 |
-| Total tasks | 30 (4 optional) |
+| Total tasks | 30 (5 optional) |
 | VM flag challenges | 4 |
 | Physical locks | 33 |
 | AND-gate convergences | 0 |
@@ -21,7 +21,7 @@ St. Catherine's Regional went dark at 02:47. Every clinical system is encrypted,
 
 4 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-**Talk Your Way In → Get Into IT → Somebody Pulled Your Booking → Turn Their Backdoor Around → Bring The Wards Back**
+**Get Signed In → Get Into IT → Somebody Pulled Your Booking → Turn Their Backdoor Around → Bring The Wards Back**
 
 ## How to Read These Diagrams
 
@@ -139,7 +139,7 @@ flowchart TD
   zero_day_syndicate_invoice{"Zero Day Syndicate Invoice"}
   npc_dr_sarah_kim{"Dr. Sarah Kim"}
   dr_kim_s_signed_statement{"Dr. Kim's Signed Statement"}
-  action_meet_dr_kim>"Get Kim's verbal authorisation"]
+  action_meet_dr_kim>"Get Kim's countersignature"]
   ransomware_incorporated_proposal{"Ransomware Incorporated Proposal"}
   night_security_post_log{"Night Security Post Log"}
   lock_press_terminal["Hospital Communications Terminal"]
@@ -344,7 +344,7 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
-  aim_infiltrate_hospital{{"Talk Your Way In"}}
+  aim_infiltrate_hospital{{"Get Signed In"}}
   aim_access_it_systems{{"Get Into IT"}}
   aim_cover_compromised{{"Somebody Pulled Your Booking"}}
   aim_exploit_entropy_backdoor{{"Turn Their Backdoor Around"}}
@@ -460,7 +460,7 @@ flowchart TD
   zero_day_syndicate_invoice{"Zero Day Syndicate Invoice"}
   npc_dr_sarah_kim{"Dr. Sarah Kim"}
   dr_kim_s_signed_statement{"Dr. Kim's Signed Statement"}
-  action_meet_dr_kim>"Get Kim's verbal authorisation"]
+  action_meet_dr_kim>"Get Kim's countersignature"]
   ransomware_incorporated_proposal{"Ransomware Incorporated Proposal"}
   night_security_post_log{"Night Security Post Log"}
   lock_press_terminal["Hospital Communications Terminal"]
@@ -498,7 +498,7 @@ flowchart TD
   vmfl_submit_ghost_log_flag{"Ghost Log Flag"}
   lock_ghost_lore_unlocked["Ghost Lore Unlocked"]
   ward_hall("Ward Link")
-  aim_infiltrate_hospital{{"Talk Your Way In"}}
+  aim_infiltrate_hospital{{"Get Signed In"}}
   aim_access_it_systems{{"Get Into IT"}}
   aim_cover_compromised{{"Somebody Pulled Your Booking"}}
   aim_exploit_entropy_backdoor{{"Turn Their Backdoor Around"}}
