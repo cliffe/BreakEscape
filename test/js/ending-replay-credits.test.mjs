@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -14,7 +15,7 @@ const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toStr
 
 const seq = await import(dataUrl(read('music/closing-sequence.js')));
 globalThis.window = {};
-const om = await import(dataUrl(read('systems/objectives-manager.js')));
+const om = await import(dataUrl(shimAim(read('systems/objectives-manager.js'))));
 
 // The same shape m10 uses: a global-triggered entry per ending, gated on globalVars.
 const events = [

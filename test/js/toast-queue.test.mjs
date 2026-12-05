@@ -239,3 +239,76 @@ test('a burst of six task toasts never puts more than three on screen, and shows
     await wait(400);
     assert.equal(children.length, 0);
 });
+
+// Held-toast review R3 n1 and n3: the pull-back kept `low`, `keep` and `overEpisode` only by luck
+// (low was dropped, the other two had no test).
+const pullAndReplay = async (options, title = 'x') => {
+    const first = T.showNotification('pulled ' + title, 'success', title, 60000, options);
+    assert.ok(first, 'rendered');
+    globalThis.__panelOpen = true;
+    assert.equal(T.holdRecentNotifications(), 1, 'pulled back');
+    assert.equal(children.length, 0);
+    return first;
+};
+const clearAll = async () => {
+    children.slice().forEach((c) => T.removeNotification(c));
+    await wait(400);
+    assert.equal(children.length, 0);
+};
+
+test('n1: a low aside pulled back by a panel is still low when it replays', async () => {
+    try {
+        await pullAndReplay({ low: true }, 'Dropped key');
+        globalThis.__panelOpen = false;
+        await wait(700);
+        assert.equal(children.length, 1);
+        assert.equal(children[0]._toast.low, true);
+    } finally {
+        globalThis.__panelOpen = false;
+        await clearAll();
+    }
+});
+
+test('n1: a toast that was not low does not become low after a pull-back', async () => {
+    try {
+        await pullAndReplay({}, 'Task Complete');
+        globalThis.__panelOpen = false;
+        await wait(700);
+        assert.equal(children.length, 1);
+        assert.equal(children[0]._toast.low, false);
+    } finally {
+        globalThis.__panelOpen = false;
+        await clearAll();
+    }
+});
+
+test('n3: keep and hint survive a pull-back', async () => {
+    try {
+        await pullAndReplay({ keep: true, hint: true }, 'Hint');
+        globalThis.__panelOpen = false;
+        await wait(700);
+        assert.equal(children.length, 1);
+        assert.equal(children[0]._toast.keep, true);
+        assert.equal(children[0]._toast.hint, true);
+    } finally {
+        globalThis.__panelOpen = false;
+        await clearAll();
+    }
+});
+
+test('n3: an overEpisode toast pulled back when the kiosk opens shows once over the open kiosk', async () => {
+    try {
+        await pullAndReplay({ overEpisode: true }, 'Task Complete');
+        globalThis.window.MinigameFramework = { currentMinigame: { _sceneType: 'episode-runner' } };
+        await wait(700);   // the kiosk is still open (the panel flag stays on)
+        assert.equal(children.length, 1, 'redrawn over the kiosk, not held until it closes');
+        assert.equal(children[0]._toast.overEpisode, true);
+        assert.equal(children[0]._toast.message, 'pulled Task Complete');
+        await wait(700);
+        assert.equal(children.length, 1, 'shown once, not pulled or replayed again');
+    } finally {
+        delete globalThis.window.MinigameFramework;
+        globalThis.__panelOpen = false;
+        await clearAll();
+    }
+});

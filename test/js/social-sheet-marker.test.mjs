@@ -291,3 +291,30 @@ test('ca11: Department is optional on the resend, so keeping it is not flagged a
     const ev = M.evaluateSend(c, { ...M.newSender(c), struck, recipient: 'whitaker' });
     assert.deepEqual(ev.extras, [], 'department is a team label the call opener uses');
 });
+
+// m1 (ca11 room-beat review R1): a wrong internal recipient (a Sam W who is not Payroll) gets no
+// external warning, so the send reads clean without recipientWrongInternal. Pin the recipient fields
+// for each of the three Sam W entries, and the view line the wrong-internal case shows.
+test('evaluateSend: recipientRight / recipientWrongInternal for each Sam W', () => {
+    const send = (id) => M.evaluateSend(cfg, M.send(cfg, M.pickRecipient(cfg, M.newSender(cfg), id)));
+    assert.equal(cfg.sender.correctRecipientId, 'whitaker', 'the one Sam who runs payroll');
+
+    const right = send('whitaker');
+    assert.equal(right.recipientRight, true);
+    assert.equal(right.recipientWrongInternal, false);
+    assert.equal(right.correctRecipient.id, 'whitaker');
+
+    const ext = send('whitlow'); // Hollinsbrook House, external: the warning path, not wrong-internal
+    assert.equal(ext.recipientRight, false);
+    assert.equal(ext.recipientWrongInternal, false, 'external is caught by the warning, not this field');
+    assert.equal(ext.external, true);
+
+    const wrong = send('wilkes'); // Stores, internal, does not run payroll
+    assert.equal(wrong.recipientRight, false);
+    assert.equal(wrong.recipientWrongInternal, true);
+    assert.equal(wrong.external, false);
+    const line = M.fmt(cfg.sender.strings.recipientWrongInternal, {
+        name: wrong.recipient.name, dept: wrong.recipient.dept, correct: wrong.correctRecipient.name
+    });
+    assert.equal(line, 'Sam Wilkes is in Stores and does not run payroll. The right Sam is Sam Whitaker.');
+});

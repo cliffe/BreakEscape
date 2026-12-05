@@ -85,6 +85,19 @@ test('E1: no unlockTask on the beat event warns', { skip }, () => {
   assert.equal(hits(w, /names no room/), 0);
 });
 
+test('E1: unlockAim on the beat event counts, through its first task', { skip }, () => {
+  const j = mk();
+  const m = j.rooms.ep_room.eventMappings[0];
+  delete m.unlockTask;
+  m.unlockAim = 'a';
+  const w = cue(j);
+  assert.equal(hits(w, /has an unlockTask/), 0, w.join('\n'));
+  assert.equal(hits(w, /never completed/), 0, w.join('\n'));
+  j.objectives[0].tasks.unshift({ taskId: 'earlier', title: 'Earlier', type: 'manual', status: 'locked' });
+  assert.equal(hits(cue(j), /has an unlockTask/), 0);
+  assert.equal(hits(cue(j), /earlier unlocked on episode_step_away is never completed/), 1);
+});
+
 test('E1: an unlocked task nothing completes warns', { skip }, () => {
   const j = mk();
   j.rooms.ep_room.eventMappings.pop();

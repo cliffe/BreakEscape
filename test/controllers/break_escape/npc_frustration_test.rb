@@ -315,7 +315,10 @@ module BreakEscape
       a = report(*long)
       elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
       assert(a.all? { |x| x['refused'] })
-      assert_operator elapsed, :<, 2.0, 'both requests together should take well under 2 s'
+      # Quiet-machine time is a fraction of a second. The bound is generous so a loaded
+      # box (load average ~50) passes, yet a full read of the oversized body or an
+      # O(n^2) pass over the lists would still blow well past it.
+      assert_operator elapsed, :<, 10.0, 'both requests together should take well under 10 s even on a loaded machine'
     end
 
     test 'M1: the object index is built once inside with_index and dropped after it' do

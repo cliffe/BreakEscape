@@ -1,12 +1,12 @@
 # Story coherence review: rules for each mission
 
-Status: living draft, started 4 Dec 2026 from the m02 Ransomed Trust rework. Each rule names the m02 finding it came from. When m02 is done, turn this into a skill (working name `mission-story-review`) so m03 onwards get the same review.
+Status: living draft, started 4 Dec 2026 from the m02 Ransomed Trust rework. Each rule names the m02 finding it came from. The process that applies these rules is the `mission-story-review` skill (.claude/skills/mission-story-review/); keep the rules here and the process there.
 
 What this review adds to the existing skills: `npc-dialog-review` judges conversations one at a time and `mission-puzzle-chains` judges lock structure. This review reads **one full playthrough in order**, as the player meets it, and asks whether it is a good story and a fun game.
 
 ## Process
 
-1. **Capture a playthrough transcript.** A Haiku recorder plays the mission start to credits on the keyless server and writes every line and on-screen text, in order, to `tmp/handover/<mission>_dialogue/<mission>_playthrough_transcript.md`. That includes choice menus with every option shown, notes, terminals, toasts, objectives, barks, phone messages and a one-line door log saying how each door opened. Split the run into parts of about 80 tool calls (m02 needed three). Brief the recorder to pipe output straight to the file. Helper scripts from the m02 run: `drive.sh`, `rec.sh`, `readobj.sh`, `toast.sh`. Move them into `tools/playtest/` when this becomes a skill.
+1. **Capture a playthrough transcript.** A Haiku recorder plays the mission start to credits on the keyless server and writes every line and on-screen text, in order, to `tmp/handover/<mission>_dialogue/<mission>_playthrough_transcript.md`. That includes choice menus with every option shown, notes, terminals, toasts, objectives, barks, phone messages and a one-line door log saying how each door opened. Split the run into parts of about 80 tool calls (m02 needed three). Brief the recorder to pipe output straight to the file.
 2. **Read the transcript room by room**, keeping notes per part (`coherence_notes_partN.md`). After each interaction, write down what the player now knows, what they believe they should do next, and why.
 3. **Score against the rules below.** Every finding quotes the transcript line.
 4. **Plan, then rewrite.** The plan covers story structure and puzzle changes as well as line edits, and it goes to the owner for decisions before any ink changes. Then run `npc-dialog-review` on the new lines, run every route, and capture a fresh transcript to confirm the fix.
