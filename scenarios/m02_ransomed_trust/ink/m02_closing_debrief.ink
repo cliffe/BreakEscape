@@ -17,6 +17,7 @@ VAR bed4_manually_stabilised = false
 VAR gary_protected = false
 VAR kim_guilt_revealed = false
 VAR ghost_deal_accepted = false
+VAR ghost_deal_refused = false
 VAR ghost_keys_used = false
 VAR advised_board_pay = false
 VAR advised_board_refuse = false
@@ -641,6 +642,9 @@ Agent HaX: A Health and Social Care Committee inquiry. Forty-plus hospitals impl
 {ghost_deal_accepted:
     Agent HaX: Ghost got exactly what they wanted, the public lesson. Without spending a penny.
 }
+{ghost_deal_refused:
+    Agent HaX: Ghost offered you the keys to publish this. You refused, then published it anyway. The story ran on your terms, not theirs.
+}
 
 * [Did I do the right thing by exposing them?]
     -> exposure_reflection
@@ -669,6 +673,9 @@ Agent HaX: Reputation intact. Public unaware.
 
 {ghost_deal_accepted:
     Agent HaX: Ghost considers the deal broken. They'll remember that.
+}
+{ghost_deal_refused:
+    Agent HaX: Ghost offered you the keys if you published this. You said no and kept it internal. They'll call that a lesson refused.
 }
 
 * [Should I have exposed them?]
@@ -758,7 +765,7 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 {not guard_knocked_out:
     {insider_identified:
         Agent HaX: Val Okonkwo had Reeves in her notebook for six weeks and was told twice to leave it.
-        Agent HaX: Her log is now the spine of the case against him. She has asked, through her union, that the record show she raised it. It will.
+        Agent HaX: Val's night log is now the spine of the case against Reeves. She has asked, through her union, that the record show she raised it. It will.
     }
     {val_vouched:
         Agent HaX: Val Okonkwo's name is still in her own book next to yours. Nobody's asked her to take it out.
