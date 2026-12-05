@@ -38,7 +38,7 @@ VAR hub_quiet = false
     -> after_turn
 + [No idea. Anyway, how's your week?]
     ~ ca16_craig_choice = "change"
-    Craig Pickering: Ha. Fine, back to work. #delivery: shrugging
+    Craig Pickering: Ha. Mine is fine, thanks. Back to work, then. #delivery: shrugging
     Craig Pickering: I'll ask around, see what sticks anyway. #delivery: shrugging, already moving on
     -> after_turn
 

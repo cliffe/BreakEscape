@@ -178,6 +178,10 @@ module ValidateSocial
       if sc.key?('deleteCountsAsCaught') && ![true, false].include?(sc['deleteCountsAsCaught'])
         issues << err("#{where}.scoring.deleteCountsAsCaught must be true or false")
       end
+      # CA R1205: opt-in, a boolean. true makes a wrong flag tick cost points in an awareness set (as analyst does).
+      if sc.key?('falseClaimsCost') && ![true, false].include?(sc['falseClaimsCost'])
+        issues << err("#{where}.scoring.falseClaimsCost must be true or false")
+      end
       # CA0 R2 09-1: opt-in list of message kinds whose tells the verdict itself credits.
       if sc.key?('tellsCreditedByVerdict')
         v = sc['tellsCreditedByVerdict']

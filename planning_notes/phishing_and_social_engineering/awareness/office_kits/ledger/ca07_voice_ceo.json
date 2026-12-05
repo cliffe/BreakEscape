@@ -13,8 +13,9 @@
    {"k": "step_away", "h": "4e5b0b4f"},
    {"k": "chg_ca07_call_choice", "h": "99bc5ac3"},
    {"k": "step_away_unlock_hear_ca07_call", "h": "10633490"},
-   {"k": "chg_ca07_done_complete_hear_ca07_call", "h": "f3ccf345"},
-   {"k": "state_debrief_skip_hear_ca07_call", "h": "27dfbff9"}
+   {"k": "chg_ca07_done_complete_hear_ca07_call", "h": "de1be0e8"},
+   {"k": "state_debrief_skip_hear_ca07_call", "h": "27dfbff9"},
+   {"k": "state_debrief_skip_hear_ca07_call_unheard", "h": "3d5faaf8"}
   ],
   "npc:kit_graham_whitfield": [
    {"k": "chg_out_sets_ca07_there", "h": "cd610333"},

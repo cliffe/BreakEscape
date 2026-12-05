@@ -580,7 +580,7 @@
         {
           "_kitKey": "chg_ca07_done_complete_hear_ca07_call",
           "eventPattern": "global_variable_changed:kit_ca07_done",
-          "condition": "value === true && globalVars.{out} === true",
+          "condition": "value === true && globalVars.{out} === true && globalVars.kit_ca07_call_choice !== ''",
           "onceOnly": true,
           "completeTask": "hear_ca07_call"
         },
@@ -588,6 +588,13 @@
           "_kitKey": "state_debrief_skip_hear_ca07_call",
           "eventPattern": "global_variable_changed:episode_e7_voice_ceo_state",
           "condition": "data.value.debriefSeen === true && globalVars.kit_ca07_done !== true",
+          "onceOnly": true,
+          "skipTask": "hear_ca07_call"
+        },
+        {
+          "_kitKey": "state_debrief_skip_hear_ca07_call_unheard",
+          "eventPattern": "global_variable_changed:episode_e7_voice_ceo_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca07_done === true && globalVars.kit_ca07_call_choice === ''",
           "onceOnly": true,
           "skipTask": "hear_ca07_call"
         }

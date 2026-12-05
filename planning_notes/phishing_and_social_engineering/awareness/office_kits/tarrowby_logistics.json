@@ -140,6 +140,11 @@
         }
       }
     },
+    "ca20_host_hotel": {
+      "_note": "ca20 full shell, regate 2: the sort's hotel look-alike network (e20_wifi_eviltwin) writes kit_hotel_caught, so Zainab's closer can add one line when the player trusted it. Nothing else: no staff, mappings or timers.",
+      "globals": { "kit_hotel_caught": false },
+      "messageGlobals": { "e20_wifi_eviltwin": "kit_hotel_caught" }
+    },
     "ca20_defend_react": {
       "_note": "D280: the ca20 defend twin's after-sort colleague beat (pattern of ca05_defend_react). The speaker says one line aloud when the defend set finishes (kit_defend_done -> true); delayMs lets the delayed-mapping runner wait for the kiosk to close. targetKnot (no literal bark) makes the engine speak ca20_react's first line via TTS; the knot branches on kit_key_caught and is true on every path. The twin has no host bark, so nothing overlaps. Twin only; the full shell is untouched.",
       "staff": {
@@ -520,7 +525,7 @@
         {
           "id": "kit_ca09_t_unseen",
           "startOnGlobal": "kit_ca09_closed_unseen",
-          "delayMs": 12000,
+          "delayMs": 30000,
           "condition": "globalVars.kit_ca09_note_choice === 'asked' && globalVars.kit_ca09_note_seen !== true",
           "setGlobal": {
             "kit_ca09_note_choice": "silent"
@@ -593,6 +598,20 @@
           "condition": "data.value.debriefSeen === true && globalVars.kit_ca09_done !== true && globalVars.kit_ca09_out === true",
           "onceOnly": true,
           "skipTask": "read_chidis_screen"
+        },
+        {
+          "_kitKey": "ca09_back_to_kiosk_unlock",
+          "eventPattern": "global_variable_changed:kit_ca09_done",
+          "condition": "value === true && globalVars.kit_ca09_out === true",
+          "onceOnly": true,
+          "unlockTask": "back_to_kiosk"
+        },
+        {
+          "_kitKey": "ca09_back_to_kiosk_complete",
+          "eventPattern": "global_variable_changed:episode_e9_passwords_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca09_done === true",
+          "onceOnly": true,
+          "completeTask": "back_to_kiosk"
         }
       ],
       "staff": {

@@ -1,0 +1,13 @@
+{
+  "key": "c38dbd7f851faff467c1d75f6045a853",
+  "npc": "cafe_barista",
+  "text": "Is that your phone going, love?",
+  "voice": "Sadachbia",
+  "style": "BeanBarrow's owner and barista, in his 50s, warm and unhurried. Speak with a consistent West Yorkshire accent with a light Ghanaian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T09:00:30Z"
+}
