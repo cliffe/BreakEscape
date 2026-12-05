@@ -1,7 +1,7 @@
 {
-  "key": "44b90dac1bb654d5c96a052c5692061e",
+  "key": "4a7d3d69d2ebc59aaf9e11085ac2e22c",
   "npc": "narrator",
-  "text": "Doyle and Raval are working on her.",
+  "text": "The crash team are working on her.",
   "voice": "Algenib",
   "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "m02_ransomed_trust",
   "source": "generate",
   "generated": "2026-12-05",
-  "recorded_at": "2026-12-05T07:11:39Z"
+  "recorded_at": "2026-12-05T07:44:09Z"
 }
