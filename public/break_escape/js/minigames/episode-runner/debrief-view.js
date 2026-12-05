@@ -204,6 +204,21 @@ function wrongVerdict(answer, msg, profile, scoring = null) {
 }
 
 /**
+ * For the card fold only: the verdict is a string the profile knows and it earned full verdict
+ * points. An unknown verdict string is not treated as right (wrongVerdict's catch says false).
+ */
+function rightVerdictKnown(answer, msg, scoring = null) {
+    if (!isStr(answer?.verdict)) return false;
+    const phish = answer.isPhish === true || (isObj(msg?.truth) && msg.truth.isPhish === true);
+    const kind = kindOf(msg);
+    try {
+        return verdictPoints('awareness', phish, answer.verdict, kind, verdictPointsOverride(msg?.truth, kind, scoring, phish)) >= FULL_VERDICT_POINTS;
+    } catch (e) {
+        return false;
+    }
+}
+
+/**
  * Per skill, how many of its un-ticked tells sat on an item the learner handled right (the verdict
  * earned full marks; only the tick was skipped). The weakest-skill line uses it so a correct
  * "Deny and report" is not described as a miss ("caught 0 of 1", p_ca09 R8).
@@ -582,19 +597,35 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     }
     const cards = el('div', 'aw-cards');
     // ca19 m3 (opt-in, strings.debriefCardsFold: true): a card the learner got right keeps its title,
-    // its "You chose ..." line and any "At work, that means" route line, and folds the rest (tells,
-    // score) into a closed <details>, so a debrief that already follows the same replies in immediate
-    // feedback stays short. A card with a wrong verdict stays open: its consequence and missed signs
-    // are the lesson. Absent, as before.
+    // its "You chose ..." line, any "At work, that means" route line and every missed "Look for:" row,
+    // and folds the caught rows, the score and any why-right line into a closed <details>, so a
+    // debrief that already follows the same replies in immediate feedback stays short. A card with a
+    // wrong (or unknown) verdict stays fully open: its consequence and missed signs are the lesson.
+    // Absent, as before.
     const foldCards = isObj(strings) && strings.debriefCardsFold === true;
     const foldLabel = isStr(strings?.debriefCardsFoldLabel) && strings.debriefCardsFoldLabel.trim() ? strings.debriefCardsFoldLabel.trim() : 'Why';
     for (const a of reviewed) {
         const msg = messageFor(set, a.id);
         const card = buildCard(a, msg, set, routeName, showScore);
-        if (foldCards && isStr(a.verdict) && wrongVerdict(a, msg, 'awareness', set?.scoring) === false) {
-            const keep = card.querySelector(':scope > .aw-card-route') ? 3 : 2;
-            if (card.children.length > keep) {
-                const rest = Array.from(card.children).slice(keep);
+        if (foldCards && rightVerdictKnown(a, msg, set?.scoring)) {
+            // A right-verdict card is in the debrief only because a sign was missed or the score fell
+            // short, so the missed "Look for:" rows stay open under the verdict; the caught rows, the
+            // score and any "why it was right" line are what fold. Nothing left to fold: no fold.
+            const flagsList = card.querySelector(':scope > .aw-flags');
+            let missedList = null;
+            if (flagsList) {
+                const missed = Array.from(flagsList.children).filter((li) => li.classList.contains('aw-flag-missed'));
+                if (missed.length) {
+                    missedList = el('ul', 'aw-flags');
+                    for (const li of missed) missedList.appendChild(li);
+                    flagsList.before(missedList);
+                }
+                if (!flagsList.children.length) flagsList.remove();
+            }
+            const open = new Set([card.querySelector(':scope > .aw-card-title'), card.querySelector(':scope > .aw-card-verdict'),
+                card.querySelector(':scope > .aw-card-route'), missedList]);
+            const rest = Array.from(card.children).filter((child) => !open.has(child));
+            if (rest.length && !(rest.length === 1 && rest[0].classList.contains('aw-card-score'))) {
                 const fold = el('details', 'aw-card-fold');
                 fold.appendChild(el('summary', 'aw-card-fold-summary', foldLabel));
                 for (const child of rest) fold.appendChild(child);

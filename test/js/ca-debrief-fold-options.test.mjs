@@ -1,5 +1,7 @@
 // ca19 m3: two opt-in debrief strings that shorten a debrief which repeats what the learner already read.
-//   strings.debriefCardsFold: true      each per-message card keeps its title and "You chose" line; the rest sits in a closed <details>
+//   strings.debriefCardsFold: true      a card with a right verdict keeps its title, "You chose" line, route line and every missed "Look for:" row;
+//                                       the caught rows, the score and any why-right line sit in a closed <details> (none when nothing is left)
+//                                       wrong, missing, non-string and unknown verdicts stay fully open
 //   strings.sandboxRecapReason: false   the sandbox recap leaves out the "where it led" line the flip already showed
 // Absent, both debriefs are drawn exactly as before (other CA episodes do not change).
 // Run with: node --test test/js/ca-debrief-fold-options.test.mjs
@@ -25,23 +27,28 @@ for (const rel of [
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }
+// A snapshot of main's debrief-view.js (6c7ca62687), to prove the keys off draws the same HTML as before.
+writeFileSync(join(dir, 'minigames/episode-runner/debrief-view-main.js'), readFileSync(join(here, 'fixtures/debrief-view-main-snapshot.js.txt'), 'utf8'));
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
 window.gameState = { globalVariables: {} };
 const { renderDebrief } = await import(pathToFileURL(join(dir, 'minigames/episode-runner/debrief-view.js')).href);
+const { renderDebrief: renderMain } = await import(pathToFileURL(join(dir, 'minigames/episode-runner/debrief-view-main.js')).href);
 
 const phish = { id: 'p1', kind: 'email', from: { name: 'X', address: 'x@bad.example' }, to: 'me@x.example', subject: 'Update now', time: '09:00', body: 'b', links: [], attachments: [],
-    truth: { isPhish: true, flags: ['sender'], ifTrusted: 'Someone outside got in.' } };
+    truth: { isPhish: true, flags: ['sender', 'urgency'], ifTrusted: 'Someone outside got in.' } };
 const set = { messages: [phish] };
 const result = { answers: [{ id: 'p1', verdict: 'trust', isPhish: true, flags: [], score: 0 }], percent: 0, phishTotal: 1, phishCaught: 0, reportRate: 0 };
-const rightResult = { answers: [{ id: 'p1', verdict: 'report', isPhish: true, flags: ['sender'], score: 1 }], percent: 100, phishTotal: 1, phishCaught: 1, reportRate: 1 };
+// Realistic right card: Report (full verdict points) with one of the two signs ticked, so it scores 80.
+const resOf = (answer) => ({ answers: [{ id: 'p1', isPhish: true, ...answer }], percent: 80, phishTotal: 1, phishCaught: 1, reportRate: 1 });
+const rightResult = resOf({ verdict: 'report', flags: ['sender'], score: 80 });
 const recap = [{ beat: 'b1', situation: 'A banner offered an update.', chosen: 'Run it', right: 'Close it', reason: 'LED_LINE the version where you ran it.' }];
 
-const draw = (strings, res = result, extra = {}) => {
+const draw = (strings, res = result, extra = {}, render = renderDebrief) => {
     const c = document.createElement('div');
-    renderDebrief(c, { result: res, set, strings, sandboxRecap: recap, showScore: true, ...extra });
+    render(c, { result: res, set, strings, sandboxRecap: recap, showScore: true, ...extra });
     return c;
 };
 
@@ -52,17 +59,53 @@ test('default: the card body and the recap reason are drawn, nothing folded', ()
     assert.match(c.querySelector('.aw-sandbox-recap').textContent, /LED_LINE/);
 });
 
-test('debriefCardsFold folds a card the learner got right after the title and the "You chose" line, closed', () => {
+test('debriefCardsFold: a right card keeps the missed sign open and folds the caught sign and score, closed', () => {
     const c = draw({ debriefCardsFold: true }, rightResult);
     const card = c.querySelector('.aw-card');
     const fold = card.querySelector('details.aw-card-fold');
     assert.ok(fold, 'a details is drawn');
     assert.equal(fold.open, false);
     assert.equal(fold.querySelector('summary').textContent, 'Why');
-    assert.ok(fold.querySelector('.aw-flags'), 'the tells moved inside');
-    assert.equal([...card.children].filter((n) => n !== fold).length, 2, 'title and verdict stay outside');
+    const missed = card.querySelectorAll('.aw-flag-missed');
+    assert.equal(missed.length, 1, 'one sign was missed');
+    assert.equal(missed[0].closest('details'), null, 'the missed row is outside the details element');
+    assert.match(missed[0].textContent, /Look for:/);
+    assert.equal(fold.querySelectorAll('.aw-flag-missed').length, 0);
+    assert.equal(fold.querySelectorAll('.aw-flag-caught').length, 1, 'the caught sign folded');
+    assert.ok(fold.querySelector('.aw-card-score'), 'the score folded');
+    assert.deepEqual([...card.children].map((n) => n.className), ['aw-card-title', 'aw-card-verdict', 'aw-flags', 'aw-card-fold']);
     const custom = draw({ debriefCardsFold: true, debriefCardsFoldLabel: 'What it means' }, rightResult);
     assert.equal(custom.querySelector('.aw-card-fold summary').textContent, 'What it means');
+});
+
+test('a right card with no caught sign: the missed rows stay open and only the score folds nothing (no details)', () => {
+    const c = draw({ debriefCardsFold: true }, resOf({ verdict: 'report', flags: [], score: 60 }));
+    assert.equal(c.querySelector('.aw-card-fold'), null, 'the score alone is not worth a fold');
+    assert.equal(c.querySelectorAll('.aw-card .aw-flag-missed').length, 2);
+    assert.ok(c.querySelector('.aw-card-score'), 'the score stays visible');
+});
+
+test('all signs ticked but a lower score still reviews; nothing is missed, so the caught rows and score fold', () => {
+    const c = draw({ debriefCardsFold: true }, resOf({ verdict: 'report', flags: ['sender', 'urgency'], score: 90 }));
+    assert.ok(c.querySelector('.aw-card'), 'reviewNeeded: score under 100');
+    assert.equal(c.querySelectorAll('.aw-flag-missed').length, 0);
+    assert.equal(c.querySelectorAll('.aw-card-fold .aw-flag-caught').length, 2);
+    assert.ok(c.querySelector('.aw-card-fold .aw-card-score'));
+});
+
+test('a missing verdict and a non-string verdict stay fully open', () => {
+    for (const verdict of [undefined, 7]) {
+        const c = draw({ debriefCardsFold: true }, resOf({ verdict, flags: ['sender'], score: 80 }));
+        assert.ok(c.querySelector('.aw-card'), `card drawn for ${String(verdict)}`);
+        assert.equal(c.querySelector('.aw-card-fold'), null);
+        assert.ok(c.querySelector('.aw-card-score'));
+    }
+});
+
+test('an unknown verdict string stays open rather than folding as right', () => {
+    const c = draw({ debriefCardsFold: true }, resOf({ verdict: 'weird', flags: ['sender'], score: 80 }));
+    assert.ok(c.querySelector('.aw-card'));
+    assert.equal(c.querySelector('.aw-card-fold'), null);
 });
 
 test('a card with a wrong verdict is not folded: its consequence and missed signs stay visible', () => {
@@ -84,13 +127,17 @@ test('the "At work, that means" route line stays outside the fold on a right Rep
     assert.ok(route, 'route line drawn');
     assert.equal(route.parentElement, card, 'the route is a direct child of the card, not inside the fold');
     assert.match(route.textContent, /IT helpdesk/);
-    assert.ok(card.querySelector('details.aw-card-fold .aw-flags'), 'the tells are still folded');
+    assert.ok(card.querySelector('details.aw-card-fold .aw-flag-caught'), 'the caught sign is still folded');
+    assert.equal(card.querySelector('details.aw-card-fold .aw-card-route'), null);
 });
 
-test('no keys: the whole debrief HTML is identical to the explicit defaults, for a right and a wrong card', () => {
+test('no keys: the whole debrief HTML is identical to the explicit defaults and to main\'s renderer', () => {
     for (const res of [result, rightResult]) {
         const bare = draw({}, res).innerHTML;
         assert.equal(draw({ debriefCardsFold: false, sandboxRecapReason: true }, res).innerHTML, bare);
+        assert.equal(draw({}, res, {}, renderMain).innerHTML, bare, 'same HTML as main\'s debrief-view.js');
+        assert.equal(draw({}, res, { reportRoute: { configured: true, routeName: 'the IT helpdesk' } }, renderMain).innerHTML,
+            draw({}, res, { reportRoute: { configured: true, routeName: 'the IT helpdesk' } }).innerHTML);
         assert.doesNotMatch(bare, /aw-card-fold/);
         assert.match(bare, /LED_LINE/);
     }
