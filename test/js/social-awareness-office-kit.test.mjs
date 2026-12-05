@@ -308,6 +308,12 @@ const hasBackstop = (sc) => (sc.timers || []).some((t) => /^kit_ca\d+_t_done_out
 const barkGateOk = (m, sc) => {
   const c = m.condition || '';
   if (m.targetKnot && hasBackstop(sc)) return !/kit_quiet/.test(c) && /!globalVars\.kit_ca\d+_done/.test(c) && /_choice === ''/.test(c);
+  // followThroughNoDone episodes (CA R5 C11, ca05 only so far): the choice-triggered follow-through bark drops !done so it
+  // still fires when the player lingers in the chat past the delay (the mapping waits for the chat to close, by which
+  // time done would be true). It must still read out, exclude the right answer (captured value and live choice) and not
+  // read kit_quiet; onceOnly keeps it to a single play.
+  const ft = Object.values(W56).find((w) => w.followThroughNoDone && m.eventPattern === `global_variable_changed:${w.choice}`);
+  if (ft && hasBackstop(sc)) return !/kit_quiet/.test(c) && !/!globalVars\.kit_ca\d+_done/.test(c) && c.includes(`globalVars.kit_${ft.ep}_out === true`) && c.includes(`value !== '${ft.right}'`) && c.includes(`globalVars.${ft.choice} !== '${ft.right}'`);
   if (/^global_variable_changed:kit_ca\d+_\w+_choice$/.test(m.eventPattern) && hasBackstop(sc)) return /!globalVars\.kit_ca\d+_done/.test(c);
   return /globalVars\.kit_quiet === true/.test(c);
 };
@@ -926,7 +932,10 @@ const W5 = {
     partner: 'kit_anjali_rao', partnerStub: 'anjali_rao', partnerGuard: 'kit_ca05_moved && kit_key_caught', hostId: 'niamh_doherty', hostSpeaks: false,
     there: 'kit_ca05_there', choice: 'kit_ca05_prompt_choice', silent: 'silent', knot: 'ca05_prompt', right: 'stop', wrong: 'approve', values: ['stop', 'approve', 'silent'],
     staffBarks: 3, hostBarks: 0, panelEntries: 3, arrayWrap: true, walks: 1, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
-    pcName: "Darren's workstation", pron: 'his', movedSprite: 'pc1', requestDelay: 5500 },
+    pcName: "Darren's workstation", pron: 'his', movedSprite: 'pc1', requestDelay: 5500,
+    // CA R5 C11: the follow-through pair drops !done (a chat held open past the done backstop must not drop the bark) and
+    // reads the live choice instead, so a Deny picked after the backstop flipped the choice to silent plays no bark.
+    followThroughNoDone: true },
   ca02_cv_lures: { ep: 'ca02', company: 'tarrowby_logistics', setPiece: 'ca02_enable_editing', colleague: 'kit_chidi_okeke', stub: 'chidi_okeke',
     partner: 'kit_zainab_hussain', partnerStub: 'zainab_hussain', partnerGuard: 'kit_ca02_moved', hostId: 'fatima_begum', hostSpeaks: true,
     there: 'kit_ca02_there', choice: 'kit_ca02_cv_choice', silent: 'silent', knot: 'ca02_cv', right: 'report', wrong: 'enable', values: ['report', 'enable', 'silent'],
@@ -1835,20 +1844,29 @@ test('wave 5: follow-through pairing: rows 8 and 9 share trigger, delay and cond
   w56Each((name, w, sc) => {
     const c = w5Conds(w), cm = w5CM(sc, w), ep = w.ep;
     const trig = `global_variable_changed:${w.choice}`;
+    // followThroughNoDone (ca05, CA R5 C11): the pair drops !done so the bark still fires when the player lingers in the
+    // chat past the 8 s delay, and reads the live choice (not the captured value) so a late Deny cancels it.
+    const expCond = w.followThroughNoDone ? `${c.wrong} && ${c.O} && globalVars.${w.choice} !== '${w.right}'` : `${c.wrong} && ${c.O} && ${c.nD}`;
     const r9 = cm.find((m) => m.eventPattern === trig && m.setGlobal && m.setGlobal[`kit_${ep}_moved`] === true);
     assert.ok(r9 && r9.onceOnly === true, `${name}: row 9 sets moved`);
-    assert.deepEqual([r9.condition, r9.delayMs, r9.setGlobal], [`${c.wrong} && ${c.O} && ${c.nD}`, 8000, { [`kit_${ep}_moved`]: true }], `${name}: row 9`);
+    assert.deepEqual([r9.condition, r9.delayMs, r9.setGlobal], [expCond, 8000, { [`kit_${ep}_moved`]: true }], `${name}: row 9`);
     // row 8: the speaker's bark (ca02: a host mapping)
     const pool = w.hostSpeaks ? w3Maps(hostOf(sc)) : w5PM(sc, w);
     const r8 = pool.find((m) => m.eventPattern === trig && m.bark);
     assert.ok(r8 && r8.onceOnly === true, `${name}: row 8 is a bark on ${w.hostSpeaks ? 'the host' : w.partner}`);
     // the follow-through is not tied to kit_quiet (the debrief reopened and closed cleared it): row 8 is row 9's condition
-    assert.equal(r8.condition, `${c.wrong} && ${c.O} && ${c.nD}`, `${name}: row 8 condition`);
+    assert.equal(r8.condition, expCond, `${name}: row 8 condition`);
     assert.equal(r8.condition, r9.condition, `${name}: row 8 is row 9's condition (no quiet)`);
     assert.ok(!/kit_quiet/.test(r8.condition), `${name}: row 8 does not read kit_quiet`);
     assert.equal(r8.delayMs, r9.delayMs, `${name}: rows 8 and 9 share the delay`);
     assert.ok(!cm.some((m) => m.eventPattern === trig && m.bark), `${name}: the colleague does not speak the follow-through`);
-    if (w.hostSpeaks) assert.ok(r8.condition.includes(c.nD), `${name}: the host line reads !done`);
+    if (w.hostSpeaks && !w.followThroughNoDone) assert.ok(r8.condition.includes(c.nD), `${name}: the host line reads !done`);
+    if (w.followThroughNoDone) {
+      assert.ok(!r8.condition.includes(c.nD) && !r9.condition.includes(c.nD), `${name}: the flagged pair does not read !done`);
+      assert.ok(r8.condition.includes(c.O) && r8.condition.includes(`value !== '${w.right}'`) && r8.condition.includes(`globalVars.${w.choice} !== '${w.right}'`), `${name}: flagged row 8 reads out and excludes the right answer and the live right choice`);
+      assert.ok(r9.condition.includes(c.O) && r9.condition.includes(`value !== '${w.right}'`) && r9.condition.includes(`globalVars.${w.choice} !== '${w.right}'`), `${name}: flagged row 9 reads out and excludes the right answer and the live right choice`);
+      assert.ok(r8.onceOnly === true && r9.onceOnly === true && r8.delayMs === r9.delayMs, `${name}: flagged rows 8 and 9 stay onceOnly and equal`);
+    }
     const r10 = cm.find((m) => m.eventPattern === trig && m.setGlobal && m.setGlobal[`kit_${ep}_done`] === true);
     assert.ok(r10 && r10.onceOnly === true, `${name}: row 10 exists`);
     assert.deepEqual([r10.condition, r10.delayMs], [`value === '${w.right}' && ${c.O} && ${c.nD}`, 4000], `${name}: row 10 right answer, 4000`);
@@ -2196,7 +2214,7 @@ test('wave 6: host and speaker inks: out/done/moved VARs, the recap branches in 
     const c = w5Conds(w), hb = w3Maps(hostOf(sc)).filter((m) => m.bark && m.eventPattern === `global_variable_changed:${w.choice}`);
     assert.equal(hb.length, w.hostBarks, `${name}: host barks`);
     // no kit_quiet: reopening and closing the debrief clears it, and the follow-through must not depend on it
-    for (const m of hb) assert.ok([c.O, c.nD].every((t) => m.condition.includes(t)) && !m.condition.includes(c.Q), `${name}: host bark reads out and !done, not quiet`);
+    for (const m of hb) assert.ok([c.O, ...(w.followThroughNoDone ? [] : [c.nD])].every((t) => m.condition.includes(t)) && !m.condition.includes(c.Q), `${name}: host bark reads out and !done, not quiet`);
   });
 });
 
