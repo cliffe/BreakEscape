@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "992fddf79534e4ffdfc990eb5a470018d52e43369038df9ba282399792625d6c",
+      "sourceHash": "f4966721403c24e49aa6eb923cea28011fc3dea56cfda83bde95d65476660012",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5718,10 +5718,8 @@
         "1. 💡 SUGGESTION: 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink' lines 429, 431: 'Status:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
-        "⚠️ WARNING: 4 dialogue lint finding(s)",
-        "  Totals by rule: not-x-but-y=2 line-len=1 you-after-choice=1",
-        "  line-len (1):",
-        "    ERROR <scenarios>/m02_ransomed_trust/ink/m02_phone_agent0x99.ink:244  26 words (cap 25)  | Ghost says it's a pump on Ward 3. Look at which patient is g...",
+        "⚠️ WARNING: 3 dialogue lint finding(s)",
+        "  Totals by rule: not-x-but-y=2 you-after-choice=1",
         "  not-x-but-y (2):",
         "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_npc_asset.ink:252  \"That's not a counter-argument. That\"  | That's not a counter-argument. That's my closing statement.",
         "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:613  \"Not the money. The lesson.\"  | Not the money. The lesson. The money was only ever how I mad...",
@@ -7237,6 +7235,13 @@
         "m02_ransomed_trust"
       ],
       "reason": "m02 impl R4: Ghost they/them debrief lines, flag-4 text, HaX pump line (729a95f643)",
+      "date": "2026-12-05"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 coherence R2 text edits (e55d807024)",
       "date": "2026-12-05"
     }
   ]
