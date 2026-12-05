@@ -185,6 +185,10 @@ module ValidateSocial
           issues << err("#{where}.scoring.tellsCreditedByVerdict must be an array of kind names")
         end
       end
+      # Opt-in, a boolean. true makes the headline phishCaught honour outcome.messageCaughtVerdicts.
+      if sc.key?('headlineUsesCaughtVerdicts') && ![true, false].include?(sc['headlineUsesCaughtVerdicts'])
+        issues << err("#{where}.scoring.headlineUsesCaughtVerdicts must be true or false")
+      end
       issues
     end
 
