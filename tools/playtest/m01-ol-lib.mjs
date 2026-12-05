@@ -37,7 +37,7 @@ export async function dismiss(h) {
     const busy = await page.evaluate(() => { const st = window.__test.getState(); return !!(st.activeMinigame || st.blockingUi); });
     if (!busy) break;
     await page.keyboard.press('Enter'); await h.t(400); await page.keyboard.press('Escape'); await h.t(400);
-    await page.evaluate(() => window.__test.dismissBlockingUi && window.__test.dismissBlockingUi()).catch(() => {});
+    // dismissBlockingUi needs a label to be safe; Enter and Escape cover the unlabelled case.
   }
 }
 
