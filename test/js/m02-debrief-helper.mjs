@@ -1,5 +1,5 @@
 // Plays m02's closing debrief to the end with a given set of globals, for the m02 tests.
-// Policy: at the hub take "Walk me through what it cost", elsewhere take the first choice
+// Policy: at the hub take "That's enough", elsewhere take the first choice
 // (or the choice that contains `prefer[knot-independent substring]`). Returns the spoken text.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -31,7 +31,7 @@ export function playDebrief(globals = {}, { prefer = [], knot = 'start' } = {}) 
         const texts = s.currentChoices.map(c => c.text);
         let idx = -1;
         for (const p of prefer) { idx = texts.findIndex(t => t.includes(p)); if (idx >= 0) break; }
-        if (idx < 0) idx = texts.findIndex(t => t.includes('Walk me through'));
+        if (idx < 0) idx = texts.findIndex(t => t.includes("That's enough"));
         if (idx < 0) idx = 0;
         picks++;
         s.ChooseChoiceIndex(idx);

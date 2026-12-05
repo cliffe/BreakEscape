@@ -55,21 +55,39 @@ test('debrief: Ghost line differs for paid and unpaid ransom; "Two weeks after" 
     assert.ok(/Two weeks after St\. Catherine's/.test(paid) && !/Forty-eight hours/.test(unpaid));
 });
 
-test('debrief: the Architect answer is reachable from the "say that plainly" opening', async () => {
+test('debrief: the Architect answer is reachable from the "who taught Ghost" opening', async () => {
     const { playDebrief } = await import('./m02-debrief-helper.mjs');
-    const t = playDebrief({}, { prefer: ['Say that plainly', 'Then who\'s running the cells', "That's enough"] }).text;
-    assert.ok(/The Architect\. Ask me about them\./.test(t));
-    assert.ok(/The Architect\. Derek's letter named them\./.test(t), 'the hub option for the Architect is offered after the plain-speaking opening');
+    const t = playDebrief({}, { prefer: ['Somebody taught Ghost', 'Then who\'s running the cells', "That's enough"] }).text;
+    assert.ok(/The Architect\. I.ll come to them once you.ve heard what it cost\./.test(t));
+    assert.ok(/The Architect\. Derek's letter named them\./.test(t), 'the hub option for the Architect is offered after the "who taught Ghost" opening');
 });
 
 test('debrief: slow route counts four deaths with Pryce bagged, five without, plus Mrs Hargreaves once settled', async () => {
     const { playDebrief } = await import('./m02-debrief-helper.mjs');
     const slow = (g) => playDebrief(g, { prefer: ["That's enough"] }).text;
-    assert.ok(/Three people died in that window/.test(slow({ bed4_manually_stabilised: true })));
+    assert.ok(/Offline keys alone took eight hours\. Three people died in that window\./.test(slow({ bed4_manually_stabilised: true })));
     assert.ok(/Four people died in that window/.test(slow({})));
     const settled = { bed2_pump_hijacked: true, bed2_arrested: true, bed2_back: true, bed2_arrest_known_at_decision: true, bed2_warning_seen: true };
     assert.ok(/Four people died in that window/.test(slow({ ...settled, bed4_manually_stabilised: true })));
     assert.ok(/Five people died in that window/.test(slow(settled)));
     // a faster route after the same arrest does not count her
     assert.ok(!/never recovered/.test(slow({ ...settled, ward_recovering: true })));
+});
+
+// S10d: pace. The essentials run short; depth sits behind the optional hub.
+test('debrief: every route stays brisk on the short path (<= 30 HaX lines, <= 5 lines between choices)', async () => {
+    const { playDebrief } = await import('./m02-debrief-helper.mjs');
+    const rich = { insider_asset_arrested: true, insider_identified: true, reeves_stance: 'quiet', gary_protected: true, bernie_vouched: true, lore_ghosts_manifesto_found: true, lore_zds_invoice_found: true, advised_board_refuse: true, val_vouched: true };
+    const settled = { bed2_pump_hijacked: true, bed2_arrested: true, bed2_back: true, bed2_arrest_known_at_decision: true, bed2_warning_seen: true, ghost_clinical_cut: true };
+    const routes = {
+        escrow: {}, escrow_settled: settled, ransom: { paid_ransom: true, ward_recovering: true },
+        combined: { ward_recovering: true, bed2_pump_hijacked: true, bed2_saved_at_bed: true, ghost_clinical_cut: true },
+        ghost_keys: { ghost_keys_used: true, ghost_deal_accepted: true, ward_recovering: true },
+    };
+    for (const [k, g] of Object.entries(routes)) for (const extra of [{}, rich]) {
+        const r = playDebrief({ ...g, ...extra }, { prefer: ['Tell me what it cost', "That's enough", "Let's take them down"] });
+        assert.ok(r.hax <= 30, `${k}: ${r.hax} HaX lines`);
+        assert.ok(r.maxRun <= 5, `${k}: run of ${r.maxRun}`);
+        assert.ok(/Get some rest, Agent\./.test(r.text), `${k} reaches the close`);
+    }
 });

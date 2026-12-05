@@ -861,7 +861,7 @@ test('r9: clock runs out, arrest window (port 17 still offered, ward busy), revi
     assert.match(t, /Her heart stopped before anyone found it\./);
     assert.match(t, /Mrs Hargreaves never recovered from the arrest\. The console told you she wouldn't last eight hours on paper\./);
     assert.match(t, /Four people died in that window\./);
-    assert.match(t, /It would have been five\. Mr Pryce/);
+    assert.match(t, /It would have been five\. You bagged Mr Pryce/);
     assert.doesNotMatch(t, /survived the arrest/);
     // the combined restore at the same point: Doyle's four-hour line, no warning flag, she lives
     const c = makeWorld(); c.strike(); c.advance(195000);
