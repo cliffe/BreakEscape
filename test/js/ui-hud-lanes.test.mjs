@@ -145,7 +145,7 @@ test('B2 CSS: speech takes no taps; phone text has a green stripe; no radius or 
     const c = css('npc-barks.css');
     assert.match(c, /\.npc-bark--speech \{[^}]*pointer-events: none;/);
     assert.match(c, /\.npc-bark--phone::before \{[^}]*background: #5fcf69;/);
-    const own = c.slice(0, c.indexOf('@keyframes bark-slide-up'));
+    const own = c.slice(0, c.indexOf('@keyframes bark-fade-in'));
     assert.doesNotMatch(own, /border-radius/);
     assert.doesNotMatch(own, /box-shadow: (?!none)/);
     assert.doesNotMatch(own, /-gradient\(/);
