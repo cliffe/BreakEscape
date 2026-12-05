@@ -99,7 +99,7 @@
 .shd-opt.shd-chosen { border-color: var(--shd-accent); background: var(--shd-surface); }
 .shd-stripwrap { display: flex; flex-direction: column; gap: 4px; padding: 4px 8px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
 .shd-strip { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.shd-tilecell { flex: 1 1 90px; min-width: 0; }
+.shd-tilecell { flex: 1 1 112px; min-width: 112px; max-width: 100%; }
 .shd-tile {
     display: flex;
     flex-direction: column;
@@ -116,7 +116,7 @@
 }
 .shd-tile:hover, .shd-tile:focus-visible, .shd-tile.shd-selected { border-color: var(--shd-accent); outline: none; }
 .shd-tile:not(.shd-set) .shd-tilecall { color: var(--shd-dim); }
-.shd-tileday { color: var(--shd-accent); }
+.shd-tileday { color: var(--shd-accent); white-space: nowrap; overflow-wrap: normal; }
 .shd-runrow { align-items: center; }
 .shd-week .shd-runhint { margin: 0; padding: 4px 8px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
 .shd-run:disabled { opacity: 0.5; cursor: default; border-color: var(--shd-line); }

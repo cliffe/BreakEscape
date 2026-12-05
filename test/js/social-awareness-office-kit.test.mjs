@@ -305,9 +305,16 @@ const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOn
 // It reads !done and an empty choice instead. A follow-through bark on the answer reads !done and may keep or drop
 // kit_quiet (nothing that sets done reads it). Every other chain bark keeps kit_quiet === true.
 const hasBackstop = (sc) => (sc.timers || []).some((t) => /^kit_ca\d+_t_done_out$/.test(t.id));
+// Tarrowby lost-bark fix: the lead-in (ask) bark of these three drops !done and reads only the live choice (the kit set piece's
+// `leadInNoDone`), so a done timer that flips while the player is in a minigame cannot drop it. The ask mapping beside it keeps !done.
+const LEAD_IN_NO_DONE = new Set(['ca02', 'ca06', 'ca15']);
 const barkGateOk = (m, sc) => {
   const c = m.condition || '';
-  if (m.targetKnot && hasBackstop(sc)) return !/kit_quiet/.test(c) && /!globalVars\.kit_ca\d+_done/.test(c) && /_choice === ''/.test(c);
+  if (m.targetKnot && hasBackstop(sc)) {
+    const ep = (c.match(/kit_(ca\d+)_/) || [])[1];
+    if (LEAD_IN_NO_DONE.has(ep)) return !/kit_quiet/.test(c) && !/!globalVars\.kit_ca\d+_done/.test(c) && /_choice === ''/.test(c);
+    return !/kit_quiet/.test(c) && /!globalVars\.kit_ca\d+_done/.test(c) && /_choice === ''/.test(c);
+  }
   // followThroughNoDone episodes (CA R5 C11, ca05 only so far): the choice-triggered follow-through bark drops !done so it
   // still fires when the player lingers in the chat past the delay (the mapping waits for the chat to close, by which
   // time done would be true). It must still read out, exclude the right answer (captured value and live choice) and not
@@ -473,9 +480,10 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // ca17 names Fatima Begum and Chidi Okeke on purpose (CA0 R5 C7 F4, 4 Dec): both are genuine Tarrowby colleagues
     //   whose everyday asks are the unsafe ones (the personal lookup and the shared login), which is the acceptable-use
     //   lesson, and Chidi's two o'clock run is the desk call the learner sets, so the episode names the people it is about)
+    // ca14's step-away cue names Lorna, whose PC the learner is sent to, so the HUD task and the cue agree: CA engine Lane A, 5 Dec
     // ca09's step-away cue names Chidi Okeke, whose screen the learner is sent to read, so the HUD task and the cue agree: CA0 R5 C7c, 5 Dec
     // ca12's step-away prompt and its screen-choice debrief panel name Thandiwe Moyo, whose unlocked screen the learner is sent to watch and then sees paid off: CA R5 C2 R2, 4 Dec;
-    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_fatima_begum') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_chidi_okeke') && !(name === 'ca09_passwords' && x.id === 'kit_chidi_okeke') && !(name.startsWith('ca16_insider_risk') && x.id === 'kit_niamh_doherty') && !(name === 'ca10_downloads_and_fake_checks' && x.id === 'kit_darren_price') && !(name === 'ca12_visitor_tailgater' && x.id === 'kit_thandiwe_moyo'))) {
+    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_fatima_begum') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_chidi_okeke') && !(name === 'ca09_passwords' && x.id === 'kit_chidi_okeke') && !(name.startsWith('ca16_insider_risk') && x.id === 'kit_niamh_doherty') && !(name === 'ca10_downloads_and_fake_checks' && x.id === 'kit_darren_price') && !(name === 'ca12_visitor_tailgater' && x.id === 'kit_thandiwe_moyo') && !(name === 'ca14_social_media' && x.id === 'kit_lorna_easton'))) {
       assert.deepEqual(nameOffenders(sc.social, [n.displayName]), [], where(`${n.displayName} appears in social`));
     }
     // the shared stub diverts on kit_defend_done and kit_ep
@@ -952,7 +960,9 @@ const W5 = {
     partner: 'kit_zainab_hussain', partnerStub: 'zainab_hussain', partnerGuard: 'kit_ca02_moved', hostId: 'fatima_begum', hostSpeaks: true,
     there: 'kit_ca02_there', choice: 'kit_ca02_cv_choice', silent: 'silent', knot: 'ca02_cv', right: 'report', wrong: 'enable', values: ['report', 'enable', 'silent'],
     staffBarks: 2, hostBarks: 1, panelEntries: 3, arrayWrap: true, walks: 0, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
-    pcName: "Chidi's PC", pron: 'his', movedSprite: 'pc1_locked_isolated', requestDelay: 5500 },
+    pcName: "Chidi's PC", pron: 'his', movedSprite: 'pc1_locked_isolated', requestDelay: 5500,
+    // CA lost-bark fix (Tarrowby): as ca05, the follow-through pair drops !done and reads the live choice.
+    followThroughNoDone: true },
 };
 // Wave 6 (WAVE6_BUILD.md s12): ca10, ca07 and ca18, in the wave 5 shape. EMPTY until each shell's kit step (sheet s13 steps 3-5)
 // adds its entry; every W6 case loops over it, so an empty map passes. Fields as W5's, plus askedFirst, kioskVariants and requestDelay.
@@ -1543,7 +1553,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     // the ask is gated on not answered and not done; the re-arm copies the same and add asked !== true / === true
     assert.ok(ask.condition.includes(`!globalVars.${done}`) && ask.condition.includes(`globalVars.${ch} === ''`) && !/kit_quiet/.test(ask.condition) && ask.askCue === true && ask.askCueUntil === ch && ask.askCueMs === 45000, `${name}: ask gated on !done and empty choice, no kit_quiet, marker lasts the reply window`);
     const rearm = cm.filter((m) => m.eventPattern === 'game_loaded');
-    assert.ok(rearm.length === 3 && rearm.every((m) => m.onceOnly === true && m.delayMs === ask.delayMs && m.condition.includes(`globalVars.${w.there} === true`) && m.condition.includes(`!globalVars.${done}`)), `${name}: three onceOnly game_loaded re-arm mappings, same delay as the ask`);
+    assert.ok(rearm.length === 3 && rearm.every((m) => m.onceOnly === true && m.delayMs === ask.delayMs && m.condition.includes(`globalVars.${w.there} === true`) && (m.condition.includes(`!globalVars.${done}`) || (LEAD_IN_NO_DONE.has(ep) && m.bark && m.targetKnot))), `${name}: three onceOnly game_loaded re-arm mappings, same delay as the ask`);
     assert.deepEqual(cm.slice(-3), rearm, `${name}: re-arm mappings are appended last`);
     if (!(name in W5 || name in W6)) {
       // every walk has a fallback timer
@@ -1863,7 +1873,7 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     const r6 = cm.find((m) => m.eventPattern === there && m.setGlobal && m.setGlobal[`kit_${ep}_asked`] === true);
     only(r5, 'row 5'); only(r6, 'row 6');
     // the ask carries no kit_quiet (reopening the debrief clears it and dropped the ask): it reads an empty choice and !done
-    assert.equal(r5.condition, `${c.v} && globalVars.${ch} === '' && ${c.nD}`, `${name}: row 5 reads an empty choice and not done, no quiet`);
+    assert.equal(r5.condition, LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === '' && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
     assert.equal(r6.condition, `${c.v} && ${c.nD} && globalVars.${ch} === ''`, `${name}: row 6 reads not done and an empty choice, no quiet`);
     assert.ok(!/kit_quiet/.test(r5.condition + r6.condition), `${name}: neither ask row reads kit_quiet`);
     assert.deepEqual([r6.askCue, r6.askCueUntil, r6.askCueMs, r6.whenPerceivable], [true, ch, 45000, true], `${name}: row 6 marker lasts the reply window and until the answer`);
@@ -2057,6 +2067,19 @@ test('wave 5: ca14 seen gate: two object_interacted host mappings, close needs s
   const look = blocks.find((b) => b.startsWith('+ {not kit_ca14_seen} [Let me have a look first.]'));
   assert.ok(look && !/~ /.test(look) && look.includes('#exit_conversation') && look.includes('-> DONE'), 'the look-first option is gated, writes nothing and exits');
   assert.ok(!w5Lines(body)[3].includes('"asked"'), 'the value guard does not divert on asked');
+});
+
+test('ca14 photo task: Delphine slot 4 keeps its original pattern, the tick is appended last, and the skip does not read the flipped choice', () => {
+  const sc = readShell('ca14_social_media');
+  const npc = sc.rooms.training_room.npcs.find((n) => n.id === 'kit_delphine_arvanitis');
+  const m = w3Maps(npc);
+  assert.equal(m[4].eventPattern, 'global_variable_changed:kit_ca14_seen', 'index 4 keeps its base eventPattern (mappings are index-keyed)');
+  const tick = m[m.length - 1];
+  assert.equal(tick.eventPattern, 'global_variable_changed:kit_ca14_photo_choice');
+  assert.equal(tick.completeTask, 'look_at_team_photo');
+  const skip = m.find((x) => x.skipTask === 'look_at_team_photo');
+  assert.ok(skip && !/=== 'silent'/.test(skip.condition) && !/\|\|/.test(skip.condition), 'skip is order-independent and has no ||');
+  assert.match(skip.condition, /photo_choice !== 'crop' && globalVars\.kit_ca14_photo_choice !== 'post'/);
 });
 
 test('wave 5: Graham, Niamh and Darren specifics: Graham\'s two-term guard, Niamh\'s stop branch and VAR, Darren\'s plain guard', () => {
@@ -2341,5 +2364,21 @@ test('wave 5: each silent-keyed debrief entry says the player said nothing and n
     assert.match(silent[0].text, /^\w+ asked, got no answer and went ahead/, `${name}: says the colleague asked and went ahead`);
     assert.doesNotMatch(silent[0].text, /You said nothing|nobody stopped/, `${name}: no blame wording`);
     assert.ok(!cp.some((e) => e !== silent[0] && e.condition && /silent/.test(e.condition)), `${name}: silent keyed once`);
+  }
+});
+
+test('Tarrowby lost-bark fix: ca02, ca06 and ca15 lead-in barks (and their reload twins) read the live choice, not !done; the ask keeps !done', () => {
+  for (const name of ['ca02_cv_lures', 'ca06_texts_and_qr', 'ca15_shadow_it']) {
+    const w = W456[name], sc = w4Shell(name), ep = w.ep, ch = w.choice;
+    const all = [];
+    for (const n of sc.rooms.training_room.npcs) for (const m of n.eventMappings || []) if (m.bark && m.targetKnot === w.knot) all.push(m);
+    assert.ok(all.length >= 2, `${name}: the lead-in bark and its game_loaded twin exist`);
+    for (const m of all) {
+      assert.ok(!m.condition.includes(`kit_${ep}_done`), `${name} ${m.eventPattern}: lead-in bark does not read done`);
+      assert.ok(m.condition.includes(`globalVars.${ch} === ''`) && !m.condition.includes('||'), `${name} ${m.eventPattern}: reads the live choice, no ||`);
+    }
+    const asks = [];
+    for (const n of sc.rooms.training_room.npcs) for (const m of n.eventMappings || []) if (m.setGlobal && m.setGlobal[`kit_${ep}_asked`] === true) asks.push(m);
+    assert.ok(asks.length >= 2 && asks.every((m) => m.condition.includes(`!globalVars.kit_${ep}_done`)), `${name}: the asked-setting mappings keep !done`);
   }
 });
