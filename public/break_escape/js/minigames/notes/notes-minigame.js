@@ -950,7 +950,7 @@ export function startNotesMinigame(item, noteContent, observationText, navigateT
                 if (window.showNotification) {
                     window.showNotification('Note added to inventory', 'success');
                 } else if (window.gameAlert) {
-                    window.gameAlert('Note added to inventory', 'success', 'Item Collected', 3000);
+                    window.gameAlert('Note added to inventory', 'success', 'Item Collected', 3000, { kind: 'feedback' });
                 }
             } else {
                 console.log('NOTES COMPLETED - Not added to inventory');

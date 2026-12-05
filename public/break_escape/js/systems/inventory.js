@@ -630,7 +630,7 @@ export function noteAlreadyText() {
  */
 export function announceNoteAdded(name) {
     if (!window.gameAlert) return false;
-    window.gameAlert(noteAddedText(name), 'info', 'Note Added', 3000);
+    window.gameAlert(noteAddedText(name), 'info', 'Note Added', 3000, { kind: 'feedback' });
     return true;
 }
 
@@ -836,7 +836,7 @@ export async function addToInventory(sprite) {
             
             // Show notification to player
             if (window.gameAlert) {
-                window.gameAlert('Already in inventory', 'info', itemData.name || 'Item', 2000);
+                window.gameAlert('Already in inventory', 'info', itemData.name || 'Item', 2000, { kind: 'feedback' });
             }
 
             // The player holds it, so a caller that owns the source is safe to
