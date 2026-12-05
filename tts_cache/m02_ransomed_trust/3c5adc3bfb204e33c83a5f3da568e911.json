@@ -1,0 +1,13 @@
+{
+  "key": "3c5adc3bfb204e33c83a5f3da568e911",
+  "npc": "closing_debrief_trigger",
+  "text": "He vanished the same way Ghost did. If we'd read the signs earlier, we'd have had him.",
+  "voice": "Aoede",
+  "style": "Professional intelligence handler in debrief. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. A seasoned professional who has done this a hundred times. Quick, clipped and businesslike because time is short, yet completely unflustered; the urgency is in the pace, never in the voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:21:41Z"
+}

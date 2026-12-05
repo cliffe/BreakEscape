@@ -1,0 +1,21 @@
+{
+  "key": "8b38ca277e3682854af7cb30866e31a3",
+  "npc": "ghost",
+  "text": "I wrote down that nobody here would work that out in time, and I was wrong.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:15:39Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/8b38ca277e3682854af7cb30866e31a3.mp3",
+    "clean_md5": "1e23f07466cf80bd3ece1b86d750793d",
+    "baked_md5": "c16c6fb1d21d6d0c6a480461094e2267",
+    "baked": "2026-12-05"
+  }
+}

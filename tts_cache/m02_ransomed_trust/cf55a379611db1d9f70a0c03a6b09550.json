@@ -1,0 +1,13 @@
+{
+  "key": "cf55a379611db1d9f70a0c03a6b09550",
+  "npc": "receptionist",
+  "text": "On your way through Ward Three, look in the ward store. The hospital's offline decryption keys are in the safe there.",
+  "voice": "Despina",
+  "style": "Night reception coordinator, eleven years on this desk. South London / Multicultural London English accent throughout -- warm, quick, dry. Unflappable on the surface, running on fumes underneath.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:09:35Z"
+}

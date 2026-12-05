@@ -1,0 +1,13 @@
+{
+  "key": "1f0d5b3e5e1fb266b9f1c87190d72506",
+  "npc": "roaming_ward_nurse",
+  "text": "It is. That's why Sister hasn't left Bed 2 since quarter to three.",
+  "voice": "Erinome",
+  "style": "Staff nurse, late twenties, four hours into doing the work of a monitoring system by hand. Consistent West Yorkshire accent -- Bradford, flat and quick. Brisk to the point of curt, not unkind, genuinely has no time for you. Talks while walking.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:06:47Z"
+}

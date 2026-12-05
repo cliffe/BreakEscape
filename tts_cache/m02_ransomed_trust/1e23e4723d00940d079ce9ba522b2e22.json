@@ -1,0 +1,21 @@
+{
+  "key": "1e23e4723d00940d079ce9ba522b2e22",
+  "npc": "ghost",
+  "text": "The 1.3.3c backdoor. Fourteen years old and still listening. I wrote my own build of the exploit in 2021.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:17:18Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/1e23e4723d00940d079ce9ba522b2e22.mp3",
+    "clean_md5": "5526ab4329d5f2ed31e759e1fa85dbae",
+    "baked_md5": "81bea9e4a93b11b9a4688dd85e91e5f3",
+    "baked": "2026-12-05"
+  }
+}

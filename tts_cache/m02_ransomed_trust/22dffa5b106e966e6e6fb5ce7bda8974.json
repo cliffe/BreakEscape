@@ -1,0 +1,13 @@
+{
+  "key": "22dffa5b106e966e6e6fb5ce7bda8974",
+  "npc": "receptionist",
+  "text": "Ward 3's monitoring is down. The nurses are watching those patients by hand.",
+  "voice": "Despina",
+  "style": "Night reception coordinator, eleven years on this desk. South London / Multicultural London English accent throughout -- warm, quick, dry. Unflappable on the surface, running on fumes underneath.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:09:27Z"
+}
