@@ -250,6 +250,50 @@
     display: flex;
 }
 
+/* Header strip, change notice and confirm note (scenarioData headerLines / confirmNote) */
+.backup-recovery-header-lines {
+    display: grid;
+    gap: 4px;
+}
+
+.backup-recovery-header-line,
+.backup-recovery-notice,
+.backup-recovery-confirm-note {
+    border: 2px solid #5e707a;
+    background: #2a353b;
+    color: #e7eff3;
+    font-family: 'GNF', monospace;
+    font-size: 24px;
+    line-height: 32px;
+    padding: 4px 8px;
+}
+
+.backup-recovery-header-line.is-danger {
+    color: #ffe2e2;
+    border-color: #8c2626;
+    background: #582323;
+}
+
+.backup-recovery-header-line.is-warning,
+.backup-recovery-notice {
+    color: #fff0dc;
+    border-color: #946221;
+    background: #5d4525;
+}
+
+.backup-recovery-header-lines[hidden],
+.backup-recovery-notice[hidden],
+.backup-recovery-confirm-note[hidden] {
+    display: none;
+}
+
+/* Held by confirmBlockedWhen: still clickable (a click re-checks), but not the amber go button */
+.backup-recovery-confirm-btn.is-blocked {
+    border-color: #5a6266;
+    background: #485257;
+    color: #e7eff3;
+}
+
 .backup-recovery-confirm-btn {
     width: 100%;
     border: 2px solid #8f6323;
