@@ -432,12 +432,20 @@ if (mode === 'F' || mode === 'FG') {
   const gSeen = await W1();
   const tInfo2 = await timerInfo();
   step('a2-seen-arms-timers', gSeen.ca16_w1_seen === true && !gSeen.ca16_w1_done, { gSeen, timers: tInfo2, deskObjsBefore: objsHold });
+  const openWait = Number(process.env.OPENWAIT ?? 0);
+  if (openWait > 0) {
+    // s4: stay in open_plan without placing; warn1 (120 s) and warn2 (140 s) must both fire, the cap (150 s) must not yet
+    await sleep(openWait * 1000);
+    const w1 = await txts(/Ross will be heading/), w2 = await txts(/Ross is picking up|Last chance/);
+    await shot('s4_warn2_fired');
+    step('s4-warn2-fires-without-placing', w1.length > 0 && w2.length > 0 && !(await W1()).ca16_w1_placed, { secsInOpenPlan: Math.round((Date.now() - tIn) / 1000), warn1: w1, warn2: w2, g: await W1(), timers: await timerInfo() });
+  }
   for (const [id] of items) await pickUp(id);
   const put = [];
   for (const it of items) put.push(await place(...it));
   await shot('b_all_placed');
   const gPl = await W1();
-  step('w1-normal-route-placed', put.every(p => p.pick && p.ok === true), { put, g: gPl, secsInOpenPlan: Math.round((Date.now() - tIn) / 1000) });
+  step('w1-normal-route-placed', openWait > 0 ? null : put.every(p => p.pick && p.ok === true), { put, g: gPl, secsInOpenPlan: Math.round((Date.now() - tIn) / 1000) });
   const done = await waitG('ca16_w1_done', true, 60);
   await sleep(2000);
   await shot('f_task_complete');
@@ -446,7 +454,7 @@ if (mode === 'F' || mode === 'FG') {
   step('f-task-complete-completionText', tc.some(s => /Ross's desk is cleared/.test(s)) && !tc.some(s => /When the kiosk sends you/.test(s)), { texts: tc.slice(0, 6) });
   await sleep(25000); // past warn2's would-be 140 s is not reached; confirm no last-chance toast
   const lastChance = await txts(/Last chance|picking up his bag/);
-  step('b-last-chance-not-fired', lastChance.length === 0, { secsInOpenPlan: Math.round((Date.now() - tIn) / 1000), texts: lastChance });
+  step('b-last-chance-not-fired', openWait > 0 ? null : lastChance.length === 0, { secsInOpenPlan: Math.round((Date.now() - tIn) / 1000), texts: lastChance });
   // W2 corner
   await closeAll();
   await afterW1ToCorner();
@@ -462,11 +470,15 @@ if (mode === 'F' || mode === 'FG') {
   obs = await txts(/printout|client list/);
   await shot('i1_picked_printout');
   if (process.env.BIN !== '0') {
-    const pl = await place('ca16_client_list', 'ca16_copier_bin', /bin/i);
-    await sleep(1500);
-    const hint = await txts(/confidential bin/);
-    await shot('i2_after_bin');
-    step('i-bin-shows-hint', pl.pick && hint.some(h => /Nobody walking past can read it now/.test(h)), { listVis, got, pl, hint, observations: obs, g: await gsel(/ca16_list|ca16_w2/) });
+    const binId = process.env.BINID || 'ca16_copier_bin';
+    const t0txt = await L.page.evaluate(() => (window.__txt || []).length);
+    const pl = await place('ca16_client_list', binId, /bin|waste/i);
+    await sleep(3000);
+    const after = await L.page.evaluate(n => (window.__txt || []).slice(n).map(x => x.s), t0txt);
+    const nobody = after.filter(x => /^Task Complete .*Nobody walking past can read it now.* ×$/.test(x));   // one toast is recorded twice (container with its close mark, inner text): count the container only
+    const hintOnly = after.filter(x => /The printout goes into the confidential bin/.test(x));
+    await shot('i2_after_bin_' + binId);
+    step('i-bin-single-message-' + binId, pl.pick && nobody.length === 1 && hintOnly.length === 0 && after.some(x => /Task Complete|printout is dealt with/i.test(x)), { listVis, got, pl, newToastsAfterDrop: after.slice(0, 8), observations: obs, g: await gsel(/ca16_list|ca16_w2/) });
   } else {
     const nb3 = (await barks()).length;
     const found0 = false;
@@ -513,6 +525,7 @@ if (mode === 'F' || mode === 'FG') {
   step('f2-task-complete-w2', tc2.length > 0, { tc2 });
 }
 if (mode === 'G' || mode === 'FG') {
+  await L.page.evaluate(() => { if (window.__keepWrap) return; window.__keepWrap = true; window.__keepToasts = 0; const o = window.gameAlert; window.gameAlert = (...a) => { if (/go back to the kiosk/i.test(String(a[0]))) window.__keepToasts++; return o?.apply(window, a); }; });
   const seenKeys = new Set();
   let concernDone = false, keepClicked = false;
   for (let it = 0; it < 80 && !keepClicked; it++) {
@@ -538,7 +551,16 @@ if (mode === 'G' || mode === 'FG') {
       await clickBtnRe('^keep looking around'); await sleep(2500);
       const hint = await txts(/go back to the kiosk/);
       await shot('k_after_keep');
-      step('k-keep-looking-pointer-toast', hint.length > 0, { hint });
+      const cnt1 = await L.page.evaluate(() => window.__keepToasts || 0);
+      step('k-keep-looking-pointer-toast', hint.length > 0 && cnt1 === 1, { hint, count: cnt1 });
+      // second time: open the kiosk and close it again; the question returns and Keep must not toast again
+      await closeAll(); await sleep(1000);
+      await openKiosk(); await sleep(2000); await closeAll();
+      let again = false;
+      for (let q = 0; q < 20 && !again; q++) { again = (await visBtns()).some(b => /keep looking around/i.test(b)); if (!again) await sleep(700); }
+      if (again) { await shot('k2_question_again'); await clickBtnRe('^keep looking around'); await sleep(3000); }
+      const cnt2 = await L.page.evaluate(() => window.__keepToasts || 0);
+      step('k2-keep-again-no-second-toast', again && cnt2 === 1, { askedAgain: again, countAfterSecond: cnt2 });
       keepClicked = true; break;
     }
     if (!w) await openKiosk(); else await advance(async () => false, 1);
