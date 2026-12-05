@@ -684,7 +684,7 @@ function voicemail(rec) {
     return box;
 }
 
-function qr(rec, h) {
+function qr(rec, h, labels = null) {
     const q = isObj(rec.qr) ? rec.qr : {};
     const box = el('section', 'tri-kind tri-kind-qr tri-notice tri-poster');
     box.setAttribute('aria-label', 'Printed notice');
@@ -710,6 +710,13 @@ function qr(rec, h) {
     where.type = 'button';
     where.addEventListener('click', () => h.showLink(q.destination || 'nowhere the notice says'));
     box.appendChild(where);
+    // An opt-in, in-play nudge toward the "Where does this code go?" affordance (ca06 m4): a set
+    // that sets labels.qrWhereNudge shows one plain line under the button on every notice (genuine
+    // and phish alike, so it never says which this one is). Absent → nothing drawn, every other set
+    // unchanged.
+    if (isObj(labels) && isStr(labels.qrWhereNudge) && labels.qrWhereNudge.trim()) {
+        box.appendChild(el('p', 'tri-qr-where-nudge', labels.qrWhereNudge.trim()));
+    }
     return box;
 }
 

@@ -1,0 +1,9 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_ca06_out": false, "kit_defend_done": false },
+  "steps": [
+    { "note": "Beat not yet live (attacker half not finished): Zainab gives the plain greeting, not the question." },
+    { "talk": "zainab", "knot": "start" },
+    { "said": ["drinks machine"], "notSaid": ["is it one of ours"] }
+  ]
+}
