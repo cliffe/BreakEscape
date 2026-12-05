@@ -239,11 +239,13 @@ export function isFoldProtected(type, options) {
         || o.keep === true || o.immediate === true);
 }
 
-// Fold order: feedback first, other plain toasts next, task and objective completions last (the
+// Fold order: an earlier fold toast, then feedback and low asides, other plain toasts next, task and objective completions last (the
 // Objectives panel keeps those)
 function foldRank(entry) {
     const o = entry[5] || {};
-    if (isFeedbackToast(entry[1], o)) return 0;
+    // An earlier fold toast folds first, so one release draws at most one (its count joins the new one)
+    if (o.foldCount > 0) return -1;
+    if (isFeedbackToast(entry[1], o) || isLowPriorityToast(entry[1], entry[2], o)) return 0;
     if (o.overEpisode === true || o.brief === true || /\bComplete\b/.test(entry[2] || '')) return 2;
     return 1;
 }
@@ -359,7 +361,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // A toast raised over a chat (options.overChat) is meant to be read there: the chat opening a
     // moment later neither pulls it back nor dismisses it
     const pulled = pickRecentHoldable(shown, now).filter((e) => e.overChat !== true);
-    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind, foldCount }) => {
+    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind, foldCount, hint, keep, overEpisode }) => {
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
         // seen = true: already on screen once, so it is replayed once and never pulled again
@@ -369,6 +371,8 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
             ...(kind === 'feedback' ? { kind } : {}),
             ...(foldCount > 0 ? { foldCount, low: true } : {}),
             whole: whole === true, brief: brief === true, immediate: immediate === true,
+            ...(hint === true ? { hint } : {}), ...(keep === true ? { keep } : {}),
+            ...(overEpisode === true ? { overEpisode } : {}),
             ...(action ? { action } : {}),
             ...(typeof staleIf === 'function' ? { staleIf } : {}),
         }]);
@@ -1247,6 +1251,7 @@ function renderNotification(message, type, title, duration, seen = false, option
         overChat: options?.overChat === true, action: action || null,
         staleIf: typeof options?.staleIf === 'function' ? options.staleIf : null,
         kind: options?.kind === 'feedback' ? 'feedback' : null,
+        hint: options?.hint === true, keep: options?.keep === true, overEpisode: options?.overEpisode === true,
         foldCount: options?.foldCount > 0 ? options.foldCount : null };
     // Marks the toast for hud-lanes, which steps the others aside for it as for a brief one (no styling)
     if (options?.immediate === true) notification.classList.add('immediate');

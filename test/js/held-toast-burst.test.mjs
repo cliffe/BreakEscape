@@ -200,3 +200,97 @@ test('through showNotification and the release poll: stale feedback dropped, the
     ['Task Complete 4', 'Task Complete 5', 'Task Complete 6', 'Careful', '+4 earlier updates (see Objectives)']
         .forEach((t) => assert.equal(html.filter((h) => h.includes(t)).length >= 1, true, `${t} shown`));
 });
+
+// R2 review (M1, m1, m2, m3)
+test('M1: a scenario hint (options.hint) survives a 10-toast burst, and the hint action passes it', () => {
+    const hint = entry('Intelligence Received', 'info', { hint: true });
+    const q = [hint, ...Array.from({ length: 10 }, (_, i) => entry(`u${i}`))];
+    const out = collapseHeldNotifications(q);
+    assert.ok(out.includes(hint), 'the hint is kept');
+    assert.equal(titles(out).slice(-1)[0], '+7 earlier updates (see Objectives)');
+    const src = readFileSync(join(js, 'systems/apply-actions.js'), 'utf8');
+    const block = src.slice(src.indexOf("const hintMs = window.hintToastMs"), src.indexOf("console.log('[applyActions] hint:'"));
+    const calls = block.split('window.gameAlert?.(').slice(1);
+    assert.equal(calls.length, 3, 'three hint call sites');
+    for (const c of calls) assert.match(c.slice(0, c.indexOf(');') + 2), /hint: true/, 'each hint call carries hint: true');
+});
+
+test('m1: one release draws at most one fold toast (an earlier fold toast folds first)', () => {
+    const old = entry('+5 earlier updates (see Objectives)', 'info', { low: true, foldCount: 5 });
+    // newer feedback sits before the old fold toast in the queue: it must not fold ahead of it
+    const out = collapseHeldNotifications([fb('a'), fb('b'), old, fb('c'), fb('d')]);
+    assert.equal(out.filter((e) => /^\+\d+ earlier update/.test(e[0])).length, 1, 'one fold toast');
+    assert.equal(out[out.length - 1][5].foldCount, 6, 'old count 5 plus 1 more');
+    assert.deepEqual(titles(out).slice(0, 3), ['b', 'c', 'd']);
+});
+
+test('m2: low asides fold before objective toasts and hints', () => {
+    const q = [entry('New Objective', 'info'), entry('Intelligence Received', 'info'), entry('Social ready', 'info'),
+        entry('aside', 'info', { low: true }), entry('Dropped x', 'info', { low: true })];
+    const out = collapseHeldNotifications(q);
+    assert.deepEqual(titles(out), ['New Objective', 'Intelligence Received', 'Social ready', '+2 earlier updates (see Objectives)']);
+});
+
+test('m3: fold order puts feedback before an older plain toast', () => {
+    const q = [entry('New Objective', 'info'), fb('Fb'), entry('a'), entry('b'), entry('c')];
+    // 5 foldable, keep 3, fold 2: the feedback and then the oldest plain one
+    assert.deepEqual(titles(collapseHeldNotifications(q)), ['a', 'b', 'c', '+2 earlier updates (see Objectives)']);
+    const q2 = [entry('New Objective', 'info'), fb('Fb'), entry('a'), entry('b')];
+    q2.push(entry('c'));
+    q2.splice(1, 0, entry('p'));
+    // feedback newer than the plain toast: 6 foldable, fold 3 = Fb, then New Objective and p
+    assert.deepEqual(titles(collapseHeldNotifications(q2)), ['a', 'b', 'c', '+3 earlier updates (see Objectives)']);
+    // only one has to fold: the feedback goes, though it is newer than New Objective
+    const q3 = [entry('New Objective', 'info'), fb('Fb'), entry('a'), entry('b')];
+    assert.deepEqual(titles(collapseHeldNotifications([...q3, entry('c')]).slice(0, 3)), ['a', 'b', 'c']);
+    const q4 = [entry('New Objective', 'info'), entry('x'), entry('y'), fb('Fb'), entry('W', 'warning'), entry('z', 'info', { whole: true })];
+    assert.deepEqual(titles(collapseHeldNotifications(q4)), ['New Objective', 'x', 'y', 'W', 'z', '+1 earlier update (see Objectives)']);
+});
+
+test('m3: repeating a held feedback toast restarts its 15 s clock', async () => {
+    const shown = [];
+    let overlay = { x: 1 };
+    const el = () => {
+        const n = {
+            texts: [], classList: { add() {}, remove() {} }, style: {}, set innerHTML(v) { this.html = v; },
+            querySelector: () => ({
+                style: {}, addEventListener() {}, appendChild(c) { n.texts.push(c?.text); },
+                set textContent(v) { n.texts.push(v); }, set innerHTML(v) { n.texts.push(v); }
+            })
+        };
+        return n;
+    };
+    globalThis.document = {
+        getElementById: (id) => (id === 'notification-container' ? { appendChild: (n) => shown.push(n), querySelectorAll: () => [] } : null),
+        querySelector: (sel) => (sel === '.game-confirm-overlay' ? overlay : null),
+        querySelectorAll: () => [],
+        createElement: el, createTextNode: (text) => ({ text })
+    };
+    const realNow = Date.now;
+    let t = 2e6;
+    Date.now = () => t;
+    try {
+        showNotification('pin again', 'success', 'PIN Accepted', 4000, { kind: 'feedback' });
+        t += 14000;
+        showNotification('pin again', 'success', 'PIN Accepted', 4000, { kind: 'feedback' });
+        t += 2000;   // 16 s since the first, 2 s since the repeat
+        overlay = null;
+        await new Promise((r) => setTimeout(r, 700));
+    } finally { Date.now = realNow; }
+    assert.equal(shown.length, 1, 'the repeated feedback toast is shown, not dropped as stale');
+});
+
+test('m3: call-site tags: gifts and mid-chat lines are not feedback, the notes line and early RFID are', () => {
+    const read = (rel) => readFileSync(join(js, rel), 'utf8');
+    const lineWith = (rel, needle) => {
+        const lines = read(rel).split('\n').filter((l) => l.includes(needle));
+        assert.ok(lines.length > 0, `${rel} has ${needle}`);
+        return lines;
+    };
+    for (const l of lineWith('systems/npc-game-bridge.js', "'Note Added'")) assert.doesNotMatch(l, /kind: 'feedback'/, 'NPC note gift');
+    for (const l of lineWith('minigames/person-chat/person-chat-conversation.js', "'Access Granted'")) assert.doesNotMatch(l, /kind: 'feedback'/, 'mid-chat door');
+    for (const l of lineWith('systems/interactions.js', 'added to inventory. You can now use it to pick locks.')) assert.doesNotMatch(l, /kind: 'feedback'/, 'lockpick line');
+    assert.ok(lineWith('systems/unlock-system.js', "'Access Granted', 3000").some((l) => l.includes("late ? {} : { kind: 'feedback' }")), 'late RFID line is untagged, early one tagged');
+    const notes = lineWith('minigames/notes/notes-minigame.js', "'Note added to inventory'");
+    assert.ok(notes.length >= 2 && notes.every((l) => /kind: 'feedback'/.test(l)), 'both notes-minigame lines tagged');
+});
