@@ -78,6 +78,21 @@
           "status": "locked"
         }
       ]
+    },
+    {
+      "aimId": "debrief_aim",
+      "title": "Go through the debrief",
+      "description": "Back at the training kiosk, go through the debrief and finish the episode.",
+      "status": "locked",
+      "order": 3,
+      "tasks": [
+        {
+          "taskId": "go_through_debrief",
+          "title": "Go through the debrief at the training kiosk",
+          "type": "custom",
+          "status": "locked"
+        }
+      ]
     }
   ],
   "globalVariables": {
@@ -280,12 +295,12 @@
                 "urgencyCalibrated"
               ],
               "perFlagNote": {
-                "unexpected_qr": "A taped-on notice with a code and a payment set-up is exactly where you can't see the address before you scan. Anyone can stick a notice to a barrier",
+                "unexpected_qr": "A taped-on notice with a code and a payment set-up is exactly where you can't see the address before you scan. The genuine permit code is on the staff notice board the depot told everyone about. A code taped to a barrier is one anyone could stick there, and you can't check who did before you scan",
                 "lookalike_domain": "The code goes to tarrowby-parking.example. Tarrowby's own pages are on tarrowby.example; the added word makes it a different site",
                 "urgencyCalibrated": "'Vehicles not set up may be clamped', from Monday, is there to make you scan now rather than stop to check where the code goes"
               },
               "ifTrusted": "The page would take your card details and your number plate. A change to how you park would not reach you first as a code taped to a barrier.",
-              "reportReply": "Thanks. Facilities didn't put that up. The YardPass permit is real, but you register it free on the staff app, and it never takes a card payment or goes up as a code taped to a barrier. We've taken the notices down and checked the other gates."
+              "reportReply": "Thanks. Facilities didn't put that up. The YardPass permit is real, and the genuine code is on the staff notice board that the depot told everyone about. You register it free on the staff app, and it never asks for a card. A code taped to the car-park barrier is one anyone could stick there, and you can't check who did before you scan: that's the difference. We've taken the notices down and checked the other gates."
             }
           },
           {
@@ -861,7 +876,7 @@
           }
         },
         "replies": {
-          "landed": "Cheers Dev, scanning it now so I'm on the list.",
+          "landed": "Cheers Dev, scanning it now so I'm on the list. Hang on, that's asking for my card. The notice never said owt about paying.",
           "missed": "I'll check with the depot office first before I act on anything in this."
         },
         "hints": [
@@ -1033,6 +1048,19 @@
               "condition": "data.value.debriefSeen === true && globalVars.kit_ca06_done !== true",
               "onceOnly": true,
               "skipTask": "read_parking_notice"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "unlockAim": "debrief_aim",
+              "unlockTask": "go_through_debrief"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+              "condition": "data.value.done.includes('debrief')",
+              "onceOnly": true,
+              "completeTask": "go_through_debrief"
             }
           ]
         },
@@ -1190,7 +1218,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && !globalVars.kit_ca06_done",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === ''",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
@@ -1252,7 +1280,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_asked !== true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_asked !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",

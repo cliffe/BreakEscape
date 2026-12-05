@@ -1327,6 +1327,24 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertNotIn('kit_quiet', out['staff']['w']['eventMappings'][0]['condition'])
         self.assertEqual(ok.step_away_defaults(self.full_piece(), ) , out)   # deterministic
 
+    def test_lead_in_no_done_drops_done_from_the_bark_and_its_reload_twin_only(self):
+        piece = self.full_piece()
+        piece['leadInNoDone'] = True
+        out = ok.step_away_defaults(piece)
+        maps = out['staff']['p']['eventMappings']
+        bark, ask = maps[:2]
+        self.assertNotIn('kit_x_done', bark['condition'])
+        self.assertIn("globalVars.kit_x_choice === ''", bark['condition'])
+        self.assertIn('!globalVars.kit_x_done', ask['condition'])
+        rb, ra, cue = maps[2:]
+        self.assertNotIn('kit_x_done', rb['condition'])
+        self.assertIn('!globalVars.kit_x_done', ra['condition'])
+        self.assertIn('!globalVars.kit_x_done', cue['condition'])
+        self.assertNotIn('||', bark['condition'] + rb['condition'])
+        # off by default: every other kit keeps the guard
+        base = ok.step_away_defaults(self.full_piece())['staff']['p']['eventMappings']
+        self.assertIn('!globalVars.kit_x_done', base[0]['condition'])
+
     def test_rearm_mappings_are_appended_last_and_cover_the_reload_cases(self):
         out = ok.step_away_defaults(self.full_piece())
         maps = out['staff']['p']['eventMappings']
@@ -1404,9 +1422,14 @@ class CA02LiamBark(unittest.TestCase):
 
     def test_bark_is_last_host_mapping(self):
         r, b = self.build()
-        self.assertEqual(b['mappings'][-1]['bark'], self.LINE)
-        self.assertEqual([m for m in b['mappings'] if m.get('bark') == self.LINE], [b['mappings'][-1]])
-        self.assertTrue(b['mappings'][-1]['whenPerceivable'])
+        # The Liam bark is the last mapping that barks (the server keys by index). The ca02 P1 objective rows are
+        # appended after it as kit records (episode-state events cannot sit on a staff list); none of them speaks.
+        barking = [m for m in b['mappings'] if m.get('bark')]
+        self.assertEqual(barking[-1]['bark'], self.LINE)
+        self.assertEqual([m for m in b['mappings'] if m.get('bark') == self.LINE], [barking[-1]])
+        self.assertTrue(barking[-1]['whenPerceivable'])
+        tail = b['mappings'][b['mappings'].index(barking[-1]) + 1:]
+        self.assertTrue(all(not m.get('bark') and not m.get('targetKnot') and m.get('onceOnly') for m in tail))
 
     def test_piece_message_globals_must_be_kit_names(self):
         r, _ = self.build()
