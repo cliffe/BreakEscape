@@ -29,18 +29,20 @@ Rules:
 - One settled-fate rule per life-or-death outcome: <the rule, if this slice touches it>.
 
 Checks, in order, after your edits (record the counts):
-1. ./scripts/compile-ink.sh <m>
-2. ruby scripts/validate_scenario.rb scenarios/<m>/scenario.json.erb  (0 errors; warnings
+1. ./scripts/compile-ink.sh <scenario>
+2. ruby scripts/validate_scenario.rb scenarios/<scenario>/scenario.json.erb  (0 errors; warnings
    <= <baseline>)
 3. tools/run-ink-routes.sh  (all pass; add routes for new branches)
-4. node scripts/ink_runtime_check/reopencheck.mjs scripts/ink_runtime_check/missions.json
-   (<m> no worse than <baseline>)
-5. node scripts/ink_runtime_check/dialoguelint.mjs scenarios/<m>/  (no new errors);
-   tagdiff.mjs for existing ink you touched
-6. node --test test/js/<m>-*.test.mjs plus the tests you add
-7. tools/check_mapping_index_drift.rb main scenarios/<m>/scenario.json.erb  (0 failures)
-8. OPS_UNCHANGED_ONLY=<m> OPS_UNCHANGED_RECORD=1 node test/js/ops-unchanged-validator.test.mjs
-   then commit the fixture
+4. node scripts/ink_runtime_check/reopencheck.mjs scripts/ink_runtime_check/missions.json <scenario>
+   (figures no worse than <baseline>)
+5. node scripts/ink_runtime_check/dialoguelint.mjs scenarios/<scenario>/  (no new error
+   findings; it always exits 0, so read the output);
+   node scripts/ink_runtime_check/tagdiff.mjs --ref <base> scenarios/<scenario> for ink you touched
+6. bin/test-js test/js/<m>-*.test.mjs plus the tests you add (not node --test)
+7. tools/check_mapping_index_drift.rb main scenarios/<scenario>/scenario.json.erb  (0 failures)
+8. only if <scenario> is in SCENARIOS in test/js/ops-unchanged-validator.test.mjs:
+   OPS_UNCHANGED_ONLY=<scenario> OPS_UNCHANGED_RECORD=1 node test/js/ops-unchanged-validator.test.mjs
+   then commit the fixture; otherwise run the test unchanged and expect a pass
 9. <for the last batch before a hash:> bin/test-js with no headless browsers open;
    bin/rubocop on touched Ruby
 
@@ -48,10 +50,11 @@ Commit by explicit paths after `git diff --cached --stat`; commit before any liv
 live browser runs unless this brief says so (then follow references/live-proof-brief.md).
 
 <If voiced lines change:> list every new or changed voiced line (old -> new, file:line). <If
-this brief includes voicing:> top them up with the tts-audio skill in the same batch and commit
-tts_cache/<m> with your files.
+this brief includes voicing:> top them up with the tts-audio skill in the same batch (baked-FX speakers also need tools/voice_fx/bake.py) and commit
+tts_cache/<scenario> with your files.
 
-Write your report to <slices/S<n>_REPORT.md | reviews/IMPL_R<n>_FIXES.md>: commits, check
+Write your report to <slices/S<n>_REPORT.md | reviews/IMPL_R<n>_FIXES.md> (if the Write is
+refused, return it as your final message and the orchestrator saves it): commits, check
 counts, each finding's outcome, voiced lines, carry-overs for later slices, what you did not
 check. Report back in at most 15 lines: status, commits, counts, paths, questions. No quotes
 of scenario text in the report back.

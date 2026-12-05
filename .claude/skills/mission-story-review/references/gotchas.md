@@ -51,4 +51,5 @@ Each entry: the trap, then what it did in m02 (paths relative to `tmp/handover/m
 - **A merged plan needs its own consistency check.** m02's PLAN_R5 check found 3 blockers and 16 majors where sections met.
 - **Voicing counts grow.** Count the briefing, debrief and video-call lines, not only new barks (estimate 47, voiced 294 clips).
 - **Disk.** /home filled during m02 with many worktrees. Keep worktrees few and remove each once its branch lands.
+- **Report file names can be refused.** Claude Code blocks some subagent Writes by file name (`REPORT.md` was refused; names with report, summary, findings or analysis may be, per `playtest-scenario`). m02's `S<n>_REPORT.md` and review files were accepted, but if a write is refused, the agent returns the text as its final message and the orchestrator saves it.
 - **Live scripts must check the mission before writing.** A live script wrote m02 globals into another session's game (17268). Every write is preceded by the read-only mission check.

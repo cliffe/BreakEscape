@@ -2,17 +2,24 @@
 
 Three variants: the transcript recorder, a blind route run, and a targeted proof. All share the safety block. Recorder and scripted proofs run on Haiku; blind runs, and checks of a Haiku "stuck" claim, on Sonnet.
 
+## Where this differs from playtest-scenario
+
+- **Port.** `playtest-scenario` and AGENTS.md send draft playtests to the shared keyless server on :3001. That server runs the main checkout's code. A story rework lives on a branch in a worktree, so the proof needs a keyless server started from that worktree, on :3002 or another free port. Never :3000 (the owner's), never :3001 (shared), never :3085 or :3086 (train checks). Use :3001 only when the code under test is already in the main checkout.
+- **Event emits.** `playtest-scenario` allows emitting an event yourself after setting a global (a way to fire a mapping keyed on `global_variable_changed`). Here that is a shortcut: allowed in a targeted proof of a mapping, never in a recorder part or a blind run, and always logged.
+- **Database.** AGENTS.md "Housekeeping" applies: every server shares one dev database, so no `db:` task and no game ids but your own.
+
 ## Safety block (paste into every live brief)
 
 ```
 Worktree <path>, branch <branch> at <hash>. Commit nothing unless this brief says so.
 
 Server: your own keyless server from the worktree on :3002 (check it is free with
-`ss -ltnp | grep :3002`; if taken, use another free port, never 3000 or 3001):
-  env -u GEMINI_API_KEY BREAK_ESCAPE_STANDALONE=true BUNDLE_PATH=<main repo>/vendor/bundle \
-    bundle exec rails server -b 127.0.0.1 -p <port>
-Run it in the background with a log and a pid file. Record the puma PID. Stop it by that PID
-when done; never pkill, never touch :3000.
+`ss -ltn | grep :3002`; if taken, use another free port; never 3000, 3001, 3085 or 3086):
+  cd <worktree> && tools/playtest/start-keyless-server.sh 3002
+It finds the main checkout's gems from a worktree, unsets GEMINI_API_KEY, writes
+tmp/keyless-3002.log and test/dummy/tmp/pids/server-3002.pid. Stop it with
+`tools/playtest/stop-keyless-server.sh 3002` when done (it kills only that pid). Never pkill,
+never touch :3000. A missing voice (503 on /tts) is expected on a keyless server.
 
 Database: shared with every other session. NEVER run db:create, db:schema:load, db:migrate,
 db:reset, db:drop or db:setup. If the server fails for a schema reason, stop and report.
@@ -21,14 +28,19 @@ Games: create every game yourself with
   PLAYTEST_PORT=<port> tools/playtest/new-game.sh <scenario> [shortcut flags]
 and use only the id it prints in this run. Never a guessed, typed or reused id. Before any
 write (a browser session, a flag submit), confirm read-only that the game is this mission:
-  BUNDLE_PATH=<main checkout>/vendor/bundle bin/rails runner 'puts BreakEscape::Game.find(<id>).mission_id'
+  cd <worktree> && BREAK_ESCAPE_STANDALONE=true BUNDLE_PATH=<main checkout>/vendor/bundle \
+    bin/rails runner 'puts BreakEscape::Game.find(<id>).mission.name'
 (read-only; a psql query against a guessed table name went wrong once in m02)
-and that it matches <mission id>. Never edit a game row's scenario copy or state. Pass the
-printed FLAGS_XML to tools/playtest/session-start.sh --url <URL> --flags <path>.
+and that it prints <scenario>. Never edit a game row's scenario copy or state. Pass the
+printed FLAGS_XML to tools/playtest/session-start.sh --url <URL> --flags <path> --headless true
+(start it from the worktree), then drive it with tools/playtest/cmd.sh <game id> '<json>' and end
+it with session-stop.sh <game id>.
 
 Browser: headless only, one at a time, closed before the next game. Call
-window.__test.throttleFps(20) after load and after every reload (physics fixedStep stays
-true). Pass labels to dismissBlockingUi and check its ok field.
+window.__test.throttleFps(20) after load and after every reload (or start the session with
+--throttle-fps 20); physics fixedStep must stay true, and the call refuses if it is off.
+Reload by navigating to the game URL with ?skip_resume=1, not location.reload(). Pass a
+label to window.__test.dismissBlockingUi("<button text>") and check its ok field.
 
 Shortcuts: new-game.sh flags only (--complete-task, --set, --unlock, --submit-flag,
 --start-room, --give, --carry-npc). --complete-task does not set the globals the ink reads:

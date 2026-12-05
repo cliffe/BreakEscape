@@ -1,6 +1,6 @@
 # m02 worked example: where each phase lives
 
-All paths are in `tmp/handover/m02_dialogue/` in the main checkout unless they start at the repo root. The stream ran from 4 Dec 2026 to 5 Dec 2026 about 08:00 (train T623). `RESUME.md` is the timestamped log of every step, agent and hash.
+All paths are in `tmp/handover/m02_dialogue/` in the main checkout unless they start at the repo root. The stream ran from 4 Dec 2026 to 5 Dec 2026 about 08:00 (train T623). `RESUME.md` is the timestamped log of every step, agent and hash. The folder is gitignored and exists only in the main checkout, so treat this table as an index of what a run produces, not as something SKILL.md depends on.
 
 | Phase | Files | Notes |
 |---|---|---|

@@ -7,11 +7,13 @@ Launch description must contain "review" for Opus reviewers (the context guard t
 ## Common block (every variant)
 
 ```
-You are reviewing <mission> (<scenario dir>) for the mission-story-review skill.
+You are reviewing <mission> (<scenario>) for the mission-story-review skill.
 Read-only: do not edit, stage or commit anything. The one exception is a mutation check
 you restore before finishing; say so in the report.
 
 Rules: docs/agents/STORY_COHERENCE_REVIEW_RULES.md (S1-S9, A1-A4, P1-P4, D1-D6).
+If a Write to your findings file is refused (Claude Code blocks some subagent file names; see
+playtest-scenario, "Small things"), return the findings as your final message instead.
 Story goals: README_ink_best_practices.md "Story goals"; no riddle-speak (npc-dialog-review P14).
 Skill gotchas: .claude/skills/mission-story-review/references/gotchas.md.
 
@@ -86,7 +88,7 @@ Delta plan round (round 4 on, or after a clean Opus round): give the reviewer th
 Branch <branch> at <hash> in <worktree>; base <main hash>. Plan: <PLAN_Rn.md> (final).
 Slice reports: <slices/S*_REPORT.md>. Previous review and fixes: <paths or "none">.
 
-Read the diff (git diff <base>..<hash> -- scenarios/<m> test/js public/break_escape/js).
+Read the diff (git diff <base>..<hash> -- scenarios/<scenario> test/js public/break_escape/js).
 Check that what was built matches the plan, then play it in your head along each route:
 - every way out of each crisis clears every busy/live flag the rest of the mission waits on;
 - the mission cannot end mid-crisis (terminals and endings hold while a crisis runs);
@@ -107,7 +109,7 @@ Delta implementation round: the diff since the last reviewed hash plus the previ
 ## Variant D: docs accuracy review (Phase 5)
 
 ```
-Docs: scenarios/<m>/OBJECTIVES.md, scenarios/<m>/TESTING_WALKTHROUGH.md, and the lab sheet
+Docs: scenarios/<scenario>/OBJECTIVES.md, scenarios/<scenario>/TESTING_WALKTHROUGH.md, and the lab sheet
 on HacktivityLabSheets branch <branch> (_labs/<path>.md). Source of truth: scenario.json.erb
 and ink at <hash>. Check timers, counts, codes, order of steps, route outcomes, names and
 pronouns. A step that would leave a follower stuck or misled is a BLOCKER even if the game is

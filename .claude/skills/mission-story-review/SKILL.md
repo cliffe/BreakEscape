@@ -1,13 +1,15 @@
 ---
 name: mission-story-review
-description: Story and dialogue rework of a finished Break Escape mission, read as one playthrough in the order the player meets it. Records a full playthrough transcript, reads it against the story coherence rules (one next step, every interaction moves the story, stakes shown through action, antagonists who act, no riddles), puts the open story calls to the owner on a decision form, plans the rework with five review rounds, builds it in tested slices with implementation review rounds, then proves the channels and endings live, re-captures the transcript, voices the changed lines and updates the walkthrough and lab sheet. Trigger when the user asks to "review the story of m0X", "do a story coherence review", "the dialogue is incoherent", "the playtester couldn't follow the story", "make the stakes felt", "rework the story and dialogue", "record a playthrough transcript", or "do the m02 story treatment on <mission>".
+description: Story and dialogue rework of a finished Break Escape mission, read as one playthrough from briefing to credits. Records a transcript, scores it against the story coherence rules (one next step, every interaction moves the story, visible stakes, antagonists who act, no riddles), takes the open story calls to the owner on a decision form, plans and builds the rework in reviewed slices, proves it live, then voices the changed lines and updates the walkthrough and lab sheet. Trigger when the user asks to "review the story of m0X", "do a story coherence review", "the story does not hang together", "the playtester could not follow the plot", "make the stakes felt", "rework the story and dialogue of a mission", "record a playthrough transcript", or "do the m02 story treatment on <mission>". For one NPC conversation at a time use npc-dialog-review; for lock order and solvability use scenario-design-review or mission-puzzle-chains.
 ---
 
 # Mission story review
 
 Read a mission as one story, start to credits, and fix what a player would find confusing, flat or pointless. The other review skills judge a conversation at a time (`npc-dialog-review`) or a lock at a time (`mission-puzzle-chains`). This one asks whether the whole playthrough is a good story and a fun game, then reworks story structure, opposition, puzzles and lines together.
 
-m02 Ransomed Trust is the worked example: `tmp/handover/m02_dialogue/` in the main checkout. `RESUME.md` there is the running log, and `references/m02-worked-example.md` maps each phase to its files. Its specifics (Ghost, the Ward 3 pump, Bed 2) appear below as examples, not rules.
+m02 Ransomed Trust is the worked example: `tmp/handover/m02_dialogue/` in the main checkout (gitignored, so it is not in a worktree or a fresh clone). `RESUME.md` there is the running log, and `references/m02-worked-example.md` maps each phase to its files. This file and the references are enough to run the process on another mission without that folder. m02's specifics (Ghost, the Ward 3 pump, Bed 2) appear below as examples, not rules.
+
+Names used throughout: `<m>` is the short mission id (`m05`), used in output file names and test names; `<scenario>` is the scenario directory (`m05_insider_trading`), used in every command that takes a path or scenario name.
 
 The review rules are `docs/agents/STORY_COHERENCE_REVIEW_RULES.md`: S1 to S9, A1 to A4, P1 to P4, D1 to D6, and the feature menu. Every finding cites one of them and quotes the transcript line.
 
@@ -28,8 +30,8 @@ References (this file is the procedure; they hold the detail):
 |---|---|
 | `mission-alignment-plan`, `mission-puzzle-chains`, `scenario-design-review` | Earlier phases of the five-phase loop (AGENTS.md). Run them first on a draft mission; this skill assumes the mission already plays to the credits. P1 to P4 overlap with puzzle chains: when the plan changes lock order, hand the lock table to `mission-puzzle-chains` for its bug sweep. |
 | `npc-dialog-review` | Runs inside Phase 3 on every batch of new or changed lines, before voicing. It owns P14 (no riddle-speak) and the concision check 2l. |
-| `playtest-scenario` | The driver for every live run here (the `window.__test` bridge). Its "Small things that have each cost a run" applies to every live brief. |
-| `tts-audio` | Phase 3 voicing and every top-up after a fix batch. |
+| `playtest-scenario` | The driver for every live run here (the `window.__test` bridge). Its "Small things that have each cost a run" applies to every live brief. Where it differs from this skill on servers, see `references/live-proof-brief.md`, "Where this differs from playtest-scenario". |
+| `tts-audio` | Phase 3 voicing and every top-up after a fix batch. It needs a Gemini key, so voicing is not run from the keyless servers used for live proofs. |
 | `walkthrough-scenario`, `mission-lab-sheet` | Phase 5, last. |
 | `mission-office-life` | Separate. Office life never gates the story, and a story rework does not move office-life NPCs. |
 
@@ -68,8 +70,8 @@ The live work in Phase 4 and the review rounds overlap in time: a fixer works in
 5. **eventMappings are append-only.** The server keys them by index.
    - A new mapping goes last on its owner's list.
    - Editing a condition or text in place is fine. Deleting or reordering is not: retire a mapping with a never-true condition.
-   - Run `tools/check_mapping_index_drift.rb main scenarios/<m>/scenario.json.erb` before every hash (against the merge base until main is merged in).
-   - Keep a fingerprint test of the mission's append order (m02: the order test in `test/js/m02-ghost-strike.test.mjs`, with a mutation check that a swapped twin pair fails).
+   - Run `tools/check_mapping_index_drift.rb main scenarios/<scenario>/scenario.json.erb` before every hash (against the merge base until main is merged in).
+   - Keep a fingerprint test of the mission's append order, with a mutation check that a swapped twin pair fails. m02's is in `test/js/m02-ghost-strike.test.mjs`, which lands with the m02 story branch (train 623); until then find it with `git log --all -- test/js/m02-ghost-strike.test.mjs`.
 6. **One settled-fate rule per life-or-death outcome.** Write it once as a condition and use the same rule in the credits, terminals, the debrief, the antagonist's lines and every ops board. m02's Bed 2 rule: `patient_bed2_deceased || (arrest_known_at_decision && warning_seen && !ward_recovering)`. A screen that reads a different global for the same fate is a finding.
 7. **VM flags stay required and diegetic.** Agents never open SecGen XML, `scenarios/*/secgen/` or the four exploit field guides. Device addresses and similar details stay in the game layer. VM questions go to the user.
 8. **Shared tree.**
@@ -78,7 +80,7 @@ The live work in Phase 4 and the review rounds overlap in time: a fixer works in
    - Delete by moving to `tmp/delete/`.
    - Merge main into the branch after every train that lands, then re-run the drift check and the mission's tests.
 9. **Every new mechanic gets full tests:** unit tests, a demo in an existing test scenario, and a live headless proof. A new Mission row needs the owner, through the main orchestrator; fold demos into an existing non-fixture test scenario instead (grep Hacktivity's `test/` first).
-10. **Owner questions from a side session go to the main orchestrator** (AC0 or BE0) for its decisions list. Never use AskUserQuestion for batched story picks.
+10. **Owner questions.** Story picks are many decisions that each need context, so AGENTS.md "Asking the user for input" sends them to a review page, not the checkbox question tool. The main orchestrator publishes the page and gives the user the link. A side session builds the page and sends the link to the main orchestrator (called AC0 or BE0 in the m02 stream) for its decisions list; it does not ask the user itself. Anything small enough for one question can use the question tool when you are the main orchestrator.
 
 ## Outputs
 
@@ -110,6 +112,7 @@ Everything lives in `tmp/handover/<m>_dialogue/` in the main checkout. It is git
   - Count the tellings of the main facts (S8) and real against cosmetic decisions per act (A1).
   - Notes per transcript part.
 - [ ] Questions the read could not settle from the files go in `OPEN_CHECKS.md`; Phase 2 answers them in the code before anyone plans around them.
+- [ ] **Record baselines before any edit**, in `RESUME.md`: the validator's warning count, the `reopencheck.mjs` figures for the mission, the `dialoguelint.mjs` error count, and whether `scripts/ink_runtime_check/<m>_routes/` exists. The test chain compares against these. If the mission has no routes folder or no entry in `scripts/ink_runtime_check/missions.json`, adding them is the first slice (copy the shape of `m02_routes/route.js` and an `m02` entry).
 
 **Done when** the transcript reaches the credits on at least one route, every part has notes, and the open checks are listed.
 
@@ -147,7 +150,7 @@ Decisions come in two waves, and both go through a form (`references/decision-fo
   - Round 1 on Opus. Later rounds follow AGENTS.md "Cheaper later rounds": Sonnet deltas from round 4, or after an Opus round with no blockers or majors; back to Opus after a Sonnet major or a new design decision.
   - After each round the planner **rewrites the plan as a standalone document**: no "changed in R2", no finding numbers, nothing that needs the reviews to make sense.
   - Every finding gets an outcome in the review file: fixed, withdrawn with the reason, or deferred with the reason.
-  - **Plan reviews stop at round 5** unless a blocker is open. Leftover majors and minors go in the plan as open, with the reason.
+  - **Five rounds at least, five at most** unless a blocker is open. AGENTS.md "Iterating" says two to five; the owner's full-rounds rule (15 Nov 2026, also stated in `mission-office-life`) makes five the minimum for phases like this one, with minors only after round 5. Leftover majors and minors go in the plan as open, with the reason.
 - [ ] **Merging a redesign into the plan.** m02's PLAN_R5 was PLAN_R4 minus the replaced section, plus DESIGN_STAKES_R5 and its R5 minors.
   - A Sonnet planner copies the previous plan and edits it; it does not write from scratch. Planners run out of context near 150k, so give them the digests, not the scenario. Expect to split the merge over two agents.
   - Then one read-only consistency check of the merged plan. m02's found 3 blockers and 16 majors in the seams. Fix every one before the build starts.
@@ -162,19 +165,19 @@ For each content slice:
 
 - [ ] Brief one implementer from `references/fixer-brief.md` with only its part of the plan, plus carry-overs from earlier slice reports. Sonnet by default, `opus55` where the plan marks the slice design-heavy. Two agents may run at once only on separate files (m02 split one slice into scenario wiring on Opus and ink lines on Sonnet).
 - [ ] **The test chain**, on every slice that touches the mission:
-  1. `./scripts/compile-ink.sh <m>`: 0 failed.
-  2. `ruby scripts/validate_scenario.rb scenarios/<m>/scenario.json.erb`: 0 errors, and no more warnings than the baseline. The baseline moves when main is merged in; record the post-merge value.
-  3. `tools/run-ink-routes.sh`: every route passes (maxRun 9 on the mission's own routes). Add routes for each new branch the slice opens.
-  4. `node scripts/ink_runtime_check/reopencheck.mjs scripts/ink_runtime_check/missions.json`: the mission's count no worse than its recorded baseline.
-  5. `node scripts/ink_runtime_check/dialoguelint.mjs scenarios/<m>/`: no new errors on changed lines. `tagdiff.mjs` explains every difference in existing ink.
-  6. The mission's node tests (`test/js/<m>-*.test.mjs`) and the new ones the slice adds.
-  7. `tools/check_mapping_index_drift.rb main scenarios/<m>/scenario.json.erb`: 0 failures.
-  8. `OPS_UNCHANGED_ONLY=<m> OPS_UNCHANGED_RECORD=1 node test/js/ops-unchanged-validator.test.mjs`, from a tree with no validator, graph or schema edits; commit the fixture. Never re-record to silence a failure in another scenario.
+  1. `./scripts/compile-ink.sh <scenario>`: 0 failed.
+  2. `ruby scripts/validate_scenario.rb scenarios/<scenario>/scenario.json.erb`: 0 errors, and no more warnings than the baseline. The baseline moves when main is merged in; record the post-merge value.
+  3. `tools/run-ink-routes.sh` (runs every mission's routes, so a failure may be another mission's; check the name): every route passes. The mission's own routes carry a `{"maxRun": 9}` step. Add routes for each new branch the slice opens.
+  4. `node scripts/ink_runtime_check/reopencheck.mjs scripts/ink_runtime_check/missions.json <scenario>`: the mission's figures no worse than the Phase 0 baseline.
+  5. `node scripts/ink_runtime_check/dialoguelint.mjs scenarios/<scenario>/`: no new `error` findings on changed lines (it always exits 0, so read the output). `node scripts/ink_runtime_check/tagdiff.mjs --ref <base> scenarios/<scenario>` explains every difference in existing ink.
+  6. The mission's node tests and the new ones the slice adds: `bin/test-js test/js/<m>-*.test.mjs`. Use `bin/test-js`, not `node --test`, which corrupts the output of these tests (see the header of `bin/test-js`).
+  7. `tools/check_mapping_index_drift.rb main scenarios/<scenario>/scenario.json.erb`: 0 failures.
+  8. `test/js/ops-unchanged-validator.test.mjs` pins the validator output and graph of a fixed scenario list (`SCENARIOS` in the file: m01 and m02 among them). If `<scenario>` is on that list, re-record it with `OPS_UNCHANGED_ONLY=<scenario> OPS_UNCHANGED_RECORD=1 node test/js/ops-unchanged-validator.test.mjs` from a tree with no validator, graph or schema edits, and commit the fixture. If it is not on the list (m05 is not), run the test as it stands to confirm it still passes. Never re-record to silence a failure in another scenario.
   9. Full `bin/test-js` at the end of each fix batch and before the hash, with no headless browsers open (a full run under browser load froze the machine during m02). `bin/rubocop` on any touched Ruby.
 - [ ] Commit the slice by explicit paths. Write `slices/S<n>_REPORT.md`: commits, checks with counts, new and changed voiced lines (old → new), carry-overs for later slices, and what was not checked.
 - [ ] **Dialogue review, then voicing**, once the line-writing slices are done:
   - Run `npc-dialog-review` on the inventory of new and changed voiced lines only (m02's S11a found 17 findings in about 180 lines), and fix them.
-  - Voice with `tts-audio`. Voicing is accepted without asking (owner, 22 Nov); ask only about lines whose reading is uncertain. Baked-FX voices (Ghost, the Architect) are baked in the same run.
+  - Voice with `tts-audio`. Voicing is accepted without asking (owner, 22 Nov); ask only about lines whose reading is uncertain. Baked-FX voices (Ghost, the Architect) need `tools/voice_fx/bake.py bake` then `bake.py check --spectral` before the commit (tts-audio rule 11).
   - Text messages and terminal text are not voiced. Check the terminal-voice behaviour before counting a phone character's lines (m02's estimate of 47 clips became 294 once the briefing, debrief and video-call lines were counted).
   - After every later fix batch that changes a voiced line, top up the clips in the same batch.
 
@@ -187,11 +190,11 @@ For each content slice:
 
 ## Phase 4: live proofs
 
-All live work follows `references/live-proof-brief.md`: fresh games only, a mission check before any write, one headless browser at a time, a keyless server from the worktree on :3002 (another free port if it is taken; never :3000 or :3001), stopped by PID.
+All live work follows `references/live-proof-brief.md`: fresh games only, a mission check before any write, one headless browser at a time, a keyless server started from the worktree on :3002 (another free port if it is taken; never :3000, :3001, :3085 or :3086), stopped with the stop script.
 
 - [ ] **Blind route runs** (Sonnet, one route per agent, one after another).
   - The tester has the student materials only, plays as a first-time player, and reports drag, confusion, meaningful choices and what they learned, with exact quotes.
-  - Shortcut to near the part under test with `new-game.sh` (`--complete-task`, `--set`, `--unlock`, `--submit-flag`, `--start-room`, `--give`) and log every shortcut.
+  - Shortcut to near the part under test with `new-game.sh` (`--complete-task`, `--set`, `--unlock`, `--submit-flag`, `--start-room`, `--give`, `--carry-npc`) and log every shortcut. Things set by a shortcut are "exercised, not earned" in the earned-secrets table (`playtest-scenario`), and the run is not a pass until `tools/playtest/verify-run.rb` shows progress on the server (AGENTS.md "Verifying work").
   - One agent covers one route to the credits. m02 needed six runs to see the strike, each restore route, the endings and the credits.
   - Each run's findings go to one fix batch before the next run starts.
 - [ ] **Targeted proofs** for anything a reviewer marks "needs live proof". Write the question as yes or no, with the evidence that settles it. m02's:
@@ -207,7 +210,7 @@ All live work follows `references/live-proof-brief.md`: fresh games only, a miss
 
 ## Phase 5: close
 
-- [ ] Top up any voiced line changed since the last voicing run; `tts-audio` reports 0 uncached clips for the mission.
+- [ ] Top up any voiced line changed since the last voicing run. Done when `tts-audio` step 3 (`tts:wasted[<scenario>]`) shows 0 clips nothing requests and clips equal the lines expected.
 - [ ] Regenerate the dungeon graph (`break-escape-dungeon-graph`) and commit the mission's own graph only.
 - [ ] **Docs last** (m02's S14), split over two agents:
   - docs, in the story worktree: `TESTING_WALKTHROUGH.md` (`walkthrough-scenario`) and `OBJECTIVES.md`;
@@ -245,3 +248,4 @@ The full list, with m02 examples, is in `references/gotchas.md`. The ones that c
 - `--complete-task` does not set the globals the ink reads; add `--set`.
 - Count distinct `.npc-bark` elements, never MutationObserver additions.
 - Credits roll one banner at a time for about a minute, so a late watcher sees only the end screen.
+- Claude Code can refuse a subagent's Write by file name; the agent then returns the text and the orchestrator saves it.
