@@ -85,7 +85,8 @@
     "kit_caught": false,
     "kit_ep": "ca04",
     "kit_ca04_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca04_vm_caught": false
   },
   "chatter": {
     "kit_merrin": {
@@ -112,7 +113,7 @@
         "id": "e4_pa_inbox",
         "playerSentAuth": { "accounts": { "analyst": { "spf": "pass", "dkim": "fail", "dmarc": "fail", "envelopeFrom": "bounce.merrinsallow.example", "replyTo": "{account_address}" } } },
         "title": "Merrin & Sallow PA inbox",
-        "brief": "You're Tomás Carvalho, PA to Catherine Merrin, the managing partner, and she flies to Lisbon this morning. Yasmin in finance approves the firm's payments. Five emails and voicemails are waiting. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. A voice you know is not proof on its own. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "You're Tomás Carvalho, PA to Catherine Merrin, the managing partner, who flies to Lisbon this morning. Yasmin in finance approves payments. Five emails and voicemails are waiting. For each, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. Checking or reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
         "scoringProfile": "awareness",
         "verifyVerdict": true,
         "feedbackMode": "immediate",
@@ -131,7 +132,8 @@
           "setGlobalPrefix": "episode_e4_exec_whaling_defend_",
           "passPercent": 0,
           "messageGlobals": {
-            "e4_boarding_payment": "kit_key_caught"
+            "e4_boarding_payment": "kit_key_caught",
+            "e4_vm_gate": "kit_ca04_vm_caught"
           }
         },
         "messages": [
@@ -186,6 +188,9 @@
                 "borrowed_authority",
                 "secrecy_or_bypass",
                 "urgencyCalibrated"
+              ],
+              "chipsOmit": [
+                "vish_callback_pressure"
               ],
               "perFlagNote": {
                 "senderTrust": "A payment request from the managing partner on a free webmail inbox (mailgrove.example), not her merrinsallow.example address. Anyone can open a free inbox in a name you know, so stop and ring her on the number in your contacts",
@@ -344,6 +349,34 @@
         "setId": "e4_pa_inbox",
         "stage": null,
         "reportAlwaysVisible": true
+      },
+      "flipAftermath": {
+        "heading": "Now you are Tomás, and it is mid-morning",
+        "victimName": "Tomás Carvalho",
+        "intro": "Tomás read your email between setting up two meetings. It fitted Catherine's week, it sounded like her, and it said there was no time to trouble finance, so he paid it himself. Here is his account a little later.",
+        "items": [
+          {
+            "id": "fa_sent",
+            "kind": "email",
+            "folder": "sent",
+            "from": "tomas.carvalho@merrinsallow.example",
+            "to": "payments@merrinsallow.example",
+            "subject": "Payment today: Atelier Ribeira retainer, £24,600",
+            "time": "10:06",
+            "note": "Tomás sent the £24,600 to Atelier Ribeira, account ending 3381, himself. He skipped Yasmin's approval because the email said there was no time."
+          },
+          {
+            "id": "fa_finance",
+            "kind": "email",
+            "folder": "inbox",
+            "from": "yasmin.chaudhry@merrinsallow.example",
+            "to": "tomas.carvalho@merrinsallow.example",
+            "subject": "£24,600 left the account with no approval form - who signed this off?",
+            "time": "11:20",
+            "note": "Yasmin in finance saw the payment leave the practice account with no approval form against it and is asking who authorised it."
+          }
+        ],
+        "line": "The money has gone to an account the sender controls. The real Atelier Ribeira later chase the retainer they are still owed, and Tomás and Yasmin spend the afternoon working out what happened."
       },
       "strings": {
         "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker: look at what's public about Catherine Merrin, the managing partner, and her trip this week, then write one short email to her PA, Tomás Carvalho, that looks as if it came from her. Then you swap seats: you're Tomás, with emails and voicemails waiting while Catherine travels. Only Tomás's inbox is scored.",

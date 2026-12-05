@@ -1,6 +1,8 @@
 VAR kit_defend_done = false
 VAR kit_ep = ""
 VAR kit_key_caught = false
+VAR kit_caught = false
+VAR kit_ca04_vm_caught = false
 VAR kit_ca14_out = false  // Synced scenario global
 VAR kit_ca14_asked = false
 VAR kit_ca14_photo_choice = ""  // Synced scenario global
@@ -31,7 +33,15 @@ Lorna Easton: Hiya. Grab five on the sofa if you need it.
 
 === ca04 ===
 { kit_key_caught:
-    Lorna Easton: Nice one. When it's urgent and hush-hush, that's the tell.
+    { kit_caught:
+        Lorna Easton: Nice one. When it's urgent and hush-hush, that's the tell.
+    - else:
+        { kit_ca04_vm_caught:
+            Lorna Easton: You stopped the big one. Something else in that inbox still got past you, so it's worth a second look in the debrief.
+        - else:
+            Lorna Easton: You stopped the big one. A voicemail still slipped past, though, so it's worth a second look in the debrief.
+        }
+    }
 - else:
     Lorna Easton: The partner came back knowing nothing about any payment. Awful moment.
 }

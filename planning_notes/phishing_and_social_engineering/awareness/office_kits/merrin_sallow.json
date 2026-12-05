@@ -140,7 +140,14 @@
     }
   },
   "setPieces": {
+    "ca04_full": {
+      "_note": "The ca04 full shell's set piece: writes only kit_ca04_vm_caught (true when the copied-voice voicemail e4_vm_gate was reported, deleted or verified, false when trusted or left), so Lorna's and Julian's after-episode lines can name a missed voicemail only when one was.",
+      "globals": { "kit_ca04_vm_caught": false },
+      "messageGlobals": { "e4_vm_gate": "kit_ca04_vm_caught" }
+    },
     "ca04_defend_react": {
+      "globals": { "kit_ca04_vm_caught": false },
+      "messageGlobals": { "e4_vm_gate": "kit_ca04_vm_caught" },
       "_note": "D280: the ca04 defend twin's after-sort colleague beat (pattern of ca05_defend_react). The speaker says one line aloud when the defend set finishes (kit_defend_done -> true); delayMs lets the delayed-mapping runner wait for the kiosk to close. targetKnot (no literal bark) makes the engine speak ca04_react's first line via TTS; the knot branches on kit_key_caught and is true on every path. The twin has no host bark, so nothing overlaps. Twin only; the full shell is untouched.",
       "staff": {
         "julian_sallow": {
