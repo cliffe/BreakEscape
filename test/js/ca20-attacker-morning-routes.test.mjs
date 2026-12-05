@@ -73,9 +73,12 @@ test('mappings: set_trap sets ca20_trap_on in place; new mappings are last on Za
     assert.match(z[n + 3].condition, /cafe_day/);
     assert.equal(z[n + 4].completeTask, 'work_cafe_day');
     assert.match(z[n + 4].eventPattern, /ca20_cafe_done$/);
-    assert.equal(z.length, 37, 'five C7 mappings appended after the 31, then the C12 plant-hide bark last');
     assert.equal(z[36].eventPattern, 'device_hidden:ca20_kit_rogue_ap');
     assert.match(z[36].bark, /tucked in/);
+    // regate2: the planted-copy wifi pick mapping is appended last
+    assert.equal(z[37].setGlobal.ca20_wifi_pick, 'sign_in_planted');
+    assert.match(z[37].condition, /ca20_twin_guest/);
+    assert.equal(z.length, 38, 'five C7 mappings, the C12 plant-hide bark, then the regate2 planted-pick mapping last');
 });
 
 async function go(s) { await s.fire('episode_world_beat', { beatId: 'set_trap' }); }
