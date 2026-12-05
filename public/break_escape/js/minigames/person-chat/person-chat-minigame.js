@@ -22,7 +22,7 @@ import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pend
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags } from '../../systems/tts-delivery.js';
-import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart } from './person-chat-reopen.js';
+import { rememberNpcLine, getRememberedNpcLine, rememberShownText, rememberPlayerChoice, markClosedByExit, isExitTag, drainReopenEcho, reopenContextLine, refreshHubAfterMidKnotReopen, resumedStoryHadOnlyTheEnd, resumedStoryEndedEmpty, restoredStoryShouldRestart, pendingKnotOnReopen } from './person-chat-reopen.js';
 import { startEventConversation } from './person-chat-event-start.js';
 import { personChatBackgroundFor } from './person-chat-background.js';
 import { advanceDelayMs, readingTimeMs } from './dialogue-pacing.js';
@@ -554,8 +554,14 @@ export class PersonChatMinigame extends MinigameScene {
                     const storyIsFinished = restoredStoryShouldRestart({
                         stateRestored, seededFromSave, restartOnRetalk: this.npc.restartOnRetalk, story: restoredStory
                     });
+                    // A knot set on the NPC since its last visit (a bark's targetKnot) wins over
+                    // resuming the old choices, as it does for a finished story (person-chat-reopen.js)
+                    const pendingKnot = storyIsFinished ? null
+                        : pendingKnotOnReopen({ stateRestored, npc: this.npc, story: restoredStory, restartOnRetalk: this.npc.restartOnRetalk });
                     if (storyIsFinished && this.conversation.restartAfterEnd()) {
                         console.log(`🔁 Previous conversation had ended - restarting ${this.npcId} at knot: ${this.npc.currentKnot}`);
+                    } else if (pendingKnot && this.conversation.goToKnot(pendingKnot)) {
+                        console.log(`📍 ${this.npcId}: knot "${pendingKnot}" set since the last visit - entering it instead of resuming`);
                     } else {
                         console.log(`🔄 Continuing previous conversation with ${this.npcId}`);
                         // Saved part-way through a knot (closed on its last line): read by the

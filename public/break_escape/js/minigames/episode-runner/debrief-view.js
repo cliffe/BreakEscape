@@ -42,7 +42,7 @@
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, messageScoreLine } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, deletedNotReportedText } from '../inbox-triage/triage-scoring.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
@@ -153,6 +153,14 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     }
     // truth.kindLine (optional): what a genuine-but-report item really was, in place of "built to look right".
     const kindLine = phish && answer.verdict === 'trust' && isObj(msg?.truth) && isStr(msg.truth.kindLine) ? msg.truth.kindLine : null;
+    // E11 m2: a phish answered Verify shows the flat "That is a sound habit" by default, which reads
+    // as full praise above a half-credit score. The item's own truth.verifyLine (if any) is written
+    // to the score — "half of the answer", "the right call was Report" — so it wins here, as the
+    // in-game review card already uses it (inbox-triage verdictLine).
+    // n2: here verifyLine is read for phish only; the triage card (inbox-triage-minigame.js) uses it
+    // for any Verify verdict, genuine items included. No current item carries a verifyLine on a
+    // genuine message, so the two never disagree in play; if one is ever authored, align them.
+    const phishVerifyLine = phish && answer.verdict === 'verify' && isObj(msg?.truth) && isStr(msg.truth.verifyLine) ? msg.truth.verifyLine : null;
     // F-E10-2: name the verdict with the set's relabelled label (not the engine word "Delete"),
     // and let the set override the feedback line per verdict so it does not leak "Deleting".
     const word = actionById('email', answer.action, answer.verdict, labels).label || String(answer.verdict ?? '');
@@ -165,7 +173,7 @@ function verdictWordAndLine(answer, msg, phish, labels = null, scoring = null) {
     }
     return { word,
         line: isStr(ownReal) ? ownReal : kindLine ? `${kindLine} Here is what to look for next time.`
-            : (reportLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
+            : (phishVerifyLine || reportLine || fb || LINES[phish ? 'phish' : 'real'][answer.verdict] || '') };
 }
 
 /**
@@ -268,7 +276,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
         let gaveHeadingShown = false; // m-11: "What gave them away:" is printed once per card
         for (const unit of flagUnits(truth.flags, truth.flagAlternatives)) {
             const hit = unitAccepts(unit).find((m) => picked.has(m));
-            const caught = !!hit;
+            const caught = !!hit || answer.tellsCredited === true;
             const id = hit && unit.members.includes(hit) ? hit : unit.note;
             const li = el('li', `aw-flag ${caught ? 'aw-flag-caught' : 'aw-flag-missed'}`);
             li.dataset.flag = id;
@@ -548,7 +556,10 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // same headline read as a duplication). The summary keeps the score and the caught counts.
     // N7: "Reported 67% of the phish" beside a 97% round read as a miss. With the counts to hand,
     // say how many phish were caught and how: reported, checked by another route (Verify, Ring
-    // back) or deleted. All three are catches.
+    // back) or deleted. All three are catches, except in a set that opts in with
+    // scoring.headlineUsesCaughtVerdicts and lists a message's own caught verdicts
+    // (outcome.messageCaughtVerdicts, e.g. the ca19 ransom heads-up caught by Report or Verify): a
+    // Delete there is not in the count and is named "deleted without reporting".
     const total = Number(result?.phishTotal);
     if (Number.isFinite(total) && total > 0 && Number.isFinite(result?.phishCaught)) {
         // E8 F6 / E13 F-10: a caught phish handled with a safe refuse is not a "delete" — a push
@@ -560,7 +571,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         // grid does, so a non-phishing set ("Requests handled") reads the same in the debrief.
         const caughtLabel = isObj(set?.labels) && isStr(set.labels.phishCaughtLabel) ? set.labels.phishCaughtLabel : 'Phish caught';
         // deleteCountsAsCaught: false leaves the deletes out of the count; name them so they do not vanish.
-        const noted = deletedNotReportedText(result, set?.scoring);
+        const noted = notCaughtText(result, set?.scoring, (id) => kindOf(messageFor(set, id)));
         const parts = how.length ? how.join(', ') + (noted ? `; ${noted}` : '') : noted;
         bits.push(`${caughtLabel}: ${result.phishCaught} of ${total}${parts ? ` (${parts})` : ''}`);
         // resultCopy.stoppedNotReported (opt-in, {n}): the phish stopped but not reported or checked

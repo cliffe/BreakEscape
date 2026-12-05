@@ -178,3 +178,98 @@ test('receiveRewardNote (inventory.js, real code) toasts a new note once, not a 
   mod.receiveRewardNote(item);
   assert.ok(toasts.length === 1, 'a duplicate adds no toast, got ' + toasts.length);
 });
+
+// ---------------------------------------------------------------------------
+// sis02 "NIS Notification Form" (readDisplay gameDisplay): ONE toast, drawn once.
+// The toast used to be raised before the viewer opened, so the real notifications.js drew it,
+// pulled it back when the viewer opened (same tick, never painted) and drew it again on close:
+// two toast elements and, in the bridge's toast log, two "Note Added" entries for one read.
+// Here the real notifications.js runs with the real interactions.js; the viewer stub opens a
+// .game-confirm-overlay and calls modalDialogOpened, as gameDisplay does.
+// ---------------------------------------------------------------------------
+// the toast hold poll is a setInterval that would keep this node process alive: unref it
+const realSetInterval = globalThis.setInterval;
+globalThis.setInterval = (...a) => { const t = realSetInterval(...a); if (t && t.unref) t.unref(); return t; };
+const NT = await import(pathToFileURL(join(js, 'systems/notifications.js')).href);
+const nisForm = { id: 'nis_notification_form', type: 'notes', name: 'NIS Notification Form', readable: true, takeable: false,
+  readDisplay: 'gameDisplay', text: 'NIS REGULATIONS 2018: INCIDENT NOTIFICATION' };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test('readDisplay gameDisplay note: one Note Added toast element is drawn across open and close', async () => {
+  document.body.innerHTML = '<div id="notification-container"></div>';
+  const drawn = [];
+  const mo = new dom.window.MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
+    if (n.nodeType === 1 && n.classList?.contains('notification') && /NIS Notification Form/.test(n.textContent)) drawn.push(n.textContent);
+  })));
+  mo.observe(document.body, { childList: true, subtree: true });
+  gs = { globalVariables: {}, notes: [] };
+  const alerts = [];
+  globalThis.window = {
+    player: { x: 0, y: 0 }, gameState: gs, addNote: realAddNote,
+    // the real toast system: gameAlert is showNotification, expectPanelWithin its real hold hint
+    gameAlert: (...args) => { alerts.push(args); return NT.showNotification(...args); },
+    expectPanelWithin: NT.expectPanelWithin,
+    announceNoteAdded: (n) => window.gameAlert(`Added "${n}" to your notes.`, 'info', 'Note Added', 3000, { kind: 'feedback' }),
+    gameDisplay: () => {
+      const o = document.createElement('div'); o.className = 'game-confirm-overlay'; document.body.appendChild(o);
+      NT.modalDialogOpened();
+      return Promise.resolve();
+    },
+  };
+  handleObjectInteraction({ name: nisForm.id, objectId: nisForm.id, scenarioData: { ...nisForm } });
+  await wait(30);
+  assert.equal(drawn.length, 0, 'nothing drawn while the viewer is open (toast held, not drawn then pulled back)');
+  document.querySelector('.game-confirm-overlay').remove();
+  NT.modalDialogClosed();
+  await wait(1300);
+  mo.disconnect();
+  assert.equal(alerts.length, 1, 'one gameAlert call');
+  assert.equal(drawn.length, 1, 'the toast element is drawn once, on close, got ' + drawn.length);
+  document.querySelectorAll('.notification').forEach((e) => NT.removeNotification(e));
+});
+
+// The same draw, pull back and redraw happened on the two other routes that open the viewer
+// without readDisplay: observationDisplay "gameDisplay", and text too long for the toast.
+async function viewerRouteDrawn(obj) {
+  document.body.innerHTML = '<div id="notification-container"></div>';
+  const drawn = [];
+  const mo = new dom.window.MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
+    if (n.nodeType === 1 && n.classList?.contains('notification') && n.textContent.includes(obj.name)) drawn.push(n.textContent);
+  })));
+  mo.observe(document.body, { childList: true, subtree: true });
+  gs = { globalVariables: {}, notes: [] };
+  globalThis.window = {
+    player: { x: 0, y: 0 }, gameState: gs, addNote: realAddNote,
+    gameAlert: (...args) => NT.showNotification(...args),
+    expectPanelWithin: NT.expectPanelWithin,
+    announceNoteAdded: (n) => window.gameAlert(`Added "${n}" to your notes.`, 'info', 'Note Added', 3000, { kind: 'feedback' }),
+    gameDisplay: () => {
+      const o = document.createElement('div'); o.className = 'game-confirm-overlay'; document.body.appendChild(o);
+      NT.modalDialogOpened();
+      return Promise.resolve();
+    },
+  };
+  handleObjectInteraction({ name: obj.id, objectId: obj.id, scenarioData: { ...obj } });
+  await wait(30);
+  const whileOpen = drawn.length;
+  document.querySelector('.game-confirm-overlay').remove();
+  NT.modalDialogClosed();
+  await wait(1300);
+  mo.disconnect();
+  document.querySelectorAll('.notification').forEach((e) => NT.removeNotification(e));
+  return { whileOpen, total: drawn.length };
+}
+
+test('observationDisplay gameDisplay note: one Note Added toast element, drawn on close', async () => {
+  const r = await viewerRouteDrawn({ id: 'od_note', type: 'generic', name: 'OD Memo', readable: true, takeable: false,
+    observationDisplay: 'gameDisplay', observations: 'A memo.', text: 'Short memo text.' });
+  assert.equal(r.whileOpen, 0, 'nothing drawn while the viewer is open');
+  assert.equal(r.total, 1, 'one toast element per read, got ' + r.total);
+});
+
+test('long readable text note: one Note Added toast element, drawn on close', async () => {
+  const r = await viewerRouteDrawn({ id: 'long_note', type: 'generic', name: 'Long Memo', readable: true, takeable: false,
+    text: Array.from({ length: 40 }, (_, i) => `Line ${i} of a long memo that cannot fit a toast.`).join('\n') });
+  assert.equal(r.whileOpen, 0, 'nothing drawn while the viewer is open');
+  assert.equal(r.total, 1, 'one toast element per read, got ' + r.total);
+});

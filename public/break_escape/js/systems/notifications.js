@@ -361,7 +361,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // A toast raised over a chat (options.overChat) is meant to be read there: the chat opening a
     // moment later neither pulls it back nor dismisses it
     const pulled = pickRecentHoldable(shown, now).filter((e) => e.overChat !== true);
-    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind, foldCount, hint, keep, overEpisode }) => {
+    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind, foldCount, hint, keep, overEpisode, low }) => {
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
         // seen = true: already on screen once, so it is replayed once and never pulled again
@@ -369,7 +369,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
         pushHeld([message, type, title, duration, true, {
             html: html === true, verbatim: verbatim === true,
             ...(kind === 'feedback' ? { kind } : {}),
-            ...(foldCount > 0 ? { foldCount, low: true } : {}),
+            ...(foldCount > 0 ? { foldCount, low: true } : (low === true ? { low } : {})),
             whole: whole === true, brief: brief === true, immediate: immediate === true,
             ...(hint === true ? { hint } : {}), ...(keep === true ? { keep } : {}),
             ...(overEpisode === true ? { overEpisode } : {}),

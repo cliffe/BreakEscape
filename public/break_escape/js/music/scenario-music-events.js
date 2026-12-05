@@ -373,7 +373,7 @@ function playEntry(entry, data) {
         // happen here, because this path opened the visualiser and never asked.
         const openCredits = (adjust = (o) => o, score = null) => window.BondVisualiser.open(adjust({
             credits:      withScoreLine(withCaseClosedLine(filteredLines, window.gameScenario, { caseClosedLine: entry.caseClosedLine }), score),
-            endNote:      scoreStatusNote(score),                 // stays in the STATUS row after the credits fade
+            endNote:      scoreStatusNote(score),                 // stays in the STATUS row once the credits have finished
             autoClose:    !!entry.stopAfterTrack,  // legacy: close when track ends
             autoStop:     !!entry.autoStop,         // new: stop music, keep vis open
             disableClose: !!entry.disableClose,

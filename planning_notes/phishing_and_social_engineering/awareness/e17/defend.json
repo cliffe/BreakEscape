@@ -207,12 +207,12 @@
             "id": "protection",
             "day": "Monday",
             "name": "the antivirus",
-            "prompt": "The route planner is crawling. The antivirus that came with this shared PC (Ridgeline Shield) offers: \"Pause protection: until restart / indefinitely.\"",
+            "prompt": "The route planner is crawling. The antivirus that came with this shared PC (Ridgeline Shield) offers a button: \"Pause protection.\"",
             "layer": "protection",
             "options": [
               {
                 "id": "pause",
-                "label": "Pause it, indefinitely",
+                "label": "Pause it",
                 "holds": false
               },
               {
@@ -506,7 +506,7 @@
             "finds": [
               "protection"
             ],
-            "look": "Paused 'indefinitely' since Monday. Nobody checked your converter when it arrived."
+            "look": "Protection paused since Monday. Nobody checked your converter when it arrived."
           },
           {
             "id": "conv",

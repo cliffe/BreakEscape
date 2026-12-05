@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -198,7 +199,7 @@ test('playEndingMusic waits to lead before playing in a follower tab', async () 
 });
 
 test('a replayed conclusion starts the ending music and hands the credits its wait', async () => {
-    const om = await import(dataUrl(read('systems/objectives-manager.js')));
+    const om = await import(dataUrl(shimAim(read('systems/objectives-manager.js'))));
     const opened = [];
     const ready = Promise.resolve('started');
     let started = 0;
