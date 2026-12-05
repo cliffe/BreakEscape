@@ -1,0 +1,13 @@
+{
+  "key": "7a7f1fcce353c3b784289549f4dfaa87",
+  "npc": "kit_yusuf_demir",
+  "text": "Rang her. She never left that note, and that address isn't Payroll's. Somebody wanted those figures. The phone call caught it. I'll take the note to Tomasz now.",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T10:49:45Z"
+}

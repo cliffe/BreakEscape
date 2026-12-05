@@ -12,8 +12,10 @@ const read = (p) => readFileSync(join(js, p), 'utf8');
 
 const dir = mkdtempSync(join(tmpdir(), 'phone-delivery-test-'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), read('minigames/phone-chat/phone-chat-speaker.js'));
+writeFileSync(join(dir, 'dialogue-pacing.mjs'), read('minigames/person-chat/dialogue-pacing.js'));
 writeFileSync(join(dir, 'phone-call-voice.mjs'), read('minigames/phone-chat/phone-call-voice.js')
-    .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
+    .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
+    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'"));
 writeFileSync(join(dir, 'tts-delivery.mjs'), read('systems/tts-delivery.js'));
 const { PhoneCallVoice, stepDeliveries } = await import(pathToFileURL(join(dir, 'phone-call-voice.mjs')).href);
 const { deliveryFromTags } = await import(pathToFileURL(join(dir, 'tts-delivery.mjs')).href);

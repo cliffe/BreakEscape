@@ -10,13 +10,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const js = join(root, 'public/break_escape/js');
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 globalThis.window = { gameState: { globalVariables: {} } };
 globalThis.document = { querySelector: () => null };
-const panelSrc = readFileSync(join(js, 'ui/objectives-panel.js'), 'utf8')
+const panelSrc = shimAim(readFileSync(join(js, 'ui/objectives-panel.js'), 'utf8'))
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'./modal-stack.js'").join(`'${dataUrl('export const openModalCount = () => 0;')}'`)
     .split("'./hud-lanes.js'").join(`'${dataUrl(readFileSync(join(js, 'ui/hud-lanes.js'), 'utf8'))}'`);
@@ -123,6 +124,6 @@ test('stylesheet: the list has no max-height of its own and shares the panel as 
     assert.ok(!/\.objectives-content \{[^}]*max-height/.test(css), 'no rule gives the list its own max-height');
     assert.match(rule('.objectives-header'), /flex: 0 0 auto;/);
     // show() must not put an inline display:block back over the flex column
-    const src = readFileSync(join(js, 'ui/objectives-panel.js'), 'utf8');
+    const src = shimAim(readFileSync(join(js, 'ui/objectives-panel.js'), 'utf8'));
     assert.ok(!/style\.display = 'block'/.test(src));
 });

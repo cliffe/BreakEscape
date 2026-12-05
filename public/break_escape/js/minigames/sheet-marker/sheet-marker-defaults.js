@@ -101,9 +101,11 @@ export const DEFAULT_SENDER = {
     lead: "Payroll still needs Monday's overtime figures. Send them again, properly.",
     needed: ['name', 'payrollNumber', 'hours', 'rate'],
     optional: ['manager'],
+    // The one recipient who actually runs payroll: sending to any other Sam W is a wrong send.
+    correctRecipientId: 'whitaker',
     recipients: [
         { id: 'whitaker', short: 'Sam W', name: 'Sam Whitaker', dept: 'Payroll', address: 'sam.whitaker@carrholme.example', external: false },
-        { id: 'whitlow', short: 'Sam W', name: 'Sam Whitlow', dept: 'Hollinsbrook House', address: 'office@hollinsbrook.example', external: true },
+        { id: 'whitlow', short: 'Sam W', name: 'Sam Whitlow', dept: 'Hollinsbrook House', address: 'office@hollinsbrookhouse.example', external: true },
         { id: 'wilkes', short: 'Sam W', name: 'Sam Wilkes', dept: 'Stores', address: 'sam.wilkes@carrholme.example', external: false }
     ],
     // Payroll's three questions against the player's own file.
@@ -134,6 +136,7 @@ export const DEFAULT_SENDER = {
         carried: 'It carried: {columns}.',
         extras: 'It also carried {extras}, which Payroll did not need.',
         warningShown: 'The warning was there. One second to read the address is the habit.',
+        recipientWrongInternal: '{name} is in {dept} and does not run payroll. The right Sam is {correct}.',
         neededStruck: 'Payroll would send this back.',
         bestLine: "Your file answers one of Payroll's three questions, and it's the one that was never a secret.",
         yourFile: 'Your file',

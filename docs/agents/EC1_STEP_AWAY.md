@@ -24,8 +24,9 @@ All five parts (a) to (e) are built. Plan line pointers in the runner, model and
   `episode_step_away` `{ episodeId }` once; writes no state. Carry on renders the debrief, no state write.
   `_renderPause` adds Look up when `pauseAfter === 'defend'` in an opted-in shell (e). `_renderDebrief` passes the
   stored list as `answers` when there is no live triageResult. `cleanup` after a debrief view -> `_markDebriefSeen`
-  (one save of `debriefSeen: true`, stepAway only), which releases the hold for the close-without-Finish route; Finish
-  releases by `done` including debrief. `getTestState().episode` gained `stepAwayPanel`, `stepAwayReady`, `debriefSeen`.
+  (one save of `debriefSeen: true`, stepAway only), which releases the hold for the close-without-Finish route. Finish
+  also saves `debriefSeen: true`, in the same save as the `debrief` stage (`completeStage`, 887e65d1ea), so `debriefSeen`
+  means the debrief was seen or finished; the later close finds it set and writes nothing. `getTestState().episode` gained `stepAwayPanel`, `stepAwayReady`, `debriefSeen`.
 - `public/break_escape/js/ui/success-screen.js`: generic hold registry on `window.successScreenHolds` (Map),
   `setSuccessScreenHold(id, fn)`, `successScreenHeld()`; `busy()` reads it. No new static import anywhere.
 - `public/break_escape/js/systems/episode-starter.js`: `installStepAwayHold()` runs at module load (boot) and
@@ -137,6 +138,13 @@ writes `awarenessEpisode.doneGlobal` (ca00 concludes its objective on it; any sh
 conclude where an unchanged shell's close does not, against the plan's rule that the server conclusion and score
 equal an unchanged shell's. It would also turn a reopen into the "Finished" panel, so a learner who closed by mistake could
 no longer read the debrief or press Finish.
+
+Update (2026-12-05): Finish now sets the marker too, so a `debriefSeen` mapping fires after Finish as well as after a
+bare close. A `debriefSeen` skipTask of the step-away task would then fire for a Carry-on learner whose aim was never
+unlocked, closing a hidden aim with an "Aim closed" toast. Every `debriefSeen` skipTask therefore carries
+`&& globalVars.kit_<ep>_out === true` (the out global the step-away mapping raises on Look up): Look up then Finish or
+close still skips a task left dangling, Carry on then Finish leaves the aim alone. Tests:
+`test/js/social-episode-step-away.test.mjs` (the debriefSeen skip and heal tests).
 
 Rule for the wave 1A kit builder: every kit shell carries this mapping next to the "debrief done" one. It is inert
 where it cannot fire (`readState` drops `debriefSeen` outside stepAway shells, and only stepAway shells write it), so

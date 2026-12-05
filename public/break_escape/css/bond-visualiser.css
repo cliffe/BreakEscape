@@ -172,6 +172,9 @@
 #bond-vis-overlay .bv-badge.red  { color: var(--bv-red);  border-color: var(--bv-red);  box-shadow: 2px 2px 0 var(--bv-red); }
 #bond-vis-overlay .bv-badge.gold { color: var(--bv-gold); border-color: var(--bv-gold); }
 
+/* Replay button: in the controls bar, shown once the credits have finished */
+#bond-vis-overlay .bv-replay-btn[hidden] { display: none; }
+
 /* Close button — top-right of header */
 #bond-vis-overlay .bv-close-btn {
   font-family: 'Press Start 2P', monospace;

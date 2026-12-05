@@ -5,6 +5,7 @@
 // OBJ_MANAGER_SRC=<path> runs the same tests against another copy of objectives-manager.js
 // (used to show the new tests fail on the pre-change code).
 import test from 'node:test';
+import { shimAim } from './helpers/aim-shim.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -21,7 +22,7 @@ const toasts = [];
 window.gameAlert = (message, type, title) => { toasts.push({ message, type, title }); };
 
 const src = process.env.OBJ_MANAGER_SRC || join(root, 'public/break_escape/js/systems/objectives-manager.js');
-const { ObjectivesManager } = await import(dataUrl(readFileSync(src, 'utf8')));
+const { ObjectivesManager } = await import(dataUrl(shimAim(readFileSync(src, 'utf8'))));
 
 const tick = () => new Promise((r) => setImmediate(r));
 const macrotask = () => new Promise((r) => setTimeout(r, 0));
