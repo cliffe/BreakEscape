@@ -1,0 +1,14 @@
+{
+  "key": "36b3d0ebb096995bc256591036677192",
+  "npc": "craig_pickering",
+  "text": "I'll see what else I can dig up.",
+  "delivery": "pleased, gossipy",
+  "voice": "Fenrir",
+  "style": "Craig Pickering, a Quayholt colleague in his 30s, easy-going and chatty. Speak with a consistent Bristol accent throughout, do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T03:32:34Z"
+}

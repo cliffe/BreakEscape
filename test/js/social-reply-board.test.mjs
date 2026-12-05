@@ -167,7 +167,11 @@ test('advance goes quiet -> reveal -> last and stops', () => {
     assert.equal(m.advance(), 'reveal');
     const views = m.rowViews();
     assert.equal(views.find((v) => v.slot === 5).label, 'Reported');
-    assert.equal(views.filter((v) => v.label === 'Warned').length, 7);
+    // the reveal agrees with the summary counts: 5 warned (did nothing), 2 replies kept, 1 reported
+    assert.equal(views.filter((v) => v.label === 'Warned').length, 5);
+    assert.equal(views.filter((v) => v.tone === 'reply').length, 2);
+    assert.equal(views.find((v) => v.slot === 3).label, 'No thanks.');
+    assert.equal(views.filter((v) => v.tone === 'warned').length, m.summaryCounts().quiet);
     assert.equal(m.advance(), 'last');
     assert.equal(m.advance(), 'last');
 });
