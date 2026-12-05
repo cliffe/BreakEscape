@@ -99,6 +99,8 @@ export class BackupRecoveryMinigame extends MinigameScene {
         this.choiceLocked = false;
         this.isSubmitting = false;
         this.reinfectionDelayMs = 30000;
+        this.confirmHoldUntil = 0;
+        this.confirmHoldMs = 750;
     }
 
     init() {
@@ -186,7 +188,12 @@ export class BackupRecoveryMinigame extends MinigameScene {
         if (index < 0) {
             return { ...base, variantIndex: -1 };
         }
-        const { condition, setsGlobal, addBullets, id, ...fields } = variants[index];
+        // A variant changes what the player reads, not what they need to choose it.
+        const {
+            condition, setsGlobal, addBullets, id,
+            needs, requiresGlobal, whenAvailable, variants: _nested, variantIndex, variantSetsGlobal,
+            ...fields
+        } = variants[index];
         const merged = { ...base, ...fields, variantIndex: index, variantSetsGlobal: setsGlobal || null };
         if (Array.isArray(addBullets) && addBullets.length > 0) {
             merged.bullets = [...(Array.isArray(merged.bullets) ? merged.bullets : []), ...addBullets];
@@ -236,6 +243,12 @@ export class BackupRecoveryMinigame extends MinigameScene {
     }
 
     applyVariantGlobals(source) {
+        // A locked decision was made before this view: a reopened console must not write
+        // "seen" flags after the fact. isSubmitting is NOT a guard, the commit's own
+        // updateUI runs with it set and is the write that must land before the source.
+        if (this.choiceLocked) {
+            return;
+        }
         if (!source || !source.variantSetsGlobal || typeof source.variantSetsGlobal !== 'object'
             || !this.isSourceAvailable(source)) {
             return;
@@ -396,6 +409,10 @@ export class BackupRecoveryMinigame extends MinigameScene {
         this.updateUI();
     }
 
+    now() {
+        return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    }
+
     handleConfirm() {
         if (this.isSubmitting) {
             return;
@@ -418,16 +435,25 @@ export class BackupRecoveryMinigame extends MinigameScene {
         // Re-read the live state before acting on what was drawn at open. A blocked
         // confirm only re-checks. If the routes changed under the player, redraw and make
         // them confirm again.
+        // Ignore a second click or a held Enter right after a redraw or an unblock, so
+        // the player has time to read what changed.
+        if (this.now() < this.confirmHoldUntil) {
+            return;
+        }
         const wasBlocked = !!this.view?.block;
         const textChanged = this.refreshView();
         if (textChanged) {
             this.changeNotice = this.getMinigameData().changedMessage
                 || 'The situation has changed. Read the routes again, then confirm.';
+            this.confirmHoldUntil = this.now() + this.confirmHoldMs;
             this.rerender();
             return;
         }
         if (this.view.block || wasBlocked) {
             this.changeNotice = null;
+            if (wasBlocked && !this.view.block) {
+                this.confirmHoldUntil = this.now() + this.confirmHoldMs;
+            }
             this.updateUI();
             return;
         }

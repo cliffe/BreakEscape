@@ -308,10 +308,19 @@
     cursor: pointer;
 }
 
-.backup-recovery-confirm-btn:hover:not(:disabled),
-.backup-recovery-confirm-btn:focus-visible:not(:disabled) {
+.backup-recovery-confirm-btn:hover:not(:disabled):not(.is-blocked),
+.backup-recovery-confirm-btn:focus-visible:not(:disabled):not(.is-blocked) {
     background: #df9d41;
     outline: none;
+}
+
+.backup-recovery-confirm-btn.is-blocked:hover,
+.backup-recovery-confirm-btn.is-blocked:focus-visible {
+    border-color: #8a949a;
+    background: #525d63;
+    color: #f2f7f9;
+    outline: 2px solid #8a949a;
+    outline-offset: 2px;
 }
 
 .backup-recovery-confirm-btn:disabled {

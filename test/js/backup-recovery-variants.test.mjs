@@ -53,6 +53,9 @@ const config = {
     ]
 };
 
+const clock = { t: 1000 };
+const later = (ms = 800) => { clock.t += ms; };
+
 function open(globals, cfg = config) {
     window.gameState = { globalVariables: { ...globals } };
     window.npcManager = { setGlobalVariable: (k, v) => { window.gameState.globalVariables[k] = v; } };
@@ -62,6 +65,8 @@ function open(globals, cfg = config) {
         gameContainer: document.createElement('div'), selectedSourceId: null, lockedSourceId: null,
         choiceLocked: false, isSubmitting: false, reinfectionDelayMs: 30000
     });
+    mg.now = () => clock.t;
+    mg.confirmHoldUntil = 0; mg.confirmHoldMs = 750;
     mg.baseSources = mg.resolveSources().map((s) => mg.applyWhenAvailable(s));
     mg.view = mg.computeView();
     mg.sources = mg.view.sources;
@@ -159,6 +164,7 @@ test('console left open across the end of the window unblocks on a click, then a
     assert.equal(window.gameState.globalVariables.backup_restore_initiated, undefined, 'unblocking click does not commit');
     assert.equal($(mg, '#backup-recovery-notice').hidden, false, 'the crisis header line went, so the text changed');
     assert.equal($(mg, '#backup-recovery-notice').textContent, CHANGED);
+    later();
     mg.handleConfirm();
     assert.equal(window.gameState.globalVariables.backup_recovery_source, 'escrow');
     assert.equal(window.gameState.globalVariables.backup_restore_initiated, true);
@@ -171,6 +177,7 @@ test('unblocking with the text unchanged shows no change notice', () => {
     mg.handleConfirm();
     assert.equal($(mg, '#backup-recovery-notice').hidden, true);
     assert.match($(mg, '#backup-recovery-confirm').textContent, /CONFIRM RESTORE/);
+    later();
     mg.handleConfirm();
     assert.equal(window.gameState.globalVariables.backup_restore_initiated, true);
 });
@@ -196,6 +203,7 @@ test('live re-check: state changed since drawing, refuse, redraw, ask again', ()
     assert.equal(mg.selectedSourceId, 'escrow', 'selection kept');
     assert.equal(window.gameState.globalVariables.warning_seen, true, 'the new variant set its global when shown');
     assert.equal($(mg, '#backup-recovery-confirm-note').textContent, 'Eight more hours, and Bed 2 will not last.');
+    later();
     mg.handleConfirm();
     assert.equal(window.gameState.globalVariables.backup_recovery_source, 'escrow', 'second click confirms');
     assert.equal(mg.outcomeShown, true);
@@ -239,4 +247,53 @@ test('a locked decision (reload after the restore) ignores the block', () => {
     mg.updateUI();
     assert.match($(mg, '#backup-recovery-confirm').textContent, /DECISION LOCKED: ESCROW/);
     assert.equal($(mg, '#backup-recovery-confirm').disabled, true);
+});
+
+test('a confirm right after a changed-redraw or an unblock is ignored (double-click, held Enter)', () => {
+    let mg = open({});
+    mg.handleSelect('escrow');
+    setGlobals({ arrested: true });
+    mg.handleConfirm();
+    assert.equal($(mg, '#backup-recovery-notice').textContent, CHANGED);
+    later(100);
+    mg.handleConfirm();
+    later(500);
+    mg.handleConfirm();
+    assert.equal(window.gameState.globalVariables.backup_restore_initiated, undefined, 'still inside the hold');
+    assert.equal(mg.outcomeShown, undefined);
+    later(200);
+    mg.handleConfirm();
+    assert.equal(window.gameState.globalVariables.backup_restore_initiated, true, 'after the hold it commits');
+
+    mg = open({ ward_busy: true });
+    mg.handleSelect('escrow');
+    setGlobals({ ward_busy: false });
+    mg.handleConfirm();
+    later(50);
+    mg.handleConfirm();
+    assert.equal(window.gameState.globalVariables.backup_restore_initiated, undefined, 'block-lift click then a fast second click');
+    later(800);
+    mg.handleConfirm();
+    assert.equal(window.gameState.globalVariables.backup_restore_initiated, true);
+});
+
+test('a click on a still-blocked button does not start a hold', () => {
+    const mg = open({ ward_busy: true });
+    mg.handleSelect('escrow');
+    mg.handleConfirm();
+    setGlobals({ ward_busy: false });
+    later(10);
+    mg.handleConfirm();
+    assert.match($(mg, '#backup-recovery-confirm').textContent, /CONFIRM RESTORE/);
+});
+
+test('a variant cannot change needs, requiresGlobal or whenAvailable', () => {
+    const cfg = { backupRecoverySources: [{
+        id: 'a', name: 'A', status: 'S', bullets: ['b'], needs: ['k'], requiresGlobal: 'g',
+        variants: [{ condition: 'globalVars.x', needs: [], requiresGlobal: 'other', status: 'V' }]
+    }] };
+    const mg = open({ x: true }, cfg);
+    assert.equal(mg.sources[0].status, 'V');
+    assert.deepEqual(mg.sources[0].needs, ['k']);
+    assert.equal(mg.sources[0].requiresGlobal, 'g');
 });

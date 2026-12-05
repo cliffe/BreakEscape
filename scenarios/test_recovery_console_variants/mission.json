@@ -1,7 +1,0 @@
-{
-  "display_name": "Test Recovery Console Variants",
-  "description": "Technical test for the backup recovery console's state-driven variants, header lines and confirm block.",
-  "difficulty_level": 1,
-  "secgen_scenario": null,
-  "collection": "testing"
-}
