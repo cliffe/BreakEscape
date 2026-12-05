@@ -43,7 +43,7 @@ test('beat data: both scene, labels and tag set, conclusion true on every route'
 
 test('the two skip mappings sit just before the three see_colleague mappings and the desk-visited mapping, which are last on Anjali', { skip }, () => {
     const a = npcsOf(scenario).find((x) => x.id === 'anjali_rao').eventMappings;
-    assert.ok(a.slice(-4, -1).every((m) => JSON.stringify(m).includes('see_colleague')));
+    assert.ok(a.slice(-4, -1).every((m) => /see_colleague|colleague_visit_aim/.test(JSON.stringify(m))));
     // endAfter reads this global, which only the real desk visit sets (Straight to the debrief sets kit_ca16_done but not this)
     const last = a[a.length - 1];
     assert.equal(last.eventPattern, 'global_variable_changed:kit_ca16_done');
@@ -96,10 +96,11 @@ test('see_colleague has its own optional aim, locked until the defend steps hand
     assert.ok(!aim.missionConclusion && !aim.concludeRequires);
     assert.deepEqual(aim.tasks.map((t) => t.taskId), ['see_colleague']);
     assert.equal(aim.tasks[0].optional, true);
-    const maps = npcsOf(scenario).find((x) => x.id === 'anjali_rao').eventMappings.filter((m) => JSON.stringify(m).includes('see_colleague'));
+    const maps = npcsOf(scenario).find((x) => x.id === 'anjali_rao').eventMappings.filter((m) => /see_colleague|colleague_visit_aim/.test(JSON.stringify(m)));
     assert.equal(maps.length, 3);
     assert.equal(maps[0].unlockAim, 'colleague_visit_aim');
-    assert.equal(maps[0].unlockTask, 'see_colleague');
+    // unlockAim opens the aim's first task (see_colleague) itself, so no separate unlockTask rides along
+    assert.equal(maps[0].unlockTask, undefined);
     const sim = await makeSim(scenario);
     assert.ok(!sim.open().includes('see_colleague'), 'hidden until the step-away');
 });
