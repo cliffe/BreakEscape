@@ -302,6 +302,27 @@ export function withResolvedTruth(set, globals, answers) {
 }
 
 /**
+ * `{global:name|fallback}` in a message's subject or body is replaced by that global's value when it
+ * holds a non-empty string or a number (a sheet-marker call writes who the learner rang as, see its
+ * callerGlobals), else by the fallback after the bar (a standalone defend twin never ran the call).
+ * With neither, the token stays as written. Nothing else is substituted. A fallback cannot contain `}`.
+ * Author tokens in the body only: the result and debrief titles read the unfilled subject (the
+ * validator warns on a token anywhere else).
+ */
+export function withGlobalTokens(entry, globals) {
+    if (!isObj(entry)) return entry;
+    const g = isObj(globals) ? globals : {};
+    const fill = (v) => (typeof v !== 'string' ? v : v.replace(/\{global:(\w+)(?:\|([^}]*))?\}/g, (m, k, fb) => {
+        const val = g[k];
+        if ((typeof val === 'string' && val) || typeof val === 'number') return String(val);
+        return typeof fb === 'string' ? fb : m;
+    }));
+    const body = fill(entry.body);
+    const subject = fill(entry.subject);
+    return body === entry.body && subject === entry.subject ? entry : { ...entry, body, subject };
+}
+
+/**
  * The round's messages in authored order. Authored entries are normalised; playerSent
  * entries are replaced by the replay or recorded in `skipped`. A message with no id,
  * or a playerSent with no tells, never reaches the round.
@@ -317,7 +338,7 @@ export function buildTriageMessages(set, ctx = {}) {
             else skipped.push({ id: entry.id, reason: out.skipped });
             continue;
         }
-        messages.push(normaliseTriageMessage(entry, set?.labels));
+        messages.push(normaliseTriageMessage(withGlobalTokens(entry, ctx.globals), set?.labels));
     }
     return { messages, skipped };
 }

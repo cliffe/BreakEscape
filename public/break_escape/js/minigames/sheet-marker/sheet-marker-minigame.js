@@ -6,6 +6,9 @@
 //   { mode: 'taker' | 'sender',
 //     landedGlobal?: string           the play block's landedGlobal (the runner adds it)
 //     unsafeBeats?                    passed by the runner, unused here
+//     callerGlobals?: { <column|'name'|'first'>: globalName }   after the calls, the row Payroll last heard is
+//                                     written to these globals (string values), so a later message can name the
+//                                     same person ({global:name} in an inbox body); declare each global
 //     write?: (name, value) => void   global writer override (tests); default writeGlobal
 //     sheet?: { columns: [{key,label}], rows: [{<key>: text}] },
 //     taker?: { goal, tries, padSize, padReason, questions[{column,ask,stall}],
@@ -600,12 +603,41 @@ export class SheetMarkerMinigame extends SocialOverlayScene {
         return M.reveal(this.config, this.state).map((r) => `${r.ask} ${r.value}. ${r.had ? S.revealYes : S.revealNo}.`).join(' ');
     }
 
+    /** params.callerGlobals: record who the player rang as, for messages that name the same person later. */
+    writeCallerGlobals() {
+        const map = this.params.callerGlobals;
+        if (!map || typeof map !== 'object') return;
+        const rows = this.config.sheet.rows;
+        // The call that landed; else the last call Payroll did not refuse at the row (a colleague
+        // of Payroll's own, say, is never the name a later message should use); else nothing, so
+        // the message's fallback shows.
+        const log = this.state.log;
+        const entry = log.find((e) => e.outcome === 'landed')
+            || [...log].reverse().find((e) => e.outcome !== 'rowFail');
+        const at = entry && Number.isInteger(entry.row) ? entry.row : null;
+        const row = at === null ? null : rows[at];
+        if (!row) return;
+        const who = M.callerOf(row);
+        for (const [key, gname] of Object.entries(map)) {
+            if (!isStr(gname)) continue;
+            const value = key === 'name' ? who.name : (key === 'first' ? who.first : String(row[key] ?? ''));
+            if (!value) continue;
+            try {
+                if (typeof this.params.write === 'function') this.params.write(gname, value);
+                else writeGlobal(gname, value, { openChat: false });
+            } catch (e) {
+                console.error('[sheet-marker] could not write the global:', e);
+            }
+        }
+    }
+
     /** Taker finish: write landedGlobal (landing only), sync, then close with finished true. */
     finishTaker() {
         if (!this.gameState.isActive || this.finished || !M.isOver(this.state)) return;
         this.finished = true;
         this.landed = M.isLanded(this.state);
         const name = this.params.landedGlobal;
+        this.writeCallerGlobals();
         if (this.landed && isStr(name)) {
             try {
                 if (typeof this.params.write === 'function') this.params.write(name, true);

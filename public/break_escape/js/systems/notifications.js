@@ -183,7 +183,25 @@ export function modalDialogClosed() {
     if (modalPoll) { clearInterval(modalPoll); modalPoll = null; }
 }
 
+/**
+ * options.staleIf: a function any toast may carry. A held toast whose staleIf() returns true when the
+ * hold is next looked at (a release poll) is dropped unseen, not shown late. A throwing staleIf keeps
+ * the toast. Returns how many were dropped.
+ */
+export function dropStaleHeldNotifications(queue = heldNotifications) {
+    let dropped = 0;
+    for (let i = queue.length - 1; i >= 0; i--) {
+        const stale = queue[i][5]?.staleIf;
+        if (typeof stale !== 'function') continue;
+        let gone = false;
+        try { gone = stale() === true; } catch (e) { gone = false; }
+        if (gone) { queue.splice(i, 1); dropped++; }
+    }
+    return dropped;
+}
+
 function releaseHeldNotifications() {
+    dropStaleHeldNotifications();
     if (!panelExpected() && anyPanelOpen() && heldNotifications.some((args) => showsOverEpisode(args[5]))) {
         // Task and objective completions show over the kiosk even while it is open; the rest keep waiting
         const ready = [];
@@ -263,7 +281,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // A toast raised over a chat (options.overChat) is meant to be read there: the chat opening a
     // moment later neither pulls it back nor dismisses it
     const pulled = pickRecentHoldable(shown, now).filter((e) => e.overChat !== true);
-    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action }) => {
+    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf }) => {
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
         // seen = true: already on screen once, so it is replayed once and never pulled again
@@ -272,6 +290,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
             html: html === true, verbatim: verbatim === true,
             whole: whole === true, brief: brief === true, immediate: immediate === true,
             ...(action ? { action } : {}),
+            ...(typeof staleIf === 'function' ? { staleIf } : {}),
         }]);
     });
     // Toasts still waiting for a place go behind the pulled ones now, so they keep their
@@ -1138,7 +1157,8 @@ function renderNotification(message, type, title, duration, seen = false, option
     if (options?.whole === true) notification.classList.add('whole');
     notification._toast = { message, type, title, duration, shownAt: overPanel ? null : Date.now(), seen, html: !plainText, verbatim,
         whole: options?.whole === true, low, brief: options?.brief === true, immediate: options?.immediate === true,
-        overChat: options?.overChat === true, action: action || null };
+        overChat: options?.overChat === true, action: action || null,
+        staleIf: typeof options?.staleIf === 'function' ? options.staleIf : null };
     // Marks the toast for hud-lanes, which steps the others aside for it as for a brief one (no styling)
     if (options?.immediate === true) notification.classList.add('immediate');
     notification._onLaneYield = laneYieldHandler(notification);
