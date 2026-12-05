@@ -74,7 +74,7 @@ Darren Price: Welcome aboard. Good to have you on the floor with us.
 
 === ca10 ===
 { kit_key_caught:
-    Darren Price: Well spotted. Those fake device-check prompts catch people out all the time.
+    Darren Price: Those fake device-check prompts catch people out all the time, careful people included.
 - else:
     Darren Price: Had a laptop out of action this week. Dodgy download, by the looks of it.
 }

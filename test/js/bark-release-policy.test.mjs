@@ -220,7 +220,9 @@ test('no voice (TTS 503, no audio): the last bark ends the release at once, as b
     gapMs: 5000, voiceCapMs: 60000, log: () => {}
   });
   assert.equal(shown, 1);
-  assert.ok(Date.now() - t0 < 500, 'did not wait the gap');
+  // Waiting on the never-ending sleep would hang, so resolving is the proof. The bound sits
+  // under gapMs and is not a tight timing, so a loaded machine cannot trip it.
+  assert.ok(Date.now() - t0 < 4000, 'did not wait the gap');
 });
 
 test('cap: a voice that never settles is waited for at most voiceCapMs, then the line goes on', async () => {
@@ -235,7 +237,8 @@ test('cap: a voice that never settles is waited for at most voiceCapMs, then the
   });
   assert.equal(n, 2);
   assert.deepEqual(shown, ['hung', 'next']);
-  assert.ok(Date.now() - t0 < 1000);
+  // far under the 30 s default cap, so a regression that ignores voiceCapMs still fails, load or not
+  assert.ok(Date.now() - t0 < 10000);
   assert.ok(logs.some(l => l.includes('capped') && l.includes('hung')));
   assert.equal(HELD_BARK_VOICE_CAP_MS, 30000);
 });
@@ -350,10 +353,15 @@ test('NPCBarkSystem: a bark that was never held renders at once, with no added d
 
 test('NPCBarkSystem: no audio event (element gone) falls back to the clip length plus a second', async () => {
   const sys = barkSystem();
-  const t0 = Date.now();
-  const ended = await sys._voiceEnd('nobody', Promise.resolve(20));
+  // Spy on setTimeout and fire the long fallback at once: the delay asked for (clip + 1000 ms)
+  // is what matters, and no real second is spent waiting for it.
+  const realSetTimeout = globalThis.setTimeout;
+  const armed = [];
+  globalThis.setTimeout = (fn, ms, ...a) => { armed.push(ms); return realSetTimeout(fn, ms >= 1000 ? 0 : ms, ...a); };
+  let ended;
+  try { ended = await sys._voiceEnd('nobody', Promise.resolve(20)); } finally { globalThis.setTimeout = realSetTimeout; }
   assert.equal(ended, true);
-  assert.ok(Date.now() - t0 >= 1000 && Date.now() - t0 < 1600);
+  assert.ok(armed.includes(1020), `fallback timer is the clip length plus a second: ${armed}`);
   assert.equal(await sys._voiceEnd('nobody', Promise.resolve(null)), false, 'no voice');
   assert.equal(await sys._voiceEnd('nobody', Promise.reject(new Error('fetch failed'))), false);
 });
@@ -466,7 +474,7 @@ test('the voice cap timer is cleared once the wait settles (m3)', async () => {
   const q = [{ npcId: 'a', text: 'a' }];
   const t0 = Date.now();
   await releaseHeldBarks(q, { shouldHold: () => false, render: () => ({ voiceEnd: Promise.resolve(true) }), gapMs: 1, voiceCapMs: 60000, pauseMs: 1, log: () => {} });
-  assert.ok(Date.now() - t0 < 500);
+  assert.ok(Date.now() - t0 < 10000, 'did not sit out the 60 s cap');   // generous: load must not trip it
   // a 60 s timer left behind would keep node from exiting; the suite finishing is the proof
 });
 

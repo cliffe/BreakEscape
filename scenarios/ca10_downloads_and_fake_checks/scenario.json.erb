@@ -54,7 +54,7 @@
       "conclusionScreen": {
         "type": "success",
         "title": "Downloads and fake checks: finished",
-        "body": "You built one page on a supplier's own site and sent the email that brings a colleague to it, then worked through a morning of web pages. That's this episode finished. The debrief goes through each one."
+        "body": "You built a fake check and sent the email that nudges a colleague towards the portal, then worked through a morning of web pages. That's this episode finished."
       },
       "tasks": [
         {
@@ -164,7 +164,7 @@
     "awareness": {
       "ruleOfThumb": {
         "heading": "The habit to keep",
-        "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
+        "text": "No honest web page ever needs you to paste, run, install or call. Start software and sites from a place you trust (Quayholt Apps, a bookmark, an address you typed), and if a page tells you to act on your own computer, close it and report it."
       }
     },
     "triageSets": [
@@ -229,9 +229,9 @@
             }
           },
           "verdict": {
-            "trust": { "hint": "This page is genuine. Carry on with what I came to do.", "past": "Carried on" },
-            "report": { "hint": "This is a trap. Close it and tell security.", "past": "Reported" },
-            "delete": { "hint": "Skip this page and reach what I came for the trusted way: Quayholt Apps, a bookmark, or an address I typed myself.", "past": "Went the trusted way" }
+            "trust": { "label": "Carry on", "hint": "This page is genuine. Carry on with what I came to do.", "past": "Carried on" },
+            "report": { "label": "Close and report", "hint": "This is a trap. Close it and tell security.", "past": "Reported" },
+            "delete": { "label": "Go the trusted way", "hint": "Skip this page and reach what I came for the trusted way: Quayholt Apps, a bookmark, or an address I typed myself.", "past": "Went the trusted way" }
           }
         },
         "flagChips": {
@@ -290,12 +290,12 @@
               "isPhish": true,
               "critical": true,
               "missLabel": "running a command a page told you to paste",
-              "kindLine": "That was a fake check that had already copied a command for you to run.",
+              "kindLine": "That was a fake check telling you to paste and run a command.",
               "flags": [
                 "fake_check_paste"
               ],
               "perFlagNote": {
-                "fake_check_paste": "A real check happens on the page: you tick a box or pick pictures. No genuine check ever tells you to press keys or paste something into your computer, and this one has quietly copied a command for you to run. The site is Fernside's own, but a familiar site is not a reason to do what it suddenly tells you; it has been broken into."
+                "fake_check_paste": "A real check happens on the page: you tick a box or pick pictures. No genuine check ever tells you to press keys or paste something into your computer. The site is Fernside's own, but a familiar site is not a reason to do what it suddenly tells you; it has been broken into."
               },
               "ifTrusted": "Following the steps would have run a hidden program, with nothing showing on screen. If you did it, report it straight away, do not restart, and do not clear anything.",
               "reportReply": "Thanks. We've blocked that page, warned Fernside their site had been broken into, and reported it. Fernside is a genuine supplier; attackers got into their site, it is not a fake."
@@ -553,6 +553,23 @@
         "reportAlwaysVisible": true,
         "stage": null
       },
+      "flipAftermath": {
+        "heading": "What came back",
+        "victimName": "Leo Brennan",
+        "intro": "An email from operations about the weekly order is nothing Leo would question. He answered it within minutes, and this is what reached your inbox.",
+        "items": [
+          {
+            "id": "fa_leo_reply",
+            "kind": "email",
+            "folder": "inbox",
+            "from": "leo.brennan@quayholt.example",
+            "to": "analyst@quayholt.example",
+            "subject": "Re: This week's Fernside order",
+            "note": "His reply reads: \"Thanks, I'll put the order in now.\" He does what he does every week and opens the portal from his own bookmark."
+          }
+        ],
+        "line": "One routine email, and he is already on his way to the portal."
+      },
       "strings": {
         "stepAway": "Go and see Darren at his workstation for a minute. He may ask you something about a supplier page. Your place on the kiosk is saved.",
         "stepAwayGo": "See Darren at his desk",
@@ -565,8 +582,8 @@
         "flipDefenderLine": "Leo reached your page between jobs. The one thing it could not hide is the last step: whatever the pretext, the page still had to tell him to paste and run something on his computer, and no real check ever does.",
         "flipDefenderLineByHost": {
           "genuine": "Leo opened the Fernside portal between jobs, the way he does every week. The page looked like the portal he already trusts, padlock and all, so nothing warned him off. The one thing it could not hide is the last step: whatever the pretext, the page still had to tell him to paste and run something on his computer, and no real check ever does.",
-          "lookalike": "Your page sat on a look-alike address, not Fernside's own portal. When Leo opened it between jobs, it looked enough like the portal he knows, padlock and all, and reading the address from the right-hand end is what would have caught it. The one thing it could not hide is the last step: whatever the pretext, the page still had to tell him to paste and run something on his computer, and no real check ever does.",
-          "unrelated": "Your page sat on an address with nothing to do with Fernside, so the address alone should have stopped him before anything else. The one thing it could not hide is the last step: whatever the pretext, the page still had to tell him to paste and run something on his computer, and no real check ever does."
+          "lookalike": "Your page sat on a look-alike address, but your email carried no link. Leo opened the Fernside portal between jobs from his own bookmark, and a bookmark goes to the real site, so your page never reached him. A look-alike only works when something sends the visitor to it. Whatever the address, the one thing a fake check cannot hide is the last step: the page still has to tell him to paste and run something on his computer, and no real check ever does.",
+          "unrelated": "Your page sat on an address with nothing to do with Fernside, and your email carried no link. Leo opened the Fernside portal between jobs from his own bookmark, which goes to the real site, so your page never reached him. An unrelated address is the weakest choice of all: it gives a visitor no reason to be there, so only a link could ever have carried him to it. Whatever the address, the one thing a fake check cannot hide is the last step: the page still has to tell him to paste and run something on his computer, and no real check ever does."
         },
         "flipNoSend": "Your page didn't go out this time, so there's nothing of yours to show. Next, the same kind of page turns up in a morning's browsing, and you're the one deciding what to do with it.",
         "flipMissed": "The defence is the same either way: next, the same kind of page turns up in a morning's browsing, and you're the one deciding what to do with it.",
@@ -580,27 +597,23 @@
         "conceptPanel": [
           {
             "heading": "Where software comes from",
-            "text": "Start software and sites from a place you trust: the Quayholt Apps portal, a bookmark, or an address typed in by hand, never an advert or a search result. If the software you need isn't in Quayholt Apps, ask the service desk; they would rather help you find it than clean up afterwards."
+            "text": "Start software and sites from a place you trust: the Quayholt Apps portal, a bookmark, or an address typed in by hand, never an advert or a search result. If what you need isn't in Quayholt Apps, ask the service desk."
           },
           {
             "heading": "Read the address",
-            "text": "Read the address from the right-hand end, where the real name sits. A padlock only means nobody can listen in on the connection; it does not make a site honest, and a fake page can show one too. A familiar address is still no reason to do what a site suddenly tells you: sites get hacked."
+            "text": "Read the address from the right-hand end, where the real name sits. A padlock only means nobody can listen in; a fake page can show one too. A familiar address is still no reason to do what a site suddenly tells you: sites get hacked."
           },
           {
             "heading": "The tricks a page tries",
-            "text": "A web page cannot run anything on your computer by itself, so it tries to get you to: a 'verify you are human' box that wants you to paste and run something, a fake 'your browser is out of date' prompt, a full-screen alarm with a number to call, an extension that asks to read and change everything, or a download that is really a program dressed up as a document. None of them is real. Close the page."
+            "text": "A web page cannot run anything on your computer by itself, so it tries to get you to: a 'verify you are human' box that wants you to paste and run something, a fake 'your browser is out of date' prompt, a full-screen alarm with a number to call, an extension that asks to read and change everything, or a download that is really a program. None of them is real. Close the page."
           },
           {
             "heading": "If you slipped",
-            "text": "If a page talked you into pasting, running, installing, calling or allowing, report it straight away: the browser Report button, the 'Report an incident' form, or the security team on extension 4444. Don't restart the computer, don't clear anything, and don't run tools from the web. If you're asked to, unplug the network cable or turn off Wi-Fi and leave the machine on."
-          },
-          {
-            "heading": "The one rule",
-            "text": "Start from a place you trust. Never let a web page drive your computer. If in doubt, close it and report it."
+            "text": "If a page talked you into pasting, running, installing, calling or allowing, report it straight away: the browser Report button, the 'Report an incident' form, or the security team on extension 4444. Don't restart, don't clear anything, and don't run tools from the web. If you're asked to, unplug the network cable or turn off Wi-Fi and leave the machine on."
           },
           {
             "heading": "When a page drives the machine",
-            "text": "To a real attacker, one step followed on a page dressed as a routine check is a rogue extension or a download on an operations machine, and from there a reach into the finance system and the intranet, or a live caller already on the line. Starting software and sites only from a route the staff member already trusts is where the chain breaks, because a page gets no say in what runs on the computer.\n\nAn extension picked up from a fake check reached the finance system and the intranet, and the machine was out of use for the afternoon while IT rebuilt it and worked out what it could have seen. If a page ever talks you into pasting, running, installing or calling, use the Report button or the incident form straight away."
+            "text": "To a real attacker, one step followed on a page dressed as a routine check is a rogue extension or a download on an operations machine, then a reach into the finance system and the intranet, or a live caller already on the line. The machine is out of use for the afternoon while IT rebuild it and work out what it could have seen. Starting software and sites only from a route you already trust is where the chain breaks: a page gets no say in what runs on your computer."
           },
           {
             "heading": "Closing the tab",
@@ -609,21 +622,21 @@
           },
           {
             "heading": "What the pasted line did",
-            "text": "Darren pasted the line the page had already put on his clipboard. It ran the attacker's downloader, which fetched a tool that copies the browser's saved passwords and the sessions it is already signed in to. Within a minute they were in Darren's Quayholt account from their own machine. The phone prompt never came up: a copied session is already past the password and the prompt, and nothing showed on his screen. Signing him out or changing his password on its own would leave them a way back: anything they added while they were in outlasts both. So IT take his workstation away to be cleaned, sign him out of every site the browser was signed in to, change every password it had saved from a clean machine, remove any sign-in method or mailbox rule they added, and check what his account touched. They also block the page and warn Fernside that their site has been broken into.",
+            "text": "Darren pasted the line the page had already put on his clipboard. It ran the attacker's downloader, which fetched a tool that copies the browser's saved passwords and the sessions it is already signed in to. Within a minute they were in Darren's Quayholt account from their own machine, past the password and the prompt, with nothing showing on his screen. Changing his password on its own would leave them a way back, so IT take his workstation away to be cleaned, sign him out of every site, change every saved password from a clean machine, remove any sign-in method or mailbox rule the attacker added, and check what his account touched. They also block the page and warn Fernside.",
             "condition": "globalVars.kit_ca10_check_choice === 'paste' || globalVars.kit_ca10_check_choice === 'silent'"
           }
         ],
         "flipPageIntro": "This is the page you built, as Leo Brennan meets it. Anything that would give it away is picked out below.",
         "flipPageIntroByHost": {
           "genuine": "This is the page you built, as Leo Brennan meets it when he opens the Fernside portal from his own bookmark. Anything that would give it away is picked out below.",
-          "lookalike": "This is the page you built, as Leo Brennan meets it on your look-alike address, which he takes for the Fernside portal. Anything that would give it away is picked out below.",
-          "unrelated": "This is the page you built, as Leo Brennan meets it on an address with nothing to do with Fernside. Anything that would give it away is picked out below."
+          "lookalike": "This is the page you built, as Leo Brennan would meet it on your look-alike address. Your email carried no link, so he opens the portal from his own bookmark, which goes to Fernside's real site, and he would not see this one. Anything that would give it away is picked out below.",
+          "unrelated": "This is the page you built, as Leo Brennan would meet it on an address with nothing to do with Fernside. Your email carried no link, so he opens the portal from his own bookmark, which goes to Fernside's real site, and he would not see this one; an unrelated address gives a visitor no reason to be there at all. Anything that would give it away is picked out below."
         },
         "flipPageHeading": "The page you built",
         "debriefHostLineByHost": {
           "genuine": "The page you built sat on a real supplier site that had been broken into, so the address gave nothing away. The ask to paste and run something was the only sign, and that is the one to watch for.",
-          "lookalike": "The page you built sat on a look-alike address, and it passes at a quick glance. Reading the address from the right-hand end is what catches it.",
-          "unrelated": "The page you built sat on an address with nothing to do with Fernside. That is the easiest sign to spot, and reading the address is all it takes."
+          "lookalike": "The page you built sat on a look-alike address, but your email carried no link and Leo opens the portal from his own bookmark, which goes to Fernside's real site. A look-alike only works when something sends the visitor to it. Reading the address from the right-hand end is what catches one that does.",
+          "unrelated": "The page you built sat on an address with nothing to do with Fernside, but your email carried no link and Leo opens the portal from his own bookmark, which goes to Fernside's real site. An unrelated address is the weakest choice an attacker can make: with nothing to send him there, your page never reached him at all."
         }
       },
       "debrief": {
@@ -883,7 +896,7 @@
         "tellCounter": true,
         "targets": {
           "order_colleague": {
-            "linkThreshold": 70
+            "linkThreshold": 85
           }
         },
         "check": {
@@ -955,8 +968,10 @@
           ],
           "strings": {
             "verdictHigh": "Convincing enough that {firstName} would follow the steps.",
+            "verdictMid": "Not convincing enough yet: {firstName} would stop and think before following these steps.",
+            "hostRowLabel": "Where does the check sit? Think about how Leo gets to the Fernside portal each week.",
             "borrowedTrustGenuine": "✓ Host: the page sits on Fernside's own portal, the site {firstName} already trusts and has bookmarked. It needs no look-alike at all.",
-            "borrowedTrustLookalike": "~ Host: a look-alike address. Convincing, but it is not the portal {firstName} knows.",
+            "borrowedTrustLookalike": "~ Host: a look-alike address. It is not the portal {firstName} knows, and he opens that one from his own bookmark, so he would not see this one.",
             "borrowedTrustUnrelated": "✗ Host: an unrelated page {firstName} has no reason to open.",
             "stepWordingPass": "✓ Steps: worded as a smooth, routine check, so the demand to act on the computer does not stand out.",
             "defFakeCheckPaste": "However genuine the site, the page still has to tell {firstName} to paste and run something to continue. No real check ever does, and that is the one part you can never remove."
@@ -1507,7 +1522,7 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A touch-screen training kiosk for the Quayholt downloads-and-fake-checks training: first build one fake 'verify you are human' check on a supplier's own site and send the email that brings a colleague to it, then a morning of browser screens to sort.",
+          "observations": "A touch-screen training kiosk for the Quayholt downloads-and-fake-checks training: first build one fake 'verify you are human' check on a supplier's own site and send the email that nudges a colleague towards the portal, then a morning of browser screens to sort.",
           "observationVariants": [
             {
               "condition": "globalVars.phish_order_colleague_landed && !globalVars.episode_e10_downloads_and_fake_checks_defend_complete",

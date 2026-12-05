@@ -1,13 +1,13 @@
 {
-  "key": "b307d3deb785e274d623afd1138415f2",
+  "key": "4ff5ba881d36d16fbe16287023384513",
   "npc": "kit_niamh_doherty",
-  "text": "Good catch. IT can only shut a machine off once somebody tells them, so the sooner the better.",
+  "text": "You flagged Leo's locked screen fast, so IT pulled his laptop off the network before it reached mine.",
   "voice": "Leda",
   "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "ca00_first_play",
   "source": "generate",
-  "generated": "2026-12-04",
-  "recorded_at": "2026-12-04T08:22:30Z"
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T10:42:03Z"
 }

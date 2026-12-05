@@ -2477,6 +2477,7 @@ export async function create() {
     this.input.on('pointerdown', (pointer) => {
         pendingGateWalk.clear(); // any new click replaces a far click on a gate
         pendingTapUse.clear();   // ...and a far tap on an object
+        pendingNpcTalk.clear();  // ...and a far tap on a person
         clearOverlapWalk();   // ...and a far tap on an overlap (overlap plan D2)
         window.__overlapStand = null; window.__overlapRetried = null;   // the live proofs read these per click
         // Check if a minigame is currently running - if so, don't process main game clicks
@@ -2903,6 +2904,8 @@ export function update(time, delta) {
     pendingGateWalk.update(Date.now());
     // A far tap on an object: used once the walk there ends in reach
     pendingTapUse.update(Date.now());
+    // A far tap on a person: she is talked to once the walk there ends in reach
+    pendingNpcTalk.update(Date.now());
     // A far tap on an overlap: says why when the walk ends with nothing in reach
     pendingOverlapWalk.update(Date.now());
     // An open pick-one menu: greys entries whose target went, closes on a room change or fight
@@ -3214,8 +3217,28 @@ const pendingTapUse = createPendingTapUse({
     onStoppedShort: () => tapWalkStoppedShort(),
     busy: () => tapWalkBusy()
 });
-// A far NPC: walk towards her, stopping just short (also the overlap walk's hand-over)
-function walkTowardNpc(npc) {
+// A person tapped from out of reach: talked to once the walk there ends in reach, as a tap on her in
+// reach does (the walk used to stop beside her with her talk icon up and nothing opened until a second
+// tap, ca13 m6). A far hostile is armed too, but alive() drops it on the next update, so it is never
+// struck on arrival.
+const pendingNpcTalk = createPendingTapUse({
+    inReach: (npc) => isObjectInInteractionRange(npc),
+    isMoving: () => playerIsMoving,
+    use: (npc) => {
+        facePlayerToward(npc.x, npc.y);
+        if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
+        if (window.tryInteractWithNPC) window.tryInteractWithNPC(npc);
+    },
+    alive: (npc) => !!npc && !npc.destroyed && npc.active !== false && npc.visible !== false
+        && !(npc.npcId && window.npcHostileSystem && (window.npcHostileSystem.isNPCHostile(npc.npcId) || window.npcHostileSystem.isNPCKO(npc.npcId))),
+    feet: () => (window.player ? playerFeet(window.player) : null),
+    onBlocked: (npc) => npcWalkBlocked(npc),
+    onStoppedShort: (npc) => npcWalkStoppedShort(npc),
+    busy: () => tapWalkBusy()
+});
+// A far NPC: walk towards her, stopping just short (also the overlap walk's hand-over, which is
+// walk only: its next click decides, review R3 m1)
+function walkTowardNpc(npc, { walkOnly = false } = {}) {
     // NPC is out of range - move toward them, stopping just short.
     const spriteCenterToBottom = npc.height * (1 - (npc.originY || 0.5));
     const paddingOffset = npc.isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : SPRITE_PADDING_BOTTOM_LEGACY;
@@ -3235,6 +3258,8 @@ function walkTowardNpc(npc) {
             stand = findClearStandPoint(npc, player, window.pathfindingManager, INTERACTION_RANGE) || stand;
         }
         movePlayerToPoint(stand.x, stand.y);
+        // Talk on arrival: her own room only (a far person of another room is only walked towards)
+        if (!walkOnly && sameRoomFrom(playerFeet(player), npc)) pendingNpcTalk.arm(npc, Date.now());
     }
 }
 
@@ -3323,16 +3348,17 @@ function overlapStoppedShort(hits) {
     if (top.doorProperties) {
         walkToDoor(top);
     } else if (top._isNPC) {
-        walkTowardNpc(top);
+        walkTowardNpc(top, { walkOnly: true });
     } else {
         walkToObjectThenUse(top, { walkOnly: true });   // nothing is used on arrival (review R3 m1)
     }
 }
 if (typeof window !== 'undefined') {
     window.__pendingTapUse = () => pendingTapUse.get();
+    window.__pendingNpcTalk = () => pendingNpcTalk.get();   // read-only, for live proofs
     window.__pendingOverlapWalk = () => pendingOverlapWalk.get();
     // The E key (player.js) and the bridge's no-click moves drop both
-    window.__clearPendingTapUse = () => { pendingTapUse.clear(); clearOverlapWalk(); };
+    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingNpcTalk.clear(); clearOverlapWalk(); };
     window.roomHasActiveHostile = () => roomHasActiveHostile();
 }
 
@@ -3346,6 +3372,15 @@ function tapWalkStoppedShort() {
     window.gameAlert?.(npcBesidePlayer() ? "Someone's in the way." : "Can't reach it from here.", 'info', '', 2500, { low: true });
 }
 
+// The same two toasts for a walk to a person: she is named, not "it", and she is not the one in the way
+function npcWalkBlocked(npc) {
+    window.gameAlert?.(npcBesidePlayer(npc) ? "Someone's in the way." : "Something's in the way.", 'info', '', 2500, { low: true });
+}
+function npcWalkStoppedShort(npc) {
+    const name = (npc?.npcId && window.npcManager?.getNPC?.(npc.npcId)?.displayName) || 'them';
+    window.gameAlert?.(npcBesidePlayer(npc) ? "Someone's in the way." : `Can't reach ${name} from here.`, 'info', '', 2500, { low: true });
+}
+
 // Something else took over on the way: a minigame, the pick-one menu or a confirm dialog;
 // or the player cannot move (knocked out, game over, frozen), so no toast (R3 m2)
 function tapWalkBusy() {
@@ -3355,13 +3390,13 @@ function tapWalkBusy() {
 }
 
 // An NPC within about a tile of the player's feet (a blocked walk's message)
-function npcBesidePlayer() {
+function npcBesidePlayer(except = null) {
     const p = window.player;
     if (!p) return false;
     const f = playerFeet(p);
     const ko = window.npcHostileSystem;
     // A knocked-out body on the floor is not "someone" in the way (code review R3 n2)
-    return allNpcSprites().some(s => s.visible !== false && s.active !== false
+    return allNpcSprites().some(s => s !== except && s.visible !== false && s.active !== false
         && !(ko?.isNPCKO && s.npcId && ko.isNPCKO(s.npcId))
         && Math.hypot((s.body?.center?.x ?? s.x) - f.x, (s.body?.center?.y ?? s.y) - f.y) <= TILE_SIZE);
 }
