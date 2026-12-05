@@ -1104,3 +1104,46 @@ test('slice 1: Ring again / Carry on is a different panel and keeps its words', 
 test('E3: no console errors across the cases', () => {
     assert.deepEqual(errors, []);
 });
+
+// ── the debrief hold (ca07 R1205): a manual reopen never skips the post-defend scene ────
+
+const HELD_STATE = (via) => ({ v: 1, done: ['brief', 'defend'], stage: 'debrief', stepAwayPicked: true, stepAwayPickedVia: via });
+
+test('debrief hold: a reopen after Look up shows the waiting card, not the debrief, until the done global lands', () => {
+    const ep = twinResumeEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('lookup'));
+    open(ep);
+    assert.equal(scene(), 'episode-runner');
+    assert.equal(epState().stage, 'debrief');
+    assert.ok(q('.epr-debrief-hold'), 'the waiting card is up');
+    assert.equal(q('.stub-finish'), null, 'no debrief controls');
+    assert.equal(calls.debrief.length, 0, 'the debrief did not render');
+});
+
+test('debrief hold: once the done global is set, a reopen renders the debrief', () => {
+    const ep = twinResumeEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: true }, HELD_STATE('lookup'));
+    open(ep);
+    assert.equal(q('.epr-debrief-hold'), null, 'no waiting card');
+    assert.equal(calls.debrief.length, 1, 'the debrief rendered');
+    assert.ok(q('.stub-finish'));
+});
+
+test('debrief hold: the open waiting card turns into the debrief when the done global lands', () => {
+    const ep = twinResumeEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('lookup'));
+    open(ep);
+    assert.ok(q('.epr-debrief-hold'));
+    window.gameState.globalVariables.kit_ca16_done = true;
+    window.eventDispatcher.emit('global_variable_changed:kit_ca16_done', { name: 'kit_ca16_done', value: true });
+    assert.equal(q('.epr-debrief-hold'), null);
+    assert.equal(calls.debrief.length, 1, 'the debrief rendered');
+});
+
+test('debrief hold control: "Straight to the debrief" (Carry on) is not held', () => {
+    const ep = twinResumeEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('carry'));
+    open(ep);
+    assert.equal(q('.epr-debrief-hold'), null, 'a carry never holds');
+    assert.equal(calls.debrief.length, 1, 'the debrief rendered with the done global still false');
+});
