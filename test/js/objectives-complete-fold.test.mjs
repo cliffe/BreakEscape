@@ -196,3 +196,44 @@ test('CA: a one-task aim that shares the task title says it once', async () => {
     assert.equal(toasts.length, 1);
     assert.equal(toasts[0].message, '🏆 Sort it');
 });
+
+test('CA phone: the fold line joins task text and aim title with " · ", exact string', async () => {
+    const m = manager({ phone: true });
+    server(m, ['t1']); await tick(); folds.length = 0; toasts.length = 0;
+    server(m, ['t2']); await tick();
+    assert.deepEqual(folds.filter((f) => f.title === 'Aim complete'), [{ title: 'Aim complete', text: 'Do t2 · Aim A' }]);
+    assert.equal(toasts.find((t) => t.opts?.brief).message, '🏆 Do t2 · Aim A');
+});
+
+test('CA: a flush in the middle of a tick (unlockAim between task and aim) shows them separately, in order', async () => {
+    const m = manager({ aims: [
+        { aimId: 'a', title: 'Aim A', status: 'active', order: 0, tasks: [task('t1')] },
+        { aimId: 'c', title: 'Aim C', status: 'locked', order: 1, tasks: [task('u1', { status: 'locked' })] },
+    ] });
+    const t1 = m.getTask('t1');
+    t1.status = 'completed';
+    m.raiseToast('task', t1);
+    m.unlockAim('c');            // showAimUnlockedNotification flushes the queue: the task shows now, alone
+    assert.deepEqual(toasts.map((t) => t.title), ['Task Complete', 'Mission Updated']);
+    m.checkAimCompletion('a');
+    await tick();
+    assert.deepEqual(toasts.map((t) => t.title), ['Task Complete', 'Mission Updated', 'Objective Complete!']);
+    assert.equal(toasts[2].message, '🏆 Aim A');
+    assert.equal(sounds.length, 2, 'one chime per toast, none lost or doubled');
+});
+
+test('CA: the merged toast uses the task completionText', async () => {
+    const m = manager({ aims: [{ aimId: 'a', title: 'Aim A', status: 'active', order: 0,
+        tasks: [task('t1', { completionText: 'You did the thing.' })] }] });
+    server(m, ['t1']); await tick();
+    assert.equal(toasts.length, 1);
+    assert.equal(toasts[0].title, 'Objective Complete!');
+    assert.equal(toasts[0].message, '✓ You did the thing.\n🏆 Aim A');
+});
+
+test('CA phone: the merged fold line uses the task completionText', async () => {
+    const m = manager({ phone: true, aims: [{ aimId: 'a', title: 'Aim A', status: 'active', order: 0,
+        tasks: [task('t1', { completionText: 'You did the thing.' })] }] });
+    server(m, ['t1']); await tick();
+    assert.deepEqual(folds, [{ title: 'Aim complete', text: 'You did the thing. · Aim A' }]);
+});

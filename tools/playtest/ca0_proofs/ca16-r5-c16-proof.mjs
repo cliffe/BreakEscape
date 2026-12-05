@@ -475,7 +475,7 @@ if (mode === 'F' || mode === 'FG') {
     const pl = await place('ca16_client_list', binId, /bin|waste/i);
     await sleep(3000);
     const after = await L.page.evaluate(n => (window.__txt || []).slice(n).map(x => x.s), t0txt);
-    const nobody = after.filter(x => /^Task Complete .*Nobody walking past can read it now.* ×$/.test(x));   // one toast is recorded twice (container with its close mark, inner text): count the container only
+    const nobody = after.filter(x => /^(Task Complete|Objective Complete!) .*Nobody walking past can read it now.* ×$/.test(x));   // one toast is recorded twice (container with its close mark, inner text): count the container only
     const hintOnly = after.filter(x => /The printout goes into the confidential bin/.test(x));
     await shot('i2_after_bin_' + binId);
     step('i-bin-single-message-' + binId, pl.pick && nobody.length === 1 && hintOnly.length === 0 && after.some(x => /Task Complete|printout is dealt with/i.test(x)), { listVis, got, pl, newToastsAfterDrop: after.slice(0, 8), observations: obs, g: await gsel(/ca16_list|ca16_w2/) });
