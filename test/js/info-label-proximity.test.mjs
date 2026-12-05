@@ -4,7 +4,7 @@
 // position every 100 ms. These tests pin that down: it shows the nearest thing in reach,
 // follows the object's current observations, and clears once the player walks away.
 // Run with: node test/js/info-label-proximity.test.mjs
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -46,7 +46,8 @@ globalThis.document = {
 let clock = 0;
 globalThis.performance = { now: () => clock };
 globalThis.window = {};
-const { createInfoLabel, updateInfoLabel, setHudLabel, clearHudLabel } = await import(pathToFileURL(join(dir, 'info-label.js')));
+const { pickInteractable } = await import(pathToFileURL(join(dir, 'reach.js')));
+const { createInfoLabel, updateInfoLabel, setHudLabel, clearHudLabel, noteInteractionSource, _resetForTests } = await import(pathToFileURL(join(dir, 'info-label.js')));
 createInfoLabel();
 
 let pcText = "Chris's PC. Your keylogger is clipped inline on the cable behind it.";
@@ -54,6 +55,15 @@ const pc = { x: 300, y: 300, active: true, interactable: true, visible: true, sc
 const reader = { x: 600, y: 100, active: true, interactable: true, visible: true, scenarioData: { observations: 'The badge reader on the records door.' } };
 window.rooms = { open_plan: { objects: { pc, reader } } };
 const tick = (x, y) => { window.player = { x, y, direction: 'up' }; clock += 150; updateInfoLabel(); };
+beforeEach(() => { _resetForTests(); });
+// E on a sprite, then its minigame opens and closes while the player stays put
+const runMinigame = (sprite, x, y) => {
+    noteInteractionSource(sprite);
+    window.MinigameFramework = { currentMinigame: {} };
+    tick(x, y);
+    window.MinigameFramework = { currentMinigame: null };
+};
+const pickTarget = () => pickInteractable(window.player, { rooms: window.rooms, range: 64, rangeSq: 4096, npcReachDistSq: (p, s, d) => s.__reachSq ?? d, lineClear: () => true })?.target;
 const shown = () => (classes.has('visible') ? label.textContent : null);
 
 test('the line shows the thing in reach and clears when the player walks away', () => {
@@ -140,6 +150,7 @@ test('the world line goes quiet under a confirm dialog, an action menu or a mini
     tick(300, 330);
     assert.equal(shown(), null, 'menu open');
     window.isInteractionMenuOpen = () => false;
+    noteInteractionSource(pc);
     window.MinigameFramework = { currentMinigame: {} };
     assert.equal(worldCaptionCovered(), true);
     tick(300, 330);
@@ -156,9 +167,7 @@ test('the world line goes quiet under a confirm dialog, an action menu or a mini
 test('after a minigame closes the caption stays off until the player leaves or re-targets', () => {
     tick(300, 330);
     assert.equal(shown(), pcText);
-    window.MinigameFramework = { currentMinigame: {} };
-    tick(300, 330);
-    window.MinigameFramework = { currentMinigame: null };
+    runMinigame(pc, 300, 330);
     tick(300, 330);
     assert.equal(shown(), null, 'latched');
     tick(300, 335);
@@ -171,14 +180,10 @@ test('after a minigame closes the caption stays off until the player leaves or r
 
 test('a second minigame on the same object latches again', () => {
     tick(300, 330);
-    window.MinigameFramework = { currentMinigame: {} };
-    tick(300, 330);
-    window.MinigameFramework = { currentMinigame: null };
+    runMinigame(pc, 300, 330);
     tick(300, 330);
     assert.equal(shown(), null);
-    window.MinigameFramework = { currentMinigame: {} };
-    tick(300, 330);
-    window.MinigameFramework = { currentMinigame: null };
+    runMinigame(pc, 300, 330);
     tick(300, 330);
     assert.equal(shown(), null);
     tick(300, 420);
@@ -186,17 +191,76 @@ test('a second minigame on the same object latches again', () => {
     assert.equal(shown(), pcText);
 });
 
-test('the caption is not drawn over a world speech bubble', () => {
+test('a world speech bubble does not hide the caption (npc-world-bubbles keeps bubbles off it)', () => {
+    tick(300, 330);
+    window.npcWorldBubbles = { bubbles: new Map([['npc1', { box: { visible: true } }]]) };
     tick(300, 330);
     assert.equal(shown(), pcText);
-    const box = { visible: true };
-    window.npcWorldBubbles = { bubbles: new Map([['npc1', { box }]]) };
-    tick(300, 330);
-    assert.equal(shown(), null, 'bubble up');
-    box.visible = false;
-    tick(300, 330);
-    assert.equal(shown(), pcText, 'back once the bubble is hidden');
     delete window.npcWorldBubbles;
+});
+
+test('a passing NPC for a tick does not lift the latch (m1)', () => {
+    tick(300, 330);
+    runMinigame(pc, 300, 330);
+    tick(300, 330);
+    assert.equal(shown(), null, 'latched');
+    const npc = { x: 300, y: 310, active: true, interactable: true, visible: true, _isNPC: true, npcId: 'passer', scenarioData: {} };
+    window.rooms.open_plan.npcSprites = [npc];
+    window.npcManager = { getNPC: () => ({ observations: 'A colleague on the way to the coffee machine.' }) };
+    try {
+        tick(300, 330);
+        assert.equal(pickTarget(), npc, 'the NPC is the pick for this tick');
+        assert.equal(shown(), 'A colleague on the way to the coffee machine.', 'it shows its own caption');
+        window.rooms.open_plan.npcSprites = [];
+        tick(300, 330);
+        assert.equal(shown(), null, 'the kiosk caption does not return once the NPC has passed');
+    } finally {
+        delete window.rooms.open_plan.npcSprites;
+        delete window.npcManager;
+    }
+});
+
+test('a minigame with no world target latches nothing: Notes at a keypad, a call (m2)', () => {
+    tick(300, 330);
+    assert.equal(shown(), pcText);
+    // opened with no interaction on the pc (a tray item, an incoming call, a bark phone)
+    window.MinigameFramework = { currentMinigame: {} };
+    tick(300, 330);
+    assert.equal(shown(), null, 'covered while open');
+    window.MinigameFramework = { currentMinigame: null };
+    tick(300, 330);
+    assert.equal(shown(), pcText, 'caption stays');
+    // a tray item whose temp sprite is not in the world
+    runMinigame({ scenarioData: { name: 'Notes' } }, 300, 330);
+    tick(300, 330);
+    assert.equal(shown(), pcText, 'a different sprite is not the pick');
+    // an old interaction does not arm a later call
+    noteInteractionSource(pc);
+    clock += 10000;
+    window.MinigameFramework = { currentMinigame: {} };
+    tick(300, 330);
+    window.MinigameFramework = { currentMinigame: null };
+    tick(300, 330);
+    assert.equal(shown(), pcText, 'stale source ignored');
+});
+
+test('the latch releases when the object text changes (m3)', () => {
+    tick(300, 330);
+    runMinigame(pc, 300, 330);
+    tick(300, 330);
+    assert.equal(shown(), null, 'latched');
+    pcText = 'Chris logged in. A mail about the audit is open.';
+    tick(300, 330);
+    assert.equal(shown(), pcText, 'new text shows');
+    // text that changed during the minigame itself (a login) is not hidden either
+    tick(300, 330);
+    noteInteractionSource(pc);
+    window.MinigameFramework = { currentMinigame: {} };
+    tick(300, 330);
+    pcText = 'Chris logged in. The audit mail is now marked read.';
+    window.MinigameFramework = { currentMinigame: null };
+    tick(300, 330);
+    assert.equal(shown(), pcText, 'result of the minigame is shown');
 });
 
 // ---- the object's name ahead of the line (docs/IDEAS_BACKLOG.md, "Tie the info line to the highlighted object")
