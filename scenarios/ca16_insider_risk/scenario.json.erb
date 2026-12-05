@@ -78,6 +78,22 @@
           "optional": true
         }
       ]
+    },
+    {
+      "aimId": "colleague_visit_aim",
+      "title": "A word with a colleague",
+      "description": "After the defend steps the kiosk sends you to see a colleague. You can skip it.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "see_colleague",
+          "title": "When the kiosk sends you out: go to Niamh Doherty's desk in the open-plan office and hear what she asks",
+          "type": "custom",
+          "status": "locked",
+          "optional": true
+        }
+      ]
     }
   ],
   "globalVariables": {
@@ -138,7 +154,8 @@
     "ca16_ross_pass_to": "",
     "ca16_ross_notes_to": "",
     "ca16_craig_choice": "",
-    "ca16_list_to": ""
+    "ca16_list_to": "",
+    "kit_ca16_desk_visited": false
   },
   "ttsPregenerateChatter": true,
   "resources": {
@@ -228,7 +245,7 @@
       "id": "ca16_w1_t_warn2",
       "startOnGlobal": "ca16_w1_on",
       "delayMs": 140000,
-      "condition": "!globalVars.ca16_w1_placed && !globalVars.ca16_w1_done",
+      "condition": "!globalVars.ca16_w1_placed && !globalVars.ca16_w1_done && !globalVars.ca16_w1_cleared",
       "cancelOnGlobal": "ca16_w1_done",
       "actions": [
         {
@@ -938,8 +955,8 @@
         }
       },
       "strings": {
-        "stepAway": "Go and see a colleague at their desk for a minute. They may ask you something. Your place on the kiosk is saved.",
-        "stepAwayGo": "Go to their desk",
+        "stepAway": "Go and see Niamh Doherty at her desk in the open-plan office for a minute. She wants a quick word. Your place on the kiosk is saved.",
+        "stepAwayGo": "Go to Niamh's desk",
         "replayLine": "Want to see another path? A second go could turn out differently at Ross's desk, the cooler or the kiosk.",
         "worldBeatHeading": "Ross's desk",
         "worldBeat": "Friday afternoon. You're Ross for a minute: twelve years here, and HR at four. Clear your desk.",
@@ -950,7 +967,7 @@
         "worldBeatTag": "In Ross's chair",
         "worldBeatTime": "About 2 minutes",
         "worldBeatCornerHeading": "Out in the office",
-        "worldBeatCorner": "Back to Friday afternoon. The office is busy. Have a look round before the next part.",
+        "worldBeatCorner": "Back to Friday afternoon in the open-plan office. Craig Pickering is talking by the water cooler, and Ross's spare client list has been left on the copier. Have a look round before the next part.",
         "worldBeatCornerWaiting": "Still out in the office. Go back to it, or press I'm done out there when you have finished.",
         "worldBeatCornerGo": "Go out to the office",
         "worldBeatCornerSkip": "Skip this part",
@@ -1272,6 +1289,12 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
+      "endAfter": [
+        {
+          "global": "kit_ca16_desk_visited",
+          "line": "Niamh Doherty still wants a quick word at her desk before you go."
+        }
+      ],
       "stepAways": [
         {
           "id": "found_stick",
@@ -2227,6 +2250,33 @@
                 "answer_craig",
                 "deal_with_printout"
               ]
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "unlockAim": "colleague_visit_aim",
+              "unlockTask": "see_colleague"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_done",
+              "condition": "value === true && globalVars.kit_ca16_out === true",
+              "onceOnly": true,
+              "completeTask": "see_colleague"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e16_insider_risk_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca16_done !== true",
+              "onceOnly": true,
+              "skipTask": "see_colleague"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_done",
+              "condition": "value === true && globalVars.kit_ca16_out === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca16_desk_visited": true
+              }
             }
           ]
         },
