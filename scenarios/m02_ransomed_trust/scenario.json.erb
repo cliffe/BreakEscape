@@ -1842,8 +1842,29 @@ wall_safe_pin = "5829"
           "ward_manual_bp_cuff": [ { "intensity": 0 } ],
           "ehr_terminal_ward": [
             { "condition": "globalVars.ward_recovering", "color": "#9fd4ff", "radius": 44, "intensity": 0.65, "effect": "screen" }
+          ],
+          "bed2_monitor": [
+            { "condition": "globalVars.bed2_crisis_live && !globalVars.bed2_pump_isolated", "color": "#ff4a3a", "radius": 54, "intensity": 0.9, "offsetY": 6, "effect": "pulse", "above": true }
+          ],
+          "bed2_pump_dock": [
+            { "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut && !globalVars.bed2_pump_isolated", "color": "#ffb347", "radius": 46, "intensity": 0.85, "offsetY": -10, "effect": "breathe", "above": true }
+          ],
+          "bed3_pump_dock": [
+            { "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut && !globalVars.bed3_pump_isolated", "color": "#ffb347", "radius": 46, "intensity": 0.85, "offsetY": -10, "effect": "breathe", "above": true }
           ]
-        }
+        },
+<%# Emergency lighting (PLAN_R5 2.3.9): Ghost cuts the ward's main lights when the strike lands. Port 17
+    brings them back at once; a bedside save leaves them dim until Estates switch to manual
+    (ward3_lights_estates). The condition string is asserted by m02-ghost-strike.test.mjs. %>
+        "variants": [
+          { "condition": "globalVars.bed2_pump_hijacked && !globalVars.ghost_clinical_cut && !globalVars.ward3_lights_restored",
+            "mode": "dark", "darkAmbient": "#2b2926", "panels": false,
+            "lights": [
+              { "x": 15.2, "y": 2.4, "color": "#a8c8ff", "radius": 70, "intensity": 0.5 },
+              { "x": 0.7, "y": 4.4, "color": "#9ff0b8", "radius": 52, "intensity": 0.45 },
+              { "x": 8, "y": 5.4, "color": "#a8c8ff", "radius": 60, "intensity": 0.4 }
+            ] }
+        ]
       },
       "door_sign": "Patient Ward",
       "connections": {
@@ -2295,11 +2316,13 @@ wall_safe_pin = "5829"
         },
         {
           "type": "notes",
+          "id": "bed3_paper_chart",
           "name": "Paper Patient Chart - Bed 3",
           "position": "as-type:clipboard_chart",
           "takeable": false,
           "readable": true,
           "text": "PATIENT: A. Rahman, DOB: 1944-03-15\nWARD: St. Catherine's - Bed 3\nCONDITION: ECMO (heart-lung bypass)\nBACKUP POWER: Active\n\nNURSE NOTE: Electronic monitoring offline. Manual obs every 15 minutes. Patient stable but ECMO requires constant monitoring. Do NOT leave unsupervised.\n\nFAMILY: Daughter calling every hour. Please update when you can.",
+          "textVariants": [ { "condition": "globalVars.bed2_crisis_live", "value": "PATIENT: A. Rahman, DOB: 1944-03-15\nWARD: St. Catherine's - Bed 3\nCONDITION: ECMO (heart-lung bypass)\nBACKUP POWER: Active\nObs: stable. BP 124/76\n\nNURSE NOTE: Electronic monitoring offline. Manual obs every 15 minutes. Patient stable but ECMO requires constant monitoring. Do NOT leave unsupervised.\n\nFAMILY: Daughter calling every hour. Please update when you can." } ],
           "observations": "Paper chart pinned to the bed frame -- nurses are working without electronic support"
         },
         {
@@ -2325,6 +2348,113 @@ wall_safe_pin = "5829"
             }
           ],
           "observationDisplay": "gameDisplay"
+        },
+<%# Ghost's strike (PLAN_R5 2.3.3, S7b). Evidence objects for the Ward 3 pump hijack. The docks claim
+    the infusion_pump slots in array order (Bed 2's dock stays first: its slot sits beside Bed 2).
+    The register, the Bed 2 monitor and the Bed 2 chart are notes drawn with another texture at an
+    explicit spot. Dock rows are mutually exclusive over every reachable state
+    (m02-ghost-strike.test.mjs). %>
+        {
+          "type": "notes",
+          "id": "ward3_device_register",
+          "name": "Ward 3 Device Register",
+          "sprite": "rota_board1",
+          "position": { "x": 16.2, "y": 1.8 },
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "takeable": false,
+          "readable": true,
+          "text": "WARD 3 -- NETWORKED DEVICE REGISTER\n\nBed 2: pump dock 10.20.3.41 (noradrenaline: holds blood pressure up; sedation)\nBed 3: pump dock 10.20.3.47 (heparin: stops the ECMO circuit clotting)\nBed 4: ventilator 10.20.3.50\nBed 5: PCA pump 10.20.3.55",
+          "observations": "A laminated register of every device on the ward network, pinned up by the nurses' station."
+        },
+        {
+          "type": "notes",
+          "sprite": "infusion_pump",
+          "id": "bed2_pump_dock",
+          "name": "Bed 2 Pump Dock",
+          "takeable": false,
+          "observations": "The pump dock at Mrs Hargreaves's bed. A grey network lead runs into the back of it.",
+          "triggerOnInteract": [
+            { "type": "hint", "display": "panel", "title": "Bed 2 Pump Dock", "condition": "!globalVars.bed2_pump_hijacked",
+              "message": "NORADRENALINE · RUNNING · rate as prescribed.\n\nA network lead runs into the dock. Nothing wrong with it." },
+            { "type": "confirm_action", "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut && !globalVars.bed2_pump_isolated",
+              "text": "NORADRENALINE · RUNNING · rate as prescribed · REMOTE: CONNECTED (10.20.3.41). Pull its network lead? The pump keeps running on its own settings.",
+              "confirmLabel": "Pull the lead", "cancelLabel": "Leave it", "closeX": true,
+              "onConfirm": [ { "type": "set_global", "key": "bed2_pump_isolated", "value": true } ] },
+            { "type": "confirm_action", "condition": "globalVars.bed2_crisis_live && globalVars.ghost_clinical_cut && !globalVars.bed2_pump_isolated",
+              "text": "NORADRENALINE · RUNNING · 0.02 (prescribed 0.2) · REMOTE: DISCONNECTED · ALARM: NETWORK LOST. Point Doyle at this pump?",
+              "confirmLabel": "Point her at it", "cancelLabel": "Leave it", "closeX": true,
+              "onConfirm": [ { "type": "set_global", "key": "bed2_pump_isolated", "value": true } ] },
+            { "type": "hint", "display": "panel", "title": "Bed 2 Pump Dock", "condition": "globalVars.bed2_pump_isolated && globalVars.bed2_crisis_live",
+              "message": "NORADRENALINE · 0.02 (prescribed 0.2) · OFF NETWORK.\n\nDoyle is on it." },
+            { "type": "hint", "display": "panel", "title": "Bed 2 Pump Dock", "condition": "globalVars.bed2_arrested && !globalVars.bed2_back",
+              "message": "Doyle and Raval are working on her." },
+            { "type": "hint", "display": "panel", "title": "Bed 2 Pump Dock", "condition": "globalVars.bed2_crisis_over",
+              "message": "NORADRENALINE · reset by hand to the prescribed rate · OFF NETWORK" }
+          ]
+        },
+        {
+          "type": "notes",
+          "sprite": "infusion_pump",
+          "id": "bed3_pump_dock",
+          "name": "Bed 3 Pump Dock",
+          "position": { "x": 10.3, "y": 2.8 },
+          "takeable": false,
+          "observations": "The pump dock at Mr Rahman's bed. A grey network lead runs into the back of it.",
+          "triggerOnInteract": [
+            { "type": "hint", "display": "panel", "title": "Bed 3 Pump Dock", "condition": "!globalVars.bed2_pump_hijacked",
+              "message": "HEPARIN · RUNNING · rate as prescribed.\n\nA network lead runs into the dock. Nothing wrong with it." },
+            { "type": "confirm_action", "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut && !globalVars.bed3_pump_isolated && !globalVars.bed2_reset_underway",
+              "text": "HEPARIN · RUNNING · rate as prescribed · REMOTE: CONNECTED (10.20.3.47). Pull its network lead? The pump keeps running on its own settings.",
+              "confirmLabel": "Pull the lead", "cancelLabel": "Leave it", "closeX": true,
+              "onConfirm": [
+                { "type": "set_global", "key": "doyle_busy_bed3", "value": true },
+                { "type": "set_global", "key": "bed3_pump_isolated", "value": true }
+              ] },
+            { "type": "hint", "display": "panel", "title": "Bed 3 Pump Dock", "condition": "globalVars.bed2_crisis_live && globalVars.ghost_clinical_cut",
+              "message": "HEPARIN · rate as prescribed · REMOTE: DISCONNECTED" },
+            { "type": "hint", "display": "panel", "title": "Bed 3 Pump Dock", "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut && !globalVars.bed3_pump_isolated && globalVars.bed2_reset_underway",
+              "message": "Doyle is at Bed 2." },
+            { "type": "hint", "display": "panel", "title": "Bed 3 Pump Dock", "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut && globalVars.bed3_pump_isolated",
+              "message": "HEPARIN · RUNNING · rate as prescribed · OFF NETWORK · ALARM: NETWORK LOST" },
+            { "type": "hint", "display": "panel", "title": "Bed 3 Pump Dock", "condition": "globalVars.bed2_arrested && !globalVars.bed2_back",
+              "message": "Doyle and Raval are working on Bed 2." },
+            { "type": "hint", "display": "panel", "title": "Bed 3 Pump Dock", "condition": "globalVars.bed2_crisis_over",
+              "message": "HEPARIN · rate as prescribed · nothing was wrong with this pump" }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "bed2_monitor",
+          "name": "Bed 2 Bedside Monitor",
+          "sprite": "vitals-monitor1",
+          "position": { "x": 6.625, "y": 2.72 },
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "takeable": false,
+          "readable": true,
+          "text": "BED 2 MONITOR (local, not networked)\n\nBP 118/70 · HR 91 · steady",
+          "textVariants": [
+            { "condition": "globalVars.patient_bed2_deceased", "value": "BED 2 MONITOR (local, not networked)\n\nNo trace. Leads disconnected." },
+            { "condition": "globalVars.bed2_back", "value": "BED 2 MONITOR (local, not networked)\n\nPost-arrest. BP 90/52 on manual support." },
+            { "condition": "globalVars.bed2_arrested", "value": "BED 2 MONITOR (local, not networked)\n\nNo output. Doyle and Raval are working on her." },
+            { "condition": "globalVars.bed2_crisis_over", "value": "BED 2 MONITOR (local, not networked)\n\nBP 104/62, rising." },
+            { "condition": "globalVars.bed2_crisis_live", "value": "BED 2 MONITOR (local, not networked)\n\nBP 84/48, falling · HR 121" }
+          ],
+          "observations": "The monitor at Mrs Hargreaves's bed. It reads from her own leads and is not on the network."
+        },
+        {
+          "type": "notes",
+          "id": "bed2_paper_chart",
+          "name": "Paper Patient Chart - Bed 2",
+          "sprite": "clipboard_chart",
+          "position": { "x": 8.3, "y": 3.95 },
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "takeable": false,
+          "readable": true,
+          "text": "PATIENT: M. Hargreaves\nWARD: St. Catherine's - Bed 2\nCONDITION: ECMO (heart-lung bypass)\n\n06:00 obs: BP 118/70, HR 92. On noradrenaline, rate as prescribed.",
+          "observations": "A paper chart clipped to the end of Mrs Hargreaves's bed."
         },
 <%# Room dressing (m02 only): flavour objects claiming conditional sprites on room_hospital_ward,
     so this critical-care ward reads differently from sis01's cardiac ward. No puzzle role. %>
@@ -2586,14 +2716,43 @@ wall_safe_pin = "5829"
         },
         {
           "type": "notes",
+          "id": "it_comms_cabinet",
           "name": "Comms Cabinet",
           "position": "as-type:comms_cabinet",
           "readDisplay": "gameDisplay",
           "addToNotes": false,
           "takeable": false,
           "readable": true,
-          "text": "COMMS CABINET -- IT DEPARTMENT\n\nLaminated label on the door: \"All patch changes to be logged with G. Whitlock. NO EXCEPTIONS.\"\n\nThe log clipped beside it has one entry this month, in Gary's writing: \"Re-patched the backup server uplink. Still on the old switch. Still unsupported. Still nobody listening.\"",
+          "text": "COMMS CABINET -- IT DEPARTMENT\n\nLaminated label on the door: \"All patch changes to be logged with G. Whitlock. NO EXCEPTIONS.\"\n\nThe log clipped beside it has one entry this month, in Gary's writing: \"Re-patched the backup server uplink. Still on the old switch. Still unsupported. Still nobody listening.\"\n\nPort 17: a grey lead into the clinical device switch. Not in Gary's log.",
+          "textVariants": [
+            { "condition": "globalVars.ghost_clinical_cut", "value": "COMMS CABINET -- IT DEPARTMENT\n\nLaminated label on the door: \"All patch changes to be logged with G. Whitlock. NO EXCEPTIONS.\"\n\nThe log clipped beside it has one entry this month, in Gary's writing: \"Re-patched the backup server uplink. Still on the old switch. Still unsupported. Still nobody listening.\"\n\nPort 17: empty. The grey lead is out." },
+            { "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut", "value": "COMMS CABINET -- IT DEPARTMENT\n\nLaminated label on the door: \"All patch changes to be logged with G. Whitlock. NO EXCEPTIONS.\"\n\nThe log clipped beside it has one entry this month, in Gary's writing: \"Re-patched the backup server uplink. Still on the old switch. Still unsupported. Still nobody listening.\"\n\nPort 17: a grey lead into the clinical device switch, link light flashing. Not in Gary's log." }
+          ],
           "observations": "A wall-mounted network cabinet, door ajar, patch leads in every colour spilling out of the switch."
+        },
+        {
+          "type": "cable",
+          "id": "port17_lead",
+          "name": "Port 17 Lead",
+          "position": { "x": 4.9, "y": 2.75 },
+          "takeable": false,
+          "observations": "A grey patch lead from port 17 of the comms cabinet. It has no label.",
+          "triggerOnInteract": [
+            { "type": "confirm_action", "condition": "!globalVars.bed2_pump_hijacked && !globalVars.ghost_clinical_cut",
+              "text": "Pull the unlogged lead on port 17? It feeds the clinical device switch, and nobody logged it.",
+              "confirmLabel": "Pull the lead", "cancelLabel": "Leave it", "closeX": true,
+              "onConfirm": [ { "type": "set_global", "key": "ghost_clinical_cut", "value": true } ] },
+            { "type": "confirm_action", "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut",
+              "text": "Pull the unlogged lead on port 17? Ghost loses every ward device. Ward 3 won't know which pump he changed.",
+              "confirmLabel": "Pull the lead", "cancelLabel": "Leave it", "closeX": true,
+              "onConfirm": [ { "type": "set_global", "key": "ghost_clinical_cut", "value": true } ] },
+            { "type": "confirm_action", "condition": "!globalVars.bed2_crisis_live && globalVars.bed2_pump_hijacked && !globalVars.ghost_clinical_cut",
+              "text": "Pull the unlogged lead on port 17? Ghost loses every ward device.",
+              "confirmLabel": "Pull the lead", "cancelLabel": "Leave it", "closeX": true,
+              "onConfirm": [ { "type": "set_global", "key": "ghost_clinical_cut", "value": true } ] },
+            { "type": "hint", "display": "panel", "title": "Port 17 Lead", "condition": "globalVars.ghost_clinical_cut",
+              "message": "Port 17 is empty." }
+          ]
         },
         {
           "type": "phone",
@@ -3970,7 +4129,17 @@ wall_safe_pin = "5829"
 
     "ward_hall": {
       "type": "room_hospital_hall_ward",
-      "lighting": { "mode": "motion", "offAfter": 75 },
+      "lighting": {
+        "mode": "motion", "offAfter": 75,
+        "variants": [
+          { "condition": "globalVars.bed2_pump_hijacked && !globalVars.ghost_clinical_cut && !globalVars.ward3_lights_restored",
+            "mode": "dark", "darkAmbient": "#2b2926", "panels": false,
+            "lights": [
+              { "x": 2.5, "y": 1.6, "color": "#9ff0b8", "radius": 56, "intensity": 0.45 },
+              { "x": 2.5, "y": 8, "color": "#a8c8ff", "radius": 64, "intensity": 0.45 }
+            ] }
+        ]
+      },
       "dimensions": {
         "width": 5,
         "height": 10
