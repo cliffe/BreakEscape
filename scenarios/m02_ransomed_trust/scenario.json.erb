@@ -873,7 +873,9 @@ wall_safe_pin = "5829"
               "sendTimedMessage": { "delay": 18000, "message": "Dr Kim clocked it. You told her to pay, then found a way that didn't need paying. She argued for a cheque nobody had to write. She noticed." }
             },
             {
+              "_comment": "S7d: no ambient text while the strike clock runs. The setter has a twin appended last (the false condition would drop it).",
               "eventPattern": "conversation_closed:opening_briefing_cutscene",
+              "condition": "!globalVars.bed2_crisis_live",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true },
               "sendTimedMessage": { "delay": 8000, "message": "If you want the lockpicking guide, ask. Keep the picks out of sight of staff." }
@@ -919,7 +921,9 @@ wall_safe_pin = "5829"
               "sendTimedMessage": { "delay": 2500, "message": "You left the Boardroom relay mid-send. Go back and make sure it went out." }
             },
             {
+              "_comment": "S7d: quiet while the strike clock runs; a false condition does not use up onceOnly, so the next ward entry after the crisis sends it.",
               "eventPattern": "room_entered:hospital_ward",
+              "condition": "!globalVars.bed2_crisis_live",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1500, "message": "Those are the patients at risk. Real people. Let's get them their systems back." }
             },
@@ -1452,7 +1456,9 @@ wall_safe_pin = "5829"
               "sendTimedMessage": { "delay": 5000, "message": "Bernie's kept her key. The IT door is a standard override lock and your picks will do it. Or get Kim's signature and take it back to her." }
             },
             {
+              "_comment": "S7d: quiet while the strike clock runs. The setter has a twin appended last; the text comes on the next entry after the crisis.",
               "eventPattern": "room_entered:security_office",
+              "condition": "!globalVars.bed2_crisis_live",
               "onceOnly": true,
               "setGlobal": { "seen_wall_safe": true },
               "sendTimedMessage": { "delay": 6000, "message": "Keypad safe on the wall, no code on it anywhere. If you find anything that reads a keypad back to you, bring it here." }
@@ -1515,6 +1521,25 @@ wall_safe_pin = "5829"
               "condition": "value === true && globalVars.ransom_decision_made",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Bed 2 arrested. They got her back. Ghost had cut her blood-pressure drug to a tenth." }
+            },
+            {
+              "_comment": "S7d: setter twin of the lockpicking text (index 4), whose condition is now false while the strike clock runs. No text.",
+              "eventPattern": "conversation_closed:opening_briefing_cutscene",
+              "onceOnly": true,
+              "setGlobal": { "lockpicking_guide_offered": true }
+            },
+            {
+              "_comment": "S7d: setter twin of the keypad-safe text, whose condition is now false while the strike clock runs. No text.",
+              "eventPattern": "room_entered:security_office",
+              "onceOnly": true,
+              "setGlobal": { "seen_wall_safe": true }
+            },
+            {
+              "_comment": "S7d: port 17 cut while the pump is live. The clock keeps running: a late cut (after about 90 s) cannot beat it, because the search by hand takes 90 s (timer bed2_found_by_hand), so it still ends in an arrest.",
+              "eventPattern": "global_variable_changed:ghost_clinical_cut",
+              "condition": "value === true && globalVars.bed2_crisis_live === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Port 17's dead, so Ghost has lost the pump. It's still on his rate. Doyle's checking by hand, ninety seconds. The clock still counts." }
             }
           ]
         },
@@ -1618,7 +1643,7 @@ wall_safe_pin = "5829"
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "You read my log. Now you know I can reach the bedside too. One pump on Ward 3 is mine. So are the lights. Three and a half minutes." }
+              "sendTimedMessage": { "delay": 1000, "message": "You read my log. Now you know I can reach the bedside too. One pump on Ward 3 is mine. So are the lights. Three minutes." }
             },
             {
               "_comment": "Port 17 pulled before flag 4: no strike (bed2_hijack_arm's condition fails). A pull inside the 5 s arm window is too late for this text and is silent: accepted (2.3.6).",
@@ -1657,7 +1682,7 @@ wall_safe_pin = "5829"
               "eventPattern": "global_variable_changed:bed2_back",
               "condition": "value === true && !globalVars.ransom_decision_made",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "Bed 2 is alive. She won't last eight hours on paper." }
+              "sendTimedMessage": { "delay": 6000, "message": "Bed 2 is alive. For now." }
             },
             {
               "_comment": "S7a: bed2_back after a restore chosen before flag 4 (index 14's twin): the choice is made, so no 'eight hours' threat.",
@@ -1931,7 +1956,7 @@ wall_safe_pin = "5829"
     a player who has left the ward (the bark popup, as a radio call). %>
             {
               "eventPattern": "room_entered:hospital_ward",
-              "condition": "globalVars.bed2_crisis_live === true && !globalVars.ward_nurse_ko",
+              "condition": "globalVars.bed2_crisis_live === true && !globalVars.ghost_clinical_cut && !globalVars.ward_nurse_ko",
               "onceOnly": true,
               "bark": "Leave the lights. Mrs Hargreaves is dropping and I can't see why.",
               "barkDelay": 400
@@ -1978,6 +2003,14 @@ wall_safe_pin = "5829"
               "onceOnly": true,
               "fireOnlyWhenLoaded": true,
               "setGlobal": { "raval_lights_bark_done": true }
+            },
+<%# S7d: the lit twin of the room-entered bark (index 2): once port 17 is cut the lights are back up, so she does not mention them. %>
+            {
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.bed2_crisis_live === true && globalVars.ghost_clinical_cut === true && !globalVars.ward_nurse_ko",
+              "onceOnly": true,
+              "bark": "Not now. Mrs Hargreaves is dropping and I can't see why.",
+              "barkDelay": 400
             }
           ]
         },
@@ -4303,7 +4336,7 @@ wall_safe_pin = "5829"
     {
       "id": "bed2_pump_window",
       "label": "WARD 3 PUMP",
-      "delayMs": 210000,
+      "delayMs": 180000,
       "startOnGlobal": "bed2_pump_hijacked",
       "cancelOnGlobal": "bed2_pump_reset",
       "condition": "globalVars.bed2_crisis_live && !globalVars.bed2_reset_underway",

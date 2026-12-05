@@ -36,6 +36,8 @@ VAR offline_keys_recovered = false
 VAR bed2_crisis_live = false
 VAR bed2_arrested = false
 VAR bed2_back = false
+// Set when port 17 is pulled: Ghost loses the ward, so the lights come back up (S7d).
+VAR ghost_clinical_cut = false
 
 // ===========================================
 // ENTRY
@@ -45,8 +47,13 @@ VAR bed2_back = false
 -> strike_gate
 
 === strike_gate ===
-{bed2_crisis_live:
+{bed2_crisis_live and not ghost_clinical_cut:
     Sister Doyle: Leave the lights. Mrs Hargreaves is dropping and I can't see why.
+    #exit_conversation
+    -> DONE
+}
+{bed2_crisis_live and ghost_clinical_cut:
+    Sister Doyle: Not now. Mrs Hargreaves is dropping and I can't see why.
     #exit_conversation
     -> DONE
 }
