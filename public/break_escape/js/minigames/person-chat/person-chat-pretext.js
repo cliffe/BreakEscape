@@ -681,6 +681,25 @@ export function renderDebrief(container, { session, spec, onDone, theme = null }
  * @param {Object} [opts.judge]          test seam (defaults to the real judge)
  * @returns {Promise<Object|null>} the attachment handle, or null when not a call
  */
+/**
+ * How the finish card waits for the last spoken line. Mutable so a test can shorten it.
+ * The ceiling bounds a hung or never-ending clip.
+ */
+export const PRETEXT_VOICE_WAIT = { pollMs: 200, ceilingMs: 15000 };
+
+/**
+ * True while any of the chat's own voices is still playing: a person chat's own
+ * `ttsManager`, a phone call's `_callVoice.tts`, or the phone UI's `ui.ttsManager`.
+ * There is no `window.ttsManager`; the global is deliberately not consulted.
+ */
+export function voiceBusy(minigame) {
+    const sources = [minigame?.ttsManager, minigame?._callVoice?.tts, minigame?.ui?.ttsManager];
+    for (const tts of sources) {
+        try { if (typeof tts?.isPlaying === 'function' && tts.isPlaying()) return true; } catch (e) { /* a dead player is not playing */ }
+    }
+    return false;
+}
+
 export async function attachPretext(minigame, { chat, judge: injected = null } = {}) {
     const params = minigame?.params || {};
     const callId = params.pretextCallId;
@@ -761,6 +780,9 @@ export async function attachPretext(minigame, { chat, judge: injected = null } =
     const originalComplete = minigame.complete.bind(minigame);
     let finished = false;
     let debriefUp = false;
+    // The finish is waiting for the last spoken line to end before it draws the card
+    let debriefPending = false;
+    let cancelVoiceWait = () => {};
     const superseded = () => window.MinigameFramework && window.MinigameFramework.currentMinigame !== minigame;
     const handle = {
         session, spec, ctx, service,
@@ -775,11 +797,12 @@ export async function attachPretext(minigame, { chat, judge: injected = null } =
         teardown: () => { /* set below */ },
         finish: () => {
             if (finished) {
-                if (!debriefUp) originalComplete(true);
+                if (!debriefUp && !debriefPending) originalComplete(true);
                 return;
             }
             finished = true;
             const payload = finalisePretext({ session, spec, service, ctx });
+            let speaking = null;
             const prior = minigame.gameResult && minigame.gameResult.aborted ? {} : (minigame.gameResult || {});
             minigame.gameResult = { ...prior, ...payload };
             delete minigame.gameResult.aborted;
@@ -791,25 +814,72 @@ export async function attachPretext(minigame, { chat, judge: injected = null } =
                 try { minigame.ui?.addMessage?.('npc', outcomeLine); } catch (e) { /* headless */ }
                 try { minigame.history?.addMessage?.('npc', outcomeLine, { read: true }); } catch (e) { /* no history */ }
                 // A voiced call (phone) speaks it too; other chats have no such method
-                try { minigame.speakOutcomeLine?.(outcomeLine); } catch (e) { /* no voice */ }
+                try { speaking = minigame.speakOutcomeLine?.(outcomeLine); } catch (e) { /* no voice */ }
             }
             const container = minigame.container || minigame.messageContainer || null;
-            debriefUp = true;
-            // The phone's skip hint must not sit over the debrief while a voiced clip plays
-            try { minigame.ui?.setOverlayOpen?.(true); } catch (e) { /* not a phone */ }
-            renderDebrief(container, {
-                session, spec,
-                theme: minigame.appTheme || minigame.params?.theme || null,
-                onDone: () => {
-                    debriefUp = false;
-                    try { minigame.ui?.setOverlayOpen?.(false); } catch (e) { /* not a phone */ }
-                    originalComplete(true);
-                }
-            });
+            const drawDebrief = () => {
+                debriefPending = false;
+                cancelVoiceWait = () => {};
+                // Closed or replaced while waiting: nothing to draw into
+                if (superseded() || minigame._cleanedUp) return;
+                debriefUp = true;
+                // The phone's skip hint must not sit over the debrief while a voiced clip plays
+                try { minigame.ui?.setOverlayOpen?.(true); } catch (e) { /* not a phone */ }
+                renderDebrief(container, {
+                    session, spec,
+                    theme: minigame.appTheme || minigame.params?.theme || null,
+                    onDone: () => {
+                        debriefUp = false;
+                        try { minigame.ui?.setOverlayOpen?.(false); } catch (e) { /* not a phone */ }
+                        originalComplete(true);
+                    }
+                });
+            };
+            // The card waits for the last line's audio (a clip still playing would sit under
+            // it), bounded by a ceiling. The single onEnded slot of the players is never taken.
+            debriefPending = true;
+            const { pollMs, ceilingMs } = PRETEXT_VOICE_WAIT;
+            const startedAt = Date.now();
+            let timer = null;
+            let cancelled = false;
+            cancelVoiceWait = () => { cancelled = true; clearTimeout(timer); debriefPending = false; cancelVoiceWait = () => {}; };
+            const done = (why) => {
+                if (cancelled) return;
+                // Drawn once: the ceiling timer and the outcome-line promise can both arrive here
+                cancelled = true;
+                clearTimeout(timer);
+                console.log(`🎙️ [pretext] finish card after ${Date.now() - startedAt} ms wait (${why})`);
+                drawDebrief();
+            };
+            const poll = () => {
+                if (cancelled) return;
+                if (!voiceBusy(minigame)) { done('voice idle'); return; }
+                if (Date.now() - startedAt >= ceilingMs) { done('ceiling'); return; }
+                timer = setTimeout(poll, pollMs);
+            };
+            if (speaking && typeof speaking.then === 'function') {
+                // A phone resolves this when the clip has played out
+                timer = setTimeout(() => done('ceiling'), ceilingMs);
+                Promise.resolve(speaking).catch(() => {}).then(() => {
+                    if (cancelled) return;
+                    clearTimeout(timer);
+                    poll();
+                });
+            } else {
+                poll();
+            }
         }
     };
     minigame.complete = (success) => {
-        if (superseded()) { originalComplete(success); return; }
+        if (superseded()) { cancelVoiceWait(); originalComplete(success); return; }
+        // The card is waiting for the last line's audio: an automatic close (the 2 s
+        // disableClose timer, a story end) must not cut the call short. A player close
+        // (Esc, the ×) comes as complete(false): stop waiting and close, drawing nothing.
+        if (debriefPending) {
+            // The outcome is already final, so the close is a normal end, not minigame_failed
+            if (success === false) { cancelVoiceWait(); originalComplete(true); }
+            return;
+        }
         // The debrief is already up: Esc or the × dismisses it as a normal end.
         if (debriefUp) { debriefUp = false; originalComplete(true); return; }
         if (finished) { originalComplete(success); return; }
@@ -821,7 +891,7 @@ export async function attachPretext(minigame, { chat, judge: injected = null } =
         if (success === false && minigame.gameResult?.aborted === true) { originalComplete(false); return; }
         handle.finish();
     };
-    handle.teardown = () => { minigame.complete = originalComplete; };
+    handle.teardown = () => { cancelVoiceWait(); minigame.complete = originalComplete; };
 
     minigame._pretext = handle;
     minigame.ui?.mountPretext?.({ session, spec: mergedSpec, characterId: spec.character });
