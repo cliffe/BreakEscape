@@ -217,3 +217,6 @@ test('non-pretext chats (m01-m10) still show the ESC line and auto-close with di
     await sleep(2300);
     assert.deepEqual(shown, ['system:over', 'complete:true'], 'the 2 s close still runs for ordinary chats');
 });
+
+// A regression that loops the wait forever must fail the file, not hang the runner
+setTimeout(() => { realLog('pretext-finish-waits-voice: hung'); process.exit(1); }, 90000).unref();
