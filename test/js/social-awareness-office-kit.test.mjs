@@ -947,7 +947,9 @@ const W5 = {
     partner: 'kit_delphine_arvanitis', partnerStub: 'delphine_arvanitis', partnerGuard: 'kit_ca14_moved', hostId: 'julian_sallow', hostSpeaks: false,
     there: 'kit_ca14_there', choice: 'kit_ca14_photo_choice', silent: 'silent', knot: 'ca14_photo', right: 'crop', wrong: 'post', values: ['crop', 'post', 'silent'],
     staffBarks: 3, hostBarks: 0, panelEntries: 3, arrayWrap: true, walks: 1, spawn: { x: 3.9, y: 6 }, pcPos: { x: 3.28125, y: 6.96875, elevation: 24.2 },
-    pcName: "Lorna's PC", pron: 'hers', movedSprite: 'pc1', requestDelay: 5500 },
+    pcName: "Lorna's PC", pron: 'hers', movedSprite: 'pc1', requestDelay: 5500,
+    // CA lost-bark fix (Merrin Sallow): as ca05, the follow-through pair drops !done and reads the live choice.
+    followThroughNoDone: true },
   ca05_signin_pages: { ep: 'ca05', company: 'quayholt_insurance', setPiece: 'ca05_signin_prompt', colleague: 'kit_darren_price', stub: 'darren_price',
     partner: 'kit_anjali_rao', partnerStub: 'anjali_rao', partnerGuard: 'kit_ca05_moved && kit_key_caught', hostId: 'niamh_doherty', hostSpeaks: false,
     there: 'kit_ca05_there', choice: 'kit_ca05_prompt_choice', silent: 'silent', knot: 'ca05_prompt', right: 'stop', wrong: 'approve', values: ['stop', 'approve', 'silent'],
@@ -1935,6 +1937,25 @@ test('wave 5: follow-through pairing: rows 8 and 9 share trigger, delay and cond
   });
 });
 
+test('ca14 and ca18 lost-bark guard (Merrin Sallow): follow-through bark and moved row drop !done and read the live choice', () => {
+  for (const [name, ep, choice, right] of [['ca14_social_media', 'ca14', 'kit_ca14_photo_choice', 'crop'], ['ca18_credential_attacks_at_scale', 'ca18', 'kit_ca18_reset_choice', 'words']]) {
+    const sc = w4Shell(name);
+    const all = sc.rooms.training_room.npcs.flatMap((n) => w3Maps(n));
+    const onChoice = all.filter((m) => m.eventPattern === `global_variable_changed:${choice}` && (m.bark || (m.setGlobal && m.setGlobal[`kit_${ep}_moved`])) && !(m.condition || '').includes(`value === '${right}'`));
+    assert.equal(onChoice.length, 2, `${name}: the wrong-answer follow-through bark and the moved row`);
+    for (const m of onChoice) {
+      assert.ok(m.onceOnly === true, `${name}: onceOnly`);
+      assert.ok(!m.condition.includes(`kit_${ep}_done`), `${name}: no !done (a held bark is re-checked when released, by which time done is true)`);
+      assert.ok(m.condition.includes(`globalVars.${choice} !== '${right}'`) && m.condition.includes(`globalVars.kit_${ep}_out === true`), `${name}: reads out and the live choice`);
+      assert.ok(!m.condition.includes('||'), `${name}: no ||`);
+    }
+  }
+  // the moved row still feeds done 5 s later, so the bark's 8 s delay can land after done: the case that used to lose it
+  const sc14 = w4Shell('ca14_social_media');
+  const dn = w3Maps(w3Npc(sc14, 'kit_lorna_easton')).find((m) => m.eventPattern === 'global_variable_changed:kit_ca14_moved' && m.setGlobal && m.setGlobal.kit_ca14_done === true);
+  assert.equal(dn.delayMs, 5000);
+});
+
 test('wave 5: replacement for the fallback-timer case: no mapping reads npc_arrived, the only timers are t_there, t_tail, t_done, t_done_out (and ca14 t_unseen)', () => {
   w56Each((name, w, sc) => {
     const mappings = [...sc.rooms.training_room.npcs.filter((n) => n.id.startsWith('kit_')).flatMap((n) => w3Maps(n)), ...w3Maps(hostOf(sc))];
@@ -2014,8 +2035,10 @@ test('wave 5: PC: three mirrored literal variant entries (moved, right answer, o
     assert.deepEqual(pc.position, w.pcPos, `${name}: PC position`);
     assert.equal(pc.requiresItemHint, `${w.pcName}. It's ${w.pron} to sign in to.`, `${name}: base hint`);
     const conds = [`globalVars.kit_${w.ep}_moved === true`, `globalVars.${w.choice} === '${w.right}'`, `globalVars.kit_${w.ep}_out === true`];
+    // ca14: a fourth variant ("Lorna is waiting to hear" only while the choice is still 'asked') sits before the plain out one
+    if (w.ep === 'ca14') conds.splice(2, 0, `globalVars.kit_ca14_out === true && globalVars.${w.choice} === 'asked' && !globalVars.kit_ca14_done`);
     assert.deepEqual((pc.spriteVariants || []).map((v) => v.condition), conds, `${name}: spriteVariants conditions, in order`);
-    assert.deepEqual((pc.spriteVariants || []).map((v) => v.value), [w.movedSprite, 'pc1', 'pc1'], `${name}: spriteVariants values`);
+    assert.deepEqual((pc.spriteVariants || []).map((v) => v.value), conds.map((c, i) => (i === 0 ? w.movedSprite : 'pc1')), `${name}: spriteVariants values`);
     assert.deepEqual((pc.requiresItemHintVariants || []).map((v) => v.condition), conds, `${name}: hint variants mirror the sprite variants`);
     for (const v of pc.requiresItemHintVariants) assert.ok(typeof v.value === 'string' && v.value.startsWith(w.pcName), `${name}: hint variant text names the PC`);
     assert.equal(w.movedSprite, w.ep === 'ca02' ? 'pc1_locked_isolated' : 'pc1', `${name}: moved sprite`);
@@ -2058,7 +2081,7 @@ test('wave 5: ca14 seen gate: two object_interacted host mappings, close needs s
   const last = lm.filter((m) => m.eventPattern !== 'game_loaded').slice(-1)[0];
   assert.deepEqual([last.eventPattern, last.condition, last.onceOnly, last.setGlobal], ['conversation_closed:kit_lorna_easton', `globalVars.${w.choice} === 'asked' && ${c.O} && globalVars.kit_ca14_seen !== true`, true, { kit_ca14_closed_unseen: true }], 'the unseen close is last in Lorna\'s list');
   const tu = (sc.timers || []).find((t) => t.id === 'kit_ca14_t_unseen');
-  assert.deepEqual([tu.startOnGlobal, tu.delayMs, tu.condition, tu.setGlobal], ['kit_ca14_closed_unseen', 20000, `globalVars.${w.choice} === 'asked' && globalVars.kit_ca14_seen !== true`, { [w.choice]: 'silent' }], 't_unseen');
+  assert.deepEqual([tu.startOnGlobal, tu.delayMs, tu.condition, tu.setGlobal], ['kit_ca14_closed_unseen', 60000, `globalVars.${w.choice} === 'asked' && globalVars.kit_ca14_seen !== true`, { [w.choice]: 'silent' }], 't_unseen');
   assert.ok(sc.globalVariables.kit_ca14_seen === false && sc.globalVariables.kit_ca14_closed_unseen === false, 'seen and closed_unseen declared false');
   const body = w5Knot(w5Ink(w.stub), w.knot);
   assert.ok(body, `knot ${w.knot} exists`);
@@ -2365,6 +2388,20 @@ test('wave 5: each silent-keyed debrief entry says the player said nothing and n
     assert.doesNotMatch(silent[0].text, /You said nothing|nobody stopped/, `${name}: no blame wording`);
     assert.ok(!cp.some((e) => e !== silent[0] && e.condition && /silent/.test(e.condition)), `${name}: silent keyed once`);
   }
+});
+
+test('wave 5: ca14 PC "Lorna is waiting to hear" only while the photo choice is asked; the plain out hint drops it', () => {
+  const sc = readShell('ca14_social_media');
+  const pc = w3Obj(sc, 'kit_ca14_pc');
+  const out = pc.requiresItemHintVariants.filter((v) => v.condition.startsWith('globalVars.kit_ca14_out === true'));
+  assert.equal(out.length, 2, 'asked variant then plain out variant');
+  assert.ok(out[0].condition.includes("kit_ca14_photo_choice === 'asked'") && out[0].value.includes('Lorna is waiting to hear'), 'asked variant keeps the sentence');
+  assert.ok(out[1].condition === 'globalVars.kit_ca14_out === true' && !out[1].value.includes('waiting to hear'), 'plain variant has no waiting sentence');
+  // R3 m1: once the task is done or skipped (kit_ca14_done) the asked variant must not match, in the hint and the mirrored sprite list
+  assert.ok(out[0].condition.includes('!globalVars.kit_ca14_done'), 'hint asked variant is off once the task is done');
+  const spr = pc.spriteVariants.filter((v) => v.condition.includes("kit_ca14_photo_choice === 'asked'"));
+  assert.equal(spr.length, 1);
+  assert.ok(spr[0].condition.includes('!globalVars.kit_ca14_done'), 'sprite asked variant mirrors the done guard');
 });
 
 test('Tarrowby lost-bark fix: ca02, ca06 and ca15 lead-in barks (and their reload twins) read the live choice, not !done; the ask keeps !done', () => {

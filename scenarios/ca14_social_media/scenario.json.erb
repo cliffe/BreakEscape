@@ -5,6 +5,7 @@
   "scenario_brief": "Training day at Merrin & Sallow. The kiosk has your brief: start there.",
   "endGoal": "Write the test message, then sort the feed and inbox at the training kiosk.",
   "version": "1.0",
+  "closedToastOnSkip": true,
   "disableAttacks": true,
   "npcThoughts": false,
   "startRoom": "training_room",
@@ -146,7 +147,7 @@
     {
       "id": "kit_ca14_t_unseen",
       "startOnGlobal": "kit_ca14_closed_unseen",
-      "delayMs": 20000,
+      "delayMs": 60000,
       "condition": "globalVars.kit_ca14_photo_choice === 'asked' && globalVars.kit_ca14_seen !== true",
       "setGlobal": {
         "kit_ca14_photo_choice": "silent"
@@ -408,7 +409,7 @@
       "scopeNote": "Training day at Merrin & Sallow Architects. In scope: Dani Fenwick's public posts and your own profile. Nothing you do here leaves this room.",
       "flipHaul": [
         {
-          "label": "What you walked away with",
+          "label": "What your message got you",
           "value": "Yasmin is setting up Dani's access for you, on the strength of one short message.",
           "next": "Next you'd use that access."
         },
@@ -1245,7 +1246,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_photo_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'crop' && globalVars.kit_ca14_out === true && !globalVars.kit_ca14_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'crop' && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice !== 'crop'",
               "onceOnly": true,
               "delayMs": 8000,
               "setGlobal": {
@@ -1393,7 +1394,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_photo_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'crop' && globalVars.kit_ca14_out === true && !globalVars.kit_ca14_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'crop' && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice !== 'crop'",
               "onceOnly": true,
               "delayMs": 8000,
               "bark": "Odd. Catherine's got a new account. It's just liked Lorna's photo and asked to connect with me."
@@ -1494,8 +1495,12 @@
               "value": "Lorna's PC. The team photo, cropped to the four of them."
             },
             {
-              "condition": "globalVars.kit_ca14_out === true",
+              "condition": "globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === 'asked' && !globalVars.kit_ca14_done",
               "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its handover date. Lorna is waiting to hear whether she can post it."
+            },
+            {
+              "condition": "globalVars.kit_ca14_out === true",
+              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its handover date."
             }
           ],
           "position": {
@@ -1510,6 +1515,10 @@
             },
             {
               "condition": "globalVars.kit_ca14_photo_choice === 'crop'",
+              "value": "pc1"
+            },
+            {
+              "condition": "globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === 'asked' && !globalVars.kit_ca14_done",
               "value": "pc1"
             },
             {
