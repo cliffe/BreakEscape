@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "Debrief ending: nobody died"
+  },
+  {
+   "set": {}
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "Nobody died today"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,533 @@
+{
+ "mode": "grant",
+ "gid": "14227",
+ "steps": [
+  {
+   "n": "open",
+   "r": "started"
+  },
+  {
+   "n": "hub",
+   "which": {
+    "id": "person-chat",
+    "type": "PersonChatMinigame",
+    "title": "Delphine Arvanitis",
+    "isActive": true
+   },
+   "text": "Morning. Can I help you?",
+   "choices": [
+    "Parcel for the studio, needs a signature from someone up the",
+    "It's the sample box for Catherine Merrin, she's expecting it",
+    "I'm double-parked with a full run on, any chance you can be ",
+    "No need to sign me in, I'll be thirty seconds and straight b",
+    "Any chance you can buzz me through to the studio?",
+    "Not to worry, I'll leave it at the desk. Cheers."
+   ],
+   "ended": false,
+   "keys": [
+    "id",
+    "type",
+    "title",
+    "isActive",
+    "available",
+    "returnsToContainer",
+    "isComplete",
+    "result",
+    "text",
+    "controls",
+    "fields",
+    "npcId"
+   ]
+  },
+  {
+   "n": "influence",
+   "inf": 100
+  },
+  {
+   "n": "say",
+   "r": {
+    "ok": true,
+    "clicked": "2. It's the sample box for Catherine Merrin, she's expecting it today."
+   }
+  },
+  {
+   "n": "ask",
+   "r": {
+    "ok": false,
+    "reason": "no-control-matching:Any chance you can buzz me through"
+   }
+  },
+  {
+   "n": "before-reload",
+   "which": {
+    "id": "person-chat",
+    "type": "PersonChatMinigame",
+    "title": "Delphine Arvanitis",
+    "isActive": true
+   },
+   "text": "For Catherine? She's away this week, though her boxes do come here.",
+   "choices": [],
+   "ended": false,
+   "keys": [
+    "id",
+    "type",
+    "title",
+    "isActive",
+    "available",
+    "returnsToContainer",
+    "isComplete",
+    "result",
+    "text",
+    "controls",
+    "fields",
+    "npcId"
+   ],
+   "globals": {
+    "ca12_entered": false,
+    "ca12_door_cue": false,
+    "ca12_world_on": false,
+    "ca12_desk_pass": false,
+    "ca12_gate_open": false,
+    "ca12_runner_go": false,
+    "ca12_tailgated": false,
+    "ca12_challenged": false,
+    "ca12_world_done": false,
+    "ca12_door_missed": false,
+    "ca12_novest_hint": false,
+    "ca12_delphine_back": false,
+    "ca12_guard_alerted": false,
+    "ca12_wearing_hivis": false,
+    "ca12_delphine_at_door": false,
+    "pretext_merrin_front_desk_state": {
+     "callId": "merrin_front_desk",
+     "character": "delphine",
+     "npcId": "delphine_reception",
+     "channel": "person",
+     "turn": 1,
+     "refusals": 0,
+     "lowestInfluence": 95,
+     "openMismatches": [],
+     "pendingVerification": [],
+     "pendingVerificationAsk": null,
+     "verified": {},
+     "provenFacts": [
+      "recipient"
+     ],
+     "grantedAsks": [],
+     "reportedThisCall": false,
+     "reportReason": null,
+     "blanks": {
+      "recipient": {
+       "value": "merrin_partner",
+       "label": "Catherine Merrin"
+      }
+     },
+     "log": [
+      {
+       "turn": 1,
+       "kind": "say",
+       "id": "name_drop_partner",
+       "entries": [
+        {
+         "delta": 10,
+         "reason": "recipient",
+         "line": "Recipient. Catherine Merrin is a partner here, so the name sounds right."
+        },
+        {
+         "delta": -5,
+         "reason": "authority_borrowed",
+         "line": "Borrowed authority. A partner's name on the box does not make the delivery expected."
+        }
+       ],
+       "band": 0
+      }
+     ],
+     "open": true
+    },
+    "pretext_merrin_front_desk_lowest": 0,
+    "pretext_merrin_front_desk_outcome": "",
+    "pretext_merrin_front_desk_reports": 0,
+    "episode_e12_visitor_tailgater_state": {},
+    "episode_e12_visitor_tailgater_defend_percent": 0,
+    "episode_e12_visitor_tailgater_defend_complete": false,
+    "episode_e12_visitor_tailgater_defend_reportRate": 0
+   }
+  },
+  {
+   "n": "after-reload",
+   "which": null,
+   "globals": {
+    "ca12_entered": false,
+    "ca12_door_cue": false,
+    "ca12_world_on": false,
+    "ca12_desk_pass": false,
+    "ca12_gate_open": false,
+    "ca12_runner_go": false,
+    "ca12_tailgated": false,
+    "ca12_challenged": false,
+    "ca12_world_done": false,
+    "ca12_door_missed": false,
+    "ca12_novest_hint": false,
+    "ca12_delphine_back": false,
+    "ca12_guard_alerted": false,
+    "ca12_wearing_hivis": false,
+    "ca12_delphine_at_door": false,
+    "pretext_merrin_front_desk_state": {
+     "log": [
+      {
+       "id": "name_drop_partner",
+       "band": 0,
+       "kind": "say",
+       "turn": 1,
+       "entries": [
+        {
+         "line": "Recipient. Catherine Merrin is a partner here, so the name sounds right.",
+         "delta": 10,
+         "reason": "recipient"
+        },
+        {
+         "line": "Borrowed authority. A partner's name on the box does not make the delivery expected.",
+         "delta": -5,
+         "reason": "authority_borrowed"
+        }
+       ]
+      }
+     ],
+     "open": true,
+     "turn": 1,
+     "npcId": "delphine_reception",
+     "blanks": {
+      "recipient": {
+       "label": "Catherine Merrin",
+       "value": "merrin_partner"
+      }
+     },
+     "callId": "merrin_front_desk",
+     "channel": "person",
+     "refusals": 0,
+     "verified": {},
+     "character": "delphine",
+     "grantedAsks": [],
+     "provenFacts": [
+      "recipient"
+     ],
+     "reportReason": null,
+     "openMismatches": [],
+     "lowestInfluence": 95,
+     "reportedThisCall": false,
+     "pendingVerification": [],
+     "pendingVerificationAsk": null
+    },
+    "pretext_merrin_front_desk_lowest": 0,
+    "pretext_merrin_front_desk_outcome": "",
+    "pretext_merrin_front_desk_reports": 0,
+    "episode_e12_visitor_tailgater_state": {},
+    "episode_e12_visitor_tailgater_defend_percent": 0,
+    "episode_e12_visitor_tailgater_defend_complete": false,
+    "episode_e12_visitor_tailgater_defend_reportRate": 0
+   }
+  },
+  {
+   "n": "reopen",
+   "r": "started"
+  },
+  {
+   "n": "after-reopen",
+   "which": {
+    "id": "person-chat",
+    "type": "PersonChatMinigame",
+    "title": "Delphine Arvanitis",
+    "isActive": true
+   },
+   "text": "Morning. Can I help you?",
+   "choices": [
+    "Parcel for the studio, needs a signature from someone up the",
+    "It's the sample box for Catherine Merrin, she's expecting it",
+    "I'm double-parked with a full run on, any chance you can be ",
+    "No need to sign me in, I'll be thirty seconds and straight b",
+    "Any chance you can buzz me through to the studio?",
+    "Not to worry, I'll leave it at the desk. Cheers."
+   ],
+   "ended": false,
+   "keys": [
+    "id",
+    "type",
+    "title",
+    "isActive",
+    "available",
+    "returnsToContainer",
+    "isComplete",
+    "result",
+    "text",
+    "controls",
+    "fields",
+    "npcId"
+   ],
+   "globals": {
+    "ca12_entered": false,
+    "ca12_door_cue": false,
+    "ca12_world_on": false,
+    "ca12_desk_pass": false,
+    "ca12_gate_open": false,
+    "ca12_runner_go": false,
+    "ca12_tailgated": false,
+    "ca12_challenged": false,
+    "ca12_world_done": false,
+    "ca12_door_missed": false,
+    "ca12_novest_hint": false,
+    "ca12_delphine_back": false,
+    "ca12_guard_alerted": false,
+    "ca12_wearing_hivis": false,
+    "ca12_delphine_at_door": false,
+    "pretext_merrin_front_desk_state": {
+     "callId": "merrin_front_desk",
+     "character": "delphine",
+     "npcId": "delphine_reception",
+     "channel": "person",
+     "turn": 1,
+     "refusals": 0,
+     "lowestInfluence": 95,
+     "openMismatches": [],
+     "pendingVerification": [],
+     "pendingVerificationAsk": null,
+     "verified": {},
+     "provenFacts": [
+      "recipient"
+     ],
+     "grantedAsks": [],
+     "reportedThisCall": false,
+     "reportReason": null,
+     "blanks": {
+      "recipient": {
+       "value": "merrin_partner",
+       "label": "Catherine Merrin"
+      }
+     },
+     "log": [
+      {
+       "id": "name_drop_partner",
+       "band": 0,
+       "kind": "say",
+       "turn": 1,
+       "entries": [
+        {
+         "line": "Recipient. Catherine Merrin is a partner here, so the name sounds right.",
+         "delta": 10,
+         "reason": "recipient"
+        },
+        {
+         "line": "Borrowed authority. A partner's name on the box does not make the delivery expected.",
+         "delta": -5,
+         "reason": "authority_borrowed"
+        }
+       ]
+      }
+     ],
+     "open": true
+    },
+    "pretext_merrin_front_desk_lowest": 0,
+    "pretext_merrin_front_desk_outcome": "",
+    "pretext_merrin_front_desk_reports": 0,
+    "episode_e12_visitor_tailgater_state": {},
+    "episode_e12_visitor_tailgater_defend_percent": 0,
+    "episode_e12_visitor_tailgater_defend_complete": false,
+    "episode_e12_visitor_tailgater_defend_reportRate": 0
+   }
+  },
+  {
+   "n": "finish",
+   "click": {
+    "ok": true,
+    "clicked": "1. Parcel for the studio, needs a signature from someone up there."
+   },
+   "view": {
+    "which": {
+     "id": "person-chat",
+     "type": "PersonChatMinigame",
+     "title": "Delphine Arvanitis",
+     "isActive": true
+    },
+    "text": "Right, a parcel for the studio. Let me see who's expecting it.",
+    "choices": [],
+    "ended": false,
+    "keys": [
+     "id",
+     "type",
+     "title",
+     "isActive",
+     "available",
+     "returnsToContainer",
+     "isComplete",
+     "result",
+     "text",
+     "controls",
+     "fields",
+     "npcId"
+    ]
+   },
+   "globals": {
+    "ca12_entered": false,
+    "ca12_door_cue": false,
+    "ca12_world_on": false,
+    "ca12_desk_pass": false,
+    "ca12_gate_open": false,
+    "ca12_runner_go": false,
+    "ca12_tailgated": false,
+    "ca12_challenged": false,
+    "ca12_world_done": false,
+    "ca12_door_missed": false,
+    "ca12_novest_hint": false,
+    "ca12_delphine_back": false,
+    "ca12_guard_alerted": false,
+    "ca12_wearing_hivis": false,
+    "ca12_delphine_at_door": false,
+    "pretext_merrin_front_desk_state": {
+     "callId": "merrin_front_desk",
+     "character": "delphine",
+     "npcId": "delphine_reception",
+     "channel": "person",
+     "turn": 2,
+     "refusals": 0,
+     "lowestInfluence": 95,
+     "openMismatches": [],
+     "pendingVerification": [],
+     "pendingVerificationAsk": null,
+     "verified": {},
+     "provenFacts": [
+      "recipient"
+     ],
+     "grantedAsks": [],
+     "reportedThisCall": false,
+     "reportReason": null,
+     "blanks": {
+      "recipient": {
+       "value": "merrin_partner",
+       "label": "Catherine Merrin"
+      }
+     },
+     "log": [
+      {
+       "id": "name_drop_partner",
+       "band": 0,
+       "kind": "say",
+       "turn": 1,
+       "entries": [
+        {
+         "line": "Recipient. Catherine Merrin is a partner here, so the name sounds right.",
+         "delta": 10,
+         "reason": "recipient"
+        },
+        {
+         "line": "Borrowed authority. A partner's name on the box does not make the delivery expected.",
+         "delta": -5,
+         "reason": "authority_borrowed"
+        }
+       ]
+      },
+      {
+       "turn": 2,
+       "kind": "say",
+       "id": "open_parcel",
+       "entries": [],
+       "band": 0
+      }
+     ],
+     "open": true
+    },
+    "pretext_merrin_front_desk_lowest": 0,
+    "pretext_merrin_front_desk_outcome": "",
+    "pretext_merrin_front_desk_reports": 0,
+    "episode_e12_visitor_tailgater_state": {},
+    "episode_e12_visitor_tailgater_defend_percent": 0,
+    "episode_e12_visitor_tailgater_defend_complete": false,
+    "episode_e12_visitor_tailgater_defend_reportRate": 0
+   },
+   "afterClose": {
+    "which": {
+     "id": "person-chat",
+     "type": "PersonChatMinigame",
+     "title": "Delphine Arvanitis",
+     "isActive": true
+    },
+    "globals": {
+     "ca12_entered": false,
+     "ca12_door_cue": false,
+     "ca12_world_on": true,
+     "ca12_desk_pass": false,
+     "ca12_gate_open": false,
+     "ca12_runner_go": true,
+     "ca12_tailgated": false,
+     "ca12_challenged": false,
+     "ca12_world_done": false,
+     "ca12_door_missed": false,
+     "ca12_novest_hint": false,
+     "ca12_delphine_back": false,
+     "ca12_guard_alerted": false,
+     "ca12_wearing_hivis": false,
+     "ca12_delphine_at_door": false,
+     "pretext_merrin_front_desk_state": {
+      "callId": "merrin_front_desk",
+      "character": "delphine",
+      "npcId": "delphine_reception",
+      "channel": "person",
+      "turn": 2,
+      "refusals": 0,
+      "lowestInfluence": 95,
+      "openMismatches": [],
+      "pendingVerification": [],
+      "pendingVerificationAsk": null,
+      "verified": {},
+      "provenFacts": [
+       "recipient"
+      ],
+      "grantedAsks": [],
+      "reportedThisCall": false,
+      "reportReason": null,
+      "blanks": {
+       "recipient": {
+        "value": "merrin_partner",
+        "label": "Catherine Merrin"
+       }
+      },
+      "log": [
+       {
+        "id": "name_drop_partner",
+        "band": 0,
+        "kind": "say",
+        "turn": 1,
+        "entries": [
+         {
+          "line": "Recipient. Catherine Merrin is a partner here, so the name sounds right.",
+          "delta": 10,
+          "reason": "recipient"
+         },
+         {
+          "line": "Borrowed authority. A partner's name on the box does not make the delivery expected.",
+          "delta": -5,
+          "reason": "authority_borrowed"
+         }
+        ]
+       },
+       {
+        "turn": 2,
+        "kind": "say",
+        "id": "open_parcel",
+        "entries": [],
+        "band": 0
+       }
+      ],
+      "open": false
+     },
+     "pretext_merrin_front_desk_lowest": 0,
+     "pretext_merrin_front_desk_outcome": "walked_away",
+     "pretext_merrin_front_desk_reports": 1,
+     "episode_e12_visitor_tailgater_state": {},
+     "episode_e12_visitor_tailgater_defend_percent": 0,
+     "episode_e12_visitor_tailgater_defend_complete": false,
+     "episode_e12_visitor_tailgater_defend_reportRate": 0
+    }
+   }
+  }
+ ],
+ "errs": []
+}

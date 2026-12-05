@@ -1,0 +1,91 @@
+/* Takeover clock (ca08): the `play` stage's attacker scene. A dark "borrowed laptop" panel: the stranger's
+   screen, signed in as someone else. Pixel font only (--se-font-readable is the pixel face), 2px square
+   borders, no radius, nothing under 16px. Every state also has a word, never colour alone. */
+.epr-tc-root {
+    --tc-ink: #e6edf3;
+    --tc-dim: #9fb0bf;
+    --tc-bg: #14202b;
+    --tc-panel: #1d2e3d;
+    --tc-line: #4a6176;
+    --tc-accent: #5fd0a8;
+    --tc-warn: #f2a65a;
+    --tc-bad: #ff7b6b;
+    font-family: var(--se-font-readable, 'VT323', monospace);
+    color: var(--tc-ink);
+    box-sizing: border-box;
+    max-width: 680px;
+    max-height: min(92vh, 780px);
+    overflow-y: auto;
+    margin: 2vh auto;
+    padding: 12px;
+    background: var(--tc-bg);
+    border: 2px solid var(--tc-line);
+    line-height: 24px;
+    font-size: 16px;
+}
+.epr-tc-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.epr-tc-title { font-size: 24px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tc-accent); }
+.epr-tc-body { display: flex; flex-direction: column; gap: 10px; }
+
+.epr-tc-hana { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; padding: 10px; background: var(--tc-panel); border: 2px solid var(--tc-line); }
+.epr-tc-badge { grid-row: 1 / 3; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--tc-bg); background: var(--tc-accent); border: 2px solid var(--tc-ink); }
+.epr-tc-badge { position: relative; overflow: hidden; }
+.epr-tc-avatar { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; border-radius: 0; background: var(--tc-bg); }
+.epr-tc-hana-name { font-size: 16px; }
+.epr-tc-hana-status { color: var(--tc-dim); }
+.epr-tc-pips { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.epr-tc-pips-label { color: var(--tc-dim); margin-right: 4px; }
+.epr-tc-pip { width: 16px; height: 16px; border: 2px solid var(--tc-ink); background: transparent; }
+.epr-tc-pip-full { background: var(--tc-warn); border-color: var(--tc-warn); }
+.epr-tc-hana-line { grid-column: 1 / 3; margin: 6px 0 0; padding: 6px 10px; min-height: 24px; border-left: 3px solid var(--tc-accent); background: var(--tc-bg); }
+
+.epr-tc-clock { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 8px 10px; border: 2px solid var(--tc-line); background: var(--tc-panel); }
+.epr-tc-time { font-size: 32px; color: var(--tc-accent); }
+.epr-tc-track { height: 14px; border: 2px solid var(--tc-ink); background: var(--tc-bg); }
+.epr-tc-fill { height: 100%; background: var(--tc-accent); }
+.epr-tc-left { color: var(--tc-dim); }
+
+.epr-tc-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.epr-tc-row { display: grid; grid-template-columns: 4.2em 1fr; gap: 2px 10px; padding: 4px 8px; border: 2px solid var(--tc-line); background: var(--tc-panel); }
+.epr-tc-at { color: var(--tc-accent); }
+.epr-tc-note { grid-column: 2; color: var(--tc-dim); }
+.epr-tc-row-sign { border-color: var(--tc-warn); }
+.epr-tc-row-sign .epr-tc-at { color: var(--tc-warn); }
+.epr-tc-row-back, .epr-tc-row-anchor { border-color: var(--tc-ink); }
+.epr-tc-row-cutoff, .epr-tc-row-event-signout, .epr-tc-row-event-ring { border-color: var(--tc-bad); }
+.epr-tc-row-struck .epr-tc-text { text-decoration: line-through; color: var(--tc-dim); }
+
+.epr-tc-actions { display: flex; flex-direction: column; gap: 6px; }
+.epr-tc-action, .epr-tc-choice, .epr-tc-again, .epr-tc-take, .epr-tc-continue {
+    font: inherit; font-size: 16px; min-height: 44px; padding: 6px 12px; text-align: left; cursor: pointer;
+    color: var(--tc-ink); background: var(--tc-panel); border: 2px solid var(--tc-accent); border-radius: 0;
+}
+.epr-tc-action { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: center; }
+.epr-tc-action-cost { color: var(--tc-accent); }
+.epr-tc-action-state { color: var(--tc-dim); text-transform: uppercase; }
+.epr-tc-action:hover:not(:disabled), .epr-tc-choice:hover, .epr-tc-again:hover, .epr-tc-take:hover, .epr-tc-continue:hover { background: #29425a; }
+.epr-tc-action:focus-visible, .epr-tc-choice:focus-visible, .epr-tc-again:focus-visible, .epr-tc-take:focus-visible, .epr-tc-continue:focus-visible { outline: 3px solid var(--tc-ink); outline-offset: 2px; }
+.epr-tc-action:disabled { cursor: default; border-color: var(--tc-line); color: var(--tc-dim); background: var(--tc-bg); }
+
+.epr-tc-end, .epr-tc-seat { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 2px solid var(--tc-line); background: var(--tc-panel); }
+.epr-tc-end-heading, .epr-tc-seat-heading { margin: 0; font-size: 24px; font-weight: normal; color: var(--tc-accent); border-bottom: 2px solid var(--tc-accent); padding-bottom: 4px; }
+.epr-tc-count { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.epr-tc-count-row { display: flex; justify-content: space-between; gap: 12px; padding: 2px 8px; border-bottom: 2px solid var(--tc-bg); }
+.epr-tc-count-value { color: var(--tc-warn); }
+.epr-tc-real, .epr-tc-fixed, .epr-tc-prompt, .epr-tc-summary { margin: 0; color: var(--tc-dim); }
+.epr-tc-prompt, .epr-tc-summary { color: var(--tc-ink); }
+.epr-tc-controls, .epr-tc-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.epr-tc-choice { display: flex; flex-direction: column; gap: 2px; flex: 1 1 180px; }
+.epr-tc-choice[aria-pressed="true"] { background: #29425a; border-color: var(--tc-ink); }
+.epr-tc-hana-tag { font-size: 16px; color: var(--tc-warn); text-transform: uppercase; }
+.epr-tc-continue { align-self: flex-start; background: var(--tc-accent); color: var(--tc-bg); }
+.epr-tc-continue:hover { background: #7fe0bf; }
+.epr-tc-stamps { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.epr-tc-stamp { padding: 2px 8px; border: 2px solid var(--tc-accent); }
+.epr-tc-stamp-still { border-color: var(--tc-bad); }
+.epr-tc-tail { display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 520px) {
+    .epr-tc-root { padding: 8px; }
+    .epr-tc-clock { grid-template-columns: auto 1fr; }
+    .epr-tc-left { grid-column: 1 / 3; }
+}

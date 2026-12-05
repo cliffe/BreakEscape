@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "Helen tamper knot, Ms Okafor dead"
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "What do you need"
+   ]
+  },
+  {
+   "set": {
+    "drug_library_compromised": true,
+    "patient_bed2_deceased": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "I'll get back"
+   ]
+  },
+  {
+   "said": [
+    "Ms Okafor's death"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

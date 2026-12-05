@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "note": "Hartley: start goes quietly to the hub; data, law, fine, others"
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "What data are we responsible for",
+    "We don't know yet",
+    "What if we miss",
+    "Who else has to hear",
+    "That's clear",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "said": [
+    "Article 33"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

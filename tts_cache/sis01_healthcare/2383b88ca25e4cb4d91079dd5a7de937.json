@@ -1,0 +1,13 @@
+{
+  "key": "2383b88ca25e4cb4d91079dd5a7de937",
+  "npc": "dr_sharma",
+  "text": "People knew, and nothing went wrong, so each quiet month the gaps looked safer. That's normalisation of deviance: a risky shortcut slowly becoming normal.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:34:07Z"
+}

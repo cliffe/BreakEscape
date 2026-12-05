@@ -1,0 +1,36 @@
+=== s4r ca02_cv_lures_defend gid=14827
+STEP 4r after wrong answer, before reload INFO {"tag":"4r after wrong answer, before reload","vh":{"mode":"layer","afterMs":20000,"afterWrong":true,"shown":true,"pending":false},"vis":0,"names":[]}
+STEP 4r lines shown after wrong lock PASS {}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForFunction: Target page, context or browser has been closed
+    at launch (/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca02-hint/tools/playtest/ca0_proofs/_pl.mjs:26:14)
+    at async file:///home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca02-hint/tmp/handover/ca0/build/ca02_hint/proof/hint-layer-proof45.mjs:72:51 {
+  log: []
+}
+
+Node.js v24.11.1
+=== s5 ca12_visitor_tailgater_defend gid=14828
+STEP 5 open PASS {}
+STEP 5 messages INFO {"ids":["e12_call_tailgater","e12_call_expected_client","e12_call_fire_inspector","e12_call_courier_push","e12_call_forgot_badge","e12_call_unlocked_desk"],"brief":null}
+STEP 5 first call INFO {"tag":"5 first call","vh":{"mode":"layer","afterMs":20000,"afterWrong":true,"shown":false,"pending":true},"vis":0,"names":["Let them in","Report","Turn away","Check first"]}
+STEP 5 buttons read with no lines PASS {"names":["Let them in","Report","Turn away","Check first"]}
+STEP 5 pause brings lines PASS {"ms":19187,"after":["Let them in","Report","Turn away","Check first"]}
+ERRS []
+=== s6 ca_pre_general_v2_ab gid=14829
+STEP 6 open PASS {"which":{"id":"inbox-triage","type":"InboxTriageMinigame","title":"Everyday threats check","isActive":true}}
+STEP 6 mode PASS {"vh":{"mode":"always","afterMs":20000,"afterWrong":false,"shown":true,"pending":false}}
+STEP 6 lines on gva_verify_human PASS {"vis":3,"all":3}
+STEP 6 lines on gva_report_thanks PASS {"vis":3,"all":3}
+STEP 6 lines on gva_mfa_rollout PASS {"vis":3,"all":3}
+STEP 6 lines on gva_push_0238 PASS {"vis":3,"all":3}
+STEP 6 lines on gva_update_tuesday PASS {"vis":3,"all":3}
+STEP 6 lines on gva_ceo_video PASS {"vis":3,"all":3}
+ERRS []
+=== s7 lab_social_engineering gid=14830
+STEP 7 open lab_inbox FAIL {"which":null}
+STEP 7 mode FAIL {}
+ERRS []
+ALLDONE

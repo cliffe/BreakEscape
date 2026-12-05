@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "Pump override after the library was restored: Sarah takes the report, no 'check the library' pointer"
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "bed4_escalated": true,
+    "drug_library_override": true,
+    "drug_library_compromised": true,
+    "drug_library_restored": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "kept two against its warning",
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "back to a clean copy"
+   ]
+  },
+  {
+   "expect": {
+    "sarah_pump_warned": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

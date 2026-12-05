@@ -1,0 +1,10 @@
+{
+  "scenario": "test-terminal-voice",
+  "start_room": "start_room",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

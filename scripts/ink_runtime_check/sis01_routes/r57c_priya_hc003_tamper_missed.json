@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "Debrief drug tamper line: c_tamper_missed"
+  },
+  {
+   "set": {}
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "Nobody checked the library"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

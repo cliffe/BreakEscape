@@ -1,0 +1,27 @@
+{
+ "steps": [
+  {
+   "note": "Post-isolation knot with no tamper: the HC-003 tell-me option"
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true,
+    "gave_clinical_code": true,
+    "hc001_verdict": "invalid"
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Tell me about the drug library safety claim",
+    "Can nurses still use the pumps",
+    "What if we miss it",
+    "I'll check the library"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

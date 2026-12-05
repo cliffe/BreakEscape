@@ -1,0 +1,13 @@
+{
+  "key": "bbd8bb503340b2601d6fac0bbb305802",
+  "npc": "dr_hartley",
+  "text": "Half a million patients' records are on that system. I'd like to know who's telling them.",
+  "voice": "Gacrux",
+  "style": "Consultant and Caldicott Guardian in her late fifties, cautious, precise, slightly formal. Speak with a consistent Edinburgh, Scottish accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:29:23Z"
+}

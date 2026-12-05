@@ -1,0 +1,13 @@
+{
+  "key": "53d6b062438c889d97dc4b4affee2e34",
+  "npc": "dr_sharma",
+  "text": "None of the three was about cost. It was how clean the copy was, against how long you waited for it.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:33:23Z"
+}

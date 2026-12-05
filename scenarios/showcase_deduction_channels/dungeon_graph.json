@@ -1,0 +1,59 @@
+{
+  "scenario": "showcase_deduction_channels",
+  "start_room": "sc6_lobby",
+  "nodes": [
+    {
+      "id": "door_sc6_hr_office",
+      "label": "HR: insider risk<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc6_hr_office",
+      "label": "HR: insider risk",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_sc6_it_room",
+      "label": "IT room<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc6_it_room",
+      "label": "IT room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "sc6_lobby",
+      "label": "Reception",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "sc6_design_office",
+      "label": "Design office",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_sc6_hr_office",
+      "to": "sc6_hr_office",
+      "soft": false
+    },
+    {
+      "from": "door_sc6_it_room",
+      "to": "sc6_it_room",
+      "soft": false
+    },
+    {
+      "from": "sc6_lobby",
+      "to": "sc6_design_office",
+      "soft": false
+    }
+  ]
+}

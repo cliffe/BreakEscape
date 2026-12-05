@@ -1,0 +1,1097 @@
+{
+  "_note": "Shared by test/lib/break_escape/lure_judge_test.rb (BreakEscape::LureJudge) and test/js/lure-judge-parity.test.mjs (phish-rules.js evaluateMessage). Cases marked unsupported are outside the narrow shape: Ruby returns nil, JS skips them. `shapes` is Ruby only.",
+  "people": [],
+  "accounts": [
+    {
+      "id": "guest",
+      "address": "guest@club.example",
+      "displayName": "Guest",
+      "kind": "given",
+      "person": null,
+      "mailbox": "guest",
+      "spoofsFrom": true
+    }
+  ],
+  "templates": {
+    "from_own": {
+      "part": "from",
+      "text": "{account_name} <{account_address}>",
+      "slots": []
+    },
+    "greet": {
+      "part": "greeting",
+      "text": "Hi Ravi,",
+      "slots": []
+    },
+    "pre_hosting": {
+      "part": "pretext",
+      "text": "The {plan} falls due on Friday.",
+      "slots": [
+        {
+          "id": "plan",
+          "type": "project",
+          "label": "which plan"
+        }
+      ],
+      "urgency": "low"
+    },
+    "pre_two": {
+      "part": "pretext",
+      "text": "The {plan} and {backup} fall due.",
+      "slots": [
+        {
+          "id": "plan",
+          "type": "project"
+        },
+        {
+          "id": "backup",
+          "type": "project"
+        }
+      ],
+      "urgency": "low"
+    },
+    "pre_prize": {
+      "part": "pretext",
+      "text": "You won the draw.",
+      "slots": [],
+      "urgency": "low"
+    },
+    "pre_implied": {
+      "part": "pretext",
+      "text": "About the hosting.",
+      "slots": [],
+      "urgency": "low",
+      "implies": [
+        {
+          "type": "project",
+          "value": "forum_hosting"
+        }
+      ]
+    },
+    "ask": {
+      "part": "ask",
+      "text": "Sign in on the host's page.",
+      "slots": [],
+      "urgency": "low"
+    }
+  },
+  "targets": {
+    "forum": {
+      "id": "lure_forum",
+      "address": "webmaster@club.example",
+      "displayName": "Ravi",
+      "role": "Webmaster",
+      "subjects": [
+        {
+          "id": "subj_renewal",
+          "text": "Hosting renewal",
+          "topic": "forum",
+          "requiresTemplate": "pre_hosting"
+        },
+        {
+          "id": "subj_prize",
+          "text": "You have won",
+          "topic": "general",
+          "requiresTemplate": "pre_prize"
+        },
+        {
+          "id": "subj_note",
+          "text": "A note",
+          "topic": "general"
+        }
+      ],
+      "interests": {
+        "topics": [
+          "forum"
+        ]
+      },
+      "primedFor": {
+        "distinctiveValues": [
+          "forum_hosting"
+        ],
+        "minDistinct": 1,
+        "trusts": [
+          "*"
+        ]
+      },
+      "requiredFactors": [
+        "pretextRelevant"
+      ],
+      "advisoryFactors": [],
+      "replies": {
+        "landed": "ok",
+        "missed": "no"
+      },
+      "outcome": {
+        "setGlobal": {
+          "lure_forum_landed": true
+        }
+      }
+    },
+    "two": {
+      "id": "lure_two",
+      "address": "webmaster@club.example",
+      "displayName": "Ravi",
+      "role": "Webmaster",
+      "subjects": [
+        {
+          "id": "subj_renewal",
+          "text": "Hosting renewal",
+          "topic": "forum",
+          "requiresTemplate": "pre_hosting"
+        },
+        {
+          "id": "subj_prize",
+          "text": "You have won",
+          "topic": "general",
+          "requiresTemplate": "pre_prize"
+        },
+        {
+          "id": "subj_note",
+          "text": "A note",
+          "topic": "general"
+        }
+      ],
+      "interests": {
+        "topics": [
+          "forum"
+        ]
+      },
+      "primedFor": {
+        "distinctiveValues": [
+          "forum_hosting",
+          "forum_plan_b"
+        ],
+        "minDistinct": 2,
+        "trusts": [
+          "*"
+        ]
+      },
+      "requiredFactors": [
+        "pretextRelevant"
+      ],
+      "advisoryFactors": [],
+      "replies": {
+        "landed": "ok",
+        "missed": "no"
+      },
+      "outcome": {
+        "setGlobal": {
+          "lure_forum_landed": true
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "distinctive slot value lands",
+      "target": "forum",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_renewal",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_hosting",
+          "ask": "ask"
+        },
+        "slots": {
+          "plan": "forum_hosting"
+        }
+      },
+      "landed": true
+    },
+    {
+      "name": "generic slot value misses",
+      "target": "forum",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_renewal",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_hosting",
+          "ask": "ask"
+        },
+        "slots": {
+          "plan": "some_other_plan"
+        }
+      },
+      "landed": false
+    },
+    {
+      "name": "empty slot misses",
+      "target": "forum",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_renewal",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_hosting",
+          "ask": "ask"
+        },
+        "slots": {}
+      },
+      "landed": false
+    },
+    {
+      "name": "pretext with no slots misses",
+      "target": "forum",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_prize",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_prize",
+          "ask": "ask"
+        },
+        "slots": {}
+      },
+      "landed": false
+    },
+    {
+      "name": "no pretext chosen misses",
+      "target": "forum",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_note",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "ask": "ask"
+        },
+        "slots": {}
+      },
+      "landed": false
+    },
+    {
+      "name": "unknown pretext template misses",
+      "target": "forum",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_note",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_nope",
+          "ask": "ask"
+        },
+        "slots": {}
+      },
+      "landed": false
+    },
+    {
+      "name": "requiresTemplate is not judged: 'A note' plus the hosting pretext lands",
+      "target": "forum",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_note",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_hosting",
+          "ask": "ask"
+        },
+        "slots": {
+          "plan": "forum_hosting"
+        }
+      },
+      "landed": true
+    },
+    {
+      "name": "requiresTemplate is not judged: prize subject with the hosting pretext lands",
+      "target": "forum",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_prize",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_hosting",
+          "ask": "ask"
+        },
+        "slots": {
+          "plan": "forum_hosting"
+        }
+      },
+      "landed": true
+    },
+    {
+      "name": "the right subject does not rescue a wrong pretext",
+      "target": "forum",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_renewal",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_prize",
+          "ask": "ask"
+        },
+        "slots": {}
+      },
+      "landed": false
+    },
+    {
+      "name": "an implied value counts",
+      "target": "forum",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_note",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_implied",
+          "ask": "ask"
+        },
+        "slots": {}
+      },
+      "landed": true
+    },
+    {
+      "name": "a slot for a value of another slot id is ignored",
+      "target": "forum",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_note",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_hosting",
+          "ask": "ask"
+        },
+        "slots": {
+          "other": "forum_hosting"
+        }
+      },
+      "landed": false
+    },
+    {
+      "name": "minDistinct 2 with one distinctive misses",
+      "target": "two",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_note",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_two",
+          "ask": "ask"
+        },
+        "slots": {
+          "plan": "forum_hosting",
+          "backup": "junk"
+        }
+      },
+      "landed": false
+    },
+    {
+      "name": "minDistinct 2 with two distinctive lands",
+      "target": "two",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_note",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_two",
+          "ask": "ask"
+        },
+        "slots": {
+          "plan": "forum_hosting",
+          "backup": "forum_plan_b"
+        }
+      },
+      "landed": true
+    },
+    {
+      "name": "minDistinct 2 counts a repeated value once",
+      "target": "two",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_note",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_two",
+          "ask": "ask"
+        },
+        "slots": {
+          "plan": "forum_hosting",
+          "backup": "forum_hosting"
+        }
+      },
+      "landed": false
+    },
+    {
+      "name": "a link is outside the judged shape",
+      "target": "forum",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_renewal",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_hosting",
+          "ask": "ask"
+        },
+        "slots": {
+          "plan": "forum_hosting"
+        },
+        "link": "http://x.example"
+      },
+      "landed": null,
+      "unsupported": true
+    },
+    {
+      "name": "an attachment is outside the judged shape",
+      "target": "forum",
+      "message": {
+        "fromAccount": "guest",
+        "subject": "subj_renewal",
+        "templates": {
+          "from": "from_own",
+          "greeting": "greet",
+          "pretext": "pre_hosting",
+          "ask": "ask"
+        },
+        "slots": {
+          "plan": "forum_hosting"
+        },
+        "attachment": "kit_a"
+      },
+      "landed": null,
+      "unsupported": true
+    }
+  ],
+  "shapes": [
+    {
+      "name": "the narrow shape",
+      "target": {
+        "id": "lure_forum",
+        "address": "webmaster@club.example",
+        "displayName": "Ravi",
+        "role": "Webmaster",
+        "subjects": [
+          {
+            "id": "subj_renewal",
+            "text": "Hosting renewal",
+            "topic": "forum",
+            "requiresTemplate": "pre_hosting"
+          },
+          {
+            "id": "subj_prize",
+            "text": "You have won",
+            "topic": "general",
+            "requiresTemplate": "pre_prize"
+          },
+          {
+            "id": "subj_note",
+            "text": "A note",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "forum"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "forum_hosting"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "*"
+          ]
+        },
+        "requiredFactors": [
+          "pretextRelevant"
+        ],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "ok",
+          "missed": "no"
+        },
+        "outcome": {
+          "setGlobal": {
+            "lure_forum_landed": true
+          }
+        }
+      },
+      "ok": true
+    },
+    {
+      "name": "trusts a person",
+      "target": {
+        "id": "lure_forum",
+        "address": "webmaster@club.example",
+        "displayName": "Ravi",
+        "role": "Webmaster",
+        "subjects": [
+          {
+            "id": "subj_renewal",
+            "text": "Hosting renewal",
+            "topic": "forum",
+            "requiresTemplate": "pre_hosting"
+          },
+          {
+            "id": "subj_prize",
+            "text": "You have won",
+            "topic": "general",
+            "requiresTemplate": "pre_prize"
+          },
+          {
+            "id": "subj_note",
+            "text": "A note",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "forum"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "forum_hosting"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "pierce"
+          ]
+        },
+        "requiredFactors": [
+          "pretextRelevant"
+        ],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "ok",
+          "missed": "no"
+        },
+        "outcome": {
+          "setGlobal": {
+            "lure_forum_landed": true
+          }
+        }
+      },
+      "ok": false
+    },
+    {
+      "name": "trusts * and a person",
+      "target": {
+        "id": "lure_forum",
+        "address": "webmaster@club.example",
+        "displayName": "Ravi",
+        "role": "Webmaster",
+        "subjects": [
+          {
+            "id": "subj_renewal",
+            "text": "Hosting renewal",
+            "topic": "forum",
+            "requiresTemplate": "pre_hosting"
+          },
+          {
+            "id": "subj_prize",
+            "text": "You have won",
+            "topic": "general",
+            "requiresTemplate": "pre_prize"
+          },
+          {
+            "id": "subj_note",
+            "text": "A note",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "forum"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "forum_hosting"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "*",
+            "pierce"
+          ]
+        },
+        "requiredFactors": [
+          "pretextRelevant"
+        ],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "ok",
+          "missed": "no"
+        },
+        "outcome": {
+          "setGlobal": {
+            "lure_forum_landed": true
+          }
+        }
+      },
+      "ok": false
+    },
+    {
+      "name": "extra required factor",
+      "target": {
+        "id": "lure_forum",
+        "address": "webmaster@club.example",
+        "displayName": "Ravi",
+        "role": "Webmaster",
+        "subjects": [
+          {
+            "id": "subj_renewal",
+            "text": "Hosting renewal",
+            "topic": "forum",
+            "requiresTemplate": "pre_hosting"
+          },
+          {
+            "id": "subj_prize",
+            "text": "You have won",
+            "topic": "general",
+            "requiresTemplate": "pre_prize"
+          },
+          {
+            "id": "subj_note",
+            "text": "A note",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "forum"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "forum_hosting"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "*"
+          ]
+        },
+        "requiredFactors": [
+          "pretextRelevant",
+          "linkCredible"
+        ],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "ok",
+          "missed": "no"
+        },
+        "outcome": {
+          "setGlobal": {
+            "lure_forum_landed": true
+          }
+        }
+      },
+      "ok": false
+    },
+    {
+      "name": "no required factors",
+      "target": {
+        "id": "lure_forum",
+        "address": "webmaster@club.example",
+        "displayName": "Ravi",
+        "role": "Webmaster",
+        "subjects": [
+          {
+            "id": "subj_renewal",
+            "text": "Hosting renewal",
+            "topic": "forum",
+            "requiresTemplate": "pre_hosting"
+          },
+          {
+            "id": "subj_prize",
+            "text": "You have won",
+            "topic": "general",
+            "requiresTemplate": "pre_prize"
+          },
+          {
+            "id": "subj_note",
+            "text": "A note",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "forum"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "forum_hosting"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "*"
+          ]
+        },
+        "requiredFactors": [],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "ok",
+          "missed": "no"
+        },
+        "outcome": {
+          "setGlobal": {
+            "lure_forum_landed": true
+          }
+        }
+      },
+      "ok": false
+    },
+    {
+      "name": "a factors array",
+      "target": {
+        "id": "lure_forum",
+        "address": "webmaster@club.example",
+        "displayName": "Ravi",
+        "role": "Webmaster",
+        "subjects": [
+          {
+            "id": "subj_renewal",
+            "text": "Hosting renewal",
+            "topic": "forum",
+            "requiresTemplate": "pre_hosting"
+          },
+          {
+            "id": "subj_prize",
+            "text": "You have won",
+            "topic": "general",
+            "requiresTemplate": "pre_prize"
+          },
+          {
+            "id": "subj_note",
+            "text": "A note",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "forum"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "forum_hosting"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "*"
+          ]
+        },
+        "requiredFactors": [
+          "pretextRelevant"
+        ],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "ok",
+          "missed": "no"
+        },
+        "outcome": {
+          "setGlobal": {
+            "lure_forum_landed": true
+          }
+        },
+        "factors": [
+          {
+            "id": "pretextRelevant",
+            "mode": "required"
+          }
+        ]
+      },
+      "ok": false
+    },
+    {
+      "name": "outcome.byChoice",
+      "target": {
+        "id": "lure_forum",
+        "address": "webmaster@club.example",
+        "displayName": "Ravi",
+        "role": "Webmaster",
+        "subjects": [
+          {
+            "id": "subj_renewal",
+            "text": "Hosting renewal",
+            "topic": "forum",
+            "requiresTemplate": "pre_hosting"
+          },
+          {
+            "id": "subj_prize",
+            "text": "You have won",
+            "topic": "general",
+            "requiresTemplate": "pre_prize"
+          },
+          {
+            "id": "subj_note",
+            "text": "A note",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "forum"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "forum_hosting"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "*"
+          ]
+        },
+        "requiredFactors": [
+          "pretextRelevant"
+        ],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "ok",
+          "missed": "no"
+        },
+        "outcome": {
+          "setGlobal": {
+            "lure_forum_landed": true
+          },
+          "byChoice": {}
+        }
+      },
+      "ok": false
+    },
+    {
+      "name": "expectedLink",
+      "target": {
+        "id": "lure_forum",
+        "address": "webmaster@club.example",
+        "displayName": "Ravi",
+        "role": "Webmaster",
+        "subjects": [
+          {
+            "id": "subj_renewal",
+            "text": "Hosting renewal",
+            "topic": "forum",
+            "requiresTemplate": "pre_hosting"
+          },
+          {
+            "id": "subj_prize",
+            "text": "You have won",
+            "topic": "general",
+            "requiresTemplate": "pre_prize"
+          },
+          {
+            "id": "subj_note",
+            "text": "A note",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "forum"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "forum_hosting"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "*"
+          ]
+        },
+        "requiredFactors": [
+          "pretextRelevant"
+        ],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "ok",
+          "missed": "no"
+        },
+        "outcome": {
+          "setGlobal": {
+            "lure_forum_landed": true
+          }
+        },
+        "expectedLink": {
+          "realDomain": "a.example"
+        }
+      },
+      "ok": false
+    },
+    {
+      "name": "expectedAttachment",
+      "target": {
+        "id": "lure_forum",
+        "address": "webmaster@club.example",
+        "displayName": "Ravi",
+        "role": "Webmaster",
+        "subjects": [
+          {
+            "id": "subj_renewal",
+            "text": "Hosting renewal",
+            "topic": "forum",
+            "requiresTemplate": "pre_hosting"
+          },
+          {
+            "id": "subj_prize",
+            "text": "You have won",
+            "topic": "general",
+            "requiresTemplate": "pre_prize"
+          },
+          {
+            "id": "subj_note",
+            "text": "A note",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "forum"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "forum_hosting"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "*"
+          ],
+          "expectedAttachment": "pdf"
+        },
+        "requiredFactors": [
+          "pretextRelevant"
+        ],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "ok",
+          "missed": "no"
+        },
+        "outcome": {
+          "setGlobal": {
+            "lure_forum_landed": true
+          }
+        }
+      },
+      "ok": false
+    },
+    {
+      "name": "runsExecutable",
+      "target": {
+        "id": "lure_forum",
+        "address": "webmaster@club.example",
+        "displayName": "Ravi",
+        "role": "Webmaster",
+        "subjects": [
+          {
+            "id": "subj_renewal",
+            "text": "Hosting renewal",
+            "topic": "forum",
+            "requiresTemplate": "pre_hosting"
+          },
+          {
+            "id": "subj_prize",
+            "text": "You have won",
+            "topic": "general",
+            "requiresTemplate": "pre_prize"
+          },
+          {
+            "id": "subj_note",
+            "text": "A note",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "forum"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "forum_hosting"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "*"
+          ]
+        },
+        "requiredFactors": [
+          "pretextRelevant"
+        ],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "ok",
+          "missed": "no"
+        },
+        "outcome": {
+          "setGlobal": {
+            "lure_forum_landed": true
+          }
+        },
+        "runsExecutable": {}
+      },
+      "ok": false
+    },
+    {
+      "name": "no distinctive values",
+      "target": {
+        "id": "lure_forum",
+        "address": "webmaster@club.example",
+        "displayName": "Ravi",
+        "role": "Webmaster",
+        "subjects": [
+          {
+            "id": "subj_renewal",
+            "text": "Hosting renewal",
+            "topic": "forum",
+            "requiresTemplate": "pre_hosting"
+          },
+          {
+            "id": "subj_prize",
+            "text": "You have won",
+            "topic": "general",
+            "requiresTemplate": "pre_prize"
+          },
+          {
+            "id": "subj_note",
+            "text": "A note",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "forum"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [],
+          "minDistinct": 1,
+          "trusts": [
+            "*"
+          ]
+        },
+        "requiredFactors": [
+          "pretextRelevant"
+        ],
+        "advisoryFactors": [],
+        "replies": {
+          "landed": "ok",
+          "missed": "no"
+        },
+        "outcome": {
+          "setGlobal": {
+            "lure_forum_landed": true
+          }
+        }
+      },
+      "ok": false
+    }
+  ]
+}

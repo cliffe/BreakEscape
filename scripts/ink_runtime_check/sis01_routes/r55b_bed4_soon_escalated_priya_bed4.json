@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "Debrief Bed 4 line: b_bed4_soon_escalated"
+  },
+  {
+   "set": {
+    "bed4_escalated": true,
+    "sarah_given_soon_estimate": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "\"soon\" cost him time"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

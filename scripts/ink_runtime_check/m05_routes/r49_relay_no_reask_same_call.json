@@ -1,0 +1,15 @@
+{"steps":[
+{"note":"S9 review M1: Patricia is KO'd and Owen is KO'd while HaX holds the items (has_* true, as it does while a give is in flight). Each relay and resend call ends on a text-free exit, so the re-ask is not offered in the same call."},
+{"set":{"briefing_played":true,"patricia_ko":true,"has_id_badge":true,"relay_pass_received":false}},
+{"talk":"phone","knot":"on_patricia_ko_relay","picks":[]},
+{"said":["contractor pass"],"notSaid":["never reached my kit"]},
+{"talk":"phone","knot":"resend_patricia_pass","picks":[]},
+{"said":["Sending the contractor pass again","[0] Thanks."],"notSaid":["[1] "]},
+{"set":{"owen_ko":true,"has_keycard":true,"has_notes":true}},
+{"talk":"phone","knot":"on_owen_ko_relay","picks":[]},
+{"notSaid":["never reached my kit"]},
+{"set":{"server_badge_obtained":false,"server_password_obtained":false,"found_door_log":false,"door_log_held":false}},
+{"talk":"phone","knot":"resend_owen_relay","picks":[]},
+{"said":["Sending what's missing","[0] Thanks."],"notSaid":["[1] "]},
+{"maxRun":9}
+]}

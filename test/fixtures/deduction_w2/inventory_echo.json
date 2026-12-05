@@ -1,0 +1,12 @@
+[
+  {
+    "id": "evidence",
+    "name": "Evidence",
+    "type": "notes",
+    "takeable": true,
+    "revealsFacts": [
+      "c_a_item",
+      "plain_fact"
+    ]
+  }
+]

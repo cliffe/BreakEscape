@@ -1,0 +1,21 @@
+{
+  "key": "33434d8945edbe5a5f111fc1a0efc58c",
+  "npc": "ghost",
+  "text": "It's that in March this board deferred eighty-five thousand pounds of server work for a three point two million pound scanner.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:11:27Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/33434d8945edbe5a5f111fc1a0efc58c.mp3",
+    "clean_md5": "5b0a8f4a86796e46c94b77cdec88a6ad",
+    "baked_md5": "7c5e67da0de7c8c0b9eb677322027aaa",
+    "baked": "2026-12-05"
+  }
+}

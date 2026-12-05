@@ -1,0 +1,71 @@
+{
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ca19_out": true,
+    "kit_quiet": true
+  },
+  "steps": [
+    {
+      "bark": {
+        "npc": "darren",
+        "event": "global_variable_changed:kit_ca19_there",
+        "data": {
+          "value": true
+        },
+        "has": "quarterly claims"
+      }
+    },
+    {
+      "talk": "darren"
+    },
+    {
+      "said": [
+        "quarterly claims"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca19_restart_choice": "asked"
+      }
+    },
+    {
+      "note": "the chat closes with no answer: conversation_closed writes silent"
+    },
+    {
+      "noBark": {
+        "npc": "darren",
+        "event": "conversation_closed:kit_darren_price"
+      }
+    },
+    {
+      "expect": {
+        "kit_ca19_restart_choice": "silent"
+      }
+    },
+    {
+      "noBark": {
+        "npc": "darren",
+        "event": "global_variable_changed:kit_ca19_restart_choice",
+        "data": {
+          "value": "silent"
+        }
+      }
+    },
+    {
+      "set": {
+        "kit_ca19_done": true
+      }
+    },
+    {
+      "talk": "darren"
+    },
+    {
+      "said": [
+        "Still says restart pending"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

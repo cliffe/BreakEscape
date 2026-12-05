@@ -1,0 +1,14 @@
+{
+  "key": "8a2c79e81c8d632f0f30bcd98eb2974d",
+  "npc": "craig_pickering",
+  "text": "Fair enough. Wasn't going to say anything anyway.",
+  "delivery": "slightly sheepish",
+  "voice": "Fenrir",
+  "style": "Craig Pickering, a Quayholt colleague in his 30s, easy-going and chatty. Speak with a consistent Bristol accent throughout, do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:47:18Z"
+}

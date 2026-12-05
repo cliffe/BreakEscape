@@ -1,0 +1,1523 @@
+/**
+ * The deduction runtime (deduction plan §5.5; P10-U1a: the route client, verdicts, cell and route
+ * claims, close, the offline queue and persistence; P10-U1b: Finish, the retry and openDebrief).
+ *
+ * Opt-in (§4.10): `installDeductionRuntime` returns null before any listener, `window` write, DOM node,
+ * global write or `import()` when the scenario has no `social.deduction`. Importing this module does
+ * nothing beyond defining exports.
+ *
+ * The server holds the case (`player_state['deduction']`, §5.14). The browser keeps the client view
+ * (`case`) in memory and its own private state as one small `ded_*` global per thing (§4.5), each
+ * written through `writeGlobal` and synced as a per-key delta. Every request goes through one ordered
+ * queue; a close is sent only once no `ded_pv`, `ded_pf` or `ded_pr` entry is left.
+ *
+ * The truth is never computed before disclosure (§4.10 invariant 10): `truth` and the grading
+ * functions are called only once a reveal has been merged.
+ */
+
+import * as D from './social-deduction.js';
+import { deductionStrings, fillString, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast } from './deduction-strings.js';
+import { writeGlobal } from './global-writer.js';
+import { playerBusy } from './player-idle.js';
+import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
+
+export const PREFIX = {
+    hint: 'ded_hint', mark: 'ded_mark:', seen: 'ded_seen:', tip: 'ded_tip:', saved: 'ded_saved:', ran: 'ded_ran:',
+    pv: 'ded_pv:', pf: 'ded_pf:', pr: 'ded_pr:', pc: 'ded_pc', nudged: 'ded_nudged:', kow: 'ded_kow:', faded: 'ded_faded:',
+    fight: 'ded_fight:', fl: 'ded_fl:', dseen: 'ded_dseen:'
+};
+export const VERDICT_LIMIT_MS = 5000;
+/** The success screen's idle rule (ui/success-screen.js): 1 s of continuous idle, polled every 250 ms. */
+export const IDLE_MS = 1000;
+export const POLL_MS = 250;
+/**
+ * The tide entries added since a snapshot of `doomBar.getView().recent` (the last three entries, oldest first).
+ * A local mirror of doom-bar.js `newEntries`, kept here so this module imports nothing from doom-bar.js (four
+ * test harnesses load this file with fixed import lists). A parity test holds the two together.
+ */
+export function tideEntriesSince(prev, next) {
+    const a = Array.isArray(prev) ? prev : [];
+    const b = Array.isArray(next) ? next : [];
+    const same = (x, y) => x && y && x.source === y.source && x.amount === y.amount && x.level === y.level;
+    for (let k = Math.min(a.length, b.length); k > 0; k--) {
+        let ok = true;
+        for (let i = 0; i < k && ok; i++) ok = same(a[a.length - k + i], b[i]);
+        if (ok) return b.slice(k);
+    }
+    return b.slice();
+}
+
+/** A concluded mission's Finish retry: the conclude's cadence (conclude-mission.js queueConcludeRetry). */
+export const FINISH_RETRY_MS = 30000;
+/** Finish holds movement until the credits are up, or this long. */
+export const CREDITS_WAIT_MS = 10000;
+/** The minigame scene types that are a chat (F1 holds its card while one is open). */
+export const CHAT_SCENES = Object.freeze(['person-chat', 'phone-chat', 'person-chat-minigame']);
+export const LOAD_SETTLED_CAP_MS = 10000;
+// Not yet in deduction-strings.js (H1's table): the offline verdict line of §5.5. Read from the table
+// first, so the line moves there without a change here.
+const VERDICT_NOTED = 'Your call is noted; it will be filed when the connection is back.';
+const SYNC_OK_EVENT = 'break-escape:sync-ok';
+
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+const readValue = (raw) => {
+    if (typeof raw === 'string') { try { return JSON.parse(raw); } catch (e) { return null; } }
+    return raw;
+};
+
+/** The client view of a case with nothing recorded (§5.14). */
+export function emptyCaseView() {
+    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, deduced: {}, earned: [], fadedEarned: [] };
+}
+
+/**
+ * §5.5 "Where a claim's route comes from": a caller's grant options to the claim `{ via, id }`, or null
+ * when no row matches (logged by the caller). The single mapping for `grantFact`'s cell branch and
+ * `claimRoute`. `timer:<id>` and `trigger:<id>` split on the first `:` only.
+ */
+export function claimFor(options) {
+    const o = isObj(options) ? options : {};
+    const source = typeof o.source === 'string' ? o.source : '';
+    if (source === 'object_interact') return (typeof o.objectId === 'string' && o.objectId) ? { via: 'object', id: o.objectId } : null;
+    for (const via of ['timer', 'trigger']) {
+        if (source.startsWith(`${via}:`) && source.length > via.length + 1) return { via, id: source.slice(via.length + 1) };
+    }
+    if (source === 'osint' || source === 'mail') return { via: source };
+    if ((source === '' || source === 'ink' || source === 'scenario') && typeof o.npcId === 'string' && o.npcId) {
+        return { via: 'npc', id: o.npcId };
+    }
+    return null;
+}
+
+/**
+ * A request that failed in a way the queue keeps: no answer, a 5xx, the format conflict, or a 403. A 403
+ * is the engine's authorisation refusal (Pundit, a lost sign-in): state-sync treats it as a refusal, not
+ * a blip, and stops its confirm loop but keeps the unsaved state for a later sync (state-sync.js
+ * syncConfirmed and _syncOnce). The entry is kept the same way: it is resent only on the next successful
+ * sync or game_loaded, so it never loops while the refusal lasts.
+ */
+function keepsEntry(error) {
+    const status = error && error.status;
+    return !status || status >= 500 || status === 409 || status === 403;
+}
+
+/** The default transport: ApiClient.post, loaded with import() on the first request (after the gate). */
+function defaultApi() {
+    let mod = null;
+    return {
+        async post(endpoint, body) {
+            if (!mod) mod = await import('../api-client.js');
+            return mod.ApiClient.post(endpoint, body);
+        }
+    };
+}
+
+/**
+ * Install the runtime for a scenario with `social.deduction`; null otherwise (§4.10).
+ *
+ * @param {Object} opts
+ * @param {Object} opts.scenario     the stored scenario (window.gameScenario); carries the bootstrap's
+ *                                   `deductionCase`, `deductionEffects` and `deductionReveal`
+ * @param {Object} [opts.dispatcher] the event dispatcher (defaults to window.eventDispatcher)
+ * @param {number} [opts.verdictLimitMs] the ink wait for a verdict answer (5 s; tests shorten it)
+ * @param {number} [opts.idleMs], [opts.pollMs], [opts.finishRetryMs], [opts.creditsWaitMs]  timings (tests shorten them)
+ * @param {Function} [opts.loadRegistry]  resolves the launch registry module (default: import('./minigame-registry.js'))
+ * @param {Object} [opts.api]        transport `{ post(endpoint, body) }` shaped like ApiClient.post
+ *                                   (resolves the JSON of a 2xx, throws an error with `.status`)
+ * @returns {Object|null} the runtime handle, also set on window.deductionRuntime
+ */
+export function installDeductionRuntime({
+    scenario = null, dispatcher = null, api = null, verdictLimitMs = VERDICT_LIMIT_MS,
+    idleMs = IDLE_MS, pollMs = POLL_MS, finishRetryMs = FINISH_RETRY_MS, creditsWaitMs = CREDITS_WAIT_MS,
+    loadRegistry = null
+} = {}) {
+    const deduction = scenario?.social?.deduction;
+    if (!isObj(deduction)) return null;
+    if (typeof window === 'undefined') return null;
+
+    // Idempotent: a second install replaces the first, so no listener is ever doubled.
+    if (window.deductionRuntime && typeof window.deductionRuntime.uninstall === 'function') {
+        try { window.deductionRuntime.uninstall(); } catch (e) { /* the old handle is gone either way */ }
+    }
+
+    const events = dispatcher || window.eventDispatcher || null;
+    const transport = api || defaultApi();
+    const S = deductionStrings(deduction.strings);
+    // BF-E1 reads the re-click line from here (apply-actions.js); the runtime owns the install and uninstall below
+    window.deductionStrings = S;
+    const publishedStrings = S;
+    const social = scenario.social;
+    const suspects = Array.isArray(deduction.suspects) ? deduction.suspects.slice() : [];
+    const verdictsCfg = isObj(deduction.verdicts) ? deduction.verdicts : {};
+    const allowed = Array.isArray(verdictsCfg.allowed) ? verdictsCfg.allowed : [];
+    // The one default for `verdicts.when`, shared with the server (deduction_case.rb `deduction_when`): only
+    // 'final' is final; anything else, a missing value included, is 'anytime' (milestone R1 F4).
+    const when = verdictsCfg.when === 'final' ? 'final' : 'anytime';
+    const revealMode = verdictsCfg.reveal === 'now' ? 'now' : 'end';
+
+    let kase = Object.assign(emptyCaseView(), clone(isObj(scenario.deductionCase) ? scenario.deductionCase : {}));
+    // Whether Finish reaches the ending: from the close answer; on a reload, from the bootstrap when it
+    // carries it, else unknown (null), and step 0 then asks as if true (a warning too many, never too few).
+    let finishEnds = scenario.deductionFinishEnds ?? scenario.deductionCase?.finishEnds ?? null;
+    let revealMerged = false;
+    let installed = true;
+
+    // ---- globals --------------------------------------------------------------------------------
+    const globals = () => window.gameState?.globalVariables || {};
+    const readG = (name) => {
+        const v = readValue(globals()[name]);
+        return v === null ? undefined : v;
+    };
+    /** One key, one delta: writeGlobal then a sync (§4.5). A null value deletes the global. */
+    function writeState(name, value) {
+        writeGlobal(name, value, { openChat: false });
+        if (value === null) { try { delete globals()[name]; } catch (e) { /* frozen in a test */ } }
+        try { window.stateSync?.sync?.(); } catch (e) { /* a failed save retries on the timer */ }
+    }
+    const entries = (prefix) => Object.keys(globals())
+        .filter((k) => k.startsWith(prefix) && readG(k) !== undefined)
+        .map((k) => ({ key: k, value: readG(k) }));
+    const pendingCount = () => entries(PREFIX.pv).length + entries(PREFIX.pf).length + entries(PREFIX.pr).length;
+
+    // ---- announcements (§5.5): created only once the gate has passed -----------------------------
+    const nodes = [];
+    function makeNode(attrs) {
+        if (typeof document === 'undefined' || !document.body || typeof document.createElement !== 'function') return null;
+        const n = document.createElement('div');
+        for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+        n.className = 'visually-hidden ded-announce';
+        n.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;';
+        document.body.appendChild(n);
+        nodes.push(n);
+        return n;
+    }
+    const politeNode = makeNode({ role: 'status', 'aria-live': 'polite' });
+    const alertNode = makeNode({ role: 'alert' });
+    function announce(text, { alert = false } = {}) {
+        const n = alert ? alertNode : politeNode;
+        if (n) n.textContent = text;
+    }
+    function toast(text, { type = 'info', title = S.toastTitle, ms = 5000, alert = false } = {}) {
+        if (!text) return;
+        try { window.gameAlert?.(text, type, title, ms); } catch (e) { /* a toast never stops the runtime */ }
+        announce(text, { alert });
+    }
+    const warn = (text) => toast(text, { type: 'warning', ms: 10000, alert: true });
+
+    // ---- names ------------------------------------------------------------------------------------
+    function nameOf(s) {
+        const p = (Array.isArray(social.people) ? social.people : []).find((x) => x && x.id === s);
+        const i = suspects.indexOf(s);
+        return (p && (p.forms?.full || p.name)) || `Suspect ${i + 1}`;
+    }
+    const profileLabel = (id) => ((Array.isArray(deduction.profiles) ? deduction.profiles : []).find((p) => p && p.id === id) || {}).label || '';
+
+    // ---- held cells (never the truth) -------------------------------------------------------------
+    const intelFacts = () => window.gameScenario?.social?.intelFacts || social.intelFacts || {};
+    const heldCells = () => D.cellsOf(deduction, intelFacts()).filter((c) => c.clue && globals()[intelGlobal(c.fact)] === true);
+    const heldIds = () => heldCells().map((c) => c.fact);
+    const decidable = (s, held = heldIds()) => D.isDecidable(s, held, deduction, intelFacts());
+    /**
+     * EQ13 R1 minor 3: the case view's `earned` (earned cells only) is the server's list. A cell earned
+     * without a client claim (a flag reward, a favour, an item's revealsFacts, a feed post) is held only
+     * once the browser applies the answer that earned it; if that answer was lost or the page reloaded,
+     * make it held now, through writeGlobal, from the entry the server sent. No toast: one quiet log line.
+     * A cell with no entry here is left alone (its answer's own handler merges the entry and grants it).
+     */
+    function reconcileEarned() {
+        if (!installed) return [];
+        const facts = intelFacts();
+        const skeleton = isObj(deduction.skeleton) ? deduction.skeleton : null;
+        const fixed = [];
+        for (const f of Array.isArray(kase.earned) ? kase.earned : []) {
+            // EQ19/EQ16 R1 minor 1: a fade this browser wrote (tamper) on a cell the server had already earned
+            // was dropped by the server (earned fades are read-only), so clear it here; a fade that came from
+            // the server (a reload) is left alone and still shows "(recovered)".
+            // EQ19 R2-1: a cell in the server's `fadedEarned` kept its fade (faded, then earned by a route that
+            // skips the fade check): that fade is real, so keep it and show "(recovered)".
+            if (typeof f === 'string' && tamperedHere.has(f)) {
+                tamperedHere.delete(f);
+                if (!(Array.isArray(kase.fadedEarned) && kase.fadedEarned.includes(f))) {
+                    for (const [name] of fadePairs(f)) {
+                        writeGlobal(name, null, { openChat: false });
+                        try { delete globals()[name]; } catch (e) { /* frozen in a test */ }
+                    }
+                }
+            }
+            if (typeof f !== 'string' || !f || !isObj(facts[f])) continue;
+            if (skeleton && !Object.prototype.hasOwnProperty.call(skeleton, f)) continue;
+            if (globals()[intelGlobal(f)] === true) continue;
+            const r = grantIntelFact(f, { scenario: window.gameScenario || scenario, source: 'deduction_restore' });
+            if (r.granted) fixed.push(f);
+        }
+        if (fixed.length) console.log('[deduction] restored server-earned cells', fixed);
+        return fixed;
+    }
+
+    // ---- the route client and the one ordered queue -----------------------------------------------
+    /** POST deduction/<route>: clientTs at dispatch; server writes applied on every 2xx before it resolves. */
+    async function request(route, body) {
+        const clientTs = window.stateSync?.nextClientTs?.();
+        const answer = await transport.post(`/deduction/${route}`, body);
+        if (answer && (answer.serverGlobals || answer.serverCompletedTasks || answer.serverMissionConcluded || answer.doom)) { // H-n3: a rise at the wall always rides along
+            window.stateSync?.applyServerWrites?.(answer, clientTs);
+        }
+        if (answer && isObj(answer.case)) { kase = Object.assign(emptyCaseView(), clone(answer.case)); reconcileEarned(); clearDeducedSeen(); }
+        syncPoll();
+        return answer;
+    }
+
+    const queue = [];
+    let pumping = false;
+    /** Enqueue synchronously; the job runs only when every job before it has settled. */
+    function enqueue(job) {
+        return new Promise((resolve) => {
+            queue.push({ job, resolve });
+            pump();
+        });
+    }
+    async function pump() {
+        if (pumping) return;
+        pumping = true;
+        while (queue.length) {
+            const { job, resolve } = queue.shift();
+            let out;
+            try { out = await job(); } catch (e) { out = { error: e }; }
+            resolve(out);
+        }
+        pumping = false;
+    }
+    const inFlight = new Set(); // keys of saved entries queued or being sent
+
+    // ---- effects (§5.5 "Talking to the server") ---------------------------------------------------
+    const waitingTamper = [];
+    const tamperedHere = new Set(); // cells this browser faded this session (reconcileEarned undoes one the server had earned)
+    const tamperBusy = new Set(); // tokens whose tamper effect is mid-wait or mid-run (one run per token)
+    const holdsTamper = (e) => Array.isArray(e?.actions) && e.actions.some((a) => a && a.type === 'deduction_tamper');
+    async function runActions(actions, opts) {
+        if (typeof window.applyActions !== 'function') { console.warn('[deduction] applyActions missing; effect not run'); return; }
+        try { await window.applyActions(actions, opts); } catch (e) { console.warn('[deduction] effect failed', e); }
+    }
+    async function runEffects(list, extra) {
+        for (const e of Array.isArray(list) ? list : []) {
+            if (!e || typeof e.token !== 'string' || !installed) continue;
+            const key = `${PREFIX.ran}${e.token}`;
+            if (readG(key) === true) continue;
+            if (holdsTamper(e)) {
+                // At most once. The confirm covers the state before the mark; ded_ran is written after
+                // it, and writeState syncs it (stateSync.sync()) before the fade's own writes, so the
+                // server never gets the fade without the mark (state-sync sends stay in order; §5.5,
+                // risk 26). A reload while the wait is open re-runs the effect. Overlapping calls with
+                // one token (a repeat answer during game_loaded's wait) run it once: tamperBusy.
+                if (tamperBusy.has(e.token) || waitingTamper.some((w) => w.token === e.token)) continue;
+                tamperBusy.add(e.token);
+                try {
+                    const ok = await (window.stateSync?.syncConfirmed?.() ?? Promise.resolve(true));
+                    if (!installed) return; // uninstalled during the confirm: do nothing
+                    if (!ok) { waitingTamper.push(e); continue; }
+                    writeState(key, true);
+                    await runActions(e.actions, { source: 'deduction_server', ...(extra || {}) });
+                } finally {
+                    tamperBusy.delete(e.token);
+                }
+                continue;
+            }
+            writeState(key, true);
+            await runActions(e.actions, { source: 'deduction_server', ...(extra || {}) });
+        }
+    }
+    let waitingRunning = false;
+    let waitingRerun = false; // a call arrived while a run was going: one more pass if that run's confirm fails
+    async function runWaitingTamper() {
+        if (waitingRunning) { waitingRerun = true; return; } // one at a time: a second caller must not shift an empty list
+        waitingRunning = true;
+        waitingRerun = false;
+        try {
+            while (waitingTamper.length && installed) {
+                const ok = await (window.stateSync?.syncConfirmed?.() ?? Promise.resolve(true));
+                if (!installed) return;
+                if (!ok) {
+                    if (waitingRerun) { waitingRerun = false; continue; } // a sync-ok arrived meanwhile: confirm once more
+                    return;
+                }
+                const e = waitingTamper.shift();
+                if (!e) return;
+                if (readG(`${PREFIX.ran}${e.token}`) === true) continue;
+                tamperBusy.add(e.token);
+                try {
+                    writeState(`${PREFIX.ran}${e.token}`, true);
+                    await runActions(e.actions, { source: 'deduction_server' });
+                } finally {
+                    tamperBusy.delete(e.token);
+                }
+            }
+        } finally {
+            waitingRunning = false;
+            waitingRerun = false;
+        }
+    }
+
+    // ---- marks ------------------------------------------------------------------------------------
+    const markOf = (s) => {
+        const m = readG(`${PREFIX.mark}${s}`);
+        return isObj(m) ? m : { mark: 'undecided' };
+    };
+    const isLocked = (s) => !!kase.verdicts?.[s] || readG(`${PREFIX.pv}${s}`) !== undefined;
+    /** The mark that matches a verdict value, keeping the player's profile or reasons. */
+    function matchMark(s, value) {
+        const m = markOf(s);
+        const mark = value === 'guilty' ? 'guilty' : 'clear';
+        if (m.mark === mark) return;
+        writeState(`${PREFIX.mark}${s}`, mark === 'guilty' ? { mark, profile: m.profile || null } : { mark, because: Array.isArray(m.because) ? m.because : [] });
+    }
+
+    // ---- verdicts (§5.5 "Verdicts") ---------------------------------------------------------------
+    /** The local refusals; null when the request may go. */
+    function localRefusal(s, value, kind, { fromClose = false } = {}) {
+        if (!suspects.includes(s)) return 'unknown suspect';
+        if (kind === 'none' && !fromClose) return 'kind';
+        if (kind !== 'ko' && kind !== 'none' && !allowed.includes(kind)) return 'kind';
+        if (when === 'final' && ['accuse', 'act', 'trust'].includes(kind)) return 'kind';
+        if (value !== 'guilty' && value !== 'clear') return 'value';
+        if (value === 'clear' && !['trust', 'final', 'none'].includes(kind)) return 'value';
+        if (value === 'guilty' && kind === 'trust') return 'value';
+        if (kase.closed) return 'case closed';
+        if (kase.verdicts?.[s]) return 'verdict already given';
+        if (readG(`${PREFIX.pv}${s}`) !== undefined) return 'pending';
+        return null;
+    }
+
+    function verdictToast(s, kind, answer, earlyOpen, source) {
+        // verdictBeat "ink": the ink line speaks for a verdict made in ink. A fight or KO verdict has no ink beat,
+        // so it still toasts, at once, as a warning (an info toast would wait behind an open chat).
+        const inkBeat = deduction.verdictBeat === 'ink';
+        // Only while the ink is still held on this answer: an answer that lands after the ink gave up waiting (the
+        // 5 s limit, or a retry after a reload) has no beat to speak for it, so the engine's toast stands in.
+        if (inkBeat && source === 'ink' && inkWaiting.has(s)) return;
+        const toast_ = inkBeat ? (text) => toast(text, { type: 'warning', ms: 8000 }) : toast;
+        if (revealMode === 'now') {
+            const t = isObj(answer.truth) ? answer.truth : {};
+            toast_(outcomeToast(S, answer.outcome, { name: nameOf(s), profileLabel: profileLabel(t.profile), early: earlyOpen }));
+        } else if (kind !== 'final' && kind !== 'none') {
+            toast_(fillString(S.verdictRecorded, { name: nameOf(s), 'kind word': source === 'fight' ? S.kindFight : kindWord(S, kind) }));
+        }
+    }
+
+    function maybeCloseHint() {
+        if (kase.closed || !suspects.length || !suspects.every((x) => kase.verdicts?.[x])) return;
+        const hint = isObj(readG(PREFIX.hint)) ? readG(PREFIX.hint) : {};
+        if (hint.hinted) return;
+        writeState(PREFIX.hint, { ...hint, hinted: true });
+        toast(deduction.closeHint || S.closeHint);
+    }
+
+    /** Apply a verdict answer (a first answer or a stored replay). */
+    async function applyVerdictAnswer(s, value, kind, answer, earlyOpen, source) {
+        writeState(`${PREFIX.pv}${s}`, null);
+        if (answer && answer.recorded) {
+            matchMark(s, value);
+            verdictToast(s, kind, answer, earlyOpen, source);
+            // stakes.solvedTaskLost "verdict": the server skipped the solved task now; mirror it here
+            for (const id of Array.isArray(answer.skippedTasks) ? answer.skippedTasks : []) {
+                try { await window.objectivesManager?.skipTask?.(id); } catch (e) { console.warn('[deduction] skipTask failed', id, e); }
+            }
+            // A fight verdict's lose_ally keeps its global and text at once; only the walk-out waits (d17)
+            await runEffects(answer.effects, source === 'fight' ? { deferLeave: (npc) => deferWalkOut(s, npc, true) } : undefined);
+            maybeCloseHint();
+            return { recorded: true, outcome: answer.outcome };
+        }
+        // A refusal: the mark follows the server's stored verdict, else it is unlocked (local path)
+        const held = kase.verdicts?.[s];
+        if (held) matchMark(s, held.value);
+        return { recorded: false, reason: answer?.reason || 'refused' };
+    }
+
+    // The last verdict answer per suspect, in memory only (never a global, never saved): the board reads it
+    // for a call's result strip. Gone on a reload (icon board plan 1.5, choice b).
+    const lastVerdicts = new Map();
+    const tideRecent = () => {
+        try { const r = window.doomBar?.getView?.()?.recent; return Array.isArray(r) ? r.map(clone) : []; } catch (e) { return []; }
+    };
+    const lastVerdict = (s) => { const v = lastVerdicts.get(s); return v ? clone(v) : null; };
+
+    /** The profile the player named with a guilty call (the Deduced stamp's pick, plan 11.8); null for any other call. */
+    function pickOf(s, value, kind) {
+        if (value !== 'guilty' || kind === 'ko') return null;
+        const p = markOf(s).profile;
+        return typeof p === 'string' && p ? p : null;
+    }
+
+    /** The queued verdict job, for a first call and for a saved `ded_pv` retry alike. */
+    async function sendVerdict(s, value, kind, source, earlyOpen) {
+        const key = `${PREFIX.pv}${s}`;
+        try {
+            if (readG(key) === undefined) return { recorded: false, reason: 'settled' };
+            // The snapshot is taken here, inside the queued job just before the POST, so an earlier queued
+            // call has already landed and cannot pollute this one's diff (icon board plan 1.5).
+            const heldAtCall = heldIds();
+            const tideBefore = tideRecent();
+            const body = { suspect: s, value, kind, source };
+            const pick = pickOf(s, value, kind);
+            if (pick) body.profile = pick;
+            const answer = await request('verdict', body);
+            if (answer && answer.recorded) {
+                lastVerdicts.set(s, {
+                    outcome: answer.outcome ?? null,
+                    truth: isObj(answer.truth) ? clone(answer.truth) : null,
+                    heldAtCall,
+                    // A quiet entry (a source with `toast: false`, like the lodge's wrong_call) skips the rise toast, not the strip:
+                    // the call's own rise is what the result strip's tide chip is for, so it is kept.
+                    doomEntries: tideEntriesSince(tideBefore, tideRecent()).filter((e) => e && typeof e === 'object').map(clone)
+                });
+            }
+            return await applyVerdictAnswer(s, value, kind, answer, earlyOpen, source);
+        } catch (error) {
+            if (!keepsEntry(error)) writeState(key, null);
+            return { recorded: false, pending: keepsEntry(error), error };
+        }
+    }
+    function verdictJob(s, value, kind, source, earlyOpen) {
+        const key = `${PREFIX.pv}${s}`;
+        inFlight.add(key);
+        return enqueue(() => sendVerdict(s, value, kind, source, earlyOpen).finally(() => inFlight.delete(key)));
+    }
+
+    const inkWaiting = new Set(); // suspects whose ink is held on a #verdict answer right now (verdictBeat "ink")
+    async function recordVerdict(s, value, kind, { source = 'scenario', fromClose = false } = {}) {
+        const reason = localRefusal(s, value, kind, { fromClose });
+        if (reason) return { recorded: false, reason };
+        const earlyOpen = !decidable(s);
+        writeState(`${PREFIX.pv}${s}`, { value, kind, source, earlyOpen });
+        if (source === 'ink') inkWaiting.add(s);
+        const job = verdictJob(s, value, kind, source, earlyOpen);
+        let timer = null;
+        const limit = new Promise((resolve) => { timer = setTimeout(() => resolve({ recorded: false, pending: true, limit: true }), verdictLimitMs); });
+        let out;
+        try {
+            out = await Promise.race([job, limit]);
+        } finally {
+            // A rejected job must not leave the toast suppressed for this suspect
+            clearTimeout(timer);
+            inkWaiting.delete(s);
+        }
+        if (out.pending) {
+            toast(S.verdictNoted || VERDICT_NOTED);
+            return { recorded: false, pending: true };
+        }
+        const { error, ...rest } = out;
+        return rest;
+    }
+
+    // ---- knockouts (§5.5 "Knockouts"): the sweep; U2 wires its listeners --------------------------
+    function reconcileKOs() {
+        const hostile = window.npcHostileSystem;
+        if (!hostile || typeof hostile.isNPCKO !== 'function' || kase.closed || !attacksOn()) return [];
+        const out = [];
+        for (const s of suspects) {
+            let ko = false;
+            try { ko = hostile.isNPCKO(s) === true; } catch (e) { ko = false; }
+            if (!ko || kase.verdicts?.[s]) continue;
+            out.push(s);
+            if (readG(`${PREFIX.pv}${s}`) === undefined) recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
+        }
+        return out;
+    }
+
+    // ---- cell and route claims (§5.5 "Cells and the answer key") ----------------------------------
+    async function grantEntries(facts, options) {
+        const ids = Object.keys(isObj(facts) ? facts : {});
+        for (const fact of ids) {
+            await runActions([{ type: 'grant_fact', fact, entry: facts[fact] }], { ...(isObj(options) ? options : {}), source: options?.source || 'deduction_claim' });
+        }
+        return ids;
+    }
+
+    // The cells each settled route claim earned this session, by its ded_pr key (not kept over a reload).
+    // Declared before sendClaim, which writes it, so no early settle can reach it in its temporal dead zone.
+    const routeFacts = new Map();
+
+    async function sendClaim(key, body, options) {
+        try {
+            if (readG(key) === undefined) return { granted: false, reason: 'settled' };
+            const answer = await request('fact', body);
+            writeState(key, null);
+            if (!answer || !answer.granted) {
+                console.warn('[deduction] claim refused', body);
+                return { granted: false };
+            }
+            const facts = await grantEntries(answer.facts, options);
+            // A route claim (ded_pr:) remembers the cells it earned, so a repeat click on the same source can say
+            // they are already held (apply-actions routeHeld). The shipped list has no fact ids to read.
+            // Accepted limit (ROUTEHELD R1 minor 1): only the cells this answer granted are recorded, not the route's
+            // full list. A multi-cell route whose cells pass different gates can say "already" on the click that
+            // earns its last cell. Rare and cosmetic (a hint footer), so it is left.
+            if (key.startsWith(PREFIX.pr)) routeFacts.set(key, facts.slice());
+            return { granted: true, facts };
+        } catch (error) {
+            if (!keepsEntry(error)) writeState(key, null);
+            return { granted: false, pending: keepsEntry(error), error };
+        }
+    }
+    function claimJob(key, body, options) {
+        inFlight.add(key);
+        // A grant_facts batch (R2-1): held open until this claim settles, then it may show its one toast
+        const batch = isObj(options) && isObj(options.batch) ? options.batch : null;
+        if (batch) batch.open += 1;
+        return enqueue(() => sendClaim(key, body, options).finally(() => {
+            inFlight.delete(key);
+            if (batch) { batch.open -= 1; if (typeof batch.flush === 'function') batch.flush(); }
+        }));
+    }
+
+    /** Claim one withheld cell: `ded_pf:<fact>` before the request; the entry merges then grants. */
+    function claimCell(factId, claim, options = {}) {
+        if (!isObj(claim) || typeof claim.via !== 'string') return Promise.resolve({ granted: false, reason: 'no claim' });
+        const key = `${PREFIX.pf}${factId}`;
+        if (inFlight.has(key)) return Promise.resolve({ granted: false, pending: true });
+        const value = claim.id !== undefined ? { via: claim.via, id: claim.id } : { via: claim.via };
+        writeState(key, value);
+        return claimJob(key, { fact: factId, ...value }, options);
+    }
+
+    const warnedNoRow = new Set();
+    /** True once the route's claim settled and every cell it earned is held (the "already in your case file" line). */
+    function routeHeld(options, n) {
+        const claim = claimFor(options);
+        if (!claim || typeof n !== 'number') return false;
+        const facts = routeFacts.get(`${PREFIX.pr}${claim.via}:${claim.id ?? ''}:${n}`);
+        return Array.isArray(facts) && facts.length > 0 && facts.every((f) => globals()[intelGlobal(f)] === true);
+    }
+    /** The route form of a shipped grant (§4.1): options through the claim table, `ded_pr` before the post. */
+    function claimRoute(options, n) {
+        const claim = claimFor(options);
+        if (!claim || typeof n !== 'number') {
+            const tag = String(options?.source || '');
+            if (!warnedNoRow.has(tag)) { warnedNoRow.add(tag); console.warn(`[deduction] route ${n}: no claim for source "${tag}"; not claimed`); }
+            return Promise.resolve({ granted: false, reason: 'no claim' });
+        }
+        const value = { ...claim, n };
+        const key = `${PREFIX.pr}${claim.via}:${claim.id ?? ''}:${n}`;
+        if (inFlight.has(key)) return Promise.resolve({ granted: false, pending: true });
+        writeState(key, value);
+        return claimJob(key, value, options);
+    }
+
+    /** grantFact for the board and `#grant_fact`: a cell goes through claimCell (social-intel's branch). */
+    function grantFact(factId, options = {}) {
+        const result = grantIntelFact(factId, { ...options, scenario: window.gameScenario || scenario });
+        if (result.granted) window.gameAlert?.(result.label, 'info', 'Noted', 4000, clueToastOptions(factId));
+        return result;
+    }
+
+    // ---- close (§5.5 "Closing") -------------------------------------------------------------------
+    /**
+     * The saved entries in the fixed order (ded_pf, ded_pr, ded_pv), each request built from its stored
+     * value, never from its key (an id may hold `:`).
+     */
+    const RESTORE = { source: 'deduction_restore' }; // saved entries re-sent after a load, sync or close: F1 stays silent for them
+    function savedEntries() {
+        const out = [];
+        for (const { key, value } of entries(PREFIX.pf)) {
+            if (isObj(value)) out.push({ key, send: () => sendClaim(key, { fact: key.slice(PREFIX.pf.length), ...value }, RESTORE) });
+        }
+        for (const { key, value } of entries(PREFIX.pr)) {
+            if (isObj(value)) out.push({ key, send: () => sendClaim(key, value, RESTORE) });
+        }
+        for (const { key, value } of entries(PREFIX.pv)) {
+            if (isObj(value)) out.push({ key, send: () => sendVerdict(key.slice(PREFIX.pv.length), value.value, value.kind, value.source || 'retry', value.earlyOpen === true) });
+        }
+        return out;
+    }
+    /** Retry every saved entry through the queue (game_loaded, a successful sync), then a held ded_pc. */
+    function flushPending() {
+        const jobs = [];
+        for (const { key, send } of savedEntries()) {
+            if (inFlight.has(key)) continue;
+            inFlight.add(key);
+            jobs.push(enqueue(() => send().finally(() => inFlight.delete(key))));
+        }
+        if (readG(PREFIX.pc) === true && !inFlight.has(PREFIX.pc)) jobs.push(closeJob({ ink: true }));
+        return Promise.all(jobs);
+    }
+    /** Inside a queued close: the entries still saved are sent once more, in order, inline. */
+    async function retryInline() {
+        for (const { send } of savedEntries()) await send();
+    }
+
+    /** Merge the reveal (§5.5): cells into intelFacts, the rest into social.deduction.reveal. */
+    function mergeReveal(reveal) {
+        if (!isObj(reveal)) return;
+        const live = window.gameScenario?.social || social;
+        live.intelFacts = live.intelFacts || {};
+        for (const [id, entry] of Object.entries(isObj(reveal.facts) ? reveal.facts : {})) live.intelFacts[id] = clone(entry);
+        const { facts, ...rest } = reveal;
+        const ded = live.deduction || deduction;
+        ded.reveal = clone(rest);
+        if (live !== social) { social.intelFacts = live.intelFacts; deduction.reveal = ded.reveal; }
+        revealMerged = true;
+    }
+
+    /** Where an open board shows a view, else the debrief launch (openDebrief, U1b). */
+    function showView(view) {
+        const current = window.MinigameFramework?.currentMinigame;
+        if (current && current.mode === 'deduction' && typeof current.showView === 'function') {
+            current.showView(view);
+            return true;
+        }
+        openDebrief({ view });
+        return false;
+    }
+
+    /** Closing the case ends the fight: every suspect who is hostile and still standing is calmed (live R1, Part 4
+     *  step 1: "Go below" left Hargreaves swinging, and the player was KO'd after the close). A knocked-out suspect
+     *  stays down. The behaviour's own setHostile also clears the red tint and the chase; the bare hostile system is
+     *  the fallback when no behaviour exists (not built yet). Runs when the close lands and on a load of a closed case.
+     *  Re-calming on every load is intended for v1 (a closed case is over; a later mission that wants a post-close
+     *  boss suspect must not rely on a suspect staying hostile across a reload). A fight-verdict suspect also walks out
+     *  at the close (the calm clears her ded_fl pending), accepted: CONTRACT.md section 8. */
+    function standDownHostiles() {
+        if (!kase.closed) return [];
+        const out = [];
+        for (const s of suspects) {
+            if (!hostileNow(s) || koNow(s)) continue;
+            try {
+                const behavior = window.npcBehaviorManager?.getBehavior?.(s);
+                if (behavior && typeof behavior.setHostile === 'function') behavior.setHostile(false);
+                // A punched suspect is hostile in the system only (the behaviour's own flag can read calm and
+                // skip the call): the system is the truth the chase and the attacks read, so calm it directly
+                if (hostileNow(s)) window.npcHostileSystem?.setNPCHostile?.(s, false);
+                if (behavior) { behavior.chasePath = []; behavior.chasePathIndex = 0; behavior.sprite?.clearTint?.(); }
+                out.push(s);
+            } catch (e) { /* a failed stand-down never blocks the close */ }
+        }
+        return out;
+    }
+
+    function applyCloseAnswer(answer) {
+        if (answer && answer.reveal) mergeReveal(answer.reveal);
+        if (answer && answer.finishEnds !== undefined) finishEnds = answer.finishEnds;
+        standDownHostiles();
+        return { ok: true, retry: kase.retry === 'due' };
+    }
+
+    function closeJob({ ink = false, verdicts = null, ko = [] } = {}) {
+        if (ink) inFlight.add(PREFIX.pc);
+        return enqueue(async () => {
+            try {
+                if (pendingCount()) await retryInline();
+                if (pendingCount()) {
+                    if (!ink) warn(S.reachFailed);
+                    return { ok: false, reason: 'offline', pending: ink };
+                }
+                if (kase.closed) {
+                    if (ink) writeState(PREFIX.pc, null);
+                    return ink ? { ok: true, already: true } : { ok: false, reason: 'closed' };
+                }
+                const body = { ko };
+                if (verdicts) body.verdicts = verdicts;
+                const answer = await request('close', body);
+                if (ink) writeState(PREFIX.pc, null);
+                const out = applyCloseAnswer(answer);
+                showView(kase.retry === 'due' ? 'retry' : (kase.disclosed ? 'debrief' : 'board'));
+                return out;
+            } catch (error) {
+                if (ink && !keepsEntry(error)) writeState(PREFIX.pc, null);
+                if (!ink) warn(S.reachFailed);
+                return { ok: false, reason: error && error.status ? 'request' : 'network', pending: ink && keepsEntry(error) };
+            } finally {
+                if (ink) inFlight.delete(PREFIX.pc);
+            }
+        });
+    }
+
+    /** A close from ink or an action: `ded_pc` before any await; held while a verdict or claim is left. */
+    async function close({ source = 'scenario' } = {}) {
+        if (kase.closed) return { ok: true, already: true };
+        const ko = reconcileKOs();
+        if (readG(PREFIX.pc) !== true) writeState(PREFIX.pc, true);
+        if (inFlight.has(PREFIX.pc)) return { ok: false, pending: true };
+        const out = await closeJob({ ink: true, ko });
+        return { ...out, source };
+    }
+
+    /** The board's final call: one close carrying every mark as a `final` verdict (undecided as clear). */
+    async function submitFinal() {
+        const fc = isObj(verdictsCfg.finalCall) ? verdictsCfg.finalCall : {};
+        if (!allowed.includes('final')) return { ok: false, reason: 'kind' };
+        if (kase.closed) return { ok: false, reason: 'closed' };
+        if (fc.requireGlobal && globals()[fc.requireGlobal] !== true) return { ok: false, reason: 'requireGlobal' };
+        const open = suspects.filter((s) => !kase.verdicts?.[s]);
+        // A KO'd or pending suspect gets its verdict from the KO or the queue, not from a mark
+        const koNow = (s) => { try { return window.npcHostileSystem?.isNPCKO?.(s) === true; } catch (e) { return false; } };
+        if (fc.requiresAll === true && open.some((s) => !isLocked(s) && !koNow(s) && markOf(s).mark === 'undecided')) return { ok: false, reason: 'requiresAll' };
+        const ko = reconcileKOs();
+        const verdicts = open.filter((s) => !ko.includes(s))
+            .map((s) => {
+                const value = markOf(s).mark === 'guilty' ? 'guilty' : 'clear';
+                const pick = pickOf(s, value, 'final');
+                return pick ? { suspect: s, value, profile: pick } : { suspect: s, value };
+            });
+        return closeJob({ verdicts, ko });
+    }
+
+    // ---- board-facing state -----------------------------------------------------------------------
+    function setMark(s, mark, { profile = null, because = null } = {}) {
+        if (!suspects.includes(s) || kase.closed || isLocked(s)) return { ok: false };
+        const key = `${PREFIX.mark}${s}`;
+        if (mark === 'undecided') { if (readG(key) !== undefined) writeState(key, null); return { ok: true }; }
+        if (mark !== 'guilty' && mark !== 'clear') return { ok: false };
+        writeState(key, { mark, profile: mark === 'guilty' ? (profile || null) : null, because: mark === 'clear' && Array.isArray(because) ? because.slice() : [] });
+        return { ok: true };
+    }
+
+    /** The "Noted" toast's options: the clue's icon under the icon view, else none (plan 1.8). */
+    function clueToastOptions(factId) {
+        if (deduction.boardView !== 'icons') return {};
+        const bare = String(factId || '').replace(/^intel_/, '');
+        const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.clue && (c.fact === factId || c.fact === bare));
+        const c = cell ? (isObj(deduction.clues) ? deduction.clues[cell.clue] : null) : null;
+        const icon = isObj(c) && typeof c.icon === 'string' && /^[a-z0-9-]+(\/none)?$/.test(c.icon) ? c.icon.split('/')[0] : null;
+        return icon ? { icon: `/break_escape/assets/icons/deduction/${icon}.png` } : {};
+    }
+
+    /** The one-time count tip (plan 1.9): `ded_tip:count`, not `ded_seen:`, so getState().seen never lists it. */
+    function markTipSeen(tip = 'count') {
+        if (tip !== 'count') return false;
+        const key = `${PREFIX.tip}count`;
+        if (readG(key) === true) return false;
+        writeState(key, true);
+        return true;
+    }
+
+    /** The first show of a Deduced stamp (plan 11.8): `ded_dseen:<s>`, so it flashes and announces once. False if already marked. */
+    function markDeducedSeen(s) {
+        if (!suspects.includes(s)) return false;
+        const key = `${PREFIX.dseen}${s}`;
+        if (readG(key) === true) return false;
+        writeState(key, true);
+        return true;
+    }
+
+    /** Wherever a case is adopted (the bootstrap, any answer or lost-answer case), a seen mark whose verdict is gone is cleared, so a new stamp shows once again. */
+    function clearDeducedSeen() {
+        for (const { key } of entries(PREFIX.dseen)) {
+            if (!kase.verdicts?.[key.slice(PREFIX.dseen.length)]) writeState(key, null);
+        }
+    }
+
+    function markSeen() {
+        const written = [];
+        for (const f of heldIds()) {
+            const key = `${PREFIX.seen}${f}`;
+            if (readG(key) === true) continue;
+            writeState(key, true);
+            written.push(f);
+        }
+        return written;
+    }
+
+    function getState() {
+        reconcileKOs();
+        const held = heldIds();
+        const state = { marks: {}, seen: [], dseen: [], faded: [], saved: [], hint: readG(PREFIX.hint) || {} };
+        for (const s of suspects) state.marks[s] = markOf(s);
+        for (const { key } of entries(PREFIX.seen)) state.seen.push(key.slice(PREFIX.seen.length));
+        for (const { key } of entries(PREFIX.dseen)) state.dseen.push(key.slice(PREFIX.dseen.length));
+        for (const { key } of entries(PREFIX.faded)) state.faded.push(key.slice(PREFIX.faded.length));
+        for (const { key } of entries(PREFIX.saved)) state.saved.push(key.slice(PREFIX.saved.length));
+        return {
+            case: clone(kase),
+            truth: (kase.disclosed && revealMerged) ? D.truth(deduction, intelFacts()) : null,
+            held,
+            decidable: suspects.filter((s) => decidable(s, held)),
+            state,
+            finishEnds
+        };
+    }
+
+    // ---- the retry (§5.5 "Retry") -----------------------------------------------------------------
+    /** One queued request; resolves { answer } or { error }, never throws. */
+    const queued = (route, body) => enqueue(async () => {
+        try { return { answer: await request(route, body) }; } catch (error) {
+            if (error && isObj(error.body) && isObj(error.body.case)) { kase = Object.assign(emptyCaseView(), clone(error.body.case)); clearDeducedSeen(); syncPoll(); }
+            return { error };
+        }
+    });
+
+    /** "Try again": the server clears every final verdict and reopens the case; the marks unlock. */
+    async function retryCall() {
+        const { answer, error } = await queued('retry', { choice: 'retry' });
+        if (error) { warn(S.reachFailed); return { ok: false, reason: 'request' }; }
+        applyCloseAnswer(answer);
+        showView(kase.closed ? (kase.disclosed ? 'debrief' : 'retry') : 'board');
+        return { ok: true };
+    }
+
+    /** "See the debrief": the server discloses; `show: false` (a concluded mission) shows nothing. */
+    async function declineRetry({ show = true } = {}) {
+        const { answer, error } = await queued('retry', { choice: 'decline' });
+        if (error) { if (show) warn(S.reachFailed); return { ok: false, reason: 'request', retryable: keepsEntry(error) }; }
+        applyCloseAnswer(answer);
+        if (show) showView('debrief');
+        return { ok: true };
+    }
+
+    // ---- a concluded mission (§5.5 "A concluded mission with the case closed and not finished") -----
+    let concludedSeen = !!window.breakEscapeConfig?.missionConcludedAt;
+    const missionConcluded = () => {
+        if (concludedSeen) return true;
+        try { return window.BondVisualiser?.isMissionOver?.() === true; } catch (e) { return false; }
+    };
+    const closedNotFinished = () => kase.closed === true && kase.finished !== true;
+
+    let concludedRunning = false;
+    /** Decline a due retry without a view, then Finish with step 0 skipped; once at a time. */
+    async function onConcluded() {
+        if (!installed || !closedNotFinished() || concludedRunning || finishing) return;
+        concludedRunning = true;
+        try {
+            if (kase.retry === 'due' && !kase.disclosed) {
+                const out = await declineRetry({ show: false });
+                if (!out.ok) {
+                    // A refusal can carry the disclosed case: go on to Finish. Otherwise retry only if retryable.
+                    if (!kase.disclosed) { if (out.retryable) scheduleFinishRetry(); return; }
+                }
+            }
+            if (kase.disclosed) await finishDebrief({ concluded: true });
+        } finally {
+            concludedRunning = false;
+        }
+    }
+
+    // The poll of BondVisualiser.isMissionOver(): only while the case is closed and not finished.
+    let pollTimer = null;
+    function syncPoll() {
+        const want = installed && closedNotFinished() && !concludedSeen;
+        if (want && !pollTimer && typeof setInterval === 'function') {
+            pollTimer = setInterval(() => {
+                if (!installed || !closedNotFinished()) { syncPoll(); return; }
+                if (waiting) return; // openDebrief's idle loop polls it while it waits
+                if (missionConcluded()) { concludedSeen = true; syncPoll(); onConcluded(); }
+            }, pollMs);
+            pollTimer.unref?.();
+        } else if (!want && pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+        }
+    }
+
+    // The concluded-mission Finish retry: every finishRetryMs and on `online`, one at a time, no toast.
+    let retryTimer = null;
+    const onOnline = () => { if (retryTimer || retryArmed) fireFinishRetry(); };
+    let retryArmed = false;
+    function scheduleFinishRetry() {
+        if (!installed || !closedNotFinished()) return;
+        retryArmed = true;
+        if (retryTimer) clearTimeout(retryTimer);
+        retryTimer = setTimeout(fireFinishRetry, finishRetryMs);
+        retryTimer.unref?.();
+    }
+    function fireFinishRetry() {
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+        retryArmed = false;
+        if (!installed || !closedNotFinished() || finishing || concludedRunning) return;
+        onConcluded();
+    }
+    if (typeof window.addEventListener === 'function') window.addEventListener('online', onOnline);
+
+    // ---- the debrief launch (§5.5 "The debrief, once"; S24) --------------------------------------
+    let launching = false; // set while a launch waits or its board shows
+    let waiting = false;
+    let launchView = null;
+    let watchTimer = null;
+    const isDeductionBoard = (m) => !!m && m.mode === 'deduction' && typeof m.showView === 'function';
+    const currentMinigame = () => window.MinigameFramework?.currentMinigame || null;
+    function busy() { return playerBusy({ minigame: currentMinigame() }); }
+    /** Resolves 'idle' after idleMs of continuous idle, 'concluded' or 'gone'. */
+    function idleWait() {
+        return new Promise((resolve) => {
+            let idleFor = 0;
+            const tick = () => {
+                if (!installed) { resolve('gone'); return; }
+                if (closedNotFinished() && missionConcluded()) { resolve('concluded'); return; }
+                idleFor = busy() ? 0 : idleFor + pollMs;
+                if (idleFor >= idleMs) { resolve('idle'); return; }
+                setTimeout(tick, pollMs);
+            };
+            setTimeout(tick, pollMs);
+        });
+    }
+    async function launchRegistry() {
+        if (loadRegistry) return loadRegistry();
+        return import('./minigame-registry.js');
+    }
+    /** Clear the launch flag once the launched board is no longer the current minigame. */
+    function watchBoard(board) {
+        if (watchTimer) clearInterval(watchTimer);
+        watchTimer = setInterval(() => {
+            if (!installed || currentMinigame() !== board) {
+                clearInterval(watchTimer);
+                watchTimer = null;
+                launching = false;
+            }
+        }, pollMs);
+        watchTimer.unref?.();
+    }
+
+    /**
+     * Show the retry panel or the debrief: on the open deduction board, else by launching the board once
+     * the game is idle. In a concluded mission it launches nothing and runs Finish instead.
+     */
+    function openDebrief({ view = null } = {}) {
+        if (!installed) return false;
+        if (!view) {
+            if (!closedNotFinished()) return false;
+            view = kase.retry === 'due' && !kase.disclosed ? 'retry' : 'debrief';
+        }
+        if (closedNotFinished() && missionConcluded()) { onConcluded(); return false; }
+        const current = currentMinigame();
+        if (isDeductionBoard(current)) { current.showView(view); return true; }
+        launchView = view;
+        if (launching) return false;
+        launching = true;
+        waiting = true;
+        (async () => {
+            const why = await idleWait();
+            waiting = false;
+            if (why === 'concluded') { launching = false; onConcluded(); return; }
+            if (why !== 'idle') { launching = false; return; }
+            try {
+                const { startRegisteredMinigame } = await launchRegistry();
+                startRegisteredMinigame('case-file', { minigameData: { mode: 'deduction' } }, { view: launchView });
+            } catch (e) {
+                console.warn('[deduction] the case file could not be launched', e);
+            }
+            const board = currentMinigame();
+            if (isDeductionBoard(board)) watchBoard(board); else launching = false;
+        })();
+        return true;
+    }
+
+    // ---- Finish (§5.5 "Endings") ------------------------------------------------------------------
+    let finishing = false;
+    /** The globals a credits or closing-card music entry keys on (`global_variable_changed:<name>`). */
+    function creditsGlobals() {
+        const events = (window.gameScenario || scenario)?.music?.events;
+        const out = new Set();
+        for (const e of Array.isArray(events) ? events : []) {
+            if (!e || !(e.credits?.length || e.closingCard)) continue;
+            const m = /^global_variable_changed:(.+)$/.exec(String(e.trigger || ''));
+            if (m) out.add(m[1]);
+        }
+        return out;
+    }
+    const nextFrame = (fn) => (typeof window.requestAnimationFrame === 'function' ? window.requestAnimationFrame(fn) : setTimeout(fn, 16));
+
+    /**
+     * The debrief's Finish (async; the view closes the overlay first and does not await it). Holds
+     * movement and the inventory guard from the call; step 0's ending warning (skipped in a concluded
+     * mission); one syncConfirmed; one deduction/finish; skippedTasks; the effects in their order.
+     */
+    /** A Finish that did not go through (the server refused or errored: live run 1, L7 Part 1 step 3, one 500) leaves
+     *  the debrief closed, since the view closes its overlay first, and nothing else reopens it: the toast says "open
+     *  the case file to try again" and the player cannot. Bring it back once the finish has let go (a next-frame hop). */
+    function reopenDebriefSoon() {
+        setTimeout(() => { try { if (installed && !finishing && closedNotFinished()) openDebrief(); } catch (e) { /* the toast stands */ } }, 0);
+    }
+
+    async function finishDebrief({ concluded = false } = {}) {
+        if (finishing) return { ok: false, reason: 'running' };
+        if (!(kase.closed && kase.disclosed && !kase.finished)) return { ok: false, reason: 'state' };
+        finishing = true;
+        const over = concluded || missionConcluded();
+        const player = window.player || null;
+        const found = player ? player.disableMovement : undefined;
+        if (player) player.disableMovement = true;
+        runtime.blockingInventory = true;
+        let holdForCredits = false;
+        const giveBack = () => { if (player) player.disableMovement = found; };
+        try {
+            // 0. the engine's ending warning
+            let endingConfirmed = false;
+            if (!over && finishEnds !== false && window.endingCheck?.needsAnswer?.() === true) {
+                const endNow = await window.endingCheck.confirm({ reason: 'deduction' });
+                if (!endNow) {
+                    toast(S.toastFinishStays);
+                    return { ok: false, reason: 'keep going' };
+                }
+                endingConfirmed = true;
+            }
+            // 1. the browser's globals on the server first
+            try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* Finish still asks; the server rechecks */ }
+            // 2. the request
+            const { answer, error } = await queued('finish', { endingConfirmed });
+            if (error || !answer) {
+                if (!over) { warn(S.toastFinishStopped); reopenDebriefSoon(); }
+                else if (!error || keepsEntry(error)) scheduleFinishRetry();
+                else console.warn('[deduction] Finish refused; not retried', error.status);
+                return { ok: false, reason: 'request' };
+            }
+            // 3. skipped tasks, then the effects (one flat list: the collected group, then onClose)
+            for (const id of Array.isArray(answer.skippedTasks) ? answer.skippedTasks : []) {
+                try { await window.objectivesManager?.skipTask?.(id); } catch (e) { console.warn('[deduction] skipTask failed', id, e); }
+            }
+            const list = Array.isArray(answer.effects) ? answer.effects
+                : (isObj(answer.effects) ? [].concat(answer.effects.collected || [], answer.effects.onClose || []) : []);
+            await runEffects(list);
+            // 4. settled or not
+            if (answer.settled !== true) {
+                if (over) scheduleFinishRetry(); else { warn(S.toastFinishStopped); reopenDebriefSoon(); }
+                return { ok: false, reason: 'unsettled' };
+            }
+            const credits = creditsGlobals();
+            holdForCredits = !over && player && Object.keys(isObj(answer.serverGlobals) ? answer.serverGlobals : {}).some((g) => credits.has(g));
+            return { ok: true, settled: true };
+        } finally {
+            runtime.blockingInventory = false;
+            finishing = false;
+            if (holdForCredits) {
+                const start = Date.now();
+                const wait = () => {
+                    let open = false;
+                    try { open = window.BondVisualiser?.isOpen?.() === true; } catch (e) { open = false; }
+                    if (open || !installed || Date.now() - start >= creditsWaitMs) giveBack(); else nextFrame(wait);
+                };
+                wait();
+            } else {
+                giveBack();
+            }
+            syncPoll();
+        }
+    }
+
+    // ---- listeners (after the gate) ---------------------------------------------------------------
+    const listeners = [];
+    function on(event, fn) {
+        if (!events || typeof events.on !== 'function') return;
+        events.on(event, fn);
+        listeners.push([event, fn]);
+    }
+    // loadSettled(): the game_loaded chain, then a sentinel on the ordered queue (so every claim already queued has
+    // settled); never rejects; capped 10 s after game_loaded (request has no timeout). Created here, not on demand.
+    let settleLoad = () => {};
+    const loadSettledPromise = new Promise((resolve) => { settleLoad = resolve; });
+    let loadCapTimer = null;
+    on('game_loaded', () => {
+        if (!loadCapTimer && installed) loadCapTimer = setTimeout(() => { loadCapTimer = null; settleLoad(); }, LOAD_SETTLED_CAP_MS);
+        try {
+            const effects = scenario.deductionEffects;
+            reconcileEarned(); // before the effects, so a tamper never fades a cell the server has earned
+            // A replayed fight verdict keeps the same walk-out deferral as the live path (d17, R1 m1)
+            const replayDefer = { deferLeave: (npc) => suspects.includes(npc) && isFightVerdict(npc) && deferWalkOut(npc, npc, false) };
+            const chain = Promise.resolve(runEffects(effects, replayDefer)).then(() => runWaitingTamper()).then(() => flushPending())
+                .then(() => { if (installed && closedNotFinished()) openDebrief(); });
+            chain.catch(() => {}).then(() => enqueue(() => null)).finally(() => { if (loadCapTimer) { clearTimeout(loadCapTimer); loadCapTimer = null; } settleLoad(); });
+        } catch (e) {
+            if (loadCapTimer) { clearTimeout(loadCapTimer); loadCapTimer = null; }
+            settleLoad();
+            throw e;
+        }
+    });
+    on('mission_concluded', () => {
+        concludedSeen = true;
+        syncPoll();
+        if (closedNotFinished()) onConcluded();
+    });
+    const onSyncOk = () => { if (!installed) return; runWaitingTamper(); if (pendingCount() || readG(PREFIX.pc) === true) flushPending(); };
+    if (typeof window.addEventListener === 'function') window.addEventListener(SYNC_OK_EVENT, onSyncOk);
+
+    if (isObj(scenario.deductionReveal)) mergeReveal(scenario.deductionReveal);
+
+    // ---- runtime events (P10-U2; §5.5 "Knockouts", "Tampering", "Favours", "The nudge") ------------
+    const FADED = 'deduction_faded_';
+    const DECIDABLE = 'deduction_decidable_';
+    const bareId = (id) => (typeof id === 'string' && id.startsWith('se_intel_') ? id.slice('se_intel_'.length) : id);
+    const attacksOn = () => (window.gameScenario || scenario)?.disableAttacks !== true;
+    const isChat = (m) => !!m && CHAT_SCENES.includes(m._sceneType);
+    // A favour's removal waits for any open minigame except the chat it was asked in (F2: remove_item
+    // with a chat open removes at once and the chat stays open)
+    const minigameBlocks = () => { const m = currentMinigame(); return !!m && !isChat(m); };
+    const koNow = (s) => { try { return window.npcHostileSystem?.isNPCKO?.(s) === true; } catch (e) { return false; } };
+    const judged = (s) => !!kase.verdicts?.[s] || readG(`${PREFIX.pv}${s}`) !== undefined || koNow(s);
+    const truthy = (name) => readG(name) === true;
+    /** Several writes, one sync, so they travel in one delta (§4.5). */
+    function writeTogether(pairs) {
+        for (const [name, value, opts] of pairs) writeGlobal(name, value, { openChat: false, ...(opts || {}) });
+        try { window.stateSync?.sync?.(); } catch (e) { /* a failed save retries on the timer */ }
+    }
+
+    // Knockouts: a suspect's KO is a `ko` verdict whatever `allowed` and `when` say, with attacks on.
+    function onKO(data) {
+        const s = data && data.npcId;
+        if (!installed || !suspects.includes(s) || !attacksOn()) return;
+        recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
+    }
+    /** The first punch on a calm suspect: one warning per suspect (`ded_kow:<s>`), alert node, 10 s. */
+    function onFirstPunch(s, data) {
+        if (!installed || !data || data.wasFriendly !== true || !attacksOn()) return;
+        if (kase.closed || kase.verdicts?.[s]) return;
+        const key = `${PREFIX.kow}${s}`;
+        if (truthy(key)) return;
+        writeState(key, true);
+        warn(firstPunchNotice(S, deduction.stakes?.rigidity === 'strict', false));
+    }
+
+
+    // ---- a fight's deferred walk-out (EP1, d17) -------------------------------------------------------
+    // A fight verdict's `lose_ally` must not walk the suspect out mid-fight. applyActions asks deferLeave; the
+    // walk-out is saved as `ded_fl:<npc>` (it survives a reload) and runs when the fight is over without a
+    // knockout (calmed, or the player left the room). A knockout drops it: she is down, not walking away.
+    // `ded_fl:<npc>` is written only once the NPC is actually hostile (R1 m3): a live fight verdict is recorded before the
+    // swing lands, so until then the walk-out waits in memory (flPending) and is promoted when she turns hostile.
+    const flPending = new Set();
+    const isFightVerdict = (s) => truthy(`${PREFIX.fight}${s}`) || kase.verdicts?.[s]?.kind === 'ko';
+    function deferWalkOut(s, npc, live) {
+        if (npc !== s || koNow(s)) return false;
+        if (hostileNow(s)) { writeState(`${PREFIX.fl}${s}`, true); return true; }
+        if (!live) return false; // a replay with nobody fighting: the fight is over, she walks out now
+        flPending.add(s);
+        return true;
+    }
+    function promoteWalkOut(s) {
+        if (!flPending.has(s)) return;
+        flPending.delete(s);
+        if (installed && !koNow(s)) writeState(`${PREFIX.fl}${s}`, true);
+    }
+    /** Where the NPC is now (its runtime position), not its registry home room (R1 m2). */
+    const npcRoomNow = (s) => window.npcBehaviorManager?.getBehavior?.(s)?.roomId ?? window.npcManager?.getNPC?.(s)?.roomId ?? null;
+    function playerGone(s) {
+        const here = npcRoomNow(s);
+        const mine = window.currentPlayerRoom;
+        return !!(here && mine && here !== mine);
+    }
+    function settleWalkOut(s, { keepWhileHostile = false } = {}) {
+        const key = `${PREFIX.fl}${s}`;
+        if (!installed || !truthy(key)) return;
+        if (koNow(s)) { writeState(key, null); return; }
+        if (keepWhileHostile && hostileNow(s)) return;
+        writeState(key, null);
+        runActions([{ type: 'lose_ally', npc: s }], { source: 'deduction_server' });
+    }
+    function settleWalkOuts(opts) { for (const s of suspects) settleWalkOut(s, opts); }
+
+    // ---- the first-punch confirm (EP1, lodge plan §8.1, d17) -----------------------------------------
+    // Starting a fight with a case suspect is a naming. player-combat.js asks fightGate before a punch
+    // lands; on "confirm" it holds the whole swing and calls startFight, which asks the player ("Not yet"
+    // first and focused, Esc safe) and, on "Fight", records the `ko` verdict through the server-graded
+    // route. Only once the server answers recorded: true does combat land a fresh hit. Never queued: a
+    // refusal or no answer means no fight. A scenario with no case has no runtime, so no gate (§4.10).
+    const hostileNow = (s) => { try { return window.npcHostileSystem?.isNPCHostile?.(s) === true; } catch (e) { return false; } };
+    let fightAsking = null;
+    const fightPending = new Set(); // suspects whose fight request has not settled (EP1-R2-2)
+    const holdToasted = new Set(); // suspects whose "Waiting for an answer." toast was shown for this pending fight (EP1-R3-2)
+    /** "confirm" for a calm case suspect with no verdict while the case is open and attacks are on; "hold" while
+     *  that suspect's fight request is still pending (combat drops them from the swing and lands the rest); else "pass". */
+    function fightGate(s) {
+        if (!installed || !suspects.includes(s) || !attacksOn() || kase.closed) return 'pass';
+        if (isLocked(s) || hostileNow(s) || koNow(s)) return 'pass';
+        return fightPending.has(s) ? 'hold' : 'confirm';
+    }
+    /** A punch at a held suspect: one short toast per pending fight, never a second confirm (EP1-R3-2). */
+    function fightHeld(s) {
+        if (holdToasted.has(s)) return;
+        holdToasted.add(s);
+        warn(S.fightWaiting);
+    }
+    /** A recorded answer that came after the time limit: the suspect is now hostile, with no hit (R2-2). */
+    function lateFight(s) {
+        try {
+            if (!hostileNow(s) && !koNow(s)) {
+                window.npcHostileSystem?.setNPCHostile?.(s, true);
+                window.eventDispatcher?.emit?.(`npc_attacked:${s}`, { npcId: s, wasFriendly: true });
+            }
+            // The answer came after the limit: if the player has already gone, there is no later room change to settle it (R1 m3)
+            promoteWalkOut(s);
+            if (playerGone(s)) settleWalkOut(s);
+        } catch (e) { /* the verdict stands either way */ }
+    }
+    /** The confirm, then the verdict. Resolves { started: true } only when the server recorded it. */
+    async function startFight(s) {
+        if (fightGate(s) === 'hold') return { started: false, reason: 'asking' };
+        if (fightGate(s) !== 'confirm') return { started: false, reason: 'pass' };
+        if (fightAsking || fightPending.has(s)) return { started: false, reason: 'asking' };
+        const ask = window.gameConfirm;
+        if (typeof ask !== 'function') { console.warn('[deduction] gameConfirm missing; no fight'); return { started: false, reason: 'no confirm' }; }
+        fightAsking = s;
+        // The default text has no strict warning; a mission's own fightConfirm is used as written (R1-4)
+        const strictFight = deduction.stakes?.rigidity === 'strict' && !(isObj(deduction.strings) && deduction.strings.fightConfirm);
+        try {
+            let yes = false;
+            try {
+                yes = await ask(fillString(S.fightConfirm, { name: nameOf(s) }) + (strictFight ? S.firstPunchStrict : ''), S.fightConfirmFight, S.fightConfirmNotYet, { safeFirst: true });
+            } catch (e) { yes = false; }
+            if (yes !== true) return { started: false, reason: 'not yet' };
+            // The suspect turned hostile while the confirm was up: the fight is on, nothing to record (R1-6)
+            if (hostileNow(s)) return { started: false, reason: 'hostile' };
+            const refusal = fightGate(s) === 'confirm' ? localRefusal(s, 'guilty', 'ko') : 'changed';
+            const offline = typeof navigator !== 'undefined' && navigator && navigator.onLine === false;
+            if (refusal || offline) { warn(S.fightRefused); return { started: false, reason: refusal || 'offline' }; }
+            const earlyOpen = !decidable(s);
+            // The debrief's "Named by starting a fight" mark goes down first so a reload cannot lose it;
+            // it is cleared when the answer is not a recorded verdict (R1-5)
+            const fightKey = `${PREFIX.fight}${s}`;
+            writeState(fightKey, true);
+            // The mark stays while the answer may still arrive; it goes only when no verdict is held (R2-2, R2-3)
+            const dropMark = () => { if (!kase.verdicts?.[s]) writeState(fightKey, null); };
+            fightPending.add(s);
+            const job = enqueue(async () => {
+                const answer = await request('verdict', { suspect: s, value: 'guilty', kind: 'ko', source: 'fight' });
+                if (!(answer && answer.recorded)) dropMark();
+                return applyVerdictAnswer(s, 'guilty', 'ko', answer, earlyOpen, 'fight');
+            });
+            const settled = () => { fightPending.delete(s); holdToasted.delete(s); };
+            job.then(settled, settled);
+            // No time limit on the server is no fight (R1-2); a late recorded answer still updates the case
+            let timer = null;
+            const limit = new Promise((resolve) => { timer = setTimeout(() => resolve({ recorded: false, limit: true }), verdictLimitMs); });
+            const out = await Promise.race([job, limit]);
+            clearTimeout(timer);
+            if (out && out.limit) {
+                // A late recorded answer makes the toast true: the fight starts then (hostile, npc_attacked, no damage)
+                job.then((late) => {
+                    if (late && late.recorded) lateFight(s);
+                    else if (!(late && late.error && keepsEntry(late.error))) dropMark();
+                }, () => {});
+                // Not "refused": the answer may still arrive as recorded (EP1-R3-1)
+                warn(S.fightSlow);
+                return { started: false, reason: 'limit' };
+            }
+            if (out && out.recorded === true) return { started: true, outcome: out.outcome };
+            if (!(out && out.error && keepsEntry(out.error))) dropMark();
+            warn(S.fightRefused);
+            return { started: false, reason: out?.reason || (out?.error ? 'no answer' : 'refused') };
+        } finally {
+            fightAsking = null;
+        }
+    }
+
+    // Tampering
+    const isHeld = (f) => globals()[intelGlobal(f)] === true;
+    const isFaded = (f) => truthy(`${PREFIX.faded}${f}`) || truthy(`${FADED}${f}`);
+    const fadePairs = (f) => [[`${FADED}${f}`, true, { openChat: true }], [`${PREFIX.faded}${f}`, true]];
+    function slotLabel(slot) {
+        const y = (Array.isArray(deduction.slots) ? deduction.slots : []).find((x) => x && x.id === slot);
+        return (y && y.label) || slot;
+    }
+    function tamperDefault(f) {
+        const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.fact === f);
+        if (!cell) return null;
+        return fillString(S.tamperDefault, { name: nameOf(cell.suspect), 'slot label': slotLabel(cell.slot) });
+    }
+    /** Fade the first fact of the list neither held nor faded; both fade globals in one delta. */
+    function tamper(factIds, { text = null, emptyText = null } = {}) {
+        if (!installed) return null;
+        const ids = (Array.isArray(factIds) ? factIds : []).filter((x) => typeof x === 'string' && x).map(bareId);
+        for (const f of ids) {
+            const key = `${PREFIX.saved}${f}`;
+            if (isHeld(f) && !truthy(key)) writeState(key, true);
+        }
+        const f = ids.find((x) => !isHeld(x) && !isFaded(x));
+        if (!f) {
+            console.log('[deduction] tamper: nothing left to fade', ids);
+            if (!kase.closed && emptyText) toast(emptyText, { type: 'warning' });
+            return null;
+        }
+        writeTogether(fadePairs(f));
+        tamperedHere.add(f);
+        // After close the fade is recorded for the debrief and nothing else shows
+        if (!kase.closed) {
+            const line = text || deduction.tamperText || tamperDefault(f);
+            if (line) toast(line, { type: 'warning' }); else console.warn('[deduction] tamper: no cell for', f);
+        }
+        return f;
+    }
+    /** Install: either fade global true makes both true (a flush lost between the two). */
+    function repairFades() {
+        const ids = new Set();
+        for (const k of Object.keys(globals())) {
+            if (k.startsWith(PREFIX.faded) && truthy(k)) ids.add(k.slice(PREFIX.faded.length));
+            else if (k.startsWith(FADED) && truthy(k)) ids.add(k.slice(FADED.length));
+        }
+        const pairs = [];
+        for (const f of ids) for (const p of fadePairs(f)) if (!truthy(p[0])) pairs.push(p);
+        if (pairs.length) writeTogether(pairs);
+    }
+
+    // Favours
+    const favourOf = (s) => (isObj(deduction.favours) && isObj(deduction.favours[s]) ? deduction.favours[s] : null);
+    const favourDone = (s) => Array.isArray(kase.favours) && kase.favours.includes(s);
+    const favourRunning = new Set();
+    const freeWaiters = [];
+    /** Resolves once no minigame but a chat is open (checked again on each `minigame_ended`). */
+    const whenFree = () => (minigameBlocks() ? new Promise((resolve) => freeWaiters.push(resolve)) : Promise.resolve());
+    function grantFavourFacts(s, facts) {
+        const map = isObj(facts) ? facts : {};
+        const live = window.gameScenario?.social || social;
+        live.intelFacts = live.intelFacts || {};
+        if (live !== social) social.intelFacts = live.intelFacts;
+        let n = 0;
+        for (const [raw, entry] of Object.entries(map)) {
+            const id = bareId(raw);
+            if (isObj(entry) && !Object.prototype.hasOwnProperty.call(live.intelFacts, id)) live.intelFacts[id] = clone(entry);
+            const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source: 'deduction_favour', npcId: s });
+            if (r && r.granted) n += 1;
+        }
+        if (n > 0) toast(grantNotice(S, n, fillString(S.placeFavour, { name: nameOf(s) })), { ms: 4000 });
+        return n;
+    }
+    /** One deduction/favour; the facts with one batch toast, then the effects (the server puts remove_item first). */
+    function doFavour(s) {
+        if (!installed || !favourOf(s) || favourDone(s) || favourRunning.has(s)) return Promise.resolve({ ok: false, reason: 'not offered' });
+        favourRunning.add(s);
+        return (async () => {
+            try {
+                const { answer, error } = await queued('favour', { suspect: s });
+                if (error || !answer) { warn(S.reachFailed); return { ok: false, reason: 'request' }; }
+                const granted = grantFavourFacts(s, answer.facts);
+                await whenFree();
+                if (installed) await runEffects(answer.effects);
+                return { ok: true, granted };
+            } finally {
+                favourRunning.delete(s);
+            }
+        })();
+    }
+    /** Re-removal: a pickup of a done favour's item (a restore after a lost flush, or a later pickup). */
+    function onPickup(data) {
+        const itemId = data && data.itemId;
+        if (!installed || typeof itemId !== 'string' || !itemId) return;
+        for (const s of Array.isArray(kase.favours) ? kase.favours : []) {
+            if (favourOf(s)?.item === itemId) { runActions([{ type: 'remove_item', item: itemId }], { source: 'deduction_favour' }); return; }
+        }
+    }
+
+    // The nudge
+    const nudgedKey = (s) => `${PREFIX.nudged}${s}`;
+    const nudgedRaw = (s) => globals()[nudgedKey(s)];
+    function nudgeText(s) {
+        let ev = null;
+        try { ev = D.evaluateSuspect(s, heldIds(), deduction, intelFacts()); } catch (e) { ev = null; }
+        const parts = [fillString(S.nudge, { name: nameOf(s) }), nudgeHowLine(S, ev, deduction.clues) || S.nudgeHowCount];
+        return parts.join(' ');
+    }
+    function showNudge(s) {
+        writeState(nudgedKey(s), true);
+        if (kase.closed || judged(s)) return; // judged or closed while it waited: never nudged
+        toast(nudgeText(s));
+    }
+    function onIntel(data) {
+        if (!installed || deduction.nudge !== true || kase.closed) return;
+        const id = bareId(data && data.id);
+        const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.fact === id);
+        if (!cell || !cell.clue) return;
+        const held = heldIds();
+        const hold = isChat(currentMinigame());
+        for (const s of suspects) {
+            if (nudgedRaw(s) !== undefined || judged(s) || !decidable(s, held)) continue;
+            // The public global at once (an open chat reads it); only the toast waits for the chat
+            writeTogether([[`${DECIDABLE}${s}`, true, { openChat: true }], [nudgedKey(s), hold ? 'pending' : true]]);
+            if (!hold) toast(nudgeText(s));
+        }
+    }
+    function showHeldNudges() {
+        if (!installed || isChat(currentMinigame())) return;
+        for (const s of suspects) if (nudgedRaw(s) === 'pending') showNudge(s);
+    }
+
+    // The key goes first so an exception in onKO cannot leave a walk-out behind (R1 m5)
+    on('npc_ko', (data) => {
+        const id = data && data.npcId;
+        flPending.delete(id);
+        if (truthy(`${PREFIX.fl}${id}`)) writeState(`${PREFIX.fl}${id}`, null);
+        onKO(data);
+    });
+    on('npc_hostile_state_changed', (data) => {
+        if (!data || !suspects.includes(data.npcId)) return;
+        if (data.isHostile === true) promoteWalkOut(data.npcId);
+        else if (data.isHostile === false) { flPending.delete(data.npcId); settleWalkOut(data.npcId); } // a calm or a respawn reset ends the fight
+    });
+    for (const s of suspects) on(`npc_attacked:${s}`, (data) => { promoteWalkOut(s); onFirstPunch(s, data); });
+    on('game_loaded', () => { if (!installed) return; reconcileKOs(); showHeldNudges(); standDownHostiles(); settleWalkOuts({ keepWhileHostile: true }); });
+    on('room_entered', (data) => {
+        if (!installed) return;
+        reconcileKOs();
+        // the player left a fight: the deferred walk-out runs (d17)
+        for (const s of suspects) {
+            if (!truthy(`${PREFIX.fl}${s}`)) continue;
+            const here = npcRoomNow(s);
+            if (data && data.roomId && here && data.roomId !== here) settleWalkOut(s);
+        }
+    });
+    on('item_picked_up:*', onPickup);
+    on('intel_collected', onIntel);
+    on('minigame_ended', () => {
+        if (!installed) return;
+        showHeldNudges();
+        if (!minigameBlocks()) for (const resolve of freeWaiters.splice(0)) resolve();
+    });
+    repairFades();
+
+    const runtime = {
+        recordVerdict,
+        fightGate,
+        fightHeld,
+        startFight,
+        claimCell,
+        claimRoute,
+        routeHeld,
+        claimFor,
+        close,
+        submitFinal,
+        reconcileKOs,
+        tamper,
+        doFavour,
+        grantFact,
+        setMark,
+        markSeen,
+        markTipSeen,
+        markDeducedSeen,
+        lastVerdict,
+        clueIcon: (factId) => clueToastOptions(factId).icon || null,
+        getState,
+        /** True while a first-punch confirm or its verdict request is unsettled: a doom threshold's confirm waits (doom/CONTRACT.md section 8). */
+        fightBusy: () => !!fightAsking || fightPending.size > 0,
+        runEffects,
+        reconcileEarned,
+        /** Resolves (never rejects) once the game_loaded chain and every claim queued before it have settled, or 10 s after game_loaded. */
+        loadSettled: () => loadSettledPromise,
+        flushPending,
+        announce,
+        isLocked,
+        strings: S,
+        retryCall,
+        declineRetry,
+        finishDebrief,
+        openDebrief,
+        /** True while Finish runs (steps 0 to 4): forced-minigame-guard.js blocks inventory clicks. */
+        blockingInventory: false,
+        uninstall() {
+            installed = false;
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+            if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+            if (loadCapTimer) { clearTimeout(loadCapTimer); loadCapTimer = null; }
+            settleLoad();
+            if (typeof window.removeEventListener === 'function') window.removeEventListener('online', onOnline);
+            for (const [event, fn] of listeners) { try { events.off?.(event, fn); } catch (e) { /* gone */ } }
+            listeners.length = 0;
+            if (typeof window.removeEventListener === 'function') window.removeEventListener(SYNC_OK_EVENT, onSyncOk);
+            for (const n of nodes) { try { n.remove ? n.remove() : n.parentNode?.removeChild(n); } catch (e) { /* gone */ } }
+            nodes.length = 0;
+            if (window.deductionRuntime === runtime) delete window.deductionRuntime;
+            if (window.deductionStrings === publishedStrings) delete window.deductionStrings;
+        }
+    };
+    Object.defineProperty(runtime, 'case', { get: () => clone(kase) });
+    window.deductionRuntime = runtime;
+    if (isObj(scenario.deductionCase)) clearDeducedSeen(); // the bootstrap adopts a case too (a retry done elsewhere); no case at all adopts nothing, so no mark goes
+    syncPoll();
+    return runtime;
+}
+
+export default installDeductionRuntime;

@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: Terminal Phone Voice",
+  "description": "Development test scenario for the terminal phone theme speaking its NPC's lines. One terminal-theme contact has a voice and fx (as Ghost in m02) and a few lines, including > system lines that stay silent. Used to verify the voice, the typeout pacing, the widescreen shell and the 503 fallback.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

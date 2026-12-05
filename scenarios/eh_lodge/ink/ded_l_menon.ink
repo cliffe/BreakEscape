@@ -1,0 +1,264 @@
+// Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
+// Ravi Menon, volunteer webmaster and AV. A suspect. The same shape as every suspect (§2.2 parity; see
+// ded_l_quayle.ink's header). His show-me: the forum admin page, signed in as DeepOne. His gossip:
+// Wrona's flask (§5.1 ring). Truth rule (S12): nothing false stated as fact; grants only on a true thing
+// seen or heard first-hand. DL8: show-me and gossip grants are gated only on se_intel_<fact> and
+// ded_l_menon_questions. ded_l_menon_wary is set by the scenario when he catches the player at his post.
+// lodge_got_cable is set by the cable's onPickup in the cloakroom. Resting point: hub.topics.
+// LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
+// reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
+// preview in the ask. P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing
+// (Menon and Oduya their own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
+// LODGE_RECKLESS_FIX I1 (R1 M1, M5, m5, m6, m10): the vouch reads as a verdict and both confirms say it is
+// final, the same text every time (never keyed on evidence). One named Narrator beat follows each #verdict,
+// with a branch for the tide already at the cap; the offline else stays silent. The favour line shows on the
+// first favour only, and the first wrong call says the every-call task is gone. Same lines in all five.
+VAR deduction_verdict_ded_l_menon = ""
+VAR deduction_outcome_ded_l_menon = ""
+VAR deduction_favour_ded_l_menon = false
+VAR deduction_closed = false
+VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
+VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
+VAR menon_tide_noted = false
+VAR menon_print_noted = false
+VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
+VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
+VAR deduction_favour_ded_l_quayle = false // Server-written (I1: the favour line shows on the first favour only)
+VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
+VAR deduction_favour_ded_l_wrona = false // Server-written (I1: the favour line shows on the first favour only)
+VAR deduction_favour_ded_l_hargreaves = false // Server-written (I1: the favour line shows on the first favour only)
+VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
+VAR ded_l_menon_questions = 0
+VAR ded_l_menon_wary = false
+VAR ded_l_menon_named = false
+VAR se_intel_lodge_menon_online = false // Synced scenario global
+VAR se_intel_lodge_wrona_have_2 = false
+VAR lodge_got_cable = false
+VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning itself now shows at every ask, alike in all five (CULT_PENALTY §5)
+VAR menon_asked = false
+VAR menon_given = false
+VAR menon_met = false
+VAR menon_lure_heard = false
+VAR menon_caught = false
+
+=== start ===
+// A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
+{ menon_met: -> hub }
+~ menon_met = true
+Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug. Mind the cables, they bite.
+-> hub.topics
+
+=== hub ===
+{
+- ded_l_menon_named:
+    { deduction_outcome_ded_l_menon == "right_guilty":
+        Ravi Menon: Oh. You. Got me, apparently. I'm still not showing you anything. #delivery: flat, bitter
+    - else:
+        Ravi Menon: Oh. You. I'm not showing you anything else, just so we're clear. #delivery: cold, hurt
+    }
+- lodge_lure_forum_landed and not menon_lure_heard:
+    ~ menon_lure_heard = true
+    Ravi Menon: I typed the forum password into a fake renewal page before I'd read the address. Changed it the second I realised, and told Siobhan. We're turning on two-factor now. #delivery: sheepish, then steadier
+- deduction_verdict_ded_l_menon == "clear":
+    Ravi Menon: My favourite person in the building. Don't tell the projector.
+- ded_l_menon_wary:
+    Ravi Menon: Oh. You. I've counted my cables, just so you know. #delivery: wary, trying to joke
+- lodge_vestry_print == "lodge_print_b" and not menon_print_noted:
+    ~ menon_print_noted = true
+    Ravi Menon: Weird. The vestry log has me going in just now. I didn't. Must be the reader. Probably.
+- doom_threshold_stirs and not menon_tide_noted:
+    ~ menon_tide_noted = true
+    Ravi Menon: The projector's humming in a key I don't like. That's no technical term, but it should be.
+- else:
+    Ravi Menon: {&Projector's behaving. Touch wood. Touch any wood.|Hey again! Nothing's on fire, so it's a good night.|Back? Great. Talk to me before the projector needs me.}
+}
+-> topics
+
+= topics
++ {not menon_talk_lecture} [How's the lecture going, from back here?] -> menon_talk_lecture
++ {not menon_talk_site} [You run the Society's website?] -> menon_talk_site
++ {not menon_talk_doors} [Did you put in the door system too?] -> menon_talk_doors
+* {not se_intel_lodge_menon_online} [Can I see how the forum works behind the scenes?] -> menon_show
++ {ded_l_menon_questions > 0 and not se_intel_lodge_wrona_have_2} [Who here likes a drink on the quiet?] -> menon_gossip
++ {not menon_bag} [What's in the laptop bag?] -> menon_bag
++ {ded_l_menon_questions > 0 and not deduction_favour_ded_l_menon and not menon_asked and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [Need a hand with anything?] -> menon_favour_ask
++ {menon_asked and lodge_got_cable and not menon_given and not deduction_favour_ded_l_menon and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [I've brought your cable.] -> menon_favour_done
++ {ded_l_menon_questions > 0 and not menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [You keep glancing at the door. Everything okay?] -> menon_worry
++ {menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [About the forum login.] -> menon_trust_ask
++ {deduction_verdict_ded_l_menon == "" and not deduction_closed} [I know what you are.] -> menon_accuse
++ [I'll let you get on.] -> menon_leave
+
+=== menon_talk_lecture ===
+~ ded_l_menon_questions += 1
+Ravi Menon: Forty slides of coral. I've seen them all twice, because slide nine keeps freezing on a very judgemental fish.
+Ravi Menon: The speaker thinks it's a sign. I think it's the adaptor.
+-> hub.topics
+
+=== menon_talk_site ===
+~ ded_l_menon_questions += 1
+Ravi Menon: Website, forum, mailing list. Volunteer, so unpaid, so everyone's an expert on what I should fix next.
+Ravi Menon: Half the members still print their emails. I've stopped asking why.
+-> hub.topics
+
+=== menon_talk_doors ===
+~ ded_l_menon_questions += 1
+Ravi Menon: The card readers and the vestry print reader, yes. Followed the manual, mostly. The manual was in three languages and none agreed.
+Ravi Menon: It logs every door. Which is great until somebody asks me to read the log.
+-> hub.topics
+
+=== menon_show ===
+// Named: refused. A one-line divert, so the grant below stays gated only on its own fact (DL8 models
+// the opening, when nobody is named).
+{ ded_l_menon_named: -> menon_show_refused }
+{ ded_l_menon_wary:
+    Ravi Menon: After earlier? Fine. Quick look, and hands off the keyboard. #delivery: reluctant
+}
+Narrator: He tilts the laptop towards you: the forum's admin page, signed in as DeepOne. #grant_fact:lodge_menon_online
+~ se_intel_lodge_menon_online = true
+Ravi Menon: That's me, the moderator. Very dramatic name. I didn't pick it. The founder did, in 2009.
+-> hub.topics
+
+=== menon_show_refused ===
+Ravi Menon: No. You don't get the tour any more. #delivery: cold
+-> hub.topics
+
+=== menon_gossip ===
+Ravi Menon: Tomasz keeps a flask on him, on call or not. Saw him top it up in the AV cupboard. #grant_fact:lodge_wrona_have_2
+~ se_intel_lodge_wrona_have_2 = true
+Ravi Menon: Not judging. If I had to steer ships at midnight, I'd want a flask too.
+-> hub.topics
+
+=== menon_bag ===
+Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. Not showing you, sorry.
+-> hub.topics
+
+=== menon_favour_ask ===
+~ menon_asked = true
+{ lodge_got_cable:
+    Ravi Menon: Wait, is that my projector cable? You're a mind-reader. Slide nine thanks you.
+- else:
+    Ravi Menon: Actually, yes. My spare projector cable is in my coat, in the cloakroom. Gwen's hatch hates me.
+    Ravi Menon: Grab it before slide nine dies, would you? The speaker will call it an omen.
+}
+~ lodge_favour_warned = true
+Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
+-> hub.topics
+
+=== menon_favour_done ===
+// F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
+Narrator: Give Ravi his cable?
++ [Not yet.] -> menon_not_yet
++ [Give it to him.] -> menon_favour_give
+
+=== menon_favour_give ===
+~ menon_given = true
+Narrator: You hand him the cable. #deduction_favour
+Ravi Menon: Legend. Right, one good turn. Keep this to yourself.
+Narrator: Something for your notes.
+#give_item:cable:lodge_keepsake_menon
+Ravi Menon: Oh, and have my spare charger. Tonight's going to be a long one.
+{ deduction_verdict_ded_l_menon == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
+    Narrator: A favour is only a favour. Your call on him is still open.
+}
+-> hub.topics
+
+=== menon_worry ===
+Ravi Menon: Honestly? Siobhan keeps asking who has the forum login, and I may have lent it to a few people.
+Ravi Menon: If anyone asks, could you not mention it? I'll fix it. Next week. Probably.
+-> menon_trust_ask
+
+=== menon_trust_ask ===
++ [Not yet. Give me a bit.] -> menon_not_yet
++ [I'll vouch for you.] -> menon_trust_confirm
+
+=== menon_trust_confirm ===
+{ doom_threshold_rite:
+    Narrator: Vouching is your call on Ravi, and it's final. If he's one of the circle, he walks into it, and the circle has one more voice. The water can't rise any higher.
+- else:
+    Narrator: Vouching is your call on Ravi, and it's final. If he's one of the circle, he walks into it, and the tide comes in harder than for a wrong name.
+}
++ [Not yet.] -> menon_not_yet
++ [Vouch for him.] -> menon_trust_go
+
+=== menon_trust_go ===
+~ temp tide_capped = doom_threshold_rite
+Narrator: You tell him his secret's safe with you. #verdict:trust
+{
+- deduction_outcome_ded_l_menon == "right_clear":
+    Ravi Menon: Thank you. Seriously. I'll change the password tonight. I'll even write it down somewhere sensible.
+- deduction_outcome_ded_l_menon == "missed_guilty":
+    Ravi Menon: Thanks. You've no idea how much easier that makes tonight. #delivery: relieved, a little too relieved
+- else:
+    Ravi Menon: Thanks. I owe you one.
+}
+{
+- deduction_outcome_ded_l_menon == "right_clear":
+    Narrator: Ravi Menon is not one of the circle. The water draws back a little.
+- deduction_outcome_ded_l_menon == "missed_guilty" and tide_capped:
+    Narrator: Ravi Menon is one of the circle, and you've just vouched for him. The water can't rise any higher, but the circle has one more voice.
+- deduction_outcome_ded_l_menon == "missed_guilty":
+    Narrator: Ravi Menon is one of the circle, and you've just vouched for him. The tide jumps a foot and a half.
+}
+{ deduction_outcome_ded_l_menon == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
+    Narrator: Getting every call right is off the table now. The rest still count.
+}
+-> hub.topics
+
+=== menon_not_yet ===
+Ravi Menon: Sure. No rush. I'll be here, fighting slide nine.
+-> hub.topics
+
+=== menon_accuse ===
+{ doom_threshold_rite:
+    Narrator: Name Ravi as one of the circle, to his face? It's final. The water can't rise any higher, but if you're wrong, the circle will hear of it.
+- else:
+    Narrator: Name Ravi as one of the circle, to his face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
+}
++ [Not yet.] -> menon_accuse_off
++ [Say it.] -> menon_accuse_go
+
+=== menon_accuse_off ===
+Ravi Menon: Know what I am? Tired, mostly. Was that it? #delivery: uneasy laugh
+-> hub.topics
+
+=== menon_accuse_go ===
+~ temp tide_capped = doom_threshold_rite
+Narrator: You tell him what you've found. #verdict:accuse
+{
+- deduction_outcome_ded_l_menon == "right_guilty":
+    Ravi Menon: Took you long enough. Doesn't matter now. Nobody turns off what's coming. #delivery: quiet, almost smiling
+- deduction_outcome_ded_l_menon == "wrong_guilty":
+    Ravi Menon: I fix their projector for free and this is what I get? Unbelievable. #delivery: hurt and angry
+- else:
+    Ravi Menon: Right. Okay. I'm done talking.
+}
+{
+- deduction_outcome_ded_l_menon == "right_guilty":
+    Narrator: Ravi Menon is one of the circle. One fewer voice at the rite. He won't help you again.
+- deduction_outcome_ded_l_menon == "wrong_guilty" and tide_capped:
+    Narrator: Ravi Menon was never one of them. The water can't rise any higher, but the circle has heard. He won't help you again.
+- deduction_outcome_ded_l_menon == "wrong_guilty":
+    Narrator: Ravi Menon was never one of them. The circle has heard, and the tide jumps over a foot. He won't help you again.
+}
+{ deduction_outcome_ded_l_menon == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
+    Narrator: Getting every call right is off the table now. The rest still count.
+}
+Ravi Menon: We're done. #exit_conversation
+-> hub.topics
+
+=== menon_leave ===
+Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
+-> hub.topics
+
+=== caught_bag ===
+// Caught picking the laptop bag in view: the scenario's lockpick_used_in_view mapping opens this and sets ded_l_menon_wary.
+// A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
+{ ded_l_menon_named: -> hub }
+{ not menon_caught:
+    Ravi Menon: Oi, that's my laptop bag. There's a lot of cabling in there and none of it is for sale. #delivery: sharp, then trying to laugh it off
+- else:
+    Ravi Menon: That's twice. I'm counting the cables again. #delivery: wary
+}
+~ menon_caught = true
+-> hub.topics

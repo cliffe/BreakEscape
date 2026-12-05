@@ -1,0 +1,13 @@
+{
+  "key": "78eafe1584246d00b08963b1ae40692b",
+  "npc": "kit_chidi_okeke",
+  "text": "Rota's a nightmare this week.",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca02_cv_lures",
+  "source": "generate",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T23:57:29Z"
+}

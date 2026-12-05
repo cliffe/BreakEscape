@@ -1,0 +1,265 @@
+// The deduction ink tags in the shared tag processor, minigames/helpers/chat-helpers.js
+// processGameActionTags (deduction plan 5.3 and 11.2, packet P10-G):
+//  #grant_fact, #verdict:<kind>[:<suspect>], #verdict_close, #deduction_favour[:<suspect>],
+//  and the pending-reply flush of those state tags (person-chat-minigame.js _flushPendingReply).
+// Run with: bin/test-js test/js/social-tag-processor-deduction.test.mjs
+//
+// Browser modules are copied to a temp dir as .mjs, with the static imports and the lazy
+// import() path of apply-actions.js rewritten to the copies.
+
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+for (const k of ['log', 'info', 'warn', 'debug']) console[k] = () => {};
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dir = mkdtempSync(join(tmpdir(), 'social-tag-deduction-'));
+const copy = (src, name, fix = s => s) => writeFileSync(join(dir, name), fix(readFileSync(join(js, src), 'utf8')));
+copy('systems/global-writer.js', 'global-writer.mjs');
+copy('systems/social-intel.js', 'social-intel.mjs', s => s.replace("'./global-writer.js'", "'./global-writer.mjs'"));
+copy('utils/escape-html.js', 'escape-html.mjs');
+copy('utils/display-dashes.js', 'display-dashes.mjs');
+copy('utils/author-html.js', 'author-html.mjs',
+    s => s.replace("'./escape-html.js'", "'./escape-html.mjs'").replace("'./display-dashes.js'", "'./display-dashes.mjs'"));
+copy('utils/conditional-text.js', 'conditional-text.mjs');
+copy('systems/apply-actions.js', 'apply-actions.mjs',
+    s => s.replace("'../utils/display-dashes.js'", "'./display-dashes.mjs'")
+        .replace("'../utils/conditional-text.js'", "'./conditional-text.mjs'")
+        .replace("'../utils/author-html.js'", "'./author-html.mjs'")
+        .replace("'./global-writer.js'", "'./global-writer.mjs'")
+        .replace("'./social-intel.js'", "'./social-intel.mjs'"));
+copy('utils/room-display-name.js', 'room-display-name.mjs');
+copy('utils/global-condition.js', 'global-condition.mjs');
+copy('utils/portrait-variants.js', 'portrait-variants.mjs', s => s.replace("'./global-condition.js'", "'./global-condition.mjs'"));
+copy('systems/combat-input.js', 'combat-input.mjs');
+const chatSrc = readFileSync(join(js, 'minigames/helpers/chat-helpers.js'), 'utf8');
+copy('minigames/helpers/chat-helpers.js', 'chat-helpers.mjs',
+    s => s.replace("'../../utils/room-display-name.js'", "'./room-display-name.mjs'")
+        .replace("'../../utils/portrait-variants.js'", "'./portrait-variants.mjs'")
+        .replace("'../../systems/combat-input.js'", "'./combat-input.mjs'")
+        .replace("import('../../systems/apply-actions.js')", "import('./apply-actions.mjs')"));
+copy('minigames/person-chat/person-chat-pending-reply.js', 'pending-reply.mjs');
+
+const url = (n) => pathToFileURL(join(dir, n)).href;
+const { processGameActionTags } = await import(url('chat-helpers.mjs'));
+const { splitReplyTags, partitionSlowTags, tagAction } = await import(url('pending-reply.mjs'));
+
+const SCENARIO = { social: { intelFacts: { x: { label: 'The x fact' } } } };
+const drain = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); };
+
+/** Poll (each setImmediate, up to 2 s) until cond() is truthy; the assertion that follows still decides. */
+const until = async (cond, ms = 2000) => {
+    const end = Date.now() + ms;
+    while (!cond() && Date.now() < end) await new Promise(r => setImmediate(r));
+};
+
+/** A fresh window. runtime: true installs a recording deductionRuntime stub. */
+function setup({ runtime = true, npcId = 'npc_a' } = {}) {
+    const calls = [];
+    const alerts = [];
+    const rt = {
+        grantFact: (...a) => { calls.push(['grantFact', ...a]); },
+        recordVerdict: async (...a) => { calls.push(['recordVerdict:start', ...a]); await Promise.resolve(); calls.push(['recordVerdict:end']); },
+        close: async (...a) => { calls.push(['close', ...a]); },
+        doFavour: (...a) => { calls.push(['doFavour', ...a]); }
+    };
+    globalThis.window = {
+        gameScenario: SCENARIO,
+        gameState: { globalVariables: {} },
+        NPCGameBridge: {},
+        currentConversationNPCId: npcId,
+        gameAlert: (body, kind, title) => alerts.push([body, kind, title]),
+        eventDispatcher: { emit() {} },
+        addEventListener() {},
+        removeEventListener() {}
+    };
+    if (runtime) window.deductionRuntime = rt;
+    return { calls, alerts, g: window.gameState.globalVariables };
+}
+const run = (tags, options) => processGameActionTags(tags, {}, options);
+
+test('#grant_fact with the runtime calls grantFact once with the conversation npcId', async () => {
+    const { calls } = setup();
+    await run(['grant_fact:x']);
+    await drain();
+    assert.deepEqual(calls, [['grantFact', 'x', { source: 'ink', npcId: 'npc_a' }]]);
+});
+
+test('#grant_fact npcId comes from options first', async () => {
+    const { calls } = setup();
+    await run(['grant_fact:x'], { npcId: 'npc_b' });
+    assert.deepEqual(calls[0][2], { source: 'ink', npcId: 'npc_b' });
+});
+
+test('#grant_fact without the runtime grants through applyActions, Noted once, nothing on a repeat', async () => {
+    const { alerts, g } = setup({ runtime: false });
+    await run(['grant_fact:x']);
+    await until(() => g.se_intel_x === true && alerts.length >= 1);
+    assert.equal(g.se_intel_x, true);
+    assert.deepEqual(alerts, [['The x fact', 'info', 'Noted']]);
+    await run(['grant_fact:x']);
+    await drain();
+    assert.equal(alerts.length, 1, 'a repeat toasts nothing');
+});
+
+test('#grant_fact on an unknown fact warns and writes nothing', async () => {
+    const { alerts, g } = setup({ runtime: false });
+    await run(['grant_fact:nope']);
+    await drain();
+    assert.deepEqual(g, {});
+    assert.equal(alerts.length, 0);
+});
+
+test('no new case awaits: #grant_fact then #set_global sets y in the same tick', async () => {
+    for (const runtime of [true, false]) {
+        const { g } = setup({ runtime });
+        const p = run(['grant_fact:x', 'set_global:y:true']);
+        assert.equal(g.y, true, `y set synchronously (runtime ${runtime})`);
+        await p;
+    }
+});
+
+test('#verdict:accuse records guilty on the conversation NPC', async () => {
+    const { calls } = setup();
+    await run(['verdict:accuse']);
+    assert.deepEqual(calls[0], ['recordVerdict:start', 'npc_a', 'guilty', 'accuse', { source: 'ink' }]);
+});
+
+test('#verdict:report:s2 and #verdict:accuse:s2 name s2', async () => {
+    const { calls } = setup();
+    await run(['verdict:report:s2', 'verdict:accuse:s2']);
+    const starts = calls.filter(c => c[0] === 'recordVerdict:start');
+    assert.deepEqual(starts[0].slice(1), ['s2', 'guilty', 'report', { source: 'ink' }]);
+    assert.deepEqual(starts[1].slice(1), ['s2', 'guilty', 'accuse', { source: 'ink' }]);
+});
+
+test('#verdict:trust records clear; #verdict:trust:s2 names s2', async () => {
+    const { calls } = setup();
+    await run(['verdict:trust', 'verdict:trust:s2']);
+    const starts = calls.filter(c => c[0] === 'recordVerdict:start');
+    assert.deepEqual(starts[0].slice(1), ['npc_a', 'clear', 'trust', { source: 'ink' }]);
+    assert.deepEqual(starts[1].slice(1), ['s2', 'clear', 'trust', { source: 'ink' }]);
+});
+
+test('#verdict is awaited: the next tag runs after the verdict settles', async () => {
+    const { calls, g } = setup();
+    window.deductionRuntime.recordVerdict = async () => { await new Promise(r => setImmediate(r)); calls.push(['verdict done', { ...g }]); };
+    await run(['verdict:accuse', 'set_global:after:true']);
+    assert.deepEqual(calls[0], ['verdict done', {}], 'set_global had not run yet');
+    assert.equal(g.after, true);
+});
+
+test('#verdict_close calls close; #deduction_favour (the conversation NPC) and :s3 call doFavour', async () => {
+    const { calls } = setup();
+    await run(['verdict_close', 'deduction_favour', 'deduction_favour:s3']);
+    assert.deepEqual(calls, [['close', { source: 'ink' }], ['doFavour', 'npc_a'], ['doFavour', 's3']]);
+});
+
+test('two tags on one line run in order', async () => {
+    const { calls } = setup();
+    await run(['verdict:report:s2', 'verdict_close']);
+    assert.deepEqual(calls.map(c => c[0]), ['recordVerdict:start', 'recordVerdict:end', 'close']);
+});
+
+test('without window.deductionRuntime each deduction tag warns and does nothing else', async () => {
+    const { g } = setup({ runtime: false });
+    const results = await run(['verdict:accuse', 'verdict:trust:s2', 'verdict_close', 'deduction_favour:s3']);
+    assert.equal(results.length, 4);
+    for (const r of results) {
+        assert.equal(r.success, false);
+        assert.match(r.message, /^⚠️/);
+    }
+    assert.deepEqual(g, {});
+});
+
+test('chat-helpers.js has no new top-level import', () => {
+    const imports = chatSrc.split('\n').filter(l => /^import\s/.test(l));
+    assert.equal(imports.length, 3, imports.join('\n'));
+    assert.ok(!imports.some(l => /apply-actions|social-intel|deduction/.test(l)));
+});
+
+// --- the pending-reply flush ---------------------------------------------------------
+
+const pcSrc = readFileSync(join(js, 'minigames/person-chat/person-chat-minigame.js'), 'utf8');
+function method(name, params) {
+    const m = pcSrc.match(new RegExp(`\\n    ${name}\\(([^)]*)\\) \\{\\n([\\s\\S]*?)\\n    \\}\\n`));
+    assert.ok(m, `${name} found`);
+    return new Function(...Object.keys(params), `return function (${m[1]}) {\n${m[2]}\n};`)(...Object.values(params));
+}
+
+function flushHarness() {
+    const env = setup({ npcId: 'someone_else' });
+    const deps = {
+        processGameActionTags, pushSetGlobalsToStory: () => {}, isVerdictTag: () => false, pushDeductionGlobalsToStory: () => {}, splitReplyTags, partitionSlowTags, tagAction, window,
+        npcConversationStateManager: { saveNPCState() {} }, rememberShownText: () => {}, markClosedByExit: () => {},
+        isExitTag: t => /^(exit|end)_conversation\b/i.test(String(t).trim()),
+        isSessionOverlayShowing: () => false, onSessionOverlayClosed: () => () => {},
+        DIALOGUE_AUTO_ADVANCE_DELAY: 1500
+    };
+    const o = {
+        npcId: 'sorensen', ui: {}, inkEngine: null, isClickThroughMode: true,
+        autoAdvanceTimer: null, pendingContinueCallback: null, isProcessingDialogue: false,
+        _tagOptions() { return {}; },
+        createDialogueBlocks: () => [], displayDialogueBlocksSequentially() {}
+    };
+    o.scheduleDialogueAdvance = method('scheduleDialogueAdvance', deps);
+    o._deferReply = method('_deferReply', deps);
+    o._flushPendingReply = method('_flushPendingReply', deps);
+    o._dropPageHideHook = method('_dropPageHideHook', deps);
+    o._inkLaunchWaiting = method('_inkLaunchWaiting', deps);
+    o.displayAccumulatedDialogue = method('displayAccumulatedDialogue', deps);
+    return { o, ...env };
+}
+
+test('splitReplyTags puts the deduction tags among the state tags', () => {
+    const tags = ['grant_fact:x', 'verdict:trust:s2', 'verdict:accuse', 'verdict_close', 'deduction_favour', 'deduction_favour:s3', 'portrait:wary'];
+    const { state, presentation } = splitReplyTags(tags);
+    assert.deepEqual(state, tags.slice(0, 6));
+    assert.deepEqual(presentation, ['portrait:wary']);
+    assert.deepEqual(partitionSlowTags(state).slow, [], 'none is a slow tag');
+});
+
+test('a flushed reply with #verdict:report:s2 #verdict_close calls recordVerdict then close once', async () => {
+    const { o, calls } = flushHarness();
+    o._deferReply({ text: 'Done.', tags: ['speaker:sorensen', 'verdict:report:s2', 'verdict_close'] });
+    o._flushPendingReply();
+    await drain();
+    assert.deepEqual(calls.map(c => c[0]), ['recordVerdict:start', 'recordVerdict:end', 'close']);
+    assert.deepEqual(calls[0].slice(1), ['s2', 'guilty', 'report', { source: 'ink' }]);
+    o._flushPendingReply();
+    await drain();
+    assert.equal(calls.filter(c => c[0] === 'close').length, 1, 'a second flush does not repeat it');
+});
+
+test('a flushed #verdict:trust:s2 calls recordVerdict once', async () => {
+    const { o, calls } = flushHarness();
+    o._deferReply({ text: 'x', tags: ['verdict:trust:s2'] });
+    o._flushPendingReply();
+    await drain();
+    const starts = calls.filter(c => c[0] === 'recordVerdict:start');
+    assert.equal(starts.length, 1);
+    assert.deepEqual(starts[0].slice(1), ['s2', 'clear', 'trust', { source: 'ink' }]);
+});
+
+test('a flushed #deduction_favour runs once and not again when the reply is later shown', async () => {
+    const { o, calls } = flushHarness();
+    const reply = { text: 'Leave it with me.', tags: ['speaker:sorensen', 'deduction_favour'], choices: [], canContinue: false };
+    o._deferReply(reply);
+    o._flushPendingReply({ keepPending: true });     // pagehide
+    await drain();
+    assert.equal(calls.filter(c => c[0] === 'doFavour').length, 1);
+    o.displayAccumulatedDialogue(reply);             // the reply is shown after a restore
+    await drain();
+    assert.equal(calls.filter(c => c[0] === 'doFavour').length, 1, 'not run a second time');
+});
+
+test('bare #deduction_favour names options.npcId before the conversation NPC', async () => {
+    const { calls } = setup();
+    await run(['deduction_favour'], { npcId: 'npc_b' });
+    assert.deepEqual(calls, [['doFavour', 'npc_b']]);
+});

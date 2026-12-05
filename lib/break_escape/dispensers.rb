@@ -1,0 +1,225 @@
+# frozen_string_literal: true
+
+require 'json'
+
+module BreakEscape
+  # Coffee machines, water coolers and fridges the player can take a drink or food from
+  # (dispensers: coffee, water, fridge). The server decides everything: whether the id the
+  # client names is a real dispenser in a room the player has reached, which item it gives
+  # (a fridge picks cake or pizza here, never on the client), and the one-held-per-kind limit.
+  # The item is built here from DISPENSED_ITEMS, so nothing in the request reaches the inventory.
+  #
+  # The kind and role rules are written twice, here and in public/break_escape/js/systems/
+  # dispensers.js (DISPENSER_KINDS, ROLE_FIELDS, OUT_OF_PLAY_FIELDS, offers()).
+  # test/unit/break_escape/dispensers_test.rb compares the lists.
+  #
+  # A dispenser is either a scenario room object, by its id, or Tiled decor in the room's map,
+  # by the client's decor id "<roomId>_<imageName>_<tiledObjectId>" (core/rooms.js). Decor ids
+  # are checked against the decor the client draws from the map (HidingSpots.drawn_decor).
+  module Dispensers
+    module_function
+
+    # Base names (image or type with any trailing digits removed) per kind.
+    DISPENSER_KINDS = {
+      'coffee' => %w[coffee_station coffee_machine qdc_espresso espresso_machine kettle hot_water_boiler drinks_vending],
+      'water' => %w[water_cooler water_fountain drinking_fountain uni_fountain],
+      'fridge' => %w[qdc_fridge mini_fridge undercounter_fridge fridge staff_fridge]
+    }.freeze
+
+    # office-presets.json preset ids (an object's officeType) that are dispensers.
+    OFFICE_TYPE_KINDS = { 'coffee' => 'coffee', 'kettle' => 'coffee', 'cooler' => 'water', 'fridge' => 'fridge' }.freeze
+
+    # What each kind gives. Fixed ids: one of each kind held at a time (held? below).
+    DISPENSED_ITEMS = {
+      'coffee' => [
+        { 'id' => 'dispensed_coffee', 'type' => 'coffee', 'name' => 'Coffee', 'sprite' => 'office-misc-cup2' }
+      ],
+      # water_glass1: office-misc-cup4's glass recoloured blue (owner pick, 2 Dec 2026).
+      'water' => [
+        { 'id' => 'dispensed_water', 'type' => 'water_glass', 'name' => 'Glass of water', 'sprite' => 'water_glass1' }
+      ],
+      'fridge' => [
+        # Food is droppable and an NPC magnet, like the cake and pizza scenarios hand out
+        # (test_needs_sims, m06): the player can put it down where hungry staff crowd round it.
+        # Same affordance numbers as those placed copies.
+        { 'id' => 'dispensed_food', 'type' => 'cake1', 'name' => 'Cake', 'sprite' => 'cake1', 'droppable' => true,
+          'affordance' => {
+            'satisfies' => %w[hunger social], 'restores' => 40, 'useSeconds' => 12, 'capacity' => 3, 'chatter' => 'cake',
+            'useSound' => 'eat_snack', 'magnet' => { 'tempt' => 45, 'servings' => 2, 'perPerson' => 1 }
+          } },
+        { 'id' => 'dispensed_food', 'type' => 'pizza_boxes1', 'name' => 'Pizza', 'sprite' => 'pizza_boxes1', 'droppable' => true,
+          'affordance' => {
+            'satisfies' => %w[hunger], 'restores' => 60, 'useSeconds' => 12,
+            'magnet' => { 'tempt' => 60, 'servings' => 2, 'perPerson' => 1 }
+          } }
+      ]
+    }.freeze
+
+    # A dropped dispensed item stands in the room under "<held id>__drop_<token>", so a second
+    # drop never shares an id (and a room object) with the first. The held id is still the one
+    # the inventory and the one-held limit know.
+    DROP_ID_SEPARATOR = '__drop_'
+    DROP_TOKEN_PATTERN = /\A[a-z0-9]{1,16}\z/.freeze
+    # Dropped dispensed copies kept per room (Game#add_item_to_room!): a further drop evicts the
+    # oldest, with its droppedItems id and its <id>_servings global. Mirrored in item-drop.js.
+    MAX_DROP_COPIES_PER_ROOM = 5
+
+    # Fields that give an object another job. One with any of these set does not dispense,
+    # except a readable one (readable: true, maybe with text) and nothing else: the client
+    # offers it "Take something to eat" beside "Read it" (the lab's p2_fridge).
+    ROLE_FIELDS = %w[readable text contents locked lockType triggerOnInteract onInteract actions requires
+                     interactionGate hasFingerprint].freeze
+    READ_ROLE_FIELDS = %w[readable text].freeze
+    # rooms.js copies these onto the sprite, and the client never interacts with a sprite that
+    # is inactive, hidden or not interactable, so false on any of them means not a dispenser.
+    OUT_OF_PLAY_FIELDS = %w[active visible interactable].freeze
+
+    ID_PATTERN = /\A[A-Za-z0-9_.\-]+\z/.freeze
+    ID_MAX = 160
+    ROOM_TYPE_PATTERN = /\A[A-Za-z0-9_\-]+\z/.freeze
+    MAPS_DIR = File.expand_path('../../public/break_escape/assets/rooms', __dir__)
+
+    # The random source for a fridge's pick. Tests set a seeded Random or a stub with #rand.
+    class << self
+      attr_writer :rng
+
+      def rng
+        @rng ||= Random.new
+      end
+    end
+
+    # The kind a texture or type name gives ('coffee', 'water', 'fridge'), or nil.
+    def kind_for_name(name)
+      base = name.to_s.sub(/\d+\z/, '')
+      return nil if base.empty?
+
+      DISPENSER_KINDS.each { |kind, bases| return kind if bases.include?(base) }
+      nil
+    end
+
+    # The kind of a scenario room object, or nil. `dispenses` wins ("coffee", "water", "fridge"
+    # or false); then its sprite, type and officeType. A takeable or locked object never is one,
+    # nor one out of play (OUT_OF_PLAY_FIELDS false).
+    def kind_for_object(obj)
+      return nil unless obj.is_a?(Hash)
+      return nil if obj['takeable'] == true || obj['locked'] == true || obj['lockType'].is_a?(String)
+      return nil if OUT_OF_PLAY_FIELDS.any? { |f| obj[f] == false }
+
+      explicit = obj['dispenses']
+      return nil if explicit == false
+      return explicit if explicit.is_a?(String) && DISPENSER_KINDS.key?(explicit)
+
+      kind_for_name(obj['sprite']) || kind_for_name(obj['type']) || OFFICE_TYPE_KINDS[obj['officeType'].to_s]
+    end
+
+    # Whether a role field is set: a non-empty list, or anything but nil, false and ''
+    # (dispensers.js roleSet).
+    def role_set?(value)
+      return !value.empty? if value.is_a?(Array)
+
+      !value.nil? && value != false && value != ''
+    end
+
+    # Whether the client lets the player take from this object: no other job, or readable
+    # (true) as its only one (dispensers.js offers: claims or readableKind).
+    def offered?(obj)
+      roles = ROLE_FIELDS.select { |f| role_set?(obj[f]) }
+      roles.empty? || (obj['readable'] == true && (roles - READ_ROLE_FIELDS).empty?)
+    end
+
+    def valid_id?(id)
+      id.is_a?(String) && !id.empty? && id.length <= ID_MAX && id.match?(ID_PATTERN)
+    end
+
+    # { kind:, room_id: } for a dispenser id in this scenario, or nil.
+    def resolve(scenario, dispenser_id, map_loader: method(:load_map))
+      return nil unless valid_id?(dispenser_id) && scenario.is_a?(Hash) && scenario['rooms'].is_a?(Hash)
+
+      found = HidingSpots.find_object(scenario, dispenser_id)
+      if found
+        kind = kind_for_object(found[:object])
+        return kind && offered?(found[:object]) ? { kind: kind, room_id: found[:room_id] } : nil
+      end
+
+      resolve_decor(scenario, dispenser_id, map_loader)
+    end
+
+    # A decor id: some room's prefix, then the id of a Tiled object the client draws in that
+    # room (HidingSpots.drawn_decor: the takeover and start-item skips, never a conditional
+    # layer), whose image is a dispenser.
+    def resolve_decor(scenario, dispenser_id, map_loader)
+      scenario['rooms'].each do |room_id, room|
+        next unless room.is_a?(Hash) && dispenser_id.start_with?("#{room_id}_")
+
+        spot = HidingSpots.drawn_decor(map_loader.call(room['type']), room_id, scenario).find { |d| d[:id] == dispenser_id }
+        kind = spot && kind_for_name(spot[:image])
+        return { kind: kind, room_id: room_id } if kind
+      end
+      nil
+    end
+
+    # A room map by room type, parsed once per file and mtime.
+    def load_map(room_type)
+      type = room_type.to_s
+      return nil unless type.match?(ROOM_TYPE_PATTERN)
+
+      path = File.join(MAPS_DIR, "#{type}.json")
+      return nil unless File.file?(path)
+
+      @map_cache ||= {}
+      mtime = File.mtime(path)
+      cached = @map_cache[path]
+      return cached[:map] if cached && cached[:mtime] == mtime
+
+      map = JSON.parse(File.read(path))
+      @map_cache[path] = { mtime: mtime, map: map }
+      map
+    rescue JSON::ParserError, SystemCallError
+      nil
+    end
+
+    # The item this kind gives now: a fresh copy of the one choice, or a random one of several.
+    def item_for(kind, rng: self.rng)
+      choices = DISPENSED_ITEMS[kind]
+      return nil unless choices
+
+      pick = choices.length == 1 ? choices.first : choices[rng.rand(choices.length)]
+      pick.merge('takeable' => true, 'consumable' => true, 'dispensed' => true, 'dispensedFrom' => kind)
+    end
+
+    # Whether the inventory already holds this kind's item.
+    def held?(inventory, kind)
+      !held_item(inventory, kind).nil?
+    end
+
+    # The inventory's item of this kind, or nil.
+    def held_item(inventory, kind)
+      ids = DISPENSED_ITEMS.fetch(kind, []).map { |i| i['id'] }.uniq
+      Array(inventory).find { |item| item.is_a?(Hash) && ids.include?(item['id']) }
+    end
+
+    # Ids the server mints; a client add naming one is refused (it never comes from a scenario).
+    # A dropped copy's id ("dispensed_food__drop_x") counts too.
+    def dispensed_id?(id)
+      !minted_id_for(id).nil?
+    end
+
+    # True for a dropped copy's id ("dispensed_food__drop_x"), not the held id itself.
+    def drop_copy_id?(id)
+      id.is_a?(String) && id.include?(DROP_ID_SEPARATOR) && !minted_id_for(id).nil?
+    end
+
+    # The held id behind an id the server mints: the id itself, or a dropped copy's prefix.
+    # nil for anything else.
+    def minted_id_for(id)
+      return nil unless id.is_a?(String)
+
+      held, sep, token = id.partition(DROP_ID_SEPARATOR)
+      held = id if sep.empty?
+      return nil unless DISPENSED_ITEMS.values.flatten.any? { |i| i['id'] == held }
+      return nil unless sep.empty? || token.match?(DROP_TOKEN_PATTERN)
+
+      held
+    end
+  end
+end

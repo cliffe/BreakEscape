@@ -1,0 +1,10 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_ca06_out": true, "kit_ca06_notice_choice": "" },
+  "steps": [
+    { "note": "Beat live, no choice yet: talking Zainab gives the permit question with three options." },
+    { "talk": "zainab", "knot": "start" },
+    { "said": ["parking permit needs renewing", "is it one of ours"] },
+    { "choices": { "has": ["Check it with Facilities", "Looks like ours", "Say nothing"], "count": 3 } }
+  ]
+}

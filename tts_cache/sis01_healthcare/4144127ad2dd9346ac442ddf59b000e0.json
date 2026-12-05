@@ -1,0 +1,13 @@
+{
+  "key": "4144127ad2dd9346ac442ddf59b000e0",
+  "npc": "dr_hartley",
+  "text": "Ask. I've a clinic waiting.",
+  "voice": "Gacrux",
+  "style": "Consultant and Caldicott Guardian in her late fifties, cautious, precise, slightly formal. Speak with a consistent Edinburgh, Scottish accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T04:51:35Z"
+}

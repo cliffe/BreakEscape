@@ -1,0 +1,25 @@
+{
+  "scenario": "ca16_insider_risk",
+  "start_room": "training_room",
+  "nodes": [
+    {
+      "id": "training_room",
+      "label": "Training Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "open_plan",
+      "label": "Open-Plan Office",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "training_room",
+      "to": "open_plan",
+      "soft": false
+    }
+  ]
+}

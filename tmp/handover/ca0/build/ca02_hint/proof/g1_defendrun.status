@@ -1,0 +1,8 @@
+play exit 0
+rest exit 0
+defend exit 0
+defendrun exit 0
+E8 game 14925
+e8 session exit 0
+e8 check exit 1
+ALL DONE E8=14925

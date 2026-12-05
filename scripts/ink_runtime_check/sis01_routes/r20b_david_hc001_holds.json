@@ -1,0 +1,23 @@
+{
+ "steps": [
+  {
+   "note": "David: verdict \"holds\""
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "It holds",
+    "Understood"
+   ]
+  },
+  {
+   "expect": {
+    "hc001_verdict": "holds"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

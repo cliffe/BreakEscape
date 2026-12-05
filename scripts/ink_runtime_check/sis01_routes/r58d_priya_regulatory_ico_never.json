@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "Debrief regulatory: d_ico_never"
+  },
+  {
+   "set": {}
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "hasn't been told yet"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

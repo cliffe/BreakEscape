@@ -1,0 +1,13 @@
+{
+  "key": "7cecb2104fcc6fa24ab561aa56279684",
+  "npc": "kit_yusuf_demir",
+  "text": "That Monday email was mine: wrong Sam. Glad you're on the desk.",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T04:47:40Z"
+}

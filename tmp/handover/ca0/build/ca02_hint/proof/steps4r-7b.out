@@ -1,0 +1,20 @@
+=== s4r ca02_cv_lures_defend gid=14831
+STEP 4r after wrong answer, before reload INFO {"tag":"4r after wrong answer, before reload","vh":{"mode":"layer","afterMs":20000,"afterWrong":true,"shown":true,"pending":false},"vis":0,"names":[]}
+STEP 4r lines shown after wrong lock PASS {}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForFunction: Target page, context or browser has been closed
+    at launch (/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca02-hint/tools/playtest/ca0_proofs/_pl.mjs:26:14)
+    at async file:///home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca02-hint/tmp/handover/ca0/build/ca02_hint/proof/hint-layer-proof45.mjs:72:51 {
+  log: []
+}
+
+Node.js v24.11.1
+=== s7 lab_social_engineering gid=14834
+STEP 7 enterRoom blue_team_room INFO "{\"ok\":false,\"reason\":\"door-locked\",\"from\":\"engagement_office\",\"wanted\":\"blue_team_room\",\"doorway\":{\"id\":\"door:engagement_office->blue_team_room\",\"direction\":\"north\",\"x\":48,\"y\":32,\"gap\":{\"axis\":\"x\",\"mi"
+STEP 7 open lab_inbox FAIL {"which":null}
+STEP 7 mode FAIL {}
+ERRS []
+ALLDONE

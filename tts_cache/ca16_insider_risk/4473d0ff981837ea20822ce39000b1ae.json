@@ -1,0 +1,13 @@
+{
+  "key": "4473d0ff981837ea20822ce39000b1ae",
+  "npc": "craig_pickering",
+  "text": "Ross and Samira, both in with HR.",
+  "voice": "Fenrir",
+  "style": "Craig Pickering, a Quayholt colleague in his 30s, easy-going and chatty. Speak with a consistent Bristol accent throughout, do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:47:30Z"
+}

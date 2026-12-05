@@ -1,0 +1,14 @@
+{
+  "key": "a2a29b53f2f5b16aa4fa6d45372ea57c",
+  "npc": "samira_nawaz",
+  "text": "Bit of a week. Thanks for asking.",
+  "delivery": "tired, touched",
+  "voice": "Autonoe",
+  "style": "Samira Nawaz, a Quayholt colleague in her 30s, quick, practical and observant. Speak with a consistent southern English accent throughout, do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:47:57Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "e4747afe53b6f3f811860da5aa25bdf0",
+  "npc": "security_guard_patrol",
+  "text": "Nothing from Dr Kim's office. I can't clear you on a name nobody will confirm.",
+  "voice": "Leda",
+  "style": "Hospital security officer on nights. Consistent Liverpool / Scouse accent throughout. Warm and quick with a joke until the moment she isn't -- then completely immovable. Not stupid, not a jobsworth, genuinely believes the corridor is her responsibility.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:25:45Z"
+}

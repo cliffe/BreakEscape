@@ -1,0 +1,9 @@
+{
+  "display_name": "Showcase: Lamplight",
+  "description": "A deduction showcase: a cult hides among four members of a lantern society. Accuse to their faces, vouch through the curator, have HaX act on a sign you've seen, or knock someone out, then go down and face the lantern your calls have built.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing",
+  "scoring": "tasks",
+  "endingCheck": false
+}

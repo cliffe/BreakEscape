@@ -1,0 +1,22 @@
+{
+  "key": "d594b727641683d32ae17edde6e051e1",
+  "npc": "the_architect",
+  "text": "Don't look for the trace. I prefer to watch.",
+  "delivery": "quiet and close, a small pause before the second sentence",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T00:27:33Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/d594b727641683d32ae17edde6e051e1.mp3",
+    "clean_md5": "c786f19cf60f7a93cc831f5362f5b134",
+    "baked_md5": "f8a5ca03401aba21c212942d3b4a5a87",
+    "baked": "2026-11-29"
+  }
+}

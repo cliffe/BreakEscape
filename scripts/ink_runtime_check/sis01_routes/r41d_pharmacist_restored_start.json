@@ -1,0 +1,23 @@
+{
+ "steps": [
+  {
+   "note": "Pharmacist start after the restore, Bed 2 variant"
+  },
+  {
+   "set": {
+    "drug_library_compromised": true,
+    "drug_library_restored": true,
+    "pump_dose_error": true
+   }
+  },
+  {
+   "talk": "pharmacist",
+   "picks": [
+    "Thank you"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

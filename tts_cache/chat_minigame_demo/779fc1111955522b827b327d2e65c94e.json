@@ -1,0 +1,13 @@
+{
+  "key": "779fc1111955522b827b327d2e65c94e",
+  "npc": "vega",
+  "text": "See the console blinking in the corner? Read it. Someone wants a video call -- that's the third style.",
+  "voice": "Kore",
+  "style": "Calm, friendly colleague giving a quick tour. Clear and unhurried.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "chat_minigame_demo",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:50:15Z"
+}

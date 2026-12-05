@@ -1,0 +1,13 @@
+{
+  "key": "eed25b4aef42a9e2fe6c6d021a39b3a2",
+  "npc": "dr_sharma",
+  "text": "You left the ransom to the Board, with the costs in front of them. Put it as risk: a risk that size is theirs, and decrypting takes days either way.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:33:28Z"
+}

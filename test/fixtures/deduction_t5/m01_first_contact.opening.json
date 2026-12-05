@@ -1,0 +1,1332 @@
+{
+  "status": 200,
+  "bootstrap": {
+    "music": {
+      "events": [
+        {
+          "fade": false,
+          "trigger": "game_loaded",
+          "playlist": "cutscene",
+          "condition": "!globalVars.briefing_played"
+        },
+        {
+          "fade": false,
+          "trigger": "game_loaded",
+          "playlist": "noir",
+          "condition": "globalVars.briefing_played === true"
+        },
+        {
+          "fade": true,
+          "trigger": "conversation_closed:briefing_cutscene",
+          "playlist": "noir"
+        },
+        {
+          "fade": true,
+          "trigger": "npc_hostile_state_changed",
+          "playlist": "threat",
+          "condition": "isHostile === true"
+        },
+        {
+          "fade": true,
+          "trigger": "all_hostiles_ko",
+          "playlist": "noir"
+        },
+        {
+          "fade": true,
+          "trigger": "global_variable_changed:start_debrief_cutscene",
+          "playlist": "spy-action",
+          "condition": "value === true"
+        },
+        {
+          "fade": true,
+          "track": "Ghost in the Wire",
+          "credits": [
+            {
+              "text": "MISSION COMPLETE",
+              "style": "title",
+              "condition": "!globalVars.player_launched_attack"
+            },
+            {
+              "text": "MISSION FAILED",
+              "style": "title",
+              "outcome": "active",
+              "condition": "globalVars.player_launched_attack"
+            },
+            {
+              "text": "FIRST CONTACT",
+              "style": "subtitle"
+            },
+            {
+              "text": ""
+            },
+            {
+              "text": "OPERATION SHATTER: NEUTRALISED",
+              "style": "entry",
+              "condition": "!globalVars.player_launched_attack"
+            },
+            {
+              "text": "OPERATION SHATTER: EXECUTED",
+              "style": "entry",
+              "condition": "globalVars.player_launched_attack"
+            },
+            {
+              "text": "LIVES SAVED: 42-85 (estimated)",
+              "style": "entry",
+              "condition": "!globalVars.player_launched_attack"
+            },
+            {
+              "text": "ESTIMATED CASUALTIES: 42-85. Attack not stopped in time",
+              "style": "entry",
+              "condition": "globalVars.player_launched_attack"
+            },
+            {
+              "text": ""
+            },
+            {
+              "text": "── EVIDENCE ──",
+              "style": "section-header"
+            },
+            {
+              "text": "COMPLETE: All critical documents recovered",
+              "style": "entry",
+              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && globalVars.doc_it_security_concerns && globalVars.doc_patricia_notes && globalVars.doc_infiltration_timeline && globalVars.doc_it_incident_log && globalVars.doc_maya_research && globalVars.doc_maya_tip"
+            },
+            {
+              "text": "SUBSTANTIAL: Main documents recovered, some office notes missed",
+              "style": "entry",
+              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && (!globalVars.doc_it_security_concerns || !globalVars.doc_patricia_notes || !globalVars.doc_infiltration_timeline || !globalVars.doc_it_incident_log || !globalVars.doc_maya_research || !globalVars.doc_maya_tip)"
+            },
+            {
+              "text": "SUBSTANTIAL: Casualty projections secured",
+              "style": "entry",
+              "condition": "globalVars.found_casualty_projections && !globalVars.found_target_database"
+            },
+            {
+              "text": "SUBSTANTIAL: Target database secured",
+              "style": "entry",
+              "condition": "!globalVars.found_casualty_projections && globalVars.found_target_database"
+            },
+            {
+              "text": "PARTIAL: Forensics team recovering additional files",
+              "style": "entry",
+              "condition": "!globalVars.found_casualty_projections && !globalVars.found_target_database"
+            },
+            {
+              "text": ""
+            },
+            {
+              "text": "── PERSONNEL ──",
+              "style": "section-header"
+            },
+            {
+              "text": "DEREK LAWSON: Neutralised, in custody",
+              "style": "entry",
+              "condition": "globalVars.derek_fight_triggered"
+            },
+            {
+              "text": "DEREK LAWSON: Surrendered, in custody",
+              "style": "entry",
+              "condition": "globalVars.derek_surrendered"
+            },
+            {
+              "text": "DEREK LAWSON: Arrested, in custody",
+              "style": "entry",
+              "condition": "globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.derek_surrendered"
+            },
+            {
+              "text": "SARAH O'BRIEN: Removed, no ENTROPY connection",
+              "style": "entry",
+              "condition": "globalVars.sarah_ko"
+            },
+            {
+              "text": "MAYA CHEN: Removed, intelligence lost, no ENTROPY connection",
+              "style": "entry",
+              "condition": "globalVars.maya_ko"
+            },
+            {
+              "text": "MAYA CHEN: Identity protected",
+              "style": "entry",
+              "condition": "!globalVars.maya_ko && globalVars.maya_identity_protected"
+            },
+            {
+              "text": "MAYA CHEN: Identity compromised, under SAFETYNET protection",
+              "style": "entry",
+              "condition": "!globalVars.maya_ko && !globalVars.maya_identity_protected"
+            },
+            {
+              "text": "KEVIN PARK: Removed, evidence confirms no ENTROPY connection",
+              "style": "entry",
+              "condition": "globalVars.kevin_ko"
+            },
+            {
+              "text": "KEVIN PARK: Protected from frame-up, career intact",
+              "style": "entry",
+              "condition": "!globalVars.kevin_ko && globalVars.kevin_protected"
+            },
+            {
+              "text": "KEVIN PARK: Wrongly reported as ENTROPY operative, being cleared",
+              "style": "entry",
+              "condition": "!globalVars.kevin_ko && globalVars.kevin_choice === 'wrongly_accused'"
+            },
+            {
+              "text": "KEVIN PARK: Arrested under Derek's frame-up, later cleared",
+              "style": "entry",
+              "condition": "!globalVars.kevin_ko && globalVars.kevin_choice === 'ignore'"
+            },
+            {
+              "text": "KEVIN PARK: Status unknown",
+              "style": "entry",
+              "condition": "!globalVars.kevin_ko && !globalVars.kevin_choice"
+            },
+            {
+              "text": "FATIMA BEGUM: Bystander knocked out, no ENTROPY connection",
+              "style": "entry",
+              "condition": "globalVars.fatima_ko"
+            },
+            {
+              "text": "GRAHAM WHITFIELD: Bystander knocked out, no ENTROPY connection",
+              "style": "entry",
+              "condition": "globalVars.graham_ko"
+            },
+            {
+              "text": ""
+            },
+            {
+              "text": "The Architect remains at large...",
+              "style": "warning"
+            }
+          ],
+          "trigger": "conversation_closed:closing_debrief_person",
+          "autoStop": true,
+          "playlist": "victory",
+          "condition": "!globalVars.player_launched_attack",
+          "statusText": "SHATTER NEUTRALISED",
+          "disableClose": true
+        },
+        {
+          "fade": true,
+          "track": "Ghost in the Wire",
+          "credits": [
+            {
+              "text": "MISSION COMPLETE",
+              "style": "title",
+              "condition": "!globalVars.player_launched_attack"
+            },
+            {
+              "text": "MISSION FAILED",
+              "style": "title",
+              "outcome": "active",
+              "condition": "globalVars.player_launched_attack"
+            },
+            {
+              "text": "FIRST CONTACT",
+              "style": "subtitle"
+            },
+            {
+              "text": ""
+            },
+            {
+              "text": "OPERATION SHATTER: NEUTRALISED",
+              "style": "entry",
+              "condition": "!globalVars.player_launched_attack"
+            },
+            {
+              "text": "OPERATION SHATTER: EXECUTED",
+              "style": "entry",
+              "condition": "globalVars.player_launched_attack"
+            },
+            {
+              "text": "LIVES SAVED: 42-85 (estimated)",
+              "style": "entry",
+              "condition": "!globalVars.player_launched_attack"
+            },
+            {
+              "text": "ESTIMATED CASUALTIES: 42-85. Attack not stopped in time",
+              "style": "entry",
+              "condition": "globalVars.player_launched_attack"
+            },
+            {
+              "text": ""
+            },
+            {
+              "text": "── EVIDENCE ──",
+              "style": "section-header"
+            },
+            {
+              "text": "COMPLETE: All critical documents recovered",
+              "style": "entry",
+              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && globalVars.doc_it_security_concerns && globalVars.doc_patricia_notes && globalVars.doc_infiltration_timeline && globalVars.doc_it_incident_log && globalVars.doc_maya_research && globalVars.doc_maya_tip"
+            },
+            {
+              "text": "SUBSTANTIAL: Main documents recovered, some office notes missed",
+              "style": "entry",
+              "condition": "globalVars.found_casualty_projections && globalVars.found_target_database && (!globalVars.doc_it_security_concerns || !globalVars.doc_patricia_notes || !globalVars.doc_infiltration_timeline || !globalVars.doc_it_incident_log || !globalVars.doc_maya_research || !globalVars.doc_maya_tip)"
+            },
+            {
+              "text": "SUBSTANTIAL: Casualty projections secured",
+              "style": "entry",
+              "condition": "globalVars.found_casualty_projections && !globalVars.found_target_database"
+            },
+            {
+              "text": "SUBSTANTIAL: Target database secured",
+              "style": "entry",
+              "condition": "!globalVars.found_casualty_projections && globalVars.found_target_database"
+            },
+            {
+              "text": "PARTIAL: Forensics team recovering additional files",
+              "style": "entry",
+              "condition": "!globalVars.found_casualty_projections && !globalVars.found_target_database"
+            },
+            {
+              "text": ""
+            },
+            {
+              "text": "── PERSONNEL ──",
+              "style": "section-header"
+            },
+            {
+              "text": "DEREK LAWSON: Neutralised, in custody",
+              "style": "entry",
+              "condition": "globalVars.derek_fight_triggered"
+            },
+            {
+              "text": "DEREK LAWSON: Surrendered, in custody",
+              "style": "entry",
+              "condition": "globalVars.derek_surrendered"
+            },
+            {
+              "text": "DEREK LAWSON: Arrested, in custody",
+              "style": "entry",
+              "condition": "globalVars.derek_confronted && !globalVars.derek_fight_triggered && !globalVars.derek_surrendered"
+            },
+            {
+              "text": "SARAH O'BRIEN: Removed, no ENTROPY connection",
+              "style": "entry",
+              "condition": "globalVars.sarah_ko"
+            },
+            {
+              "text": "MAYA CHEN: Removed, intelligence lost, no ENTROPY connection",
+              "style": "entry",
+              "condition": "globalVars.maya_ko"
+            },
+            {
+              "text": "MAYA CHEN: Identity protected",
+              "style": "entry",
+              "condition": "!globalVars.maya_ko && globalVars.maya_identity_protected"
+            },
+            {
+              "text": "MAYA CHEN: Identity compromised, under SAFETYNET protection",
+              "style": "entry",
+              "condition": "!globalVars.maya_ko && !globalVars.maya_identity_protected"
+            },
+            {
+              "text": "KEVIN PARK: Removed, evidence confirms no ENTROPY connection",
+              "style": "entry",
+              "condition": "globalVars.kevin_ko"
+            },
+            {
+              "text": "KEVIN PARK: Protected from frame-up, career intact",
+              "style": "entry",
+              "condition": "!globalVars.kevin_ko && globalVars.kevin_protected"
+            },
+            {
+              "text": "KEVIN PARK: Wrongly reported as ENTROPY operative, being cleared",
+              "style": "entry",
+              "condition": "!globalVars.kevin_ko && globalVars.kevin_choice === 'wrongly_accused'"
+            },
+            {
+              "text": "KEVIN PARK: Arrested under Derek's frame-up, later cleared",
+              "style": "entry",
+              "condition": "!globalVars.kevin_ko && globalVars.kevin_choice === 'ignore'"
+            },
+            {
+              "text": "KEVIN PARK: Status unknown",
+              "style": "entry",
+              "condition": "!globalVars.kevin_ko && !globalVars.kevin_choice"
+            },
+            {
+              "text": "FATIMA BEGUM: Bystander knocked out, no ENTROPY connection",
+              "style": "entry",
+              "condition": "globalVars.fatima_ko"
+            },
+            {
+              "text": "GRAHAM WHITFIELD: Bystander knocked out, no ENTROPY connection",
+              "style": "entry",
+              "condition": "globalVars.graham_ko"
+            },
+            {
+              "text": ""
+            },
+            {
+              "text": "The Architect remains at large...",
+              "style": "warning"
+            }
+          ],
+          "trigger": "conversation_closed:closing_debrief_person",
+          "autoStop": true,
+          "playlist": "victory",
+          "condition": "globalVars.player_launched_attack",
+          "statusText": "SHATTER EXECUTED",
+          "disableClose": true
+        }
+      ]
+    },
+    "rooms": {
+      "it_room": {
+        "type": "room_it",
+        "connections": {
+          "west": "main_office_area",
+          "south": "server_room"
+        },
+        "locked": true,
+        "lockType": "pin",
+        "door_sign": "IT Department",
+        "chatBackground": [
+          {
+            "x": [
+              0,
+              0.6
+            ],
+            "image": "assets/backgrounds/rooms/m01_it_room_left_blended.png"
+          },
+          {
+            "x": [
+              0.6,
+              1
+            ],
+            "image": "assets/backgrounds/rooms/m01_it_room_blended.png"
+          }
+        ],
+        "pinLength": 4,
+        "hasPresentNpc": true
+      },
+      "break_room": {
+        "type": "room_break",
+        "connections": {
+          "east": "main_office_area",
+          "south": "conference_room"
+        },
+        "locked": false,
+        "door_sign": "Break Room",
+        "chatBackground": [
+          {
+            "x": [
+              0,
+              0.6
+            ],
+            "image": "assets/backgrounds/rooms/m01_break_room_left_blended.png"
+          },
+          {
+            "x": [
+              0.6,
+              1
+            ],
+            "image": "assets/backgrounds/rooms/m01_break_room_blended.png"
+          }
+        ],
+        "hasPresentNpc": true
+      },
+      "maya_office": {
+        "type": "small_office_room3_1x1gu",
+        "connections": {
+          "south": "hallway_east"
+        },
+        "locked": false,
+        "door_sign": "Maya Chen, Research",
+        "chatBackground": [
+          {
+            "x": [
+              0,
+              0.6
+            ],
+            "image": "assets/backgrounds/rooms/m01_maya_office_left_blended.png"
+          },
+          {
+            "x": [
+              0.6,
+              1
+            ],
+            "image": "assets/backgrounds/rooms/m01_maya_office_blended.png"
+          }
+        ],
+        "hasPresentNpc": true
+      },
+      "server_room": {
+        "type": "room_servers",
+        "connections": {
+          "north": "it_room"
+        },
+        "locked": true,
+        "lockType": "rfid",
+        "requires": "server_keycard",
+        "door_sign": "Server Room: Authorised Access Only",
+        "ambientSound": "server_room_ventilation",
+        "ambientVolume": 0.4,
+        "chatBackground": "assets/backgrounds/rooms/m01_server_room_blended.png",
+        "lighting": {
+          "mode": "motion",
+          "ambient": "#a0b0c0",
+          "emitters": {
+            "server": {
+              "radius": 56,
+              "floorTint": 0.6,
+              "intensity": 0.7
+            }
+          },
+          "darkAmbient": "#0a0f1c"
+        },
+        "hasPresentNpc": false
+      },
+      "derek_office": {
+        "type": "small_office_room1_1x1gu",
+        "connections": {
+          "south": "hallway_east"
+        },
+        "locked": true,
+        "lockType": "key",
+        "difficulty": "medium",
+        "door_sign": "Derek Lawson, Operations",
+        "keyPins": [
+          35,
+          55,
+          45,
+          25
+        ],
+        "chatBackground": "assets/backgrounds/rooms/m01_derek_office_blended.png",
+        "lighting": {
+          "mode": "on"
+        },
+        "hasPresentNpc": false
+      },
+      "hallway_east": {
+        "type": "hall_1x2gu",
+        "connections": {
+          "east": "storage_closet",
+          "west": "hallway_west",
+          "north": [
+            "maya_office",
+            "derek_office"
+          ],
+          "south": "main_office_area"
+        },
+        "locked": false,
+        "chatBackground": "assets/backgrounds/rooms/m01_hallway_east_blended.png",
+        "lighting": {
+          "mode": "motion",
+          "offAfter": 75,
+          "darkAmbient": "#3c4458"
+        }
+      },
+      "hallway_west": {
+        "type": "hall_1x2gu",
+        "connections": {
+          "east": "hallway_east",
+          "north": [
+            "manager_office",
+            "kevin_office"
+          ],
+          "south": "main_office_area"
+        },
+        "locked": false,
+        "chatBackground": "assets/backgrounds/rooms/m01_hallway_west_blended.png",
+        "lighting": {
+          "mode": "motion",
+          "flicker": true,
+          "offAfter": 75,
+          "darkAmbient": "#3c4458"
+        }
+      },
+      "kevin_office": {
+        "type": "small_office_room1_1x1gu",
+        "connections": {
+          "south": "hallway_west"
+        },
+        "locked": false,
+        "door_sign": "Kevin Park, IT",
+        "chatBackground": "assets/backgrounds/rooms/m01_kevin_office_blended.png",
+        "lighting": {
+          "mode": "motion"
+        }
+      },
+      "manager_office": {
+        "type": "small_office_room2_1x1gu",
+        "connections": {
+          "south": "hallway_west"
+        },
+        "locked": false,
+        "door_sign": "Patricia Wells, Manager",
+        "chatBackground": "assets/backgrounds/rooms/m01_manager_office_blended.png",
+        "lighting": {
+          "mode": "motion",
+          "emitters": {
+            "patricia_desk_phone": [
+              {
+                "above": true,
+                "color": "#ff2414",
+                "effect": "blink",
+                "radius": 5,
+                "offsetX": 3,
+                "offsetY": 2,
+                "intensity": 1.0
+              }
+            ]
+          }
+        }
+      },
+      "reception_area": {
+        "type": "room_reception",
+        "connections": {
+          "north": "main_office_area"
+        },
+        "chatBackground": [
+          {
+            "x": [
+              0,
+              0.6
+            ],
+            "image": "assets/backgrounds/rooms/m01_reception_area_left_blended.png"
+          },
+          {
+            "x": [
+              0.6,
+              1
+            ],
+            "image": "assets/backgrounds/rooms/m01_reception_area_blended.png"
+          }
+        ],
+        "lighting": {
+          "emitters": {
+            "reception_desk_phone": [
+              {
+                "above": true,
+                "color": "#ff2414",
+                "effect": "blink",
+                "radius": 10,
+                "offsetX": 7,
+                "offsetY": 3,
+                "intensity": 1.0
+              }
+            ]
+          }
+        },
+        "hasPresentNpc": true
+      },
+      "storage_closet": {
+        "type": "small_room_storage_1x1gu",
+        "connections": {
+          "west": "hallway_east"
+        },
+        "locked": false,
+        "door_sign": "Storage",
+        "chatBackground": "assets/backgrounds/rooms/m01_storage_closet_blended.png",
+        "lighting": {
+          "mode": "motion",
+          "darkAmbient": "#1c2234"
+        }
+      },
+      "conference_room": {
+        "type": "room_meeting",
+        "connections": {
+          "north": "break_room"
+        },
+        "locked": false,
+        "door_sign": "Conference Room",
+        "chatBackground": "assets/backgrounds/rooms/m01_conference_room_blended.png",
+        "lighting": {
+          "mode": "motion",
+          "emitters": {
+            "office-misc-lamp": [
+              {
+                "intensity": 0.6
+              }
+            ]
+          }
+        }
+      },
+      "main_office_area": {
+        "type": "room_office",
+        "connections": {
+          "east": "it_room",
+          "west": "break_room",
+          "north": [
+            "hallway_west",
+            "hallway_east"
+          ],
+          "south": "reception_area"
+        },
+        "locked": true,
+        "lockType": "key",
+        "door_sign": "Main Office",
+        "keyPins": [
+          45,
+          25,
+          55,
+          35
+        ],
+        "chatBackground": "assets/backgrounds/rooms/m01_main_office_area_blended.png",
+        "lighting": {
+          "mode": "motion",
+          "ambient": "#e4e8ee",
+          "emitters": {
+            "office-misc-lamp": [
+              {
+                "intensity": 0.6
+              }
+            ],
+            "main_office_area_office-misc-lamp3_90": [
+              {
+                "radius": 48,
+                "intensity": 0.6
+              }
+            ]
+          }
+        },
+        "hasPresentNpc": true
+      }
+    },
+    "player": {
+      "id": "player",
+      "spriteTalk": "assets/characters/hacker-talk.png",
+      "displayName": "TestAgent",
+      "spriteSheet": "female_hacker_hood_v2",
+      "spriteConfig": {
+        "idleFrameRate": 6,
+        "walkFrameRate": 12
+      }
+    },
+    "lighting": {
+      "enabled": true,
+      "darkAmbient": "#5a6378",
+      "defaultMode": "on"
+    },
+    "narrator": {
+      "id": "narrator",
+      "voice": {
+        "name": "Algenib",
+        "style": "Cinematic noir detective voice over narrator.",
+        "language": "en-GB"
+      },
+      "skipTextValidation": true
+    },
+    "roomTone": true,
+    "startRoom": "reception_area",
+    "objectives": [
+      {
+        "aimId": "establish_access",
+        "order": 0,
+        "tasks": [
+          {
+            "type": "npc_conversation",
+            "title": "Check in at reception",
+            "status": "active",
+            "taskId": "check_in_reception",
+            "targetNPC": "sarah_martinez"
+          },
+          {
+            "type": "enter_room",
+            "title": "Access the main office area",
+            "status": "active",
+            "taskId": "access_main_office",
+            "onComplete": {
+              "unlockAim": "survey_offices"
+            },
+            "targetRoom": "main_office_area"
+          }
+        ],
+        "title": "Establish Access",
+        "status": "active",
+        "description": "Get into the building and begin your investigation"
+      },
+      {
+        "aimId": "survey_offices",
+        "order": 1,
+        "tasks": [
+          {
+            "type": "collect_items",
+            "title": "Collect pieces of office intelligence",
+            "status": "active",
+            "taskId": "collect_office_intel",
+            "optional": true,
+            "targetCount": 4,
+            "targetItems": [
+              "notes"
+            ],
+            "currentCount": 0,
+            "showProgress": true
+          },
+          {
+            "type": "unlock_room",
+            "title": "Find the IT room access code",
+            "status": "active",
+            "taskId": "find_it_code",
+            "targetRoom": "it_room"
+          }
+        ],
+        "title": "Survey the Scene",
+        "status": "locked",
+        "description": "Explore the open offices and gather ambient intelligence before going deeper"
+      },
+      {
+        "aimId": "build_the_case",
+        "order": 2,
+        "tasks": [
+          {
+            "type": "enter_room",
+            "title": "Access the IT room",
+            "status": "active",
+            "taskId": "access_it_room",
+            "targetRoom": "it_room"
+          },
+          {
+            "type": "npc_conversation",
+            "title": "Meet Kevin Park",
+            "status": "active",
+            "taskId": "meet_kevin",
+            "targetNPC": "kevin_park"
+          },
+          {
+            "type": "npc_conversation",
+            "title": "Talk to the informant",
+            "status": "active",
+            "taskId": "talk_to_maya",
+            "optional": true,
+            "targetNPC": "maya_chen"
+          },
+          {
+            "type": "collect_items",
+            "title": "Gather investigation evidence",
+            "status": "active",
+            "taskId": "collect_investigation_docs",
+            "optional": true,
+            "targetCount": 6,
+            "targetItems": [
+              "notes2"
+            ],
+            "currentCount": 0,
+            "showProgress": true
+          },
+          {
+            "type": "unlock_room",
+            "title": "Find access to Derek's office",
+            "status": "active",
+            "taskId": "find_derek_access",
+            "targetRoom": "derek_office"
+          }
+        ],
+        "title": "Build the Case",
+        "status": "locked",
+        "description": "Access restricted areas, gather formal investigation evidence, and secure access to Derek's office",
+        "unlockCondition": {
+          "aimCompleted": "survey_offices"
+        }
+      },
+      {
+        "aimId": "search_derek_office",
+        "order": 3,
+        "tasks": [
+          {
+            "type": "enter_room",
+            "title": "Enter Derek's office",
+            "status": "active",
+            "taskId": "access_derek_office",
+            "onComplete": {
+              "unlockAim": "capture_technical_evidence"
+            },
+            "targetRoom": "derek_office"
+          },
+          {
+            "type": "unlock_object",
+            "title": "Unlock Derek's computer",
+            "status": "active",
+            "taskId": "unlock_derek_computer",
+            "targetObject": "derek_computer"
+          },
+          {
+            "type": "collect_items",
+            "title": "Search Derek's computer",
+            "status": "active",
+            "taskId": "search_derek_computer",
+            "targetCount": 2,
+            "targetGroup": "dereks_computer_files",
+            "currentCount": 0,
+            "showProgress": true
+          },
+          {
+            "type": "manual",
+            "title": "Decode Derek's encoded notes",
+            "status": "active",
+            "taskId": "decode_derek_notes"
+          },
+          {
+            "type": "unlock_object",
+            "title": "Open Derek's filing cabinet",
+            "status": "active",
+            "taskId": "open_derek_cabinet",
+            "onComplete": {
+              "setGlobal": {
+                "derek_cabinet_opened": true
+              },
+              "unlockTask": "collect_operational_evidence"
+            },
+            "targetObject": "derek_cabinet"
+          },
+          {
+            "type": "collect_items",
+            "title": "Secure Derek's operational documents",
+            "status": "locked",
+            "taskId": "collect_operational_evidence",
+            "targetCount": 3,
+            "targetItems": [
+              "notes4"
+            ],
+            "currentCount": 0,
+            "showProgress": true
+          },
+          {
+            "type": "unlock_object",
+            "title": "Open Derek's personal safe",
+            "status": "active",
+            "taskId": "open_derek_personal_safe",
+            "onComplete": {
+              "setGlobal": {
+                "derek_personal_safe_opened": true
+              }
+            },
+            "targetObject": "derek_personal_safe"
+          },
+          {
+            "type": "unlock_object",
+            "title": "Open Derek's safe in the storage room",
+            "status": "active",
+            "taskId": "open_derek_storage_safe",
+            "onComplete": {
+              "setGlobal": {
+                "derek_storage_safe_opened": true
+              }
+            },
+            "targetObject": "derek_storage_safe"
+          }
+        ],
+        "title": "Search Derek's Office",
+        "status": "locked",
+        "description": "Break into Derek's office and secure his operational evidence",
+        "unlockCondition": {
+          "aimCompleted": "build_the_case"
+        }
+      },
+      {
+        "aimId": "capture_technical_evidence",
+        "order": 4,
+        "tasks": [
+          {
+            "type": "enter_room",
+            "title": "Access the server room",
+            "status": "active",
+            "taskId": "access_server_room",
+            "onComplete": {
+              "unlockAim": "capture_technical_evidence"
+            },
+            "targetRoom": "server_room"
+          },
+          {
+            "type": "manual",
+            "title": "Access Kali Linux audit station",
+            "status": "active",
+            "taskId": "access_vm"
+          },
+          {
+            "type": "submit_flags",
+            "title": "Enter the decryption key at the ENTROPY archive",
+            "status": "active",
+            "taskId": "submit_ssh_flag",
+            "onComplete": {
+              "unlockAim": "decrypt_entropy_intel"
+            },
+            "targetCount": 1,
+            "currentCount": 0,
+            "showProgress": true,
+            "puzzle_graph_unlocks": "entropy_encrypted_archive"
+          },
+          {
+            "type": "submit_flags",
+            "title": "Submit directory traversal evidence",
+            "status": "active",
+            "taskId": "submit_linux_flag",
+            "targetCount": 1,
+            "currentCount": 0,
+            "showProgress": true
+          },
+          {
+            "type": "submit_flags",
+            "title": "Submit encoded deployment intelligence",
+            "status": "active",
+            "taskId": "submit_sudo_flag",
+            "targetCount": 1,
+            "currentCount": 0,
+            "showProgress": true
+          }
+        ],
+        "title": "Capture Technical Evidence",
+        "status": "locked",
+        "description": "Infiltrate server systems and extract digital proof of ENTROPY's operation"
+      },
+      {
+        "aimId": "decrypt_entropy_intel",
+        "order": 5,
+        "tasks": [
+          {
+            "type": "unlock_object",
+            "title": "Open the ENTROPY encrypted archive",
+            "status": "active",
+            "taskId": "open_entropy_archive",
+            "onComplete": {
+              "unlockTask": "collect_entropy_intel"
+            },
+            "targetObject": "entropy_encrypted_archive"
+          },
+          {
+            "type": "collect_items",
+            "title": "Secure top-secret ENTROPY intelligence",
+            "status": "locked",
+            "taskId": "collect_entropy_intel",
+            "targetCount": 2,
+            "targetItems": [
+              "notes5"
+            ],
+            "currentCount": 0,
+            "showProgress": true
+          }
+        ],
+        "title": "Decrypt ENTROPY Intelligence",
+        "status": "locked",
+        "description": "The VM revealed a passphrase. Use it to access the encrypted ENTROPY archive in the server room",
+        "unlockCondition": {
+          "aimCompleted": "capture_technical_evidence"
+        }
+      },
+      {
+        "aimId": "return_intel",
+        "order": 6,
+        "tasks": [
+          {
+            "type": "npc_conversation",
+            "title": "Report Operation Shatter to SAFETYNET",
+            "status": "active",
+            "taskId": "inform_safetynet_operation_shatter",
+            "targetNPC": "agent_0x99"
+          }
+        ],
+        "title": "Return Intel",
+        "status": "locked",
+        "description": "Report your findings on Operation Shatter back to SAFETYNET",
+        "unlockCondition": {
+          "aimCompleted": "decrypt_entropy_intel"
+        }
+      },
+      {
+        "aimId": "disrupt_the_cell",
+        "order": 7,
+        "tasks": [
+          {
+            "type": "npc_conversation",
+            "title": "Confront Derek Lawson in the break room",
+            "status": "active",
+            "taskId": "confront_derek",
+            "targetNPC": "derek_lawson",
+            "onComplete": {
+              "unlockAim": "deactivate_the_launch"
+            }
+          }
+        ],
+        "title": "Disrupt the Cell",
+        "status": "locked",
+        "description": "Confront Derek Lawson and disrupt ENTROPY's operation",
+        "unlockCondition": {
+          "aimCompleted": "decrypt_entropy_intel"
+        }
+      },
+      {
+        "aimId": "deactivate_the_launch",
+        "order": 8,
+        "tasks": [
+          {
+            "type": "submit_flags",
+            "title": "Enter the launch authorisation code on the ENTROPY Launch Device",
+            "status": "active",
+            "taskId": "submit_launch_code",
+            "targetCount": 1,
+            "currentCount": 0,
+            "showProgress": true
+          },
+          {
+            "type": "manual",
+            "title": "Deactivate the Launch",
+            "status": "active",
+            "taskId": "deactivate_launch"
+          }
+        ],
+        "title": "Deactivate the Launch",
+        "status": "locked",
+        "description": "The launch device is in your hands. Abort Operation Shatter before it's too late.",
+        "unlockCondition": {
+          "aimCompleted": "disrupt_the_cell"
+        }
+      },
+      {
+        "aimId": "close_the_case",
+        "order": 9,
+        "tasks": [
+          {
+            "type": "custom",
+            "title": "File your debrief with Agent HaX",
+            "status": "active",
+            "taskId": "use_launch_device"
+          }
+        ],
+        "title": "Close the Case",
+        "status": "locked",
+        "description": "Operation Shatter is deactivated. File your debrief and close the mission.",
+        "unlockCondition": {
+          "aimsCompleted": [
+            "deactivate_the_launch"
+          ]
+        },
+        "concludeRequires": {
+          "tasksCompleted": [
+            "submit_ssh_flag",
+            "submit_linux_flag",
+            "submit_sudo_flag",
+            "submit_launch_code"
+          ]
+        },
+        "conclusionScreen": {
+          "type": "bond_visualiser"
+        },
+        "missionConclusion": true
+      }
+    ],
+    "npcThoughts": false,
+    "validSprites": [
+      "vivian_ashby",
+      "mei_lin_chow",
+      "lucia_moreno",
+      "ngozi_adeyemi",
+      "daniel_seo",
+      "frank_callahan",
+      "marcus_hale",
+      "harjit_singh",
+      "male_hacker_hood",
+      "female_hacker_hood"
+    ],
+    "exportGlobals": [
+      "final_choice",
+      "kevin_choice",
+      "found_casualty_projections",
+      "player_aborted_attack",
+      "player_launched_attack",
+      "maya_ko",
+      "kevin_ko",
+      "sarah_ko"
+    ],
+    "formatVersion": 3,
+    "roomToneTypes": {
+      "room_break": "quiet_office",
+      "room_office": "it",
+      "room_reception": "quiet_office"
+    },
+    "scenario_brief": "Infiltrate Viral Dynamics Media to investigate suspected ENTROPY operations. Gather evidence of disinformation campaigns while maintaining cover as an IT contractor.",
+    "globalVariables": {
+      "maya_ko": false,
+      "kevin_ko": false,
+      "sarah_ko": false,
+      "fatima_ko": false,
+      "graham_ko": false,
+      "maya_away": false,
+      "player_name": "Agent Zero",
+      "current_task": "",
+      "doc_maya_tip": false,
+      "final_choice": "",
+      "has_lockpick": false,
+      "kevin_choice": "",
+      "kevin_warned": false,
+      "maya_settled": false,
+      "kevin_accused": false,
+      "m01_tour_sent": false,
+      "kevin_gear_all": false,
+      "lore_collected": 0,
+      "talked_to_maya": false,
+      "briefing_played": false,
+      "kevin_protected": false,
+      "mission_started": false,
+      "talked_to_kevin": false,
+      "derek_confronted": false,
+      "derek_notes_read": false,
+      "heard_ex_interns": false,
+      "derek_pc_unlocked": false,
+      "derek_surrendered": false,
+      "doc_maya_research": false,
+      "heard_ex_biscuits": false,
+      "m01_staff_alarmed": false,
+      "ready_for_debrief": false,
+      "decoded_whiteboard": false,
+      "doc_patricia_notes": false,
+      "evidence_collected": false,
+      "ssh_flag_submitted": false,
+      "all_flags_submitted": false,
+      "audit_wrong_answers": 0,
+      "discussed_operation": false,
+      "doc_it_incident_log": false,
+      "entropy_reveal_read": false,
+      "field_guide_offered": false,
+      "m01_abort_call_done": false,
+      "m01_abort_call_rung": false,
+      "m01_debrief_offered": false,
+      "m01_first_ring_done": false,
+      "manager_office_seen": false,
+      "password_list_found": false,
+      "server_room_entered": false,
+      "sudo_flag_submitted": false,
+      "agent_0x99_contacted": false,
+      "derek_cabinet_opened": false,
+      "derek_office_entered": false,
+      "derek_showed_remorse": false,
+      "field_guide_received": false,
+      "linux_flag_submitted": false,
+      "objectives_completed": 0,
+      "audit_correct_answers": 0,
+      "contingency_file_read": false,
+      "derek_fight_triggered": false,
+      "derek_knows_safetynet": false,
+      "field_guide_requested": false,
+      "found_target_database": false,
+      "framing_evidence_seen": false,
+      "launch_code_submitted": false,
+      "player_aborted_attack": false,
+      "confrontation_approach": "",
+      "entropy_archive_opened": false,
+      "player_launched_attack": false,
+      "priv_esc_guide_offered": false,
+      "start_debrief_cutscene": false,
+      "whiteboard_cipher_seen": false,
+      "cyberchef_guide_offered": false,
+      "maya_identity_protected": true,
+      "derek_office_locked_seen": false,
+      "doc_it_security_concerns": false,
+      "priv_esc_guide_requested": false,
+      "security_audit_completed": false,
+      "cyberchef_guide_requested": false,
+      "derek_storage_safe_opened": false,
+      "doc_infiltration_timeline": false,
+      "lockpicking_guide_offered": false,
+      "navigation_flag_submitted": false,
+      "priv_esc_guide_hint_given": false,
+      "cyberchef_guide_hint_given": false,
+      "derek_personal_safe_opened": false,
+      "found_casualty_projections": false,
+      "operation_shatter_reported": false,
+      "lockpicking_guide_requested": false,
+      "lockpicking_guide_hint_given": false
+    },
+    "show_scenario_brief": "on_resume",
+    "characterSprites": [
+      "kevin_park",
+      "derek_lawson",
+      "female_scientist_v2",
+      "agent_hax",
+      "female_office_worker_v2",
+      "fatima_begum",
+      "graham_whitfield",
+      "female_hacker_hood_v2"
+    ],
+    "savedCurrentRoom": "reception_area",
+    "sessions": {},
+    "signedInPcs": [],
+    "sessionLockingSupported": false,
+    "credentialsDeclared": false,
+    "footholds": [],
+    "gainedFootholds": [],
+    "npcFrustration": {},
+    "feedPosts": {},
+    "lockoutPcs": [],
+    "playerInventory": [
+      {
+        "name": "Your Phone",
+        "type": "phone",
+        "npcIds": [
+          "agent_0x99"
+        ],
+        "phoneId": "player_phone",
+        "takeable": true,
+        "observations": "Your secure phone with encrypted connection to SAFETYNET"
+      }
+    ]
+  },
+  "playerState": {
+    "notes": [],
+    "health": 100,
+    "opsUsed": [],
+    "cachedAt": [],
+    "sessions": {},
+    "crackRuns": {},
+    "footholds": {},
+    "inventory": [
+      {
+        "name": "Your Phone",
+        "type": "phone",
+        "npcIds": [
+          "agent_0x99"
+        ],
+        "phoneId": "player_phone",
+        "takeable": true,
+        "observations": "Your secure phone with encrypted connection to SAFETYNET"
+      }
+    ],
+    "lockSteps": {},
+    "pinDusted": {},
+    "mfaPending": {},
+    "mfaPrompts": {},
+    "copiedItems": [],
+    "currentRoom": "reception_area",
+    "earnedFacts": [],
+    "mfaAccounts": {},
+    "opsFindings": {},
+    "room_states": {},
+    "signedInPcs": [],
+    "crackStarted": {},
+    "droppedItems": [],
+    "feedRevealed": {},
+    "plantedItems": [],
+    "sePhishSends": {},
+    "serverClones": {},
+    "sharedLogins": [],
+    "guestSessions": {},
+    "keyringGained": {},
+    "loginFailures": {},
+    "loginLockouts": [],
+    "npcStepGrants": {},
+    "opsDiscovered": {},
+    "unlockedRooms": [],
+    "npcFrustration": {},
+    "pending_events": [],
+    "seLandingPages": {},
+    "crackedAccounts": [],
+    "credentialClock": {},
+    "encounteredNPCs": [],
+    "gainedFootholds": [],
+    "globalVariables": {},
+    "guestSessionsAt": {},
+    "npc_given_items": {},
+    "submitted_flags": [],
+    "unlockedObjects": [],
+    "wearableGlobals": [],
+    "biometricSamples": [],
+    "biometricUnlocks": [],
+    "bluetoothDevices": [],
+    "endedCredentials": [],
+    "harvestedAccounts": [],
+    "serverCompletedOnly": [],
+    "serverCreditGlobals": [],
+    "credentialEndGlobals": {},
+    "flag_rewards_claimed": []
+  }
+}

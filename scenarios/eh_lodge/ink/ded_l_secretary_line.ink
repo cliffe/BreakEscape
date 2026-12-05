@@ -1,0 +1,130 @@
+// Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1; LODGE_FIX_PLAN rev 3, P4). Slice L3s.
+// Siobhan's desk line, dialled from the lodge phone in the foyer. A phone NPC: no speaker prefix, each
+// spoken line at most 25 words (the handler's convention, ded_l_handler.ink). Voiceless until L9 (no
+// `voice` block yet), so the "ring or call and no voice" validator warning is accepted until then.
+//
+// F-013: this is a *call*, not a text thread. The home knot (`start`) rests; the pretext lives in the
+// call knot `desk_call`, dialled by the Call button (D2 wires the `call` entry in wave 2). A call knot is
+// marked `// lint: call-knot` and ends `#exit_conversation` then `-> DONE`; it never diverts to `start`.
+//
+// The pretext call for the key-safe code (M1). The player poses as the lodge's alarm firm whose engineer
+// is on site and needs the spare staff card from the key safe. Two steps make the pretext plausible:
+//   1. name the firm -- but the firm's name ("Saltgate Security") can only be *claimed* once the player has
+//      read it off the foyer notice board (global `lodge_alarm_firm_seen`, set on the board, declared by D1).
+//      Without that, only a generic "your alarm company" claim is offered, which Siobhan turns down as a
+//      defender would: she asks which firm and who the account manager is, and declines. She never says
+//      where the name is (signposting budget rule 1); the pointer lives with the handler (H1's office tip).
+//   2. give the on-site reason (the gated choice). Only then does Siobhan read the code (3917).
+// The code line is double-gated (a conditional choice AND a conditional block) so it is never a *free*
+// line: DL8's code_given? must not find "3917" on any opening-room NPC's free line, or the key safe (and so
+// the office) would count open and DL8 would error (EH_LODGE_PLAN §5.3 condition 1).
+//
+// Defence, modelled without a how-to: a weak or pushy approach earns a believable refusal -- place the
+// caller, and check the firm back through the contact on the contract. Every refusal (the generic claim,
+// the pushy ask, the cold ask) ends the call and sets `lodge_desk_wary` (declared by D1): D2's `call.when`
+// then rings the line out ("engaged; try later") until the player changes room (a trigger clears the flag).
+// A refusal never locks the route -- the print-dust route on the key safe stays.
+// After the close (R1 m6) every claim is hidden: the desk is shutting, so only "wrong number" or the
+// hang-up is left, and the code is never read after "We're closing the lodge up".
+// Once the code is read, the cold ask is hidden (she would only say she has just read it to you).
+//
+// The code line is the only secret here; the PINs and the laptop password live nowhere in this file.
+// No topics, no #grant_fact, no #give_item (DL8: this is a foyer, i.e. opening-room, NPC, n2).
+
+VAR deduction_closed = false
+// Globals declared by D1 in wave 1 (LODGE_FIX_PLAN P4); read here, synced in from globalVars.
+VAR lodge_alarm_firm_seen = false
+VAR lodge_desk_wary = false
+// Call-local memory. eh_called_alarm resets each dial (a fresh call re-makes the pretext). code_given
+// persists across dials so the cold ask stays hidden once she has read the code.
+VAR eh_called_alarm = false
+VAR code_given = false
+
+=== start ===
+// The desk line is dialled, not messaged. Opening the thread by hand just rests here; the pretext is in
+// the call knot, reached by the Call button.
+Front desk. Call any time.
+-> rest
+
+= rest
++ [(Put the phone down.)]
+    #exit_conversation
+    -> rest
+
+=== desk_call ===
+// lint: call-knot
+// Each dial re-runs this knot from the top, so the pretext must be re-made rather than carried over.
+~ eh_called_alarm = false
+{ deduction_closed:
+    Secretary's office. We're closing the lodge up for the night.
+- else:
+    Secretary's office, Siobhan speaking.
+}
+-> desk_hub
+
+=== desk_hub ===
+// lint: call-knot
++ { not code_given } [Sorry, wrong number.]
+    -> wrong_number
++ { lodge_alarm_firm_seen && not eh_called_alarm && not deduction_closed } [This is Saltgate Security, your alarm engineer.]
+    -> claim_alarm
++ { not lodge_alarm_firm_seen && not eh_called_alarm && not deduction_closed } [I'm calling from your alarm company.]
+    -> generic_claim
++ { eh_called_alarm && not code_given && not deduction_closed } [My engineer's at the panel; he needs the spare card to test the loop.]
+    -> give_code
++ { eh_called_alarm && not code_given && not deduction_closed } [Head office wants you to read the key-safe code back to me.]
+    -> refuse_pushy
++ { not code_given && not deduction_closed } [Just give me the key-safe code.]
+    -> refuse_cold
++ { code_given } [(Hang up.)]
+    -> wrong_number
+
+=== claim_alarm ===
+// lint: call-knot
+~ eh_called_alarm = true
+Saltgate, yes. We've the contract with you. #delivery: guarded, a little tired
+What is it you need, this hour, on a Members' Night?
+-> desk_hub
+
+=== generic_claim ===
+// lint: call-knot
+Our alarm company? Which firm is that, and who is your account manager?
+I don't pass anything to a company I can't name. I'll ring ours and check. #set_global:lodge_desk_wary:true
+#exit_conversation
+-> DONE
+
+=== give_code ===
+// lint: call-knot
+~ code_given = true
+The loop test. They did say someone might come round tonight.
+I shouldn't read codes down the phone, but your man's at our panel.
+{ eh_called_alarm:
+    The key-safe code is 3917. Have him change it once he's tested the card. #set_global:lodge_desk_code_given:true
+}
+-> desk_hub
+
+=== refuse_pushy ===
+// lint: call-knot
+If head office wants it, they can reach me through the contact on our contract.
+I'm not reading codes back to a voice I can't place. #set_global:lodge_desk_wary:true
+#exit_conversation
+-> DONE
+
+=== refuse_cold ===
+// lint: call-knot
+I don't give that out over the phone, whoever you are.
+If you're our engineer you'll be on our account, and I'll call the firm to check. #set_global:lodge_desk_wary:true
+#exit_conversation
+-> DONE
+
+=== wrong_number ===
+// lint: call-knot
+No bother. Night, now.
+#exit_conversation
+-> DONE
+
+=== no_answer ===
+// lint: call-knot
+// Narration, so TTS leaves it unspoken (dialog R1 F1). The line rings out while the desk is wary (lodge_desk_wary: call.when false; a trigger clears the flag when the player changes room). The call entry's `unavailable` names this knot (LODGE_REDRESS_PLAN T0, S0d).
+Narrator: The line rings and rings. Nobody picks up. #exit_conversation
+-> DONE

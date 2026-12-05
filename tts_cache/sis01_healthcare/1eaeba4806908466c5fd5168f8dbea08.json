@@ -1,0 +1,13 @@
+{
+  "key": "1eaeba4806908466c5fd5168f8dbea08",
+  "npc": "dr_sharma",
+  "text": "You told Helen not to pay: NHS policy, and right. Put it as risk: paying might raise the odds of a key, but decrypting takes days either way.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:33:17Z"
+}

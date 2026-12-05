@@ -1,0 +1,889 @@
+{
+    "mission": "ca18",
+    "id": "ca18_trailer_r3",
+    "theme": "ca",
+    "title": "Cyber Aware ca18 trailer, round 3 (16:9; 9:16 and 1:1 render from ca18_trailer_r3_narrow.json)",
+    "script": {
+        "heading": "ca18 trailer script r3 (password guessing at scale)",
+        "owner_card": "none yet",
+        "brief": "See docs/video/scripts/ca18_trailer_script_r2.md (r3 changes in tmp/handover/ca0/ca18_r3_HANDOVER.md) and tmp/handover/ca0/ca18_r2_build_HANDOVER.md. Takes t01, t02b, t02c, t03, t04/t04b, t05r/t05rb; Sulafat_v2 VO. Total 73.43 s, no topic trim (CA0)."
+    },
+    "fps": 30,
+    "length": 73.43,
+    "music": {
+        "track": "PeaceFolk/Gently Decaying Again.mp3",
+        "analysis": "gently_decaying_again_75.json",
+        "start": 64.356,
+        "length": 73.43,
+        "gain_db": -5,
+        "fade_in": 0,
+        "fade_out": 2.5,
+        "alternatives": []
+    },
+    "beat": {
+        "bpm": 91.62,
+        "period": 0.6549,
+        "offset": 0
+    },
+    "duck": {
+        "db": -10,
+        "attack": 0.12,
+        "release": 0.3
+    },
+    "audio": {
+        "fade_ms": 8,
+        "target_lufs": -14,
+        "true_peak": -1.5
+    },
+    "seat_labels": {
+        "attack": "ATTACKER",
+        "defend": "DEFENDER"
+    },
+    "shots": [
+        {
+            "id": "hook",
+            "type": "gameplay",
+            "duration": 3.6,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t01_ama_hook_v2.trimmed.mkv",
+                "in": 9.789,
+                "out": 13.389
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t01 Ama hook line, bar masked in 9:16, burned caption in 9:16 | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "THE TRAINING ROOM",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.661458,
+                    "cy": 0.444444,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.520833,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": false,
+                "9:16": true,
+                "1:1": false
+            },
+            "masks": [
+                {
+                    "x": 1378,
+                    "y": 972,
+                    "w": 186,
+                    "h": 68,
+                    "color": "#161614",
+                    "aspects": [
+                        "16:9"
+                    ]
+                },
+                {
+                    "x": 1868,
+                    "y": 12,
+                    "w": 44,
+                    "h": 8,
+                    "color": "#000000",
+                    "aspects": [
+                        "16:9"
+                    ]
+                },
+                {
+                    "x": 1868,
+                    "y": 20,
+                    "w": 44,
+                    "h": 34,
+                    "color": "#a89d8c",
+                    "aspects": [
+                        "16:9"
+                    ]
+                },
+                {
+                    "x": 1000,
+                    "y": 944,
+                    "w": 540,
+                    "h": 20,
+                    "color": "#1a1612",
+                    "aspects": [
+                        "9:16"
+                    ]
+                }
+            ],
+            "lines": [
+                {
+                    "start": 0.15,
+                    "end": 2.92,
+                    "text": "Attackers rarely pick one\nperson and crack them."
+                }
+            ]
+        },
+        {
+            "preset": "ca-open",
+            "id": "open",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "title": "Password guessing at scale",
+                "company": "Merrin & Sallow Architects",
+                "stripe": "#6b4c9a"
+            },
+            "duration": 5.7
+        },
+        {
+            "id": "topic",
+            "type": "gameplay",
+            "duration": 5.7,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02b_attack_run_narrow.trimmed.mkv",
+                "in": 33.0,
+                "out": 38.7
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02b guess list topic frame, list at foot, nothing pressed | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "THE GUESS LIST",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.338889,
+                    "zoom": 3
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "id": "red_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "attack",
+            "duration": 3.0,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "You play the attacker"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Attack chapter card, title only | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            }
+        },
+        {
+            "id": "research",
+            "type": "gameplay",
+            "duration": 4.5,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02b_attack_run_narrow.trimmed.mkv",
+                "in": 13.7,
+                "out": 18.2
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02b People and Contact pages noted | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "THE PUBLIC WEBSITE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.481481,
+                    "zoom": 3
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "id": "build",
+            "type": "gameplay",
+            "duration": 3.7,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02c_roster_narrow.trimmed.mkv",
+                "in": 26.1,
+                "out": 29.8
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02c staff addresses and website words collected | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "THE GUESS LIST",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.388889,
+                    "zoom": 3
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "id": "spray",
+            "type": "gameplay",
+            "duration": 7.78,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02b_attack_run_narrow.trimmed.mkv",
+                "in": 44.27,
+                "out": 52.05
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02b spray passes, 3 of 5 accounts opened | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "THE GUESS LIST",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 3
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 692,
+                        "y": 549,
+                        "w": 536,
+                        "h": 90
+                    },
+                    "from": 6.03,
+                    "to": 7.78,
+                    "at": {
+                        "1:1": {
+                            "x": 4,
+                            "y": 690,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "ama_flip",
+            "type": "gameplay",
+            "duration": 6.2,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t03_ama_flip_v2.trimmed.mkv",
+                "in": 24.711,
+                "out": 30.911
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t03 Ama turns the story to the defender seat, bar masked in 9:16 | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "YOUR INBOX",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.661458,
+                    "cy": 0.444444,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.520833,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": false,
+                "9:16": true,
+                "1:1": false
+            },
+            "masks": [
+                {
+                    "x": 1378,
+                    "y": 972,
+                    "w": 186,
+                    "h": 68,
+                    "color": "#161614",
+                    "aspects": [
+                        "16:9"
+                    ]
+                },
+                {
+                    "x": 1868,
+                    "y": 12,
+                    "w": 44,
+                    "h": 8,
+                    "color": "#000000",
+                    "aspects": [
+                        "16:9"
+                    ]
+                },
+                {
+                    "x": 1868,
+                    "y": 20,
+                    "w": 44,
+                    "h": 34,
+                    "color": "#a89d8c",
+                    "aspects": [
+                        "16:9"
+                    ]
+                },
+                {
+                    "x": 1000,
+                    "y": 896,
+                    "w": 540,
+                    "h": 68,
+                    "color": "#20201c",
+                    "aspects": [
+                        "9:16"
+                    ]
+                }
+            ],
+            "lines": [
+                {
+                    "start": 0.15,
+                    "end": 2.78,
+                    "text": "Now it's your seat, and the\nalerts are arriving,"
+                },
+                {
+                    "start": 3.0,
+                    "end": 5.57,
+                    "text": "some real, some fakes meant\nto finish the job."
+                }
+            ]
+        },
+        {
+            "id": "blue_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "defend",
+            "duration": 2.8,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "You defend the firm"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Defend chapter card, title only | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            }
+        },
+        {
+            "id": "alerts",
+            "type": "gameplay",
+            "duration": 8.0,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t04_defend_list.trimmed.mkv",
+                "in": 5.6,
+                "out": 13.6
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t04 alerts list, verdict buttons patched | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "YOUR INBOX",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.494792,
+                    "cy": 0.333333,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "masks": [
+                {
+                    "x": 832,
+                    "y": 268,
+                    "w": 575,
+                    "h": 205,
+                    "from": 4.57,
+                    "color": "#242c48"
+                }
+            ]
+        },
+        {
+            "id": "lorna",
+            "type": "gameplay",
+            "duration": 6.6,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t05r_lorna_question.trimmed.mkv",
+                "in": 11.267,
+                "out": 17.867
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Lorna at her desk, bubble on with her question | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "THE OFFICE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.401042,
+                    "cy": 0.555556,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.3125,
+                    "cy": 0.527778,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.3125,
+                    "cy": 0.527778,
+                    "zoom": 2
+                }
+            },
+            "dialogue": true,
+            "caption": {
+                "16:9": false,
+                "9:16": false,
+                "1:1": false
+            },
+            "voPos": {
+                "16:9": "top",
+                "9:16": "top",
+                "1:1": "top"
+            },
+            "lines": [
+                {
+                    "start": 0.15,
+                    "end": 5.14,
+                    "speaker": "Lorna",
+                    "text": "Kept my old one, changed the season. One less thing to remember. That'll do, won't it?"
+                }
+            ]
+        },
+        {
+            "id": "lesson",
+            "type": "gameplay",
+            "duration": 5.4,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02b_attack_run_narrow.trimmed.mkv",
+                "in": 54.0,
+                "out": 59.4
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02b reused-password rows, scroll at the end | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "THE GUESS LIST",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.618519,
+                    "zoom": 3
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "voPos": {
+                "16:9": "top",
+                "9:16": "top",
+                "1:1": "top"
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 692,
+                        "y": 716,
+                        "w": 536,
+                        "h": 130
+                    },
+                    "label": "REUSED AT WORK",
+                    "from": 0.33,
+                    "to": 2.97,
+                    "at": {
+                        "1:1": {
+                            "x": 4,
+                            "y": 240,
+                            "scale": 2
+                        }
+                    }
+                },
+                {
+                    "src": {
+                        "x": 692,
+                        "y": 716,
+                        "w": 536,
+                        "h": 130
+                    },
+                    "label": "USED NOWHERE ELSE",
+                    "from": 2.97,
+                    "to": 4.2,
+                    "at": {
+                        "1:1": {
+                            "x": 4,
+                            "y": 240,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "preset": "ca-close",
+            "id": "close",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "name": "Password guessing at scale",
+                "hacktivity": "Hacktivity",
+                "cta": "Learn on Hacktivity.co.uk",
+                "only_pos": "top",
+                "layout": {
+                    "1:1": {
+                        "mark_y": 0.14
+                    },
+                    "16:9": {
+                        "mark_y": 0.12
+                    }
+                },
+                "wordmark": [
+                    "HACKTIVITY",
+                    "CYBER AWARE"
+                ],
+                "only": [
+                    "The only security awareness",
+                    "training where you play",
+                    "the attacker first."
+                ],
+                "alsoInside": [
+                    "Free breach checkers",
+                    "'New sign-in' alerts",
+                    "Prompts you didn't start"
+                ],
+                "stages": {
+                    "split": 6.4
+                },
+                "timing": {
+                    "slide_end": 0.4,
+                    "shrink_end": 0.8,
+                    "text": 0.8,
+                    "url": 0.9,
+                    "tag": 1.0
+                }
+            },
+            "duration": 10.45
+        }
+    ],
+    "vo": [
+        {
+            "id": "v1",
+            "start": 3.8,
+            "end": 8.912,
+            "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
+            "caption": "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",
+            "file": "/home/cliffe/video-takes-local/ca18/vo/Sulafat_v2/trim/v1.mp3"
+        },
+        {
+            "id": "v12r",
+            "start": 9.5,
+            "end": 13.004,
+            "text": "Attackers try one password firm-wide.",
+            "caption": "Attackers try one password\nfirm-wide.",
+            "file": "/home/cliffe/video-takes-local/ca18/vo/Sulafat_v2/trim/v12r.mp3"
+        },
+        {
+            "id": "v2",
+            "start": 15.2,
+            "end": 17.6,
+            "text": "First, you play the attacker.",
+            "caption": "First, you play\nthe attacker.",
+            "file": "/home/cliffe/video-takes-local/ca18/vo/Sulafat_v2/trim/v2.mp3"
+        },
+        {
+            "id": "v3",
+            "start": 18.2,
+            "end": 21.992,
+            "text": "Their website gives the staff and the address pattern.",
+            "caption": "Their website gives the\nstaff and the address\npattern.",
+            "file": "/home/cliffe/video-takes-local/ca18/vo/Sulafat_v2/trim/v3.mp3"
+        },
+        {
+            "id": "v4",
+            "start": 22.7,
+            "end": 25.844,
+            "text": "Turn them into a staff list and a word list.",
+            "caption": "Turn them into a staff list\nand a word list.",
+            "file": "/home/cliffe/video-takes-local/ca18/vo/Sulafat_v2/trim/v4.mp3"
+        },
+        {
+            "id": "v5",
+            "start": 26.4,
+            "end": 30.672,
+            "text": "Try one password on every account, so nothing locks.",
+            "caption": "Try one password on every\naccount, so nothing locks.",
+            "file": "/home/cliffe/video-takes-local/ca18/vo/Sulafat_v2/trim/v5.mp3"
+        },
+        {
+            "id": "v6",
+            "start": 32.45,
+            "end": 33.602,
+            "text": "Some of them open.",
+            "caption": "Some of them open.",
+            "file": "/home/cliffe/video-takes-local/ca18/vo/Sulafat_v2/trim/v6.mp3"
+        },
+        {
+            "id": "v15",
+            "start": 40.38,
+            "end": 42.3,
+            "text": "Now defend the firm.",
+            "caption": "Now defend the firm.",
+            "file": "/home/cliffe/video-takes-local/ca18/vo/Sulafat_v2/trim/v15.mp3"
+        },
+        {
+            "id": "v16",
+            "start": 43.18,
+            "end": 46.924,
+            "text": "IT spots it. Then come the lockout alerts.",
+            "caption": "IT spots it. Then come\nthe lockout alerts.",
+            "file": "/home/cliffe/video-takes-local/ca18/vo/Sulafat_v2/trim/v16.mp3"
+        },
+        {
+            "id": "v8b",
+            "start": 48.05,
+            "end": 49.298,
+            "text": "Is this one real?",
+            "caption": "Is this one real?",
+            "file": "/home/cliffe/video-takes-local/ca18/vo/Sulafat_v2/trim/v8b.mp3"
+        },
+        {
+            "id": "v17a",
+            "start": 56.98,
+            "end": 59.6,
+            "text": "A different password for every account.",
+            "caption": "A different password\nfor every account.",
+            "file": "/home/cliffe/video-takes-local/ca18/vo/Sulafat_v2/trim/v17a_r3.mp3"
+        },
+        {
+            "id": "v17b",
+            "start": 59.78,
+            "end": 61.46,
+            "text": "Not one from the website.",
+            "caption": "Not one from the website.",
+            "file": "/home/cliffe/video-takes-local/ca18/vo/Sulafat_v2/trim/v17alt_b2.mp3"
+        },
+        {
+            "id": "only",
+            "start": 63.98,
+            "end": 68.732,
+            "text": "The only security awareness training where you play the attacker first.",
+            "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "cta",
+            "start": 69.58,
+            "end": 72.628,
+            "text": "Learn on Hacktivity.co.uk.",
+            "caption": "Learn on Hacktivity.co.uk.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3",
+            "onCard": "hide"
+        }
+    ]
+}

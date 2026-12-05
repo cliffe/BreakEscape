@@ -1,0 +1,13 @@
+{
+  "key": "60b916a6f37af7c059bad9c6133811ab",
+  "npc": "nilesh_solanki",
+  "text": "It's in the rules. Next time, ask me the one that isn't.",
+  "voice": "Iapetus",
+  "style": "Tarrowby's IT service desk analyst, in his 30s, patient and helpful with an \"ask first\" manner. Speak with a consistent East Midlands accent from Leicester throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca17_acceptable_use_defend",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T18:08:55Z"
+}

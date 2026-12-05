@@ -1,0 +1,85 @@
+{
+ "globals": {
+  "ca20_in_cafe": true
+ },
+ "steps": [
+  {
+   "note": "incoming in the cafe: defer the call to the porch"
+  },
+  {
+   "talk": "lorna",
+   "knot": "incoming",
+   "picks": [
+    "call you back"
+   ]
+  },
+  {
+   "said": [
+    "Step out to the porch and ring me back"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_call_owed": true,
+    "ca20_call_ended": false,
+    "ca20_call_pick": "unfinished"
+   }
+  },
+  {
+   "note": "ring back while still inside the cafe: the new defer choice keeps it owed, nothing read out"
+  },
+  {
+   "talk": "lorna",
+   "knot": "callback",
+   "picks": [
+    "ring you from the porch"
+   ]
+  },
+  {
+   "said": [
+    "Thanks for ringing back",
+    "ring me there"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_call_owed": true,
+    "ca20_call_ended": false,
+    "ca20_call_pick": "unfinished",
+    "ca20_call_code_given": false
+   }
+  },
+  {
+   "note": "now on the porch: ring back and read it out privately"
+  },
+  {
+   "set": {
+    "ca20_in_cafe": false
+   }
+  },
+  {
+   "talk": "lorna",
+   "knot": "callback",
+   "picks": [
+    "Read out"
+   ]
+  },
+  {
+   "said": [
+    "nobody heard it but me"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_call_pick": "call_back",
+    "ca20_call_owed": false,
+    "ca20_call_ended": true,
+    "ca20_call_code_given": true,
+    "ca20_call_overheard": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

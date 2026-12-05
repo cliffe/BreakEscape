@@ -1,0 +1,27 @@
+{
+  "globals": { "kp_creds_captured": true, "kp_signed_in": true, "kp_usb_foothold": true, "kp_store_picked": true, "kp_badge_tailgated": true, "lw_snack_machine_off_ever": true, "lw_staff_lured_kitchen": true },
+  "steps": [
+    { "note": "Socket cut AND a member of staff made the trip: the snack-machine topic is offered and its line is heard" },
+    { "talk": "debrief", "knot": "start", "picks": ["Walk me through it"] },
+    { "said": ["You got the core done, and a few extras on top"], "notSaid": ["No side-findings", "a fair few extras", "nearly everything else"] },
+    { "choices": { "has": ["The snack machine and the empty desks.", "passwords and the screens", "dropped devices", "records door", "cupboard, the controller", "What goes in the fixes", "That's everything. File it."], "last": "File it", "count": 7 } },
+
+    { "note": "The topic plays the lesson, then the hub reopens" },
+    { "talk": "debrief", "picks": ["The snack machine and the empty desks."] },
+    { "said": ["Cutting the snack machine's power to pull people off the floor is a real technique", "that gap is the window you made"] },
+    { "choices": { "has": ["The snack machine and the empty desks.", "File it"], "last": "File it", "count": 7 } },
+
+    { "note": "Only the socket-off global (no trip): the topic is gone and the extra is not counted" },
+    { "set": { "lw_staff_lured_kitchen": false } },
+    { "talk": "debrief", "knot": "start", "reload": true, "picks": ["Walk me through it"] },
+    { "said": ["No side-findings beyond the core today"], "notSaid": ["a few extras"] },
+    { "choices": { "lacks": ["The snack machine and the empty desks."], "last": "File it", "count": 6 } },
+
+    { "note": "Only the trip global (socket never switched off): still gone" },
+    { "set": { "lw_staff_lured_kitchen": true, "lw_snack_machine_off_ever": false } },
+    { "talk": "debrief", "knot": "start", "reload": true, "picks": ["Walk me through it"] },
+    { "said": ["No side-findings beyond the core today"], "notSaid": ["a few extras"] },
+    { "choices": { "lacks": ["The snack machine and the empty desks."], "last": "File it", "count": 6 } },
+    { "maxRun": 9 }
+  ]
+}

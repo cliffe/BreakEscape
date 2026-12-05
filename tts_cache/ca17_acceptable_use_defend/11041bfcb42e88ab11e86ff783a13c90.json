@@ -1,0 +1,13 @@
+{
+  "key": "11041bfcb42e88ab11e86ff783a13c90",
+  "npc": "nilesh_solanki",
+  "text": "I'm off to the yard, but you've got me for one question. Go on, ask me anything about the rules.",
+  "voice": "Iapetus",
+  "style": "Tarrowby's IT service desk analyst, in his 30s, patient and helpful with an \"ask first\" manner. Speak with a consistent East Midlands accent from Leicester throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca17_acceptable_use_defend",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T18:08:48Z"
+}

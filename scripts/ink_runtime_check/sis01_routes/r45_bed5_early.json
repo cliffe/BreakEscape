@@ -1,0 +1,20 @@
+{
+ "steps": [
+  {
+   "note": "Mrs Kowalski early: start, notice Bed 2, monitoring question, then the hub"
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "How are you feeling",
+    "Have you noticed anything on the ward",
+    "How are you managing without",
+    "What worries you most",
+    "I'll let you rest"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

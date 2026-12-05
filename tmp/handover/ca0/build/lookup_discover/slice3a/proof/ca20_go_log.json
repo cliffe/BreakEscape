@@ -1,0 +1,137 @@
+{
+  "result": {
+    "label": "ca20_go",
+    "url": "http://127.0.0.1:3480/break_escape/games/15793",
+    "ok": true
+  },
+  "log": [
+    {
+      "t": 14.6,
+      "k": "shot",
+      "d": {
+        "path": "/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/r8work/ca0_slice3a/proof/ca20_go_spawn.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nThe attacker's morning\n○\nWhen the kiosk sends you: plant the box in the café and copy its Wi-Fi\n◆\nTell the safe networks and pages from the fakes\n○\nSort the networks and pages"
+        }
+      }
+    },
+    {
+      "t": 17.7,
+      "k": "kiosk",
+      "d": [
+        "×",
+        "Start"
+      ]
+    },
+    {
+      "t": 18.3,
+      "k": "click",
+      "d": {
+        "re": "^Start",
+        "hit": "Start",
+        "buttons": [
+          "×",
+          "Plant the box",
+          "Skip the attacker's side"
+        ]
+      }
+    },
+    {
+      "t": 19.8,
+      "k": "shot",
+      "d": {
+        "path": "/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/r8work/ca0_slice3a/proof/ca20_go_attack_card.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nThe attacker's morning\n○\nWhen the kiosk sends you: plant the box in the café and copy its Wi-Fi\n◆\nTell the safe networks and pages from the fakes\n○\nSort the networks and pages"
+        }
+      }
+    },
+    {
+      "t": 19.8,
+      "k": "click",
+      "d": {
+        "re": "^Plant the box",
+        "hit": "Plant the box",
+        "buttons": []
+      }
+    },
+    {
+      "t": 22.4,
+      "k": "shot",
+      "d": {
+        "path": "/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/r8work/ca0_slice3a/proof/ca20_go_after_go.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nThe attacker's morning\n○\nWhen the kiosk sends you: plant the box in the café and copy its Wi-Fi\n◆\nTell the safe networks and pages from the fakes\n○\nSort the networks and pages"
+        }
+      }
+    },
+    {
+      "t": 22.4,
+      "k": "log:after_go",
+      "d": {
+        "buttons": [
+          "Skip [SPACE]"
+        ],
+        "body": "Objectives\n◆\nThe attacker's morning\n○\nWhen the kiosk sends you: plant the box in the café and copy its Wi-Fi\n◆\nTell the safe networks and pages from the fakes\n○\nSort the networks and pages\nTraining kiosk: A touch-screen training kiosk for Tarrowby's remote-working training: first two days on the road to walk through, then the public networks and sign-in pages to sort.\n×\nZainab Hussain\n\nBefore we're you, we're them. Half the depot buys its coffee here.\n\nSkip [SPACE]"
+      }
+    },
+    {
+      "t": 22.4,
+      "k": "eval:globals_before_sim",
+      "d": {
+        "ca20_trap_on": true,
+        "ca20_trap_dud": false,
+        "ca20_trap_done": false,
+        "ca20_trap_given": false,
+        "ca20_twin_guest": false,
+        "ca20_trap_caught": false
+      }
+    },
+    {
+      "t": 22.4,
+      "k": "eval:simulate_engagement",
+      "d": "SIMULATED: ca20_twin_guest set true and global_variable_changed emitted, in place of a laptop joining the box"
+    },
+    {
+      "t": 24.9,
+      "k": "eval:globals_after_sim",
+      "d": {
+        "ca20_trap_on": true,
+        "ca20_trap_dud": false,
+        "ca20_trap_done": false,
+        "ca20_trap_given": false,
+        "ca20_twin_guest": true,
+        "ca20_trap_caught": false
+      }
+    },
+    {
+      "t": 24.9,
+      "k": "eval:expand_aim",
+      "d": true
+    },
+    {
+      "t": 25.9,
+      "k": "shot",
+      "d": {
+        "path": "/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/r8work/ca0_slice3a/proof/ca20_go_task_completed.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n✓\nThe attacker's morning\n✓\nWhen the kiosk sends you: plant the box in the café and copy its Wi-Fi\n◆\nTell the safe networks and pages from the fakes\n○\nSort the networks and pages"
+        }
+      }
+    },
+    {
+      "t": 25.9,
+      "k": "log:task_completed",
+      "d": {
+        "buttons": [
+          "Skip [SPACE]"
+        ],
+        "body": "Objectives\n✓\nThe attacker's morning\n✓\nWhen the kiosk sends you: plant the box in the café and copy its Wi-Fi\n◆\nTell the safe networks and pages from the fakes\n○\nSort the networks and pages\nTraining kiosk: A touch-screen training kiosk for Tarrowby's remote-working training: first two days on the road to walk through, then the public networks and sign-in pages to sort.\n×\nZainab Hussain\n\nThis box copies a Wi-Fi name. Tuck it in the big plant by the window, then open its console.\n\nSkip [SPACE]\n📦 Received: Pocket rogue AP"
+      }
+    }
+  ]
+}

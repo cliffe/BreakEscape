@@ -1,0 +1,181 @@
+/* Sheet marker (caepfix ca11): the HR export as a table, a notepad and a call log. Pixel font
+   (--se-font-readable), 2px square borders, no radius, buttons at least 44px high, text at least
+   13px. Colours follow the awareness skin's --aw-* tokens, with fallbacks. */
+
+.smk-root {
+    --smk-ink: var(--aw-ink, #1f2933);
+    --smk-dim: #4a5a63;
+    --smk-surface: var(--aw-surface, #f6f8f7);
+    --smk-raised: #fff;
+    --smk-line: var(--aw-line, #cfd8d4);
+    --smk-accent: var(--aw-accent, #2f6f5e);
+    --smk-good: #1d6b3a;
+    --smk-bad: #a4262c;
+    display: flex; flex-direction: column; height: 100%; min-height: 0; box-sizing: border-box;
+    font-family: var(--se-font-readable); font-size: 16px; line-height: 24px;
+    color: var(--smk-ink); background: var(--smk-surface);
+}
+.smk-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 2px solid var(--smk-line); background: var(--smk-raised); }
+.smk-title { flex: 1 1 auto; margin: 0; font-size: 24px; line-height: 26px; }
+.smk-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 16px; }
+.smk-root[data-mode="taker"] .smk-body { padding: 8px 14px 12px; }
+.smk-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.smk-layout { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.smk-left { flex: 1 1 100%; min-width: 0; }   /* the 11-column sheet takes the full row; the notepad and log sit under it */
+.smk-work { flex: 1 1 100%; display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; min-width: 0; }
+/* the pad is a fixed-height piece of paper, so the bezel stops re-centring on every jot */
+.smk-right { flex: 0 1 420px; min-width: 280px; border: 2px solid var(--smk-line); background: var(--smk-raised); padding: 8px 12px; box-sizing: border-box; }
+.smk-phone { flex: 1 1 380px; min-width: 280px; border: 2px solid var(--smk-line); background: var(--smk-raised); padding: 8px 12px; box-sizing: border-box; }
+.smk-goal { margin: 0 0 6px; font-size: 16px; line-height: 26px; color: var(--smk-accent); }
+.smk-root[data-mode="taker"] .smk-goal { margin: 0; line-height: 24px; }
+.smk-plan { margin: 0 0 4px; line-height: 22px; font-size: 16px; color: var(--smk-ink); }
+.smk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* the covering email, as an email */
+.smk-top { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; margin: 0 0 6px; }
+.smk-top > .smk-email { flex: 1 1 520px; margin: 0; min-width: 0; }
+.smk-top > .smk-steps-wrap { flex: 0 1 400px; min-width: 280px; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.smk-top .smk-steps { flex-direction: column; flex: 1 1 auto; gap: 4px; }
+.smk-top .smk-step { flex: 1 1 auto; display: flex; align-items: center; }
+.smk-email { margin: 0 0 8px; padding: 4px 12px; border: 2px solid var(--smk-line); background: var(--smk-raised); max-width: 92ch; }
+.smk-email-head { display: grid; grid-template-columns: max-content 1fr; gap: 0 10px; margin: 0 0 2px; font-size: 16px; line-height: 20px; }
+.smk-email-head dt { color: var(--smk-dim); }
+.smk-email-head dd { margin: 0; overflow-wrap: anywhere; }
+.smk-email-body { margin: 2px 0; padding-top: 4px; line-height: 22px; border-top: 2px solid var(--smk-line); }
+.smk-email-attach { margin: 0; color: var(--smk-dim); line-height: 22px; }
+
+/* the three steps: the current one has the accent border, done ones carry a solid square */
+.smk-steps-wrap { margin: 0 0 6px; }
+.smk-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.smk-step { flex: 1 1 200px; padding: 2px 10px; line-height: 22px; border: 2px solid var(--smk-line); background: var(--smk-raised); color: var(--smk-ink); box-sizing: border-box; }
+.smk-step-current { border-color: var(--smk-accent); background: #e9f3ef; }
+.smk-step-done { color: var(--smk-dim); }
+.smk-step-done .smk-step-text::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; background: var(--smk-accent); }
+/* the current step chip is the control: the link carries the chip's padding, so the whole chip is clickable and keeps its 26px height (22px line + 2px padding top and bottom), and the sheet never shifts. Hover turns the chip's 2px border from accent to ink with no fill, unlike the accent fill of a jotted cell or the Ring button and the underline of the question phrase. */
+/* the 2px border sits on the button, so the whole chip, border included, is the target */
+.smk-step-current:has(.smk-step-link) { padding: 0; border-width: 0; }
+.smk-step-link { display: block; width: 100%; margin: 0; padding: 2px 10px; min-height: 0; box-sizing: border-box; line-height: 22px; font: inherit; text-align: left; color: inherit; background: transparent; border: 2px solid var(--smk-accent); border-radius: 0; cursor: pointer; }
+.smk-step-link::after { content: ' \2193' / ''; }
+.smk-step-link:disabled::after { content: ''; }
+/* ink on accent is only 2.5:1, so the hover also doubles the edge (inset 2px) to read clearly */
+.smk-step-link:not(:disabled):hover { border-color: var(--smk-ink); box-shadow: inset 0 0 0 2px var(--smk-ink); }
+.smk-step-link:disabled { cursor: default; }
+.smk-step-link:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: 1px; }
+.smk-step-note { margin: 2px 0 0; font-size: 16px; line-height: 22px; color: var(--smk-dim); }
+.smk-note { margin: 0 0 8px; max-width: 62ch; color: var(--smk-dim); font-size: 16px; }
+.smk-td-pickable { cursor: pointer; }
+.smk-h { margin: 8px 0 4px; font-size: 16px; line-height: 24px; }
+.smk-root[data-mode="taker"] .smk-h { margin: 4px 0 4px; }
+
+.smk-sheet-wrap { overflow-x: auto; border: 2px solid var(--smk-line); background: var(--smk-raised); }
+.smk-sheet-wrap:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: 2px; }
+.smk-sheet { border-collapse: collapse; font-size: 16px; line-height: 20px; white-space: nowrap; }
+.smk-th, .smk-td { padding: 2px 4px; border: 2px solid var(--smk-line); text-align: left; }
+.smk-th { background: var(--smk-surface); white-space: normal; line-height: 18px; vertical-align: bottom; }
+/* taker: every cell is the same box as a cell button (2px border, 2px 3px padding), so the columns do not shift when a row is picked */
+.smk-root[data-mode="taker"] .smk-td { padding: 0; }
+.smk-cell-text { display: block; box-sizing: border-box; min-height: 32px; padding: 2px 3px; border: 2px solid transparent; }
+.smk-row-picked .smk-td { background: #e9f3ef; }
+.smk-dash { color: var(--smk-bad); }
+.smk-struck { text-decoration: line-through; color: var(--smk-dim); background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(0,0,0,0.06) 6px 8px); }
+
+.smk-btn, .smk-cell-btn, .smk-th-btn {
+    font: inherit; color: var(--smk-ink); background: var(--smk-raised);
+    border: 2px solid var(--smk-line); border-radius: 0; cursor: pointer; box-sizing: border-box;
+}
+.smk-btn { min-height: 44px; min-width: 44px; padding: 6px 16px; color: #fff; background: var(--smk-accent); border-color: var(--smk-accent); }
+.smk-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.smk-btn:focus-visible, .smk-cell-btn:focus-visible, .smk-th-btn:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: 2px; }
+.smk-cell-btn, .smk-th-btn { min-height: 32px; padding: 2px 3px; width: 100%; text-align: left; font-size: 16px; }
+.smk-th-btn { white-space: normal; line-height: 18px; background: transparent; border-color: transparent; }
+.smk-cell-btn[aria-pressed="true"] { border-color: var(--smk-accent); background: #dcefe7; }
+/* a jotted cell is a solid fill with white text; an unjotted cell in the picked row goes dashed when you aim at it */
+.smk-cell-btn.smk-on-pad[aria-pressed="true"] { background: var(--smk-accent); color: #fff; border-color: var(--smk-accent); }
+.smk-cell-btn.smk-jot:not(.smk-on-pad):hover, .smk-cell-btn.smk-jot:not(.smk-on-pad):focus-visible { border-style: dashed; border-color: var(--smk-accent); }
+.smk-cell-btn.smk-jot.smk-refused, .smk-cell-btn.smk-jot.smk-refused:hover, .smk-cell-btn.smk-jot.smk-refused:focus-visible { border: 2px dashed var(--smk-bad); background: #fff3f3; }
+.smk-th-btn[aria-pressed="true"] { text-decoration: line-through; }
+.smk-stop { margin-top: 0; color: var(--smk-ink); background: var(--smk-raised); border-color: var(--smk-line); }
+.smk-actions { display: flex; align-items: center; gap: 12px; margin-top: 6px; flex-wrap: wrap; }
+.smk-calls-left, .smk-count { color: var(--smk-dim); margin: 2px 0 0; }
+
+.smk-pad { list-style: none; margin: 0 0 4px; padding: 0 8px 4px; border: 2px solid var(--smk-line); background: #fffdf2; }
+.smk-pad > li { box-sizing: border-box; height: 28px; line-height: 24px; border-bottom: 2px solid #e4dcb0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.smk-pad > li:last-child { border-bottom: 0; }
+.smk-pad-name { text-decoration: underline; }
+.smk-pad-blank { color: var(--smk-dim); }
+.smk-pad-btn { display: block; width: 100%; height: 100%; padding: 0; text-align: left; font: inherit; color: var(--smk-ink); background: transparent; border: 0; border-radius: 0; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.smk-pad-btn:hover:not(:disabled) { text-decoration: line-through; }
+.smk-pad-btn:disabled { cursor: default; }
+.smk-pad-btn:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: -3px; }
+.smk-pad-msg { margin: 0 0 6px; }
+.smk-pad-msg[hidden] { display: none; }
+.smk-pad-msg-bad { color: var(--smk-bad); }
+.smk-pad-msg-info { color: var(--smk-dim); }
+.smk-log { list-style: none; margin: 10px 0 0; padding: 0; }
+.smk-call { padding: 6px 0; border-top: 2px solid var(--smk-line); }
+.smk-call-head:focus { outline: none; }
+.smk-call-head:focus-visible { outline: 2px solid var(--smk-ink); outline-offset: 2px; }
+.smk-call-empty { color: var(--smk-dim); padding: 6px 0; }
+.smk-call-old { margin: 0; }
+.smk-call-summary { cursor: pointer; padding: 2px 0; }
+.smk-say { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 0 6px; min-height: 36px; }
+.smk-say[hidden] { display: none; }
+.smk-face { flex: 0 0 32px; width: 32px; height: 32px; image-rendering: pixelated; }
+.smk-face[hidden] { display: block; visibility: hidden; }
+.smk-who { padding-top: 4px; line-height: 24px; color: var(--smk-dim); }
+.smk-said { flex: 1 1 0; min-width: 0; padding-top: 4px; line-height: 24px; overflow-wrap: anywhere; }
+/* Payroll's question is the clue: the face has one weight, so it gets the 2px underline and the accent colour instead */
+.smk-ask .smk-said { flex: 0 1 auto; color: var(--smk-ink); background: #e9f3ef; text-decoration: underline; text-decoration-color: var(--smk-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.smk-note-line { min-height: 0; }
+.smk-note-line .smk-said { padding-top: 0; }
+.smk-ringing { color: var(--smk-dim); }
+/* a nudge is its own thing: a 2px accent rule on the left and a label, no paper and no step border */
+.smk-hint { margin: 8px 0 0; padding: 2px 10px; border-left: 2px solid var(--smk-accent); background: transparent; }
+.smk-hint-label { color: var(--smk-accent); }
+.smk-line { margin: 2px 0; overflow-wrap: anywhere; }
+.smk-good { color: var(--smk-good); }
+.smk-bad { color: var(--smk-bad); }
+.smk-end { scroll-margin-bottom: 24px; margin-top: 10px; padding-top: 8px; border-top: 2px solid var(--smk-accent); }
+.smk-end-line { margin: 0 0 6px; }
+.smk-reveal { list-style: none; margin: 0 0 8px; padding: 0; }
+
+.smk-recipients { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.smk-recipient-btn { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px; text-align: left; font: inherit; color: var(--smk-ink); background: var(--smk-raised); border: 2px solid var(--smk-line); border-radius: 0; cursor: pointer; box-sizing: border-box; }
+.smk-recipient-btn[aria-pressed="true"] { border-color: var(--smk-accent); background: #dcefe7; }
+.smk-recipient-btn:focus-visible { outline: 3px solid var(--smk-ink); outline-offset: 2px; }
+.smk-rcpt-short { }
+.smk-rcpt-detail { color: var(--smk-dim); font-size: 16px; overflow-wrap: anywhere; }
+.smk-tag { padding: 0 8px; border: 2px solid var(--smk-bad); color: var(--smk-bad); font-size: 16px; }
+.smk-warning { margin: 6px 0 10px; padding: 8px 12px; border: 2px solid var(--smk-bad); color: var(--smk-bad); background: #fff3f3; }
+.smk-cols { display: flex; flex-wrap: wrap; gap: 14px; margin: 8px 0; }
+.smk-col { flex: 1 1 280px; border: 2px solid var(--smk-line); background: var(--smk-raised); padding: 6px 12px; box-sizing: border-box; }
+.smk-monday { border-style: dashed; }
+.smk-answers { list-style: none; margin: 0; padding: 0; }
+.smk-answers li { margin: 4px 0; }
+
+/* touch: the 44px rule the header promises */
+@media (pointer: coarse) {
+    .smk-cell-btn, .smk-th-btn, .smk-cell-text, .smk-pad > li { min-height: 44px; height: auto; }
+    .smk-pad-btn { min-height: 44px; }
+}
+
+@media (max-width: 900px) {
+    .smk-right, .smk-phone { flex: 1 1 100%; }
+    /* ca11 D: the 11-column export is wider than a small window (987px of table in a 672px body at 800x600). Cells and headers
+       wrap at their spaces (a mobile number, a name, "Date of birth" on two lines) with tighter padding; a word is never broken,
+       so a date or a rate stays readable. What still does not fit scrolls in .smk-sheet-wrap. */
+    .smk-sheet { white-space: normal; }
+    .smk-th, .smk-td { padding: 2px 1px; }
+    .smk-cell-btn, .smk-th-btn, .smk-cell-text { padding: 2px 1px; }
+}
+
+@media (max-width: 640px) {
+    .smk-body { padding: 8px 10px 14px; }
+    .smk-right, .smk-phone { flex-basis: 100%; }
+}
+
+/* The 11-column export needs more width than the 720px frame (caepfix ca11). */
+.minigame-container.minigame-framed[data-minigame="sheet-marker"] > .minigame-game-container { width: min(1180px, 96vw); margin: 20px auto 0; }
+/* R4 M1: anchor the dialog to the top so the sheet stays put under the pointer as the notepad, messages and log grow the content (the default centres it vertically) */
+.minigame-container.minigame-framed[data-minigame="sheet-marker"] { justify-content: flex-start; }

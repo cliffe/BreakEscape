@@ -1,0 +1,59 @@
+{
+  "scenario_id": "test_combat_arena",
+  "scenario_name": "Test: combat arena",
+  "scenario_brief": "TEST: combat arena.\n\nA probe, not a mission. One room, four fighters in the corners, each hostile from the start and held to its post by a short leash, so each can be fought on its own: a brawler (the default style), a guarded fighter (Derek's numbers), a slugger (Kevin's numbers) and a cower (Maya's numbers). window.__test.combat.fightProbe(npcId, policy) walks to one of them and records the fight: swing opportunities, hits taken, hits taken per minute, hits landed and swings cancelled. Nothing here unlocks anything.",
+  "endGoal": "Demo only: fight the four and read the probe numbers.",
+  "startRoom": "arena",
+  "startPosition": { "x": 5, "y": 5 },
+  "globalVariables": {},
+  "rooms": {
+    "arena": {
+      "type": "room_office",
+      "door_sign": "Arena",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "arena_brawler",
+          "displayName": "Brawler",
+          "npcType": "person",
+          "position": { "x": 2, "y": 2 },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": { "hostile": { "startHostile": true, "leash": true, "chaseRange": 110, "aggroDistance": 70 } }
+        },
+        {
+          "id": "arena_guarded",
+          "displayName": "Guarded",
+          "npcType": "person",
+          "position": { "x": 7, "y": 2 },
+          "spriteSheet": "derek_lawson",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": { "hostile": { "startHostile": true, "leash": true, "chaseRange": 110, "aggroDistance": 70, "fightStyle": "guarded", "attackDamage": 30, "maxHP": 150, "attackCooldown": 3200 } }
+        },
+        {
+          "id": "arena_slugger",
+          "displayName": "Slugger",
+          "npcType": "person",
+          "position": { "x": 2, "y": 7 },
+          "spriteSheet": "kevin_park",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": { "hostile": { "startHostile": true, "leash": true, "chaseRange": 110, "aggroDistance": 70, "fightStyle": "slugger", "attackDamage": 30, "attackCooldown": 2600 } }
+        },
+        {
+          "id": "arena_cower",
+          "displayName": "Cower",
+          "npcType": "person",
+          "position": { "x": 7, "y": 7 },
+          "spriteSheet": "female_scientist_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": { "hostile": { "startHostile": true, "leash": true, "chaseRange": 110, "aggroDistance": 70, "fightStyle": "cower", "fleeSpeed": 120, "attackDamage": 5, "attackCooldown": 1200 } }
+        }
+      ],
+      "objects": []
+    }
+  }
+}

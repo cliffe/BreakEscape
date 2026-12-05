@@ -1,0 +1,2259 @@
+{
+ "gid": "16197",
+ "T0": "2026-12-04T05:20:09.213Z",
+ "clkEarly": [
+  {
+   "real": 1796361622839,
+   "clk": "09:04:01",
+   "el": 433
+  },
+  {
+   "real": 1796361623838,
+   "clk": "09:04:04",
+   "el": 1432
+  },
+  {
+   "real": 1796361624828,
+   "clk": "09:04:07",
+   "el": 2422
+  }
+ ],
+ "clkNow": "09:12:59",
+ "clkAtAttackDone": "09:17:11",
+ "kit": {
+  "gv": []
+ },
+ "clkAfterFlip": "13:00:05",
+ "clkEnd": "13:00:37",
+ "fail": null,
+ "scans": [
+  {
+   "tag": "slot2",
+   "banned": [],
+   "bannedHiddenToo": [
+    "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+    "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+   ],
+   "addr": [
+    "analyst@brightwell-foods.example",
+    "ravinder.sandhu@brightwellfoods.example"
+   ],
+   "times": [
+    "09:04"
+   ]
+  },
+  {
+   "tag": "after-send",
+   "banned": [],
+   "bannedHiddenToo": [
+    "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+    "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+   ],
+   "addr": [
+    "analyst@brightwell-foods.example",
+    "ravinder.sandhu@brightwellfoods.example",
+    "analyst@brightwell-foods.example."
+   ],
+   "times": [
+    "09:04"
+   ]
+  },
+  {
+   "tag": "reply",
+   "banned": [],
+   "bannedHiddenToo": [
+    "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+    "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+   ],
+   "addr": [
+    "analyst@brightwell-foods.example",
+    "ravinder.sandhu@brightwellfoods.example",
+    "analyst@brightwell-foods.example."
+   ],
+   "times": [
+    "09:15",
+    "09:04"
+   ]
+  },
+  {
+   "tag": "sent-folder",
+   "banned": [],
+   "bannedHiddenToo": [
+    "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+    "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+   ],
+   "addr": [
+    "analyst@brightwell-foods.example",
+    "ravinder.sandhu@brightwellfoods.example",
+    "analyst@brightwell-foods.example."
+   ],
+   "times": [
+    "09:15",
+    "09:04"
+   ]
+  },
+  {
+   "tag": "flip",
+   "banned": [],
+   "bannedHiddenToo": [
+    "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+    "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+   ],
+   "addr": [
+    "ravinder.sandhu@brightwellfoods.example",
+    "tom.reilly@brightwellfoods.example"
+   ],
+   "times": [
+    "09:15"
+   ]
+  },
+  {
+   "tag": "defend-panel",
+   "banned": [],
+   "bannedHiddenToo": [
+    "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+    "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+   ],
+   "addr": [],
+   "times": []
+  },
+  {
+   "tag": "triage-list",
+   "banned": [],
+   "bannedHiddenToo": [
+    "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+    "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+   ],
+   "addr": [],
+   "times": [
+    "13:05",
+    "14:48",
+    "15:20",
+    "15:31",
+    "15:44"
+   ]
+  },
+  {
+   "tag": "row0",
+   "banned": [],
+   "bannedHiddenToo": [
+    "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+    "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+   ],
+   "addr": [],
+   "times": [
+    "13:05",
+    "14:48",
+    "15:20",
+    "15:31",
+    "15:44"
+   ]
+  },
+  {
+   "tag": "row1",
+   "banned": [],
+   "bannedHiddenToo": [
+    "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+    "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+   ],
+   "addr": [],
+   "times": [
+    "13:05",
+    "14:48",
+    "15:20",
+    "15:31",
+    "15:44"
+   ]
+  },
+  {
+   "tag": "row2",
+   "banned": [],
+   "bannedHiddenToo": [
+    "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+    "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+   ],
+   "addr": [],
+   "times": [
+    "13:05",
+    "14:48",
+    "15:20",
+    "15:31",
+    "15:44"
+   ]
+  },
+  {
+   "tag": "row3",
+   "banned": [],
+   "bannedHiddenToo": [
+    "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+    "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+   ],
+   "addr": [
+    "ravinder.sandhu.private@mailgrove.example",
+    "finance@brightwellfoods.example"
+   ],
+   "times": [
+    "13:05",
+    "14:48",
+    "15:20",
+    "15:31",
+    "15:44"
+   ]
+  },
+  {
+   "tag": "row4",
+   "banned": [],
+   "bannedHiddenToo": [
+    "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+    "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+   ],
+   "addr": [
+    "adaeze.okafor@brightwellfoods.example",
+    "finance@brightwellfoods.example"
+   ],
+   "times": [
+    "13:05",
+    "14:48",
+    "15:20",
+    "15:31",
+    "15:44"
+   ]
+  }
+ ],
+ "events": [
+  {
+   "t": 193,
+   "label": "clk-early",
+   "data": [
+    {
+     "real": 1796361622839,
+     "clk": "09:04:01",
+     "el": 433
+    },
+    {
+     "real": 1796361623838,
+     "clk": "09:04:04",
+     "el": 1432
+    },
+    {
+     "real": 1796361624828,
+     "clk": "09:04:07",
+     "el": 2422
+    }
+   ]
+  },
+  {
+   "t": 193.1,
+   "label": "clk-now",
+   "data": "09:12:59"
+  },
+  {
+   "t": 194.6,
+   "label": "kiosk-open-soon",
+   "data": null
+  },
+  {
+   "t": 194.7,
+   "label": "player-sprite",
+   "data": {
+    "key": "female_office_worker_v2"
+   }
+  },
+  {
+   "t": 196.5,
+   "label": "interact:training_kiosk",
+   "data": {
+    "attempt": 0,
+    "ok": true
+   }
+  },
+  {
+   "t": 198.3,
+   "label": "start",
+   "data": null
+  },
+  {
+   "t": 199.8,
+   "label": "browser-open",
+   "data": null
+  },
+  {
+   "t": 202,
+   "label": "note-ceo",
+   "data": null
+  },
+  {
+   "t": 203.1,
+   "label": "frame:note-ceo",
+   "data": null
+  },
+  {
+   "t": 203.7,
+   "label": "ff-open",
+   "data": null
+  },
+  {
+   "t": 204.9,
+   "label": "ff-profile",
+   "data": null
+  },
+  {
+   "t": 206.3,
+   "label": "note-post",
+   "data": null
+  },
+  {
+   "t": 207.4,
+   "label": "frame:note-post",
+   "data": null
+  },
+  {
+   "t": 210.7,
+   "label": "note-tom",
+   "data": null
+  },
+  {
+   "t": 213.6,
+   "label": "note-payment",
+   "data": null
+  },
+  {
+   "t": 214.9,
+   "label": "browser-closed",
+   "data": null
+  },
+  {
+   "t": 215.9,
+   "label": "mail-open",
+   "data": null
+  },
+  {
+   "t": 218.1,
+   "label": "compose",
+   "data": null
+  },
+  {
+   "t": 218.1,
+   "label": "frame:compose",
+   "data": null
+  },
+  {
+   "t": 218.1,
+   "label": "redflags:4",
+   "data": null
+  },
+  {
+   "t": 222.2,
+   "label": "slot1",
+   "data": {
+    "options": [
+     "Ravinder Sandhu"
+    ]
+   }
+  },
+  {
+   "t": 223.2,
+   "label": "frame:slot1",
+   "data": null
+  },
+  {
+   "t": 225.7,
+   "label": "slot2",
+   "data": {
+    "options": [
+     "ravinder.sandhu@brightwellfoods.example"
+    ]
+   }
+  },
+  {
+   "t": 225.7,
+   "label": "scan:slot2",
+   "data": {
+    "banned": [],
+    "bannedHiddenToo": [
+     "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+     "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+    ],
+    "addr": [
+     "analyst@brightwell-foods.example",
+     "ravinder.sandhu@brightwellfoods.example"
+    ],
+    "times": [
+     "09:04"
+    ]
+   }
+  },
+  {
+   "t": 225.7,
+   "label": "redflags:3",
+   "data": null
+  },
+  {
+   "t": 227.4,
+   "label": "pretext-set",
+   "data": null
+  },
+  {
+   "t": 227.4,
+   "label": "redflags:4",
+   "data": null
+  },
+  {
+   "t": 227.4,
+   "label": "frame:pretext",
+   "data": null
+  },
+  {
+   "t": 230.8,
+   "label": "slot3",
+   "data": {
+    "options": [
+     "the supplier payment due this week"
+    ]
+   }
+  },
+  {
+   "t": 230.8,
+   "label": "redflags:3",
+   "data": null
+  },
+  {
+   "t": 231.8,
+   "label": "frame:slot3",
+   "data": null
+  },
+  {
+   "t": 233,
+   "label": "build-held",
+   "data": null
+  },
+  {
+   "t": 233.8,
+   "label": "send",
+   "data": null
+  },
+  {
+   "t": 233.8,
+   "label": "landed",
+   "data": {
+    "msAfterSend": 7
+   }
+  },
+  {
+   "t": 235.3,
+   "label": "frame:landed",
+   "data": null
+  },
+  {
+   "t": 236.8,
+   "label": "landed-held",
+   "data": null
+  },
+  {
+   "t": 236.8,
+   "label": "scan:after-send",
+   "data": {
+    "banned": [],
+    "bannedHiddenToo": [
+     "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+     "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+    ],
+    "addr": [
+     "analyst@brightwell-foods.example",
+     "ravinder.sandhu@brightwellfoods.example",
+     "analyst@brightwell-foods.example."
+    ],
+    "times": [
+     "09:04"
+    ]
+   }
+  },
+  {
+   "t": 236.8,
+   "label": "clk-after-send",
+   "data": "09:15:10"
+  },
+  {
+   "t": 242,
+   "label": "objectives",
+   "data": {}
+  },
+  {
+   "t": 242,
+   "label": "notif-container",
+   "data": {
+    "html": "",
+    "n": 0
+   }
+  },
+  {
+   "t": 243.6,
+   "label": "scan:reply",
+   "data": {
+    "banned": [],
+    "bannedHiddenToo": [
+     "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+     "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+    ],
+    "addr": [
+     "analyst@brightwell-foods.example",
+     "ravinder.sandhu@brightwellfoods.example",
+     "analyst@brightwell-foods.example."
+    ],
+    "times": [
+     "09:15",
+     "09:04"
+    ]
+   }
+  },
+  {
+   "t": 243.6,
+   "label": "clk-reply",
+   "data": "09:15:31"
+  },
+  {
+   "t": 243.6,
+   "label": "mail-buttons",
+   "data": [
+    "Inbox\n2",
+    "Sent",
+    "Contacts",
+    "Compose",
+    "×",
+    "Unread.\nTom Reilly\n09:15\nRe: Urgent payment",
+    "Unread.\nThe crew\n09:04\nThe Brightwell job",
+    "sender's name: Ravinder Sandhu",
+    "the address it comes from: ravinder.sandhu@brightwellfoods.example",
+    "which payment: the supplier payment due this week",
+    "Back",
+    "Send",
+    "Done"
+   ]
+  },
+  {
+   "t": 274.9,
+   "label": "scan:sent-folder",
+   "data": {
+    "banned": [],
+    "bannedHiddenToo": [
+     "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+     "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+    ],
+    "addr": [
+     "analyst@brightwell-foods.example",
+     "ravinder.sandhu@brightwellfoods.example",
+     "analyst@brightwell-foods.example."
+    ],
+    "times": [
+     "09:15",
+     "09:04"
+    ]
+   }
+  },
+  {
+   "t": 275.1,
+   "label": "mail-closed",
+   "data": null
+  },
+  {
+   "t": 277.2,
+   "label": "clk-after-close",
+   "data": "09:17:11"
+  },
+  {
+   "t": 277.2,
+   "label": "end",
+   "data": null
+  },
+  {
+   "t": 277.2,
+   "label": "attack-done",
+   "data": {
+    "clk": "09:17:11"
+   }
+  },
+  {
+   "t": 277.2,
+   "label": "scan:flip",
+   "data": {
+    "banned": [],
+    "bannedHiddenToo": [
+     "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+     "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+    ],
+    "addr": [
+     "ravinder.sandhu@brightwellfoods.example",
+     "tom.reilly@brightwellfoods.example"
+    ],
+    "times": [
+     "09:15"
+    ]
+   }
+  },
+  {
+   "t": 277.3,
+   "label": "globals",
+   "data": {
+    "gv": []
+   }
+  },
+  {
+   "t": 277.3,
+   "label": "btns",
+   "data": [
+    "×",
+    "Continue"
+   ]
+  },
+  {
+   "t": 279.2,
+   "label": "btns",
+   "data": [
+    "×",
+    "Open the voicemail"
+   ]
+  },
+  {
+   "t": 279.2,
+   "label": "clk-after-flip",
+   "data": "13:00:05"
+  },
+  {
+   "t": 280.7,
+   "label": "scan:defend-panel",
+   "data": {
+    "banned": [],
+    "bannedHiddenToo": [
+     "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+     "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+    ],
+    "addr": [],
+    "times": []
+   }
+  },
+  {
+   "t": 280.8,
+   "label": "defend-buttons",
+   "data": [
+    "×",
+    "Open the voicemail"
+   ]
+  },
+  {
+   "t": 283.7,
+   "label": "scan:triage-list",
+   "data": {
+    "banned": [],
+    "bannedHiddenToo": [
+     "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+     "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+    ],
+    "addr": [],
+    "times": [
+     "13:05",
+     "14:48",
+     "15:20",
+     "15:31",
+     "15:44"
+    ]
+   }
+  },
+  {
+   "t": 283.7,
+   "label": "triage-rows",
+   "data": 5
+  },
+  {
+   "t": 284.9,
+   "label": "scan:row0",
+   "data": {
+    "banned": [],
+    "bannedHiddenToo": [
+     "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+     "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+    ],
+    "addr": [],
+    "times": [
+     "13:05",
+     "14:48",
+     "15:20",
+     "15:31",
+     "15:44"
+    ]
+   }
+  },
+  {
+   "t": 286.2,
+   "label": "scan:row1",
+   "data": {
+    "banned": [],
+    "bannedHiddenToo": [
+     "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+     "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+    ],
+    "addr": [],
+    "times": [
+     "13:05",
+     "14:48",
+     "15:20",
+     "15:31",
+     "15:44"
+    ]
+   }
+  },
+  {
+   "t": 287.4,
+   "label": "scan:row2",
+   "data": {
+    "banned": [],
+    "bannedHiddenToo": [
+     "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+     "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+    ],
+    "addr": [],
+    "times": [
+     "13:05",
+     "14:48",
+     "15:20",
+     "15:31",
+     "15:44"
+    ]
+   }
+  },
+  {
+   "t": 288.6,
+   "label": "scan:row3",
+   "data": {
+    "banned": [],
+    "bannedHiddenToo": [
+     "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+     "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+    ],
+    "addr": [
+     "ravinder.sandhu.private@mailgrove.example",
+     "finance@brightwellfoods.example"
+    ],
+    "times": [
+     "13:05",
+     "14:48",
+     "15:20",
+     "15:31",
+     "15:44"
+    ]
+   }
+  },
+  {
+   "t": 289.9,
+   "label": "scan:row4",
+   "data": {
+    "banned": [],
+    "bannedHiddenToo": [
+     "e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s",
+     "ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"
+    ],
+    "addr": [
+     "adaeze.okafor@brightwellfoods.example",
+     "finance@brightwellfoods.example"
+    ],
+    "times": [
+     "13:05",
+     "14:48",
+     "15:20",
+     "15:31",
+     "15:44"
+    ]
+   }
+  },
+  {
+   "t": 291.6,
+   "label": "notif-after-close0",
+   "data": {
+    "toasts": 3,
+    "c": ""
+   }
+  },
+  {
+   "t": 293.2,
+   "label": "notif-after-close1",
+   "data": {
+    "toasts": 3,
+    "c": ""
+   }
+  },
+  {
+   "t": 294.7,
+   "label": "notif-after-close2",
+   "data": {
+    "toasts": 3,
+    "c": ""
+   }
+  }
+ ],
+ "clkSamples": [
+  {
+   "real": 1796361622839,
+   "clk": "09:04:01",
+   "el": 433
+  },
+  {
+   "real": 1796361623838,
+   "clk": "09:04:04",
+   "el": 1432
+  },
+  {
+   "real": 1796361624828,
+   "clk": "09:04:07",
+   "el": 2422
+  },
+  {
+   "real": 1796361625824,
+   "clk": "09:04:10",
+   "el": 3418
+  },
+  {
+   "real": 1796361626827,
+   "clk": "09:04:13",
+   "el": 4421
+  },
+  {
+   "real": 1796361627823,
+   "clk": "09:04:16",
+   "el": 5417
+  },
+  {
+   "real": 1796361628823,
+   "clk": "09:04:19",
+   "el": 6417
+  },
+  {
+   "real": 1796361629812,
+   "clk": "09:04:22",
+   "el": 7406
+  },
+  {
+   "real": 1796361630847,
+   "clk": "09:04:25",
+   "el": 8441
+  },
+  {
+   "real": 1796361631824,
+   "clk": "09:04:28",
+   "el": 9418
+  },
+  {
+   "real": 1796361632839,
+   "clk": "09:04:31",
+   "el": 10433
+  },
+  {
+   "real": 1796361633843,
+   "clk": "09:04:34",
+   "el": 11437
+  },
+  {
+   "real": 1796361634823,
+   "clk": "09:04:37",
+   "el": 12417
+  },
+  {
+   "real": 1796361635822,
+   "clk": "09:04:40",
+   "el": 13416
+  },
+  {
+   "real": 1796361636820,
+   "clk": "09:04:43",
+   "el": 14414
+  },
+  {
+   "real": 1796361637822,
+   "clk": "09:04:46",
+   "el": 15416
+  },
+  {
+   "real": 1796361638820,
+   "clk": "09:04:49",
+   "el": 16414
+  },
+  {
+   "real": 1796361639835,
+   "clk": "09:04:52",
+   "el": 17429
+  },
+  {
+   "real": 1796361640822,
+   "clk": "09:04:55",
+   "el": 18416
+  },
+  {
+   "real": 1796361641817,
+   "clk": "09:04:58",
+   "el": 19411
+  },
+  {
+   "real": 1796361642820,
+   "clk": "09:05:01",
+   "el": 20414
+  },
+  {
+   "real": 1796361643820,
+   "clk": "09:05:04",
+   "el": 21414
+  },
+  {
+   "real": 1796361644818,
+   "clk": "09:05:07",
+   "el": 22412
+  },
+  {
+   "real": 1796361645822,
+   "clk": "09:05:10",
+   "el": 23416
+  },
+  {
+   "real": 1796361646822,
+   "clk": "09:05:13",
+   "el": 24416
+  },
+  {
+   "real": 1796361647836,
+   "clk": "09:05:16",
+   "el": 25430
+  },
+  {
+   "real": 1796361648818,
+   "clk": "09:05:19",
+   "el": 26412
+  },
+  {
+   "real": 1796361649820,
+   "clk": "09:05:22",
+   "el": 27414
+  },
+  {
+   "real": 1796361650816,
+   "clk": "09:05:25",
+   "el": 28410
+  },
+  {
+   "real": 1796361651816,
+   "clk": "09:05:28",
+   "el": 29410
+  },
+  {
+   "real": 1796361652826,
+   "clk": "09:05:31",
+   "el": 30420
+  },
+  {
+   "real": 1796361653856,
+   "clk": "09:05:34",
+   "el": 31450
+  },
+  {
+   "real": 1796361654821,
+   "clk": "09:05:37",
+   "el": 32415
+  },
+  {
+   "real": 1796361655837,
+   "clk": "09:05:40",
+   "el": 33431
+  },
+  {
+   "real": 1796361656823,
+   "clk": "09:05:43",
+   "el": 34417
+  },
+  {
+   "real": 1796361657834,
+   "clk": "09:05:46",
+   "el": 35428
+  },
+  {
+   "real": 1796361658813,
+   "clk": "09:05:49",
+   "el": 36407
+  },
+  {
+   "real": 1796361659841,
+   "clk": "09:05:52",
+   "el": 37435
+  },
+  {
+   "real": 1796361660819,
+   "clk": "09:05:55",
+   "el": 38413
+  },
+  {
+   "real": 1796361661820,
+   "clk": "09:05:58",
+   "el": 39414
+  },
+  {
+   "real": 1796361662835,
+   "clk": "09:06:01",
+   "el": 40429
+  },
+  {
+   "real": 1796361663820,
+   "clk": "09:06:04",
+   "el": 41414
+  },
+  {
+   "real": 1796361664818,
+   "clk": "09:06:07",
+   "el": 42412
+  },
+  {
+   "real": 1796361665822,
+   "clk": "09:06:10",
+   "el": 43416
+  },
+  {
+   "real": 1796361666818,
+   "clk": "09:06:13",
+   "el": 44412
+  },
+  {
+   "real": 1796361667843,
+   "clk": "09:06:16",
+   "el": 45437
+  },
+  {
+   "real": 1796361668816,
+   "clk": "09:06:19",
+   "el": 46410
+  },
+  {
+   "real": 1796361669816,
+   "clk": "09:06:22",
+   "el": 47410
+  },
+  {
+   "real": 1796361670815,
+   "clk": "09:06:25",
+   "el": 48409
+  },
+  {
+   "real": 1796361671819,
+   "clk": "09:06:28",
+   "el": 49413
+  },
+  {
+   "real": 1796361672840,
+   "clk": "09:06:31",
+   "el": 50434
+  },
+  {
+   "real": 1796361673820,
+   "clk": "09:06:34",
+   "el": 51414
+  },
+  {
+   "real": 1796361674817,
+   "clk": "09:06:37",
+   "el": 52411
+  },
+  {
+   "real": 1796361675818,
+   "clk": "09:06:40",
+   "el": 53412
+  },
+  {
+   "real": 1796361676818,
+   "clk": "09:06:43",
+   "el": 54412
+  },
+  {
+   "real": 1796361677821,
+   "clk": "09:06:46",
+   "el": 55415
+  },
+  {
+   "real": 1796361678823,
+   "clk": "09:06:49",
+   "el": 56417
+  },
+  {
+   "real": 1796361679816,
+   "clk": "09:06:52",
+   "el": 57410
+  },
+  {
+   "real": 1796361680819,
+   "clk": "09:06:55",
+   "el": 58413
+  },
+  {
+   "real": 1796361681818,
+   "clk": "09:06:58",
+   "el": 59412
+  },
+  {
+   "real": 1796361682821,
+   "clk": "09:07:01",
+   "el": 60415
+  },
+  {
+   "real": 1796361683818,
+   "clk": "09:07:04",
+   "el": 61412
+  },
+  {
+   "real": 1796361684820,
+   "clk": "09:07:07",
+   "el": 62414
+  },
+  {
+   "real": 1796361685821,
+   "clk": "09:07:10",
+   "el": 63415
+  },
+  {
+   "real": 1796361686817,
+   "clk": "09:07:13",
+   "el": 64411
+  },
+  {
+   "real": 1796361687821,
+   "clk": "09:07:16",
+   "el": 65415
+  },
+  {
+   "real": 1796361688814,
+   "clk": "09:07:19",
+   "el": 66408
+  },
+  {
+   "real": 1796361689815,
+   "clk": "09:07:22",
+   "el": 67409
+  },
+  {
+   "real": 1796361690813,
+   "clk": "09:07:25",
+   "el": 68407
+  },
+  {
+   "real": 1796361691814,
+   "clk": "09:07:28",
+   "el": 69408
+  },
+  {
+   "real": 1796361692817,
+   "clk": "09:07:31",
+   "el": 70411
+  },
+  {
+   "real": 1796361693816,
+   "clk": "09:07:34",
+   "el": 71410
+  },
+  {
+   "real": 1796361694816,
+   "clk": "09:07:37",
+   "el": 72410
+  },
+  {
+   "real": 1796361695816,
+   "clk": "09:07:40",
+   "el": 73410
+  },
+  {
+   "real": 1796361696815,
+   "clk": "09:07:43",
+   "el": 74409
+  },
+  {
+   "real": 1796361697822,
+   "clk": "09:07:46",
+   "el": 75416
+  },
+  {
+   "real": 1796361698817,
+   "clk": "09:07:49",
+   "el": 76411
+  },
+  {
+   "real": 1796361699818,
+   "clk": "09:07:52",
+   "el": 77412
+  },
+  {
+   "real": 1796361700815,
+   "clk": "09:07:55",
+   "el": 78409
+  },
+  {
+   "real": 1796361701815,
+   "clk": "09:07:58",
+   "el": 79409
+  },
+  {
+   "real": 1796361702820,
+   "clk": "09:08:01",
+   "el": 80414
+  },
+  {
+   "real": 1796361703814,
+   "clk": "09:08:04",
+   "el": 81408
+  },
+  {
+   "real": 1796361704813,
+   "clk": "09:08:07",
+   "el": 82407
+  },
+  {
+   "real": 1796361705813,
+   "clk": "09:08:10",
+   "el": 83407
+  },
+  {
+   "real": 1796361706815,
+   "clk": "09:08:13",
+   "el": 84409
+  },
+  {
+   "real": 1796361707816,
+   "clk": "09:08:16",
+   "el": 85410
+  },
+  {
+   "real": 1796361708817,
+   "clk": "09:08:19",
+   "el": 86411
+  },
+  {
+   "real": 1796361709816,
+   "clk": "09:08:22",
+   "el": 87410
+  },
+  {
+   "real": 1796361710817,
+   "clk": "09:08:25",
+   "el": 88411
+  },
+  {
+   "real": 1796361711816,
+   "clk": "09:08:28",
+   "el": 89410
+  },
+  {
+   "real": 1796361712820,
+   "clk": "09:08:31",
+   "el": 90414
+  },
+  {
+   "real": 1796361713816,
+   "clk": "09:08:34",
+   "el": 91410
+  },
+  {
+   "real": 1796361714816,
+   "clk": "09:08:37",
+   "el": 92410
+  },
+  {
+   "real": 1796361715816,
+   "clk": "09:08:40",
+   "el": 93410
+  },
+  {
+   "real": 1796361716816,
+   "clk": "09:08:43",
+   "el": 94410
+  },
+  {
+   "real": 1796361717818,
+   "clk": "09:08:46",
+   "el": 95412
+  },
+  {
+   "real": 1796361718816,
+   "clk": "09:08:49",
+   "el": 96410
+  },
+  {
+   "real": 1796361719815,
+   "clk": "09:08:52",
+   "el": 97409
+  },
+  {
+   "real": 1796361720813,
+   "clk": "09:08:55",
+   "el": 98407
+  },
+  {
+   "real": 1796361721815,
+   "clk": "09:08:58",
+   "el": 99409
+  },
+  {
+   "real": 1796361722815,
+   "clk": "09:09:01",
+   "el": 100409
+  },
+  {
+   "real": 1796361723813,
+   "clk": "09:09:04",
+   "el": 101407
+  },
+  {
+   "real": 1796361724812,
+   "clk": "09:09:07",
+   "el": 102406
+  },
+  {
+   "real": 1796361725813,
+   "clk": "09:09:10",
+   "el": 103407
+  },
+  {
+   "real": 1796361726814,
+   "clk": "09:09:13",
+   "el": 104408
+  },
+  {
+   "real": 1796361727813,
+   "clk": "09:09:16",
+   "el": 105407
+  },
+  {
+   "real": 1796361728812,
+   "clk": "09:09:19",
+   "el": 106406
+  },
+  {
+   "real": 1796361729813,
+   "clk": "09:09:22",
+   "el": 107407
+  },
+  {
+   "real": 1796361730815,
+   "clk": "09:09:25",
+   "el": 108409
+  },
+  {
+   "real": 1796361731814,
+   "clk": "09:09:28",
+   "el": 109408
+  },
+  {
+   "real": 1796361732816,
+   "clk": "09:09:31",
+   "el": 110410
+  },
+  {
+   "real": 1796361733814,
+   "clk": "09:09:34",
+   "el": 111408
+  },
+  {
+   "real": 1796361734814,
+   "clk": "09:09:37",
+   "el": 112408
+  },
+  {
+   "real": 1796361735817,
+   "clk": "09:09:40",
+   "el": 113411
+  },
+  {
+   "real": 1796361736816,
+   "clk": "09:09:43",
+   "el": 114410
+  },
+  {
+   "real": 1796361737819,
+   "clk": "09:09:46",
+   "el": 115413
+  },
+  {
+   "real": 1796361738815,
+   "clk": "09:09:49",
+   "el": 116409
+  },
+  {
+   "real": 1796361739815,
+   "clk": "09:09:52",
+   "el": 117409
+  },
+  {
+   "real": 1796361740818,
+   "clk": "09:09:55",
+   "el": 118412
+  },
+  {
+   "real": 1796361741814,
+   "clk": "09:09:58",
+   "el": 119408
+  },
+  {
+   "real": 1796361742820,
+   "clk": "09:10:01",
+   "el": 120414
+  },
+  {
+   "real": 1796361743829,
+   "clk": "09:10:04",
+   "el": 121423
+  },
+  {
+   "real": 1796361744816,
+   "clk": "09:10:07",
+   "el": 122410
+  },
+  {
+   "real": 1796361745813,
+   "clk": "09:10:10",
+   "el": 123407
+  },
+  {
+   "real": 1796361746815,
+   "clk": "09:10:13",
+   "el": 124409
+  },
+  {
+   "real": 1796361747832,
+   "clk": "09:10:16",
+   "el": 125426
+  },
+  {
+   "real": 1796361748816,
+   "clk": "09:10:19",
+   "el": 126410
+  },
+  {
+   "real": 1796361749811,
+   "clk": "09:10:22",
+   "el": 127405
+  },
+  {
+   "real": 1796361750811,
+   "clk": "09:10:25",
+   "el": 128405
+  },
+  {
+   "real": 1796361751811,
+   "clk": "09:10:28",
+   "el": 129405
+  },
+  {
+   "real": 1796361752816,
+   "clk": "09:10:31",
+   "el": 130410
+  },
+  {
+   "real": 1796361753811,
+   "clk": "09:10:34",
+   "el": 131405
+  },
+  {
+   "real": 1796361754811,
+   "clk": "09:10:37",
+   "el": 132405
+  },
+  {
+   "real": 1796361755812,
+   "clk": "09:10:40",
+   "el": 133406
+  },
+  {
+   "real": 1796361756815,
+   "clk": "09:10:43",
+   "el": 134409
+  },
+  {
+   "real": 1796361757812,
+   "clk": "09:10:46",
+   "el": 135406
+  },
+  {
+   "real": 1796361758816,
+   "clk": "09:10:49",
+   "el": 136410
+  },
+  {
+   "real": 1796361759811,
+   "clk": "09:10:52",
+   "el": 137405
+  },
+  {
+   "real": 1796361760811,
+   "clk": "09:10:55",
+   "el": 138405
+  },
+  {
+   "real": 1796361761811,
+   "clk": "09:10:58",
+   "el": 139405
+  },
+  {
+   "real": 1796361762812,
+   "clk": "09:11:01",
+   "el": 140406
+  },
+  {
+   "real": 1796361763811,
+   "clk": "09:11:04",
+   "el": 141405
+  },
+  {
+   "real": 1796361764812,
+   "clk": "09:11:07",
+   "el": 142406
+  },
+  {
+   "real": 1796361765812,
+   "clk": "09:11:10",
+   "el": 143406
+  },
+  {
+   "real": 1796361766813,
+   "clk": "09:11:13",
+   "el": 144407
+  },
+  {
+   "real": 1796361767812,
+   "clk": "09:11:16",
+   "el": 145406
+  },
+  {
+   "real": 1796361768812,
+   "clk": "09:11:19",
+   "el": 146406
+  },
+  {
+   "real": 1796361769811,
+   "clk": "09:11:22",
+   "el": 147405
+  },
+  {
+   "real": 1796361770811,
+   "clk": "09:11:25",
+   "el": 148405
+  },
+  {
+   "real": 1796361771811,
+   "clk": "09:11:28",
+   "el": 149405
+  },
+  {
+   "real": 1796361772811,
+   "clk": "09:11:31",
+   "el": 150405
+  },
+  {
+   "real": 1796361773813,
+   "clk": "09:11:34",
+   "el": 151407
+  },
+  {
+   "real": 1796361774811,
+   "clk": "09:11:37",
+   "el": 152405
+  },
+  {
+   "real": 1796361775811,
+   "clk": "09:11:40",
+   "el": 153405
+  },
+  {
+   "real": 1796361776811,
+   "clk": "09:11:43",
+   "el": 154405
+  },
+  {
+   "real": 1796361777811,
+   "clk": "09:11:46",
+   "el": 155405
+  },
+  {
+   "real": 1796361778811,
+   "clk": "09:11:49",
+   "el": 156405
+  },
+  {
+   "real": 1796361779811,
+   "clk": "09:11:52",
+   "el": 157405
+  },
+  {
+   "real": 1796361780811,
+   "clk": "09:11:55",
+   "el": 158405
+  },
+  {
+   "real": 1796361781811,
+   "clk": "09:11:58",
+   "el": 159405
+  },
+  {
+   "real": 1796361782811,
+   "clk": "09:12:01",
+   "el": 160405
+  },
+  {
+   "real": 1796361783813,
+   "clk": "09:12:04",
+   "el": 161407
+  },
+  {
+   "real": 1796361784814,
+   "clk": "09:12:07",
+   "el": 162408
+  },
+  {
+   "real": 1796361785811,
+   "clk": "09:12:10",
+   "el": 163405
+  },
+  {
+   "real": 1796361786811,
+   "clk": "09:12:13",
+   "el": 164405
+  },
+  {
+   "real": 1796361787813,
+   "clk": "09:12:16",
+   "el": 165407
+  },
+  {
+   "real": 1796361788811,
+   "clk": "09:12:19",
+   "el": 166405
+  },
+  {
+   "real": 1796361789812,
+   "clk": "09:12:22",
+   "el": 167406
+  },
+  {
+   "real": 1796361790811,
+   "clk": "09:12:25",
+   "el": 168405
+  },
+  {
+   "real": 1796361791811,
+   "clk": "09:12:28",
+   "el": 169405
+  },
+  {
+   "real": 1796361792812,
+   "clk": "09:12:31",
+   "el": 170406
+  },
+  {
+   "real": 1796361793811,
+   "clk": "09:12:34",
+   "el": 171405
+  },
+  {
+   "real": 1796361794811,
+   "clk": "09:12:37",
+   "el": 172405
+  },
+  {
+   "real": 1796361795811,
+   "clk": "09:12:40",
+   "el": 173405
+  },
+  {
+   "real": 1796361796811,
+   "clk": "09:12:43",
+   "el": 174405
+  },
+  {
+   "real": 1796361797811,
+   "clk": "09:12:46",
+   "el": 175405
+  },
+  {
+   "real": 1796361798811,
+   "clk": "09:12:49",
+   "el": 176405
+  },
+  {
+   "real": 1796361799811,
+   "clk": "09:12:52",
+   "el": 177405
+  },
+  {
+   "real": 1796361800811,
+   "clk": "09:12:55",
+   "el": 178405
+  },
+  {
+   "real": 1796361801811,
+   "clk": "09:12:58",
+   "el": 179405
+  },
+  {
+   "real": 1796361802813,
+   "clk": "09:13:01",
+   "el": 180407
+  },
+  {
+   "real": 1796361803811,
+   "clk": "09:13:04",
+   "el": 181405
+  },
+  {
+   "real": 1796361804811,
+   "clk": "09:13:07",
+   "el": 182405
+  },
+  {
+   "real": 1796361805811,
+   "clk": "09:13:10",
+   "el": 183405
+  },
+  {
+   "real": 1796361806811,
+   "clk": "09:13:13",
+   "el": 184405
+  },
+  {
+   "real": 1796361807811,
+   "clk": "09:13:16",
+   "el": 185405
+  },
+  {
+   "real": 1796361808812,
+   "clk": "09:13:19",
+   "el": 186406
+  },
+  {
+   "real": 1796361809813,
+   "clk": "09:13:22",
+   "el": 187407
+  },
+  {
+   "real": 1796361810811,
+   "clk": "09:13:25",
+   "el": 188405
+  },
+  {
+   "real": 1796361811811,
+   "clk": "09:13:28",
+   "el": 189405
+  },
+  {
+   "real": 1796361812819,
+   "clk": "09:13:31",
+   "el": 190413
+  },
+  {
+   "real": 1796361813811,
+   "clk": "09:13:34",
+   "el": 191405
+  },
+  {
+   "real": 1796361814811,
+   "clk": "09:13:37",
+   "el": 192405
+  },
+  {
+   "real": 1796361815811,
+   "clk": "09:13:40",
+   "el": 193405
+  },
+  {
+   "real": 1796361816822,
+   "clk": "09:13:43",
+   "el": 194416
+  },
+  {
+   "real": 1796361817811,
+   "clk": "09:13:46",
+   "el": 195405
+  },
+  {
+   "real": 1796361818811,
+   "clk": "09:13:49",
+   "el": 196405
+  },
+  {
+   "real": 1796361819815,
+   "clk": "09:13:52",
+   "el": 197409
+  },
+  {
+   "real": 1796361820811,
+   "clk": "09:13:55",
+   "el": 198405
+  },
+  {
+   "real": 1796361821811,
+   "clk": "09:13:58",
+   "el": 199405
+  },
+  {
+   "real": 1796361822826,
+   "clk": "09:14:01",
+   "el": 200420
+  },
+  {
+   "real": 1796361823814,
+   "clk": "09:14:04",
+   "el": 201408
+  },
+  {
+   "real": 1796361824818,
+   "clk": "09:14:07",
+   "el": 202412
+  },
+  {
+   "real": 1796361825811,
+   "clk": "09:14:10",
+   "el": 203405
+  },
+  {
+   "real": 1796361826811,
+   "clk": "09:14:13",
+   "el": 204405
+  },
+  {
+   "real": 1796361827811,
+   "clk": "09:14:16",
+   "el": 205405
+  },
+  {
+   "real": 1796361828811,
+   "clk": "09:14:19",
+   "el": 206405
+  },
+  {
+   "real": 1796361829811,
+   "clk": "09:14:22",
+   "el": 207405
+  },
+  {
+   "real": 1796361830811,
+   "clk": "09:14:25",
+   "el": 208405
+  },
+  {
+   "real": 1796361831811,
+   "clk": "09:14:28",
+   "el": 209405
+  },
+  {
+   "real": 1796361832815,
+   "clk": "09:14:31",
+   "el": 210409
+  },
+  {
+   "real": 1796361833811,
+   "clk": "09:14:34",
+   "el": 211405
+  },
+  {
+   "real": 1796361834811,
+   "clk": "09:14:37",
+   "el": 212405
+  },
+  {
+   "real": 1796361835811,
+   "clk": "09:14:40",
+   "el": 213405
+  },
+  {
+   "real": 1796361836811,
+   "clk": "09:14:43",
+   "el": 214405
+  },
+  {
+   "real": 1796361837821,
+   "clk": "09:14:46",
+   "el": 215415
+  },
+  {
+   "real": 1796361838811,
+   "clk": "09:14:49",
+   "el": 216405
+  },
+  {
+   "real": 1796361839811,
+   "clk": "09:14:52",
+   "el": 217405
+  },
+  {
+   "real": 1796361840811,
+   "clk": "09:14:55",
+   "el": 218405
+  },
+  {
+   "real": 1796361841811,
+   "clk": "09:14:58",
+   "el": 219405
+  },
+  {
+   "real": 1796361842811,
+   "clk": "09:15:01",
+   "el": 220405
+  },
+  {
+   "real": 1796361843811,
+   "clk": "09:15:04",
+   "el": 221405
+  },
+  {
+   "real": 1796361844811,
+   "clk": "09:15:07",
+   "el": 222405
+  },
+  {
+   "real": 1796361845813,
+   "clk": "09:15:10",
+   "el": 223407
+  },
+  {
+   "real": 1796361846811,
+   "clk": "09:15:13",
+   "el": 224405
+  },
+  {
+   "real": 1796361847811,
+   "clk": "09:15:16",
+   "el": 225405
+  },
+  {
+   "real": 1796361848811,
+   "clk": "09:15:19",
+   "el": 226405
+  },
+  {
+   "real": 1796361849811,
+   "clk": "09:15:22",
+   "el": 227405
+  },
+  {
+   "real": 1796361850811,
+   "clk": "09:15:25",
+   "el": 228405
+  },
+  {
+   "real": 1796361851811,
+   "clk": "09:15:28",
+   "el": 229405
+  },
+  {
+   "real": 1796361852825,
+   "clk": "09:15:31",
+   "el": 230419
+  },
+  {
+   "real": 1796361853811,
+   "clk": "09:15:34",
+   "el": 231405
+  },
+  {
+   "real": 1796361854811,
+   "clk": "09:15:37",
+   "el": 232405
+  },
+  {
+   "real": 1796361855811,
+   "clk": "09:15:40",
+   "el": 233405
+  },
+  {
+   "real": 1796361856811,
+   "clk": "09:15:43",
+   "el": 234405
+  },
+  {
+   "real": 1796361857817,
+   "clk": "09:15:46",
+   "el": 235411
+  },
+  {
+   "real": 1796361858811,
+   "clk": "09:15:49",
+   "el": 236405
+  },
+  {
+   "real": 1796361859814,
+   "clk": "09:15:52",
+   "el": 237408
+  },
+  {
+   "real": 1796361860811,
+   "clk": "09:15:55",
+   "el": 238405
+  },
+  {
+   "real": 1796361861811,
+   "clk": "09:15:58",
+   "el": 239405
+  },
+  {
+   "real": 1796361862811,
+   "clk": "09:16:01",
+   "el": 240405
+  },
+  {
+   "real": 1796361863814,
+   "clk": "09:16:04",
+   "el": 241408
+  },
+  {
+   "real": 1796361864811,
+   "clk": "09:16:07",
+   "el": 242405
+  },
+  {
+   "real": 1796361865811,
+   "clk": "09:16:10",
+   "el": 243405
+  },
+  {
+   "real": 1796361866811,
+   "clk": "09:16:13",
+   "el": 244405
+  },
+  {
+   "real": 1796361867811,
+   "clk": "09:16:16",
+   "el": 245405
+  },
+  {
+   "real": 1796361868811,
+   "clk": "09:16:19",
+   "el": 246405
+  },
+  {
+   "real": 1796361869811,
+   "clk": "09:16:22",
+   "el": 247405
+  },
+  {
+   "real": 1796361870811,
+   "clk": "09:16:25",
+   "el": 248405
+  },
+  {
+   "real": 1796361871813,
+   "clk": "09:16:28",
+   "el": 249407
+  },
+  {
+   "real": 1796361872817,
+   "clk": "09:16:31",
+   "el": 250411
+  },
+  {
+   "real": 1796361873811,
+   "clk": "09:16:34",
+   "el": 251405
+  },
+  {
+   "real": 1796361874813,
+   "clk": "09:16:37",
+   "el": 252407
+  },
+  {
+   "real": 1796361875811,
+   "clk": "09:16:40",
+   "el": 253405
+  },
+  {
+   "real": 1796361876811,
+   "clk": "09:16:43",
+   "el": 254405
+  },
+  {
+   "real": 1796361877811,
+   "clk": "09:16:46",
+   "el": 255405
+  },
+  {
+   "real": 1796361878811,
+   "clk": "09:16:49",
+   "el": 256405
+  },
+  {
+   "real": 1796361879811,
+   "clk": "09:16:52",
+   "el": 257405
+  },
+  {
+   "real": 1796361880811,
+   "clk": "09:16:55",
+   "el": 258405
+  },
+  {
+   "real": 1796361881811,
+   "clk": "09:16:58",
+   "el": 259405
+  },
+  {
+   "real": 1796361882811,
+   "clk": "09:17:01",
+   "el": 260405
+  },
+  {
+   "real": 1796361883811,
+   "clk": "09:17:04",
+   "el": 261405
+  },
+  {
+   "real": 1796361884811,
+   "clk": "09:17:07",
+   "el": 262405
+  },
+  {
+   "real": 1796361885811,
+   "clk": "09:17:10",
+   "el": 263405
+  },
+  {
+   "real": 1796361886811,
+   "clk": "13:00:00",
+   "el": 264405
+  },
+  {
+   "real": 1796361887817,
+   "clk": "13:00:03",
+   "el": 265411
+  },
+  {
+   "real": 1796361888811,
+   "clk": "13:00:06",
+   "el": 266405
+  },
+  {
+   "real": 1796361889811,
+   "clk": "13:00:09",
+   "el": 267405
+  },
+  {
+   "real": 1796361890811,
+   "clk": "13:00:12",
+   "el": 268405
+  },
+  {
+   "real": 1796361891815,
+   "clk": "13:00:15",
+   "el": 269409
+  },
+  {
+   "real": 1796361892811,
+   "clk": "13:00:18",
+   "el": 270405
+  },
+  {
+   "real": 1796361893812,
+   "clk": "13:00:21",
+   "el": 271406
+  },
+  {
+   "real": 1796361894811,
+   "clk": "13:00:24",
+   "el": 272405
+  },
+  {
+   "real": 1796361895811,
+   "clk": "13:00:27",
+   "el": 273405
+  },
+  {
+   "real": 1796361896815,
+   "clk": "13:00:30",
+   "el": 274409
+  },
+  {
+   "real": 1796361897837,
+   "clk": "13:00:33",
+   "el": 275431
+  },
+  {
+   "real": 1796361898811,
+   "clk": "13:00:36",
+   "el": 276405
+  },
+  {
+   "real": 1796361899811,
+   "clk": "13:00:39",
+   "el": 277405
+  },
+  {
+   "real": 1796361900811,
+   "clk": "13:00:42",
+   "el": 278405
+  },
+  {
+   "real": 1796361901820,
+   "clk": "13:00:45",
+   "el": 279414
+  },
+  {
+   "real": 1796361902811,
+   "clk": "13:00:48",
+   "el": 280405
+  },
+  {
+   "real": 1796361903811,
+   "clk": "13:00:51",
+   "el": 281405
+  },
+  {
+   "real": 1796361904811,
+   "clk": "13:00:54",
+   "el": 282405
+  },
+  {
+   "real": 1796361905811,
+   "clk": "13:00:57",
+   "el": 283405
+  }
+ ],
+ "toasts": [
+  {
+   "real": 1796361843122,
+   "clk": "09:15:02",
+   "text": "Task Complete",
+   "cls": "notification-title",
+   "x": 688,
+   "y": 109,
+   "w": 516,
+   "h": 21,
+   "vw": 1280,
+   "vh": 1000,
+   "kioskOpen": true
+  },
+  {
+   "real": 1796361843122,
+   "clk": "09:15:02",
+   "text": "Objective Complete!",
+   "cls": "notification-title",
+   "x": 688,
+   "y": 219,
+   "w": 516,
+   "h": 21,
+   "vw": 1280,
+   "vh": 1000,
+   "kioskOpen": true
+  },
+  {
+   "real": 1796361843196,
+   "clk": "09:15:02",
+   "text": "Task Complete: ✓ Send your message to accounts payable. Objective Complete!: 🏆 ",
+   "cls": "toast-live-region",
+   "x": 640,
+   "y": 500,
+   "w": 1,
+   "h": 1,
+   "vw": 1280,
+   "vh": 1000,
+   "kioskOpen": true
+  }
+ ],
+ "toastShots": [
+  "10_toast3"
+ ],
+ "errs": []
+}

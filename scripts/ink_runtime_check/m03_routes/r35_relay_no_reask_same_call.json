@@ -1,0 +1,10 @@
+{"steps":[
+{"note":"S9 review M1: Sterling is KO'd and HaX holds the card (has_keycard true, as it does while the give is in flight). The relay call ends on one text-free exit choice, so the hub's re-ask is not offered in the same call."},
+{"set":{"briefing_played":true,"mission_phase":"act1_meeting","victoria_ko":true,"victoria_fate":"ko","has_keycard":true,"relay_card_received":false}},
+{"talk":"phone","knot":"on_victoria_ko_card","picks":[]},
+{"said":["one way to end a job interview","[0] Thanks."],"notSaid":["[1] ","never reached my kit"]},
+{"talk":"phone","picks":["Thanks"]},
+{"talk":"phone","picks":["never reached my kit"]},
+{"said":["[choice] Sterling's card never reached my kit","Sending the copy again"]},
+{"maxRun":9}
+]}

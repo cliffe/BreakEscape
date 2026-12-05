@@ -1,0 +1,14 @@
+{
+  "key": "677fdeb3630c0c440b74c643a1bf6947",
+  "npc": "kit_yusuf_demir",
+  "text": "Next time I won't ask. I'll walk it over to Tomasz the same day, whatever Sam says he's done.",
+  "delivery": "steady, rueful",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T17:47:04Z"
+}

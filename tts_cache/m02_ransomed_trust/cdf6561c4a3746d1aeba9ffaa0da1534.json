@@ -1,0 +1,13 @@
+{
+  "key": "cdf6561c4a3746d1aeba9ffaa0da1534",
+  "npc": "gary_whitlock",
+  "text": "Because nobody would pay to move it. Every year something else came first.",
+  "voice": "Charon",
+  "style": "Hospital IT systems administrator, mid-thirties, running on vending machine coffee. Consistent Birmingham / Black Country accent throughout. Flat, tired, self-deprecating -- a man who has been right for six months and got nothing for it. Anger sits under the surface, not on top of it.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:24:47Z"
+}

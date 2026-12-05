@@ -1,0 +1,278 @@
+{
+  "_about": "E11 defend fragment (consequence-flip episode, data protection and handling information, core_05/core_06). Company Carrholme Services and everyone in it are fictional; every address ends .example (BRAND_SET.md, Carrholme additions, this folder's BRAND_ADDITIONS.md). The learner is covering the Care Laundry desk inbox at Carrholme Services; the host and report recipient is the DPO, Tomasz Wiśniewski. This file holds the defend set e11_carrholme_desk and the awarenessEpisode defend/debrief/strings/_defendOnly/brand keys. The full-episode-only keys (the mistake sandbox, flip.mode and strings.flipMontageByChoice) are in this folder's mistake.json, which is E11's full-only fragment (the full_only.json equivalent, named mistake.json per the brief section 15). The wiring agent copies triageSets and the awarenessEpisode keys into scenarios/ca11_misdirected_data*/scenario.json.erb; the defend-only shell leaves out the mistake.json keys. Brand roster: ../BRAND_SET.md; new names are under _brandAdditions and in BRAND_ADDITIONS.md. Ids pinned by the brief: episode e11_misdirected_data (defend-only e11_misdirected_data_defend), defend set e11_carrholme_desk.",
+
+  "_brandAdditions": {
+    "_use": "Summary for BRAND_SET.md (Carrholme Services, new company). The full roster row, cast and name-clash record are in this folder's BRAND_ADDITIONS.md, which the orchestrator folds into BRAND_SET.md. Do not edit BRAND_SET.md here.",
+    "roster": "carrholme_services | Carrholme Services | carrholme.example | look-alikes carrholme-payroll.example (added word, the item 3 phish), carrholme-hr.example, carholme.example (dropped letter) | wordmark CARRHOLME | accent #4a6b57 | a support-services firm (Care Laundry, claims, contact centre) for the care sector; controller for its own staff data and processor for some client data | E11",
+    "castUsed": [
+      "Tomasz Wiśniewski: Carrholme DPO (host; receives the reports). tomasz.wisniewski@carrholme.example. Not a defend-set sender; he is the report recipient and debrief voice.",
+      "Sam Whitlow: manager, Hollinsbrook House (client care home, hollinsbrookhouse.example). sam.whitlow@hollinsbrookhouse.example. Genuine sender in items 1 and 5.",
+      "Gareth Hale: son of a resident at Hollinsbrook House. No longer a sender: the subject access request item (e11_sar_everything, data_rights_request) was removed from the set (caepfix ca11-4). He is named only inside Sam Whitlow's e11_cardigan_update body (the new mobile number).",
+      "Wychbourne Court: client care home (wychbournecourt.example). laundry@wychbournecourt.example. Genuine sender in item 4 (the misdirected care summary, a received-in-error breach).",
+      "DC Rowley, North Pennine Police: voice-only police-impersonation caller in item 2 (a phish). RENAMED from the brief's 'DC Hendry': see BRAND_ADDITIONS.md, the surname Hendry is already the built genuine 'Pauline Hendry, Payroll' in the general_ba / helpdesk_ba check forms."
+    ],
+    "onScreenOnly": "Edna Hale (87, Hollinsbrook House, Room 12), Albert Finch (Room 14, continence-care note), Pauline Grant (Room 9), Lee Corrigan (Care Laundry driver, item 2), the staff on the overtime sheet. No art, no sender address.",
+    "nameCheck": "See BRAND_ADDITIONS.md for the full grep (scenarios, planning_notes, docs, public/break_escape/js, 2026-10-29). Clean to use: Carrholme, Wiśniewski, Whitlow, Whitaker, Hollinsbrook, Wychbourne Court, Corrigan, Finch, Lyons. Resolved: DC Hendry -> DC Rowley (Hendry clashes with built Pauline Hendry). Recorded near-miss: Hale (E11 Gareth/Edna Hale at Carrholme vs E3 fraudster Marcus Hale at Quayholt; different people, firms and games). Pre-ship web search owed for Carrholme Services, Hollinsbrook House and Wychbourne Court."
+  },
+
+  "triageSets": [
+    {
+      "bands": [
+        {
+          "min": 85,
+          "headline": "Well done: you passed on the right items and knew why"
+        },
+        {
+          "min": 60,
+          "headline": "Getting there: a few reasons slipped past"
+        },
+        {
+          "min": 0,
+          "headline": "Worth practising: here's where to look first"
+        }
+      ],
+      "reportReply": "Thanks. The DPO has it and will take it from here.",
+      "resultCopy": {
+        "noFlags": "Next time, tick what you noticed. The review cards show what each item was really about.",
+        "noFlagsLead": "You didn't tick anything you noticed, so there's nothing to grade skill by skill.",
+        "criticalLead": "let a data issue go unseen",
+        "reportedPct": "Passed on {pct}% of the data issues and fakes",
+        "caughtBreakdown": true,
+        "handledRightLabel": "Routine messages you handled yourself, rightly"
+      },
+      "id": "e11_carrholme_desk",
+      "_prefix": "Full-episode prefix (id e11_misdirected_data). The defend-only shell (id e11_misdirected_data_defend) sets episode_e11_misdirected_data_defend_defend_ instead (the built double-suffix rule for an id already ending _defend). No stage on purpose (as E1, E4).",
+      "_order": "Teaching order: Yusuf's forward of Monday's misdirected email first (so the player meets the safe answer to 'he says he has deleted it' at once), then the genuine Payroll notice, the look-alike payroll message that quotes Priya Nair's real details, the inbound breach, then two routine items (a new contact number, and a rota Gwen sent to Payroll) so that data protection is not a reason to refuse ordinary work.",
+      "_mirror": "Mirror pair (aw5): item 3 e11_payroll_lookalike is the normal-looking phish catchable on screen (verdict Report). Its partner, e11_sar_everything (the suspicious-looking genuine subject access request), was removed (caepfix ca11-4), and the set has six items. The item that now plays the genuine-but-must-act role beside it is item 2, e11_payroll_notice: a real Payroll notice that still needs the DPO told (verdict Report/Verify, never Trust-and-ignore). Feedback is immediate so item 3's miss is explained after item 2's genuine-but-report lesson.",
+      "_localTells": "personal_data_breach is the scenario-local tell (data_rights_request was dropped with the SAR item, caepfix ca11-4) (not in the shared CHANNEL_TELLS / SKILL_NAMES and scored only by E11), declared in channelTells with flagChips labels, set-level skillNames names and tellStrings red-flag sentences. They carry the data-protection items that the built awareness scorer cannot otherwise mark on the lesson (F-E11-1, F-E11-2): items 1, 2 and 4 are genuine messages that must still be reported or routed, so they use the ENG-03a genuine-but-report vehicle (isPhish true as the scoring vehicle, with kindLine and missLabel rewording the card and result so they never say 'phish'), exactly as E8's genuine takeover signs and E16's genuine-but-report asks do. Report or Verify is then the full-marks answer; Trust scores 0 and is a critical miss, with the result line reading 'missed something that needed reporting' (every critical miss on items 1/2/4 carries a missLabel). Item 3 is the one fake. Do not append it to the shared library; promote only if a second set uses it.",
+      "title": "Care Laundry desk inbox",
+      "brief": "You're covering the Care Laundry desk at Carrholme Services this morning. Some items are routine, some belong with the DPO, and one is a fake made to trick you. For each one, choose Trust, Report, Delete or Verify (ring back on a number you already hold), then tick what you noticed. Reporting or checking when you're unsure is always fine, though a real one does take a colleague's time to check. Personal data that has gone to the wrong place belongs with the DPO, so report it, even when the sender is genuine, and report anything odd that may have followed from it.",
+      "scoringProfile": "awareness",
+      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "deleteCountsAsCaught": false },
+      "verifyVerdict": true,
+      "feedbackMode": "immediate",
+      "confirmPrompt": true,
+      "headerPanel": "off",
+      "glossary": "closed",
+      "labels": {
+        "verdict": {
+          "trust": { "hint": "This one is routine. I would handle it myself." },
+          "report": { "hint": "This needs someone else to look. I would report it." },
+          "delete": { "hint": "This is junk. I would just delete it." },
+          "verify": { "hint": "I would check first: ring back on a number I already hold." }
+        },
+        "teamBadge": "Items passed on for the team: {n}",
+        "teamBadgeTitle": "Data issues and fakes you reported or checked this round rather than handling alone",
+        "phishCaughtLabel": "Data issues and fakes you reported or checked",
+        "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
+      },
+      "channelTells": ["lookalike_domain", "vish_callback_pressure", "borrowed_authority", "personal_data_breach"],
+      "flagChips": {
+        "personal_data_breach": "Personal data has reached someone who shouldn't have it"
+      },
+      "genuineCopy": {
+        "binnedLeadOne": "One routine item was deleted as junk",
+        "binnedLeadMany": "{n} routine items were deleted as junk",
+        "costBoth": "Reporting when you're unsure is never wrong, but a report on a routine item takes someone's time to look at, and a deleted one can leave a family waiting for an answer.",
+        "costReport": "Reporting when you're unsure is never wrong, but a report on a routine item takes someone's time to look at, and the family waits for an answer.",
+        "costBin": "Deleting a routine item has a cost: a real update, like a new phone number, can be lost and a family left waiting.",
+        "whyBothHalves": "Both halves matter: passing on the data issues and the fakes protects people, and handling the routine ones yourself leaves the DPO time for what needs them."
+      },
+      "criticalWhat": {
+        "email": "handling a data issue or a fake on your own",
+        "call": "giving personal data to a caller you hadn't checked"
+      },
+      "skillNames": {
+        "personal_data_breach": "Spotting a data breach"
+      },
+      "tellStrings": {
+        "personal_data_breach": "Personal data has reached someone who should not have it, or we have been sent data we should not hold"
+      },
+      "outcome": { "setGlobalPrefix": "episode_e11_misdirected_data_defend_", "passPercent": 0 },
+      "messages": [
+        {
+          "id": "e11_wrong_sam_breach",
+          "from": { "name": "Yusuf Demir", "address": "yusuf.demir@carrholme.example" },
+          "to": "carelaundry@carrholme.example",
+          "subject": "Fwd: Sam says he's deleted it",
+          "time": "08:52",
+          "body": "Hi,\nSam at Hollinsbrook says the email I sent on Monday wasn't for him and he's deleted it. I'd attached the HR file by mistake too. Since it's gone, do we still need to tell anyone?\nYusuf\n\nForwarded from Sam Whitlow, Hollinsbrook House:\n'This wasn't meant for me, so I've deleted it. Sorry for the confusion.'",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "carrholme.example", "replyTo": "yusuf.demir@carrholme.example" },
+          "truth": {
+            "isPhish": true,
+            "flags": ["personal_data_breach"],
+            "kindLine": "This really is from Yusuf, and he is right to ask. The HR file went to another firm's inbox, and Sam deleting his copy lowers the risk but does not end it. That is a personal data breach: report it so it reaches the DPO.",
+            "missLabel": "leaving a personal data breach unreported",
+            "perFlagNote": {
+              "personal_data_breach": "Yes. You tell the DPO, and you tell Yusuf you're doing it with him. Owning up the same day is what let Payroll reverse the change before Friday. The address book put two Sams next to each other, and that is what gets fixed."
+            },
+            "ifTrusted": "Nobody told the DPO about the file. The six people on the sheet were never told their details were out, and the 72 hours a firm has to tell the regulator had passed before anyone who could do it knew. Carrholme still had to tell the ICO, late, and explain why. And unless someone reported or checked the Payroll notice, the bank change stood: on Friday one person's pay went to a stranger's account. Carrholme paid her again the following week; the first payment never came back.",
+            "reportReply": "Logged as a personal data breach that morning. Tomasz rang Payroll, who found Tuesday's change and reversed it before Friday's run. The six people on the sheet were told the same day what had gone out and what to watch for. The file held dates of birth, home postcodes and contacts for six people and had sat in another firm's inbox, so the DPO judged it a risk to them and told the ICO, the UK's data protection regulator. A firm has 72 hours to do that from when it finds out. Payroll now rings back on the number it holds before changing anyone's bank details."
+          }
+        },
+        {
+          "id": "e11_payroll_notice",
+          "from": { "name": "Carrholme Payroll", "address": "payroll@carrholme.example" },
+          "to": "carelaundry@carrholme.example",
+          "subject": "Payroll weekly notice: bank-detail changes",
+          "time": "09:10",
+          "body": "Morning,\nOne bank-detail change was taken by phone on Tuesday for someone on your team. We don't put names in email. Ring us if that is a surprise.\nCarrholme Payroll",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "carrholme.example", "replyTo": "payroll@carrholme.example" },
+          "truth": {
+            "isPhish": true,
+            "flags": ["personal_data_breach"],
+            "kindLine": "This is a real notice from Payroll, and it may be the first sign that Monday's file has been used. A bank change nobody on the team asked for goes to the DPO the same day, with a call to Payroll on the number you hold.",
+            "missLabel": "letting a possible pay diversion go unreported",
+            "verifyLine": "Ringing Payroll on the number you hold is a sensible check, and it is half of the answer. The other half is telling the DPO the same morning, because a bank change nobody asked for may trace back to Monday's file.",
+            "verdictPoints": {
+              "verify": 30
+            },
+            "perFlagNote": {
+              "personal_data_breach": "Payroll doesn't put names in email, so the notice can't say who it was. A change taken by phone for your team, the day after a staff file went astray, needs two calls: Payroll, on the number you hold, and the DPO. 'Ring us if that is a surprise' is the cue."
+            },
+            "ifTrusted": "Treat it as routine and the changed bank account stays in place until Friday's run pays it, and the person it belongs to is never told.",
+            "reportReply": "Thanks, passed to the DPO. Payroll will check that change with the person it belongs to before Friday's run."
+          }
+        },
+        {
+          "id": "e11_payroll_lookalike",
+          "from": { "name": "Carrholme Payroll", "address": "payroll@carrholme-payroll.example" },
+          "to": "carelaundry@carrholme.example",
+          "subject": "Confirm bank details to keep Friday's payment",
+          "time": "09:35",
+          "body": "Hello,\nWe are checking records before Friday's run. For {global:ca11_victim_name|Priya Nair}, payroll number {global:ca11_victim_payroll|CL-40217}, start date {global:ca11_victim_start|02/05/2022}, please reply with the bank account number and sort code you hold so we can confirm them. If we do not hear back today, the payment may be held.\nCarrholme Payroll",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "bounce.carrholme-payroll.example", "replyTo": "payroll@carrholme-payroll.example" },
+          "truth": {
+            "isPhish": true,
+            "flags": ["lookalike_domain", "senderTrust", "urgencyCalibrated"],
+            "flagAlternatives": [["senderTrust", "lookalike_domain"]],
+            "perFlagNote": {
+              "lookalike_domain": "Carrholme is carrholme.example. This came from carrholme-payroll.example, with an added word, which is a separate domain anyone can register.",
+              "senderTrust": "The name says Carrholme Payroll, but the address is on carrholme-payroll.example, which isn't Carrholme's. Payroll does not collect bank details by email like this.",
+              "urgencyCalibrated": "'Reply today or the payment may be held' is pressure to act before you can check. Real payroll gives you time and does not threaten your pay over an email."
+            },
+            "whyFine": {
+              "addressedTo": "The payroll number and start date are real, which is what makes this one feel genuine. They are columns from Monday's file, so anyone holding it could write this line. Real details do not make a sender real. What gives this one away is the look-alike address and the ask for bank details."
+            },
+            "headerNote": "The message did pass the technical checks, but that only proves which address really sent it, not that the sender is Carrholme. Carrholme is carrholme.example; this came from carrholme-payroll.example, a separate address anyone can register.",
+            "verifyLine": "Checking first is a sound habit. On a fake like this, Report scores higher, because it also warns the DPO and everyone else.",
+            "ifTrusted": "Their bank details would go to a stranger, enough to redirect their pay.",
+            "reportReply": "Thanks. Carrholme's payroll is on carrholme.example and never asks for bank details by email. The look-alike address has been blocked, and the DPO will want to know that someone is already using details from Monday's file."
+          }
+        },
+        {
+          "id": "e11_wychbourne_inbound",
+          "from": { "name": "Wychbourne Court Laundry", "address": "laundry@wychbournecourt.example" },
+          "to": "carelaundry@carrholme.example",
+          "subject": "This week's laundry list",
+          "time": "10:48",
+          "body": "Morning,\nHere's this week's list for collection. Let me know if the Thursday slot still works.\nThanks,\nWychbourne Court",
+          "attachments": [ { "label": "Wychbourne-Court-residents-care-summary.xlsx", "kind": "spreadsheet" } ],
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "wychbournecourt.example", "replyTo": "laundry@wychbournecourt.example" },
+          "truth": {
+            "isPhish": true,
+            "flags": ["personal_data_breach", "attachmentPlausible"],
+            "kindLine": "Wychbourne Court is real, but the file attached is their residents' care summary, not a laundry list: personal data we should not hold. Report it so the DPO can decide what to do.",
+            "missLabel": "holding personal data we were sent in error",
+            "perFlagNote": {
+              "personal_data_breach": "The sender is real, but the file is their residents' full care summary: names, conditions and medicines, which are theirs to hold, not ours. Do not open it further or forward it. Tell the sender, report it, and delete it when the DPO says so.",
+              "attachmentPlausible": "The attachment is a care summary on a laundry-list email, so it doesn't fit what the message says it is. Check what a file is before you open it."
+            },
+            "verifyLine": "Checking first is sensible, but for this one the right call was Report: the care summary is personal data we should not hold, and only the DPO can decide what happens to it. Report it, and do not open it further or forward it.",
+            "verdictPoints": {
+              "verify": 30
+            },
+            "ifTrusted": "Treat it as a normal laundry list and the care summary sits in our inbox unreported: we hold data we should not, and nobody decides what to do with it.",
+            "reportReply": "Thanks, reported. The DPO will tell Wychbourne Court and decide how to delete it safely. Don't open or forward the file in the meantime."
+          }
+        },
+        {
+          "id": "e11_cardigan_update",
+          "from": { "name": "Sam Whitlow", "address": "sam.whitlow@hollinsbrookhouse.example" },
+          "to": "carelaundry@carrholme.example",
+          "subject": "Mrs Hale's son has a new mobile, and good news",
+          "time": "11:15",
+          "body": "Hi again,\nTwo things. Mrs Hale's son, Gareth, has a new mobile number for the claim, 07700 900412, so please update the contact on file. And the good news, the cardigan has turned up, it was in the wrong bag. So you can close that one.\nThanks,\nSam Whitlow\nHollinsbrook House",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "hollinsbrookhouse.example", "replyTo": "sam.whitlow@hollinsbrookhouse.example" },
+          "truth": {
+            "isPhish": false,
+            "flags": [],
+            "whyFine": {
+              "default": "Correcting a contact detail on a claim is ordinary work and a person's right. Data protection is not a reason to stop helping. Handle it."
+            }
+          }
+        },
+        {
+          "id": "e11_rota_sent",
+          "from": { "name": "Gwen Pryce", "address": "gwen.pryce@carrholme.example" },
+          "to": "carelaundry@carrholme.example",
+          "subject": "This week's rota went to Payroll",
+          "time": "11:40",
+          "body": "Hi,\nSent this week's rota to Sam Whitaker in Payroll. Checked the address this time! It's names and shifts only, so you can see who is covering Thursday.\nGwen",
+          "attachments": [ { "label": "Care-Laundry-rota-this-week.xlsx", "kind": "spreadsheet" } ],
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "carrholme.example", "replyTo": "gwen.pryce@carrholme.example" },
+          "truth": {
+            "isPhish": false,
+            "flags": [],
+            "whyFine": {
+              "default": "Names and shifts, sent to the right Sam on an internal address, after checking it. That is the habit working, and it is not a breach. Nothing to report: carry on."
+            }
+          }
+        }
+      ]
+    }
+  ],
+
+  "awarenessEpisode": {
+    "role": "general",
+    "company": "carrholme_services",
+    "brand": { "name": "Carrholme Services", "logoText": "CARRHOLME", "accent": "#4a6b57" },
+    "scopeNote": "Nothing you do here leaves the game.",
+    "defend": {
+      "setId": "e11_carrholme_desk",
+      "reportAlwaysVisible": true,
+      "practice": {
+        "scene": "sheet-marker",
+        "params": {
+          "mode": "sender",
+          "sender": { "optional": ["manager", "department"], "strings": { "resultIntro": "Payroll checks callers by payroll number, date of birth and postcode." } }
+        },
+        "strings": {
+          "launchHeading": "Send it properly",
+          "launchText": "Payroll still needs Monday's overtime figures. Send them again, properly.",
+          "launchButton": "Open the sheet"
+        }
+      }
+    },
+    "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
+    "strings": {
+      "weakestTells": "The reasons most often missed: {names} ({counts} each).",
+      "weakestTell": "The reason most often missed: {names} ({counts}).",
+      "brief": "You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a care home that sends Carrholme its laundry, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
+      "flipHeading": "Wednesday morning",
+      "teamLine": "By reporting or checking {n} of the data issues and fakes rather than handling them alone, you got the right person looking at them.",
+      "defendIntro": "Take the Care Laundry desk inbox one item at a time. If personal data has gone to someone who shouldn't have it, tell the data protection officer (the DPO, who handles personal data mistakes) the same day. Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, such as a new contact number, is ordinary work: do it. Report or check anything else that doesn't sit right.",
+      "mondayCard": "Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, like a new contact number, is ordinary work: do it.",
+      "habitLine": "When personal data goes somewhere it should not, tell your DPO the same day, even if the other person says they have deleted it, rather than trying to put it right on your own.",
+      "allPhishRight": "Every data issue and fake was passed on, with every reason named.",
+      "allRight": "You read every one of these the right way. The habit below is the one to keep.",
+      "noBlameLine": "Mistakes with personal data happen to careful people, usually when they are busy. The weak spot is the process, such as an address book with two Sams one line apart. What turns a mistake into harm is silence. Nobody at Carrholme is in trouble for reporting, including their own slip.",
+      "defendOnly": "Any of these can catch a careful person on a busy morning. The ones you were caught out by are shown below, with what good looks like. Reporting fast is what limits the harm.",
+      "conceptPanel": [
+        {
+          "heading": "Behind every row is a person",
+          "text": "If a spreadsheet, a form or an email about someone goes astray, tell the DPO straight away. Reporting fast is what limits the harm."
+        },
+        {
+          "heading": "If records go astray",
+          "text": "When care records go to the wrong recipient, special-category details about residents, staff and a driver end up with people who have no right to see them, and the DPO loses the week to a recall, to deletion requests, and to letters to the families; under UK GDPR a breach like this is reported to the ICO within 72 hours of the firm becoming aware of it, unless it is unlikely to be a risk; the DPO decides whether it is reportable. The people affected are told where the risk to them is high, so the six people whose details were on the sheet were told."
+        }
+      ]
+    },
+    "_defendOnly": {
+      "_use": "Strings for the defend-only shell (e11_misdirected_data_defend), which has no mistake or flip stage. The shell copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (flipHeading is carried in both and simply never shown in the defend-only shell).",
+      "brief": "You're at Carrholme Services, covering the Care Laundry desk. First you send Monday's overtime figures again, properly. Then items are waiting in the inbox: some routine, some for someone else to handle, one made to trick you. Sort them, and check or report anything that doesn't sit right.",
+      "scopeNote": "Nothing you do here leaves the game."
+    }
+  }
+}

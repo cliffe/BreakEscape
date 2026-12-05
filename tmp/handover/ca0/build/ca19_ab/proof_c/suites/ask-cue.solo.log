@@ -1,0 +1,1999 @@
+📋 Setting up event mappings for d: [
+  {
+    eventPattern: 'x_there',
+    onceOnly: true,
+    delayMs: 5500,
+    whenPerceivable: true,
+    askCue: true,
+    setGlobal: { kit_x_asked: true }
+  }
+]
+  📌 Registering listener for event: x_there → undefined
+✅ Registered 1 event mappings for d
+⏳ x_there for d fires in 5500ms (condition re-checked then)
+📋 Setting up event mappings for d: [ { eventPattern: 'x_there', onceOnly: true, delayMs: 5500 } ]
+  📌 Registering listener for event: x_there → undefined
+✅ Registered 1 event mappings for d
+⏳ x_there for d fires in 5500ms (condition re-checked then)
+🎯 Event triggered: x_there for NPC: d {}
+✅ Event x_there conditions passed, triggering NPC reaction
+🌐 Event setGlobal: kit_x_asked = true
+🔍 Event config for x_there: {
+  conversationMode: undefined,
+  npcType: 'person',
+  knot: undefined,
+  fullConfig: {
+    handlerIndex: 0,
+    knot: undefined,
+    bark: undefined,
+    once: undefined,
+    cooldown: undefined,
+    condition: undefined,
+    delayMs: 0,
+    fireDuringMinigame: false,
+    whenPerceivable: false,
+    askCue: true,
+    askCueMs: 0,
+    askCueQuiet: false,
+    askCueUntil: null,
+    barkDelay: 0,
+    maxTriggers: undefined,
+    conversationMode: undefined,
+    changeStoryPath: undefined,
+    sendTimedMessage: undefined,
+    sendEmail: null,
+    setGlobal: { kit_x_asked: true },
+    completeTask: undefined,
+    skipTask: undefined,
+    unlockTask: undefined,
+    unlockAim: undefined,
+    unlockDoor: undefined,
+    closeDoor: undefined,
+    openMinigame: null,
+    emitEvent: null,
+    emitEventData: {},
+    endingCheck: false,
+    disableClose: false,
+    resume: false,
+    skipIfGlobal: null,
+    interrupt: false,
+    voiced: false,
+    callLabel: null,
+    ring: null,
+    videoLabel: null,
+    participantTag: null,
+    background: null,
+    actions: null,
+    setVisible: undefined,
+    walkIn: undefined,
+    walkOut: undefined,
+    patrolOverride: null,
+    needs: null,
+    addCapture: null,
+    setPatrolSpeed: undefined,
+    setDwellMultiplier: undefined,
+    navigateToPlayer: false
+  }
+}
+[NPCManager] Event 'x_there' triggered for NPC 'd' → knot 'undefined'
+💬 conversation/minigame open — deferring bark: Password is in. Fine to say yes?
+📋 Setting up event mappings for kit_darren_price: [
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 1500,
+    setGlobal: { kit_ca05_there: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true',
+    onceOnly: true,
+    delayMs: 1500,
+    bark: "Voicemail's come through by email. Signing in to hear it."
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === ''",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'conversation_closed:kit_darren_price',
+    condition: "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 8000,
+    setGlobal: { kit_ca05_moved: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value === 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 4000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_moved',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 5000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_done',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === 'asked'",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true",
+    onceOnly: true,
+    delayMs: 5500,
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000,
+    askCueQuiet: true
+  }
+]
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → ca05_prompt
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → undefined
+  📌 Registering listener for event: conversation_closed:kit_darren_price → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_moved → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_done → undefined
+  📌 Registering listener for event: game_loaded → ca05_prompt
+  📌 Registering listener for event: game_loaded → undefined
+  📌 Registering listener for event: game_loaded → undefined
+✅ Registered 12 event mappings for kit_darren_price
+⏳ global_variable_changed:kit_ca05_there for kit_darren_price fires in 5500ms (condition re-checked then)
+⏳ global_variable_changed:kit_ca05_there for kit_darren_price fires in 5500ms (condition re-checked then)
+🎯 Event triggered: global_variable_changed:kit_ca05_there for NPC: kit_darren_price { name: 'kit_ca05_there', value: true, oldValue: undefined }
+✅ Event global_variable_changed:kit_ca05_there conditions passed, triggering NPC reaction
+📍 Updated kit_darren_price current knot to: ca05_prompt
+🔍 Event config for global_variable_changed:kit_ca05_there: {
+  conversationMode: undefined,
+  npcType: 'person',
+  knot: 'ca05_prompt',
+  fullConfig: {
+    handlerIndex: 2,
+    knot: 'ca05_prompt',
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    once: true,
+    cooldown: undefined,
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+    delayMs: 5500,
+    fireDuringMinigame: false,
+    whenPerceivable: true,
+    askCue: false,
+    askCueMs: 0,
+    askCueQuiet: false,
+    askCueUntil: null,
+    barkDelay: 0,
+    maxTriggers: undefined,
+    conversationMode: undefined,
+    changeStoryPath: undefined,
+    sendTimedMessage: undefined,
+    sendEmail: null,
+    setGlobal: undefined,
+    completeTask: undefined,
+    skipTask: undefined,
+    unlockTask: undefined,
+    unlockAim: undefined,
+    unlockDoor: undefined,
+    closeDoor: undefined,
+    openMinigame: null,
+    emitEvent: null,
+    emitEventData: {},
+    endingCheck: false,
+    disableClose: false,
+    resume: false,
+    skipIfGlobal: null,
+    interrupt: false,
+    voiced: false,
+    callLabel: null,
+    ring: null,
+    videoLabel: null,
+    participantTag: null,
+    background: null,
+    actions: null,
+    setVisible: undefined,
+    walkIn: undefined,
+    walkOut: undefined,
+    patrolOverride: null,
+    needs: null,
+    addCapture: null,
+    setPatrolSpeed: undefined,
+    setDwellMultiplier: undefined,
+    navigateToPlayer: false
+  }
+}
+💬 Showing bark with direct message: Password's in, and now my phone wants me to approve it. Fine to say yes?
+[NPCManager] Event 'global_variable_changed:kit_ca05_there' triggered for NPC 'kit_darren_price' → knot 'ca05_prompt'
+🎯 Event triggered: global_variable_changed:kit_ca05_there for NPC: kit_darren_price {
+  name: 'kit_ca05_there',
+  value: true,
+  oldValue: undefined,
+  answeredInView: true,
+  answeredBy: 'kit_darren_price'
+}
+✅ Event global_variable_changed:kit_ca05_there conditions passed, triggering NPC reaction
+🌐 Event setGlobal: kit_ca05_asked = true
+🔍 Event config for global_variable_changed:kit_ca05_there: {
+  conversationMode: undefined,
+  npcType: 'person',
+  knot: undefined,
+  fullConfig: {
+    handlerIndex: 3,
+    knot: undefined,
+    bark: undefined,
+    once: true,
+    cooldown: undefined,
+    condition: "value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === ''",
+    delayMs: 5500,
+    fireDuringMinigame: false,
+    whenPerceivable: true,
+    askCue: true,
+    askCueMs: 45000,
+    askCueQuiet: false,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    barkDelay: 0,
+    maxTriggers: undefined,
+    conversationMode: undefined,
+    changeStoryPath: undefined,
+    sendTimedMessage: undefined,
+    sendEmail: null,
+    setGlobal: { kit_ca05_asked: true },
+    completeTask: undefined,
+    skipTask: undefined,
+    unlockTask: undefined,
+    unlockAim: undefined,
+    unlockDoor: undefined,
+    closeDoor: undefined,
+    openMinigame: null,
+    emitEvent: null,
+    emitEventData: {},
+    endingCheck: false,
+    disableClose: false,
+    resume: false,
+    skipIfGlobal: null,
+    interrupt: false,
+    voiced: false,
+    callLabel: null,
+    ring: null,
+    videoLabel: null,
+    participantTag: null,
+    background: null,
+    actions: null,
+    setVisible: undefined,
+    walkIn: undefined,
+    walkOut: undefined,
+    patrolOverride: null,
+    needs: null,
+    addCapture: null,
+    setPatrolSpeed: undefined,
+    setDwellMultiplier: undefined,
+    navigateToPlayer: false
+  }
+}
+[NPCManager] Event 'global_variable_changed:kit_ca05_there' triggered for NPC 'kit_darren_price' → knot 'undefined'
+📋 Setting up event mappings for kit_darren_price: [
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 1500,
+    setGlobal: { kit_ca05_there: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true',
+    onceOnly: true,
+    delayMs: 1500,
+    bark: "Voicemail's come through by email. Signing in to hear it."
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === ''",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'conversation_closed:kit_darren_price',
+    condition: "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 8000,
+    setGlobal: { kit_ca05_moved: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value === 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 4000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_moved',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 5000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_done',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === 'asked'",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true",
+    onceOnly: true,
+    delayMs: 5500,
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000,
+    askCueQuiet: true
+  }
+]
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → ca05_prompt
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → undefined
+  📌 Registering listener for event: conversation_closed:kit_darren_price → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_moved → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_done → undefined
+  📌 Registering listener for event: game_loaded → ca05_prompt
+  📌 Registering listener for event: game_loaded → undefined
+  📌 Registering listener for event: game_loaded → undefined
+✅ Registered 12 event mappings for kit_darren_price
+⏳ global_variable_changed:kit_ca05_there for kit_darren_price fires in 5500ms (condition re-checked then)
+⏳ global_variable_changed:kit_ca05_there for kit_darren_price fires in 5500ms (condition re-checked then)
+⏭️ Not scheduling global_variable_changed:kit_ca05_prompt_choice for kit_darren_price: condition not met: value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done
+⏳ global_variable_changed:kit_ca05_prompt_choice for kit_darren_price fires in 4000ms (condition re-checked then)
+🎯 Event triggered: global_variable_changed:kit_ca05_there for NPC: kit_darren_price { name: 'kit_ca05_there', value: true, oldValue: undefined }
+⏭️ Skipping global_variable_changed:kit_ca05_there for kit_darren_price: condition not met: value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done { name: 'kit_ca05_there', value: true, oldValue: undefined }
+🎯 Event triggered: global_variable_changed:kit_ca05_there for NPC: kit_darren_price { name: 'kit_ca05_there', value: true, oldValue: undefined }
+⏭️ Skipping global_variable_changed:kit_ca05_there for kit_darren_price: condition not met: value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' { name: 'kit_ca05_there', value: true, oldValue: undefined }
+🎯 Event triggered: global_variable_changed:kit_ca05_prompt_choice for NPC: kit_darren_price { name: 'kit_ca05_prompt_choice', value: 'stop', oldValue: '' }
+✅ Event global_variable_changed:kit_ca05_prompt_choice conditions passed, triggering NPC reaction
+🌐 Event setGlobal: kit_ca05_done = true
+🎯 Event triggered: global_variable_changed:kit_ca05_done for NPC: kit_darren_price { name: 'kit_ca05_done', value: true, oldValue: false }
+⏭️ Skipping global_variable_changed:kit_ca05_done for kit_darren_price: condition not met: value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === 'asked' { name: 'kit_ca05_done', value: true, oldValue: false }
+🔍 Event config for global_variable_changed:kit_ca05_prompt_choice: {
+  conversationMode: undefined,
+  npcType: 'person',
+  knot: undefined,
+  fullConfig: {
+    handlerIndex: 6,
+    knot: undefined,
+    bark: undefined,
+    once: true,
+    cooldown: undefined,
+    condition: "value === 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    delayMs: 4000,
+    fireDuringMinigame: false,
+    whenPerceivable: false,
+    askCue: false,
+    askCueMs: 0,
+    askCueQuiet: false,
+    askCueUntil: null,
+    barkDelay: 0,
+    maxTriggers: undefined,
+    conversationMode: undefined,
+    changeStoryPath: undefined,
+    sendTimedMessage: undefined,
+    sendEmail: null,
+    setGlobal: { kit_ca05_done: true },
+    completeTask: undefined,
+    skipTask: undefined,
+    unlockTask: undefined,
+    unlockAim: undefined,
+    unlockDoor: undefined,
+    closeDoor: undefined,
+    openMinigame: null,
+    emitEvent: null,
+    emitEventData: {},
+    endingCheck: false,
+    disableClose: false,
+    resume: false,
+    skipIfGlobal: null,
+    interrupt: false,
+    voiced: false,
+    callLabel: null,
+    ring: null,
+    videoLabel: null,
+    participantTag: null,
+    background: null,
+    actions: null,
+    setVisible: undefined,
+    walkIn: undefined,
+    walkOut: undefined,
+    patrolOverride: null,
+    needs: null,
+    addCapture: null,
+    setPatrolSpeed: undefined,
+    setDwellMultiplier: undefined,
+    navigateToPlayer: false
+  }
+}
+[NPCManager] Event 'global_variable_changed:kit_ca05_prompt_choice' triggered for NPC 'kit_darren_price' → knot 'undefined'
+📋 Setting up event mappings for kit_darren_price: [
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 1500,
+    setGlobal: { kit_ca05_there: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true',
+    onceOnly: true,
+    delayMs: 1500,
+    bark: "Voicemail's come through by email. Signing in to hear it."
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === ''",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'conversation_closed:kit_darren_price',
+    condition: "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 8000,
+    setGlobal: { kit_ca05_moved: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value === 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 4000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_moved',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 5000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_done',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === 'asked'",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true",
+    onceOnly: true,
+    delayMs: 5500,
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000,
+    askCueQuiet: true
+  }
+]
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → ca05_prompt
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → undefined
+  📌 Registering listener for event: conversation_closed:kit_darren_price → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_moved → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_done → undefined
+  📌 Registering listener for event: game_loaded → ca05_prompt
+  📌 Registering listener for event: game_loaded → undefined
+  📌 Registering listener for event: game_loaded → undefined
+✅ Registered 12 event mappings for kit_darren_price
+⏳ global_variable_changed:kit_ca05_there for kit_darren_price fires in 5500ms (condition re-checked then)
+⏳ global_variable_changed:kit_ca05_there for kit_darren_price fires in 5500ms (condition re-checked then)
+⏳ global_variable_changed:kit_ca05_prompt_choice for kit_darren_price fires in 8000ms (condition re-checked then)
+⏭️ Not scheduling global_variable_changed:kit_ca05_prompt_choice for kit_darren_price: condition not met: value === 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done
+🎯 Event triggered: global_variable_changed:kit_ca05_there for NPC: kit_darren_price { name: 'kit_ca05_there', value: true, oldValue: undefined }
+⏭️ Skipping global_variable_changed:kit_ca05_there for kit_darren_price: condition not met: value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done { name: 'kit_ca05_there', value: true, oldValue: undefined }
+🎯 Event triggered: global_variable_changed:kit_ca05_there for NPC: kit_darren_price { name: 'kit_ca05_there', value: true, oldValue: undefined }
+⏭️ Skipping global_variable_changed:kit_ca05_there for kit_darren_price: condition not met: value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' { name: 'kit_ca05_there', value: true, oldValue: undefined }
+🎯 Event triggered: global_variable_changed:kit_ca05_prompt_choice for NPC: kit_darren_price { name: 'kit_ca05_prompt_choice', value: 'silent', oldValue: '' }
+✅ Event global_variable_changed:kit_ca05_prompt_choice conditions passed, triggering NPC reaction
+🌐 Event setGlobal: kit_ca05_moved = true
+⏳ global_variable_changed:kit_ca05_moved for kit_darren_price fires in 5000ms (condition re-checked then)
+🔍 Event config for global_variable_changed:kit_ca05_prompt_choice: {
+  conversationMode: undefined,
+  npcType: 'person',
+  knot: undefined,
+  fullConfig: {
+    handlerIndex: 5,
+    knot: undefined,
+    bark: undefined,
+    once: true,
+    cooldown: undefined,
+    condition: "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    delayMs: 8000,
+    fireDuringMinigame: false,
+    whenPerceivable: false,
+    askCue: false,
+    askCueMs: 0,
+    askCueQuiet: false,
+    askCueUntil: null,
+    barkDelay: 0,
+    maxTriggers: undefined,
+    conversationMode: undefined,
+    changeStoryPath: undefined,
+    sendTimedMessage: undefined,
+    sendEmail: null,
+    setGlobal: { kit_ca05_moved: true },
+    completeTask: undefined,
+    skipTask: undefined,
+    unlockTask: undefined,
+    unlockAim: undefined,
+    unlockDoor: undefined,
+    closeDoor: undefined,
+    openMinigame: null,
+    emitEvent: null,
+    emitEventData: {},
+    endingCheck: false,
+    disableClose: false,
+    resume: false,
+    skipIfGlobal: null,
+    interrupt: false,
+    voiced: false,
+    callLabel: null,
+    ring: null,
+    videoLabel: null,
+    participantTag: null,
+    background: null,
+    actions: null,
+    setVisible: undefined,
+    walkIn: undefined,
+    walkOut: undefined,
+    patrolOverride: null,
+    needs: null,
+    addCapture: null,
+    setPatrolSpeed: undefined,
+    setDwellMultiplier: undefined,
+    navigateToPlayer: false
+  }
+}
+[NPCManager] Event 'global_variable_changed:kit_ca05_prompt_choice' triggered for NPC 'kit_darren_price' → knot 'undefined'
+📋 Setting up event mappings for kit_darren_price: [
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 1500,
+    setGlobal: { kit_ca05_there: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true',
+    onceOnly: true,
+    delayMs: 1500,
+    bark: "Voicemail's come through by email. Signing in to hear it."
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === ''",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'conversation_closed:kit_darren_price',
+    condition: "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 8000,
+    setGlobal: { kit_ca05_moved: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value === 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 4000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_moved',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 5000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_done',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === 'asked'",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true",
+    onceOnly: true,
+    delayMs: 5500,
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000,
+    askCueQuiet: true
+  }
+]
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → ca05_prompt
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → undefined
+  📌 Registering listener for event: conversation_closed:kit_darren_price → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_moved → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_done → undefined
+  📌 Registering listener for event: game_loaded → ca05_prompt
+  📌 Registering listener for event: game_loaded → undefined
+  📌 Registering listener for event: game_loaded → undefined
+✅ Registered 12 event mappings for kit_darren_price
+⏳ global_variable_changed:kit_ca05_there for kit_darren_price fires in 5500ms (condition re-checked then)
+⏳ global_variable_changed:kit_ca05_there for kit_darren_price fires in 5500ms (condition re-checked then)
+🎯 Event triggered: global_variable_changed:kit_ca05_done for NPC: kit_darren_price { name: 'kit_ca05_done', value: true, oldValue: false }
+⏭️ Skipping global_variable_changed:kit_ca05_done for kit_darren_price: condition not met: value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === 'asked' { name: 'kit_ca05_done', value: true, oldValue: false }
+🎯 Event triggered: global_variable_changed:kit_ca05_there for NPC: kit_darren_price { name: 'kit_ca05_there', value: true, oldValue: undefined }
+⏭️ Skipping global_variable_changed:kit_ca05_there for kit_darren_price: condition not met: value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done { name: 'kit_ca05_there', value: true, oldValue: undefined }
+🎯 Event triggered: global_variable_changed:kit_ca05_there for NPC: kit_darren_price { name: 'kit_ca05_there', value: true, oldValue: undefined }
+⏭️ Skipping global_variable_changed:kit_ca05_there for kit_darren_price: condition not met: value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' { name: 'kit_ca05_there', value: true, oldValue: undefined }
+📋 Setting up event mappings for kit_darren_price: [
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 1500,
+    setGlobal: { kit_ca05_there: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true',
+    onceOnly: true,
+    delayMs: 1500,
+    bark: "Voicemail's come through by email. Signing in to hear it."
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === ''",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'conversation_closed:kit_darren_price',
+    condition: "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 8000,
+    setGlobal: { kit_ca05_moved: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value === 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 4000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_moved',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 5000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_done',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === 'asked'",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true",
+    onceOnly: true,
+    delayMs: 5500,
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000,
+    askCueQuiet: true
+  }
+]
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → ca05_prompt
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → undefined
+  📌 Registering listener for event: conversation_closed:kit_darren_price → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_moved → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_done → undefined
+  📌 Registering listener for event: game_loaded → ca05_prompt
+  📌 Registering listener for event: game_loaded → undefined
+  📌 Registering listener for event: game_loaded → undefined
+✅ Registered 12 event mappings for kit_darren_price
+⏳ game_loaded for kit_darren_price fires in 5500ms (condition re-checked then)
+⏳ game_loaded for kit_darren_price fires in 5500ms (condition re-checked then)
+⏭️ Not scheduling game_loaded for kit_darren_price: condition not met: globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true
+🎯 Event triggered: game_loaded for NPC: kit_darren_price { restored: true }
+✅ Event game_loaded conditions passed, triggering NPC reaction
+📍 Updated kit_darren_price current knot to: ca05_prompt
+🔍 Event config for game_loaded: {
+  conversationMode: undefined,
+  npcType: 'person',
+  knot: 'ca05_prompt',
+  fullConfig: {
+    handlerIndex: 9,
+    knot: 'ca05_prompt',
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    once: true,
+    cooldown: undefined,
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    delayMs: 5500,
+    fireDuringMinigame: false,
+    whenPerceivable: true,
+    askCue: false,
+    askCueMs: 0,
+    askCueQuiet: false,
+    askCueUntil: null,
+    barkDelay: 0,
+    maxTriggers: undefined,
+    conversationMode: undefined,
+    changeStoryPath: undefined,
+    sendTimedMessage: undefined,
+    sendEmail: null,
+    setGlobal: undefined,
+    completeTask: undefined,
+    skipTask: undefined,
+    unlockTask: undefined,
+    unlockAim: undefined,
+    unlockDoor: undefined,
+    closeDoor: undefined,
+    openMinigame: null,
+    emitEvent: null,
+    emitEventData: {},
+    endingCheck: false,
+    disableClose: false,
+    resume: false,
+    skipIfGlobal: null,
+    interrupt: false,
+    voiced: false,
+    callLabel: null,
+    ring: null,
+    videoLabel: null,
+    participantTag: null,
+    background: null,
+    actions: null,
+    setVisible: undefined,
+    walkIn: undefined,
+    walkOut: undefined,
+    patrolOverride: null,
+    needs: null,
+    addCapture: null,
+    setPatrolSpeed: undefined,
+    setDwellMultiplier: undefined,
+    navigateToPlayer: false
+  }
+}
+💬 Showing bark with direct message: Password's in, and now my phone wants me to approve it. Fine to say yes?
+[NPCManager] Event 'game_loaded' triggered for NPC 'kit_darren_price' → knot 'ca05_prompt'
+🎯 Event triggered: game_loaded for NPC: kit_darren_price {
+  restored: true,
+  answeredInView: true,
+  answeredBy: 'kit_darren_price'
+}
+✅ Event game_loaded conditions passed, triggering NPC reaction
+🌐 Event setGlobal: kit_ca05_asked = true
+🔍 Event config for game_loaded: {
+  conversationMode: undefined,
+  npcType: 'person',
+  knot: undefined,
+  fullConfig: {
+    handlerIndex: 10,
+    knot: undefined,
+    bark: undefined,
+    once: true,
+    cooldown: undefined,
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    delayMs: 5500,
+    fireDuringMinigame: false,
+    whenPerceivable: true,
+    askCue: true,
+    askCueMs: 45000,
+    askCueQuiet: false,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    barkDelay: 0,
+    maxTriggers: undefined,
+    conversationMode: undefined,
+    changeStoryPath: undefined,
+    sendTimedMessage: undefined,
+    sendEmail: null,
+    setGlobal: { kit_ca05_asked: true },
+    completeTask: undefined,
+    skipTask: undefined,
+    unlockTask: undefined,
+    unlockAim: undefined,
+    unlockDoor: undefined,
+    closeDoor: undefined,
+    openMinigame: null,
+    emitEvent: null,
+    emitEventData: {},
+    endingCheck: false,
+    disableClose: false,
+    resume: false,
+    skipIfGlobal: null,
+    interrupt: false,
+    voiced: false,
+    callLabel: null,
+    ring: null,
+    videoLabel: null,
+    participantTag: null,
+    background: null,
+    actions: null,
+    setVisible: undefined,
+    walkIn: undefined,
+    walkOut: undefined,
+    patrolOverride: null,
+    needs: null,
+    addCapture: null,
+    setPatrolSpeed: undefined,
+    setDwellMultiplier: undefined,
+    navigateToPlayer: false
+  }
+}
+[NPCManager] Event 'game_loaded' triggered for NPC 'kit_darren_price' → knot 'undefined'
+📋 Setting up event mappings for kit_darren_price: [
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 1500,
+    setGlobal: { kit_ca05_there: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true',
+    onceOnly: true,
+    delayMs: 1500,
+    bark: "Voicemail's come through by email. Signing in to hear it."
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === ''",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'conversation_closed:kit_darren_price',
+    condition: "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 8000,
+    setGlobal: { kit_ca05_moved: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value === 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 4000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_moved',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 5000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_done',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === 'asked'",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true",
+    onceOnly: true,
+    delayMs: 5500,
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000,
+    askCueQuiet: true
+  }
+]
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → ca05_prompt
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → undefined
+  📌 Registering listener for event: conversation_closed:kit_darren_price → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_moved → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_done → undefined
+  📌 Registering listener for event: game_loaded → ca05_prompt
+  📌 Registering listener for event: game_loaded → undefined
+  📌 Registering listener for event: game_loaded → undefined
+✅ Registered 12 event mappings for kit_darren_price
+⏭️ Not scheduling game_loaded for kit_darren_price: condition not met: globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true
+⏭️ Not scheduling game_loaded for kit_darren_price: condition not met: globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true
+⏳ game_loaded for kit_darren_price fires in 5500ms (condition re-checked then)
+🎯 Event triggered: game_loaded for NPC: kit_darren_price {}
+✅ Event game_loaded conditions passed, triggering NPC reaction
+🔍 Event config for game_loaded: {
+  conversationMode: undefined,
+  npcType: 'person',
+  knot: undefined,
+  fullConfig: {
+    handlerIndex: 11,
+    knot: undefined,
+    bark: undefined,
+    once: true,
+    cooldown: undefined,
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true",
+    delayMs: 5500,
+    fireDuringMinigame: false,
+    whenPerceivable: true,
+    askCue: true,
+    askCueMs: 45000,
+    askCueQuiet: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    barkDelay: 0,
+    maxTriggers: undefined,
+    conversationMode: undefined,
+    changeStoryPath: undefined,
+    sendTimedMessage: undefined,
+    sendEmail: null,
+    setGlobal: undefined,
+    completeTask: undefined,
+    skipTask: undefined,
+    unlockTask: undefined,
+    unlockAim: undefined,
+    unlockDoor: undefined,
+    closeDoor: undefined,
+    openMinigame: null,
+    emitEvent: null,
+    emitEventData: {},
+    endingCheck: false,
+    disableClose: false,
+    resume: false,
+    skipIfGlobal: null,
+    interrupt: false,
+    voiced: false,
+    callLabel: null,
+    ring: null,
+    videoLabel: null,
+    participantTag: null,
+    background: null,
+    actions: null,
+    setVisible: undefined,
+    walkIn: undefined,
+    walkOut: undefined,
+    patrolOverride: null,
+    needs: null,
+    addCapture: null,
+    setPatrolSpeed: undefined,
+    setDwellMultiplier: undefined,
+    navigateToPlayer: false
+  }
+}
+[NPCManager] Event 'game_loaded' triggered for NPC 'kit_darren_price' → knot 'undefined'
+📋 Setting up event mappings for kit_darren_price: [
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 1500,
+    setGlobal: { kit_ca05_there: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true',
+    onceOnly: true,
+    delayMs: 1500,
+    bark: "Voicemail's come through by email. Signing in to hear it."
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === ''",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'conversation_closed:kit_darren_price',
+    condition: "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 8000,
+    setGlobal: { kit_ca05_moved: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value === 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 4000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_moved',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 5000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_done',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === 'asked'",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true",
+    onceOnly: true,
+    delayMs: 5500,
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000,
+    askCueQuiet: true
+  }
+]
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → ca05_prompt
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → undefined
+  📌 Registering listener for event: conversation_closed:kit_darren_price → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_moved → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_done → undefined
+  📌 Registering listener for event: game_loaded → ca05_prompt
+  📌 Registering listener for event: game_loaded → undefined
+  📌 Registering listener for event: game_loaded → undefined
+✅ Registered 12 event mappings for kit_darren_price
+⏭️ Not scheduling game_loaded for kit_darren_price: condition not met: globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true
+⏭️ Not scheduling game_loaded for kit_darren_price: condition not met: globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true
+⏭️ Not scheduling game_loaded for kit_darren_price: condition not met: globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true
+📋 Setting up event mappings for kit_darren_price: [
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 1500,
+    setGlobal: { kit_ca05_there: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true',
+    onceOnly: true,
+    delayMs: 1500,
+    bark: "Voicemail's come through by email. Signing in to hear it."
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === ''",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'conversation_closed:kit_darren_price',
+    condition: "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 8000,
+    setGlobal: { kit_ca05_moved: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value === 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 4000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_moved',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 5000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_done',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === 'asked'",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true",
+    onceOnly: true,
+    delayMs: 5500,
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000,
+    askCueQuiet: true
+  }
+]
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → ca05_prompt
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → undefined
+  📌 Registering listener for event: conversation_closed:kit_darren_price → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_moved → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_done → undefined
+  📌 Registering listener for event: game_loaded → ca05_prompt
+  📌 Registering listener for event: game_loaded → undefined
+  📌 Registering listener for event: game_loaded → undefined
+✅ Registered 12 event mappings for kit_darren_price
+⏭️ Not scheduling game_loaded for kit_darren_price: condition not met: globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true
+⏭️ Not scheduling game_loaded for kit_darren_price: condition not met: globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true
+⏭️ Not scheduling game_loaded for kit_darren_price: condition not met: globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true
+📋 Setting up event mappings for kit_darren_price: [
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 1500,
+    setGlobal: { kit_ca05_there: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true',
+    onceOnly: true,
+    delayMs: 1500,
+    bark: "Voicemail's come through by email. Signing in to hear it."
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === ''",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'conversation_closed:kit_darren_price',
+    condition: "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 8000,
+    setGlobal: { kit_ca05_moved: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value === 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 4000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_moved',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 5000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_done',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === 'asked'",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true",
+    onceOnly: true,
+    delayMs: 5500,
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000,
+    askCueQuiet: true
+  }
+]
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → ca05_prompt
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → undefined
+  📌 Registering listener for event: conversation_closed:kit_darren_price → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_moved → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_done → undefined
+  📌 Registering listener for event: game_loaded → ca05_prompt
+  📌 Registering listener for event: game_loaded → undefined
+  📌 Registering listener for event: game_loaded → undefined
+✅ Registered 12 event mappings for kit_darren_price
+⏭️ Not scheduling game_loaded for kit_darren_price: condition not met: globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true
+⏭️ Not scheduling game_loaded for kit_darren_price: condition not met: globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true
+⏭️ Not scheduling game_loaded for kit_darren_price: condition not met: globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true
+📋 Setting up event mappings for kit_darren_price: [
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 1500,
+    setGlobal: { kit_ca05_there: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true',
+    onceOnly: true,
+    delayMs: 1500,
+    bark: "Voicemail's come through by email. Signing in to hear it."
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === ''",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'conversation_closed:kit_darren_price',
+    condition: "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 8000,
+    setGlobal: { kit_ca05_moved: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value === 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 4000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_moved',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 5000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_done',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === 'asked'",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true",
+    onceOnly: true,
+    delayMs: 5500,
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000,
+    askCueQuiet: true
+  }
+]
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → ca05_prompt
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → undefined
+  📌 Registering listener for event: conversation_closed:kit_darren_price → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_moved → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_done → undefined
+  📌 Registering listener for event: game_loaded → ca05_prompt
+  📌 Registering listener for event: game_loaded → undefined
+  📌 Registering listener for event: game_loaded → undefined
+✅ Registered 12 event mappings for kit_darren_price
+⏭️ Not scheduling game_loaded for kit_darren_price: condition not met: globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true
+⏭️ Not scheduling game_loaded for kit_darren_price: condition not met: globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true
+⏭️ Not scheduling game_loaded for kit_darren_price: condition not met: globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true
+📋 Setting up event mappings for kit_darren_price: [
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 1500,
+    setGlobal: { kit_ca05_there: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_out',
+    condition: 'value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true',
+    onceOnly: true,
+    delayMs: 1500,
+    bark: "Voicemail's come through by email. Signing in to hear it."
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_there',
+    condition: "value === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === ''",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'conversation_closed:kit_darren_price',
+    condition: "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 8000,
+    setGlobal: { kit_ca05_moved: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_prompt_choice',
+    condition: "value === 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+    onceOnly: true,
+    delayMs: 4000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_moved',
+    condition: 'value === true && globalVars.kit_ca05_out === true',
+    onceOnly: true,
+    delayMs: 5000,
+    setGlobal: { kit_ca05_done: true }
+  },
+  {
+    eventPattern: 'global_variable_changed:kit_ca05_done',
+    condition: "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === 'asked'",
+    onceOnly: true,
+    setGlobal: { kit_ca05_prompt_choice: 'silent' }
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    bark: "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+    targetKnot: 'ca05_prompt',
+    whenPerceivable: true
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+    onceOnly: true,
+    delayMs: 5500,
+    setGlobal: { kit_ca05_asked: true },
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000
+  },
+  {
+    eventPattern: 'game_loaded',
+    condition: "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked === true",
+    onceOnly: true,
+    delayMs: 5500,
+    askCue: true,
+    whenPerceivable: true,
+    askCueUntil: 'kit_ca05_prompt_choice',
+    askCueMs: 45000,
+    askCueQuiet: true
+  }
+]
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_out → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → ca05_prompt
+  📌 Registering listener for event: global_variable_changed:kit_ca05_there → undefined
+  📌 Registering listener for event: conversation_closed:kit_darren_price → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_prompt_choice → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_moved → undefined
+  📌 Registering listener for event: global_variable_changed:kit_ca05_done → undefined
+  📌 Registering listener for event: game_loaded → ca05_prompt
+  📌 Registering listener for event: game_loaded → undefined
+  📌 Registering listener for event: game_loaded → undefined
+✅ Registered 12 event mappings for kit_darren_price
+⏳ global_variable_changed:kit_ca05_there for kit_darren_price fires in 5500ms (condition re-checked then)
+⏳ global_variable_changed:kit_ca05_there for kit_darren_price fires in 5500ms (condition re-checked then)
+TAP version 13
+# Subtest: perceivable: not while a minigame is open; needs the colleague on camera or in the player room
+ok 1 - perceivable: not while a minigame is open; needs the colleague on camera or in the player room
+  ---
+  duration_ms: 0.921555
+  type: 'test'
+  ...
+# Subtest: the toast is built from the display name, and the default window is 45 s
+ok 2 - the toast is built from the display name, and the default window is 45 s
+  ---
+  duration_ms: 0.192226
+  type: 'test'
+  ...
+# Subtest: fire: a toast naming the colleague and a marker that goes on the conversation closing, and hides under a minigame
+ok 3 - fire: a toast naming the colleague and a marker that goes on the conversation closing, and hides under a minigame
+  ---
+  duration_ms: 0.748527
+  type: 'test'
+  ...
+# Subtest: clock start: a whenPerceivable ask waits (retrying every 500 ms) until it can be noticed, then fires; a plain delayed mapping does not wait
+ok 4 - clock start: a whenPerceivable ask waits (retrying every 500 ms) until it can be noticed, then fires; a plain delayed mapping does not wait
+  ---
+  duration_ms: 3.064846
+  type: 'test'
+  ...
+# Subtest: a mapping with askCue fires the cue with the NPC when it runs
+ok 5 - a mapping with askCue fires the cue with the NPC when it runs
+  ---
+  duration_ms: 1.658499
+  type: 'test'
+  ...
+# Subtest: a bark due while a minigame is open is held, not lost, and waits for the close
+ok 6 - a bark due while a minigame is open is held, not lost, and waits for the close
+  ---
+  duration_ms: 0.296061
+  type: 'test'
+  ...
+# Subtest: every shell with a step-away reply timer: 45 s default window, and the ask mapping carries the cue and the perceivable gate
+not ok 7 - every shell with a step-away reply timer: 45 s default window, and the ask mapping carries the cue and the perceivable gate
+  ---
+  duration_ms: 53.088734
+  type: 'test'
+  location: '/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-ca19d/test/js/ask-cue.test.mjs:140:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    found 13 step-away reply timers
+    
+    13 !== 12
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 12
+  actual: 13
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-ca19d/test/js/ask-cue.test.mjs:155:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the success overlay counts as a panel for bubbles (so a bark under it is handed on and held, not played unseen)
+ok 8 - the success overlay counts as a panel for bubbles (so a bark under it is handed on and held, not played unseen)
+  ---
+  duration_ms: 0.865316
+  type: 'test'
+  ...
+# Subtest: kit_quiet race: Look up, reopen the kiosk, close it (kit_quiet false) while the ask is held: the ask still fires and starts the reply clock
+ok 9 - kit_quiet race: Look up, reopen the kiosk, close it (kit_quiet false) while the ask is held: the ask still fires and starts the reply clock
+  ---
+  duration_ms: 2.247342
+  type: 'test'
+  ...
+# Subtest: an ask held while the colleague is answered directly, or the beat ends, is dropped by the real re-check
+ok 10 - an ask held while the colleague is answered directly, or the beat ends, is dropped by the real re-check
+  ---
+  duration_ms: 1.692221
+  type: 'test'
+  ...
+# Subtest: reload re-arm: the trigger is already true and nobody was asked, so game_loaded asks (and shows the cue)
+ok 11 - reload re-arm: the trigger is already true and nobody was asked, so game_loaded asks (and shows the cue)
+  ---
+  duration_ms: 0.643663
+  type: 'test'
+  ...
+# Subtest: reload re-arm: already asked and unanswered shows only the marker again; answered, done or not yet there asks nothing
+ok 12 - reload re-arm: already asked and unanswered shows only the marker again; answered, done or not yet there asks nothing
+  ---
+  duration_ms: 1.580574
+  type: 'test'
+  ...
+# Subtest: scene end: removing the colleague cancels a held ask, so nothing fires later
+ok 13 - scene end: removing the colleague cancels a held ask, so nothing fires later
+  ---
+  duration_ms: 0.353076
+  type: 'test'
+  ...
+# Subtest: marker: 18x24 box, 2 px border, "!" bars inside the fill, drawn from rectangles in whole pixels
+ok 14 - marker: 18x24 box, 2 px border, "!" bars inside the fill, drawn from rectangles in whole pixels
+  ---
+  duration_ms: 0.195588
+  type: 'test'
+  ...
+# Subtest: marker: lasts the given reply window, stays through an unanswered conversation, goes when the choice global is answered
+ok 15 - marker: lasts the given reply window, stays through an unanswered conversation, goes when the choice global is answered
+  ---
+  duration_ms: 0.190361
+  type: 'test'
+  ...
+# Subtest: every step-away shell: backstop from out, ask free of kit_quiet and gated on not done / not answered, re-arm appended last
+not ok 16 - every step-away shell: backstop from out, ask free of kit_quiet and gated on not done / not answered, re-arm appended last
+  ---
+  duration_ms: 6.994797
+  type: 'test'
+  location: '/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-ca19d/test/js/ask-cue.test.mjs:334:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    checked 13 shells
+    
+    13 !== 12
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 12
+  actual: 13
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-ca19d/test/js/ask-cue.test.mjs:366:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: AskCue.fire quiet: the marker is drawn again but the toast is not shown twice (reload while asked)
+ok 17 - AskCue.fire quiet: the marker is drawn again but the toast is not shown twice (reload while asked)
+  ---
+  duration_ms: 0.311429
+  type: 'test'
+  ...
+# Subtest: backstop: an ask held for 100+ s after `out` still gets its whole window and its follow-through; a beat never asked still reaches done
+not ok 18 - backstop: an ask held for 100+ s after `out` still gets its whole window and its follow-through; a beat never asked still reaches done
+  ---
+  duration_ms: 7.879139
+  type: 'test'
+  location: '/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-ca19d/test/js/ask-cue.test.mjs:408:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    13 !== 12
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 12
+  actual: 13
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-ca19d/test/js/ask-cue.test.mjs:431:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: marker hangs just above the top of the asker's frame, not half a frame higher
+ok 19 - marker hangs just above the top of the asker's frame, not half a frame higher
+  ---
+  duration_ms: 0.150844
+  type: 'test'
+  ...
+# Subtest: headRowsFor counts the empty rows above the figure, once per frame, and falls back to 0
+ok 20 - headRowsFor counts the empty rows above the figure, once per frame, and falls back to 0
+  ---
+  duration_ms: 0.188164
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 17
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 95.984247

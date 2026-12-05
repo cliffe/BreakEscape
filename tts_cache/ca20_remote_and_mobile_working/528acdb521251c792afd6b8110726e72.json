@@ -1,0 +1,14 @@
+{
+  "key": "528acdb521251c792afd6b8110726e72",
+  "npc": "zainab_hussain",
+  "text": "His laptop joined your copy, not the café's own. Why do you reckon it picked yours?",
+  "delivery": "stepping back into the attacker host role, curious",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T03:19:21Z"
+}

@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: receptacles and world montage",
+  "description": "Fixture for the ca16 engine work. Not a mission.",
+  "difficulty_level": 1,
+  "scoring": "completion",
+  "stage": "episode",
+  "secgen_scenario": null,
+  "collection": "test"
+}

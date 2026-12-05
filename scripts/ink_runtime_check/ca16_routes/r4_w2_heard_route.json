@@ -1,0 +1,98 @@
+{
+  "globals": {
+    "ca16_w2_on": true,
+    "ca16_w2_live": true,
+    "ca16_room_live": true
+  },
+  "steps": [
+    {
+      "note": "Exchange, heard ask, route choice, reopen, Sofia"
+    },
+    {
+      "exchange": {
+        "npc": "craig",
+        "knot": "ca16_cooler_talk"
+      }
+    },
+    {
+      "set": {
+        "heard_ca16_cooler_talk": true
+      }
+    },
+    {
+      "noBark": {
+        "npc": "craig",
+        "event": "npc_chatted:ca16_op_cooler",
+        "data": {
+          "lineId": "ca16_cooler_talk:4"
+        }
+      }
+    },
+    {
+      "bark": {
+        "npc": "craig",
+        "event": "npc_chatted:ca16_op_cooler",
+        "has": "She'd know",
+        "data": {
+          "lineId": "ca16_cooler_talk:5"
+        }
+      }
+    },
+    {
+      "note": "the 45 s backstop stays quiet once the ask has been made"
+    },
+    {
+      "noBark": {
+        "npc": "craig",
+        "event": "npc_exchange_heard:ca16_cooler_talk"
+      }
+    },
+    {
+      "expect": {
+        "ca16_craig_asked": true
+      }
+    },
+    {
+      "talk": "craig",
+      "picks": [
+        "manager"
+      ]
+    },
+    {
+      "said": [
+        "She'd know",
+        "I'll leave it there"
+      ]
+    },
+    {
+      "expect": {
+        "ca16_craig_choice": "route"
+      }
+    },
+    {
+      "talk": "craig"
+    },
+    {
+      "said": [
+        "Water's warm"
+      ],
+      "notSaid": [
+        "She'd know"
+      ]
+    },
+    {
+      "talk": "sofia"
+    },
+    {
+      "said": [
+        "Just passing through"
+      ]
+    },
+    {
+      "said": []
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

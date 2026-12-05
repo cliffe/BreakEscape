@@ -1,0 +1,13 @@
+{
+  "key": "784dff56df86d403c2363e9597f2ce29",
+  "npc": "tomasz_wisniewski",
+  "text": "'He's deleted it' doesn't close it. The weak spot was a phone check anyone holding that file could pass, and Payroll now rings back.",
+  "voice": "Algieba",
+  "style": "Carrholme's Data Protection Officer, in his 50s, careful and reassuring; in the UK 25 years. Speak with a consistent, lightly Polish-accented English, softened by long years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data_defend",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T17:47:51Z"
+}

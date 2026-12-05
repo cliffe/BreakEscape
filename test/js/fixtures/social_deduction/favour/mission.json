@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: social deduction B, night shift",
+  "description": "A night-shift case for the security team. Not a mission.",
+  "difficulty_level": 1,
+  "scoring": "completion"
+}

@@ -1,0 +1,11 @@
+/home/cliffe/.rbenv/versions/2.7.8/lib/ruby/2.7.0/net/protocol.rb:66: warning: already initialized constant Net::ProtocRetryError
+/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/vendor/bundle/ruby/2.7.0/gems/net-protocol-0.1.3/lib/net/protocol.rb:68: warning: previous definition of ProtocRetryError was here
+/home/cliffe/.rbenv/versions/2.7.8/lib/ruby/2.7.0/net/protocol.rb:206: warning: already initialized constant Net::BufferedIO::BUFSIZE
+/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/vendor/bundle/ruby/2.7.0/gems/net-protocol-0.1.3/lib/net/protocol.rb:208: warning: previous definition of BUFSIZE was here
+/home/cliffe/.rbenv/versions/2.7.8/lib/ruby/2.7.0/net/protocol.rb:503: warning: already initialized constant Net::NetPrivate::Socket
+/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/vendor/bundle/ruby/2.7.0/gems/net-protocol-0.1.3/lib/net/protocol.rb:504: warning: previous definition of Socket was here
+
+ca19_malware_and_updates_defend: 0 of 67 current-model clips are not requested (67 lines expected; 0 sidecar(s) on older keys, 0 MP3(s) without a sidecar not checked)
+
+Total: 0 unrequested of 67 current-model clips. Nothing was deleted.
+EXIT 0

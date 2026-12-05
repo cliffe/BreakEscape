@@ -1,0 +1,13 @@
+{
+  "key": "0e865f72c075411ad32a336676a14ac9",
+  "npc": "dr_sharma",
+  "text": "Your Board will read this as risk. The contractor's MFA exemption, the vendor's VPN, Ward 7's old segment. What did they have in common?",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:33:46Z"
+}

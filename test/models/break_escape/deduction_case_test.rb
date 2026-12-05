@@ -1,0 +1,192 @@
+require 'test_helper'
+require_relative '../../support/deduction_case_scenario'
+
+# P10-S2, plan §11.9 "Server-written globals" and "The sync row" at model level (the request-level
+# verdict, close, retry, favour and onEarn tests are in deduction_routes_test.rb).
+module BreakEscape
+  class DeductionCaseTest < ActiveSupport::TestCase
+    def case_scenario
+      s = DeductionCaseScenario.scenario.deep_dup
+      d = s['social']['deduction']
+      d['suspects'] = %w[ded_a ded_b]
+      d['stakes']['onWrongGuilty'] = [{ 'type' => 'set_global', 'key' => 'c_pull_out', 'value' => true },
+                                      { 'type' => 'complete_task', 'taskId' => 'case_task' }]
+      s
+    end
+
+    def create(scenario)
+      DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), break_escape_demo_users(:test_user), scenario: scenario)
+    end
+
+    test 'the memo lists every server-written global, and the completed-only set the case tasks' do
+      game = create(case_scenario)
+      names = game.player_state['serverDeductionGlobals']
+      %w[deduction_closed deduction_solved deduction_verdict_ded_a deduction_outcome_ded_b deduction_favour_ded_a
+         win c_pull_out a_key_sighted].each { |n| assert_includes names, n }
+      assert_equal %w[case_task solve_it], game.player_state['serverCompletedOnly']
+      assert game.server_owned_global_name?('deduction_wrong_calls')
+      assert game.gate_splits?('playerMayPassIf' => 'deduction_wrong_calls')
+    end
+
+    # X3 R4-1: run_deduction_actions! reads a grant_facts `facts` through fact_ids, so a string or object earns its cell
+    [['a string', 'c_a_means'], ['an object', { 'c_a_means' => true }], ['an array', ['c_a_means']]].each do |label, facts|
+      test "run_deduction_actions! earns the cell of #{label} facts on a grant_facts" do
+        game = create(case_scenario)
+        effects = game.send(:run_deduction_actions!, [{ 'type' => 'grant_facts', 'facts' => facts }], 'test')
+        assert_includes game.player_state.dig('deduction', 'earned'), 'c_a_means'
+        assert_equal ['c_a_means'], effects.first['actions'].first['entries'].keys
+      end
+    end
+
+    test 'the sync row: memo absent and scenario_data unloaded reads [] and writes nothing' do
+      game = create(case_scenario)
+      game.player_state.delete('serverDeductionGlobals')
+      game.save!
+      narrow = Game.select(:id, :player_state).find(game.id)
+      assert_equal [], narrow.server_deduction_global_names
+      assert_not narrow.player_state.key?('serverDeductionGlobals')
+      narrow.player_state['deduction'] = { 'missionFailed' => true }
+      narrow.player_state['globalVariables'] = { 'mission_failed' => 'lost' }
+      narrow.merge_global_variables!('mission_failed' => '', 'other' => 1)
+      assert_equal({ 'mission_failed' => 'lost', 'other' => 1 }, narrow.player_state['globalVariables'])
+    end
+
+    test 'a game without a case gains nothing on the sync row' do
+      s = DeductionCaseScenario.scenario.deep_dup
+      s['social'].delete('deduction')
+      game = create(s)
+      narrow = Game.select(:id, :player_state).find(game.id)
+      narrow.merge_global_variables!('mission_failed' => 'x', 'deduction_closed' => true)
+      assert_equal({ 'mission_failed' => 'x', 'deduction_closed' => true }, narrow.player_state['globalVariables'])
+      assert_not narrow.player_state.key?('serverDeductionGlobals')
+      assert_not narrow.player_state.key?('deduction')
+    end
+
+    test 'the public view carries countsView and the summary nudge, and none when the case sets neither' do
+      s = case_scenario
+      s['social']['deduction'].merge!('countsView' => 'grid', 'nudge' => 'summary')
+      view = create(s).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_equal 'grid', view['countsView']
+      assert_equal 'summary', view['nudge']
+      plain = create(case_scenario).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_not plain.key?('countsView')
+    end
+
+    test 'the public view carries verdictBeat when set, and omits it otherwise' do
+      s = case_scenario
+      s['social']['deduction']['verdictBeat'] = 'ink'
+      game = create(s)
+      assert_equal 'ink', game.send(:deduction_public_view, game.deduction_config)['verdictBeat']
+      plain = create(case_scenario).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_not plain.key?('verdictBeat')
+    end
+
+    test 'the public view carries showMarked (boolean or condition string, even false) and omits it when absent' do
+      [false, true, 'globalVars.lodge_hint_taken === true'].each do |v|
+        s = case_scenario
+        s['social']['deduction']['showMarked'] = v
+        game = create(s)
+        view = game.send(:deduction_public_view, game.deduction_config)
+        assert view.key?('showMarked'), "showMarked #{v.inspect} must reach the client"
+        assert_equal v, view['showMarked']
+      end
+      plain = create(case_scenario).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_not plain.key?('showMarked')
+    end
+
+    # Icon board (plan 2.4): boardView and countTip describe how the client draws clues it already sees, so they join
+    # PUBLIC_KEYS; clues, slots and profiles pass whole, so icon and short ride along. Sources stay withheld.
+    test 'the public view carries boardView and countTip (even false and text) and omits them when absent' do
+      [['icons', true], ['text', false]].each do |view_name, tip|
+        s = case_scenario
+        s['social']['deduction'].merge!('boardView' => view_name, 'countTip' => tip)
+        game = create(s)
+        view = game.send(:deduction_public_view, game.deduction_config)
+        assert_equal view_name, view['boardView']
+        assert view.key?('countTip'), 'countTip false must reach the client'
+        assert_equal tip, view['countTip']
+      end
+      plain = create(case_scenario).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_not plain.key?('boardView')
+      assert_not plain.key?('countTip')
+      assert_includes DeductionCase::PUBLIC_KEYS, 'boardView'
+      assert_includes DeductionCase::PUBLIC_KEYS, 'countTip'
+    end
+
+    test 'icon, short and the new nudge value ride along in the public view, and the sources stay withheld' do
+      s = case_scenario
+      d = s['social']['deduction']
+      d['nudge'] = 'afterTip'
+      d['boardView'] = 'icons'
+      d['clues']['clue_motive'].merge!('icon' => 'keypad', 'short' => 'Motive')
+      d['slots'][0].merge!('icon' => 'slot-where', 'short' => 'Where')
+      d['profiles'][0]['icon'] = 'sigil'
+      d['stakes']['onRightGuilty'] << { 'type' => 'set_global', 'key' => 'leak_probe_onRight', 'value' => true }
+      game = create(s)
+      view = game.send(:deduction_public_view, game.deduction_config)
+      assert_equal 'afterTip', view['nudge']
+      assert_equal %w[keypad Motive], view['clues']['clue_motive'].values_at('icon', 'short')
+      assert_equal %w[slot-where Where], view['slots'][0].values_at('icon', 'short')
+      assert_equal 'sigil', view['profiles'][0]['icon']
+      # what stays on the server is still on the server
+      %w[solution onEarn onClose escalation allowEarly favourGrants].each { |k| assert_not view.key?(k), "#{k} must stay server-side" }
+      assert_not view['stakes'].key?('onRightGuilty')
+      assert_not view['stakes'].key?('twistNote')
+      json = view.to_json
+      %w[leak_probe_onRight a_key_sighted closed_x].each { |probe| assert_not_includes json, probe }
+      # the client case (the answer view) carries the stamp map, and nothing else new
+      assert_equal %w[closed deduced disclosed earned fadedEarned favours finished outcomes retry verdicts],
+                   game.deduction_client_case.keys.sort
+    end
+
+    test 'doom sources are not in the doom public view the board draws its tide chip from' do
+      cfg = { 'label' => 'Tide', 'max' => 100, 'start' => 10,
+              'sources' => { 'wrong_call' => { 'amount' => 27, 'reason' => 'secret source' } },
+              'thresholds' => [{ 'id' => 't1', 'at' => 50, 'label' => 'High', 'actions' => [{ 'type' => 'set_global', 'key' => 'x', 'value' => true }] }] }
+      view = BreakEscape::Game.doom_public_view(cfg)
+      assert_not view.key?('sources')
+      assert_not_includes view.to_json, 'secret source'
+      assert_not view['thresholds'].first.key?('actions')
+    end
+
+    # Guard: every social.deduction key the schema allows is either sent to the browser (PUBLIC_KEYS, or a
+    # nested whitelist) or named here as server-only with its reason. A new key that is neither fails this
+    # test, so a client-read key cannot be silently dropped (showMarked, verdictBeat).
+    SERVER_ONLY_DEDUCTION_KEYS = {
+      'solution' => 'the answer key; sending it would give the case away',
+      'onEarn' => 'set_global actions the server runs when a cell is earned; never read by the client',
+      'favourGrants' => 'server-side rule for what a favour pays; the client only sees the favour shape',
+      'allowEarly' => 'validator-only authoring list (needs a _why note); the client reads earlyCollapse instead'
+    }.freeze
+    NESTED_PUBLIC_DEDUCTION_KEYS = {
+      'stakes' => 'sent through PUBLIC_STAKES_KEYS (secret outcome actions withheld)',
+      'favours' => 'sent through PUBLIC_FAVOUR_KEYS (reward and backfire withheld)',
+      'debrief' => 'sent through PUBLIC_DEBRIEF_KEYS (secret debrief lines withheld)'
+    }.freeze
+
+    test 'every schema social.deduction key is public, nested-public or explicitly server-only' do
+      schema = JSON.parse(File.read(BreakEscape::Engine.root.join('scripts', 'scenario-schema.json')))
+      keys = schema.dig('definitions', 'socialDeduction', 'properties').keys
+      assert_operator keys.size, :>, 20
+      classified = DeductionCase::PUBLIC_KEYS + NESTED_PUBLIC_DEDUCTION_KEYS.keys + SERVER_ONLY_DEDUCTION_KEYS.keys
+      assert_equal [], keys - classified, 'schema keys neither in PUBLIC_KEYS nor on the server-only list'
+      assert_equal [], classified - keys, 'listed keys that are not in the schema'
+      assert_equal [], DeductionCase::PUBLIC_KEYS & SERVER_ONLY_DEDUCTION_KEYS.keys
+    end
+
+    test 'the public view keeps the authored Finish lines and still withholds the secret debrief keys' do
+      s = case_scenario
+      s['social']['deduction']['debrief'].merge!('finishGoesOnLine' => 'Goes on line.', 'finishEndsLine' => 'Ends line.',
+                                                 'closingLine' => 'Secret closing.')
+      s['social']['deduction']['stakes']['twistNote'] = 'secret twist'
+      game = create(s)
+      view = game.send(:deduction_public_view, game.deduction_config)
+      assert_equal 'Goes on line.', view.dig('debrief', 'finishGoesOnLine')
+      assert_equal 'Ends line.', view.dig('debrief', 'finishEndsLine')
+      assert_equal 'Debrief', view.dig('debrief', 'heading')
+      %w[notes closingLine].each { |k| assert_not view['debrief'].key?(k), "debrief.#{k} must stay server-side" }
+      assert_not view['stakes'].key?('twistNote')
+      assert_not_includes view.to_json, 'Secret closing.'
+    end
+  end
+end

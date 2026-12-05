@@ -1,0 +1,13 @@
+{
+  "key": "5130707a1b5899517de1bd416f8c95e7",
+  "npc": "sarah_mitchell",
+  "text": "What now?",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T04:49:46Z"
+}

@@ -1,0 +1,74 @@
+{
+ "steps": [
+  {
+   "name": "boot-ready-15626",
+   "pass": true,
+   "secs": 6
+  },
+  {
+   "name": "a-ross-intro-bark",
+   "pass": true,
+   "bark": {
+    "t": 29360,
+    "npc": "ross_garside_intro",
+    "text": "Last week, then. Twelve years, and it all fits in one box.",
+    "cont": false
+   }
+  },
+  {
+   "name": "sort1-messages",
+   "pass": false,
+   "ids": []
+  },
+  {
+   "name": "b-gate",
+   "pass": true,
+   "btns": [
+    "",
+    "×",
+    "Look up",
+    "Carry on"
+   ]
+  },
+  {
+   "name": "route2-carry-on",
+   "pass": true,
+   "btns": [
+    "",
+    "×",
+    "Look up",
+    "Carry on"
+   ]
+  },
+  {
+   "name": "route2-reached-their-seat",
+   "pass": true,
+   "which": "reply-board"
+  },
+  {
+   "name": "route2-corner-gate",
+   "pass": true,
+   "bC": [
+    "",
+    "×",
+    "Look up",
+    "Carry on"
+   ]
+  },
+  {
+   "name": "route2-corner-carry-on",
+   "pass": true
+  },
+  {
+   "name": "h0-final-gate",
+   "pass": true,
+   "btnsF": [
+    "",
+    "×",
+    "Finish"
+   ]
+  }
+ ],
+ "errs": [],
+ "dumps": {}
+}

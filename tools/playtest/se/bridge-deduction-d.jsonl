@@ -1,0 +1,136 @@
+{"cmd": "bootstrap", "tutorial": "decline", "resume": "new", "autoBrief": true}
+{"cmd": "eval", "fn": "async () => { window.__test.throttleFps(20); window.__t0 = Date.now() - performance.now(); return true; }"}
+{"cmd": "note", "message": "bridge-deduction-d (deduction-d:test_social_deduction_d): the right call, earned, first half. Stop 1 is waited out in real time (about 180 s); stops 2 to 4 are brought forward through the door objects as a player would. It ends in car 4 after the lost-phone kiosk; bridge-deduction-d-end (a fresh game, same route with every stop brought forward) carries on with the conductor, the briefcase, the nudges, car 5, the call, the debrief, the credits and the reloads, so that neither job passes 600 s. Console steps (exercised, not earned): the glass lift is emitted as fingerprint_identified, the shredder is solved through its own Up/Down buttons, the lockpick is completeLockpick (assisted)."}
+{"cmd": "eval", "fn": "async () => { /* D0 baseline: runtime installed, guard registered, no stop yet, no verdicts */ const G=window.gameState.globalVariables; const sus=['ded_d_sato','ded_d_chen','ded_d_devries','ded_d_volkov','ded_d_mensah']; const R=window.deductionRuntime; const guard=window.npcManager&&window.npcManager.npcs&&window.npcManager.npcs.get('ded_d_guard'); return !!R && !!guard && G.d_stop_1===false && G.d_last_stop===false && G.deduction_closed===false && sus.every(s=>G['deduction_verdict_'+s]===''); }"}
+{"cmd": "moveToNear", "id": "d_board_notes"}
+{"cmd": "interact", "id": "d_board_notes"}
+{"cmd": "waitFor", "kind": "minigame", "id": "intel-board", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* the case board has drawn */ const t0=Date.now(); while(Date.now()-t0<30000){ const mg=window.MinigameFramework.currentMinigame; const s=mg&&mg.getTestState&&mg.getTestState(); if(s&&s.board&&s.board.deduction&&s.board.deduction.suspects) return true; await new Promise(r=>setTimeout(r,300)); } return false; }"}
+{"cmd": "eval", "fn": "async () => { /* D0 car 1 notes board: title, 3 profile cards, 13 counts at 0 found, five suspects with 18 hidden cells, strict stakes with score line, brief text, NO Make the call, no nudge shown */ const mg=window.MinigameFramework.currentMinigame; const b=mg.getTestState().board.deduction; const G=window.gameState.globalVariables; const txt=mg.container.textContent; const cells=b.suspects.flatMap(s=>s.cells); return b.title==='Night train' && b.profiles.length===3 && Object.keys(b.counts).length===13 && Object.values(b.counts).every(x=>x.found===0) && b.suspects.length===5 && cells.length===18 && cells.every(x=>x.state==='hidden') && /one wrong or missed call loses the mission/i.test(txt) && /costs part of your score/i.test(txt) && txt.includes('Name an innocent, or leave a cultist unnamed, and the ritual completes.') && !/Make the call/.test(txt) && !b.canSubmit && b.suspects.every(s=>s.nudge===false || window.gameState.globalVariables['deduction_decidable_'+s.id]===false); }"}
+{"cmd": "eval", "fn": "async () => { /* D0 Space and E inert while the board is open */ const p=window.player; const x0=p.x,y0=p.y; for (const key of [' ','e']) { document.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true})); document.dispatchEvent(new KeyboardEvent('keyup',{key,bubbles:true})); } await new Promise(r=>setTimeout(r,400)); const st=window.__test.getState(); return p.x===x0 && p.y===y0 && st.activeMinigame && st.activeMinigame.id==='intel-board'; }"}
+{"cmd": "eval", "fn": "async () => { /* D0 Tab order: the profile card first, then the suspect cards in list order (DOM order of the focusable controls; roving radios) */ const root=window.MinigameFramework.currentMinigame.container; const order=[]; const nodes=[...root.querySelectorAll('button, [tabindex=\"0\"], summary')].filter(n=>n.offsetParent!==null); for (const n of nodes){ const card=n.closest('[data-suspect]'); if(card && !order.includes(card.dataset.suspect)) order.push(card.dataset.suspect);} return JSON.stringify(order)===JSON.stringify(['ded_d_sato','ded_d_chen','ded_d_devries','ded_d_volkov','ded_d_mensah']); }"}
+{"cmd": "mg", "action": "pressKey", "args": ["Escape"]}
+{"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
+{"cmd": "eval", "fn": "async () => { /* D0 Esc closed the board */ return !window.MinigameFramework.currentMinigame && !window.__test.getState().activeMinigame; }"}
+{"cmd": "moveToNear", "id": "d_board_notes"}
+{"cmd": "interact", "id": "d_board_notes"}
+{"cmd": "waitFor", "kind": "minigame", "id": "intel-board", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* the case board has drawn */ const t0=Date.now(); while(Date.now()-t0<30000){ const mg=window.MinigameFramework.currentMinigame; const s=mg&&mg.getTestState&&mg.getTestState(); if(s&&s.board&&s.board.deduction&&s.board.deduction.suspects) return true; await new Promise(r=>setTimeout(r,300)); } return false; }"}
+{"cmd": "mg", "action": "close"}
+{"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
+{"cmd": "note", "message": "D1 stay in car 1, do NOT touch the rack label; ask the steward three topics (Q1 free, Q2 -15, Q3 -30 and wary)"}
+{"cmd": "moveToNear", "id": "ded_d_steward"}
+{"cmd": "interact", "id": "ded_d_steward"}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "mg", "action": "chooseMatching", "args": ["Ms Sato in 1A"]}
+{"cmd": "waitFor", "kind": "global", "name": "se_intel_d_sato_want", "expected": true, "timeoutMs": 15000}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* D1 steward Q1 grants d_sato_want, influence 0 */ await new Promise(r=>setTimeout(r,300)); const G=window.gameState.globalVariables; return G.se_intel_d_sato_want===true && G.ded_d_steward_influence===0; }"}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "mg", "action": "chooseMatching", "args": ["Ms Chen in carriage 2"]}
+{"cmd": "waitFor", "kind": "global", "name": "se_intel_d_chen_want", "expected": true, "timeoutMs": 15000}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* D1 steward Q2 grants d_chen_want, influence -15 */ await new Promise(r=>setTimeout(r,300)); const G=window.gameState.globalVariables; return G.se_intel_d_chen_want===true && G.ded_d_steward_influence===-15; }"}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "mg", "action": "chooseMatching", "args": ["Mr Mensah in carriage 5"]}
+{"cmd": "waitFor", "kind": "global", "name": "se_intel_d_mensah_want", "expected": true, "timeoutMs": 15000}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { const d=window.__test.minigame.getState().dialogue; if(d&&d.canContinue){ window.__test.minigame.continue(); return false;} return !!(d&&d.awaitingChoice); }", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* D1 steward Q3 grants d_mensah_want, influence -30, wary */ await new Promise(r=>setTimeout(r,300)); const G=window.gameState.globalVariables; return G.se_intel_d_mensah_want===true && G.ded_d_steward_influence===-30 && G.ded_d_steward_wary===true; }"}
+{"cmd": "mg", "action": "chooseMatching", "args": ["let you get on"]}
+{"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 15000}
+{"cmd": "eval", "fn": "async () => { /* D1 nothing decidable from car 1 alone, no nudge */ await new Promise(r=>setTimeout(r,500)); const G=window.gameState.globalVariables; const ids=['ded_d_sato','ded_d_chen','ded_d_devries','ded_d_volkov','ded_d_mensah']; return !window.__test.getState().activeMinigame && ids.every(s=>G['deduction_decidable_'+s]===false) && !ids.some(s=>G['ded_nudged:'+s]); }"}
+{"cmd": "moveToNear", "id": "d_board_notes"}
+{"cmd": "interact", "id": "d_board_notes"}
+{"cmd": "waitFor", "kind": "minigame", "id": "intel-board", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* the case board has drawn */ const t0=Date.now(); while(Date.now()-t0<30000){ const mg=window.MinigameFramework.currentMinigame; const s=mg&&mg.getTestState&&mg.getTestState(); if(s&&s.board&&s.board.deduction&&s.board.deduction.suspects) return true; await new Promise(r=>setTimeout(r,300)); } return false; }"}
+{"cmd": "eval", "fn": "async () => { /* D0 the held Codex cell carries the cult sign label; no nudge */ const mg=window.MinigameFramework.currentMinigame; const b=mg.getTestState().board.deduction; const G=window.gameState.globalVariables; const sato=b.suspects.find(s=>s.id==='ded_d_sato'); const marked=mg.container.querySelector('.ded-cell-shown .ded-marked'); return sato.cells.filter(c=>c.state==='shown').length===1 && !!marked && /cult sign/i.test(marked.textContent) && b.suspects.every(s=>!s.nudge); }"}
+{"cmd": "mg", "action": "close"}
+{"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => (window.__toastLog||[]).some(t => /The train is slowing\\./.test(t.message))", "timeoutMs": 175000}
+{"cmd": "eval", "fn": "async () => { /* D1 the titled slowing hint (Night train) came about 150 s of game time in (up to 260 s of wall time under load), before the stop */ const t=window.__toastLog.find(x=>/The train is slowing\\./.test(x.message)); const secs=(t.at-window.__t0)/1000; return secs>120 && secs<260 && t.title==='Night train' && window.gameState.globalVariables.d_stop_1===false; }"}
+{"cmd": "waitFor", "kind": "global", "name": "d_stop_1", "expected": true, "timeoutMs": 60000}
+{"cmd": "eval", "fn": "async () => { /* D1 stop 1 faded d_sato_pass (first not held), faded list names it, a tamper toast showed */ await new Promise(r=>setTimeout(r,1500)); const G=window.gameState.globalVariables; const R=window.deductionRuntime; return G.deduction_faded_d_sato_pass===true && G.se_intel_d_sato_pass!==true && JSON.stringify(R.getState().state.faded)==='[\"d_sato_pass\"]' && (window.__toastLog||[]).some(t => /Someone has been at the evidence|a clue you had not found|The train stops/.test(t.message)); }"}
+{"cmd": "moveToNear", "id": "d_rack"}
+{"cmd": "interact", "id": "d_rack"}
+{"cmd": "eval", "fn": "async () => { /* D1 the rack label grants nothing and shows its loss hint */ await new Promise(r=>setTimeout(r,800)); const G=window.gameState.globalVariables; return G.se_intel_d_sato_pass!==true && (window.__toastLog||[]).some(t => /The label has been torn off the rack/.test(t.message)); }"}
+{"cmd": "mg", "action": "close"}
+{"cmd": "moveToNear", "id": "d_board_notes"}
+{"cmd": "interact", "id": "d_board_notes"}
+{"cmd": "waitFor", "kind": "minigame", "id": "intel-board", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* the case board has drawn */ const t0=Date.now(); while(Date.now()-t0<30000){ const mg=window.MinigameFramework.currentMinigame; const s=mg&&mg.getTestState&&mg.getTestState(); if(s&&s.board&&s.board.deduction&&s.board.deduction.suspects) return true; await new Promise(r=>setTimeout(r,300)); } return false; }"}
+{"cmd": "eval", "fn": "async () => { /* D1 board: Sato's pass cell reads Evidence destroyed */ const mg=window.MinigameFramework.currentMinigame; const b=mg.getTestState().board.deduction; const G=window.gameState.globalVariables; const sato=b.suspects.find(s=>s.id==='ded_d_sato'); const cell=sato.cells.find(c=>c.fact==='d_sato_pass'); return cell.state==='destroyed' && sato.destroyed===1 && /Evidence destroyed/.test(mg.container.textContent); }"}
+{"cmd": "mg", "action": "close"}
+{"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
+{"cmd": "note", "message": "D1 reload: the faded cell and the opened car 2 door hold"}
+{"cmd": "sync"}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => { window.__preReload = true; setTimeout(() => location.assign(location.pathname + \"?skip_resume=1\"), 120); return true; }"}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => !window.__preReload && window.__test && window.__test.isReady && window.__test.isReady() === true", "timeoutMs": 60000}
+{"cmd": "waitFor", "kind": "condition", "fn": "() => !window.__preReload && window.__test && window.__test.isReady && window.__test.isReady() === true", "timeoutMs": 60000}
+{"cmd": "eval", "fn": "async () => { /* D1 reload: the faded cell and the opened car 2 door hold: page reloaded, bridge back */ const t0=Date.now(); while(!(window.__test&&window.__test.waitUntilReady)&&Date.now()-t0<60000) await new Promise(r=>setTimeout(r,250)); if(window.__preReload) return false; const r=await window.__test.waitUntilReady({timeoutMs:60000}); return !!(r&&r.ok); }"}
+{"cmd": "bootstrap", "tutorial": "decline", "resume": "resume", "autoBrief": true}
+{"cmd": "eval", "fn": "async () => { /* throttle again after reload */ window.__test.throttleFps(20); return true; }"}
+{"cmd": "eval", "fn": "async () => { /* D1 after reload: faded global and list survive, stop 1 stays passed */ await new Promise(r=>setTimeout(r,2000)); const G=window.gameState.globalVariables; const R=window.deductionRuntime; const car2=window.__test.doorways('d_car1').find(d=>/d_car2/.test(JSON.stringify(d))); return G.deduction_faded_d_sato_pass===true && R.getState().state.faded.includes('d_sato_pass') && G.d_stop_1===true && !!car2; }"}
+{"cmd": "enter", "room": "d_car2"}
+{"cmd": "eval", "fn": "async () => { /* D2 car 2 entered through the opened door; d_in_car2 set */ const G=window.gameState.globalVariables; return window.__test.getState().room==='d_car2' && G.d_in_car2===true; }"}
+{"cmd": "note", "message": "D2 car 2: take nothing; bring stop 2 forward at the door object"}
+{"cmd": "moveToNear", "id": "d_door2"}
+{"cmd": "interact", "id": "d_door2"}
+{"cmd": "eval", "fn": "async () => { /* d_door2 asks first: the warning text is shown */ await new Promise(r=>setTimeout(r,500)); const t=document.body.textContent; return t.includes(\"Take what matters first\") && t.includes(\"Wait for the stop?\"); }"}
+{"cmd": "click", "selector": ".game-confirm-ok"}
+{"cmd": "waitFor", "kind": "global", "name": "d_stop_2", "expected": true, "timeoutMs": 10000}
+{"cmd": "eval", "fn": "async () => { /* D2 stop 2 at once: Chen's charm faded, two faded in all */ await new Promise(r=>setTimeout(r,1500)); const G=window.gameState.globalVariables; return G.deduction_faded_d_chen_carry_1===true && G.se_intel_d_chen_carry_1!==true && window.deductionRuntime.getState().state.faded.length===2; }"}
+{"cmd": "enter", "room": "d_car3"}
+{"cmd": "eval", "fn": "async () => { /* D3 car 3 entered */ return window.__test.getState().room==='d_car3' && window.gameState.globalVariables.d_in_car3===true; }"}
+{"cmd": "moveToNear", "id": "d_guard_log"}
+{"cmd": "interact", "id": "d_guard_log"}
+{"cmd": "waitFor", "kind": "minigame", "timeoutMs": 15000}
+{"cmd": "eval", "fn": "async () => { /* D3 guard's log: stops 1 and 2 Passed, the rack and coat rows read their losses, the seat 3B row Not touched, no timeline entry for the faded Sato pass */ const t=window.MinigameFramework.currentMinigame.container.textContent; const row=(l,s)=>new RegExp(l+'\\\\s*'+s).test(t.replace(/\\s+/g,' ')); return row('Stop 1','Passed') && row('Stop 2','Passed') && row('Stop 3','Ahead') && row('Rack label, car 1','Label torn off') && row('Coat hooks, car 2','Pocket turned out') && row('Seat 3B, car 3','Not touched') && !/Archive/.test(t); }"}
+{"cmd": "mg", "action": "close"}
+{"cmd": "moveToNear", "id": "d_shred"}
+{"cmd": "interact", "id": "d_shred"}
+{"cmd": "waitFor", "kind": "minigame", "id": "shredded-document", "timeoutMs": 15000}
+{"cmd": "eval", "fn": "async () => { /* D3 shredded receipt: strips put in reading order through the real Up buttons */ const want=['Platform kiosk,','tonight, 20:40. One','ward charm','on red','cord. Sold to','M. Chen.']; const strips=()=>[...document.querySelectorAll('.sdm-strip')]; for (let i=0;i<want.length;i++){ for (let k=0;k<12;k++){ const s=strips(); const at=s.findIndex(x=>x.querySelector('.sdm-strip-text').textContent.trim()===want[i]); if(at===i||at<0) break; s[at].querySelector('[data-move=\"up\"]').click(); await new Promise(r=>setTimeout(r,80)); } } return JSON.stringify(strips().map(x=>x.querySelector('.sdm-strip-text').textContent.trim()))===JSON.stringify(want); }"}
+{"cmd": "eval", "fn": "async () => { /* D3 the receipt completes by itself once ordered: d_shred_done set */ await new Promise(r=>setTimeout(r,1200)); return window.gameState.globalVariables.d_shred_done===true; }"}
+{"cmd": "mg", "action": "close"}
+{"cmd": "eval", "fn": "async () => { /* D3 recovered: Chen's charm held through the shredded receipt though its first route faded */ await new Promise(r=>setTimeout(r,800)); const G=window.gameState.globalVariables; return G.se_intel_d_chen_carry_1===true && G.deduction_faded_d_chen_carry_1===true && window.deductionRuntime.getState().state.faded.includes('d_chen_carry_1'); }"}
+{"cmd": "moveToNear", "id": "d_lost_property"}
+{"cmd": "interact", "id": "d_lost_property"}
+{"cmd": "waitFor", "kind": "minigame", "id": "container", "timeoutMs": 15000}
+{"cmd": "mg", "action": "take", "args": ["Notebook, handed in"]}
+{"cmd": "mg", "action": "close"}
+{"cmd": "waitFor", "kind": "global", "name": "se_intel_d_sato_carry_1", "expected": true, "timeoutMs": 10000}
+{"cmd": "note", "message": "D3 dusting the glass: not machine-playable here, so the identified lift is emitted from the console (exercised, not earned)"}
+{"cmd": "eval", "fn": "async () => { /* D3 the identified lift grants the sigil ring (console event) */ window.eventDispatcher.emit('fingerprint_identified:ded_d_devries',{objectId:'d_glass',ownerId:'ded_d_devries',npcId:'ded_d_devries'}); await new Promise(r=>setTimeout(r,1000)); return window.gameState.globalVariables.se_intel_d_devries_carry_1===true; }"}
+{"cmd": "eval", "fn": "async () => { /* D3 no nudge yet after the notebook and the glass */ const G=window.gameState.globalVariables; const ids=['ded_d_sato','ded_d_chen','ded_d_devries','ded_d_volkov','ded_d_mensah']; return ids.every(s=>!G['ded_nudged:'+s]) && !(window.__toastLog||[]).some(t => /enough to decide/.test(t.message)); }"}
+{"cmd": "moveToNear", "id": "d_door3"}
+{"cmd": "interact", "id": "d_door3"}
+{"cmd": "eval", "fn": "async () => { /* d_door3 asks first: the warning text is shown */ await new Promise(r=>setTimeout(r,500)); const t=document.body.textContent; return t.includes(\"Take what matters first\") && t.includes(\"Wait for the stop?\"); }"}
+{"cmd": "click", "selector": ".game-confirm-ok"}
+{"cmd": "waitFor", "kind": "global", "name": "d_stop_3", "expected": true, "timeoutMs": 10000}
+{"cmd": "eval", "fn": "async () => { /* D3 stop 3: de Vries's SIM faded (phone never touched) */ await new Promise(r=>setTimeout(r,1500)); const G=window.gameState.globalVariables; return G.deduction_faded_d_devries_carry_2===true && G.se_intel_d_devries_carry_2!==true && window.deductionRuntime.getState().state.faded.length===3; }"}
+{"cmd": "enter", "room": "d_car4"}
+{"cmd": "eval", "fn": "async () => { /* close the torn receipt if the walk opened it */ if(window.MinigameFramework.currentMinigame){ await window.__test.minigame.close(); await new Promise(r=>setTimeout(r,600)); } return true; }"}
+{"cmd": "enter", "room": "d_car4"}
+{"cmd": "eval", "fn": "async () => { /* D3b car 4 entered */ return window.__test.getState().room==='d_car4'; }"}
+{"cmd": "note", "message": "D3b car 4: stop 4 first (fades nothing), then the backup, the conductor and the briefcase"}
+{"cmd": "moveToNear", "id": "d_door4"}
+{"cmd": "interact", "id": "d_door4"}
+{"cmd": "eval", "fn": "async () => { /* d_door4 asks first: the warning text is shown */ await new Promise(r=>setTimeout(r,500)); const t=document.body.textContent; return t.includes(\"The train will stop now. Wait for the stop?\"); }"}
+{"cmd": "click", "selector": ".game-confirm-ok"}
+{"cmd": "waitFor", "kind": "global", "name": "d_stop_4", "expected": true, "timeoutMs": 10000}
+{"cmd": "eval", "fn": "async () => { /* D3b stop 4 sets d_last_stop and fades nothing */ await new Promise(r=>setTimeout(r,1500)); const G=window.gameState.globalVariables; return G.d_last_stop===true && window.deductionRuntime.getState().state.faded.length===3 && !document.body.textContent.includes('may be gone'); }"}
+{"cmd": "eval", "fn": "async () => { /* H helpers: globals, runtime, board, marks, toast waits */ window.__d = { g: () => window.gameState.globalVariables, rt: () => window.deductionRuntime.getState(), sleep: (ms) => new Promise(r => setTimeout(r, ms)),\n board: () => { const mg = window.MinigameFramework.currentMinigame; const s = mg && mg.getTestState && mg.getTestState(); return s && s.board && s.board.deduction; },\n box: () => (window.MinigameFramework.currentMinigame || {}).container,\n click: async (sel) => { const b = window.__d.box().querySelector(sel); if (!b) return false; b.click(); await window.__d.sleep(250); return true; },\n mark: async (s, kind, profile) => { if (!(await window.__d.click('[data-suspect=\"' + s + '\"][data-control=\"mark-' + kind + '\"]'))) return false; if (profile && !(await window.__d.click('[data-suspect=\"' + s + '\"][data-control=\"profile-' + profile + '\"]'))) return false; return true; },\n toast: (rx) => (window.__toastLog || []).map(t => t.message).filter(m => new RegExp(rx).test(m)),\n waitToast: async (rx, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (window.__d.toast(rx).length) return true; await window.__d.sleep(500); } return false; },\n watch: async (wants, bad, ms) => { const end = Date.now() + ms; const seen = new Set(); let badSeen = null; let head = ''; let tick = ''; const snap = () => { head = (document.querySelector('.bv-title-block h1') || {}).textContent || head; tick = (document.querySelector('.bv-ticker-inner') || {}).textContent || tick; const cred = (document.getElementById('bv-credits-overlay') || {}).textContent || ''; const all = cred + ' ' + head + ' ' + tick; wants.forEach((w, i) => { if (w.test(all)) seen.add(i); }); const b = all.replace(/THE RITUAL COMPLETED?/g, '').match(bad) || document.body.textContent.match(/MISSION COMPLETE|WELL PLAYED/); if (b) badSeen = b[0]; }; while (Date.now() < end) { snap(); if (seen.size === wants.length) break; await window.__d.sleep(1000); } await window.__d.sleep(1500); snap(); return { all: seen.size === wants.length, bad: badSeen, head, tick }; },\n waitBoard: async (ms) => { const end = Date.now() + ms; while (Date.now() < end) { const b = window.__d.board(); if (b && b.view && b.suspects) return true; await window.__d.sleep(300); } return false; },\n waitView: async (v, ms) => { const end = Date.now() + ms; while (Date.now() < end) { const b = window.__d.board(); if (b && b.view === v) return true; await window.__d.sleep(300); } return false; } };\nreturn true; }"}
+{"cmd": "moveToNear", "id": "d_backup"}
+{"cmd": "moveToNear", "id": "d_backup"}
+{"cmd": "interact", "id": "d_backup"}
+{"cmd": "waitFor", "kind": "minigame", "timeoutMs": 15000}
+{"cmd": "click", "selector": ".backup-recovery-tile"}
+{"cmd": "click", "selector": "#backup-recovery-confirm"}
+{"cmd": "waitFor", "kind": "global", "name": "backup_restore_initiated", "expected": true, "timeoutMs": 15000}
+{"cmd": "waitFor", "kind": "global", "name": "se_intel_d_devries_carry_2", "expected": true, "timeoutMs": 15000}
+{"cmd": "eval", "fn": "async () => { /* D3b the kiosk restores the one backup, though de Vries's phone in car 3 faded: the SIM is held again and the faded list still names it */ const t=window.__d.box().innerText; return /BACKUP RESTORED/.test(t) && /HANDSET RECORD RESTORED/.test(t) && window.__d.g().se_intel_d_devries_carry_2===true && window.__d.g().deduction_faded_d_devries_carry_2===true && window.__d.rt().state.faded.includes('d_devries_carry_2'); }"}
+{"cmd": "mg", "action": "close"}
+{"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
+{"cmd": "note", "message": "D3b ends here: the conductor, the briefcase, car 5 and the end are in bridge-deduction-d-end"}
+{"cmd": "sync"}
+{"cmd": "quit"}

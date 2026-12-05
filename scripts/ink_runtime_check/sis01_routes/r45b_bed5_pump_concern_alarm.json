@@ -1,0 +1,34 @@
+{
+ "steps": [
+  {
+   "note": "Mrs Kowalski: pump error, she asks for help, the player raises the alarm"
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "How are you feeling",
+    "I'll let you rest"
+   ]
+  },
+  {
+   "set": {
+    "pump_dose_error": true
+   }
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "I'll get the nurse now",
+    "I'll let you rest"
+   ]
+  },
+  {
+   "expect": {
+    "bed2_alarm_raised": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

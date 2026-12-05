@@ -1,0 +1,14 @@
+{
+  "key": "3f7e54e590ee9e1fdd924a05a4193480",
+  "npc": "kit_yusuf_demir",
+  "text": "I'd have left it at Sam's delete. Someone at Hollinsbrook had used that file before he binned it, and telling Tomasz is what caught it.",
+  "delivery": "steady, relieved",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data_defend",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T21:32:40Z"
+}

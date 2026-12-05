@@ -1,0 +1,46 @@
+{
+  "scenario_brief": "TEST: dispensers\n\nOne staff kitchen with a coffee station, a water cooler (part of the room map) and a fridge. Use each: the coffee station gives a coffee, the cooler a glass of water, the fridge a cake or a pizza at random. Using one while already holding its item shows a notice instead. Drink or eat the item from the inventory and use it again. The fridge also has a rota stuck to the door: its 'Read it' option still shows it.",
+  "endGoal": "Test only: use the dispensers.",
+  "startRoom": "kitchen",
+  "startPosition": { "x": 5, "y": 4 },
+  "needsDebugOverlay": true,
+
+  "rooms": {
+    "kitchen": {
+      "type": "room_lw_kitchen",
+      "door_sign": "Test Kitchen",
+      "connections": {},
+      "locked": false,
+      "objects": [
+        <%# A scenario object the feature recognises by type and sprite (same shape as the lab open-plan coffee station, minus the needs affordance). %>
+        {
+          "type": "coffee_station",
+          "id": "coffee_station",
+          "name": "Coffee station",
+          "sprite": "coffee_station1",
+          "position": { "x": 6.5, "y": 4.5 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A coffee station. Pour yourself a cup."
+        },
+        <%# A readable fridge (as the lab's p2_fridge): the menu offers Read it and Take something to eat. %>
+        {
+          "type": "notes",
+          "id": "test_fridge",
+          "name": "Staff fridge and rota",
+          "sprite": "qdc_fridge1",
+          "position": { "x": 7.875, "y": 0.5 },
+          "takeable": false,
+          "readable": true,
+          "interactable": true,
+          "active": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "observations": "The staff fridge, with a shift rota stuck to the door.",
+          "text": "FRIDGE DOOR, shift rota\n\nTest rota: Mon-Fri, the floor is thin after five."
+        }
+      ]
+    }
+  }
+}

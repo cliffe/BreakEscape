@@ -1,0 +1,14 @@
+{
+  "key": "2ab0419c6f167329e38a24630b8cb22c",
+  "npc": "craig_pickering",
+  "text": "Right? Two in one week. Can't be a coincidence.",
+  "delivery": "pleased, gossipy",
+  "voice": "Fenrir",
+  "style": "Craig Pickering, a Quayholt colleague in his 30s, easy-going and chatty. Speak with a consistent Bristol accent throughout, do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:47:22Z"
+}

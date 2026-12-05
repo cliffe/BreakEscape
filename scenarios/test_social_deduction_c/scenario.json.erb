@@ -1,0 +1,820 @@
+<%# Deduction board fixture C, "Safe house" (DEDUCTION_IMPLEMENTATION_PLAN.md §9.3).
+    Three field contacts; combat on; verdicts are a knockout or a send-to-wait that HaX
+    locks (act); hidden stakes; nudge off; a credits ending under "EXTRACTED".
+    Truth (never shipped; social.deduction.solution only): Novak is the sleeper; Ahmed and
+    Baptiste are clear. Built by P10-K-C data; the stories are P10-K-C ink's.
+    Not a mission: collection "testing". Placeholder cast; sprites are stock. %>
+{
+  "scenario_brief": "Safe house. Three field contacts share this house with you. On the night of the leak, our network was passed to the cult. A sleeper is a contact who works for the cult while we still trust them. What to look for. Sleeper: Carries a cult-issued burner (there is one), or went to the quarry site and has no verified alibi for the night of the leak. A burner is a cheap throwaway phone. Check what they carry, where they have been and where they were that night. Trust no one.",
+  "startRoom": "c_lounge",
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/hacker-talk.png"
+  },
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": { "name": "Algenib", "style": "A calm, plain British narrator.", "language": "en-GB" }
+  },
+  "creditsOverlay": { "ticker": ["EXTRACTED", "SAFE HOUSE"] },
+
+  <%# Start kit (§9.3): lockpick, RFID cloner, the safe-house keycard (type keycard, not key:
+      DL14 rejects remove_item of a key), the player's phone with HaX. No fingerprint kit:
+      nothing in C is dusted. %>
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["ded_c_handler"],
+      "observations": "Your SAFETYNET phone. HaX is on it."
+    },
+    {
+      "type": "lockpick",
+      "name": "Lock Pick Kit",
+      "takeable": true,
+      "puzzle_graph_unlocks": ["c_bedroom_drawer", "c_novak_drawer", "c_ahmed_locker"],
+      "observations": "Picks and a tension wrench."
+    },
+    {
+      "type": "rfid_cloner",
+      "name": "RFID Cloner",
+      "takeable": true,
+      "observations": "Hold it near a badge to copy it, then present the copy at a reader."
+    },
+    {
+      "type": "keycard",
+      "id": "c_keycard",
+      "name": "Safe-house keycard",
+      "takeable": true,
+      "card_id": "c_safehouse_card",
+      "rfid_protocol": "EM4100",
+      "puzzle_graph_unlocks": ["c_bedroom"],
+      "observations": "Your keycard for the safe house. It opens the bedroom."
+    }
+  ],
+
+  "globalVariables": {
+    "se_intel_c_ahmed_kit_1": false,
+    "se_intel_c_ahmed_kit_2": false,
+    "se_intel_c_ahmed_travel": false,
+    "se_intel_c_ahmed_alibi": false,
+    "se_intel_c_novak_kit_1": false,
+    "se_intel_c_novak_kit_2": false,
+    "se_intel_c_novak_travel": false,
+    "se_intel_c_novak_alibi": false,
+    "se_intel_c_baptiste_kit_1": false,
+    "se_intel_c_baptiste_kit_2": false,
+    "se_intel_c_baptiste_travel": false,
+    "se_intel_c_baptiste_alibi": false,
+
+    "deduction_closed": false,
+    "deduction_verdict_ded_c_ahmed": "",
+    "deduction_verdict_ded_c_novak": "",
+    "deduction_verdict_ded_c_baptiste": "",
+    "deduction_outcome_ded_c_ahmed": "",
+    "deduction_outcome_ded_c_novak": "",
+    "deduction_outcome_ded_c_baptiste": "",
+
+    "c_briefed": false,
+    "c_door_log_done": false,
+    "c_keycard_revoked": false,
+    "c_hax_trust_down": false,
+    "c_pull_out": false,
+    "c_network_scattered": false,
+    "c_sleeper_escaped": false,
+    "c_leaving": false,
+    "c_ending": false,
+    "c_comms_locked": false,
+    "c_bedroom_opened": false,
+    "c_waiting_ded_c_ahmed": false,
+    "c_waiting_ded_c_novak": false,
+    "c_waiting_ded_c_baptiste": false,
+    "c_released_ded_c_ahmed": false,
+    "c_released_ded_c_novak": false,
+    "c_released_ded_c_baptiste": false,
+    "c_out_ded_c_ahmed": false,
+    "c_out_ded_c_baptiste": false,
+
+    "ded_c_ahmed_influence": 0,
+    "ded_c_ahmed_latched": false,
+    "ded_c_ahmed_wary": false,
+    "ded_c_ahmed_reported": false,
+    "ded_c_ahmed_questions": 0,
+    "ded_c_ahmed_kind_given": false,
+    "ded_c_baptiste_influence": 0,
+    "ded_c_baptiste_latched": false,
+    "ded_c_baptiste_wary": false,
+    "ded_c_baptiste_reported": false,
+    "ded_c_baptiste_questions": 0,
+    "ded_c_baptiste_kind_given": false,
+    "ded_c_novak_influence": 0,
+    "ded_c_novak_latched": false,
+    "ded_c_novak_wary": false,
+    "ded_c_novak_reported": false,
+    "ded_c_novak_questions": 0,
+    "ded_c_novak_kind_given": false,
+
+    "revoked_card_ids": []
+  },
+
+  <%# One aim holds both tasks: the solved task (completed at close when every call is
+      right, else skipped) and the exit. A costly case sets the bond_visualiser conclusion
+      header and the ticker (§7.10, DL9(h)); never "MISSION COMPLETE". %>
+  "objectives": [
+    {
+      "aimId": "c_safe_house",
+      "title": "Safe house",
+      "description": "Work out which contacts you can trust, deal with anyone you can't, then leave by the exit phone.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "conclusionScreen": { "type": "bond_visualiser", "bondVisualiserOpts": { "headerText": "EXTRACTED" } },
+      "tasks": [
+        { "taskId": "c_case_solved", "title": "Get every call right", "type": "manual", "status": "active" },
+        { "taskId": "c_extracted", "title": "Leave the safe house", "type": "manual", "status": "active" }
+      ]
+    }
+  ],
+
+  <%# Credits on c_ending (set by onClose at Finish). Outcome parity (§7.10): every
+      per-contact line exists for all three contacts. The "has left the network" lines are
+      the release credits lines (P10-K-C ink may reword them, keeping parity). %>
+  "music": {
+    "events": [
+      {
+        "trigger": "global_variable_changed:c_ending",
+        "condition": "globalVars.c_ending === true",
+        "playlist": "end",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "EXTRACTED",
+        "closingCard": {
+          "lines": [
+            { "text": "The safe house is empty now." },
+            { "text": "HaX will be checking your calls for a while.", "condition": "globalVars.c_hax_trust_down" },
+            { "text": "Whoever you trusted, you trusted on the evidence.", "condition": "!globalVars.c_hax_trust_down && !globalVars.c_sleeper_escaped" },
+            { "text": "You kept faith with everyone, and one of them did not deserve it.", "condition": "globalVars.c_sleeper_escaped && !globalVars.c_hax_trust_down" }
+          ]
+        },
+        "credits": [
+          { "text": "EXTRACTED", "style": "title" },
+          { "text": "SAFE HOUSE", "style": "subtitle" },
+          { "text": "" },
+          { "text": "A sleeper walked out of the safe house still trusted.", "style": "warning", "condition": "globalVars.c_sleeper_escaped" },
+          { "text": "HaX revoked your keycard and stopped trusting your judgement.", "style": "entry", "condition": "globalVars.c_hax_trust_down" },
+          { "text": "The network scattered.", "style": "entry", "condition": "globalVars.c_network_scattered" },
+          { "text": "Tariq Ahmed was taken down for nothing.", "style": "entry", "condition": "globalVars.deduction_outcome_ded_c_ahmed === 'wrong_guilty'" },
+          { "text": "Irena Novak was taken down for nothing.", "style": "entry", "condition": "globalVars.deduction_outcome_ded_c_novak === 'wrong_guilty'" },
+          { "text": "Claire Baptiste was taken down for nothing.", "style": "entry", "condition": "globalVars.deduction_outcome_ded_c_baptiste === 'wrong_guilty'" },
+          { "text": "Tariq Ahmed has left the network.", "style": "entry", "condition": "globalVars.c_released_ded_c_ahmed" },
+          { "text": "Irena Novak has left the network.", "style": "entry", "condition": "globalVars.c_released_ded_c_novak" },
+          { "text": "Claire Baptiste has left the network.", "style": "entry", "condition": "globalVars.c_released_ded_c_baptiste" }
+        ]
+      }
+    ]
+  },
+
+  <%# Top-level triggers (§4.6). Every cell grant here is rewritten to the route form in
+      what ships (§4.1). t_c_badge is keyed on { cardId, targetId, success } (P10b-E4 landed;
+      §9.3), with the route's room override (c_garage). Its actions
+      hold only the grant: what the reader "shows" is the cell's own text (text parity).
+      The three t_c_wait_* triggers give each waiting contact an act verdict when the comms
+      room is locked (HaX's lock choice, or the exit phone's confirm). %>
+  "triggers": [
+    { "id": "t_c_ahmed_locker", "on": "item_picked_up:notes", "where": { "itemId": "c_ahmed_kit_list" },
+      "actions": [ { "type": "grant_fact", "fact": "c_ahmed_kit_2" } ] },
+    { "id": "t_c_baptiste_bag", "on": "item_picked_up:notes", "where": { "itemId": "c_baptiste_kit_list" },
+      "actions": [ { "type": "grant_fact", "fact": "c_baptiste_kit_2" } ] },
+    { "id": "t_c_novak_bag", "on": "item_picked_up:notes", "where": { "itemId": "c_novak_bag_list" },
+      "actions": [ { "type": "grant_fact", "fact": "c_novak_kit_1" } ] },
+    { "id": "t_c_travel_log", "on": "item_picked_up:notes", "where": { "itemId": "c_travel_log" },
+      "actions": [ { "type": "grant_facts", "facts": ["c_ahmed_travel", "c_novak_travel"], "place": "the travel log in the office safe" } ] },
+    { "id": "t_c_door_log", "on": "global_variable_changed:c_door_log_done", "where": { "value": true },
+      "actions": [ { "type": "grant_facts", "facts": ["c_ahmed_alibi", "c_novak_alibi", "c_baptiste_alibi"], "place": "the door log in the garage" } ] },
+    { "id": "t_c_badge", "on": "card_emulated", "where": { "cardId": "c_novak_badge", "targetId": "c_garage", "success": true },
+      "actions": [ { "type": "grant_fact", "fact": "c_novak_alibi" } ] },
+    { "id": "t_c_bedroom_open", "on": "door_unlocked", "where": { "connectedRoom": "c_bedroom" },
+      "actions": [ { "type": "set_global", "key": "c_bedroom_opened", "value": true } ] },
+    { "id": "t_c_wait_ahmed", "on": "global_variable_changed:c_comms_locked", "where": { "value": true },
+      "condition": "globalVars.c_waiting_ded_c_ahmed",
+      "actions": [ { "type": "verdict", "suspect": "ded_c_ahmed", "value": "guilty", "kind": "act" } ] },
+    { "id": "t_c_wait_novak", "on": "global_variable_changed:c_comms_locked", "where": { "value": true },
+      "condition": "globalVars.c_waiting_ded_c_novak",
+      "actions": [ { "type": "verdict", "suspect": "ded_c_novak", "value": "guilty", "kind": "act" } ] },
+    { "id": "t_c_wait_baptiste", "on": "global_variable_changed:c_comms_locked", "where": { "value": true },
+      "condition": "globalVars.c_waiting_ded_c_baptiste",
+      "actions": [ { "type": "verdict", "suspect": "ded_c_baptiste", "value": "guilty", "kind": "act" } ] }
+  ],
+
+  <%# Map: the lounge is the hub. North: the office (PIN). East: the bedroom (the start
+      keycard). West: the garage (Novak's badge only). South: the comms room, a holding room
+      the player never enters (its reader wants c_comms_seal, and no card with that id
+      exists anywhere in the scenario, so the cloner cannot copy it and no player tool opens
+      it: the validator's "no item opens" warning for it is expected). Contacts sent there
+      leave the scene through #remove_npc. All rooms are 10x10, so every door aligns. %>
+  "rooms": {
+    "c_lounge": {
+      "type": "room_break",
+      "door_sign": "Lounge",
+      "connections": { "north": "c_office", "east": "c_bedroom", "west": "c_garage", "south": "c_comms" },
+      "npcs": [
+        <%# Ahmed (he): a witness with the §7.2 influence block. Ink: "show me your kit"
+            (his SAFETYNET phone, c_ahmed_kit_1), the paid gossip on Baptiste
+            (c_baptiste_travel), the bedroom door after a wrong call (#unlock_door:c_bedroom,
+            gated on c_keycard_revoked, a charged ask), the send-to-wait choice. %>
+        {
+          "id": "ded_c_ahmed",
+          "displayName": "Tariq Ahmed",
+          "npcType": "person",
+          "position": { "x": 3, "y": 4 },
+          "spriteSheet": "male_spy",
+          "storyPath": "scenarios/test_social_deduction_c/ink/ded_c_ahmed.json",
+          "currentKnot": "start",
+          "globalVarOnKO": "c_out_ded_c_ahmed",
+          "unlockable": ["c_bedroom"]
+        },
+        <%# Baptiste (she): a witness with the §7.2 influence block. Ink: "show me your
+            kit" (c_baptiste_kit_1, not charged), the bedroom door after a wrong call
+            (charged), the send-to-wait choice. %>
+        {
+          "id": "ded_c_baptiste",
+          "displayName": "Claire Baptiste",
+          "npcType": "person",
+          "position": { "x": 7, "y": 4 },
+          "spriteSheet": "female_telecom",
+          "storyPath": "scenarios/test_social_deduction_c/ink/ded_c_baptiste.json",
+          "currentKnot": "start",
+          "globalVarOnKO": "c_out_ded_c_baptiste",
+          "unlockable": ["c_bedroom"]
+        },
+        <%# HaX: a phone NPC registered in the start room. The opening message is a
+            timedConversation keyed on c_briefed (§7.8). The pull-out call fires on the
+            second wrong call (escalation, at verdict) and waits 600 ms for the chat the
+            verdict came from. %>
+        {
+          "id": "ded_c_handler",
+          "displayName": "Agent HaX",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "storyPath": "scenarios/test_social_deduction_c/ink/ded_c_handler.json",
+          "currentKnot": "start",
+          "timedConversation": {
+            "delay": 1500,
+            "targetKnot": "start",
+            "waitForEvent": "game_loaded",
+            "skipIfGlobal": "c_briefed",
+            "setGlobalOnStart": "c_briefed"
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:c_pull_out",
+              "condition": "globalVars.c_pull_out && !globalVars.c_leaving",
+              "conversationMode": "phone-chat",
+              "targetKnot": "pull_out",
+              "onceOnly": true,
+              "delayMs": 600
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "case-file",
+          "id": "c_board",
+          "name": "Case board",
+          "takeable": false,
+          "position": { "x": 5, "y": 2 },
+          "observations": "Your notes on the three contacts.",
+          "minigameData": {
+            "mode": "deduction"
+          }
+        },
+        <%# The close: never behind a locked door. The confirm locks the comms room first, so
+            every waiting contact gets an act verdict before verdict_close. %>
+        {
+          "type": "aes_emergency_phone1",
+          "id": "c_exit_phone",
+          "name": "Exit phone",
+          "takeable": false,
+          "position": { "x": 8, "y": 7 },
+          "observations": "A direct line to the extraction team. One call and you're out.",
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "text": "Call extraction and leave? Anyone in the comms room is locked in. Everyone else stays on as a trusted contact.",
+              "confirmLabel": "Call extraction",
+              "cancelLabel": "Not yet",
+              "onConfirm": [
+                { "type": "set_global", "key": "c_leaving", "value": true },
+                { "type": "set_global", "key": "c_comms_locked", "value": true },
+                { "type": "verdict_close" }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "c_garage_sign",
+          "name": "Sign by the garage door",
+          "takeable": false,
+          "readable": true,
+          "position": { "x": 1, "y": 3 },
+          "text": "Garage: house badges only. The reader logs every swipe. Need in? Ask Irena Novak. She works in the office, through the north door.",
+          "observations": "A printed sign taped beside the garage door."
+        },
+        {
+          "type": "notes",
+          "id": "c_comms_sign",
+          "name": "Sign by the comms door",
+          "takeable": false,
+          "readable": true,
+          "position": { "x": 4, "y": 7 },
+          "text": "Comms room: HaX opens and locks it remotely.",
+          "observations": "A printed sign taped beside the comms room door."
+        }
+      ]
+    },
+
+    "c_comms": {
+      "type": "room_closet",
+      "door_sign": "Comms room",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": "c_comms_seal",
+      "connections": { "north": "c_lounge" },
+      "npcs": [],
+      "objects": []
+    },
+
+    <%# The bedroom: opened by the start keycard (DL8 counts it as an opening room). After a
+        wrong call the keycard is gone; Ahmed or Baptiste opens it on a charged ask, and HaX
+        gives the office code once neither will. Baptiste's kit bag is in a lockpick-only
+        drawer (a closed container: not an opening fact, §8), and its list also carries the
+        office code. %>
+    "c_bedroom": {
+      "type": "room_office",
+      "door_sign": "Bedroom",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": "c_safehouse_card",
+      "connections": { "west": "c_lounge" },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "safe",
+          "id": "c_bedroom_drawer",
+          "name": "Chest of drawers",
+          "position": "as-type:filing_cabinet_locked",
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "keyPins": [30, 50, 20, 40],
+          "difficulty": "easy",
+          "observations": "A chest of drawers. The bottom drawer is locked, and no key for it is anywhere in the house.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "c_baptiste_kit_list",
+              "name": "Baptiste's bag",
+              "takeable": true,
+              "readable": true,
+              "puzzle_graph_unlocks": ["c_office"],
+              "text": "A canvas kit bag stencilled C.B. Inside: a standard SAFETYNET field kit, torch, gloves, sample jars, the seals unbroken. Tucked in the side pocket, a slip of paper: OFFICE 5183.",
+              "observations": "A canvas kit bag with C.B. stencilled on the flap."
+            }
+          ]
+        }
+      ]
+    },
+
+    <%# The office: PIN 5183 (from Baptiste's bag, or HaX after a wrong call). Novak at the
+        desk with her badge (itemsHeld for a KO drop and her wait line's #give_item; rfidCard
+        for #clone_keycard, whose clone takes rfidCard.name, the name t_c_badge matches).
+        Her bag in a locked drawer, Ahmed's locker, the travel log in a PIN safe whose code
+        is on a note under the desk. Every lock here is lockpick-only or a PIN. %>
+    "c_office": {
+      "type": "room_ceo",
+      "door_sign": "Office",
+      "locked": true,
+      "lockType": "pin",
+      "requires": "5183",
+      "connections": { "south": "c_lounge" },
+      "npcs": [
+        {
+          "id": "ded_c_novak",
+          "displayName": "Irena Novak",
+          "npcType": "person",
+          "position": { "x": 4, "y": 4 },
+          "spriteSheet": "female_scientist",
+          "storyPath": "scenarios/test_social_deduction_c/ink/ded_c_novak.json",
+          "currentKnot": "start",
+          "rfidCard": { "card_id": "c_novak_badge", "rfid_protocol": "EM4100", "name": "Novak's badge" },
+          "itemsHeld": [
+            {
+              "type": "keycard",
+              "id": "c_novak_badge_card",
+              "name": "Novak's badge",
+              "takeable": true,
+              "card_id": "c_novak_badge",
+              "rfid_protocol": "EM4100",
+              "puzzle_graph_unlocks": ["c_garage"],
+              "observations": "Irena Novak's badge. It opens the garage door."
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "safe",
+          "id": "c_novak_drawer",
+          "name": "Novak's desk drawer",
+          "position": "as-type:filing_cabinet_locked",
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "keyPins": [45, 25, 55, 35],
+          "difficulty": "easy",
+          "observations": "A locked desk drawer with a bag wedged inside. No key for it is anywhere in the house.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "c_novak_bag_list",
+              "name": "Novak's bag",
+              "takeable": true,
+              "readable": true,
+              "text": "A worn leather satchel. Wallet, keys, a paperback. Under the lining, a cheap burner phone with a cult sigil scratched into the back. It is not SAFETYNET issue.",
+              "observations": "A worn leather satchel."
+            }
+          ]
+        },
+        {
+          "type": "safe",
+          "id": "c_ahmed_locker",
+          "name": "Ahmed's locker",
+          "position": "as-type:filing_cabinet_locked",
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "keyPins": [20, 40, 30, 50],
+          "difficulty": "easy",
+          "observations": "A grey locker with T. AHMED on a strip of tape. No key for it is anywhere in this house.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "c_ahmed_kit_list",
+              "name": "Ahmed's canvas roll",
+              "takeable": true,
+              "readable": true,
+              "text": "A canvas roll tied with string: a standard SAFETYNET field kit, torch, gloves, sample jars, the seals unbroken.",
+              "observations": "A neat canvas roll, tied with string."
+            }
+          ]
+        },
+        {
+          "type": "safe",
+          "id": "c_office_safe",
+          "name": "Office safe",
+          "position": { "x": 8, "y": 6 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "1890",
+          "observations": "A squat wall safe with a four-digit keypad.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "c_travel_log",
+              "name": "Travel log",
+              "takeable": true,
+              "readable": true,
+              "text": "SIGN-OUTS, THIS MONTH\n\n3rd: I. Novak. Quarry site. Back 23:10.\n14th: T. Ahmed. Quarry site, samples for HaX. Back 19:40.\n19th: I. Novak. Quarry site. Back 02:15.",
+              "observations": "A ledger of who signed out of the safe house, and where to."
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "c_safe_note",
+          "name": "Note under the desk",
+          "takeable": true,
+          "readable": true,
+          "position": { "x": 5, "y": 5 },
+          "puzzle_graph_unlocks": ["c_office_safe"],
+          "text": "Safe: 1890. Don't forget it again.",
+          "observations": "A slip of paper taped to the underside of the desk."
+        }
+      ]
+    },
+
+    <%# The garage: its reader takes only Novak's badge (a clone, or the real card she left
+        or dropped). The door log is a relabelled VPN log (fixtures only, §7.11): user = badge
+        holder, ip = the door, country UK, mfa YES, result ACCEPT, timestamp = the swipe. Its
+        single flaggable anomaly is a non-suspect row (a maintenance badge out of hours), so
+        completing it singles out no contact; completion grants every contact's alibi cell.
+        minigameData follows sis02_energy's log filter; left out: additionalTabs,
+        requireAllTabs, progressActions, flagConfirmBodyClosed (one tab, no cut cable). %>
+    "c_garage": {
+      "type": "room_servers",
+      "door_sign": "Garage",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": "c_novak_badge",
+      "connections": { "east": "c_lounge" },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "log_filter_terminal",
+          "id": "c_door_log",
+          "name": "Garage door log",
+          "position": "as-type:pc",
+          "takeable": false,
+          "observations": "The terminal that records every swipe at the garage door.",
+          "minigameData": {
+            "minigameId": "log-filter",
+            "title": "SAFE HOUSE // GARAGE DOOR LOG, NIGHT OF THE LEAK",
+            "logType": "vpn",
+            "logEntries": [
+              { "timestamp": "2026-10-11 19:02", "user": "t.ahmed", "ip": "GARAGE", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+              { "timestamp": "2026-10-11 19:48", "user": "t.ahmed", "ip": "GARAGE", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+              { "timestamp": "2026-10-11 20:30", "user": "c.baptiste", "ip": "GARAGE", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+              { "timestamp": "2026-10-11 21:15", "user": "c.baptiste", "ip": "GARAGE", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+              { "timestamp": "2026-10-11 22:05", "user": "i.novak", "ip": "GARAGE", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+              { "timestamp": "2026-10-12 02:12", "user": "maint.svc", "ip": "GARAGE", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+              { "timestamp": "2026-10-12 03:40", "user": "i.novak", "ip": "GARAGE", "country": "UK", "mfa": "YES", "result": "ACCEPT" },
+              { "timestamp": "2026-10-12 07:30", "user": "t.ahmed", "ip": "GARAGE", "country": "UK", "mfa": "YES", "result": "ACCEPT" }
+            ],
+            "anomaly": {
+              "user": "maint.svc",
+              "ip": "GARAGE",
+              "country": "UK",
+              "mfa": "YES",
+              "result": "ACCEPT",
+              "timestamp": "2026-10-12 02:12"
+            },
+            "threatIntel": {
+              "ip": "GARAGE",
+              "asn": "None (a door reader, not a network address)",
+              "type": "Garage door reader",
+              "location": "Safe house, garage side door",
+              "lastFlagged": "Never",
+              "knownBad": false
+            },
+            "accountHistory": {
+              "account": "maint.svc",
+              "fullName": "Maintenance badge (shared)",
+              "contractor": "Building maintenance",
+              "role": "Boiler and alarm servicing, weekdays 09:00 to 17:00",
+              "accessLevel": "MAINTENANCE",
+              "status": "ACTIVE",
+              "lastLegitimateSession": "2026-10-09 10:20",
+              "currentSession": "2026-10-12 02:12",
+              "anomalyBadge": "OUT OF HOURS: MAINTENANCE BADGE AT 02:12"
+            },
+            "instructionText": "Click a swipe to open it, then press FLAG SWIPE on the one badge with no business at this door that night. Flagging it finishes the log and puts every contact's swipes on your board.",
+            "flagRejectedBody": "That badge belongs to a contact, and the board will hold the swipe. Look for a badge with no business here that night.",
+            "flagActionLabel": "FLAG SWIPE",
+            "flagConfirmTitle": "CONFIRM SWIPE FLAG",
+            "flagConfirmBody": "The shared maintenance badge opened the garage at 02:12. Maintenance works weekdays, nine to five, and nobody booked a visit.",
+            "completeBanner": "Door log reviewed. Every contact's swipes for the night are on your board.",
+            "completionActions": [ { "type": "set_global", "key": "c_door_log_done", "value": true } ]
+          }
+        }
+      ]
+    }
+  },
+
+  "social": {
+    "people": [
+      { "id": "ded_c_ahmed", "name": "Tariq Ahmed", "role": "Field contact" },
+      { "id": "ded_c_novak", "name": "Irena Novak", "role": "Field contact" },
+      { "id": "ded_c_baptiste", "name": "Claire Baptiste", "role": "Field contact" },
+      { "id": "ded_c_handler", "name": "Agent HaX", "role": "Your handler" }
+    ],
+    "characters": {
+      "ded_c_ahmed": {
+        "influence": { "global": "ded_c_ahmed_influence", "min": -100, "max": 100, "start": 0 },
+        "thresholds": [
+          { "id": "wary", "at": -20, "effects": [ { "type": "setGlobal", "global": "ded_c_ahmed_wary", "value": true, "clearOnRearm": true } ] },
+          { "id": "refuses", "at": -40, "effects": [ { "type": "endConversation" } ] },
+          { "id": "reports", "at": -60, "effects": [ { "type": "setGlobal", "global": "ded_c_ahmed_reported", "value": true } ] }
+        ],
+        "channels": { "person": "ded_c_ahmed" },
+        "syncedVars": ["ded_c_ahmed_wary", "ded_c_ahmed_reported", "ded_c_ahmed_questions", "ded_c_ahmed_kind_given"]
+      },
+      "ded_c_baptiste": {
+        "influence": { "global": "ded_c_baptiste_influence", "min": -100, "max": 100, "start": 0 },
+        "thresholds": [
+          { "id": "wary", "at": -20, "effects": [ { "type": "setGlobal", "global": "ded_c_baptiste_wary", "value": true, "clearOnRearm": true } ] },
+          { "id": "refuses", "at": -40, "effects": [ { "type": "endConversation" } ] },
+          { "id": "reports", "at": -60, "effects": [ { "type": "setGlobal", "global": "ded_c_baptiste_reported", "value": true } ] }
+        ],
+        "channels": { "person": "ded_c_baptiste" },
+        "syncedVars": ["ded_c_baptiste_wary", "ded_c_baptiste_reported", "ded_c_baptiste_questions", "ded_c_baptiste_kind_given"]
+      },
+      "ded_c_novak": {
+        "influence": { "global": "ded_c_novak_influence", "min": -100, "max": 100, "start": 0 },
+        "thresholds": [
+          { "id": "wary", "at": -20, "effects": [ { "type": "setGlobal", "global": "ded_c_novak_wary", "value": true, "clearOnRearm": true } ] },
+          { "id": "refuses", "at": -40, "effects": [ { "type": "endConversation" } ] },
+          { "id": "reports", "at": -60, "effects": [ { "type": "setGlobal", "global": "ded_c_novak_reported", "value": true } ] }
+        ],
+        "channels": { "person": "ded_c_novak" },
+        "syncedVars": ["ded_c_novak_wary", "ded_c_novak_reported", "ded_c_novak_questions", "ded_c_novak_kind_given"]
+      }
+    },
+    "intelFacts": {
+      "c_ahmed_kit_1": {
+        "text": "Ahmed set a SAFETYNET phone on the table in front of you.",
+        "label": "Ahmed: SAFETYNET phone",
+        "subject": "ded_c_ahmed",
+        "source": "ded_c_ahmed",
+        "deduction": { "suspect": "ded_c_ahmed", "clue": "safenet_phone",
+          "routes": [ { "via": "npc", "id": "ded_c_ahmed", "_why": "he puts the phone on the table" } ] }
+      },
+      "c_ahmed_kit_2": {
+        "text": "Ahmed's locker holds a standard field kit, the seals unbroken.",
+        "label": "Ahmed: field kit",
+        "subject": "ded_c_ahmed",
+        "source": "c_ahmed_locker",
+        "deduction": { "suspect": "ded_c_ahmed", "clue": "field_kit",
+          "routes": [ { "via": "trigger", "id": "t_c_ahmed_locker", "place": "Ahmed's locker in the office" } ] }
+      },
+      "c_ahmed_travel": {
+        "text": "The travel log has Ahmed signing out to the quarry site on the 14th.",
+        "label": "Ahmed: went to the quarry site",
+        "subject": "ded_c_ahmed",
+        "source": "c_office_safe",
+        "deduction": { "suspect": "ded_c_ahmed", "clue": "quarry_trip",
+          "routes": [ { "via": "trigger", "id": "t_c_travel_log", "place": "the travel log in the office safe" } ] }
+      },
+      "c_ahmed_alibi": {
+        "text": "The garage door log has Ahmed out and back by 19:48 on the night of the leak, and not at the door again until 07:30. His evening errand is on HaX's sheet.",
+        "label": "Ahmed: verified alibi",
+        "subject": "ded_c_ahmed",
+        "source": "c_door_log",
+        "deduction": { "suspect": "ded_c_ahmed", "clue": "verified_alibi",
+          "routes": [ { "via": "trigger", "id": "t_c_door_log", "place": "the door log in the garage" } ] }
+      },
+      "c_novak_kit_1": {
+        "text": "Novak's bag holds a cheap burner phone with a cult sigil scratched into the back. It is not SAFETYNET issue.",
+        "label": "Novak: cult-issued burner",
+        "subject": "ded_c_novak",
+        "source": "c_novak_drawer",
+        "deduction": { "suspect": "ded_c_novak", "clue": "cult_burner",
+          "routes": [ { "via": "trigger", "id": "t_c_novak_bag", "place": "Novak's bag in the office" } ] }
+      },
+      "c_novak_kit_2": {
+        "text": "Novak set a SAFETYNET phone on the table in front of you.",
+        "label": "Novak: SAFETYNET phone",
+        "subject": "ded_c_novak",
+        "source": "ded_c_novak",
+        "deduction": { "suspect": "ded_c_novak", "clue": "safenet_phone",
+          "routes": [ { "via": "npc", "id": "ded_c_novak", "_why": "she puts the phone on the table" } ] }
+      },
+      "c_novak_travel": {
+        "text": "The travel log has Novak signing out to the quarry site on the 3rd and the 19th.",
+        "label": "Novak: went to the quarry site",
+        "subject": "ded_c_novak",
+        "source": "c_office_safe",
+        "deduction": { "suspect": "ded_c_novak", "clue": "quarry_trip",
+          "routes": [ { "via": "trigger", "id": "t_c_travel_log", "place": "the travel log in the office safe" } ] }
+      },
+      "c_novak_alibi": {
+        "text": "Garage reader: Novak's badge opened the door at 03:40 on the night of the leak. Nothing puts her anywhere else.",
+        "label": "Novak: no alibi",
+        "subject": "ded_c_novak",
+        "source": "c_door_log",
+        "deduction": { "suspect": "ded_c_novak", "clue": "no_alibi",
+          "routes": [
+            { "via": "trigger", "id": "t_c_door_log", "place": "the door log in the garage" },
+            { "via": "trigger", "id": "t_c_badge", "room": "c_lounge", "place": "the garage door reader" }
+          ] }
+      },
+      "c_baptiste_kit_1": {
+        "text": "Baptiste set a SAFETYNET phone on the table in front of you.",
+        "label": "Baptiste: SAFETYNET phone",
+        "subject": "ded_c_baptiste",
+        "source": "ded_c_baptiste",
+        "deduction": { "suspect": "ded_c_baptiste", "clue": "safenet_phone",
+          "routes": [ { "via": "npc", "id": "ded_c_baptiste", "_why": "she puts the phone on the table" } ] }
+      },
+      "c_baptiste_kit_2": {
+        "text": "Baptiste's kit bag holds a standard field kit, the seals unbroken.",
+        "label": "Baptiste: field kit",
+        "subject": "ded_c_baptiste",
+        "source": "c_bedroom_drawer",
+        "deduction": { "suspect": "ded_c_baptiste", "clue": "field_kit",
+          "routes": [ { "via": "trigger", "id": "t_c_baptiste_bag", "place": "Baptiste's kit bag in the bedroom" } ] }
+      },
+      "c_baptiste_travel": {
+        "text": "Ahmed says Baptiste has never been to the quarry site.",
+        "label": "Baptiste: never went to the quarry site",
+        "subject": "ded_c_baptiste",
+        "source": "ded_c_ahmed",
+        "deduction": { "suspect": "ded_c_baptiste", "clue": "no_quarry_trip",
+          "routes": [ { "via": "npc", "id": "ded_c_ahmed" } ] }
+      },
+      "c_baptiste_alibi": {
+        "text": "The garage door log has Baptiste out and back by 21:15 on the night of the leak, and not at the door again that night. Her run is on HaX's sheet.",
+        "label": "Baptiste: verified alibi",
+        "subject": "ded_c_baptiste",
+        "source": "c_door_log",
+        "deduction": { "suspect": "ded_c_baptiste", "clue": "verified_alibi",
+          "routes": [ { "via": "trigger", "id": "t_c_door_log", "place": "the door log in the garage" } ] }
+      }
+    },
+
+    "deduction": {
+      "title": "Safe house",
+      "verdictNoun": { "guilty": "Sleeper", "clear": "Not a sleeper" },
+      "suspects": ["ded_c_ahmed", "ded_c_novak", "ded_c_baptiste"],
+      "slots": [
+        { "id": "kit", "label": "What they carry", "perSuspect": "oneOrMore" },
+        { "id": "travel", "label": "Where they have been", "perSuspect": "exactlyOne" },
+        { "id": "alibi", "label": "The night of the leak", "perSuspect": "exactlyOne" }
+      ],
+      "clues": {
+        "cult_burner": { "slot": "kit", "label": "cult-issued burner", "marked": true, "count": 1, "clause": "carries a cult-issued burner" },
+        "safenet_phone": { "slot": "kit", "label": "SAFETYNET phone", "count": 3 },
+        "field_kit": { "slot": "kit", "label": "field kit", "count": 2 },
+        "quarry_trip": { "slot": "travel", "label": "went to the quarry site", "count": 2 },
+        "no_quarry_trip": { "slot": "travel", "label": "never went to the quarry site", "count": 1 },
+        "verified_alibi": { "slot": "alibi", "label": "verified alibi", "count": 2 },
+        "no_alibi": { "slot": "alibi", "label": "no alibi", "count": 1 }
+      },
+      "profiles": [
+        {
+          "id": "sleeper",
+          "label": "Sleeper",
+          "text": "Carries a cult-issued burner (there is one), or went to the quarry site and has no verified alibi for the night of the leak.",
+          "parts": { "join": "any", "items": ["Carries a cult-issued burner (there is one)", "went to the quarry site and has no verified alibi for the night of the leak"] },
+          "rule": { "any": [
+            { "has": "cult_burner" },
+            { "all": [ { "has": "quarry_trip" }, { "not": { "has": "verified_alibi" } } ] }
+          ] }
+        }
+      ],
+      "solution": { "ded_c_ahmed": null, "ded_c_novak": "sleeper", "ded_c_baptiste": null },
+      "brief": { "source": "scenario_brief" },
+      "verdicts": { "allowed": ["ko", "act"], "when": "anytime", "reveal": "end" },
+      <%# The hidden stakes line says a call costs something and what makes a call, never what
+          it costs (newcomer playtest: the engine default read as "nothing is known"). %>
+      "strings": {
+        "stakesHidden": "The stakes are not known. A wrong call costs you something straight away, and you find out what when it happens. Locking someone in the comms room, or knocking them out, is a call."
+      },
+      "closeHint": "Every contact has a verdict. Use the exit phone when you're ready to leave.",
+      "closeRoute": "How this case closes: use the exit phone in the lounge. Anyone you haven't named stays on as a trusted contact.",
+      "stakes": {
+        "rigidity": "costly",
+        "disclosure": "hidden",
+        "twistNote": "Trust no one. The player is not told what a wrong call costs. Losing the keycard straight after a wrong takedown tells them they got it wrong, but not why; the debrief explains.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [
+          { "type": "remove_item", "item": "c_keycard", "at": "verdict", "_why": "C's cost lands in play (§9.3): losing the keycard at once tells the player a call was wrong, not why" },
+          { "type": "revoke_card", "card_id": "c_safehouse_card", "at": "verdict", "_why": "the same cost: a clone of the keycard made before the call stops opening the bedroom too" },
+          { "type": "hint", "title": "Safe house", "message": "HaX revokes your safe-house keycard.", "at": "verdict", "_why": "says why the keycard went, not which call was wrong" },
+          { "type": "set_global", "key": "c_keycard_revoked", "value": true, "at": "verdict", "_why": "HaX's office-code choice and the contacts' bedroom asks read it in play" },
+          { "type": "set_global", "key": "c_hax_trust_down", "value": true }
+        ],
+        "onMissedGuilty": [ { "type": "set_global", "key": "c_sleeper_escaped", "value": true } ],
+        "onRightClear": [],
+        "escalation": [
+          { "wrongCount": 2, "actions": [
+            { "type": "set_global", "key": "c_pull_out", "value": true, "cost": true, "at": "verdict", "_why": "HaX's pull-out message comes in play, at the second wrong call (§9.3)" },
+            { "type": "set_global", "key": "c_network_scattered", "value": true }
+          ] }
+        ],
+        "solvedTask": "c_case_solved",
+        "onClose": [
+          { "type": "complete_task", "taskId": "c_extracted" },
+          { "type": "set_global", "key": "c_ending", "value": true }
+        ]
+      },
+      "nudge": false,
+      "countsView": "list",
+      "debrief": {
+        "closingLine": "What made Novak a sleeper was a cult burner she carried. A badge can be copied in seconds, so a swipe at the garage door could never convict her alone.",
+        "notes": [
+          { "suspect": "ded_c_ahmed", "condition": "globalVars.se_intel_c_ahmed_alibi", "text": "The door log put Ahmed out and back by 19:48." },
+          { "suspect": "ded_c_ahmed", "condition": "!globalVars.se_intel_c_ahmed_alibi", "text": "You never found his alibi. The garage door log would have cleared him: out and back by 19:48." },
+          { "suspect": "ded_c_ahmed", "condition": "!globalVars.se_intel_c_ahmed_travel", "text": "You never found his quarry trip. The travel log in the office safe would have shown it." },
+          { "suspect": "ded_c_baptiste", "condition": "!globalVars.se_intel_c_baptiste_alibi", "text": "You never found her alibi. The garage door log would have cleared her: out and back by 21:15." },
+          { "suspect": "ded_c_baptiste", "condition": "!globalVars.se_intel_c_baptiste_travel", "text": "Ahmed did not tell you she had never been to the quarry. He would have." },
+          { "suspect": "ded_c_novak", "condition": "!globalVars.se_intel_c_novak_travel", "text": "You never found her quarry trips. The travel log in the office safe would have shown two." },
+          { "suspect": "ded_c_ahmed", "condition": "globalVars.c_released_ded_c_ahmed", "text": "Sending Ahmed to wait was a call against him. Letting him go undid it: he walked out free, and you were right to check." },
+          { "suspect": "ded_c_baptiste", "condition": "globalVars.c_released_ded_c_baptiste", "text": "Sending Baptiste to wait was a call against her. Letting her go undid it: she walked out free, and you were right to check." },
+          { "suspect": "ded_c_novak", "condition": "globalVars.c_released_ded_c_novak", "text": "You sent Novak to wait, then let her go." },
+          { "suspect": "ded_c_ahmed", "condition": "globalVars.deduction_outcome_ded_c_ahmed === 'wrong_guilty'", "text": "The profile needs both: the trip and no alibi. Being somewhere suspicious isn't enough." },
+          { "suspect": "ded_c_novak", "condition": "globalVars.deduction_outcome_ded_c_novak === 'missed_guilty' && globalVars.se_intel_c_novak_kit_2", "text": "Novak showed you her phone and said that was all she carried. The burner was in her bag. Leaving something out is a lie too." },
+          { "suspect": "ded_c_novak", "condition": "globalVars.deduction_outcome_ded_c_novak === 'missed_guilty' && !globalVars.se_intel_c_novak_kit_2", "text": "Novak's bag in the office held the burner. Her phone was the only thing she would have shown you." }
+        ]
+      }
+    }
+  }
+}

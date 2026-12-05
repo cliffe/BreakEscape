@@ -1,0 +1,13 @@
+{
+  "key": "000187aad47f1452cd65397bfd14947c",
+  "npc": "dr_sharma",
+  "text": "A random fault doesn't pick the one drug that kills. This one did. Your audit asked for a device risk register six months ago, with someone watching the library.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:33:12Z"
+}

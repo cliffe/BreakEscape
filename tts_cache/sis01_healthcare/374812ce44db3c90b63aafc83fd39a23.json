@@ -1,0 +1,13 @@
+{
+  "key": "374812ce44db3c90b63aafc83fd39a23",
+  "npc": "helen_carver",
+  "text": "I'd rather you gave them a recommendation, but they own this risk. Come at nine and lay out the costs. We're not paying.",
+  "voice": "Pulcherrima",
+  "style": "NHS chief information officer in her mid-fifties, decisive and under pressure, clipped and authoritative. Speak with a consistent well-spoken North Yorkshire (Harrogate) accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T04:51:15Z"
+}

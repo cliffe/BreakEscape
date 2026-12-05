@@ -1,0 +1,8 @@
+{
+  "display_name": "Showcase: The Last Course",
+  "description": "A deduction showcase: a country-house poisoning, four guests, a storm clock and a keypad that only knows codes. Shows the case board, clue counts, the pigeonhole step, the nudge and a strict final call.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing",
+  "scoring": "tasks"
+}

@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "note": "SEVER bypass with only Ravi's sign-off"
+  },
+  {
+   "set": {
+    "itsec_authorised": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "doesn't hold",
+    "Understood"
+   ]
+  },
+  {
+   "set": {
+    "network_isolated": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "I had Ravi",
+    "I'll come back"
+   ]
+  },
+  {
+   "said": [
+    "Half a process"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

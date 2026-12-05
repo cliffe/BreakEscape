@@ -1,0 +1,23 @@
+{
+ "steps": [
+  {
+   "note": "Bed 2 rescued, Bed 4 escalated so the crash team"
+  },
+  {
+   "set": {
+    "bed2_alarm_raised": true,
+    "bed4_escalated": true
+   }
+  },
+  {
+   "talk": "bed2",
+   "picks": [
+    "Step back"
+   ],
+   "knot": "rescued"
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

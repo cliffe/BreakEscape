@@ -1,0 +1,13 @@
+{
+  "key": "79e03cd6cafd422b99c3434a10840c45",
+  "npc": "anjali_rao",
+  "text": "Start at the kiosk. I'll be here when you're done.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca08_after_the_click",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T18:06:47Z"
+}

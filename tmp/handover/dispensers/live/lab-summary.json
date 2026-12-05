@@ -1,0 +1,129 @@
+{
+ "gid": "14708",
+ "mode": "lab",
+ "passed": 24,
+ "failed": 0,
+ "pageErrors": 0,
+ "checks": [
+  {
+   "name": "coffee: item reached inventory with a toast",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "coffee: server holds it (second dispense answers held)",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "coffee: already-holding notice, no second item",
+   "pass": true,
+   "shot": "tmp/handover/dispensers/live/lab-coffee-held.png"
+  },
+  {
+   "name": "coffee: consumed from inventory (item gone, sound fired)",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "coffee: after consuming, the server dispenses another (removal synced)",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "water: item reached inventory with a toast",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "water: already-holding notice, no second item",
+   "pass": true,
+   "shot": "tmp/handover/dispensers/live/lab-water-held.png"
+  },
+  {
+   "name": "water: consumed from inventory (item gone, sound fired)",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "fridge0: menu offers Read it and Take something to eat",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "fridge0: item reached inventory with a toast",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "fridge: already-holding notice, no second item",
+   "pass": true,
+   "shot": "tmp/handover/dispensers/live/lab-fridge-held.png"
+  },
+  {
+   "name": "fridge pizza_boxes1: consumed from inventory (item gone, sound fired)",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "fridge1: menu offers Read it and Take something to eat",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "fridge1: item reached inventory with a toast",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "fridge pizza_boxes1: consumed from inventory (item gone, sound fired)",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "fridge2: menu offers Read it and Take something to eat",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "fridge2: item reached inventory with a toast",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "fridge pizza_boxes1: consumed from inventory (item gone, sound fired)",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "fridge3: menu offers Read it and Take something to eat",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "fridge3: item reached inventory with a toast",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "fridge cake1: consumed from inventory (item gone, sound fired)",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "fridge: both cake and pizza appeared",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "fridge: Read it shows the rota clue",
+   "pass": true,
+   "shot": "tmp/handover/dispensers/live/lab-fridge-read.png"
+  },
+  {
+   "name": "page errors 0",
+   "pass": true,
+   "shot": null
+  }
+ ]
+}

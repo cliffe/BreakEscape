@@ -1,0 +1,24 @@
+{
+ "steps": [
+  {
+   "note": "Bed 2 rescued, Sarah at the bedside"
+  },
+  {
+   "set": {
+    "bed2_alarm_raised": true,
+    "sarah_at_bed2": true,
+    "bed4_escalated": true
+   }
+  },
+  {
+   "talk": "bed2",
+   "picks": [
+    "Step back"
+   ],
+   "knot": "rescued"
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

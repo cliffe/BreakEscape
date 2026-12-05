@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "Isolated, risk accepted not controlled"
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true,
+    "isolation_risk_accepted": true,
+    "backup_restore_initiated": true,
+    "backup_recovery_source": "tape_library"
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    0,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "No printouts went out",
+    "The gap was written down with a name against it"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

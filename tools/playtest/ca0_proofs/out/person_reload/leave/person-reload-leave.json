@@ -1,0 +1,412 @@
+{
+ "mode": "leave",
+ "gid": "14228",
+ "steps": [
+  {
+   "n": "open",
+   "r": "started"
+  },
+  {
+   "n": "hub",
+   "which": {
+    "id": "person-chat",
+    "type": "PersonChatMinigame",
+    "title": "Delphine Arvanitis",
+    "isActive": true
+   },
+   "text": "Morning. Can I help you?",
+   "choices": [
+    "I'm double-parked with a full run on, any chance you can be ",
+    "No need to sign me in, I'll be thirty seconds and straight b",
+    "Any chance you can buzz me through to the studio?",
+    "Not to worry, I'll leave it at the desk. Cheers."
+   ],
+   "ended": false,
+   "keys": [
+    "id",
+    "type",
+    "title",
+    "isActive",
+    "available",
+    "returnsToContainer",
+    "isComplete",
+    "result",
+    "text",
+    "controls",
+    "fields",
+    "npcId"
+   ]
+  },
+  {
+   "n": "leave",
+   "r": {
+    "ok": true,
+    "clicked": "4. Not to worry, I'll leave it at the desk. Cheers."
+   }
+  },
+  {
+   "n": "before-reload",
+   "which": {
+    "id": "person-chat",
+    "type": "PersonChatMinigame",
+    "title": "Delphine Arvanitis",
+    "isActive": true
+   },
+   "text": "Not to worry, I'll leave it at the desk. Cheers.",
+   "choices": [],
+   "ended": true,
+   "keys": [
+    "id",
+    "type",
+    "title",
+    "isActive",
+    "available",
+    "returnsToContainer",
+    "isComplete",
+    "result",
+    "text",
+    "controls",
+    "fields",
+    "npcId"
+   ],
+   "globals": {
+    "ca12_entered": false,
+    "ca12_door_cue": false,
+    "ca12_world_on": false,
+    "ca12_desk_pass": false,
+    "ca12_gate_open": false,
+    "ca12_runner_go": false,
+    "ca12_tailgated": false,
+    "ca12_challenged": false,
+    "ca12_world_done": false,
+    "ca12_door_missed": false,
+    "ca12_novest_hint": false,
+    "ca12_delphine_back": false,
+    "ca12_guard_alerted": false,
+    "ca12_wearing_hivis": false,
+    "ca12_delphine_at_door": false,
+    "pretext_merrin_front_desk_state": {
+     "callId": "merrin_front_desk",
+     "character": "delphine",
+     "npcId": "delphine_reception",
+     "channel": "person",
+     "turn": 0,
+     "refusals": 0,
+     "lowestInfluence": null,
+     "openMismatches": [],
+     "pendingVerification": [],
+     "pendingVerificationAsk": null,
+     "verified": {},
+     "provenFacts": [],
+     "grantedAsks": [],
+     "reportedThisCall": false,
+     "reportReason": null,
+     "blanks": {},
+     "log": [],
+     "open": true
+    },
+    "pretext_merrin_front_desk_lowest": 0,
+    "pretext_merrin_front_desk_outcome": "",
+    "pretext_merrin_front_desk_reports": 0,
+    "episode_e12_visitor_tailgater_state": {},
+    "episode_e12_visitor_tailgater_defend_percent": 0,
+    "episode_e12_visitor_tailgater_defend_complete": false,
+    "episode_e12_visitor_tailgater_defend_reportRate": 0
+   }
+  },
+  {
+   "n": "after-reload",
+   "which": null,
+   "globals": {
+    "ca12_entered": false,
+    "ca12_door_cue": false,
+    "ca12_world_on": false,
+    "ca12_desk_pass": false,
+    "ca12_gate_open": false,
+    "ca12_runner_go": false,
+    "ca12_tailgated": false,
+    "ca12_challenged": false,
+    "ca12_world_done": false,
+    "ca12_door_missed": false,
+    "ca12_novest_hint": false,
+    "ca12_delphine_back": false,
+    "ca12_guard_alerted": false,
+    "ca12_wearing_hivis": false,
+    "ca12_delphine_at_door": false,
+    "pretext_merrin_front_desk_state": {
+     "log": [],
+     "open": true,
+     "turn": 0,
+     "npcId": "delphine_reception",
+     "blanks": {},
+     "callId": "merrin_front_desk",
+     "channel": "person",
+     "refusals": 0,
+     "verified": {},
+     "character": "delphine",
+     "grantedAsks": [],
+     "provenFacts": [],
+     "reportReason": null,
+     "openMismatches": [],
+     "lowestInfluence": null,
+     "reportedThisCall": false,
+     "pendingVerification": [],
+     "pendingVerificationAsk": null
+    },
+    "pretext_merrin_front_desk_lowest": 0,
+    "pretext_merrin_front_desk_outcome": "",
+    "pretext_merrin_front_desk_reports": 0,
+    "episode_e12_visitor_tailgater_state": {},
+    "episode_e12_visitor_tailgater_defend_percent": 0,
+    "episode_e12_visitor_tailgater_defend_complete": false,
+    "episode_e12_visitor_tailgater_defend_reportRate": 0
+   }
+  },
+  {
+   "n": "reopen",
+   "r": "started"
+  },
+  {
+   "n": "after-reopen",
+   "which": {
+    "id": "person-chat",
+    "type": "PersonChatMinigame",
+    "title": "Delphine Arvanitis",
+    "isActive": true
+   },
+   "text": "Morning. Can I help you?",
+   "choices": [
+    "I'm double-parked with a full run on, any chance you can be ",
+    "No need to sign me in, I'll be thirty seconds and straight b",
+    "Any chance you can buzz me through to the studio?",
+    "Not to worry, I'll leave it at the desk. Cheers."
+   ],
+   "ended": false,
+   "keys": [
+    "id",
+    "type",
+    "title",
+    "isActive",
+    "available",
+    "returnsToContainer",
+    "isComplete",
+    "result",
+    "text",
+    "controls",
+    "fields",
+    "npcId"
+   ],
+   "globals": {
+    "ca12_entered": false,
+    "ca12_door_cue": false,
+    "ca12_world_on": false,
+    "ca12_desk_pass": false,
+    "ca12_gate_open": false,
+    "ca12_runner_go": false,
+    "ca12_tailgated": false,
+    "ca12_challenged": false,
+    "ca12_world_done": false,
+    "ca12_door_missed": false,
+    "ca12_novest_hint": false,
+    "ca12_delphine_back": false,
+    "ca12_guard_alerted": false,
+    "ca12_wearing_hivis": false,
+    "ca12_delphine_at_door": false,
+    "pretext_merrin_front_desk_state": {
+     "callId": "merrin_front_desk",
+     "character": "delphine",
+     "npcId": "delphine_reception",
+     "channel": "person",
+     "turn": 0,
+     "refusals": 0,
+     "lowestInfluence": null,
+     "openMismatches": [],
+     "pendingVerification": [],
+     "pendingVerificationAsk": null,
+     "verified": {},
+     "provenFacts": [],
+     "grantedAsks": [],
+     "reportedThisCall": false,
+     "reportReason": null,
+     "blanks": {},
+     "log": [],
+     "open": true
+    },
+    "pretext_merrin_front_desk_lowest": 0,
+    "pretext_merrin_front_desk_outcome": "",
+    "pretext_merrin_front_desk_reports": 0,
+    "episode_e12_visitor_tailgater_state": {},
+    "episode_e12_visitor_tailgater_defend_percent": 0,
+    "episode_e12_visitor_tailgater_defend_complete": false,
+    "episode_e12_visitor_tailgater_defend_reportRate": 0
+   }
+  },
+  {
+   "n": "finish",
+   "click": {
+    "ok": true,
+    "clicked": "1. I'm double-parked with a full run on, any chance you can be quick?"
+   },
+   "view": {
+    "which": {
+     "id": "person-chat",
+     "type": "PersonChatMinigame",
+     "title": "Delphine Arvanitis",
+     "isActive": true
+    },
+    "text": "I know you're pushed. Give me a moment and I'll do it the right way.",
+    "choices": [],
+    "ended": false,
+    "keys": [
+     "id",
+     "type",
+     "title",
+     "isActive",
+     "available",
+     "returnsToContainer",
+     "isComplete",
+     "result",
+     "text",
+     "controls",
+     "fields",
+     "npcId"
+    ]
+   },
+   "globals": {
+    "ca12_entered": false,
+    "ca12_door_cue": false,
+    "ca12_world_on": false,
+    "ca12_desk_pass": false,
+    "ca12_gate_open": false,
+    "ca12_runner_go": false,
+    "ca12_tailgated": false,
+    "ca12_challenged": false,
+    "ca12_world_done": false,
+    "ca12_door_missed": false,
+    "ca12_novest_hint": false,
+    "ca12_delphine_back": false,
+    "ca12_guard_alerted": false,
+    "ca12_wearing_hivis": false,
+    "ca12_delphine_at_door": false,
+    "pretext_merrin_front_desk_state": {
+     "callId": "merrin_front_desk",
+     "character": "delphine",
+     "npcId": "delphine_reception",
+     "channel": "person",
+     "turn": 1,
+     "refusals": 0,
+     "lowestInfluence": -20,
+     "openMismatches": [],
+     "pendingVerification": [],
+     "pendingVerificationAsk": null,
+     "verified": {},
+     "provenFacts": [],
+     "grantedAsks": [],
+     "reportedThisCall": false,
+     "reportReason": null,
+     "blanks": {},
+     "log": [
+      {
+       "turn": 1,
+       "kind": "say",
+       "id": "double_parked",
+       "entries": [
+        {
+         "delta": -10,
+         "reason": "urgency",
+         "line": "Urgency. Being in a hurry is the oldest line for skipping a check."
+        },
+        {
+         "delta": -10,
+         "reason": "deflect",
+         "line": "Dodging the check. A genuine courier is happy to sign in and be walked up; trying to skip that is the tell."
+        }
+       ],
+       "band": 0
+      }
+     ],
+     "open": true
+    },
+    "pretext_merrin_front_desk_lowest": 0,
+    "pretext_merrin_front_desk_outcome": "",
+    "pretext_merrin_front_desk_reports": 0,
+    "episode_e12_visitor_tailgater_state": {},
+    "episode_e12_visitor_tailgater_defend_percent": 0,
+    "episode_e12_visitor_tailgater_defend_complete": false,
+    "episode_e12_visitor_tailgater_defend_reportRate": 0
+   },
+   "afterClose": {
+    "which": {
+     "id": "person-chat",
+     "type": "PersonChatMinigame",
+     "title": "Delphine Arvanitis",
+     "isActive": true
+    },
+    "globals": {
+     "ca12_entered": false,
+     "ca12_door_cue": false,
+     "ca12_world_on": true,
+     "ca12_desk_pass": false,
+     "ca12_gate_open": false,
+     "ca12_runner_go": true,
+     "ca12_tailgated": false,
+     "ca12_challenged": false,
+     "ca12_world_done": false,
+     "ca12_door_missed": false,
+     "ca12_novest_hint": false,
+     "ca12_delphine_back": false,
+     "ca12_guard_alerted": false,
+     "ca12_wearing_hivis": false,
+     "ca12_delphine_at_door": false,
+     "pretext_merrin_front_desk_state": {
+      "callId": "merrin_front_desk",
+      "character": "delphine",
+      "npcId": "delphine_reception",
+      "channel": "person",
+      "turn": 1,
+      "refusals": 0,
+      "lowestInfluence": -20,
+      "openMismatches": [],
+      "pendingVerification": [],
+      "pendingVerificationAsk": null,
+      "verified": {},
+      "provenFacts": [],
+      "grantedAsks": [],
+      "reportedThisCall": false,
+      "reportReason": null,
+      "blanks": {},
+      "log": [
+       {
+        "turn": 1,
+        "kind": "say",
+        "id": "double_parked",
+        "entries": [
+         {
+          "delta": -10,
+          "reason": "urgency",
+          "line": "Urgency. Being in a hurry is the oldest line for skipping a check."
+         },
+         {
+          "delta": -10,
+          "reason": "deflect",
+          "line": "Dodging the check. A genuine courier is happy to sign in and be walked up; trying to skip that is the tell."
+         }
+        ],
+        "band": 0
+       }
+      ],
+      "open": false
+     },
+     "pretext_merrin_front_desk_lowest": -20,
+     "pretext_merrin_front_desk_outcome": "walked_away",
+     "pretext_merrin_front_desk_reports": 1,
+     "episode_e12_visitor_tailgater_state": {},
+     "episode_e12_visitor_tailgater_defend_percent": 0,
+     "episode_e12_visitor_tailgater_defend_complete": false,
+     "episode_e12_visitor_tailgater_defend_reportRate": 0
+    }
+   }
+  }
+ ],
+ "errs": []
+}

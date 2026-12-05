@@ -1,0 +1,968 @@
+{
+    "mission": "ca15",
+    "kind": "product",
+    "id": "ca15_trailer_r6",
+    "theme": "ca",
+    "title": "Cyber Aware ca15 trailer (Shadow IT), round 6: attacker then defender, 118 beats, Sulafat VO",
+    "script": {
+        "heading": "ca15 trailer script r11 (Shadow IT)",
+        "owner_card": "none yet",
+        "brief": "docs/video/scripts/ca15_trailer_script_r11.md; takes t19, t16, t11b (29 Nov), t06b, t09c; handover tmp/handover/ca0/ca15_r6_HANDOVER.md. Nilesh borrows half a beat (0.316 s) from the inbox. 118 beats of 0.6316 s, 74.526 s."
+    },
+    "fps": 30,
+    "length": 74.526,
+    "music": {
+        "track": "PeaceFolk/Guitar Motif.mp3",
+        "analysis": "guitar_motif_75.json",
+        "start": 37.442,
+        "length": 74.526,
+        "gain_db": -5,
+        "fade_in": 0,
+        "fade_out": 2.5,
+        "alternatives": []
+    },
+    "beat": {
+        "bpm": 91.02,
+        "period": 0.6592,
+        "offset": 0
+    },
+    "duck": {
+        "db": -10,
+        "attack": 0.12,
+        "release": 0.3
+    },
+    "audio": {
+        "fade_ms": 8,
+        "target_lufs": -14,
+        "true_peak": -1.5
+    },
+    "seat_labels": {
+        "attack": "ATTACKER",
+        "defend": "DEFENDER"
+    },
+    "shots": [
+        {
+            "id": "hook",
+            "type": "gameplay",
+            "duration": 3.789474,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t19_kettle_hook.trimmed.mkv",
+                "in": 9.263,
+                "out": 13.053
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t19 Joanne's kettle line (Joanne's audio onset 10.263 minus 1.0, full-decode measure on the 29 Nov re-take with female_office_worker_v2; bubble on 9.733 to 13.6), take audio; bubble is the subtitle in 16:9 and 1:1, burned caption in 9:16 only | CA: spoilers not an issue (owner) | script r11, built r6"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "THE OFFICE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.726562,
+                    "cy": 0.55,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.726562,
+                    "cy": 0.55,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.726562,
+                    "cy": 0.55,
+                    "zoom": 2
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": false,
+                "9:16": true,
+                "1:1": false
+            },
+            "lines": [
+                {
+                    "start": 1.0,
+                    "end": 2.63,
+                    "text": "The file share's\ncrawling again."
+                }
+            ]
+        },
+        {
+            "id": "office_a",
+            "type": "gameplay",
+            "duration": 5.052632,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t19_kettle_hook.trimmed.mkv",
+                "in": 13.7,
+                "out": 18.753
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t19 running on after the bubble has gone (last bubble frame 13.6, full decode), the pair at the kettle, take audio muted; 0.65 s source jump from the hook (out 13.053) | CA: spoilers not an issue (owner) | script r11, built r6"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "THE OFFICE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.726562,
+                    "cy": 0.55,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.726562,
+                    "cy": 0.55,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.726562,
+                    "cy": 0.55,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "office_b",
+            "type": "gameplay",
+            "duration": 1.263158,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t19_kettle_hook.trimmed.mkv",
+                "in": 18.753,
+                "out": 20.017
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t19 wide tail from b14, same take, the room with the pair at the kettle | CA: spoilers not an issue (owner) | script r11, built r6"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "THE OFFICE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.71875,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.71875,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "id": "title",
+            "type": "card",
+            "style": "ca",
+            "duration": 7.578947,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "Shadow IT"
+            ],
+            "body": [
+                "The shortcuts staff take",
+                "that IT doesn't know about"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Title card: Shadow IT and its definition, spoken across the card | CA: spoilers not an issue (owner) | script r11, built r6"
+            }
+        },
+        {
+            "id": "red_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "attack",
+            "duration": 3.157895,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "Staff take the shortcut"
+            ],
+            "seat_labels": {
+                "attack": "STAFF"
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Red chapter card, tab reads STAFF | CA: spoilers not an issue (owner) | script r11, built r6"
+            }
+        },
+        {
+            "id": "email",
+            "type": "gameplay",
+            "duration": 5.052632,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t16_shortcuts.trimmed.mkv",
+                "in": 6.417,
+                "out": 11.47
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t16 card 1, personal-email option picked (click 2.6 s in), inset on the picked option | CA: spoilers not an issue (owner) | script r11, built r6"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "PERSONAL EMAIL",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 708,
+                        "y": 661,
+                        "w": 461,
+                        "h": 24
+                    },
+                    "from": 2.6,
+                    "to": 5.052632,
+                    "label": "THE SHORTCUT",
+                    "at": {
+                        "1:1": {
+                            "x": 79,
+                            "y": 104,
+                            "scale": 2
+                        },
+                        "9:16": {
+                            "x": 79,
+                            "y": 160,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "emailcost",
+            "type": "gameplay",
+            "duration": 6.315789,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t16_shortcuts.trimmed.mkv",
+                "in": 28.736,
+                "out": 35.052
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t16 card 1 consequence only (reveal_email), inset on 'IT had never known the copy was there' | CA: spoilers not an issue (owner) | script r11, built r6"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "SIX MONTHS LATER",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 704,
+                        "y": 614,
+                        "w": 303,
+                        "h": 18
+                    },
+                    "from": 0.4,
+                    "to": 6.315789,
+                    "label": "SIX MONTHS LATER",
+                    "at": {
+                        "1:1": {
+                            "x": 237,
+                            "y": 104,
+                            "scale": 2
+                        },
+                        "9:16": {
+                            "x": 237,
+                            "y": 160,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "device",
+            "type": "gameplay",
+            "duration": 6.315789,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t16_shortcuts.trimmed.mkv",
+                "in": 18.098,
+                "out": 24.414
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t16 card 3, visitor's USB stick option picked (click 2.936 s in, 0.3 s after 'Like'), inset on the picked option | CA: spoilers not an issue (owner) | script r11, built r6"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "A VISITOR'S USB STICK",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 708,
+                        "y": 544,
+                        "w": 367,
+                        "h": 24
+                    },
+                    "from": 2.936,
+                    "to": 6.315789,
+                    "label": "THE SHORTCUT",
+                    "at": {
+                        "1:1": {
+                            "x": 173,
+                            "y": 104,
+                            "scale": 2
+                        },
+                        "9:16": {
+                            "x": 173,
+                            "y": 160,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "devicecost",
+            "type": "gameplay",
+            "duration": 5.052632,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t16_shortcuts.trimmed.mkv",
+                "in": 36.222,
+                "out": 41.275
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t16 card 3 consequence only (reveal_stick), inset on 'copied the folders it could reach' | CA: spoilers not an issue (owner) | script r11, built r6"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "SIX MONTHS LATER",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 865,
+                        "y": 602,
+                        "w": 255,
+                        "h": 18
+                    },
+                    "from": 0.4,
+                    "to": 5.052632,
+                    "label": "SIX MONTHS LATER",
+                    "at": {
+                        "1:1": {
+                            "x": 285,
+                            "y": 104,
+                            "scale": 2
+                        },
+                        "9:16": {
+                            "x": 285,
+                            "y": 160,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "drop",
+            "type": "gameplay",
+            "duration": 4.421053,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t11b_drop.trimmed.mkv",
+                "in": 33.691,
+                "out": 38.113
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t11b learner walks to the kettle and drops the unlabelled USB stick (drop_land 36.721), no bubble | CA: spoilers not an issue (owner) | script r11, built r6"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "NO LABEL, NO NOTE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5625,
+                    "cy": 0.54,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5625,
+                    "cy": 0.444444,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5625,
+                    "cy": 0.54,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "plug",
+            "type": "gameplay",
+            "duration": 3.157895,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t11b_drop.trimmed.mkv",
+                "in": 46.688,
+                "out": 49.846
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t11b Joanne with the stick in hand at her PC: 'I'll just plug it in and see whose it is.' (pc_line 46.738), take audio | CA: spoilers not an issue (owner) | script r11, built r6"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "TO FIND ITS OWNER",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.25,
+                    "cy": 0.388889,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.25,
+                    "cy": 0.444444,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.25,
+                    "cy": 0.388889,
+                    "zoom": 2
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": false,
+                "9:16": true,
+                "1:1": false
+            },
+            "lines": [
+                {
+                    "start": 0.05,
+                    "end": 2.33,
+                    "text": "I'll just plug it in\nand see whose it is."
+                }
+            ]
+        },
+        {
+            "id": "blue_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "defend",
+            "duration": 3.157895,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "Now you defend"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Blue chapter card | CA: spoilers not an issue (owner) | script r11, built r6"
+            }
+        },
+        {
+            "id": "inbox",
+            "type": "gameplay",
+            "duration": 4.105263,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t06b_inbox_list.trimmed.mkv",
+                "in": 3.139,
+                "out": 7.245
+            },
+            "audio": {
+                "gain_db": -60
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t06b inbox list held, padded-envelope row highlighted, nothing opened; ends 0.316 s early (half beat lent to Nilesh) | CA: spoilers not an issue (owner) | script r11, built r6"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "PLUG IT IN, OR HAND IT IN?",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "id": "nilesh",
+            "type": "gameplay",
+            "duration": 7.894737,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t09c_nilesh_tell_it.trimmed.mkv",
+                "in": 8.925,
+                "out": 16.82
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t09c Nilesh: 'That's shadow IT for you. If the official way's slow, tell us rather than building your own way round.' (ink :65); game subtitle in 16:9, burned cues and bar mask in 9:16 and 1:1 | CA: spoilers not an issue (owner) | script r11, built r6"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "HAND IT TO THE SERVICE DESK",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.639583,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.644792,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": false,
+                "9:16": true,
+                "1:1": true
+            },
+            "masks": [
+                {
+                    "x": 1860,
+                    "y": 0,
+                    "w": 60,
+                    "h": 60,
+                    "color": "#3c444b",
+                    "aspects": [
+                        "16:9"
+                    ]
+                },
+                {
+                    "x": 0,
+                    "y": 850,
+                    "w": 1920,
+                    "h": 230,
+                    "color": "#14161c",
+                    "aspects": [
+                        "9:16",
+                        "1:1"
+                    ]
+                }
+            ],
+            "lines": [
+                {
+                    "start": 0.2,
+                    "end": 2.202,
+                    "text": "That's shadow IT for you."
+                },
+                {
+                    "start": 2.596,
+                    "end": 6.967,
+                    "text": "If the official way's slow,\ntell us rather than\nbuilding your own way round."
+                }
+            ]
+        },
+        {
+            "preset": "ca-close",
+            "id": "close",
+            "join": {
+                "type": "seam"
+            },
+            "duration": 8.210526,
+            "ca": {
+                "name": "Shadow IT",
+                "tagline": "Staff take the shortcut · You play both sides",
+                "hacktivity": "Hacktivity",
+                "cta": "Learn on Hacktivity.co.uk",
+                "layout": {
+                    "1:1": {
+                        "mark_y": 0.14
+                    }
+                },
+                "wordmark": [
+                    "HACKTIVITY",
+                    "CYBER AWARE"
+                ],
+                "only": [
+                    "Play the attacker,",
+                    "then the defender."
+                ],
+                "alsoInside": [
+                    "PERSONAL GROUP CHATS",
+                    "FREE APPS",
+                    "APPROVED ALTERNATIVES"
+                ],
+                "stages": {
+                    "split": 4.0
+                },
+                "timing": {
+                    "slide_end": 0.4,
+                    "shrink_end": 0.8,
+                    "text": 0.8,
+                    "url": 0.9,
+                    "tag": 0.9
+                }
+            }
+        }
+    ],
+    "vo": [
+        {
+            "id": "onlya",
+            "start": 4.0,
+            "end": 6.47,
+            "text": "The only security awareness training",
+            "caption": "The only\nsecurity awareness training",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3"
+        },
+        {
+            "id": "onlyb",
+            "start": 6.47,
+            "end": 8.752,
+            "text": "where you play the attacker first.",
+            "caption": "where you play\nthe attacker first."
+        },
+        {
+            "id": "v30",
+            "start": 10.3,
+            "end": 15.772,
+            "text": "Shadow IT: the shortcuts staff take that IT doesn't know about.",
+            "caption": "Shadow IT:\nthe shortcuts staff take\nthat IT doesn't know about.",
+            "file": "/home/cliffe/video-takes-local/ca15/vo/Sulafat_v2/trim/v30.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "v31",
+            "start": 17.9,
+            "end": 19.652,
+            "text": "The official way's slow.",
+            "caption": "The official way's slow.",
+            "file": "/home/cliffe/video-takes-local/ca15/vo/Sulafat_v2/trim/v31.mp3"
+        },
+        {
+            "id": "v32",
+            "start": 21.033,
+            "end": 23.961,
+            "text": "Client files go to a personal inbox.",
+            "caption": "Client files go\nto a personal inbox.",
+            "file": "/home/cliffe/video-takes-local/ca15/vo/Sulafat_v2/trim/v32.mp3"
+        },
+        {
+            "id": "v41a",
+            "start": 26.1,
+            "end": 27.534,
+            "text": "An attacker breaks in.",
+            "caption": "An attacker breaks in.",
+            "file": "/home/cliffe/video-takes-local/ca15/vo/Sulafat_v2/trim/v41.mp3"
+        },
+        {
+            "id": "v41b",
+            "start": 27.534,
+            "end": 29.82,
+            "text": "IT never knew the copy existed.",
+            "caption": "IT never knew\nthe copy existed."
+        },
+        {
+            "id": "v34a",
+            "start": 32.4,
+            "end": 34.685,
+            "text": "Unknown devices get plugged in.",
+            "caption": "Unknown devices\nget plugged in.",
+            "file": "/home/cliffe/video-takes-local/ca15/vo/Sulafat_v2/trim/v34.mp3"
+        },
+        {
+            "id": "v34b",
+            "start": 34.685,
+            "end": 36.912,
+            "text": "Like a visitor's USB stick.",
+            "caption": "Like a visitor's USB stick."
+        },
+        {
+            "id": "v35",
+            "start": 38.733,
+            "end": 41.661,
+            "text": "Its program copies every folder in reach.",
+            "caption": "Its program copies\nevery folder in reach.",
+            "file": "/home/cliffe/video-takes-local/ca15/vo/Sulafat_v2/trim/v35.mp3"
+        },
+        {
+            "id": "v42a",
+            "start": 43.767,
+            "end": 45.112,
+            "text": "Play the attacker.",
+            "caption": "Play the attacker.",
+            "file": "/home/cliffe/video-takes-local/ca15/vo/Sulafat_v2/trim/v42.mp3"
+        },
+        {
+            "id": "v42b",
+            "start": 45.112,
+            "end": 46.263,
+            "text": "Leave a stick.",
+            "caption": "Leave a stick."
+        },
+        {
+            "id": "v43",
+            "start": 51.367,
+            "end": 52.975,
+            "text": "Now you defend.",
+            "caption": "Now you defend.",
+            "file": "/home/cliffe/video-takes-local/ca15/vo/Sulafat_v2/trim/v43.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "v46",
+            "start": 54.5,
+            "end": 57.38,
+            "text": "This time, the stick comes to you.",
+            "caption": "This time, the stick\ncomes to you.",
+            "file": "/home/cliffe/video-takes-local/ca15/vo/Sulafat_v2/trim/v46.mp3"
+        },
+        {
+            "id": "v44",
+            "start": 67.2,
+            "end": 69.768,
+            "text": "Play the attacker, then the defender.",
+            "caption": "Play the attacker,\nthen the defender.",
+            "file": "/home/cliffe/video-takes-local/ca15/vo/Sulafat_v2/trim/v44.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "cta",
+            "start": 70.6,
+            "end": 73.648,
+            "text": "Learn on Hacktivity.co.uk.",
+            "caption": "Learn on Hacktivity.co.uk.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3",
+            "onCard": "hide"
+        }
+    ]
+}

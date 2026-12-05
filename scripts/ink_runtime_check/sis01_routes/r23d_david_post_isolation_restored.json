@@ -1,0 +1,32 @@
+{
+ "steps": [
+  {
+   "note": "Library already restored when David's post-isolation knot runs"
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true,
+    "gave_clinical_code": true,
+    "drug_library_compromised": true,
+    "drug_library_restored": true,
+    "hc001_verdict": "invalid"
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Understood",
+    "I'll come back"
+   ]
+  },
+  {
+   "said": [
+    "HC-003 promised that couldn"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

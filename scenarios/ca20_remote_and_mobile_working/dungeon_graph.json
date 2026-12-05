@@ -1,0 +1,80 @@
+{
+  "scenario": "ca20_remote_and_mobile_working",
+  "start_room": "training_room",
+  "nodes": [
+    {
+      "id": "wifiap_cafe_guest_ap",
+      "label": "BeanBarrow Guest access point<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "cafe",
+      "label": "BeanBarrow",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "net_beanbarrow_guest",
+      "label": "BeanBarrow Guest<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "wifiap_cafe_copy_ap",
+      "label": "BeanBarrow Guest access point (second)<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_beanbarrow_copy",
+      "label": "BeanBarrow Guest<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "training_room",
+      "label": "Training Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cafe_porch",
+      "label": "BeanBarrow porch",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "cafe",
+      "to": "wifiap_cafe_guest_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_cafe_guest_ap",
+      "to": "net_beanbarrow_guest",
+      "soft": false
+    },
+    {
+      "from": "cafe",
+      "to": "wifiap_cafe_copy_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_cafe_copy_ap",
+      "to": "net_beanbarrow_copy",
+      "soft": false
+    },
+    {
+      "from": "training_room",
+      "to": "cafe",
+      "soft": false
+    },
+    {
+      "from": "cafe",
+      "to": "cafe_porch",
+      "soft": false
+    }
+  ]
+}

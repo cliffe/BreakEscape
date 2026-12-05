@@ -1,0 +1,13 @@
+{
+  "key": "9bbb88b73c8390041d0c9c545d7d9da3",
+  "npc": "dr_sharma",
+  "text": "That's one: FINWKS-047 ran encoded PowerShell after the email. The other was a stolen NetSol password on the VPN, with no second factor.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:33:34Z"
+}

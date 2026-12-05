@@ -1,0 +1,13 @@
+{
+  "key": "c8f58892e6ca0401471d924e673b86c0",
+  "npc": "sarah_mitchell",
+  "text": "You did right to stop. And the library's back to a clean copy, so that pump will warn properly now.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:58:22Z"
+}

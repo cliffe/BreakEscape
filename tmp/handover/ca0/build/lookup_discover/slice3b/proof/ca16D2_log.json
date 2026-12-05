@@ -1,0 +1,51 @@
+{
+  "result": {
+    "label": "ca16D2",
+    "url": "http://127.0.0.1:3467/break_escape/games/15915",
+    "ok": true
+  },
+  "log": [
+    {
+      "t": 18.8,
+      "k": "kiosk",
+      "d": [
+        "×",
+        "Take the seat"
+      ]
+    },
+    {
+      "t": 19.4,
+      "k": "click",
+      "d": {
+        "re": "^Take the seat",
+        "hit": "Take the seat",
+        "buttons": [
+          "×",
+          "Send to all eight"
+        ]
+      }
+    },
+    {
+      "t": 21.9,
+      "k": "log:seat2",
+      "d": {
+        "buttons": [
+          "×",
+          "Send to all eight"
+        ],
+        "body": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n◆\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n○\nWhen the kiosk sends you: answer Craig at the cooler\n○\nWhen the kiosk sends you: deal with the printout on the copier\nTheir seat\n×\nYour offer\n\nWe pay people at firms like yours for remote access. 25%. Anonymous. Interested?\n\nNumber 1\nNumber 2\nNumber 3\nNumber 4\nNumber 5\nNumber 6\nNumber 7\nNumber 8\nSend to all eight"
+      }
+    },
+    {
+      "t": 22,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca16D2_seat2.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n◆\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n○\nWhen the kiosk sends you: answer Craig at the cooler\n○\nWhen the kiosk sends you: deal with the printout on the copier"
+        }
+      }
+    }
+  ]
+}

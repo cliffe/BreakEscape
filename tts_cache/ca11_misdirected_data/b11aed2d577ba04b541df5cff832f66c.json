@@ -1,0 +1,13 @@
+{
+  "key": "b11aed2d577ba04b541df5cff832f66c",
+  "npc": "tomasz_wisniewski",
+  "text": "Yusuf asked whether a deleted file still needed telling, and that was the message to bring to me.",
+  "voice": "Algieba",
+  "style": "Carrholme's Data Protection Officer, in his 50s, careful and reassuring; in the UK 25 years. Speak with a consistent, lightly Polish-accented English, softened by long years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T17:46:24Z"
+}

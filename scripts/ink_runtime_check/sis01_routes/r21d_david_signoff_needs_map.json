@@ -1,0 +1,64 @@
+{
+ "steps": [
+  {
+   "note": "B6: sign-off needs the map. A correct first HC-001 answer, SIEM done, map never opened: refused. Then the map is opened and the sign-off needs the cost answer."
+  },
+  {
+   "set": {
+    "siem_escalated": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "doesn't hold",
+    "Understood",
+    "I need your clinical sign-off",
+    "I'll come back"
+   ]
+  },
+  {
+   "said": [
+    "looked at what the map says the cut costs"
+   ]
+  },
+  {
+   "notSaid": [
+    "Here's my clinical sign-off",
+    "Good. Then I'll sign"
+   ]
+  },
+  {
+   "expect": {
+    "clinical_eng_authorised": false
+   }
+  },
+  {
+   "set": {
+    "network_rules_reviewed": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "I need your clinical sign-off",
+    "other wards lose the EHR",
+    "I'll come back"
+   ]
+  },
+  {
+   "said": [
+    "Here's my clinical sign-off"
+   ]
+  },
+  {
+   "expect": {
+    "clinical_eng_authorised": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

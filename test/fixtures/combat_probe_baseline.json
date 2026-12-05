@@ -1,0 +1,14 @@
+{
+  "status": "not measured yet: needs a dev server port. Run tools/playtest/combat-baseline.mjs <gameId> <port> --write on a test_combat_arena game (or --m01 on an m01 game) to fill `measured`; P1 starts only after that.",
+  "source": "test_combat_arena",
+  "npcs": ["arena_brawler", "arena_guarded", "arena_slugger", "arena_cower"],
+  "policies": ["stand-still", "punch-spam", "punch-spam-approach", "block-punish"],
+  "computed_from_config": {
+    "note": "Arithmetic from the numbers in code, not measured. Windup then swing: brawler 500 ms, guarded 650 ms, slugger 900 ms; cooldown counts from the windup start (npc-combat.js performAttack). Upper bound on hits per minute for a stand-still player = 60000 / cooldown.",
+    "arena_brawler": { "attackDamage": 10, "attackCooldown": 2000, "standStillHitsPerMinuteMax": 30 },
+    "arena_guarded": { "attackDamage": 30, "attackCooldown": 3200, "standStillHitsPerMinuteMax": 18.75 },
+    "arena_slugger": { "attackDamage": 30, "attackCooldown": 2600, "standStillHitsPerMinuteMax": 23.1 },
+    "arena_cower": { "attackDamage": 5, "attackCooldown": 1200, "standStillHitsPerMinuteMax": 50 }
+  },
+  "measured": null
+}
