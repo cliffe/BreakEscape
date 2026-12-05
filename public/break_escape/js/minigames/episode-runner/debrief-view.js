@@ -42,7 +42,7 @@
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, messageScoreLine } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, deletedNotReportedText } from '../inbox-triage/triage-scoring.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
@@ -548,7 +548,10 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // same headline read as a duplication). The summary keeps the score and the caught counts.
     // N7: "Reported 67% of the phish" beside a 97% round read as a miss. With the counts to hand,
     // say how many phish were caught and how: reported, checked by another route (Verify, Ring
-    // back) or deleted. All three are catches.
+    // back) or deleted. All three are catches, except in a set that opts in with
+    // scoring.headlineUsesCaughtVerdicts and lists a message's own caught verdicts
+    // (outcome.messageCaughtVerdicts, e.g. the ca19 ransom heads-up caught by Report or Verify): a
+    // Delete there is not in the count and is named "deleted without reporting".
     const total = Number(result?.phishTotal);
     if (Number.isFinite(total) && total > 0 && Number.isFinite(result?.phishCaught)) {
         // E8 F6 / E13 F-10: a caught phish handled with a safe refuse is not a "delete" — a push
@@ -560,7 +563,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         // grid does, so a non-phishing set ("Requests handled") reads the same in the debrief.
         const caughtLabel = isObj(set?.labels) && isStr(set.labels.phishCaughtLabel) ? set.labels.phishCaughtLabel : 'Phish caught';
         // deleteCountsAsCaught: false leaves the deletes out of the count; name them so they do not vanish.
-        const noted = deletedNotReportedText(result, set?.scoring);
+        const noted = notCaughtText(result, set?.scoring, (id) => kindOf(messageFor(set, id)));
         const parts = how.length ? how.join(', ') + (noted ? `; ${noted}` : '') : noted;
         bits.push(`${caughtLabel}: ${result.phishCaught} of ${total}${parts ? ` (${parts})` : ''}`);
         // resultCopy.stoppedNotReported (opt-in, {n}): the phish stopped but not reported or checked

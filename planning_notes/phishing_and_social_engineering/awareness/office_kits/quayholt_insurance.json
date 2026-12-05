@@ -641,12 +641,12 @@
             {
               "_kitKey": "npc_arrived_niamh_doherty_sets_ca19_there",
               "eventPattern": "npc_arrived:kit_niamh_doherty",
-              "condition": "data.owner !== 'needs' && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca19_there": true
               },
-              "bark": "IT are checking every laptop on this floor this afternoon, so I'm on pen and paper till mine's back."
+              "bark": "On pen and paper while IT check every laptop."
             },
             {
               "_kitKey": "chg_ca19_there",
@@ -662,6 +662,16 @@
               "condition": "value === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "_kitKey": "npc_arrived_niamh_doherty_sets_ca19_there_rebuild",
+              "eventPattern": "npc_arrived:kit_niamh_doherty",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca19_there": true
+              },
+              "bark": "On pen and paper while IT rebuild mine."
             }
           ]
         },
@@ -708,7 +718,7 @@
               "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true && globalVars.kit_ca19_restart_choice === ''",
               "onceOnly": true,
               "delayMs": 4500,
-              "bark": "Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Monday?",
+              "bark": "Got a minute? It's this restart again.",
               "targetKnot": "ca19_restart"
             },
             {

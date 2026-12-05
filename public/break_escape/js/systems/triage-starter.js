@@ -52,7 +52,7 @@
  */
 
 import { writeGlobal, emitGlobalEvents } from './global-writer.js';
-import { bandFor, isCaughtVerdict } from '../minigames/inbox-triage/triage-scoring.js';
+import { bandFor, isCaughtVerdict, caughtVerdictsFor } from '../minigames/inbox-triage/triage-scoring.js';
 
 export const TRIAGE_DONE_EVENT = 'inbox_triage_completed';
 export const SAVING_NOTICE = 'Saving your result...';
@@ -163,12 +163,7 @@ export function messageGlobalPairs(set) {
  * ['report', 'verify'], so a Delete does not read as caught to the host (build review W2 M1).
  */
 export function messageCaughtVerdicts(set, messageId) {
-    const m = set?.outcome?.messageCaughtVerdicts;
-    if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
-    const list = m[messageId];
-    if (!Array.isArray(list)) return null;
-    const kept = list.filter(v => v === 'report' || v === 'delete' || v === 'verify');
-    return kept.length ? kept : null;
+    return caughtVerdictsFor(set?.outcome?.messageCaughtVerdicts, messageId);
 }
 
 /**
@@ -180,7 +175,7 @@ export function messageCaught(result, messageId, set = null) {
     const a = Array.isArray(result?.answers) ? result.answers.find(x => x && x.id === messageId) : null;
     if (!a) return false;
     const only = messageCaughtVerdicts(set, messageId);
-    return only ? only.includes(a.verdict) : isCaughtVerdict(a.verdict);
+    return isCaughtVerdict(a.verdict, only);
 }
 
 /** The set with this id from scenario.social.triageSets, or null. */

@@ -410,11 +410,19 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // ca11's Yusuf also has four episode barks (defend lead-in, practice done, reported, not reported): they follow the
     // episode state and the kit verdict globals, not the printout chain, so they are not chain barks
     const episodeBark = (x) => name === 'ca11_misdirected_data' && /^global_variable_changed:(episode_e11_misdirected_data_state|kit_key_caught|kit_defend_done)$/.test(x.m.eventPattern);
-    const barks = staffMaps.filter((x) => x.m.bark && !episodeBark(x));
+    // Mutually exclusive alternatives count as one chain bark: same NPC, same event, conditions identical except one
+    // `globalVars.G === true` against `globalVars.G !== true` (ca19's Niamh arrival bark, split on kit_key_caught). Only one
+    // of the pair can ever fire in a run. Anything else (a third variant, a differing clause) still counts on its own.
+    const barkRows = staffMaps.filter((x) => x.m.bark && !episodeBark(x));
+    const flipKey = (x) => `${x.who}|${x.m.eventPattern}|${String(x.m.condition || '').replace(/(globalVars\.\w+) !== true/g, '$1 === true')}`;
+    const groups = new Map();
+    for (const x of barkRows) groups.set(flipKey(x), [...(groups.get(flipKey(x)) || []), x]);
+    const complementary = (g) => g.length === 2 && g.filter((x) => /globalVars\.\w+ !== true/.test(x.m.condition || '')).length === 1 && g.filter((x) => String(x.m.condition || '') === flipKey(x).split('|').slice(2).join('|')).length === 1;
+    const barks = [...groups.values()].flatMap((g) => (complementary(g) ? [g[0]] : g));
     // ca11 (CA0 B1, 27 Nov): the two long printout barks are split into four short ones so each fits one bubble page
     const barkCap = (name === 'ca11_misdirected_data' ? 4 : row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0);   // every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
-    assert.ok(barks.length >= 1 && barks.length <= barkCap, where(`1 to ${barkCap} chain barks (including the re-arm), found ${barks.length}`));
-    for (const { m, who } of barks) {
+    assert.ok(barks.length >= 1 && barks.length <= barkCap, where(`1 to ${barkCap} chain barks (including the re-arm; a complementary === true / !== true pair counts once), found ${barks.length}`));
+    for (const { m, who } of barkRows) {
       assert.ok(barkGateOk(m, sc), where(`${who} bark gate (ask: no kit_quiet, !done, empty choice; others: kit_quiet)`));
       assert.ok(globalsRead(m.condition).includes(outG), where(`${who} bark needs ${outG} (plan 4.5)`));
     }
