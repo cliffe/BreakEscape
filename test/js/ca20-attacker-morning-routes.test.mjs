@@ -61,7 +61,7 @@ test('mappings: set_trap sets ca20_trap_on in place; new mappings are last on Za
     const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
     const st = z.find((m) => m.targetKnot === 'set_trap');
     assert.deepEqual(st.setGlobal, { ca20_trap_on: true });
-    const n = z.length - 5;
+    const n = 31;
     assert.equal(z[n].completeTask, 'plant_the_box');
     assert.equal(z[n + 1].skipTask, 'plant_the_box');
     assert.equal(z[n + 2].unlockTask, 'plant_the_box', 'the trap beat re-opens the task');
@@ -71,7 +71,9 @@ test('mappings: set_trap sets ca20_trap_on in place; new mappings are last on Za
     assert.match(z[n + 3].condition, /cafe_day/);
     assert.equal(z[n + 4].completeTask, 'work_cafe_day');
     assert.match(z[n + 4].eventPattern, /ca20_cafe_done$/);
-    assert.equal(n, 31, 'new mappings are appended after the 31 that were there');
+    assert.equal(z.length, 37, 'five C7 mappings appended after the 31, then the C12 plant-hide bark last');
+    assert.equal(z[36].eventPattern, 'device_hidden:ca20_kit_rogue_ap');
+    assert.match(z[36].bark, /tucked in/);
 });
 
 async function go(s) { await s.fire('episode_world_beat', { beatId: 'set_trap' }); }

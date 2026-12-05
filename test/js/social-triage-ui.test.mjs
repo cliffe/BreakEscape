@@ -607,3 +607,24 @@ test('D254 m5: under the episode trims Trust locks with no tick step and the bri
     assert.equal($(pre, '.tri-brief-trust'), null);
     assert.equal($(open(makeSet()), '.tri-brief-trust'), null);
 });
+
+// CA fix (item 5a, review M1): a folded round never opens "4 Result" and, being immediate, never opens the
+// end-mode "3 Review" either, so the strip lists only steps that open and ends on the last one.
+test('step strip drops steps a folded round never opens; labels follow position', () => {
+    const ids = (s) => $$(s, '.tri-step').map((n) => n.dataset.step);
+    const texts = (s) => $$(s, '.tri-step').map((n) => n.firstChild.textContent);
+    const on = open(makeSet(), { episodeTrims: true, foldResult: true, debriefFollows: true });
+    assert.deepEqual(ids(on), ['brief', 'sort']);
+    assert.deepEqual(texts(on), ['1 Brief', '2 Sort']);
+    on._showStep('sort');
+    const cls = (s) => $$(s, '.tri-step').map((n) => [n.classList.contains('done'), n.classList.contains('current')]);
+    assert.deepEqual(cls(on), [[true, false], [false, true]], 'ends on Sort as current, Brief done');
+    const off = open(makeSet(), { episodeTrims: true, foldResult: false, debriefFollows: true });
+    assert.deepEqual(ids(off), ['brief', 'sort', 'review', 'result']);
+    assert.deepEqual(texts(off), ['1 Brief', '2 Sort', '3 Review', '4 Result']);
+    const plain = open(makeSet());
+    assert.deepEqual(ids(plain), ['brief', 'sort', 'review', 'result']);
+    // foldResult without a following debrief does not fold, so the strip keeps the steps
+    const noDebrief = open(makeSet(), { episodeTrims: true, foldResult: true, debriefFollows: false });
+    assert.deepEqual(ids(noDebrief), ['brief', 'sort', 'review', 'result']);
+});

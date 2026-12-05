@@ -1,0 +1,13 @@
+{
+  "key": "9e84d587e808f82634d229743e1ee500",
+  "npc": "zainab_hussain",
+  "text": "That's it tucked in. Tap the plant again to open its console.",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T03:19:32Z"
+}

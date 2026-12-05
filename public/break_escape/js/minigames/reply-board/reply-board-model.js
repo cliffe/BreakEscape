@@ -174,7 +174,9 @@ export class ReplyBoard {
             let tone = 'none';
             if (this.stage === 'send') { label = ''; tone = 'unsent'; }
             else if (this.stage === 'reveal') {
-                if (r.slot === this.config.report.slot) { label = 'Reported'; tone = 'reported'; } else { label = 'Warned'; tone = 'warned'; }
+                if (r.slot === this.config.report.slot) { label = 'Reported'; tone = 'reported'; }
+                else if (r.state === 'reply') { label = r.text; tone = 'reply'; } // the reveal keeps what they wrote, so Warned means "did nothing" (matches summaryCounts)
+                else { label = 'Warned'; tone = 'warned'; }
             } else if (r.state === 'read') { label = 'Read'; tone = 'read'; }
             else if (r.state === 'reply') { label = r.text; tone = 'reply'; }
             return { slot: r.slot, label, tone, onList: this.onList.includes(r.slot) };

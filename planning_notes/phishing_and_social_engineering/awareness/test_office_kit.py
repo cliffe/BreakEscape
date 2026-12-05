@@ -1121,7 +1121,7 @@ class RealKitsThroughBuilders(unittest.TestCase):
 
 class SetPieceHostBarksAreGuarded(unittest.TestCase):
     """A host bark fires on `kit_<ep>_at_host` (or `kit_<ep>_chidi_at_host`). A timer can set `kit_<ep>_done` first,
-    so every such bark must carry `!globalVars.kit_<ep>_done`, in the kit data and in the shell it generates."""
+    so every such bark must carry `!globalVars.kit_<ep>_done`, in the kit data and in the shell it generates. ca15's two barks and ca09's one are the exception: they read the live stick choice instead."""
 
     EP = re.compile(r'^global_variable_changed:kit_(ca\d+)_(?:\w+_)?at_host$')
 
@@ -1140,7 +1140,15 @@ class SetPieceHostBarksAreGuarded(unittest.TestCase):
         self.assertGreaterEqual(len(found), min_count, where)
         for m in found:
             ep = self.EP.match(m['eventPattern']).group(1)
-            self.assertIn(f'!globalVars.kit_{ep}_done', m.get('condition', ''), f'{where}: {m["eventPattern"]}')
+            cond = m.get('condition', '')
+            if ep in ('ca15', 'ca09'):
+                # lost-bark fix: Nilesh's two arrival barks drop !done (a minigame held open past the sibling done row, or the
+                # hold-queue drain, must not drop them) and read the live stick choice for their path instead.
+                key, path = ('note_choice', 'mention') if ep == 'ca09' else ('stick_choice', 'leave' if 'chidi' in m['eventPattern'] else 'handin')
+                self.assertNotIn(f'kit_{ep}_done', cond, f'{where}: {m["eventPattern"]}')
+                self.assertIn(f"globalVars.kit_{ep}_{key} === '{path}'", cond, f'{where}: {m["eventPattern"]}')
+                continue
+            self.assertIn(f'!globalVars.kit_{ep}_done', cond, f'{where}: {m["eventPattern"]}')
 
     def test_kit_set_piece_host_barks_carry_the_done_guard(self):
         kit = ok.load_kit('tarrowby_logistics')
