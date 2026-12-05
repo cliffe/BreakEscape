@@ -434,7 +434,7 @@ export function confirmCaEpisodeEnd(deps = {}) {
                         const playing = reactionVoicePlayingNow();
                         if (playing && reactionMs <= CA_REACTION_MAX_MS) voiceAnchor = reactionMs;
                         // Waiting on a voice: the ceiling. Once it ends, each reaction gets its base allowance from that moment.
-                        const allowed = playing ? CA_REACTION_MAX_MS : Math.min(voiceAnchor + reactionCapMs(mostDue, false), voiceAnchor + CA_REACTION_MAX_MS);
+                        const allowed = playing ? CA_REACTION_MAX_MS : voiceAnchor + reactionCapMs(mostDue, false);
                         if (reactionMs <= allowed) {
                             schedule(tick, deps.pollMs ?? CA_WAIT_MS);
                             return;

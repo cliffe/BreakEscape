@@ -255,6 +255,7 @@ export default class NPCBarkSystem {
    */
   showBark(payload = {}) {
     this._takeReaction(payload);
+    this._pruneSettledQueued();
     // R2 m1: a reaction the end question's cap already expired is dropped, never played over the question
     if (payload.dueReaction?.settled) { this._reactionPayloads?.delete(payload); return null; }
     if (this.silenced) { this._settleReaction(payload, 'silenced'); return null; }   // mission over: no new barks, toasts or voices
@@ -331,6 +332,22 @@ export default class NPCBarkSystem {
     if (!payload) return;
     this._reactionPayloads?.delete(payload);
     payload.dueReaction?.settle?.(reason);
+  }
+
+  /**
+   * R3 n2: drop payloads whose reaction token the end question's cap already expired from both
+   * queues, in place, so they take no pacing slot and do not count toward the held-bark cap.
+   */
+  _pruneSettledQueued() {
+    for (const q of [this.deferredBarkQueue, this.barkQueue]) {
+      if (!q || !q.some(p => p?.dueReaction?.settled)) continue;
+      const kept = q.filter(p => {
+        if (!p?.dueReaction?.settled) return true;
+        this._reactionPayloads?.delete(p);
+        return false;
+      });
+      q.splice(0, q.length, ...kept);
+    }
   }
 
   /** B1: the render number for a tagged payload (taken before _renderBark runs), else undefined. */
@@ -512,6 +529,7 @@ export default class NPCBarkSystem {
    * are not toasts after the phone closes (round 2 n2). Edits the queue in place.
    */
   _foldHeldIntoOpenThread() {
+    this._pruneSettledQueued?.();   // R3 n2: expired reactions take no slot
     const q = this.deferredBarkQueue;
     const kept = q.filter(p => {
       const folded = this._foldIntoOpenThread(p);
@@ -854,7 +872,11 @@ export default class NPCBarkSystem {
   _bubbleLeft(payload, rest, info, voice) {
     if (voice && voice.live() && this._shouldDefer(payload)) {
       // B1: bump the render number first, so the cancelled voice's tracker sees a newer render and settles nothing
-      if (payload.dueReaction) payload._reactionRender = (payload._reactionRender || 0) + 1;
+      if (payload.dueReaction) {
+        payload._reactionRender = (payload._reactionRender || 0) + 1;
+        // the cancelled voice is silent now; the tracker that runs on release sets it true again
+        payload.dueReaction.voicePlaying = false;
+      }
       voice.cancel();
       console.debug('[barks] panel opened over a speaking bubble; line held with its voice:', payload.text || payload.message);
       this.deferredBarkQueue.unshift(payload);

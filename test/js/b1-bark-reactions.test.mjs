@@ -340,3 +340,34 @@ test('R2 m1: a reaction expired while queued behind another bark is dropped, and
     await sys._processBarkQueue();
     assert.equal(document.querySelectorAll('.npc-bark').length, 0);
 });
+
+test('R3 m1: a bubble cut by a dialog hold stops reporting a playing voice until it is released', async () => {
+    const sys = barkSystem();
+    const m = fakeVoice(sys, 'fatima', 5000);
+    const p = payload();
+    p.dueReaction.claim();
+    const n = sys._nextRender(p);
+    m.playing = true; m.audio.paused = false;
+    const tracking = sys._trackReaction(p, Promise.resolve(5000), n);
+    await sleep(5);
+    assert.equal(p.dueReaction.voicePlaying, true);
+    const voice = { live: () => true, cancel: () => m.stop() };
+    window.MinigameFramework = { currentMinigame: { x: 1 }, holdsBarks: () => true };
+    sys._bubbleLeft(p, 'rest', {}, voice);
+    await sleep(20);   // the paused voice's end resolves; the superseded tracker leaves the flag alone
+    assert.equal(p.dueReaction.voicePlaying, false, 'held and silent');
+    p.dueReaction.settle('test');
+    await tracking;
+});
+
+test('R3 n2: an expired reaction in the hold queue takes no slot in the held-bark cap', () => {
+    const sys = barkSystem();
+    window.MinigameFramework = { currentMinigame: { x: 1 }, holdsBarks: () => true };
+    const expired = payload({ message: 'Old news.' });
+    sys.showBark(expired);
+    expired.dueReaction.settle('cap');
+    for (let i = 0; i < 3; i++) sys.showBark(payload({ npcId: 'n' + i, message: 'Line ' + i }));
+    assert.equal(sys.deferredBarkQueue.includes(expired), false, 'the expired payload left the queue');
+    assert.equal(sys.deferredBarkQueue.length, 3);
+    assert.equal(sys._reactionPayloads.has(expired), false);
+});
