@@ -1139,8 +1139,14 @@ wall_safe_pin = "5829"
                   that today, so no player ever saw it -- but it is a loaded gun for any future
                   debrief line. Owning the full backdoor chain is the moment the attacker's route
                   into this estate stops being theirs, so it is set here. %>
-              "setGlobal": { "flag_ghost_log_submitted": true, "backdoor_fully_exploited": true, "network_isolated": true },
-              "sendTimedMessage": { "delay": 1500, "message": "That's all four. Ghost's log says their key material is staged in the rack, and that cache has just opened. Take it, then the Recovery Console." }
+              <%# S7a: ghost_strike_go (last, so the other keys are set when it is heard) starts
+                  bed2_hijack_arm, Ghost's strike on Ward 3. Only this live, once-only mapping sets
+                  it, so a save already past flag 4 never arms. The plan's merged flag-4 text
+                  (39 words) is split across this mapping and the 9 s one below, in order:
+                  the badge first, then the cache. "Then the Recovery Console" moved to HaX's
+                  post-strike pointer (on bed2_crisis_over). %>
+              "setGlobal": { "flag_ghost_log_submitted": true, "backdoor_fully_exploited": true, "network_isolated": true, "ghost_strike_go": true },
+              "sendTimedMessage": { "delay": 1500, "message": "That's all four. Ghost's operational log names the badge that held the doors: SC-4471. 'A post, not a payroll,' it says. Find out whose before you name anybody." }
             },
 <%# Flag-reward artefacts. The console reads the inventory for these items; the
     globals only drive HaX's lines, the console's observation text and the Ink. %>
@@ -1218,7 +1224,9 @@ wall_safe_pin = "5829"
               "setGlobal": { "insider_badge_id_found": true },
               "unlockAim": "identify_inside_asset",
               "completeTask": "unmask_ghost_badge",
-              "sendTimedMessage": { "delay": 9000, "message": "Ghost's operational log names the badge that held the doors: SC-4471. 'A post, not a payroll,' it says. Find out whose before you name anybody." }
+              <%# S7a: the second half of the flag-4 text, at 3 s, so it lands before the strike
+                  (arm 5 s after the flag, Ghost's message 1 s later). %>
+              "sendTimedMessage": { "delay": 3000, "message": "Ghost's key material is in the rack cache, which has just opened." }
             },
 <%# Playtest loop round 1 (A10): the player makes the deduction and HaX confirms
     nothing. The three texts that fired on the post log / badge / later evidence are
@@ -1262,7 +1270,7 @@ wall_safe_pin = "5829"
               "eventPattern": "global_variable_changed:offline_keys_recovered",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "The offline escrow keys. Your alternative to paying: eight hours to the wards alone, four paired with Ghost's key material. The console takes them once it has a clean restore point." }
+              "sendTimedMessage": { "delay": 1000, "message": "The offline escrow keys. Your alternative to paying: eight hours to the wards alone, four paired with Ghost's key material. The console takes them with a clean restore point." }
             },
             {
               "eventPattern": "global_variable_changed:pin_cracker_found",
@@ -1464,6 +1472,42 @@ wall_safe_pin = "5829"
               "condition": "data.objectType === 'safe' && data.roomId === 'emergency_equipment_storage'",
               "onceOnly": true,
               "setGlobal": { "escrow_safe_known": true }
+            },
+<%# S7a, Ghost's strike on Ward 3 (PLAN_R5 2.3.5, 2.3.9). Appended last: eventMappings are
+    indexed. Each outcome text names no nurse, so it is right whoever reset the pump. Order
+    after an ending: HaX's outcome at 2 s, the console pointer at 4 s, Ghost's reaction at 6 s.
+    Each has value === true as its only positive term (m02-handovers.test.mjs fires every
+    appended HaX mapping with { value: true } and empty globals). %>
+            {
+              "eventPattern": "global_variable_changed:bed2_saved_at_bed",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Good. The pump's reset. Mrs Hargreaves is getting her full dose again." }
+            },
+            {
+              "eventPattern": "global_variable_changed:bed2_found_by_doyle",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "The nurses went through the alarms, found Bed 2's pump at a tenth of its dose and reset it. Ghost is off every device on that ward." }
+            },
+            {
+              "eventPattern": "global_variable_changed:bed2_back",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Bed 2 arrested. They got her back. Ghost had cut her blood-pressure drug to a tenth. She won't last eight hours on paper." }
+            },
+            {
+              "eventPattern": "global_variable_changed:bed2_crisis_over",
+              "condition": "value === true && !globalVars.ransom_decision_made",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 4000, "message": "Now the Recovery Console." }
+            },
+            {
+              "_comment": "S7a 2.3.9: a bedside save leaves Ghost on the ward network, so Estates bring the lights back by hand (timer ward3_lights_estates). After a port-17 cut the lights came back at once and this stays silent.",
+              "eventPattern": "global_variable_changed:ward3_lights_restored",
+              "condition": "value === true && !globalVars.ghost_clinical_cut",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "Estates have Ward 3's lights back on manual. Ghost is still on that network." }
             }
           ]
         },
@@ -1527,10 +1571,13 @@ wall_safe_pin = "5829"
     closed, after the choice). The player reopens the console with Ghost's answer
     known. skipIfGlobal is the backstop: a decision made inside those 500 ms drops the
     call. ghost_offer_made is set by the knot, so a reload can't replay it.
-    The second ask needs interrupt too, for the same reason. %>
+    The second ask needs interrupt too, for the same reason.
+    S7a: both wait while bed2_ward_busy (Ghost's strike on Ward 3, through the arrest until
+    the revive), so the call never eats the clock or plays before the ward has an outcome.
+    A once-only mapping whose condition fails is not used up: the next console use calls. %>
             {
               "eventPattern": "object_interacted",
-              "condition": "data.objectType === 'backup_recovery' && globalVars.restore_manifest_obtained === true && !globalVars.backup_restore_initiated && !globalVars.ghost_offer_made && !globalVars.ransom_decision_made",
+              "condition": "data.objectType === 'backup_recovery' && globalVars.restore_manifest_obtained === true && !globalVars.backup_restore_initiated && !globalVars.ghost_offer_made && !globalVars.ransom_decision_made && !globalVars.bed2_ward_busy",
               "onceOnly": true,
               "conversationMode": "video-call",
               "voiced": true,
@@ -1541,7 +1588,7 @@ wall_safe_pin = "5829"
             {
               "_comment": "Second and last ask, for a player who said 'I need time to think': the next console use.",
               "eventPattern": "object_interacted",
-              "condition": "data.objectType === 'backup_recovery' && globalVars.ghost_offer_made === true && !globalVars.ghost_deal_accepted && !globalVars.ghost_deal_refused && !globalVars.backup_restore_initiated && !globalVars.ransom_decision_made",
+              "condition": "data.objectType === 'backup_recovery' && globalVars.ghost_offer_made === true && !globalVars.ghost_deal_accepted && !globalVars.ghost_deal_refused && !globalVars.backup_restore_initiated && !globalVars.ransom_decision_made && !globalVars.bed2_ward_busy",
               "onceOnly": true,
               "conversationMode": "video-call",
               "voiced": true,
@@ -1554,6 +1601,56 @@ wall_safe_pin = "5829"
               "condition": "value === true && globalVars.ghost_contacted_player === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "message": "You found the physical keys. Clever. 30 minutes to full recovery, against whatever your manual restore takes. The patients are waiting." }
+            },
+<%# S7a, the strike on Ward 3 (PLAN_R5 2.3). Appended last: eventMappings are indexed.
+    Ghost is a phone NPC in the start room, registered at game start and never knocked out,
+    so the two setters with no nurse guard live here: Doyle and Raval register only when
+    the ward loads (npc-lazy-loader.js), and a setter on their lists would not exist for a
+    player who has not been there. The three reaction texts stay last on this list. %>
+            {
+              "eventPattern": "global_variable_changed:bed2_pump_hijacked",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "You read my log. Now you know I can reach the bedside too. One pump on Ward 3 is mine. So are the lights. Three and a half minutes." }
+            },
+            {
+              "_comment": "Port 17 pulled before flag 4: no strike (bed2_hijack_arm's condition fails). A pull inside the 5 s arm window is too late for this text and is silent: accepted (2.3.6).",
+              "eventPattern": "global_variable_changed:ghost_strike_go",
+              "condition": "value === true && globalVars.ghost_clinical_cut === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 3000, "message": "You pulled my lead before I could use it on Ward 3." }
+            },
+            {
+              "_comment": "Setter, no nurse guard: a decision made after Bed 2 arrested settles her fate on paper obs (S8's death timer reads it). Runs wherever the player is.",
+              "eventPattern": "global_variable_changed:ransom_decision_made",
+              "condition": "value === true && globalVars.bed2_arrested === true",
+              "onceOnly": true,
+              "setGlobal": { "bed2_arrest_known_at_decision": true }
+            },
+            {
+              "_comment": "Setter, no nurse guard: a Bed 2 pull while Doyle is free means the 8 s reset is underway, so the clock (bed2_pump_window) cannot end in an arrest under it. Runs with both nurses down.",
+              "eventPattern": "global_variable_changed:bed2_pump_isolated",
+              "condition": "value === true && !globalVars.doyle_busy_bed3",
+              "onceOnly": true,
+              "setGlobal": { "bed2_reset_underway": true }
+            },
+            {
+              "eventPattern": "global_variable_changed:bed2_saved_at_bed",
+              "condition": "value === true && !globalVars.ghost_clinical_cut",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6000, "message": "Bed 2's fixed. I'm still in the ward network." }
+            },
+            {
+              "eventPattern": "global_variable_changed:bed2_found_by_doyle",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6000, "message": "You cut my lead on port 17 and left the ward to the nurses." }
+            },
+            {
+              "eventPattern": "global_variable_changed:bed2_back",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6000, "message": "Bed 2 is alive. She won't last eight hours on paper." }
             }
           ]
         },
@@ -1759,7 +1856,7 @@ wall_safe_pin = "5829"
           },
           "globalVarOnKO": "ward_nurse_ko",
           "taskOnKO": "gather_pin_clues",
-          "observations": "Sister Aoife Doyle has not moved from the side of bed two since three o'clock. With the central monitoring dark, she is what stands between Mrs Hargreaves and an unnoticed ECMO alarm.",
+          "observations": "Sister Aoife Doyle has not moved from the side of bed two since quarter to three. With the central monitoring dark, she is what stands between Mrs Hargreaves and an unnoticed ECMO alarm.",
           "puzzle_graph_actions": [
             { "id": "talk_to_ward_nurse", "label": "Hear from Sister Doyle what the outage costs -- and earn the safe code", "unlocks_aim": "recover_offline_keys" }
           ],
@@ -1792,6 +1889,52 @@ wall_safe_pin = "5829"
               "onceOnly": true,
               "bark": "Monitors are back. I can see the whole row again. Thank God.",
               "barkDelay": 3200
+            },
+<%# S7a, the strike (PLAN_R5 2.3.3-2.3.5). Barks only: Doyle registers when the ward loads,
+    so nothing that must happen elsewhere lives here (the setters are on Ghost's list).
+    Once she is registered she stays registered, so the arrest and revive barks also reach
+    a player who has left the ward (the bark popup, as a radio call). %>
+            {
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.bed2_crisis_live === true && !globalVars.ward_nurse_ko",
+              "onceOnly": true,
+              "bark": "Leave the lights. Mrs Hargreaves is dropping and I can't see why.",
+              "barkDelay": 400
+            },
+            {
+              "eventPattern": "global_variable_changed:bed2_pump_isolated",
+              "condition": "value === true && !globalVars.doyle_busy_bed3 && !globalVars.ward_nurse_ko",
+              "onceOnly": true,
+              "bark": "That's a tenth of her dose. Resetting it now.",
+              "barkDelay": 300
+            },
+            {
+              "eventPattern": "global_variable_changed:bed2_pump_isolated",
+              "condition": "value === true && globalVars.doyle_busy_bed3 === true && !globalVars.ward_nurse_ko",
+              "onceOnly": true,
+              "bark": "That's a tenth of her dose. Hold on, I'm still on Bed 3. I'll get to her after.",
+              "barkDelay": 300
+            },
+            {
+              "eventPattern": "global_variable_changed:bed3_pump_isolated",
+              "condition": "value === true && !globalVars.ward_nurse_ko",
+              "onceOnly": true,
+              "bark": "Bed 3's alarming off the network. It's on the right rate, he never touched it. Give me a minute.",
+              "barkDelay": 300
+            },
+            {
+              "eventPattern": "global_variable_changed:bed2_arrested",
+              "condition": "value === true && !globalVars.ward_nurse_ko",
+              "onceOnly": true,
+              "bark": "She's arrested. Crash trolley, now!",
+              "barkDelay": 200
+            },
+            {
+              "eventPattern": "global_variable_changed:bed2_back",
+              "condition": "value === true && !globalVars.ward_nurse_ko",
+              "onceOnly": true,
+              "bark": "We've got her back. Her pump was giving a tenth of her dose. I've swapped it.",
+              "barkDelay": 500
             }
           ]
         },
@@ -1853,6 +1996,43 @@ wall_safe_pin = "5829"
               "bark": "Bed 4. I'm going. Out the way.",
               "barkDelay": 200,
               "patrolOverride": { "targetTile": { "x": 4, "y": 8 }, "speed": 150, "stopOnArrival": true }
+            },
+<%# S7a, the strike (PLAN_R5 2.3.4-2.3.9). Barks only (Raval registers when the ward
+    loads). She covers Doyle's pump lines when Doyle is down (ward_nurse_ko). %>
+            {
+              "eventPattern": "global_variable_changed:bed2_pump_hijacked",
+              "condition": "value === true && !globalVars.raval_ko",
+              "onceOnly": true,
+              "bark": "Main lights are gone on Three. Emergency only.",
+              "barkDelay": 2500
+            },
+            {
+              "eventPattern": "global_variable_changed:bed2_arrested",
+              "condition": "value === true && !globalVars.raval_ko",
+              "onceOnly": true,
+              "bark": "Compressions. Go.",
+              "barkDelay": 1800
+            },
+            {
+              "eventPattern": "global_variable_changed:bed2_pump_isolated",
+              "condition": "value === true && globalVars.ward_nurse_ko === true && !globalVars.doyle_busy_bed3 && !globalVars.raval_ko",
+              "onceOnly": true,
+              "bark": "Off the network it's a tenth of her dose. I'll reset it.",
+              "barkDelay": 300
+            },
+            {
+              "eventPattern": "global_variable_changed:bed2_pump_isolated",
+              "condition": "value === true && globalVars.ward_nurse_ko === true && globalVars.doyle_busy_bed3 === true && !globalVars.raval_ko",
+              "onceOnly": true,
+              "bark": "Off the network it's a tenth of her dose. Hold on, I'm still on Bed 3. I'll get to her after.",
+              "barkDelay": 300
+            },
+            {
+              "eventPattern": "global_variable_changed:bed3_pump_isolated",
+              "condition": "value === true && globalVars.ward_nurse_ko === true && !globalVars.raval_ko",
+              "onceOnly": true,
+              "bark": "Bed 3's alarming off the network. It's on the right rate, he never touched it. Give me a minute.",
+              "barkDelay": 300
             }
           ]
         },
@@ -1928,8 +2108,10 @@ wall_safe_pin = "5829"
           },
           "globalVarOnKO": "patient_bed2_ko",
           "observations": "Mrs Hargreaves in Bed 2 -- on ECMO life support. The machine beside her still runs on backup power, but the central monitoring that would alert staff to problems is offline.",
-<%# Ambient deterioration only — she worsens as the night drags on (bed2_ambient_drift
-    timer) and recovers when the systems come back. Never fatal. %>
+<%# She worsens as the night drags on (bed2_ambient_drift timer) and recovers when the
+    systems come back. Ghost's strike (S7a, bed2_pump_window) can arrest her: she is
+    revived, and dies later only if the restore was chosen after the arrest and leaves the
+    wards on paper (bed2_arrest_known_at_decision, S8). %>
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:patient_bed2_state",
@@ -3849,7 +4031,17 @@ wall_safe_pin = "5829"
     Decision-weight timers — sparing use (see DECISION_WEIGHT_PLAN.md).
     Mission success is NEVER gated on these; they only ever change patient state.
     - bed2_ambient_drift : INVISIBLE. Mrs Hargreaves (ECMO) quietly worsens while the
-      player works, and recovers when the incident resolves. Never fatal.
+      player works, and recovers when the incident resolves. Held off once Ghost has
+      struck, so a late drift never overwrites the strike's critical/stable state.
+    - Ghost's strike (S7a, PLAN_R5 2.3): bed2_hijack_arm (hidden, 5 s after flag 4, waits
+      until the player is back in the game) hijacks Bed 2's pump; bed2_pump_window is the
+      visible clock. The bedside resets (bed2_reset_by_hand, bed2_reset_after_bed3), the
+      search after a port-17 cut (bed2_found_by_hand) and the revive after an arrest
+      (bed2_revive) each end it; every ending sets bed2_pump_reset, which cancels the rest,
+      and puts its outcome flag LAST in setGlobal (keys are emitted in order). The clock can
+      leave her arrested and revived; she dies only through the restore choice (S8).
+      ward3_lights_estates brings Ward 3's lights back 60 s after a bedside ending.
+      No timer here may set only default values: the dispatcher would mark it fired at load.
     - bed4_slow_path_window / bed4_death_window : the ONE visible countdown, and only
       on the deliberately-slow offline-keys recovery. The player can save Mr Pryce by
       switching him to manual ventilation (talk to him at the bedside) — that sets
@@ -3861,7 +4053,7 @@ wall_safe_pin = "5829"
       "id": "bed2_ambient_drift",
       "label": "Patient Deterioration",
       "delayMs": 600000,
-      "condition": "!globalVars.ward_recovering",
+      "condition": "!globalVars.ward_recovering && !globalVars.bed2_pump_hijacked",
       "setGlobal": { "patient_bed2_state": "distressed" },
       "showCountdown": false
     },
@@ -3882,8 +4074,86 @@ wall_safe_pin = "5829"
       "condition": "!globalVars.bed4_manually_stabilised && !globalVars.ward_recovering",
       "setGlobal": { "patient_bed4_deceased": true },
       "showCountdown": true
+    },
+    {
+      "id": "bed2_hijack_arm",
+      "label": "Ghost arms the Ward 3 pump",
+      "delayMs": 5000,
+      "startOnGlobal": "ghost_strike_go",
+      "waitUntilIdle": true,
+      "condition": "!globalVars.ward_nurse_ko && !globalVars.patient_bed2_ko && !globalVars.ghost_clinical_cut",
+      "setGlobal": { "bed2_crisis_live": true, "bed2_ward_busy": true, "bed2_pump_hijacked": true },
+      "showCountdown": false
+    },
+    {
+      "id": "bed2_pump_window",
+      "label": "WARD 3 PUMP",
+      "delayMs": 210000,
+      "startOnGlobal": "bed2_pump_hijacked",
+      "cancelOnGlobal": "bed2_pump_reset",
+      "condition": "globalVars.bed2_crisis_live && !globalVars.bed2_reset_underway",
+      "setGlobal": { "bed2_crisis_live": false, "patient_bed2_state": "critical", "bed2_arrested": true },
+      "showCountdown": true
+    },
+    {
+      "id": "bed2_reset_by_hand",
+      "label": "Doyle resets Bed 2's pump",
+      "delayMs": 8000,
+      "startOnGlobal": "bed2_pump_isolated",
+      "cancelOnGlobal": "bed2_pump_reset",
+      "condition": "globalVars.bed2_crisis_live && !globalVars.doyle_busy_bed3",
+      "setGlobal": { "bed2_crisis_live": false, "bed2_ward_busy": false, "bed2_pump_reset": true, "patient_bed2_state": "stable", "bed2_crisis_over": true, "bed2_saved_at_bed": true },
+      "showCountdown": false
+    },
+    {
+      "id": "bed3_alarm_silenced",
+      "label": "Doyle silences Bed 3",
+      "delayMs": 45000,
+      "startOnGlobal": "bed3_pump_isolated",
+      "setGlobal": { "doyle_busy_bed3": false, "doyle_free_from_bed3": true },
+      "showCountdown": false
+    },
+    {
+      "id": "bed2_reset_after_bed3",
+      "label": "Doyle gets to Bed 2",
+      "delayMs": 8000,
+      "startOnGlobal": "doyle_free_from_bed3",
+      "cancelOnGlobal": "bed2_pump_reset",
+      "condition": "globalVars.bed2_crisis_live && globalVars.bed2_pump_isolated",
+      "setGlobal": { "bed2_crisis_live": false, "bed2_ward_busy": false, "bed2_pump_reset": true, "patient_bed2_state": "stable", "bed2_crisis_over": true, "bed2_saved_at_bed": true },
+      "showCountdown": false
+    },
+    {
+      "id": "bed2_found_by_hand",
+      "label": "The ward finds Bed 2's pump",
+      "delayMs": 90000,
+      "startOnGlobal": "ghost_clinical_cut",
+      "cancelOnGlobal": "bed2_pump_reset",
+      "condition": "globalVars.bed2_crisis_live",
+      "setGlobal": { "bed2_crisis_live": false, "bed2_ward_busy": false, "bed2_pump_reset": true, "patient_bed2_state": "stable", "bed2_crisis_over": true, "bed2_found_by_doyle": true },
+      "showCountdown": false
+    },
+    {
+      "id": "bed2_revive",
+      "label": "Bed 2 revived",
+      "delayMs": 15000,
+      "startOnGlobal": "bed2_arrested",
+      "setGlobal": { "bed2_ward_busy": false, "bed2_pump_reset": true, "patient_bed2_state": "critical", "bed2_crisis_over": true, "bed2_back": true },
+      "showCountdown": false
+    },
+    {
+      "id": "ward3_lights_estates",
+      "label": "Estates restore Ward 3's lights",
+      "delayMs": 60000,
+      "startOnGlobal": "bed2_crisis_over",
+      "setGlobal": { "ward3_lights_restored": true },
+      "showCountdown": false
     }
   ],
+
+  <%# Two pending visible clocks at once (Bed 4's slow-path window and the Ward 3 pump can
+      overlap after an escrow decision made before flag 4). %>
+  "timerHud": { "maxClocks": 2 },
 
 <%# Globals that can never be true at the same time. The validator's onceOnly
     overlap check (CHECK 5) assigns booleans independently, so without this it
@@ -4078,6 +4348,26 @@ wall_safe_pin = "5829"
     "gary_cabinet_permission": false,
     "bernie_key_withheld": false,
     "has_countersigned_badge": false,
+    <%# S7a: Ghost's strike on Ward 3 (PLAN_R5 2.3.7). bed2_arrest_known_at_decision and
+        bed2_warning_seen are declared above. %>
+    "ghost_strike_go": false,
+    "bed2_pump_hijacked": false,
+    "bed2_crisis_live": false,
+    "bed2_ward_busy": false,
+    "bed2_crisis_over": false,
+    "bed2_pump_isolated": false,
+    "bed3_pump_isolated": false,
+    "doyle_busy_bed3": false,
+    "doyle_free_from_bed3": false,
+    "bed2_reset_underway": false,
+    "bed2_pump_reset": false,
+    "bed2_saved_at_bed": false,
+    "bed2_found_by_doyle": false,
+    "bed2_arrested": false,
+    "bed2_back": false,
+    "patient_bed2_deceased": false,
+    "ghost_clinical_cut": false,
+    "ward3_lights_restored": false,
     "val_vouched": false,
     "lanyard_issued": false,
     "gary_lanyard_issued": false,
