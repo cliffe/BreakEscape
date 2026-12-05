@@ -2156,6 +2156,11 @@ export function handleObjectInteraction(sprite) {
             // Taken from a container, the return on close announces it (returnToContainerAfterNotes),
             // as it does for the notes reader, so it is not announced twice
             if (addedNote && addedNote.read !== true && !window.pendingContainerReturn) {
+                // The viewer opens a moment later (readInPlace, below). Say so first, so the toast
+                // is held for it and drawn once on close. Raised blind, it was drawn, pulled back
+                // when the viewer opened and drawn again on close: two "Note Added" toasts for
+                // one read (sis02 NIS Notification Form).
+                if (window.gameDisplay) window.expectPanelWithin?.(1000);
                 window.announceNoteAdded?.(data.name);
             }
         }
