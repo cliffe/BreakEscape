@@ -1,0 +1,13 @@
+{
+  "key": "891c5353cdd149fb58762c9bcf487831",
+  "npc": "darren_price",
+  "text": "It was Gordon today, but the caller before him gave the same four details and was a stranger reaching into the account.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T02:17:32Z"
+}
