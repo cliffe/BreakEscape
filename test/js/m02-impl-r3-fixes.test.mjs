@@ -102,7 +102,7 @@ test('Ghost takes they/them in HaX ink, the debrief and the scenario texts', () 
     const bad = /\b(?:he|his|him|he's|himself)\b/i;
     const ink = inkSrc('m02_phone_agent0x99.ink').split('\n');
     for (const n of [148, 244, 248, 774, 973]) assert.ok(!bad.test(ink[n - 1]), `HaX ink line ${n}: ${ink[n - 1]}`);
-    assert.match(ink[243], /which pump on the ward is still on the network/);
+    assert.match(ink[243], /which pump is still on the network/);
     const deb = inkSrc('m02_closing_debrief.ink').split('\n').filter(l => /Ghost turned Bed 2's noradrenaline/.test(l));
     assert.ok(deb.length >= 6);
     for (const l of deb) assert.ok(!bad.test(l), l);
@@ -116,7 +116,8 @@ test('Ghost takes they/them in HaX ink, the debrief and the scenario texts', () 
 // ---- 5: Bernie knock-out, last on HaX's list
 test('HaX reacts to Bernie being knocked out with the IT route, appended last', () => {
     const ms = npc('agent_0x99').eventMappings;
-    const m = ms[ms.length - 1];
+    // the M2 Kim twin was appended after it (coherence R2)
+    const m = ms[ms.length - 2];
     assert.equal(m.eventPattern, 'global_variable_changed:receptionist_ko');
     assert.equal(m.condition, 'value === true');
     assert.equal(m.onceOnly, true);

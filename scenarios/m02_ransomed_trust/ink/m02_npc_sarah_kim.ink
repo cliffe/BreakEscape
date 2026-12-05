@@ -47,6 +47,7 @@ VAR escrow_safe_known = false // Synced scenario global: the player has learnt o
 // Playtest loop round 1: B11 retires the IT escape hatch once IT is open; R7 retires
 // the boardroom-code question once her diary has been read.
 VAR it_door_open = false
+VAR keycard_held = false // Synced scenario global: the player already holds Gary's server-room card (M2 routing gate)
 VAR found_boardroom_code = false
 
 // ===========================================
@@ -159,9 +160,13 @@ Dr. Sarah Kim: If anyone asks, I'll back you.
 
 Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated and only takes a card that already exists.
 
-Dr. Sarah Kim: Gary has one. I don't.
+{keycard_held:
+    Dr. Sarah Kim: You've got Gary's card already? Then you're further along tonight than I am.
+- else:
+    Dr. Sarah Kim: Gary has one. I don't.
+}
 
-+ [So my route is Gary.]
++ {not keycard_held} [So my route is Gary.]
     Dr. Sarah Kim: Your route is Gary.
     Dr. Sarah Kim: Through the handover room, the door on the east side, behind the override lock.
     Dr. Sarah Kim: He's been in there since half past ten, and I haven't had the courage to knock.
@@ -259,7 +264,7 @@ Dr. Sarah Kim: And what will finish me, when I'm old, is that he'll believe it w
 
 + [Was it?]
     Dr. Sarah Kim: No.
-    Dr. Sarah Kim: But I deferred his budget, told him to stop escalating, and haven't been through that door once tonight. At some point the difference stops mattering.
+    Dr. Sarah Kim: But I deferred his budget, told him to stop escalating, and haven't been through that door once tonight.
     ~ hub_quiet = true
     -> hub
 
@@ -418,7 +423,7 @@ Dr. Sarah Kim: Careful. I'll say it on that call as though I thought of it mysel
     #set_global:advised_board_refuse:true
     #set_global:advised_board_pay:false
     # influence_increased
-    Dr. Sarah Kim: You're asking me to stake forty-seven lives on you being quick.
+    Dr. Sarah Kim: You're asking me to stake every patient in this building on you being quick.
     Dr. Sarah Kim: ...All right. I'll hold them off as long as I can.
     Dr. Sarah Kim: Do not make me a liar in that room, Agent.
     ~ hub_quiet = true

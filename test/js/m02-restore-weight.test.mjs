@@ -176,12 +176,16 @@ test('console: the Ward 3 strings come from the ERB table, match the plan, and a
     const plan = {
         strike_header: 'WARD 3: A PUMP IS UNDER REMOTE CONTROL. Restore waits until it is safe.',
         arrest_header: 'WARD 3: A PATIENT HAS ARRESTED. Restore waits until the team has finished.',
+        save_header: 'WARD 3 BED 2: pump reset, patient stable.',
         confirm_block: 'Ward 3 first. The restore can wait until the ward is safe.',
         changed: 'Ward 3 has changed. Read the routes again, then confirm.'
     };
     assert.deepEqual(table, plan);
     assert.equal(CONSOLE.headerLines[1].text, table.strike_header);
     assert.equal(CONSOLE.headerLines[2].text, table.arrest_header);
+    // M4 (coherence R2): the save path shows Bed 2's state, so the strike reaches the restore screen
+    assert.equal(CONSOLE.headerLines[3].text, table.save_header);
+    assert.equal(CONSOLE.headerLines[3].condition, 'globalVars.bed2_crisis_over && !globalVars.bed2_back');
     assert.equal(CONSOLE.confirmBlockedWhen.message, table.confirm_block);
     assert.equal(CONSOLE.changedMessage, table.changed);
     for (const s of Object.values(table)) assert.equal(RAW.split(JSON.stringify(s)).length - 1, 1, `"${s}" appears once in the rendered scenario`);

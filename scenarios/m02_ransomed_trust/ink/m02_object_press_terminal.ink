@@ -108,7 +108,7 @@ HOSPITAL COMMUNICATIONS TERMINAL: secure press relay, 14 media recipients, 3 nat
 
 Evidence package, sent as one bundle, all of it or none:
 - Board liability email (cover-up plan, Gary Whitlock scapegoating)
-- FY2024 Budget Report (£85,000 security deferred, £3.2 million MRI approved)
+- FY2024 Budget Report (security upgrade deferred, MRI approved)
 - Gary Whitlock security advisory archive (May-November 2024, 7 formal warnings)
 - Forensic record of the attack (ENTROPY backdoor, recovery)
 

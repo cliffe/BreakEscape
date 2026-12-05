@@ -133,7 +133,7 @@ Bernie Nwosu: So. Security consultant. Convince me.
 === route_demand ===
 Bernie Nwosu: And you are?
 
-Bernie Nwosu: Forty-seven people upstairs on generators, and I've no way of checking who anybody is tonight.
+Bernie Nwosu: People upstairs on generators, and I've no way of checking who anybody is tonight.
 
 Bernie Nwosu: So "I need Dr. Kim" isn't a sentence. It's the start of one.
 

@@ -133,7 +133,7 @@ Val Okonkwo: So. Who are you and who says you're allowed?
     # influence_increased
     -> claim_consultant
 
-* [I'm working the incident. There are forty-seven people on generators.]
+* [I'm working the incident. There are patients on generators.]
     ~ warned_player = true
     #set_global:val_met:true
     ~ influence += 5

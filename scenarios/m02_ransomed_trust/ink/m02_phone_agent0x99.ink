@@ -241,7 +241,7 @@ Front desk first. Then Gary in IT.
 ~ crisis_nudge_level = crisis_nudge_level + 1
 {
 - crisis_nudge_level == 1:
-    Ghost says it's a pump on Ward 3. Look at which patient is getting worse, and which pump on the ward is still on the network.
+    Ghost says it's a pump on Ward 3. Look at which patient is getting worse, and which pump is still on the network.
 - crisis_nudge_level == 2:
     The ward keeps a device register at the nurses' station. It says what each drug is for.
 - else:
@@ -272,10 +272,9 @@ Nurse Raval will be heading to him too. If she's there first, take the bag from 
 
 Right. This is recoverable.
 
-You haven't lost access. You never had any. You've lost the benefit of the doubt.
-Everything you've opened tonight, you opened because somebody chose to believe you.
+Staff opened doors tonight because they believed your booking, and now they don't.
 
-So go and get that back from somebody who has a reason to give it.
+Get someone with standing to vouch for you, or a lanyard that shows you belong.
 -> cover_burned_advice_choices
 
 === cover_burned_advice_choices ===
@@ -307,7 +306,7 @@ So go and get that back from somebody who has a reason to give it.
 #speaker:agent_0x99
 ~ insider_advice_given = true
 
-Somebody who knew exactly which lever to pull.
+Someone inside who knew your booking was informal.
 
 Think what that call required: knowing you existed, that your booking was informal, and that nobody could check it.
 
@@ -322,7 +321,7 @@ This is somebody standing in the building with a telephone and a working knowled
 
 + [So I'm looking for staff, not an intruder.]
     You're looking for somebody with standing. Someone the night staff wave through without asking.
-    Whoever burned you did it because you were about to reach something. Work out what, and you will have worked out who.
+    They did it because you were about to reach something. Ask who knew where you were going.
     -> support_hub
 
 + [Noted. I'll keep pulling.]
@@ -345,7 +344,7 @@ That's pressure, nothing more. They can't stop you from there.
 + [Ghost seems to think they're justified]
     They do. ENTROPY cells are ideological -- they've convinced themselves that calculated harm is acceptable if it changes the system.
     Ghost's right about St. Catherine's. Ghost also costed the dead first.
-    Their logic is their problem. Your job is those 47 patients.
+    Their logic is their problem. Your job is the patients.
     -> support_hub
 
 + [Ghost cut my SAFETYNET connection briefly]

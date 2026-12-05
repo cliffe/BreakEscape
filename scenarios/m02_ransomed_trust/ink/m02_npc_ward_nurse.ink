@@ -118,7 +118,7 @@ Sister Doyle: If that alarms and nobody's stood next to it, she has about four m
 
 Sister Doyle: Bed five's Ms Chen. Seventy-one, post-op, and she's been doing my obs for me with her eyes.
 
-Sister Doyle: Six beds in this bay. Two more bays down the corridor. Forty-seven altogether.
+Sister Doyle: Six beds in this bay. Two more bays down the corridor.
 
 * [Four minutes. And no alarm.]
     ~ showed_empathy = true
@@ -255,11 +255,11 @@ Sister Doyle: The registrar worked out a risk per hour. Came and told me it at t
 
 Sister Doyle: I asked him not to say it again on my ward.
 
-Sister Doyle: If it's the emergency kit you're after: far end of this ward, through the door at the back. Backup gear's in there.
+Sister Doyle: The offline decryption keys are in the store at the far end of this ward, through the door at the back.
 
 {showed_empathy:
     #complete_task:gather_pin_clues
-    Sister Doyle: There's a PIN safe on it. The override's the year this place was founded. It's on the plaque in the lobby.
+    Sister Doyle: There's a PIN safe in there. The override's the year this place was founded. It's on the plaque in the lobby.
     Sister Doyle: Twenty years and nobody's changed it. If knowing that gets those monitors back a minute sooner, I don't care who I'm not supposed to tell.
 - else:
     Sister Doyle: There's a PIN safe on it. The code's on Estates' snag list in the handover room. Go and read it. I've got patients.

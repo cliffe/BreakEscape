@@ -338,6 +338,7 @@ const APPENDED = {
         'global_variable_changed:bed2_pump_hijacked |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc-',
         'global_variable_changed:paid_ransom |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
         'global_variable_changed:receptionist_ko |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
+        'objective_task_completed:meet_dr_kim |  | dr_kim_met | - | rdm0 dbb0 pr0 gku0 wr0 gcc0',
     ] },
     // ghost: base (main) length 8
     [GHOST]: { base: 8, run: [

@@ -332,10 +332,10 @@ Agent HaX: The review will make a lot of the fact that two of them were already 
 
 {paid_ransom:
     Agent HaX: We followed the payment for six hours, until it went through a swap service that doesn't answer us.
-    Agent HaX: Ransomware Incorporated is funded for their next two or three operations. Ghost is gone. No trace, no leads.
+    Agent HaX: Ransomware Incorporated is funded for their next two or three operations. Ghost is gone. No trace, no leads to Ghost.
 - else:
     Agent HaX: No payment means no money trail. Ransomware Incorporated paid for that night out of its own pocket.
-    Agent HaX: Ghost is gone. No trace, no leads, and the group is still operating.
+    Agent HaX: Ghost is gone. No trace, no leads to Ghost, and the group is still operating.
 }
 
 * [Ghost escaped. We failed.]
@@ -498,7 +498,7 @@ Agent HaX: Next time we go into one of these, we look harder for the person hold
     -> q_the_phone_call
 * {pin_cracker_found and not asked_about_cracker} [That PIN-cracker out of their kit in the server room -- has anyone looked at it?]
     -> q_pin_cracker
-+ [That's enough.]
++ [That's all I wanted to ask.]
     -> staff_outcomes
 
 === q_pin_cracker ===
@@ -721,7 +721,7 @@ Agent HaX: Dr. Kim resigned under pressure. Gave evidence to a select committee.
 
 {gary_protected:
     Agent HaX: Gary Whitlock was vindicated. Your documentation of his warnings went public alongside everything else.
-    Agent HaX: He's Director of Cyber Security at Royal Northern now. Full team, proper budget.
+    Agent HaX: He has an offer from Royal Northern. Full team, proper budget.
     Agent HaX: He asked us to pass something on: "Tell the agent who documented my warnings. They gave me my career back."
 - else:
     Agent HaX: Gary Whitlock was fired within 48 hours of the attack. Scapegoated.
@@ -821,7 +821,7 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 }
 
 {ward_nurse_ko:
-    Agent HaX: Sister Doyle, ward sister. You dropped her mid-shift. Forty-seven patients on backup power, and the one qualified pair of hands down.
+    Agent HaX: Sister Doyle, ward sister. You dropped her mid-shift. Patients on backup power, and the one qualified pair of hands down.
     Agent HaX: It held. You were not owed that.
 }
 

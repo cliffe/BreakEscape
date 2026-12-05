@@ -359,7 +359,7 @@ Gary Whitlock: So if anybody asks, I gave it you. Don't get clever and say you f
 
 Narrator: He pushes it across the desk without looking at you.
 
-Gary Whitlock: Forty-seven people on generators. I'm not having you stood out there arguing about it.
+Gary Whitlock: There are people on generators. I'm not having you stood out there arguing about it.
 
 Gary Whitlock: Doesn't mean I've warmed to you.
 
@@ -760,7 +760,7 @@ Gary Whitlock: There's a blank contractor pass in there. I'm not giving it to yo
 
 Gary Whitlock: An hour ago you were on the visitor list. Now you're not. I can't tell which of those is the lie.
 
-+ [Forty-seven people on that ward say you should.]
++ [The people on that ward say you should.]
     Gary Whitlock: They do. And if I'm wrong about you, it lands on them. So I want better than a good sentence.
     -> lanyard_refused_out
 

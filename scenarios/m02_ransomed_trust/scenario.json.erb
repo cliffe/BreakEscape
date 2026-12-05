@@ -111,6 +111,7 @@ wall_safe_pin = "5829"
 console_ward3 = {
   strike_header: "WARD 3: A PUMP IS UNDER REMOTE CONTROL. Restore waits until it is safe.",
   arrest_header: "WARD 3: A PATIENT HAS ARRESTED. Restore waits until the team has finished.",
+  save_header:   "WARD 3 BED 2: pump reset, patient stable.",
   confirm_block: "Ward 3 first. The restore can wait until the ward is safe.",
   changed:       "Ward 3 has changed. Read the routes again, then confirm."
 }
@@ -875,7 +876,7 @@ ops_escrow_bed4 = [
           "timedMessages": [
             {
               "delay": 3000,
-              "message": "Hospital ransomware. 47 patients on life support. Fuel runs out mid-afternoon. Message me if you need guidance.",
+              "message": "Hospital ransomware. Patients on life support. Fuel runs out mid-afternoon. Message me if you need guidance.",
               "type": "text",
               "waitForEvent": "conversation_closed:opening_briefing_cutscene"
             }
@@ -1016,7 +1017,9 @@ ops_escrow_bed4 = [
               "setGlobal": { "it_door_open": true }
             },
             {
+              "_comment": "M2 (coherence R2): Kim's backing points at Gary only while the player has not got his card. The twin appended last sets dr_kim_met for the player who already holds it.",
               "eventPattern": "objective_task_completed:meet_dr_kim",
+              "condition": "!globalVars.keycard_held",
               "onceOnly": true,
               "setGlobal": { "dr_kim_met": true },
               "sendTimedMessage": { "delay": 1500, "message": "Kim's backing you. Gary's next: IT, the right-hand door in the handover room." }
@@ -1636,6 +1639,13 @@ ops_escrow_bed4 = [
               "condition": "value === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "You've put the receptionist on the floor. She was a witness, not a suspect. IT is off the handover room, through Ward 3." }
+            },
+            {
+              "_comment": "M2 twin of the Kim mapping above, appended last (indexed): the player already holds Gary's card, so the setter runs and Kim's 'Gary's next' text does not.",
+              "eventPattern": "objective_task_completed:meet_dr_kim",
+              "condition": "globalVars.keycard_held === true",
+              "onceOnly": true,
+              "setGlobal": { "dr_kim_met": true }
             }
           ]
         },
@@ -2542,8 +2552,8 @@ ops_escrow_bed4 = [
           "position": "as-type:clipboard_chart",
           "takeable": false,
           "readable": true,
-          "text": "PATIENT: A. Rahman, DOB: 1944-03-15\nWARD: St. Catherine's - Bed 3\nCONDITION: ECMO (heart-lung bypass)\nBACKUP POWER: Active\n\nNURSE NOTE: Electronic monitoring offline. Manual obs every 15 minutes. Patient stable but ECMO requires constant monitoring. Do NOT leave unsupervised.\n\nFAMILY: Daughter calling every hour. Please update when you can.",
-          "textVariants": [ { "condition": "globalVars.bed2_crisis_live", "value": "PATIENT: A. Rahman, DOB: 1944-03-15\nWARD: St. Catherine's - Bed 3\nCONDITION: ECMO (heart-lung bypass)\nBACKUP POWER: Active\nObs: stable. BP 124/76\n\nNURSE NOTE: Electronic monitoring offline. Manual obs every 15 minutes. Patient stable but ECMO requires constant monitoring. Do NOT leave unsupervised.\n\nFAMILY: Daughter calling every hour. Please update when you can." } ],
+          "text": "PATIENT: A. Rahman, DOB: 1944-03-15\nWARD: St. Catherine's - Bed 3\nCONDITION: Pulmonary embolism (clot on the lung)\nBACKUP POWER: Active\n\nNURSE NOTE: Electronic monitoring offline. Manual obs every 15 minutes. Patient stable but needs constant monitoring. Do NOT leave unsupervised.\n\nFAMILY: Daughter calling every hour. Please update when you can.",
+          "textVariants": [ { "condition": "globalVars.bed2_crisis_live", "value": "PATIENT: A. Rahman, DOB: 1944-03-15\nWARD: St. Catherine's - Bed 3\nCONDITION: Pulmonary embolism (clot on the lung)\nBACKUP POWER: Active\nObs: stable. BP 124/76\n\nNURSE NOTE: Electronic monitoring offline. Manual obs every 15 minutes. Patient stable but needs constant monitoring. Do NOT leave unsupervised.\n\nFAMILY: Daughter calling every hour. Please update when you can." } ],
           "observations": "Paper chart pinned to the bed frame -- nurses are working without electronic support"
         },
         {
@@ -2597,10 +2607,10 @@ ops_escrow_bed4 = [
             },
             {
               "condition": "globalVars.ward_recovering",
-              "value": "EMERGENCY OPERATIONS -- RECOVERING\n\nClinical systems: RESTORING FROM BACKUP\nCentral monitoring: COMING BACK ONLINE, WARD BY WARD\nElectronic prescribing: RE-ENABLING\n\nPatients on backup power: 47 -- monitoring being handed back to the station.\n\nALL STAFF: Stand down manual-obs escalation as monitors return."
+              "value": "EMERGENCY OPERATIONS -- RECOVERING\n\nClinical systems: RESTORING FROM BACKUP\nCentral monitoring: COMING BACK ONLINE, WARD BY WARD\nElectronic prescribing: RE-ENABLING\n\nPatients still on backup power -- monitoring being handed back to the station.\n\nALL STAFF: Stand down manual-obs escalation as monitors return."
             }
           ],
-          "observations": "Whiteboard showing patient status -- 47 people depending on backup power",
+          "observations": "Whiteboard showing patient status -- people depending on backup power",
           "observationVariants": [
             {
               "condition": "globalVars.ward_recovering",
@@ -2624,7 +2634,7 @@ ops_escrow_bed4 = [
           "addToNotes": false,
           "takeable": false,
           "readable": true,
-          "text": "WARD 3 -- NETWORKED DEVICE REGISTER\n\nBed 2: pump dock 10.20.3.41 (noradrenaline: holds blood pressure up; sedation)\nBed 3: pump dock 10.20.3.47 (heparin: stops the ECMO circuit clotting)\nBed 4: ventilator 10.20.3.50\nBed 5: PCA pump 10.20.3.55",
+          "text": "WARD 3 -- NETWORKED DEVICE REGISTER\n\nBed 2: pump dock 10.20.3.41 (noradrenaline: holds blood pressure up; sedation)\nBed 3: pump dock 10.20.3.47 (heparin: thins the blood, stops clots)\nBed 4: ventilator 10.20.3.50\nBed 5: PCA pump 10.20.3.55",
           "observations": "A laminated register of every device on the ward network, pinned up by the nurses' station."
         },
         {
@@ -3219,7 +3229,8 @@ ops_escrow_bed4 = [
             "headerLines": [
               { "text": "BOARD VOTE 08:00 · GENERATOR FUEL OUT 14:47 · 47 PATIENTS ON PAPER OBS", "tone": "neutral" },
               { "text": <%= console_ward3[:strike_header].to_json %>, "tone": "danger", "condition": "globalVars.bed2_crisis_live" },
-              { "text": <%= console_ward3[:arrest_header].to_json %>, "tone": "danger", "condition": "globalVars.bed2_arrested && !globalVars.bed2_back" }
+              { "text": <%= console_ward3[:arrest_header].to_json %>, "tone": "danger", "condition": "globalVars.bed2_arrested && !globalVars.bed2_back" },
+              { "text": <%= console_ward3[:save_header].to_json %>, "tone": "neutral", "condition": "globalVars.bed2_crisis_over && !globalVars.bed2_back" }
             ],
             "confirmBlockedWhen": { "condition": "globalVars.bed2_ward_busy", "message": <%= console_ward3[:confirm_block].to_json %> },
             "changedMessage": <%= console_ward3[:changed].to_json %>,
@@ -3329,7 +3340,7 @@ ops_escrow_bed4 = [
                   "Both key sets accepted. The escrow copy unwraps the session keys you took off Ghost's own hardware.",
                   "Four hours, inside the generator window, with no payment and no attacker key.",
                   "ENTROPY is paid nothing, and the keys they meant to sell back to you did the work.",
-                  "This is the outcome the board deferred £85,000 to avoid needing."
+                  "This is the outcome the board deferred the upgrade to avoid needing."
                 ],
                 "status": "WARDS BACK ~10:30 · 4 HOURS MORE ON PAPER",
                 "etaLabel": "",
@@ -3402,7 +3413,7 @@ ops_escrow_bed4 = [
           "addToNotes": false,
           "takeable": false,
           "readable": true,
-          "text": "EMERGENCY POWER STATUS\n\nBackup Generator: ACTIVE\nFuel runs out: 14:47\n\nCritical Systems on Backup:\n- 47 Life Support Patients\n- Emergency Lighting\n- Core Medical Equipment\n\nWARNING: Systems will fail when backup power depletes",
+          "text": "EMERGENCY POWER STATUS\n\nBackup Generator: ACTIVE\nFuel runs out: 14:47\n\nCritical Systems on Backup:\n- Life Support\n- Emergency Lighting\n- Core Medical Equipment\n\nWARNING: Systems will fail when backup power depletes",
           "textVariants": [
             {
               "condition": "globalVars.ward_recovering",
@@ -3864,7 +3875,7 @@ ops_escrow_bed4 = [
           "name": "Conference Table Budget Papers",
           "takeable": false,
           "readable": true,
-          "text": "BUDGET MEETING MINUTES - MARCH 2024\n\nIT Security Upgrade Proposal:\nGary Whitlock presented £85,000 server security upgrade.\nBoard decision: DEFER to next fiscal year.\n\nRationale: 'Cyber Security is important, but patient care technology takes priority. The MRI will save lives today.'",
+          "text": "BUDGET MEETING MINUTES - MARCH 2024\n\nIT Security Upgrade Proposal:\nGary Whitlock presented a server security upgrade.\nBoard decision: DEFER to next fiscal year.\n\nRationale: 'Cyber Security is important, but patient care technology takes priority. The MRI will save lives today.'",
           "observations": "Budget meeting notes showing the decision-making process"
         },
         {
@@ -3875,7 +3886,7 @@ ops_escrow_bed4 = [
           "addToNotes": false,
           "takeable": false,
           "readable": true,
-          "text": "FY2024 BUDGET ALLOCATION\n\nIT Security upgrade: £85K -- DEFERRED to next year\nMRI Equipment: £3.2M -- APPROVED\n\nBoard priorities: Patient care equipment > Infrastructure security",
+          "text": "FY2024 BUDGET ALLOCATION\n\nIT Security upgrade -- DEFERRED to next year\nMRI Equipment -- APPROVED\n\nBoard priorities: Patient care equipment > Infrastructure security",
           "observations": "Whiteboard showing the deferral that left the backup server unpatched"
         },
         {
