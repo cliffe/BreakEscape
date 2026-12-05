@@ -7,6 +7,7 @@
  * 
  * @module objectives-panel
  */
+import { aimClosedBySkip } from '../utils/aim-closed-by-skip.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { openModalCount } from './modal-stack.js';
 import { isCompactViewport } from './hud-lanes.js';
@@ -294,13 +295,12 @@ export class ObjectivesPanel {
   }
 
   /**
-   * True for a closed aim whose shown tasks were all skipped, none done (skipTask closing a
-   * non-story-gated aim, toast "Aim closed"). Such an aim reads as skipped, not as a completion.
+   * True for a closed aim whose shown tasks were all skipped, none done (see
+   * utils/aim-closed-by-skip.js, shared with the aim toast). Such an aim reads as skipped, not
+   * as a completion.
    */
   static aimClosedBySkip(aim) {
-    if (!aim || aim.status !== 'completed') return false;
-    const shown = (aim.tasks || []).filter(t => t.status !== 'locked');
-    return shown.length > 0 && shown.every(t => t.status === 'skipped');
+    return aimClosedBySkip(aim);
   }
 
   /** Title of the first open task of the pill's aim, or ''. Pure; tested. */

@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -21,7 +22,7 @@ window.gameAlert = () => {};
 window.lockRef = (d) => d?.opens_lock ?? d?.key_id;
 
 const { ObjectivesManager, targetIdMatches } =
-    await import(dataUrl(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8')));
+    await import(dataUrl(shimAim(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8'))));
 
 const TARGETS = ["Derek's Office Key", 'derek_office_key', 'Lock Pick Kit'];
 

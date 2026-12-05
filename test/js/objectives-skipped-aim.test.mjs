@@ -24,12 +24,13 @@ const aims = [
   { aimId: 'mixed', title: 'Mixed aim', status: 'completed', tasks: [t('m1', 'completed'), t('m2', 'skipped')] },
   { aimId: 'done', title: 'Done aim', status: 'completed', tasks: [t('d1', 'completed'), t('d2', 'completed')] },
   { aimId: 'open', title: 'Open aim', status: 'active', tasks: [t('o1', 'skipped'), t('o2', 'active')] },
+  { aimId: 'openlocked', title: 'Open aim with a locked task', status: 'active', tasks: [t('l1', 'skipped'), t('l2', 'locked')] },
   { aimId: 'empty', title: 'Empty aim', status: 'completed', tasks: [] },
 ];
 
 test('aimClosedBySkip: only a completed aim whose shown tasks are all skipped', () => {
   const by = Object.fromEntries(aims.map((a) => [a.aimId, ObjectivesPanel.aimClosedBySkip(a)]));
-  assert.deepEqual(by, { skipped: true, mixed: false, done: false, open: false, empty: false });
+  assert.deepEqual(by, { skipped: true, mixed: false, done: false, open: false, openlocked: false, empty: false });
   assert.equal(ObjectivesPanel.aimClosedBySkip(null), false);
 });
 
@@ -46,6 +47,7 @@ test('the rendered row: dash and aim-skipped for a skip-closed aim, tick for a d
   assert.ok(row('mixed').classList.contains('aim-completed'));
   assert.equal(icon('done'), '✓');
   assert.equal(icon('open'), '◆');
+  assert.equal(icon('openlocked'), '◆', 'an active aim is never skip-closed, whatever its shown tasks');
   assert.equal(icon('empty'), '✓');
   p.destroy();
 });
@@ -56,4 +58,12 @@ test('css: the skipped aim is grey and struck, with no radius or smooth font', (
   assert.match(block, /color: #888/);
   assert.match(css, /\.aim-skipped \.aim-title \{\s*text-decoration: line-through/);
   assert.doesNotMatch(block, /radius/);
+});
+
+test('css: the themed skipped aim uses the dim text token, like skipped task rows', () => {
+  const css = readFileSync(join(root, 'css/ui-themes.css'), 'utf8');
+  const rule = css.match(/\[data-ui-theme\] \.aim-skipped \.aim-header \{[^}]*\}/)?.[0] || '';
+  assert.match(rule, /color: var\(--ui-text-dim\)/);
+  const base = readFileSync(join(root, 'css/objectives.css'), 'utf8').match(/\.aim-skipped \.aim-header \{[^}]*\}/)?.[0] || '';
+  assert.doesNotMatch(base, /opacity/);
 });

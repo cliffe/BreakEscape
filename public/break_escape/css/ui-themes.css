@@ -1180,7 +1180,7 @@
 [data-ui-theme] .aim-completed .aim-header,
 [data-ui-theme] .task-completed,
 [data-ui-theme] .task-completed .task-icon { color: var(--ui-success); }
-[data-ui-theme] .aim-skipped .aim-header { color: var(--ui-text-faint); text-shadow: none; }
+[data-ui-theme] .aim-skipped .aim-header { color: var(--ui-text-dim); text-shadow: none; }
 
 /* Timer: urgency shows as a glow, since the frame replaces the border colour */
 [data-ui-theme] .scenario-timer-label { color: var(--ui-text-dim); }
