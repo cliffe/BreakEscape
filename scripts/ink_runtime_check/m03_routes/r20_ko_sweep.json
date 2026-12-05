@@ -1,6 +1,6 @@
 {"steps":[
 {"note":"R20 (pass 2 blind fixes, B F1): Sterling knocked out at night with all four flags in. HaX says finish the sweep; the player turns down the first call-in, sweeps, then asks to be brought in. victoria_choice_made must be false until 'On my way', then true."},
-{"talk":"briefing","picks":["Skip the background","That's everything","move fast","I'm ready"]},
+{"talk":"briefing","picks":["What are my objectives","That's everything","move fast","I'm ready"]},
 {"set":{"briefing_played":true,"reception_badge_cloned":true}},
 {"talk":"victoria","picks":["Why am I here","fair pay","What is Zero Day","buyers do with these","Take the forty","whiteboard","impressive training","How do you determine","Skills are cheap","exactly the kind"]},
 {"talk":"night"},
