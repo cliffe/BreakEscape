@@ -9,7 +9,7 @@
       "_localTell": "unapproved_tool is scenario-local to this set (and, separately, to E15's set): a free app or online service with no contract, handing the firm's data to a provider we have not checked. There is no built equivalent, so 00 section 2's CHANNEL_TELLS and phish-rules.js/triage.rb SKILL_NAMES are untouched: it is declared in channelTells with a flagChips label and a set-level skillNames name (triage-flags.js reads set.skillNames for a local tell's skill name), and the two messages that raise it (items 1 and 6) carry a message-level factorStrings.unapproved_tool.redFlag sentence (a sibling of truth, never inside it: truth is additionalProperties:false under --strict-social). Promote it to the shared library only if a 10 check item later scores it; no 10 item scores it, so it stays local in both E17 and E15. secrecy_or_bypass is a shared-library tell and needs no flagChips/skillNames. lookalike_domain is NOT declared: no item in this set flags it (matching E8's convention of not declaring a tell no item flags).",
       "_mirrorPair": "aw5 mirror pair: item 1 (e17_meeting_app, a normal-looking unapproved-install lure, Verify/Report) and item 4 (e17_monitoring_notice, a suspicious-looking genuine monitoring notice, Trust). Items 2 and 3 are flagged (isPhish:true) because the ASK is the unsafe one even though the colleague is genuine; this makes the modelled decline/route the full-mark move under the awareness profile, and the human nuance is in the per-item feedback.",
       "title": "Tarrowby inbox: acceptable use",
-      "brief": "A short inbox at Tarrowby Logistics: everyday requests and reminders. For each one, choose Trust, Report, Delete or Verify (ask the service desk, or check with the sender on a route you already use), then tick what you noticed. When you're not sure, checking first is fine. Tick the sign that made you stop, because the reason matters as much as the choice, and a real item does take a colleague's time to check. An everyday request or offer that breaks one of the firm's rules is one to report, even when it comes from someone genuine.",
+      "brief": "A short inbox at Tarrowby Logistics: everyday requests and reminders. For each one, choose Trust, Report, Delete or Verify (ask the service desk, or check with the sender on a route you already use), then tick what you noticed. When you're not sure, checking first is fine. Tick the sign that made you stop, because the reason matters as much as the choice, and a real item does take a colleague's time to check. An everyday request or offer that breaks one of the firm's rules, like the ones on the cards you just sorted, is one to report, even when it comes from someone genuine.",
       "realLabel": "Genuine messages",
       "scoringProfile": "awareness",
       "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
@@ -414,7 +414,7 @@
           {
             "id": "oneslip",
             "ask": "Let one call slip, and only one. Does anyone get in?",
-            "shown": "This time, one slip. The next thing they needed wasn't there.",
+            "shown": "Found: with just one slip, the next thing they needed wasn't there.",
             "test": {
               "kind": "oneSlip"
             }
@@ -422,7 +422,7 @@
           {
             "id": "twoheld",
             "ask": "Slip three, hold two, and still stop both visitors.",
-            "shown": "Two calls stopped these two. Three different pairs do it, and a third visitor would come a way none of them covers. That's why all five calls matter.",
+            "shown": "Found: holding just two calls can stop both visitors. Three different pairs do it, and a third visitor would come a way none of them covers. That's why all five calls matter.",
             "near": "Both stopped. You held more than two.",
             "test": {
               "kind": "bothStopped",
@@ -432,7 +432,7 @@
           {
             "id": "fewslips",
             "ask": "What does the converter need? Let it through with as few slips as you can.",
-            "shown": "Three things had to line up for the converter. The caller only needed two.",
+            "shown": "Found: the converter needs three slips to line up. The caller needs only two.",
             "near": "It got through. It didn't need all of those.",
             "test": {
               "kind": "visitThrough",
@@ -612,7 +612,7 @@
       },
       "weakestTells": "The reasons most often missed: {names} ({counts} each).",
       "weakestTell": "The reason most often missed: {names} ({counts}).",
-      "brief": "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first against the firm's own rules, and handle a short inbox.",
+      "brief": "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.",
       "defendOnly": "Every one of these was an everyday call, the kind you make without thinking. When you're not sure, ask first, and an honest mistake reported quickly is fixed, not punished. Any you read the wrong way are picked out below, with the reason on screen. Made a mistake? Report it.",
       "conceptPanel": [
         { "heading": "Three answers, five responsibilities", "text": "The 'can I?' cards you just sorted used the same three answers: Allowed, Not allowed, and Ask first. No policy can list every situation, so when you're not sure, ask first. Five things are yours to do: protect your access, so passwords, codes, logins and badges are never shared; use approved tools, devices and storage; look at and share only the data your job needs; report anything suspicious, including your own mistakes; and ask first when you're unsure." },
@@ -673,7 +673,7 @@
     },
     "_defendOnly": {
       "_use": "Strings for the one defend-only shell (e17_acceptable_use_defend). The shell copies brief over strings.brief and scopeNote over scopeNote. Because E17 is defend-only only, with no attack beat to strip, brief and scopeNote here EQUAL strings.brief and scopeNote above; there is nothing to trim, and this is not an error. There are no flip strings, because E17 has no flip.",
-      "brief": "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first against the firm's own rules, and handle a short inbox.",
+      "brief": "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.",
       "scopeNote": "Tarrowby Logistics. A lunchtime visit to the dispatch desk, then everyday 'can I?' moments answered from our own rules."
     }
   }

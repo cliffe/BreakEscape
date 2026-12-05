@@ -62,7 +62,8 @@ Chidi Okeke: Now then. Drinks machine's over there if you fancy one.
 -> bye
 
 === ca17 ===
-Chidi Okeke: Cheers for getting through that lot. And I shouldn't have asked you to log in as me the other day. The service desk can give you proper access to my inbox, so there's no need to pass passwords about.
+Chidi Okeke: Cheers for getting through that lot. And I shouldn't have asked you to log in as me the other day.
+Chidi Okeke: The service desk can give you proper access to my inbox, so there's no need to pass passwords about.
 -> bye
 
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
