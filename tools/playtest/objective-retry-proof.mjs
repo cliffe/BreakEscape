@@ -1,11 +1,19 @@
 // Live proof for the objective completion retry (OBJECTIVE_RETRY_PLAN, slice 2).
 //   node tools/playtest/objective-retry-proof.mjs --port <port> --game <id> --mode <mode> [--out <file>]
-// Modes: abort | 5xx | 429 | 429two | unlock-object | reload | reload-door | reload-safe | reload-start
+// Modes: abort | 5xx | 429 | 429two | unlock-object | reload | reload-door | reload-safe | reload-start | enter-room | late-collect
 // reload-safe (the unlock_object reload heal) needs the room payload's locked:false reconcile; reload-door the unlock_room one.
 // An unlock_object task heals when the object's ROOM payload loads, not on page load: reload-safe reloads into the start room,
 // records that the task is still unticked, walks into the safe's room and expects completion within 15 s of that, with the
 // completion POST after the room request. reload-start proves the boot room: run it on a FRESH game of scenario
 // test-tesseract-probes (start room probe_room holds pin_safe, PIN in the scenario, task unlock_pin_safe); it heals on load with no input.
+// Slice 4 (the unlock hook): enter-room (a fresh test_objectives game, like abort) walks into the office while unlock_office is
+// blocked; after unblocking, unlock_office then enter_office complete with no further input. late-collect needs a FRESH m01_first_contact game:
+//   BE_SPRITE=<key> PLAYTEST_PORT=<port> tools/playtest/new-game.sh m01_first_contact --unlock main_office_area --unlock hallway_east \
+//     --unlock derek_office --complete-task access_it_room --complete-task meet_kevin --complete-task talk_to_maya \
+//     --complete-task collect_investigation_docs --complete-task find_derek_access
+// (the five tasks are aim build_the_case; --unlock leaves the game's scenario copy alone; --start-room derek_office is the fallback).
+// It walks reception_area -> main_office_area -> hallway_east -> derek_office, blocks open_derek_cabinet, opens the cabinet (PIN 0419),
+// takes the three documents, unblocks and expects open_derek_cabinet and collect_operational_evidence complete with no input.
 // Options: --retry-after N (429 mode answers with that header; the engine adds 0 to 20 per cent plus 0 to 2 s), --shots <dir>.
 // A mode that cannot run its checks prints RESULT <mode>: SKIPPED and exits 3, never "all checks passed".
 // Each mode needs a FRESH game of scenarios/test_objectives (tools/playtest/new-game.sh test_objectives), except reload-start (a fresh test-tesseract-probes game).
@@ -372,6 +380,73 @@ async function modeReloadStart(page) {
   await modeReloadGeneric(page, 'unlock_pin_safe', async () => { await openWithPin(page, 'pin_safe', true, '4821'); }, 'reload-start');
 }
 
+// ---- slice 4: the unlock hook ----
+async function modeEnterRoom(page) {
+  const id = 'unlock_office';
+  state.kind = 'abort'; state.taskId = id; state.blocking = true; state.hits = 0;
+  await page.evaluate(() => { window.__noReloadMarker = true; });
+  const sampler = setInterval(() => { void sampleToasts(page).catch(() => {}); }, 300);
+  try {
+    await openOfficeDoor(page)();
+    check(await until(() => state.hits >= 4, 5000), `blocked: the first attempt made 4 POSTs (hits=${state.hits})`);
+    check(await taskStatus(page, id) !== 'completed', `${id} is open while blocked`);
+    await walkIn(page, 'office1');   // the player is in the office before the door objective lands
+    check(await taskStatus(page, 'enter_office') !== 'completed', `enter_office is not complete while ${id} is blocked (${await taskStatus(page, 'enter_office')})`);
+    check(hitsFor('enter_office').length === 0, 'no enter_office POST while its parent is blocked');
+    const got = await until(() => state.hits >= 5, 20000);
+    check(got, `the timer re-posted ${id} with no input (hits=${state.hits})`);
+    const k = Math.max(1, state.hits - 4);
+    state.blocking = false;
+    const waitMs = (DELAYS_S[Math.min(k, 4)] + 15) * 1000;
+    log(`  unblocked ${ts()} (k=${k}); waiting up to ${waitMs / 1000}s, no further movement`);
+    check(await until(async () => (await taskStatus(page, id)) === 'completed' && (await taskStatus(page, 'enter_office')) === 'completed', waitMs, 500),
+      `unlock_office and enter_office both completed with no further input (${await taskStatus(page, id)}, ${await taskStatus(page, 'enter_office')})`);
+    check((await shownComplete(page, id)) && (await shownComplete(page, 'enter_office')), 'both are ticked in the objectives panel');
+    check(hitsFor(id).filter((r) => r.status === 200).length === 1, `exactly one POST for ${id} answered 200`);
+    check(hitsFor('enter_office').filter((r) => r.status === 200).length === 1, 'exactly one POST for enter_office answered 200');
+    check(!seen.blocked && !seen.reload, 'no "Objective Blocked" toast and no reload message');
+    check(await page.evaluate(() => window.__noReloadMarker === true), 'the page was not reloaded');
+  } finally { clearInterval(sampler); state.blocking = false; }
+}
+
+// m01: open Derek's cabinet while its completion is blocked, take the documents, then unblock.
+// This mode asserts the outcome and prints the hit log; other completions in m01 can start ordinary drains, so no exact hit counts.
+async function modeLateCollect(page) {
+  const id = 'open_derek_cabinet';
+  const child = 'collect_operational_evidence';
+  if (await taskStatus(page, id) === null) { skipped = 'not an m01_first_contact game'; return; }
+  const sampler = setInterval(() => { void sampleToasts(page).catch(() => {}); }, 300);
+  try {
+    for (const room of ['main_office_area', 'hallway_east', 'derek_office']) await walkIn(page, room);
+    const here = await page.evaluate(() => window.currentPlayerRoom || null);
+    if (here !== 'derek_office') { skipped = `could not walk to derek_office (in ${here}); seed with --start-room derek_office instead`; return; }
+    check(await taskStatus(page, child) === 'locked', `${child} starts locked (${await taskStatus(page, child)})`);
+    state.kind = 'abort'; state.taskId = id; state.blocking = true; state.hits = 0;
+    await openWithPin(page, 'derek_cabinet', true, '0419');
+    check(await until(() => state.hits >= 4, 5000), `blocked: ${id} made 4 POSTs (hits=${state.hits})`);
+    for (const name of ["Operation Shatter Casualty Projections", 'Social Fabric Manifesto', 'Campaign Materials']) {
+      const r = await page.evaluate((n) => window.__test.minigame.take(n).catch((e) => ({ err: String(e) })), name);
+      log('  take', name, JSON.stringify(r).slice(0, 160));
+      if (r?.openedViewer) { await page.evaluate(() => window.__test.minigame.close().catch(() => {})); await sleep(400); }
+    }
+    await page.evaluate(() => window.__test.minigame.close().catch(() => {}));
+    await sleep(500);
+    check(await taskStatus(page, id) !== 'completed' && await taskStatus(page, child) === 'locked', 'while blocked: the cabinet task is open and the evidence task still locked');
+    const got = await until(() => state.hits >= 5, 20000);
+    check(got, `the timer re-posted ${id} with no input (hits=${state.hits})`);
+    const k = Math.max(1, state.hits - 4);
+    state.blocking = false;
+    const waitMs = (DELAYS_S[Math.min(k, 4)] + 15) * 1000;
+    log(`  unblocked ${ts()} (k=${k}); waiting up to ${waitMs / 1000}s, no input`);
+    check(await until(async () => (await taskStatus(page, id)) === 'completed' && (await taskStatus(page, child)) === 'completed', waitMs, 500),
+      `${id} and ${child} both completed with no input (${await taskStatus(page, id)}, ${await taskStatus(page, child)})`);
+    check((await shownComplete(page, id)) && (await shownComplete(page, child)), 'both are ticked in the objectives panel');
+    const body = hitsFor(child).find((r) => r.status === 200);
+    check(!!body, `${child} was posted and answered 200 (${hitsFor(child).length} hit(s))`);
+    check(!seen.blocked && !seen.reload, 'no "Objective Blocked" toast and no reload message');
+  } finally { clearInterval(sampler); state.blocking = false; }
+}
+
 const MODES = {
   '429two': modeTwo,
   'reload-door': modeReloadDoor,
@@ -382,6 +457,8 @@ const MODES = {
   '429': (p) => modeFailure(p, '429'),
   'unlock-object': modeUnlockObject,
   reload: modeReload,
+  'enter-room': modeEnterRoom,
+  'late-collect': modeLateCollect,
 };
 
 // ---- main ----
