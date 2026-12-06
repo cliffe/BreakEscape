@@ -354,7 +354,7 @@ test('m4: every successful note add produces exactly one event, on the world, vi
         ['world', async () => { handleObjectInteraction(worldNote()); await settle(); }],
         ['viewer, takeable', async () => { const mg = await openContainer([VIEW()]); await viewAndClose(mg, mg.contents[0]); }],
         ['viewer, takeable, setVariable', async () => { const mg = await openContainer([VIEW(SETVAR)]); await viewAndClose(mg, mg.contents[0]); }],
-        ['viewer, takeable unset', async () => { const mg = await openContainer([VIEW({ takeable: undefined })]); await viewAndClose(mg, mg.contents[0]); }],
+        ['viewer, takeable unset, setVariable', async () => { const mg = await openContainer([VIEW({ takeable: undefined, ...SETVAR })]); await viewAndClose(mg, mg.contents[0]); }],
         ['viewer, takeable, first add failed', async () => { const mg = await openContainer([VIEW()]); await viewAndClose(mg, mg.contents[0]); }],
         ['take, setVariable', async () => { const mg = await openContainer([{ type: 'notes', id: 't1', name: 'S', text: 'x', takeable: true, ...SETVAR }]); mg.handleInteractiveItem(mg.contents[0], slotEl()); await settle(); }],
     ]) {
