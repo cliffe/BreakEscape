@@ -316,7 +316,7 @@ Sister Doyle: IT keep a safe in the emergency store at the back of this ward. Ga
 
 {showed_empathy:
     #complete_task:gather_pin_clues
-    Sister Doyle: It takes a PIN. The override's the year this place was founded. It's on the plaque in the lobby.
+    Sister Doyle: It takes a PIN. The code's the year this place was founded. It's on the plaque in the lobby.
     Sister Doyle: Twenty years and nobody's changed it. If knowing that gets those monitors back a minute sooner, I don't care who I'm not supposed to tell.
 - else:
     Sister Doyle: It takes a PIN. The code's on Estates' snag list in the handover room. Go and read it. I've got patients.

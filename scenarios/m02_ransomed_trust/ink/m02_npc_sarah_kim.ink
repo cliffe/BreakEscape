@@ -313,7 +313,7 @@ Dr. Sarah Kim: And the worst of it is, he'll believe it was my idea.
 + [Then go and tell him. It costs you nothing.]
     # influence_increased
     Dr. Sarah Kim: When the wards are back.
-    Dr. Sarah Kim: If I go in now, I'm asking him to forgive me while his patients are on generators.
+    Dr. Sarah Kim: If I go in now, I'm asking him to forgive me while the wards are on generators.
     ~ hub_quiet = true
     -> hub
 
@@ -372,7 +372,7 @@ Dr. Sarah Kim: You have my statement and his emails. If it comes to it, you have
 
 
 + [Good. Hold that when the room gets warm.]
-    Dr. Sarah Kim: I've held the wrong thing since May. I can manage one night of holding the right one.
+    Dr. Sarah Kim: I will. I should have said it for him in May.
     ~ hub_quiet = true
     -> hub
 

@@ -256,8 +256,8 @@ Front desk first. Then Gary in IT.
     {ghost_clinical_cut:
         With the network gone, each pump shows its real rate. Find the wrong one and point Sister Doyle at it.
     - else:
-        Off the network, a pump shows its real rate. Pull that pump's lead, or cut them off where they get in, in IT.
-        Find the bed where the patient is getting worse and pull the network lead out of that pump.
+        Find the bed where the patient is getting worse. Off the network, that pump shows its real rate.
+        Pull its network lead, or cut Ghost off where they get in, in IT.
     }
 }
 {crisis_nudge_level > 3:
@@ -268,7 +268,7 @@ Front desk first. Then Gary in IT.
 === bed4_help ===
 #speaker:agent_0x99
 Ward 3, Bed 4, Mr Pryce. His ventilator's out of sync and nothing carries the alarm to the desk.
-There's a hand bag clipped to the bed frame.
+There's a breathing bag clipped to the bed frame.
 Breathe for him until a nurse can take over.
 Nurse Raval will be heading to him too. If she's there first, take the bag from her. Go now.
 -> support_hub
@@ -609,7 +609,7 @@ Go on. Whose is it?
 #complete_task:unmask_identify
 That's how I read it.
 Badge SC-4471, the boardroom comms post, a man on nobody's rota. And an internal phone pulled your booking. He's stood next to one.
-He's still standing next to that relay. Your call how you handle him.
+He's still there. Your call how you handle him.
 -> support_hub
 
 === request_ssh_guide ===

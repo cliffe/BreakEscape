@@ -202,7 +202,7 @@ Graham Reeves: Someone with no standing spends the night explaining themselves i
 
 * [It cost me twenty minutes.]
     Graham Reeves: Twenty minutes, with the fuel running down.
-    Graham Reeves: Nobody notices twenty minutes. That's why it works.
+    Graham Reeves: Nobody writes up twenty minutes lost to a mix-up. That's why it works.
     -> confrontation_why
 
 * [You've stood here all night being helpful, after you'd sabotaged me.]

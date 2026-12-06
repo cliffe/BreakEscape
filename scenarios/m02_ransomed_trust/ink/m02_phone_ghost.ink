@@ -375,7 +375,7 @@ I publish the payment myself this time. By morning every board on my list will h
     You did it without me. My own key drive and their offline keys, side by side.
     I wrote down that nobody here would work that out in time, and I was wrong.
 - else:
-    You're doing it by hand. Eight hours. I'll be watching the counters.
+    You're doing it on their offline keys. Eight hours. I'll be watching the wards.
 }
 {bed2_arrest_known_at_decision and bed2_warning_seen and not ward_recovering:
     {patient_bed2_deceased:
@@ -532,7 +532,7 @@ One more thing.
 
 // Playtest loop round 1 (B4): the debrief only says "Ghost told you" if this was heard.
 #set_global:ghost_affiliate_heard:true
-Someone on the staff here works for me, and they know who you are.
+Someone on the staff here is on my side, and they know who you are.
 
 > CONTACT SUSPENDED
 
@@ -567,7 +567,7 @@ I'm going to make you an offer. Once. Listen carefully.
 
 The decryption keys, all of them, free. No payment, no ransom, no ENTROPY funding.
 
-Clean recovery. One hour. Those patients have their systems before the next manual obs check.
+Clean recovery. One hour. Their monitors are back this morning, and not this afternoon.
 
 + [Nothing from you is free. Name it.]
     No. Nothing is. I'd be insulted if you'd taken it at face value.
@@ -590,7 +590,7 @@ It goes to forty-three other trusts and the press. Permanent.
 
 I'll waive the fee, because the story is worth more. Once it's published, every board on my list pays the day my note arrives.
 
-Fourteen months I've had this. I knew what the downtime would cost in people before I wrote a line.
+Fourteen months I've been doing this. I knew what the downtime would cost in people before I wrote a line.
 
 // Run 5: the offer counts as made only once its price has been heard.
 ~ ghost_offer_made = true

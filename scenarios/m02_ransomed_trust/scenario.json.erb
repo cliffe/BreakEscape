@@ -1130,7 +1130,7 @@ ops_escrow_bed4 = [
               "condition": "value === true",
               "onceOnly": true,
               "completeTask": "obtain_password_hints",
-              "sendTimedMessage": { "delay": 1200, "message": "Shared admin credential on Gary's own password list, three candidates. Try them on his own workstation first. People reuse. Then the backup box over SSH, as gary." }
+              "sendTimedMessage": { "delay": 1200, "message": "Gary's password list has three candidates for the backup box. Try them on his workstation first. Then SSH to the backup box as gary." }
             },
             {
               "eventPattern": "global_variable_changed:cover_restored",
@@ -1883,7 +1883,7 @@ ops_escrow_bed4 = [
             },
 <%# M1 fix (Ghost channel proof). Appended last: eventMappings are indexed. Sends Ghost's
     post-decision scene as a text for a refused or keys decision; a paid decision already has
-    its text (index 12), which now opens the same knot, so Ghost never texts twice. Keyed on the
+    its text (index 16), which now opens the same knot, so Ghost never texts twice. Keyed on the
     task the decision completes (every route completes it), not on ransom_decision_made, which
     Ghost already has a setter on. %>
             {
