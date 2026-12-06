@@ -229,6 +229,7 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
 + {insider_identified and not kim_said_reeves} [Graham Reeves let the attackers in.]
     ~ kim_said_reeves = true
     Dr. Sarah Kim: Graham Reeves. He has stood outside my boardroom every night since the summer.
+    Dr. Sarah Kim: I'll have someone watch that door. Nobody goes near him until you've decided what to do.
     ~ hub_quiet = true
     -> hub
 
@@ -312,8 +313,13 @@ Dr. Sarah Kim: And the worst of it is, he'll believe it was my idea.
 
 + [Then go and tell him. It costs you nothing.]
     # influence_increased
-    Dr. Sarah Kim: When the wards are back.
-    Dr. Sarah Kim: If I go in now, I'm asking him to forgive me while the wards are on generators.
+    {ransom_decision_made:
+        Dr. Sarah Kim: Now the wards are coming back, I will.
+        Dr. Sarah Kim: I'll go in now. He should hear it from me before the paperwork reaches him.
+    - else:
+        Dr. Sarah Kim: When the wards are back.
+        Dr. Sarah Kim: If I go in now, I'm asking him to forgive me while the wards are on generators.
+    }
     ~ hub_quiet = true
     -> hub
 
@@ -366,7 +372,11 @@ Dr. Sarah Kim: So they've decided it was him, and that he isn't to be allowed to
 Narrator: She sets both phones down.
 
 # influence_increased
-Dr. Sarah Kim: Whatever happens on this vote, that doesn't.
+{ransom_decision_made:
+    Dr. Sarah Kim: Whatever the board decided, that doesn't.
+- else:
+    Dr. Sarah Kim: Whatever happens on this vote, that doesn't.
+}
 
 Dr. Sarah Kim: You have my statement and his emails. If it comes to it, you have me in a committee room saying it out loud.
 
