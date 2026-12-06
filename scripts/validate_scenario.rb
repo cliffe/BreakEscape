@@ -3137,7 +3137,7 @@ end
 #
 # Ink #give_item needs no extra check here: it names an NPC itemsHeld entry, which the ink
 # cross-reference in check_ink_files already requires.
-GIVE_ITEM_ALWAYS_ALLOWED = %w[notepad].freeze
+GIVE_ITEM_ALWAYS_ALLOWED = [BreakEscape::DeclaredGrants::NOTEPAD_TYPE].freeze
 GIVE_ITEM_DECOR_CUPS = %w[office-misc-cup office-misc-cup2 office-misc-cup3 office-misc-cup4
                           office-misc-cup5 coffee_cups1 mugs_tray1].freeze
 GRANT_SENSITIVE_TYPES = %w[key keycard lockpick rfid_cloner].freeze
@@ -8281,7 +8281,7 @@ def check_npc_give_requires(json_data, repo_root = File.expand_path('..', __dir_
     if BreakEscape::ServerEvidence.holding_ids(item).empty?
       issues << "⚠️ WARNING: #{at}/giveRequires: the entry has no id or opens_lock, so copies of it cannot be checked."
     end
-    if item['type'] == 'notepad'
+    if item['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE
       issues << "⚠️ WARNING: #{at}/giveRequires: a notepad is always allowed on add, so the gate is never asked."
     end
 
