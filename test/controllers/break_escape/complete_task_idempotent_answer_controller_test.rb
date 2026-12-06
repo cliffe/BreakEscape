@@ -181,8 +181,11 @@ module BreakEscape
         post_task(game, 'open_vault', shape)
         json = JSON.parse(response.body)
         assert_equal false, json['success']
+        assert_equal 'Room not unlocked', json['error']
         assert_not_equal 'Already completed', json['message']
-        NEW_KEYS.each { |key| assert_not json.key?(key), "#{key} in the answer for an open task" }
+        assert_not json.key?('skippedTasks'), 'skippedTasks present for a task the server refused'
+        assert_not json.key?('missionConcludedAt'), 'missionConcludedAt present for a task the server refused'
+        assert_no_new_keys
       end
     end
 
