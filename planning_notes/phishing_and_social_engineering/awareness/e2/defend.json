@@ -157,6 +157,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["enable_content_prompt"],
+            "flagAlternatives": [["enable_content_prompt", "attachmentPlausible"]],
             "perFlagNote": {
               "enable_content_prompt": "A real CV shows up as soon as you open it. This one stays blank until you switch content on, and the email tells you how: that switch is the step the file needs before it can run anything. The 'Dear Hiring Manager', with no name and no job named, is a supporting sign of a scattergun send, but that switch-on-content step is the tell that matters."
             },
@@ -204,6 +205,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["enable_content_prompt"],
+            "flagAlternatives": [["enable_content_prompt", "attachmentPlausible"]],
             "perFlagNote": {
               "enable_content_prompt": "A real CV just opens. A password sent in the same email protects nothing: it stops the mail filter looking inside the zip, and leaves you to unpack whatever is in there"
             },
@@ -279,6 +281,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["enable_content_prompt", "addressedTo"],
+            "flagAlternatives": [["enable_content_prompt", "attachmentPlausible"]],
             "perFlagNote": {
               "enable_content_prompt": "A real CV shows up when you open it. Being told to enable editing and then content is the step the file needs before it can run anything",
               "addressedTo": "'Dear Sir or Madam' and 'the position', with no name and no job: it could have gone to anyone"
@@ -301,7 +304,7 @@
             "flags": [],
             "whyFine": {
               "enable_content_prompt": "It's a Word file, which is normal for a CV, and it asks you to switch nothing on.",
-              "senderTrust": "Candidates apply from personal email, so an mailgrove.example address is normal here.",
+              "senderTrust": "Candidates apply from personal email, so a mailgrove.example address is normal here.",
               "default": "A named job, your name, a CV that's really attached, and nothing to switch on."
             }
           }
@@ -319,7 +322,7 @@
             "flags": ["senderTrust", "urgencyCalibrated"],
             "perFlagNote": {
               "senderTrust": "Colin's name on a personal inbox at mailgrove.example, not tarrowby.example",
-              "urgencyCalibrated": "'Send them before 3' and 'HR will only slow it down' rush you and steer you round the normal onboarding route"
+              "urgencyCalibrated": "'Send them to this address before 3' and 'HR will only slow it down' rush you and steer you round the normal onboarding route"
             },
             "ifTrusted": "Two people's passport scans would go to a stranger, which is enough to open accounts in their names.",
             "reportReply": "Thanks. Colin has his laptop and didn't send this. Passport copies only ever go through the onboarding system."
@@ -430,7 +433,7 @@
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "senderTrust": "Candidates write from personal email, so an mailgrove.example address is normal here.",
+              "senderTrust": "Candidates write from personal email, so a mailgrove.example address is normal here.",
               "default": "A candidate, by name, about a job they applied for, asking for nothing."
             }
           }
@@ -479,6 +482,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["enable_content_prompt", "addressedTo"],
+            "flagAlternatives": [["enable_content_prompt", "attachmentPlausible"]],
             "perFlagNote": {
               "enable_content_prompt": "A real reference shows up when you open it. Being told to enable editing and then content is the step the file needs before it can run anything",
               "addressedTo": "'Hello' with no name, and it never says which candidate the reference is for: it could have gone to anyone"
@@ -646,7 +650,7 @@
       "brief": "You're on a training day at Tarrowby Logistics. First you play the attacker: look at what Tarrowby has posted about its open jobs, then write one job application to its recruiter, Fatima Begum, with an attachment picked from a list of labels. Nothing real is attached or sent. Then you swap seats and sort a recruitment inbox like the one your email landed in. Only the inbox is scored.",
       "flipHeading": "Now it lands on you",
       "flipIntro": "This is the application you just sent, the way it looked to Fatima, Tarrowby's recruitment lead. The parts picked out below are what make it believable.",
-      "flipDefenderLine": "Fatima opened it between two interviews, forty applications still unread. One more CV for the warehouse job, from someone who named the role, so she opened the attachment. Forty applications deep, anyone opens the next one.",
+      "flipDefenderLine": "Fatima opened it. It was one more CV for the warehouse job, from someone who named the role, so she opened the attachment. Opening CVs is most of a recruiter's day.",
       "flipNoSend": "Your application didn't go out this time, so there's nothing of yours to show. Next, the same kind of message arrives in a recruitment inbox, and you're the one opening it.",
       "flipMissed": "The defence is the same either way: next, the same kind of message lands in a recruitment inbox, and you're the one opening it.",
       "flipMissedHeading": "Nothing to replay this time",

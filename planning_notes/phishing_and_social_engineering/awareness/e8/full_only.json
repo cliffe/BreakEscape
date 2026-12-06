@@ -22,7 +22,7 @@
   "stepLabels": { "play": "The first hour", "flip": "Ayaan" },
 
   "conceptPanel": [
-    { "heading": "The five questions a report answers", "text": "A useful report answers five questions, as far as you know: what you noticed, when, where (which account, device or system), who is affected, and what you have done so far. Be honest about the last one: 'I clicked the link', 'I signed in', 'I restarted it'. A rough report now beats a perfect one later; the team will ask for the rest." },
+    { "heading": "The five questions a report answers", "text": "A useful report answers five questions, as far as you know: what you noticed, when, where (which account, device or system), who is affected, and what you have done so far. Be honest about the last one, for example that you clicked the link, signed in or restarted it. A rough report now beats a perfect one later; the team will ask for the rest." },
     { "heading": "First steps and recovery", "text": "If you clicked or signed in: report it, change the password on the real site (not through any link), then change it anywhere you used the same one, and follow the service desk. For anything on a device: leave it as it is. Do not switch it off unless you are told to, do not delete the evidence, and do not try to fix it. If the service desk asks, unplug the network cable or turn off Wi-Fi and leave it on." }
   ],
 

@@ -1,13 +1,13 @@
 {
-  "key": "52d3fefa8925e088aac517e152e2b2ec",
+  "key": "d68773e8707b0ca01442f99471017122",
   "npc": "anjali_rao",
-  "text": "You reported it while it was still just a bad feeling, and that is exactly the call that keeps a quiet morning quiet.",
+  "text": "Left to run, an account like that costs a colleague a lot more than a quiet morning, and the team has to clean up after it.",
   "voice": "Kore",
   "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "ca08_after_the_click",
   "source": "generate",
-  "generated": "2026-11-21",
-  "recorded_at": "2026-11-21T00:10:36Z"
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T03:32:14Z"
 }
