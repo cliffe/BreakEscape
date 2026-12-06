@@ -1,0 +1,13 @@
+{
+  "key": "a47ccebb2cc8268a57ec7871db304b6c",
+  "npc": "nilesh_solanki",
+  "text": "Most trips get a quick yes. Some countries and some data need extra care, and asking is how we catch those.",
+  "voice": "Iapetus",
+  "style": "Tarrowby's IT service desk analyst, in his 30s, patient and helpful with an \"ask first\" manner. Speak with a consistent East Midlands accent from Leicester throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca17_acceptable_use_defend",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T18:09:16Z"
+}

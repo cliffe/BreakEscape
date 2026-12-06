@@ -1,0 +1,43 @@
+{
+ "steps": [
+  {
+   "note": "ico_notified_after_isolation: Helen offers it once the link is cut; hesitation then send"
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "What do you need",
+    "I'll get back"
+   ]
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "Give me a minute",
+    "Where are we with the ICO",
+    "Send it"
+   ]
+  },
+  {
+   "said": [
+    "The clock doesn't stop while you think",
+    "Sending."
+   ]
+  },
+  {
+   "expect": {
+    "ico_notified": true,
+    "ico_notified_early": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

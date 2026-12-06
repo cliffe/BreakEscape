@@ -1,0 +1,13 @@
+{
+  "key": "c66a2f9147f5f2ddadd7681a24ab98ae",
+  "npc": "eleanor_vance",
+  "text": "The policy binder and FDP terminal on the desk both unlock the Evidence Archive. Whitworth's notification there gives the claim quantum and containment timeline. Then come and talk.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:48:56Z"
+}

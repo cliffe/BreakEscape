@@ -1,0 +1,2575 @@
+<%# Fixture D, the night train (deduction plan §9.4): a strict case in five carriages.
+    Each carriage door is an RFID lock that names a card no item declares (d_door_release), so neither
+    the lockpick nor a code opens it: only the guard's unlockDoor mappings do, one stop at a time. The
+    validator's "no item declares" warning for it is expected (as for m09's restricted stacks). %>
+{
+  "scenario_brief": "The last train out of Saltmarsh Halt runs nearly empty tonight: five passengers in five carriages, and the cult has people among them. At every stop they clear away whatever could give them away, so search a carriage before you move on. The doors open one stop at a time. Wait by the far door if you want the next stop sooner.\n\nSome things carry the cult's sigil: wanting the Codex or a promotion (a post in the Archive, say), a sigil ring, a burner SIM, the brass key. The case board shows them as ✦ cult sign. The cult recruits the ambitious: it promises advancement.\n\nA passenger is a cultist if they match any of these.\nKeyholder: Carries the brass Society key. There is only one.\nCourier: Was in the Archive, wants the Codex, and has no ward charm. A Courier carrying the Codex can't carry a ward charm with it.\nDevotee: Has three or more marked clues. Any three cult signs make a cultist, whichever three they are.\n\nName an innocent, or leave a cultist unnamed, and the ritual completes. You will not get a second chance. Knocking a passenger out counts as a call too: knock out an innocent and the ritual completes.\n\nMake the call on the case board in carriage 5, after the last stop.",
+  "show_scenario_brief": "once",
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Algenib",
+      "style": "Low, unhurried night-train narrator.",
+      "language": "en-GB"
+    }
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/hacker-talk.png"
+  },
+  "startRoom": "d_car1",
+  "startPosition": {
+    "x": 2,
+    "y": 4
+  },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "ded_d_guard"
+      ],
+      "observations": "The guard gave you her number when you boarded."
+    },
+    {
+      "type": "lockpick",
+      "name": "Lockpick",
+      "takeable": true,
+      "puzzle_graph_unlocks": ["d_briefcase", "d_chen_case"],
+      "observations": "A slim set of picks."
+    },
+    {
+      "type": "fingerprint_kit",
+      "name": "Fingerprint kit",
+      "takeable": true,
+      "observations": "Powder, brush and lifting tape."
+    }
+  ],
+  "creditsOverlay": {
+    "ticker": [
+      "CASE CLOSED",
+      "NIGHT TRAIN"
+    ]
+  },
+  "objectives": [
+    {
+      "aimId": "d_case",
+      "title": "Find the cultists on the night train",
+      "description": "Search each carriage before its stop, then make the call on the board in carriage 5.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "conclusionScreen": {
+        "type": "bond_visualiser",
+        "bondVisualiserOpts": {
+          "headerText": "CASE CLOSED"
+        }
+      },
+      "tasks": [
+        {
+          "taskId": "d_case_solved",
+          "title": "Name every passenger right",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "d_case_closed",
+          "title": "Make the call",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "music": {
+    "events": [
+      {
+        "trigger": "global_variable_changed:d_ending",
+        "condition": "!globalVars.mission_failed",
+        "playlist": "victory",
+        "outcome": "contained",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "CASE CLOSED",
+        "closingCard": {
+          "lines": [
+            "The train reached the coast at dawn, on time.",
+            "Whatever the cult meant to wake tonight stayed asleep."
+          ]
+        },
+        "credits": [
+          {
+            "text": "NIGHT TRAIN",
+            "style": "title"
+          },
+          {
+            "text": "CASE CLOSED",
+            "style": "subtitle"
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": "Every call was right. The ritual never started.",
+            "condition": "globalVars.deduction_solved"
+          }
+        ]
+      },
+      {
+        "trigger": "global_variable_changed:d_ending",
+        "condition": "globalVars.mission_failed",
+        "playlist": "end",
+        "outcome": "active",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "MISSION FAILED",
+        "closingCard": {
+          "lines": [
+            "The train reached the coast at dawn.",
+            "Something else arrived with it, and the tide went out and did not come back."
+          ]
+        },
+        "credits": [
+          {
+            "text": "THE RITUAL COMPLETED",
+            "style": "title"
+          },
+          {
+            "text": "NIGHT TRAIN",
+            "style": "subtitle"
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": "You named someone who had done nothing.",
+            "condition": "globalVars.deduction_wrong_calls >= 1"
+          },
+          {
+            "text": "A cultist stepped off the train at the coast.",
+            "condition": "globalVars.deduction_missed >= 1"
+          }
+        ]
+      }
+    ]
+  },
+  "globalVariables": {
+    "se_intel_d_sato_pass": false,
+    "se_intel_d_sato_want": false,
+    "se_intel_d_sato_carry_1": false,
+    "se_intel_d_chen_pass": false,
+    "se_intel_d_chen_want": false,
+    "se_intel_d_chen_carry_1": false,
+    "se_intel_d_chen_carry_2": false,
+    "se_intel_d_devries_pass": false,
+    "se_intel_d_devries_want": false,
+    "se_intel_d_devries_carry_1": false,
+    "se_intel_d_devries_carry_2": false,
+    "se_intel_d_volkov_pass": false,
+    "se_intel_d_volkov_want": false,
+    "se_intel_d_volkov_carry_1": false,
+    "se_intel_d_volkov_carry_2": false,
+    "se_intel_d_mensah_pass": false,
+    "se_intel_d_mensah_want": false,
+    "se_intel_d_mensah_carry_1": false,
+    "deduction_closed": false,
+    "deduction_verdict_ded_d_sato": "",
+    "deduction_verdict_ded_d_chen": "",
+    "deduction_verdict_ded_d_devries": "",
+    "deduction_verdict_ded_d_volkov": "",
+    "deduction_verdict_ded_d_mensah": "",
+    "deduction_outcome_ded_d_sato": "",
+    "deduction_outcome_ded_d_chen": "",
+    "deduction_outcome_ded_d_devries": "",
+    "deduction_outcome_ded_d_volkov": "",
+    "deduction_outcome_ded_d_mensah": "",
+    "deduction_decidable_ded_d_sato": false,
+    "deduction_decidable_ded_d_chen": false,
+    "deduction_decidable_ded_d_devries": false,
+    "deduction_decidable_ded_d_volkov": false,
+    "deduction_decidable_ded_d_mensah": false,
+    "deduction_faded_d_sato_pass": false,
+    "deduction_faded_d_chen_carry_1": false,
+    "deduction_faded_d_devries_carry_2": false,
+    "mission_failed": "",
+    "d_stop_1_go": false,
+    "d_stop_2_go": false,
+    "d_stop_3_go": false,
+    "d_stop_4_go": false,
+    "d_stop_1": false,
+    "d_stop_2": false,
+    "d_stop_3": false,
+    "d_stop_4": false,
+    "d_last_stop": false,
+    "d_in_car2": false,
+    "d_in_car3": false,
+    "d_in_car4": false,
+    "d_rack_checked": false,
+    "d_coat_checked": false,
+    "d_phone_checked": false,
+    "d_shred_done": false,
+    "d_glass_smudged": false,
+    "d_ending": false,
+    "network_isolated": true,
+    "backup_restore_initiated": false,
+    "backup_recovery_source": "",
+    "kiosk_alert": false,
+    "kiosk_hold": false,
+    "kiosk_alert_seen": false,
+    "recovery_eta_hours": 0,
+    "backup_reinfected": false,
+    "ded_d_steward_influence": 0,
+    "ded_d_steward_latched": false,
+    "ded_d_steward_wary": false,
+    "ded_d_steward_reported": false,
+    "ded_d_steward_questions": 0,
+    "ded_d_steward_kind_given": false,
+    "ded_d_conductor_influence": 0,
+    "ded_d_conductor_latched": false,
+    "ded_d_conductor_wary": false,
+    "ded_d_conductor_reported": false,
+    "ded_d_conductor_questions": 0,
+    "ded_d_conductor_kind_given": false,
+    "deduction_solved": false,
+    "deduction_wrong_calls": 0,
+    "deduction_missed": 0
+  },
+  "triggers": [
+    {
+      "id": "t_d_rack",
+      "on": "global_variable_changed:d_rack_checked",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "condition": "!globalVars.deduction_faded_d_sato_pass",
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "d_sato_pass"
+        },
+        {
+          "type": "hint",
+          "title": "Night train",
+          "message": "A reading-room cloakroom tag is tied under the reservation."
+        }
+      ]
+    },
+    {
+      "id": "t_d_rack_gone",
+      "on": "global_variable_changed:d_rack_checked",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "condition": "globalVars.deduction_faded_d_sato_pass",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "Night train",
+          "message": "The label has been torn off the rack."
+        }
+      ]
+    },
+    {
+      "id": "t_d_coat",
+      "on": "global_variable_changed:d_coat_checked",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "condition": "!globalVars.deduction_faded_d_chen_carry_1",
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "d_chen_carry_1"
+        }
+      ]
+    },
+    {
+      "id": "t_d_coat_gone",
+      "on": "global_variable_changed:d_coat_checked",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "condition": "globalVars.deduction_faded_d_chen_carry_1",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "Night train",
+          "message": "The coat pocket has been turned out."
+        }
+      ]
+    },
+    {
+      "id": "t_d_phone",
+      "on": "global_variable_changed:d_phone_checked",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "condition": "!globalVars.deduction_faded_d_devries_carry_2",
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "d_devries_carry_2"
+        }
+      ]
+    },
+    {
+      "id": "t_d_phone_gone",
+      "on": "global_variable_changed:d_phone_checked",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "condition": "globalVars.deduction_faded_d_devries_carry_2",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "Night train",
+          "message": "The phone has gone from the seat."
+        }
+      ]
+    },
+    {
+      "id": "t_d_shred",
+      "on": "global_variable_changed:d_shred_done",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "d_chen_carry_1"
+        }
+      ]
+    },
+    {
+      "id": "t_d_lost_property",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "d_lost_notebook"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "d_sato_carry_1"
+        }
+      ]
+    },
+    {
+      "id": "t_d_glass",
+      "on": "fingerprint_identified:ded_d_devries",
+      "where": {
+        "objectId": "d_glass"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "d_devries_carry_1"
+        }
+      ]
+    },
+    {
+      "id": "t_d_glass_smudged",
+      "on": "fingerprint_collected:ded_d_devries",
+      "where": {
+        "objectId": "d_glass",
+        "identified": false
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "d_glass_smudged",
+          "value": true
+        },
+        {
+          "type": "hint",
+          "title": "Night train",
+          "message": "That print didn't give a name. The steward served that glass: ask them whose it was."
+        }
+      ]
+    },
+    {
+      "id": "t_d_backup",
+      "on": "global_variable_changed:backup_restore_initiated",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "d_devries_carry_2"
+        }
+      ]
+    },
+    {
+      "id": "t_d_in_car2",
+      "on": "room_entered:d_car2",
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "d_in_car2",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_d_in_car3",
+      "on": "room_entered:d_car3",
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "d_in_car3",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_d_in_car4",
+      "on": "room_entered:d_car4",
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "d_in_car4",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_d_stop_1",
+      "on": "global_variable_changed:d_stop_1_go",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "d_stop_1",
+          "value": true
+        },
+        {
+          "type": "deduction_tamper",
+          "facts": [
+            "d_sato_pass"
+          ],
+          "text": "The train stops. Someone has searched carriage 1: the label is gone from the luggage rack. It may turn up elsewhere.",
+          "emptyText": "The train stops. Someone searches carriage 1 behind you and gets off empty-handed."
+        }
+      ]
+    },
+    {
+      "id": "t_d_stop_2",
+      "on": "global_variable_changed:d_stop_2_go",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "d_stop_2",
+          "value": true
+        },
+        {
+          "type": "deduction_tamper",
+          "facts": [
+            "d_chen_carry_1"
+          ],
+          "text": "The train stops. Someone has searched carriage 2: the ward charm is gone from the coat on the hooks. It may turn up elsewhere.",
+          "emptyText": "The train stops. Someone searches carriage 2 behind you and gets off empty-handed."
+        }
+      ]
+    },
+    {
+      "id": "t_d_stop_3",
+      "on": "global_variable_changed:d_stop_3_go",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "d_stop_3",
+          "value": true
+        },
+        {
+          "type": "deduction_tamper",
+          "facts": [
+            "d_devries_carry_2"
+          ],
+          "text": "The train stops. Someone has searched carriage 3: the phone is gone from seat 3B. It may turn up elsewhere.",
+          "emptyText": "The train stops. Someone searches carriage 3 behind you and gets off empty-handed."
+        }
+      ]
+    },
+    {
+      "id": "t_d_stop_4",
+      "on": "global_variable_changed:d_stop_4_go",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "d_stop_4",
+          "value": true
+        },
+        {
+          "type": "set_global",
+          "key": "d_last_stop",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "timers": [
+    {
+      "id": "d_stop_1_warn",
+      "delayMs": 150000,
+      "cancelOnGlobal": "d_stop_1",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "Night train",
+          "message": "The train is slowing."
+        }
+      ]
+    },
+    {
+      "id": "d_stop_1_timer",
+      "delayMs": 180000,
+      "cancelOnGlobal": "d_stop_1",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "d_stop_1_go",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "d_stop_2_warn",
+      "delayMs": 90000,
+      "startOnGlobal": "d_in_car2",
+      "cancelOnGlobal": "d_stop_2",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "Night train",
+          "message": "The train is slowing."
+        }
+      ]
+    },
+    {
+      "id": "d_stop_2_timer",
+      "delayMs": 120000,
+      "startOnGlobal": "d_in_car2",
+      "cancelOnGlobal": "d_stop_2",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "d_stop_2_go",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "d_stop_3_warn",
+      "delayMs": 90000,
+      "startOnGlobal": "d_in_car3",
+      "cancelOnGlobal": "d_stop_3",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "Night train",
+          "message": "The train is slowing."
+        }
+      ]
+    },
+    {
+      "id": "d_stop_3_timer",
+      "delayMs": 120000,
+      "startOnGlobal": "d_in_car3",
+      "cancelOnGlobal": "d_stop_3",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "d_stop_3_go",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "d_stop_4_warn",
+      "delayMs": 90000,
+      "startOnGlobal": "d_in_car4",
+      "cancelOnGlobal": "d_stop_4",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "Night train",
+          "message": "The train is slowing."
+        }
+      ]
+    },
+    {
+      "id": "d_stop_4_timer",
+      "delayMs": 120000,
+      "startOnGlobal": "d_in_car4",
+      "cancelOnGlobal": "d_stop_4",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "d_stop_4_go",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "d_car1": {
+      "type": "room_office",
+      "door_sign": "Carriage 1",
+      "connections": {
+        "east": "d_car2"
+      },
+      "npcs": [
+        {
+          "id": "ded_d_sato",
+          "displayName": "Akiko Sato",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "spriteSheet": "female_scientist_v2",
+          "spriteTalk": "assets/characters/female_scientist_talk.png",
+          "spriteVisemes": "assets/characters/female_scientist_visemes.png",
+          "storyPath": "scenarios/test_social_deduction_d/ink/ded_d_sato.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "key",
+              "id": "d_sato_key",
+              "name": "Key",
+              "takeable": true,
+              "observations": "A key on a plain ring."
+            }
+          ]
+        },
+        {
+          "id": "ded_d_steward",
+          "displayName": "Lowri Hughes",
+          "npcType": "person",
+          "koImmune": true,
+          "position": {
+            "x": 6,
+            "y": 5
+          },
+          "spriteSheet": "female_office_worker_v2",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "storyPath": "scenarios/test_social_deduction_d/ink/ded_d_steward.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "ded_d_guard",
+          "displayName": "Nadia Rahman",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "avatar": "assets/characters/female_security_guard_v2_headshot.png",
+          "storyPath": "scenarios/test_social_deduction_d/ink/ded_d_guard.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:d_stop_1",
+              "condition": "value === true",
+              "onceOnly": true,
+              "unlockDoor": "d_car2",
+              "bark": "Stop one. Carriage two's open.",
+              "barkDelay": 1500
+            },
+            {
+              "eventPattern": "global_variable_changed:d_stop_2",
+              "condition": "value === true",
+              "onceOnly": true,
+              "unlockDoor": "d_car3",
+              "bark": "Stop two. Carriage three's open.",
+              "barkDelay": 1500
+            },
+            {
+              "eventPattern": "global_variable_changed:d_stop_3",
+              "condition": "value === true",
+              "onceOnly": true,
+              "unlockDoor": "d_car4",
+              "bark": "Stop three. Carriage four's open.",
+              "barkDelay": 1500
+            },
+            {
+              "eventPattern": "global_variable_changed:d_stop_4",
+              "condition": "value === true",
+              "onceOnly": true,
+              "unlockDoor": "d_car5",
+              "bark": "Last stop before the coast. Carriage five's open.",
+              "barkDelay": 1500
+            },
+            {
+              "eventPattern": "door_unlock_attempt",
+              "condition": "data.connectedRoom === 'd_car2' && globalVars.d_stop_1",
+              "unlockDoor": "d_car2",
+              "cooldown": 0
+            },
+            {
+              "eventPattern": "door_unlock_attempt",
+              "condition": "data.connectedRoom === 'd_car3' && globalVars.d_stop_2",
+              "unlockDoor": "d_car3",
+              "cooldown": 0
+            },
+            {
+              "eventPattern": "door_unlock_attempt",
+              "condition": "data.connectedRoom === 'd_car4' && globalVars.d_stop_3",
+              "unlockDoor": "d_car4",
+              "cooldown": 0
+            },
+            {
+              "eventPattern": "door_unlock_attempt",
+              "condition": "data.connectedRoom === 'd_car5' && globalVars.d_stop_4",
+              "unlockDoor": "d_car5",
+              "cooldown": 0
+            },
+            {
+              "eventPattern": "door_unlock_failed:d_car2",
+              "condition": "!globalVars.d_stop_1",
+              "bark": "That door stays shut till the next stop. Wait by it if you're in a hurry.",
+              "cooldown": 15000
+            },
+            {
+              "eventPattern": "door_unlock_failed:d_car3",
+              "condition": "!globalVars.d_stop_2",
+              "bark": "That door stays shut till the next stop. Wait by it if you're in a hurry.",
+              "cooldown": 15000
+            },
+            {
+              "eventPattern": "door_unlock_failed:d_car4",
+              "condition": "!globalVars.d_stop_3",
+              "bark": "That door stays shut till the next stop. Wait by it if you're in a hurry.",
+              "cooldown": 15000
+            },
+            {
+              "eventPattern": "door_unlock_failed:d_car5",
+              "condition": "!globalVars.d_stop_4",
+              "bark": "That door stays shut till the next stop. Wait by it if you're in a hurry.",
+              "cooldown": 15000
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "id": "d_board_notes",
+          "type": "case-file",
+          "name": "Case board",
+          "takeable": false,
+          "position": {
+            "x": 1,
+            "y": 2
+          },
+          "observations": "Your notes on the passengers. Mark them here; the call is made in carriage 5.",
+          "minigameData": {
+            "mode": "deduction",
+            "allowSubmit": false
+          }
+        },
+        {
+          "id": "d_rack",
+          "type": "notes",
+          "name": "Luggage rack, seat 1A",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 4,
+            "y": 2
+          },
+          "observations": "A brown label is tied to the rack: \"Reserved: A. Sato, seat 1A\".",
+          "observationVariants": [
+            {
+              "condition": "globalVars.deduction_faded_d_sato_pass",
+              "value": "A torn string hangs from the rack."
+            }
+          ],
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "d_rack_checked",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "d_door1",
+          "type": "notes",
+          "name": "Wait by the door for the next stop",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 9,
+            "y": 4
+          },
+          "observations": "The door to carriage 2. It opens at the next stop.",
+          "puzzle_graph_unlocks": "d_car2",
+          "observationVariants": [
+            {
+              "condition": "globalVars.d_stop_1",
+              "value": "The door to carriage 2. It's open now."
+            }
+          ],
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "condition": "!globalVars.d_stop_1",
+              "text": "At each stop the cult searches one carriage. Take what matters first. Wait for the stop?",
+              "confirmLabel": "Wait",
+              "cancelLabel": "Not yet",
+              "onConfirm": [
+                {
+                  "type": "set_global",
+                  "key": "d_stop_1_go",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "type": "hint",
+              "condition": "globalVars.d_stop_1",
+              "title": "Night train",
+              "message": "That stop has passed. The door to carriage 2 is open."
+            }
+          ]
+        }
+      ]
+    },
+    "d_car2": {
+      "type": "room_office",
+      "door_sign": "Carriage 2",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": "d_door_release",
+      "connections": {
+        "west": "d_car1",
+        "east": "d_car3"
+      },
+      "npcs": [
+        {
+          "id": "ded_d_chen",
+          "displayName": "Mei Chen",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 3
+          },
+          "spriteSheet": "female_blowse_v2",
+          "spriteTalk": "assets/characters/female_blowse_talk.png",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+          "storyPath": "scenarios/test_social_deduction_d/ink/ded_d_chen.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "key",
+              "id": "d_chen_key",
+              "name": "Key",
+              "takeable": true,
+              "observations": "A key on a plain ring."
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "id": "d_chen_ticket",
+          "type": "notes",
+          "name": "Ticket on the table",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 5,
+            "y": 4
+          },
+          "observations": "A day ticket on the fold-down table by seat 2C.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_fact",
+              "fact": "d_chen_pass"
+            }, { "type": "hint", "display": "panel", "title": "Ticket on the table", "message": "A day ticket on the fold-down table by seat 2C." }
+          ]
+        },
+        {
+          "id": "d_coat",
+          "type": "notes",
+          "name": "Coat on the hooks",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 2,
+            "y": 2
+          },
+          "observations": "A wool coat on the hook by seat 2C.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.deduction_faded_d_chen_carry_1",
+              "value": "The coat's pocket hangs turned out."
+            }
+          ],
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "d_coat_checked",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "d_chen_case",
+          "type": "suitcase",
+          "name": "Small case by seat 2C",
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "d_briefcase_lock",
+          "keyPins": [
+            40,
+            25,
+            60,
+            35
+          ],
+          "difficulty": "easy",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "observations": "A small locked case at the foot of seat 2C. The lock is old and simple.",
+          "contents": [
+            {
+              "id": "d_chen_notebook",
+              "type": "notes",
+              "name": "Notebook",
+              "takeable": true,
+              "readable": true,
+              "revealsFacts": [
+                "d_chen_carry_2"
+              ],
+              "text": "Small, neat writing, a line for each stretch of the trip: \"19:50 Fields. 20:10 A heron. 20:30 Dark now. Mostly my own reflection.\" Inside the cover: M. Chen.",
+              "observations": "A notebook full of small, neat writing."
+            }
+          ]
+        },
+        {
+          "id": "d_door2",
+          "type": "notes",
+          "name": "Wait by the door for the next stop",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 9,
+            "y": 4
+          },
+          "observations": "The door to carriage 3. It opens at the next stop.",
+          "puzzle_graph_unlocks": "d_car3",
+          "observationVariants": [
+            {
+              "condition": "globalVars.d_stop_2",
+              "value": "The door to carriage 3. It's open now."
+            }
+          ],
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "condition": "!globalVars.d_stop_2",
+              "text": "At each stop the cult searches one carriage. Take what matters first. Wait for the stop?",
+              "confirmLabel": "Wait",
+              "cancelLabel": "Not yet",
+              "onConfirm": [
+                {
+                  "type": "set_global",
+                  "key": "d_stop_2_go",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "type": "hint",
+              "condition": "globalVars.d_stop_2",
+              "title": "Night train",
+              "message": "That stop has passed. The door to carriage 3 is open."
+            }
+          ]
+        }
+      ]
+    },
+    "d_car3": {
+      "type": "room_office",
+      "door_sign": "Carriage 3",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": "d_door_release",
+      "connections": {
+        "west": "d_car2",
+        "east": "d_car4"
+      },
+      "npcs": [
+        {
+          "id": "ded_d_devries",
+          "displayName": "Lucas de Vries",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_social_deduction_d/ink/ded_d_devries.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "key",
+              "id": "d_devries_key",
+              "name": "Key",
+              "takeable": true,
+              "observations": "A key on a plain ring."
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "id": "d_devries_ticket",
+          "type": "notes",
+          "name": "Ticket on the table",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "observations": "A day ticket on the fold-down table by seat 3A.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_fact",
+              "fact": "d_devries_pass"
+            }, { "type": "hint", "display": "panel", "title": "Ticket on the table", "message": "A day ticket on the fold-down table by seat 3A." }
+          ]
+        },
+        {
+          "id": "d_lost_property",
+          "type": "suitcase",
+          "name": "Lost-property box",
+          "takeable": false,
+          "locked": false,
+          "position": {
+            "x": 1,
+            "y": 2
+          },
+          "observations": "A tin box marked LOST PROPERTY. Unlocked.",
+          "contents": [
+            {
+              "id": "d_lost_notebook",
+              "type": "notes",
+              "name": "Notebook, handed in",
+              "takeable": true,
+              "readable": true,
+              "text": "A leather notebook with a lost-property tag: \"Found at seat 1A.\" Page after page of pencilled recipes. Inside the cover: A. Sato.",
+              "observations": "A notebook somebody handed in this evening."
+            }
+          ]
+        },
+        {
+          "id": "d_newspaper",
+          "type": "notes",
+          "name": "Folded newspaper",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 6,
+            "y": 4
+          },
+          "observations": "The evening paper, folded open at the job adverts. One is circled in pen.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_fact",
+              "fact": "d_devries_want"
+            }, { "type": "hint", "display": "panel", "title": "Folded newspaper", "message": "The evening paper, folded open at the job adverts. One is circled in pen." }
+          ]
+        },
+        {
+          "id": "d_glass",
+          "type": "notes",
+          "name": "Wine glass",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 6,
+            "y": 3
+          },
+          "observations": "A wine glass on the table by seat 3B. Clear prints round the stem.",
+          "hasFingerprint": true,
+          "fingerprintOwner": "ded_d_devries",
+          "fingerprintDifficulty": "easy"
+        },
+        {
+          "id": "d_devries_phone",
+          "type": "notes",
+          "name": "Seat 3B",
+          "sprite": "phone1",
+          "spriteVariants": [
+            {
+              "condition": "globalVars.deduction_faded_d_devries_carry_2",
+              "value": "empty_spot1"
+            }
+          ],
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "observations": "A phone lies face down on seat 3B.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.deduction_faded_d_devries_carry_2",
+              "value": "Seat 3B is empty."
+            }
+          ],
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "d_phone_checked",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "d_shred",
+          "type": "shredder",
+          "name": "Carriage bin",
+          "takeable": false,
+          "position": {
+            "x": 8,
+            "y": 2
+          },
+          "observations": "Someone has torn a receipt into strips and pushed them into the bin.",
+          "minigameData": {
+            "title": "Torn receipt",
+            "documentTitle": "RECEIPT",
+            "content": "Platform kiosk, tonight, 20:40. One ward charm on red cord. Sold to M. Chen.",
+            "stripCount": 6,
+            "allowRotation": false,
+            "successMessage": "A receipt: one ward charm, sold to M. Chen.",
+            "stateWrites": {
+              "onComplete": "d_shred_done"
+            }
+          }
+        },
+        {
+          "id": "d_guard_log",
+          "type": "command_board",
+          "name": "Guard's log",
+          "takeable": false,
+          "position": {
+            "x": 1,
+            "y": 5
+          },
+          "observations": "The guard's clipboard log for tonight's run: stops, searches and anything handed in.",
+          "commandBoard": {
+            "title": "Night train: guard's log",
+            "subtitle": "Stops and searches",
+            "preseed": [],
+            "statusRows": [
+              {
+                "label": "Stop 1",
+                "states": [
+                  {
+                    "condition": "globalVars.d_stop_1",
+                    "state": "PASSED",
+                    "label": "Passed"
+                  }
+                ],
+                "default": {
+                  "state": "AHEAD",
+                  "label": "Ahead"
+                }
+              },
+              {
+                "label": "Stop 2",
+                "states": [
+                  {
+                    "condition": "globalVars.d_stop_2",
+                    "state": "PASSED",
+                    "label": "Passed"
+                  }
+                ],
+                "default": {
+                  "state": "AHEAD",
+                  "label": "Ahead"
+                }
+              },
+              {
+                "label": "Stop 3",
+                "states": [
+                  {
+                    "condition": "globalVars.d_stop_3",
+                    "state": "PASSED",
+                    "label": "Passed"
+                  }
+                ],
+                "default": {
+                  "state": "AHEAD",
+                  "label": "Ahead"
+                }
+              },
+              {
+                "label": "Stop 4",
+                "states": [
+                  {
+                    "condition": "globalVars.d_stop_4",
+                    "state": "PASSED",
+                    "label": "Passed"
+                  }
+                ],
+                "default": {
+                  "state": "AHEAD",
+                  "label": "Ahead"
+                }
+              },
+              {
+                "label": "Rack label, car 1",
+                "states": [
+                  {
+                    "condition": "globalVars.deduction_faded_d_sato_pass",
+                    "state": "LOST",
+                    "label": "Label torn off"
+                  }
+                ],
+                "default": {
+                  "state": "INTACT",
+                  "label": "Not touched"
+                }
+              },
+              {
+                "label": "Coat hooks, car 2",
+                "states": [
+                  {
+                    "condition": "globalVars.deduction_faded_d_chen_carry_1",
+                    "state": "LOST",
+                    "label": "Pocket turned out"
+                  }
+                ],
+                "default": {
+                  "state": "INTACT",
+                  "label": "Not touched"
+                }
+              },
+              {
+                "label": "Seat 3B, car 3",
+                "states": [
+                  {
+                    "condition": "globalVars.deduction_faded_d_devries_carry_2",
+                    "state": "LOST",
+                    "label": "Something taken"
+                  }
+                ],
+                "default": {
+                  "state": "INTACT",
+                  "label": "Not touched"
+                }
+              }
+            ],
+            "timeline": [
+              {
+                "id": "log_d_sato_pass",
+                "fact": "d_sato_pass"
+              },
+              {
+                "id": "log_d_sato_want",
+                "fact": "d_sato_want"
+              },
+              {
+                "id": "log_d_sato_carry_1",
+                "fact": "d_sato_carry_1"
+              },
+              {
+                "id": "log_d_chen_pass",
+                "fact": "d_chen_pass"
+              },
+              {
+                "id": "log_d_chen_want",
+                "fact": "d_chen_want"
+              },
+              {
+                "id": "log_d_chen_carry_1",
+                "fact": "d_chen_carry_1"
+              },
+              {
+                "id": "log_d_chen_carry_2",
+                "fact": "d_chen_carry_2"
+              },
+              {
+                "id": "log_d_devries_pass",
+                "fact": "d_devries_pass"
+              },
+              {
+                "id": "log_d_devries_want",
+                "fact": "d_devries_want"
+              },
+              {
+                "id": "log_d_devries_carry_1",
+                "fact": "d_devries_carry_1"
+              },
+              {
+                "id": "log_d_devries_carry_2",
+                "fact": "d_devries_carry_2"
+              },
+              {
+                "id": "log_d_volkov_pass",
+                "fact": "d_volkov_pass"
+              },
+              {
+                "id": "log_d_volkov_want",
+                "fact": "d_volkov_want"
+              },
+              {
+                "id": "log_d_volkov_carry_1",
+                "fact": "d_volkov_carry_1"
+              },
+              {
+                "id": "log_d_volkov_carry_2",
+                "fact": "d_volkov_carry_2"
+              },
+              {
+                "id": "log_d_mensah_pass",
+                "fact": "d_mensah_pass"
+              },
+              {
+                "id": "log_d_mensah_want",
+                "fact": "d_mensah_want"
+              },
+              {
+                "id": "log_d_mensah_carry_1",
+                "fact": "d_mensah_carry_1"
+              }
+            ]
+          }
+        },
+        {
+          "id": "d_door3",
+          "type": "notes",
+          "name": "Wait by the door for the next stop",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 9,
+            "y": 4
+          },
+          "observations": "The door to carriage 4. It opens at the next stop.",
+          "puzzle_graph_unlocks": "d_car4",
+          "observationVariants": [
+            {
+              "condition": "globalVars.d_stop_3",
+              "value": "The door to carriage 4. It's open now."
+            }
+          ],
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "condition": "!globalVars.d_stop_3",
+              "text": "At each stop the cult searches one carriage. Take what matters first. Wait for the stop?",
+              "confirmLabel": "Wait",
+              "cancelLabel": "Not yet",
+              "onConfirm": [
+                {
+                  "type": "set_global",
+                  "key": "d_stop_3_go",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "type": "hint",
+              "condition": "globalVars.d_stop_3",
+              "title": "Night train",
+              "message": "That stop has passed. The door to carriage 4 is open."
+            }
+          ]
+        }
+      ]
+    },
+    "d_car4": {
+      "type": "room_office",
+      "door_sign": "Carriage 4",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": "d_door_release",
+      "connections": {
+        "west": "d_car3",
+        "east": "d_car5"
+      },
+      "npcs": [
+        {
+          "id": "ded_d_volkov",
+          "displayName": "Dmitri Volkov",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "spriteSheet": "male_spy_v2",
+          "spriteTalk": "assets/characters/male_spy_talk.png",
+          "spriteVisemes": "assets/characters/male_spy_visemes.png",
+          "storyPath": "scenarios/test_social_deduction_d/ink/ded_d_volkov.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "key",
+              "id": "d_volkov_key",
+              "name": "Key",
+              "takeable": true,
+              "observations": "A key on a plain ring.",
+              "revealsFacts": [
+                "d_volkov_carry_1"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ded_d_conductor",
+          "displayName": "Ezra Lindgren",
+          "npcType": "person",
+          "koImmune": true,
+          "position": {
+            "x": 7,
+            "y": 5
+          },
+          "spriteSheet": "male_telecom_v2",
+          "spriteTalk": "assets/characters/male_telecom_talk.png",
+          "spriteVisemes": "assets/characters/male_telecom_visemes.png",
+          "storyPath": "scenarios/test_social_deduction_d/ink/ded_d_conductor.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "key",
+              "id": "d_master_key",
+              "name": "Luggage master key",
+              "takeable": true,
+              "opens_lock": "d_briefcase_lock",
+              "keyPins": [
+                40,
+                25,
+                60,
+                35
+              ],
+              "observations": "The conductor's master key for passengers' luggage."
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "id": "d_briefcase",
+          "type": "suitcase",
+          "name": "Briefcase under seat 4A",
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "requires": "d_briefcase_lock",
+          "keyPins": [
+            40,
+            25,
+            60,
+            35
+          ],
+          "difficulty": "easy",
+          "position": {
+            "x": 2,
+            "y": 2
+          },
+          "observations": "A locked briefcase under seat 4A. The lock is old and simple.",
+          "contents": [
+            {
+              "id": "d_briefcase_letter",
+              "type": "notes",
+              "name": "Typed letter",
+              "takeable": true,
+              "readable": true,
+              "revealsFacts": [
+                "d_volkov_carry_1"
+              ],
+              "text": "Unsigned, typed: \"D. V. The brass key does not leave your person until the door. Not to sleep, not to wash.\" Beside it, a velvet tray with a key-shaped hollow, empty.",
+              "observations": "A typed letter on top of an empty velvet tray."
+            }
+          ]
+        },
+        {
+          "id": "d_volkov_ticket",
+          "type": "notes",
+          "name": "Ticket on the table",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 2,
+            "y": 4
+          },
+          "observations": "A day ticket on the fold-down table by seat 4B.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_fact",
+              "fact": "d_volkov_pass"
+            }, { "type": "hint", "display": "panel", "title": "Ticket on the table", "message": "A day ticket on the fold-down table by seat 4B." }
+          ]
+        },
+        {
+          "id": "d_volkov_bag",
+          "type": "notes",
+          "name": "Bag on seat 4B",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 4,
+            "y": 2
+          },
+          "observations": "A travel bag on seat 4B. Something small hangs from the strap.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_fact",
+              "fact": "d_volkov_carry_2"
+            }, { "type": "hint", "display": "panel", "title": "Bag on seat 4B", "message": "A travel bag on seat 4B. Something small hangs from the strap." }
+          ]
+        },
+        {
+          "id": "d_backup",
+          "type": "backup_recovery",
+          "name": "Lost-phone kiosk",
+          "takeable": false,
+          "position": {
+            "x": 6,
+            "y": 2
+          },
+          "observations": "The railway's lost-phone kiosk. It keeps a backup of any phone charged at a seat tonight.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.backup_restore_initiated",
+              "value": "The kiosk has restored the one backup it held."
+            }
+          ],
+          "minigameData": {
+            "consoleTitle": "NIGHT TRAIN // LOST DEVICE BACKUP",
+            "changedMessage": "The kiosk has changed. Read the line again, then confirm.",
+            "headerLines": [
+              {
+                "text": "CONDUCTOR'S ALERT: A handset in carriage 3 is flagged as stolen. Restores are logged.",
+                "tone": "danger",
+                "condition": "globalVars.kiosk_alert"
+              }
+            ],
+            "confirmBlockedWhen": {
+              "condition": "globalVars.kiosk_hold",
+              "message": "Kiosk busy with the guard's check. Try again in a moment."
+            },
+            "backupRecoverySources": [
+              {
+                "id": "seat_3b_backup",
+                "name": "Handset charged at seat 3B",
+                "compromised": false,
+                "etaHours": 0,
+                "needs": [],
+                "status": "READY",
+                "bullets": [
+                  "One backup on file, from carriage 3."
+                ],
+                "confirmNote": "One backup, restored once.",
+                "variants": [
+                  {
+                    "condition": "globalVars.kiosk_alert",
+                    "addBullets": [
+                      "The conductor has flagged this handset. Restoring it will be on the log."
+                    ],
+                    "confirmNote": "One backup, restored once, and the conductor will see it.",
+                    "setsGlobal": {
+                      "kiosk_alert_seen": true
+                    }
+                  }
+                ],
+                "outcomeHeader": "BACKUP RESTORED",
+                "outcomeStatus": "HANDSET RECORD RESTORED",
+                "outcomeBullets": [
+                  "Two SIMs in one handset. The second is unregistered.",
+                  "Charged at seat 3B from 21:10."
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "d_sw_alert_on",
+          "type": "notes",
+          "name": "kiosk kiosk_alert ON",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 5,
+            "y": 4
+          },
+          "observations": "A test switch plate. Sets kiosk_alert to true.",
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "kiosk_alert",
+              "value": true
+            },
+            {
+              "type": "hint",
+              "title": "Test switch",
+              "message": "kiosk_alert = true"
+            }
+          ]
+        },
+        {
+          "id": "d_sw_alert_off",
+          "type": "notes",
+          "name": "kiosk kiosk_alert OFF",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 6,
+            "y": 4
+          },
+          "observations": "A test switch plate. Sets kiosk_alert to false.",
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "kiosk_alert",
+              "value": false
+            },
+            {
+              "type": "hint",
+              "title": "Test switch",
+              "message": "kiosk_alert = false"
+            }
+          ]
+        },
+        {
+          "id": "d_sw_hold_on",
+          "type": "notes",
+          "name": "kiosk kiosk_hold ON",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "observations": "A test switch plate. Sets kiosk_hold to true.",
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "kiosk_hold",
+              "value": true
+            },
+            {
+              "type": "hint",
+              "title": "Test switch",
+              "message": "kiosk_hold = true"
+            }
+          ]
+        },
+        {
+          "id": "d_sw_hold_off",
+          "type": "notes",
+          "name": "kiosk kiosk_hold OFF",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 8,
+            "y": 4
+          },
+          "observations": "A test switch plate. Sets kiosk_hold to false.",
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "kiosk_hold",
+              "value": false
+            },
+            {
+              "type": "hint",
+              "title": "Test switch",
+              "message": "kiosk_hold = false"
+            }
+          ]
+        },
+        {
+          "id": "d_door4",
+          "type": "notes",
+          "name": "Wait by the door for the next stop",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 9,
+            "y": 4
+          },
+          "observations": "The door to carriage 5. It opens at the next stop.",
+          "puzzle_graph_unlocks": "d_car5",
+          "observationVariants": [
+            {
+              "condition": "globalVars.d_stop_4",
+              "value": "The door to carriage 5. It's open now."
+            }
+          ],
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "condition": "!globalVars.d_stop_4",
+              "text": "The train will stop now. Wait for the stop?",
+              "confirmLabel": "Wait",
+              "cancelLabel": "Not yet",
+              "onConfirm": [
+                {
+                  "type": "set_global",
+                  "key": "d_stop_4_go",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "type": "hint",
+              "condition": "globalVars.d_stop_4",
+              "title": "Night train",
+              "message": "That stop has passed. The door to carriage 5 is open."
+            }
+          ]
+        }
+      ]
+    },
+    "d_car5": {
+      "type": "room_office",
+      "door_sign": "Carriage 5",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": "d_door_release",
+      "connections": {
+        "west": "d_car4"
+      },
+      "npcs": [
+        {
+          "id": "ded_d_mensah",
+          "displayName": "Kwame Mensah",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "spriteSheet": "male_nerd_v2",
+          "spriteTalk": "assets/characters/male_nerd_talk.png",
+          "spriteVisemes": "assets/characters/male_nerd_visemes.png",
+          "storyPath": "scenarios/test_social_deduction_d/ink/ded_d_mensah.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "key",
+              "id": "d_mensah_key",
+              "name": "Key",
+              "takeable": true,
+              "observations": "A key on a plain ring."
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "id": "d_mensah_umbrella",
+          "type": "notes",
+          "name": "Umbrella by seat 5A",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "observations": "A folded umbrella leans by seat 5A, still damp at the tip.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_fact",
+              "fact": "d_mensah_carry_1"
+            }, { "type": "hint", "display": "panel", "title": "Umbrella by seat 5A", "message": "A folded umbrella leans by seat 5A, still damp at the tip." }
+          ]
+        },
+        {
+          "id": "d_board_call",
+          "type": "case-file",
+          "name": "Case board",
+          "takeable": false,
+          "position": {
+            "x": 8,
+            "y": 2
+          },
+          "observations": "The case board. After the last stop, this is where you make the call.",
+          "minigameData": {
+            "mode": "deduction",
+            "allowSubmit": true
+          }
+        },
+        {
+          "id": "d_mensah_ticket",
+          "type": "notes",
+          "name": "Ticket in the seat back",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 6,
+            "y": 4
+          },
+          "observations": "A day ticket tucked into the seat back by seat 5A.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_fact",
+              "fact": "d_mensah_pass"
+            }, { "type": "hint", "display": "panel", "title": "Ticket in the seat back", "message": "A day ticket tucked into the seat back by seat 5A." }
+          ]
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "ded_d_sato",
+        "name": "Akiko Sato",
+        "role": "Passenger, carriage 1"
+      },
+      {
+        "id": "ded_d_chen",
+        "name": "Mei Chen",
+        "role": "Passenger, carriage 2"
+      },
+      {
+        "id": "ded_d_devries",
+        "name": "Lucas de Vries",
+        "role": "Passenger, carriage 3"
+      },
+      {
+        "id": "ded_d_volkov",
+        "name": "Dmitri Volkov",
+        "role": "Passenger, carriage 4"
+      },
+      {
+        "id": "ded_d_mensah",
+        "name": "Kwame Mensah",
+        "role": "Passenger, carriage 5"
+      },
+      {
+        "id": "ded_d_steward",
+        "name": "Lowri Hughes",
+        "role": "Steward"
+      },
+      {
+        "id": "ded_d_conductor",
+        "name": "Ezra Lindgren",
+        "role": "Conductor"
+      },
+      {
+        "id": "ded_d_guard",
+        "name": "Nadia Rahman",
+        "role": "Guard"
+      }
+    ],
+    "characters": {
+      "ded_d_steward": {
+        "influence": {
+          "global": "ded_d_steward_influence",
+          "min": -100,
+          "max": 100,
+          "start": 0
+        },
+        "thresholds": [
+          {
+            "id": "wary",
+            "at": -20,
+            "effects": [
+              {
+                "type": "setGlobal",
+                "global": "ded_d_steward_wary",
+                "value": true,
+                "clearOnRearm": true
+              }
+            ]
+          },
+          {
+            "id": "refuses",
+            "at": -40,
+            "effects": [
+              {
+                "type": "endConversation"
+              }
+            ]
+          },
+          {
+            "id": "reports",
+            "at": -60,
+            "effects": [
+              {
+                "type": "setGlobal",
+                "global": "ded_d_steward_reported",
+                "value": true
+              }
+            ]
+          }
+        ],
+        "channels": {
+          "person": "ded_d_steward"
+        },
+        "syncedVars": [
+          "ded_d_steward_wary",
+          "ded_d_steward_reported",
+          "ded_d_steward_questions",
+          "ded_d_steward_kind_given"
+        ],
+        "_why": "reports exists only to keep DL12 quiet: answers never take this witness below -30, and nothing reads the flag (§9.4)."
+      },
+      "ded_d_conductor": {
+        "influence": {
+          "global": "ded_d_conductor_influence",
+          "min": -100,
+          "max": 100,
+          "start": 0
+        },
+        "thresholds": [
+          {
+            "id": "wary",
+            "at": -20,
+            "effects": [
+              {
+                "type": "setGlobal",
+                "global": "ded_d_conductor_wary",
+                "value": true,
+                "clearOnRearm": true
+              }
+            ]
+          },
+          {
+            "id": "refuses",
+            "at": -40,
+            "effects": [
+              {
+                "type": "endConversation"
+              }
+            ]
+          },
+          {
+            "id": "reports",
+            "at": -60,
+            "effects": [
+              {
+                "type": "setGlobal",
+                "global": "ded_d_conductor_reported",
+                "value": true
+              }
+            ]
+          }
+        ],
+        "channels": {
+          "person": "ded_d_conductor"
+        },
+        "syncedVars": [
+          "ded_d_conductor_wary",
+          "ded_d_conductor_reported",
+          "ded_d_conductor_questions",
+          "ded_d_conductor_kind_given"
+        ],
+        "_why": "reports exists only to keep DL12 quiet: answers never take this witness below -30, and nothing reads the flag (§9.4)."
+      }
+    },
+    "intelFacts": {
+      "d_sato_pass": {
+        "text": "Akiko Sato came to the train from the Archive reading room.",
+        "label": "Sato: in the Archive",
+        "subject": "ded_d_sato",
+        "source": "d_rack",
+        "timeline": "19:55 A. Sato left the Archive reading room",
+        "deduction": {
+          "suspect": "ded_d_sato",
+          "clue": "archive_pass",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_d_rack",
+              "place": "the luggage rack label in carriage 1",
+              "closedBy": "deduction_faded_d_sato_pass"
+            },
+            {
+              "via": "npc",
+              "id": "ded_d_conductor"
+            }
+          ]
+        }
+      },
+      "d_sato_want": {
+        "text": "The steward heard Akiko Sato ask whether the Codex will be on show at the coast.",
+        "label": "Sato: wants the Codex",
+        "subject": "ded_d_sato",
+        "source": "ded_d_steward",
+        "timeline": "20:05 A. Sato asked the steward about the Codex",
+        "deduction": {
+          "suspect": "ded_d_sato",
+          "clue": "wants_codex",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "ded_d_steward"
+            }
+          ]
+        }
+      },
+      "d_sato_carry_1": {
+        "text": "Akiko Sato brought a notebook on the train: it was handed in to lost property from her seat, 1A. It's the only thing Sato brought aboard.",
+        "label": "Sato: a notebook",
+        "subject": "ded_d_sato",
+        "source": "d_lost_property",
+        "timeline": "21:00 Lost property: A. Sato's notebook, seat 1A",
+        "deduction": {
+          "suspect": "ded_d_sato",
+          "clue": "notebook",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_d_lost_property",
+              "place": "the lost-property box in carriage 3"
+            }
+          ]
+        }
+      },
+      "d_chen_pass": {
+        "text": "Mei Chen's ticket is stamped at the Archive reading room.",
+        "label": "Chen: in the Archive",
+        "subject": "ded_d_chen",
+        "source": "d_chen_ticket",
+        "timeline": "19:50 M. Chen's ticket stamped at the Archive",
+        "deduction": {
+          "suspect": "ded_d_chen",
+          "clue": "archive_pass",
+          "routes": [
+            {
+              "via": "object",
+              "id": "d_chen_ticket",
+              "place": "the ticket on the table in carriage 2"
+            },
+            {
+              "via": "npc",
+              "id": "ded_d_conductor"
+            }
+          ]
+        }
+      },
+      "d_chen_want": {
+        "text": "The steward heard Mei Chen say she has waited years to see the Codex.",
+        "label": "Chen: wants the Codex",
+        "subject": "ded_d_chen",
+        "source": "ded_d_steward",
+        "timeline": "20:15 M. Chen told the steward about the Codex",
+        "deduction": {
+          "suspect": "ded_d_chen",
+          "clue": "wants_codex",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "ded_d_steward"
+            }
+          ]
+        }
+      },
+      "d_chen_carry_1": {
+        "text": "Mei Chen brought a ward charm on the train.",
+        "label": "Chen: a ward charm",
+        "subject": "ded_d_chen",
+        "source": "d_coat",
+        "timeline": "20:40 M. Chen bought a ward charm",
+        "deduction": {
+          "suspect": "ded_d_chen",
+          "clue": "ward_charm",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_d_coat",
+              "place": "the coat on the hooks in carriage 2",
+              "closedBy": "deduction_faded_d_chen_carry_1"
+            },
+            {
+              "via": "trigger",
+              "id": "t_d_shred",
+              "place": "the torn receipt in the bin in carriage 3"
+            }
+          ]
+        }
+      },
+      "d_chen_carry_2": {
+        "text": "Mei Chen brought a notebook on the train.",
+        "label": "Chen: a notebook",
+        "subject": "ded_d_chen",
+        "source": "d_chen_case",
+        "timeline": "20:30 M. Chen was writing in her notebook",
+        "deduction": {
+          "suspect": "ded_d_chen",
+          "clue": "notebook",
+          "routes": []
+        }
+      },
+      "d_devries_pass": {
+        "text": "Lucas de Vries's ticket is stamped at the lecture hall.",
+        "label": "De Vries: in the lecture hall",
+        "subject": "ded_d_devries",
+        "source": "d_devries_ticket",
+        "timeline": "19:40 L. de Vries left the lecture hall",
+        "deduction": {
+          "suspect": "ded_d_devries",
+          "clue": "lecture_hall",
+          "routes": [
+            {
+              "via": "object",
+              "id": "d_devries_ticket",
+              "place": "the ticket on the table in carriage 3"
+            }
+          ]
+        }
+      },
+      "d_devries_want": {
+        "text": "Lucas de Vries has circled an advert for a senior post at the Archive.",
+        "label": "De Vries: wants a post in the Archive",
+        "subject": "ded_d_devries",
+        "source": "d_newspaper",
+        "timeline": "20:50 L. de Vries circled a post at the Archive",
+        "deduction": {
+          "suspect": "ded_d_devries",
+          "clue": "wants_promotion",
+          "routes": [
+            {
+              "via": "object",
+              "id": "d_newspaper",
+              "place": "the newspaper in carriage 3"
+            }
+          ]
+        }
+      },
+      "d_devries_carry_1": {
+        "text": "Lucas de Vries wears a ring cut with the cult's sigil. It marked the wine glass he held.",
+        "label": "De Vries: a sigil ring",
+        "subject": "ded_d_devries",
+        "source": "d_glass",
+        "timeline": "21:05 L. de Vries's sigil ring marked his glass",
+        "deduction": {
+          "suspect": "ded_d_devries",
+          "clue": "sigil_ring",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_d_glass",
+              "place": "the wine glass in carriage 3"
+            },
+            {
+              "via": "npc",
+              "id": "ded_d_steward",
+              "_why": "the fallback after a lost lift: shown only once d_glass_smudged is set"
+            }
+          ]
+        }
+      },
+      "d_devries_carry_2": {
+        "text": "Lucas de Vries brought a phone with a second, unregistered SIM.",
+        "label": "De Vries: a burner SIM",
+        "subject": "ded_d_devries",
+        "source": "d_devries_phone",
+        "timeline": "21:10 L. de Vries's phone held a second SIM",
+        "deduction": {
+          "suspect": "ded_d_devries",
+          "clue": "burner_sim",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_d_phone",
+              "place": "the phone on the seat in carriage 3",
+              "closedBy": "deduction_faded_d_devries_carry_2"
+            },
+            {
+              "via": "trigger",
+              "id": "t_d_backup",
+              "place": "the lost-phone kiosk in carriage 4"
+            }
+          ]
+        }
+      },
+      "d_volkov_pass": {
+        "text": "Dmitri Volkov's ticket is stamped at the garden gate.",
+        "label": "Volkov: in the garden",
+        "subject": "ded_d_volkov",
+        "source": "d_volkov_ticket",
+        "timeline": "19:45 D. Volkov came in from the garden",
+        "deduction": {
+          "suspect": "ded_d_volkov",
+          "clue": "garden",
+          "routes": [
+            {
+              "via": "object",
+              "id": "d_volkov_ticket",
+              "place": "the ticket on the table in carriage 4"
+            }
+          ]
+        }
+      },
+      "d_volkov_want": {
+        "text": "Dmitri Volkov told the conductor he is chasing funding for his research.",
+        "label": "Volkov: wants funding",
+        "subject": "ded_d_volkov",
+        "source": "ded_d_conductor",
+        "timeline": "20:10 D. Volkov talked about funding",
+        "deduction": {
+          "suspect": "ded_d_volkov",
+          "clue": "wants_funding",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "ded_d_conductor"
+            }
+          ]
+        }
+      },
+      "d_volkov_carry_1": {
+        "text": "Dmitri Volkov carries the brass Society key on his person.",
+        "label": "Volkov: the brass key",
+        "subject": "ded_d_volkov",
+        "source": "d_briefcase",
+        "timeline": "21:20 D. Volkov had the brass key",
+        "deduction": {
+          "suspect": "ded_d_volkov",
+          "clue": "brass_key",
+          "routes": []
+        }
+      },
+      "d_volkov_carry_2": {
+        "text": "Dmitri Volkov brought a ward charm on the train.",
+        "label": "Volkov: a ward charm",
+        "subject": "ded_d_volkov",
+        "source": "d_volkov_bag",
+        "timeline": "21:15 D. Volkov's bag, a ward charm on the strap",
+        "deduction": {
+          "suspect": "ded_d_volkov",
+          "clue": "ward_charm",
+          "routes": [
+            {
+              "via": "object",
+              "id": "d_volkov_bag",
+              "place": "the bag on seat 4B in carriage 4"
+            }
+          ]
+        }
+      },
+      "d_mensah_pass": {
+        "text": "Kwame Mensah's ticket is stamped at the lecture hall.",
+        "label": "Mensah: in the lecture hall",
+        "subject": "ded_d_mensah",
+        "source": "d_mensah_ticket",
+        "timeline": "19:35 K. Mensah's ticket stamped at the lecture hall",
+        "deduction": {
+          "suspect": "ded_d_mensah",
+          "clue": "lecture_hall",
+          "routes": [
+            {
+              "via": "object",
+              "id": "d_mensah_ticket",
+              "place": "the ticket in the seat back in carriage 5"
+            },
+            {
+              "via": "npc",
+              "id": "ded_d_conductor"
+            }
+          ]
+        }
+      },
+      "d_mensah_want": {
+        "text": "Kwame Mensah asked the steward for a quiet seat and no one to bother him.",
+        "label": "Mensah: wants peace and quiet",
+        "subject": "ded_d_mensah",
+        "source": "ded_d_steward",
+        "timeline": "20:20 K. Mensah asked for a quiet seat",
+        "deduction": {
+          "suspect": "ded_d_mensah",
+          "clue": "wants_peace",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "ded_d_steward"
+            }
+          ]
+        }
+      },
+      "d_mensah_carry_1": {
+        "text": "Kwame Mensah brought a folded umbrella on the train.",
+        "label": "Mensah: a folded umbrella",
+        "subject": "ded_d_mensah",
+        "source": "d_mensah_umbrella",
+        "timeline": "21:30 K. Mensah's folded umbrella",
+        "deduction": {
+          "suspect": "ded_d_mensah",
+          "clue": "umbrella",
+          "routes": [
+            {
+              "via": "object",
+              "id": "d_mensah_umbrella",
+              "place": "the umbrella by seat 5A in carriage 5"
+            }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "Night train",
+      "verdictNoun": {
+        "guilty": "Cultist",
+        "clear": "Not a cultist"
+      },
+      "suspects": [
+        "ded_d_sato",
+        "ded_d_chen",
+        "ded_d_devries",
+        "ded_d_volkov",
+        "ded_d_mensah"
+      ],
+      "slots": [
+        {
+          "id": "pass",
+          "label": "Where they were",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "want",
+          "label": "What they want",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "carry",
+          "label": "What they brought aboard",
+          "perSuspect": "oneOrMore"
+        }
+      ],
+      "clues": {
+        "archive_pass": {
+          "slot": "pass",
+          "label": "In the Archive",
+          "count": 2,
+          "marked": false,
+          "clause": "was in the Archive"
+        },
+        "lecture_hall": {
+          "slot": "pass",
+          "label": "In the lecture hall",
+          "count": 2,
+          "marked": false,
+          "clause": "was in the lecture hall"
+        },
+        "garden": {
+          "slot": "pass",
+          "label": "In the garden",
+          "count": 1,
+          "marked": false,
+          "clause": "was in the garden"
+        },
+        "wants_codex": {
+          "slot": "want",
+          "label": "wants the Codex",
+          "count": 2,
+          "marked": true
+        },
+        "wants_promotion": {
+          "slot": "want",
+          "label": "wants a promotion",
+          "count": 1,
+          "marked": true
+        },
+        "wants_funding": {
+          "slot": "want",
+          "label": "wants funding",
+          "count": 1,
+          "marked": false
+        },
+        "wants_peace": {
+          "slot": "want",
+          "label": "wants peace and quiet",
+          "count": 1,
+          "marked": false
+        },
+        "brass_key": {
+          "slot": "carry",
+          "label": "brass key",
+          "count": 1,
+          "marked": true,
+          "clause": "carries the brass Society key"
+        },
+        "sigil_ring": {
+          "slot": "carry",
+          "label": "sigil ring",
+          "count": 1,
+          "marked": true
+        },
+        "burner_sim": {
+          "slot": "carry",
+          "label": "burner SIM",
+          "count": 1,
+          "marked": true
+        },
+        "ward_charm": {
+          "slot": "carry",
+          "label": "ward charm",
+          "count": 2,
+          "marked": false,
+          "clause": "carries a ward charm"
+        },
+        "notebook": {
+          "slot": "carry",
+          "label": "notebook",
+          "count": 2,
+          "marked": false
+        },
+        "umbrella": {
+          "slot": "carry",
+          "label": "folded umbrella",
+          "count": 1,
+          "marked": false
+        }
+      },
+      "profiles": [
+        {
+          "id": "keyholder",
+          "label": "Keyholder",
+          "text": "Carries the brass Society key. There is only one.",
+          "rule": {
+            "has": "brass_key"
+          }
+        },
+        {
+          "id": "courier",
+          "label": "Courier",
+          "text": "Was in the Archive, wants the Codex, and has no ward charm.",
+          "rule": {
+            "all": [
+              {
+                "has": "archive_pass"
+              },
+              {
+                "has": "wants_codex"
+              },
+              {
+                "not": {
+                  "has": "ward_charm"
+                }
+              }
+            ]
+          },
+          "parts": {
+            "join": "all",
+            "items": [
+              "Was in the Archive",
+              "wants the Codex",
+              "has no ward charm"
+            ]
+          }
+        },
+        {
+          "id": "devotee",
+          "label": "Devotee",
+          "text": "Has three or more marked clues.",
+          "rule": {
+            "markedAtLeast": 3
+          }
+        }
+      ],
+      "solution": {
+        "ded_d_sato": "courier",
+        "ded_d_chen": null,
+        "ded_d_devries": "devotee",
+        "ded_d_volkov": "keyholder",
+        "ded_d_mensah": null
+      },
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "final",
+          "ko"
+        ],
+        "when": "final",
+        "reveal": "end",
+        "finalCall": {
+          "requiresAll": true,
+          "requireGlobal": "d_last_stop"
+        }
+      },
+      "stakes": {
+        "rigidity": "strict",
+        "disclosure": "brief",
+        "briefText": "Name an innocent, or leave a cultist unnamed, and the ritual completes. You will not get a second chance.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [
+          {
+            "type": "fail_mission",
+            "reason": "wrong_call"
+          }
+        ],
+        "onMissedGuilty": [
+          {
+            "type": "fail_mission",
+            "reason": "wrong_call"
+          }
+        ],
+        "onRightClear": [],
+        "solvedTask": "d_case_solved",
+        "scoreLine": true,
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "d_case_closed"
+          },
+          {
+            "type": "set_global",
+            "key": "d_ending",
+            "value": true
+          }
+        ],
+        "retry": 0
+      },
+      "nudge": true,
+      "countsView": "list",
+      "strings": {
+        "finalConfirm": "This closes the case. One wrong or missed call and the ritual completes."
+      },
+      "markedLabel": "cult sign",
+      "debrief": {
+        "closingLine": "Evidence goes first from wherever it is easiest to take. Each piece the cult took had a second source: a bin, a backup, a witness's memory. And failing one profile never cleared anyone on its own: check them all. The steward and the conductor talk to anyone who asks nicely. Someone else could ask them the same about you."
+      }
+    }
+  }
+}

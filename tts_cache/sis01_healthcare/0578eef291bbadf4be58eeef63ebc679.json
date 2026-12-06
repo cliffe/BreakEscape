@@ -1,0 +1,13 @@
+{
+  "key": "0578eef291bbadf4be58eeef63ebc679",
+  "npc": "dr_sharma",
+  "text": "HC-001. You told David it held, but its conditions were already false on Monday morning, so it never held.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:31:27Z"
+}

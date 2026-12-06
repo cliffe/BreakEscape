@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "Disclosure \"wait\" after the SEVER with a death: the candour line plays"
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "patient_bed4_deceased": true
+   }
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "When do we tell patients",
+    "When forensics confirms",
+    "What do we owe anyone",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "said": [
+    "duty of candour"
+   ]
+  },
+  {
+   "expect": {
+    "patient_disclosure": "wait"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

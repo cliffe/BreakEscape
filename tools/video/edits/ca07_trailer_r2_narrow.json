@@ -1,0 +1,711 @@
+{
+    "mission": "ca07",
+    "id": "ca07_trailer_r2_narrow",
+    "theme": "ca",
+    "title": "Cyber Aware ca07 trailer, round 2 (9:16 and 1:1; 16:9 renders from ca07_trailer_r2.json)",
+    "script": {
+        "heading": "ca07 trailer script r10 (Cloned voices)",
+        "owner_card": "none yet",
+        "brief": "See docs/video/scripts/ca07_trailer_script_r10.md, docs/video/takes_ca07.md and tmp/handover/ca0/ca07_edit_HANDOVER.md. Takes t01r, t02c/d, t04c, t05c/d, t06/t06b; Sulafat_v2 VO. Total 74.579 s."
+    },
+    "fps": 30,
+    "length": 74.579,
+    "music": {
+        "track": "PeaceFolk/Quiet Reflection.mp3",
+        "analysis": "quiet_reflection_75.json",
+        "start": 91.43,
+        "length": 74.579,
+        "gain_db": -5,
+        "fade_in": 0,
+        "fade_out": 2.5,
+        "alternatives": []
+    },
+    "beat": {
+        "bpm": 142.4,
+        "period": 0.42135,
+        "offset": 0
+    },
+    "duck": {
+        "db": -10,
+        "attack": 0.12,
+        "release": 0.3
+    },
+    "audio": {
+        "fade_ms": 8,
+        "target_lufs": -14,
+        "true_peak": -1.5
+    },
+    "seat_labels": {
+        "attack": "SCAMMER",
+        "defend": "FINANCE"
+    },
+    "shots": [
+        {
+            "id": "hook",
+            "type": "gameplay",
+            "duration": 2.949,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t01r_graham_call.trimmed.mkv",
+                "in": 5.25,
+                "out": 8.199
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t01r Graham at his desk, call on hold, game bubble G1 is the caption | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "THE BOSS IS CALLING",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.4,
+                    "cy": 0.611111,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.30625,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.30625,
+                    "cy": 0.611111,
+                    "zoom": 2
+                }
+            },
+            "dialogue": true,
+            "lines": [
+                {
+                    "start": 0.3,
+                    "end": 2.9,
+                    "text": "Ravinder's on the line, from his mobile."
+                }
+            ]
+        },
+        {
+            "preset": "ca-open",
+            "id": "open",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "title": "Cloned voices",
+                "company": "Brightwell Foods",
+                "stripe": "#6b4c9a"
+            },
+            "duration": 6.321
+        },
+        {
+            "id": "topic",
+            "type": "gameplay",
+            "duration": 5.899,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t04c_finance_line_listonly_narrow.trimmed.mkv",
+                "in": 6.757,
+                "out": 12.656
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t04c finance phone list, five rows, cursor rests on the 07700 900771 row, nothing clicked | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "FINANCE OFFICE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.26852,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.46296,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.26852,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "red_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "attack",
+            "duration": 3.37,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "You're the scammer"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Attack chapter card, title only | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            }
+        },
+        {
+            "id": "build",
+            "type": "gameplay",
+            "duration": 4.635,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02d_attack_reply_narrow.trimmed.mkv",
+                "in": 29.447,
+                "out": 34.082
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 compose pane, From fills in as the chief executive, Red flags box and Send-as hidden | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "THE EMAIL",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.26852,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.46296,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.26852,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "lands",
+            "type": "gameplay",
+            "duration": 5.056,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02d_attack_reply_narrow.trimmed.mkv",
+                "in": 52.067,
+                "out": 57.123
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 Tom Reilly's reply, one line, To hidden | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "FINANCE REPLIES",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.394444,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.46296,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.394444,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "blue_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "defend",
+            "duration": 2.95,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "Now it's your phone"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Defend chapter card, title only | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            }
+        },
+        {
+            "id": "voicemail",
+            "type": "gameplay",
+            "duration": 7.584,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t05d_cloned_play_narrow.trimmed.mkv",
+                "in": 9.253,
+                "out": 16.837
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t05 voicemail from the unknown number, played, copied voice; transcript line 1 only | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "HIS VOICE, COPIED",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "9:16": {
+                    "cx": 0.501042,
+                    "cy": 0.509259,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.501042,
+                    "cy": 0.509259,
+                    "zoom": 2
+                },
+                "16:9": {
+                    "cx": 0.501042,
+                    "cy": 0.509259,
+                    "zoom": 2
+                }
+            },
+            "dialogue": true,
+            "lines": [
+                {
+                    "start": 1.26,
+                    "end": 2.9,
+                    "text": "Hi, it's Ravinder."
+                },
+                {
+                    "start": 3.13,
+                    "end": 7.48,
+                    "text": "I'm on a borrowed phone, mine's died, so don't bother trying my mobile."
+                }
+            ]
+        },
+        {
+            "id": "email",
+            "type": "gameplay",
+            "duration": 3.792,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t05d_cloned_play_narrow.trimmed.mkv",
+                "in": 19.601,
+                "out": 23.393
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t05 email 'Need this paid today', subject and From only, body hidden | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "THEN AN EMAIL",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "9:16": {
+                    "cx": 0.501042,
+                    "cy": 0.509259,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.501042,
+                    "cy": 0.509259,
+                    "zoom": 2
+                },
+                "16:9": {
+                    "cx": 0.501042,
+                    "cy": 0.509259,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "office",
+            "type": "gameplay",
+            "duration": 7.163,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t01r_graham_call.trimmed.mkv",
+                "in": 10.911,
+                "out": 18.074
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t01r Graham turns with the question, bubble over two pages is the caption | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "STILL ON THE LINE",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.4,
+                    "cy": 0.611111,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.30625,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.30625,
+                    "cy": 0.611111,
+                    "zoom": 2
+                }
+            },
+            "dialogue": true,
+            "lines": [
+                {
+                    "start": 0.3,
+                    "end": 1.55,
+                    "text": "Sounds just like him."
+                },
+                {
+                    "start": 1.59,
+                    "end": 4.1,
+                    "text": "Ashcarr Haulage have changed bank,"
+                },
+                {
+                    "start": 4.18,
+                    "end": 5.85,
+                    "text": "and he wants them paid today."
+                },
+                {
+                    "start": 5.89,
+                    "end": 7.163,
+                    "text": "Go ahead?"
+                }
+            ]
+        },
+        {
+            "id": "pick",
+            "type": "gameplay",
+            "duration": 7.585,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t06b_graham_pick_narrow.trimmed.mkv",
+                "in": 29.479,
+                "out": 37.064
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t06 the two answers, wrong one hovered then the right one picked, game subtitle bar is the caption | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "HIS VOICE. HIS NUMBER.",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "dialogue": true,
+            "lines": [
+                {
+                    "start": 3.4,
+                    "end": 7.0,
+                    "text": "You're right. I'll hang up and ring them both myself."
+                }
+            ],
+            "insets": [
+                {
+                    "src": {
+                        "x": 700,
+                        "y": 820,
+                        "w": 520,
+                        "h": 150
+                    },
+                    "label": "YOUR CALL",
+                    "from": 0,
+                    "to": 1.6,
+                    "at": {
+                        "1:1": {
+                            "x": 20,
+                            "y": 770,
+                            "scale": 2
+                        },
+                        "9:16": {
+                            "x": 20,
+                            "y": 1560,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "lesson",
+            "type": "card",
+            "style": "ca",
+            "chapter": "defend",
+            "duration": 5.899,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "A voice proves nothing"
+            ],
+            "body": [
+                "Ring back on a number\nyou already hold"
+            ],
+            "reveal": {
+                "at": [
+                    2.3
+                ]
+            },
+            "lesson": true,
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Defend lesson card | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            }
+        },
+        {
+            "preset": "ca-close",
+            "id": "close",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "name": "Cloned voices",
+                "hacktivity": "Hacktivity",
+                "cta": "Learn on Hacktivity.co.uk",
+                "wordmark": [
+                    "HACKTIVITY",
+                    "CYBER AWARE"
+                ],
+                "layout": {
+                    "1:1": {
+                        "mark_y": 0.07
+                    }
+                },
+                "only": [
+                    "The only security awareness",
+                    "training where you play",
+                    "the attacker first."
+                ],
+                "alsoInside": [
+                    "If you can't reach them",
+                    "How a voice gets copied",
+                    "When the call is real"
+                ],
+                "stages": {
+                    "split": 7.163
+                },
+                "timing": {
+                    "slide_end": 0.4,
+                    "shrink_end": 0.8,
+                    "text": 0.8,
+                    "url": 0.9,
+                    "tag": 1.0
+                }
+            },
+            "duration": 11.376
+        }
+    ],
+    "vo": [
+        {
+            "id": "v1",
+            "start": 3.149,
+            "end": 9.17,
+            "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
+            "caption": "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",
+            "file": "/home/cliffe/video-takes-local/ca07/vo/Sulafat_v2/trim/v1.mp3"
+        },
+        {
+            "id": "v20",
+            "start": 9.47,
+            "end": 15.069,
+            "text": "Someone copies your boss's voice and rings finance for a payment.",
+            "caption": "Someone copies your boss's\nvoice and rings finance\nfor a payment.",
+            "file": "/home/cliffe/video-takes-local/ca07/vo/Sulafat_v2/trim/v20.mp3"
+        },
+        {
+            "id": "v21",
+            "start": 15.369,
+            "end": 18.439,
+            "text": "First, you're the scammer.",
+            "caption": "First, you're the scammer.",
+            "file": "/home/cliffe/video-takes-local/ca07/vo/Sulafat_v2/trim/v21.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "v4",
+            "start": 18.739,
+            "end": 23.074,
+            "text": "Write a phishing email to back up a cloned call.",
+            "caption": "Write a phishing email\nto back up a cloned call.",
+            "file": "/home/cliffe/video-takes-local/ca07/vo/Sulafat_v2/trim/v4.mp3"
+        },
+        {
+            "id": "v23",
+            "start": 23.374,
+            "end": 28.13,
+            "text": "Tell finance: pay today, and keep it quiet.",
+            "caption": "Tell finance: pay today,\nand keep it quiet.",
+            "file": "/home/cliffe/video-takes-local/ca07/vo/Sulafat_v2/trim/v23.mp3"
+        },
+        {
+            "id": "v24",
+            "start": 28.43,
+            "end": 31.08,
+            "text": "Now it's your phone.",
+            "caption": "Now it's your phone.",
+            "file": "/home/cliffe/video-takes-local/ca07/vo/Sulafat_v2/trim/v24.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "v26",
+            "start": 38.964,
+            "end": 42.456,
+            "text": "Then an email backs it up.",
+            "caption": "Then an email\nbacks it up.",
+            "file": "/home/cliffe/video-takes-local/ca07/vo/Sulafat_v2/trim/v26.mp3"
+        },
+        {
+            "id": "v27",
+            "start": 57.504,
+            "end": 63.103,
+            "text": "A voice proves nothing. Ring back on a number you already hold.",
+            "caption": "A voice proves nothing.\nRing back on a number\nyou already hold.",
+            "file": "/home/cliffe/video-takes-local/ca07/vo/Sulafat_v2/trim/v27.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "only",
+            "start": 64.203,
+            "end": 70.266,
+            "text": "The only security awareness training where you play the attacker first.",
+            "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "cta",
+            "start": 70.566,
+            "end": 74.479,
+            "text": "Learn on Hacktivity.co.uk.",
+            "caption": "Learn on Hacktivity.co.uk.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3",
+            "onCard": "hide"
+        }
+    ]
+}

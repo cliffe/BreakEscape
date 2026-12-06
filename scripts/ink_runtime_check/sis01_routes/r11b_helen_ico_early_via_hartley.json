@@ -1,0 +1,58 @@
+{
+ "steps": [
+  {
+   "note": "ico_notified_early via Dr Hartley"
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "What do you need"
+   ]
+  },
+  {
+   "set": {
+    "hartley_backs_early_ico": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "Where are we with the ICO",
+    "I think they should hear",
+    "Dr Hartley thinks"
+   ]
+  },
+  {
+   "said": [
+    "Fiona's right"
+   ]
+  },
+  {
+   "expect": {
+    "ico_notified": true,
+    "ico_notified_early": true
+   }
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "What's next",
+    "I'll get back"
+   ]
+  },
+  {
+   "said": [
+    "The ICO already has our first report"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

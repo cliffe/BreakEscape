@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "Backup restore started from the cloud before isolation; post_backup, NCSC yes"
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "What do you need"
+   ]
+  },
+  {
+   "set": {
+    "backup_restore_initiated": true,
+    "backup_recovery_source": "cloud_vendor"
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "Yes, ask them now"
+   ]
+  },
+  {
+   "said": [
+    "the attacker may still be in the network"
+   ]
+  },
+  {
+   "expect": {
+    "ncsc_notified": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+  "key": "b9eda5c02fe80eda4d2b56aa9ec8e890",
+  "npc": "ravi_anand",
+  "text": "One thing still bothers me. How did his password get out? My draft timeline's on the desk. Start at the top.",
+  "voice": "Puck",
+  "style": "British Indian IT security manager in his mid-thirties, exhausted after a night shift, matter-of-fact. Speak with a consistent Leeds, with a light British Indian lilt, accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-02",
+  "recorded_at": "2026-12-02T11:47:22Z"
+}

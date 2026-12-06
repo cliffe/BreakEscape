@@ -1,0 +1,13 @@
+{
+  "key": "d79a2234fd1a39dee020d95be87febde",
+  "npc": "pharmacist_npc",
+  "text": "Right. I've six charts to get through.",
+  "voice": "Enceladus",
+  "style": "British Pakistani clinical pharmacist in his early thirties, professional and brisk. Speak with a consistent Bradford, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:25:17Z"
+}

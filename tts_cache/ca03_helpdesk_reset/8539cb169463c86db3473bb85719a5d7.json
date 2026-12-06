@@ -1,0 +1,13 @@
+{
+  "key": "8539cb169463c86db3473bb85719a5d7",
+  "npc": "darren_price",
+  "text": "That's your call to the service desk done, win or lose. Back to the kiosk for what comes next, then you take Leila's seat.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T23:55:15Z"
+}

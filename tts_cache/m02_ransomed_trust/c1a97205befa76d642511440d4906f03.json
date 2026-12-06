@@ -1,0 +1,21 @@
+{
+  "key": "c1a97205befa76d642511440d4906f03",
+  "npc": "ghost",
+  "text": "The interesting part isn't that I did.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:11:22Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/c1a97205befa76d642511440d4906f03.mp3",
+    "clean_md5": "d8d1ce07d85809c8ab5c249c6724690d",
+    "baked_md5": "7cba0d11a5a702ff3d9ca963bb4d2602",
+    "baked": "2026-12-05"
+  }
+}

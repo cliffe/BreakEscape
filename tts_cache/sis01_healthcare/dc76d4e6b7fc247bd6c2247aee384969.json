@@ -1,0 +1,13 @@
+{
+  "key": "dc76d4e6b7fc247bd6c2247aee384969",
+  "npc": "dr_sharma",
+  "text": "Better than never, but the VLAN project changed the network every month. It needs checking at every change.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:31:37Z"
+}

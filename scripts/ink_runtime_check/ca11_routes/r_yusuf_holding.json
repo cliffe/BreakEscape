@@ -1,0 +1,33 @@
+{
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca11",
+    "kit_ca11_out": true,
+    "kit_quiet": true
+  },
+  "steps": [
+    {
+      "note": "Yusuf still at the copier, holding line"
+    },
+    {
+      "talk": "yusuf",
+      "picks": [
+        "On my way"
+      ]
+    },
+    {
+      "said": [
+        "There's a note in the tray",
+        "See you over there"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca11_done": false
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

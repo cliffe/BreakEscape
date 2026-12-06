@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Collect wait",
+  "description": "Two rooms joined by an open door. Two notes, one in each room, and a locksmith in the workshop who reacts when the collect task completes. After a reload with the completion lost, the objectives panel shows the task ticked-pending with a short line until the player walks to the locksmith.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "collect_wait",
+  "test_objective": "Verify a collect task found complete on load waits for its listening NPC, shows its waitingLine, then completes once with one toast when the player enters the NPC's room"
+}

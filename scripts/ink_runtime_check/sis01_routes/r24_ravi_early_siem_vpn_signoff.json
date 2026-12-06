@@ -1,0 +1,57 @@
+{
+ "steps": [
+  {
+   "note": "Ravi: first meeting, SIEM and VPN briefing, sign-off once both are found"
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "Tell me what you know",
+    "What's wrong with the VPN login",
+    "I'll leave you to it"
+   ]
+  },
+  {
+   "set": {
+    "siem_escalated": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "I've escalated the SIEM alerts",
+    "Did any of this show up before",
+    "I'll leave"
+   ]
+  },
+  {
+   "set": {
+    "vpn_anomaly_identified": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "Why didn't contractor accounts need MFA",
+    "I need your sign-off"
+   ]
+  },
+  {
+   "said": [
+    "Here's the change form"
+   ],
+   "notSaid": [
+    "draft timeline"
+   ]
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "I'll leave you to it"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

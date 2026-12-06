@@ -1,0 +1,69 @@
+{
+ "gid": "14769",
+ "passed": 10,
+ "failed": 0,
+ "pageErrors": 0,
+ "checks": [
+  {
+   "name": "first take: fridge food reached the tray",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "tray menu on fridge food offers Drop here and Eat",
+   "pass": true,
+   "shot": "tmp/handover/eatdrop/live/drop-menu.png"
+  },
+  {
+   "name": "server no longer holds the food after the drop, before the client remove is sent",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "Drop here: tray empty, food standing in open_plan under its own id, not takeable",
+   "pass": true,
+   "shot": "tmp/handover/eatdrop/live/drop-dropped.png"
+  },
+  {
+   "name": "NPCs with hunger saw the dropped food and were served",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "the dropped food cannot be picked up again",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "second take after the drop: fridge food reached the tray",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "Eat: item gone from the tray, eating sound played",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "third take after Eat: fridge food reached the tray",
+   "pass": true,
+   "shot": null
+  },
+  {
+   "name": "page errors 0",
+   "pass": true,
+   "shot": null
+  }
+ ],
+ "magnetEvents": [
+  "magnet_placed::dispensed_food__drop_mx46u15qse:\"open_plan\"",
+  "magnet_seen:hampshire:dispensed_food__drop_mx46u15qse:\"\"",
+  "magnet_seen:lord:dispensed_food__drop_mx46u15qse:\"\"",
+  "magnet_seen:pierce:dispensed_food__drop_mx46u15qse:\"\"",
+  "serving_taken:hampshire:dispensed_food__drop_mx46u15qse:\"\"",
+  "used:hampshire:dispensed_food__drop_mx46u15qse:\"\"",
+  "serving_taken:lord:dispensed_food__drop_mx46u15qse:\"\"",
+  "used:lord:dispensed_food__drop_mx46u15qse:\"\"",
+  "magnet_finished::dispensed_food__drop_mx46u15qse:\"\""
+ ]
+}

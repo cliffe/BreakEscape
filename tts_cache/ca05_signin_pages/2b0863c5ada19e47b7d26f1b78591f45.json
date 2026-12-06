@@ -1,0 +1,13 @@
+{
+  "key": "2b0863c5ada19e47b7d26f1b78591f45",
+  "npc": "kit_darren_price",
+  "text": "My account was being used against me, and you flagged it fast. Once someone's signed in as you, a quick shout boxes them in.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca05_signin_pages",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T00:53:02Z"
+}

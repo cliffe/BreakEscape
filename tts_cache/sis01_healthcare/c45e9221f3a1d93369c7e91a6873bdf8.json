@@ -1,0 +1,13 @@
+{
+  "key": "c45e9221f3a1d93369c7e91a6873bdf8",
+  "npc": "ravi_anand",
+  "text": "Costs them, mind. The pump console goes dark. Ask David what else it hurts.",
+  "voice": "Puck",
+  "style": "British Indian IT security manager in his mid-thirties, exhausted after a night shift, matter-of-fact. Speak with a consistent Leeds, with a light British Indian lilt, accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:26:38Z"
+}

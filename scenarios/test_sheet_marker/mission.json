@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: sheet-marker scene in the play stage",
+  "description": "Fixture for the shared play stage (caepfix): the awareness shell with a play stage before the flip, run by the sheet-marker scene. Stub content. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

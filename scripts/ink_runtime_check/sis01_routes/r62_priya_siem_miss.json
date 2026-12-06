@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "note": "Debrief SIEM miss (four-alert miss, bark, no escalation) and VPN never checked"
+  },
+  {
+   "set": {
+    "siem_missed_alerts": true,
+    "siem_escalated": false
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "An alert nobody passes on",
+    "Nobody checked the VPN log"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

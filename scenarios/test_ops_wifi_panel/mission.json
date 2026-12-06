@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Ops Wi-Fi panel",
+  "description": "Test of the Wi-Fi panel (ca20 E1-E4): one room with an open access point that shows a sign-in page, an open one with an accept page and no network view, keyed ones with and without the view, a hidden one a switch reveals, one with no ssid (name fallback), a rogue AP console, a player-owned laptop with an extra row, and a plant whose hiding spot retires on a global. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 15,
+  "test_type": "ops_wifi_panel",
+  "test_objective": "Prove the Wi-Fi panel lists the access points in range (a hidden one only once revealed, a rogue AP console never), a pick does what a click does, a portal opens once until answered, wifiLinkItem false grows no link item or view, a player-owned laptop opens the panel and reports leaving, and a retired hiding spot offers no hide"
+}

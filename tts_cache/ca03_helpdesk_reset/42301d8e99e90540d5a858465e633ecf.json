@@ -1,0 +1,14 @@
+{
+  "key": "42301d8e99e90540d5a858465e633ecf",
+  "npc": "kit_anjali_rao",
+  "text": "Right. Phone down, and I'll report it.",
+  "delivery": "decisive",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T12:21:59Z"
+}

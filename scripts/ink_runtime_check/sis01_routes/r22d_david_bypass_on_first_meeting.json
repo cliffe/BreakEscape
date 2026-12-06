@@ -1,0 +1,27 @@
+{
+ "steps": [
+  {
+   "note": "SEVER before David is ever met: start goes straight to the hub, then the bypass"
+  },
+  {
+   "set": {
+    "network_isolated": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "The attack was spreading",
+    "I'll come back"
+   ]
+  },
+  {
+   "said": [
+    "nobody came to me first"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

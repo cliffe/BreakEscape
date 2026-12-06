@@ -1,0 +1,14 @@
+{
+  "key": "3e2c2b230ec1dc8cb9dff1eb8f9321e0",
+  "npc": "graham_whitfield",
+  "text": "A document can hide an instruction telling the assistant to send things out, and it just obeys. Best to read it yourself.",
+  "delivery": "kind, matter-of-fact",
+  "voice": "Umbriel",
+  "style": "A regular at the café, a neighbour from the next street, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:51:34Z"
+}

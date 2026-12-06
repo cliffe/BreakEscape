@@ -1,0 +1,14 @@
+{
+  "key": "f7178889f813e9ab1ff1059fb32ed5ed",
+  "npc": "yusuf_demir",
+  "text": "Well spotted. Once it's in the wrong inbox you can't call it back, but a fast report keeps it small.",
+  "delivery": "steady, approving",
+  "voice": "Alnilam",
+  "style": "A customer waiting in the queue, in his 40s, British Turkish, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:52:11Z"
+}

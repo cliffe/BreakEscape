@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "SEVER bypass, other answer"
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "Tell me what you know",
+    "I'll start on the SIEM"
+   ]
+  },
+  {
+   "set": {
+    "network_isolated": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "I didn't know I needed",
+    "I'll leave you"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+{
+ "steps": [
+  {
+   "note": "Authorised isolation: Ravi post-isolation, how they got across, NAS scan, restore running"
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "Tell me what you know",
+    "I'll start on the SIEM"
+   ]
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true,
+    "gave_itsec_code": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "How did they get across"
+   ]
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "What's next",
+    "Can we trust the NAS",
+    "Not yet",
+    "Scan the NAS snapshot after all",
+    "I'll leave you"
+   ]
+  },
+  {
+   "expect": {
+    "nas_scan_requested": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

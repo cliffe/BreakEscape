@@ -1,0 +1,13 @@
+{
+  "key": "e4ee7e6f1d82570eb8db77c0133ff1e2",
+  "npc": "dr_sharma",
+  "text": "Yes. Each one had a name against it and a date to look at it again, and the dates came and went.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:33:50Z"
+}

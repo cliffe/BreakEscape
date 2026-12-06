@@ -1,0 +1,38 @@
+{
+ "steps": [
+  {
+   "note": "Debrief regulatory: g_disclosure_wait"
+  },
+  {
+   "set": {
+    "patient_disclosure": "wait"
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "hear it from a journalist"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

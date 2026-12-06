@@ -1,0 +1,13 @@
+{
+  "key": "48ce088e143f82321c418fe432cb59a6",
+  "npc": "dr_sharma",
+  "text": "Cloud restore after isolation. The copy's clean, and the wards paid for it with eighteen hours on paper. You knew that when you chose it.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:33:00Z"
+}

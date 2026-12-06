@@ -1,0 +1,311 @@
+# frozen_string_literal: true
+
+# Lints for the scenario `triggers` block and for `triggerOnInteract` clue grants (deduction plan 4.6, 5.10, 5.13, 8).
+#
+#   DL16  the top-level `triggers` array: ids, `on`, `actions` (types and keys from scripts/action_key_table.json,
+#         the one source), `where`, `condition`, and the loop, door and double-grant warnings. Runs only when the
+#         scenario has a `triggers` key.
+#   DL25  a locked object whose triggerOnInteract grants a fact: it runs before the lock check. Warning; an error
+#         (X13) when the lock is a PIN or password and a granted fact is a deduction cell (the clue leaks on the
+#         first click). Only a scenario with social.deduction has cells.
+#   DL26  an unlocked object that has contents, a minigame or takeable: true and whose triggerOnInteract grants a
+#         fact: it runs and returns before the contents, scene or pickup. Warning.
+#
+# DL25 and DL26 run over every scenario's objects and are warnings only (bar DL25's cell error); nothing shipped trips them. Errors print as
+# "❌ ERROR: TRIGGERS: DL<n>: ..." and warnings as "⚠️ TRIGGERS: DL<n>: ...". Neither needs a `social` block.
+module ValidateSocial
+  module Triggers
+    TABLE_PATH = File.expand_path('../action_key_table.json', __dir__)
+    TRIGGER_KEYS = %w[id on where condition once actions].freeze
+    SCALARS = [String, Integer, Float, TrueClass, FalseClass, NilClass].freeze
+
+    def self.err(msg)
+      "❌ ERROR: TRIGGERS: #{msg}"
+    end
+
+    def self.warn_(msg)
+      "⚠️ TRIGGERS: #{msg}"
+    end
+
+    # type => { 'required' => [...], 'optional' => [...] }, read from the key table on first use.
+    def self.table
+      @table ||= JSON.parse(File.read(TABLE_PATH))['actions']
+    end
+
+    def self.check(ctx)
+      issues = []
+      json = ctx.json
+      issues.concat(trigger_list(ctx, json['triggers'])) if json.key?('triggers')
+      issues.concat(grant_on_interact(json))
+      issues
+    end
+
+    # ---- DL16 ------------------------------------------------------------------------------------------------
+
+    def self.trigger_list(ctx, list)
+      return [err('DL16: `triggers` must be an array of trigger objects')] unless list.is_a?(Array)
+
+      issues = []
+      seen = {}
+      openers = nil
+      lazy_openers = -> { openers ||= build_openers(ctx) }
+      list.each_with_index do |t, i|
+        unless t.is_a?(Hash)
+          issues << err("DL16: triggers[#{i}] must be an object")
+          next
+        end
+        id = t['id']
+        label = id.is_a?(String) && !id.strip.empty? ? "trigger '#{id}'" : "triggers[#{i}]"
+        if !id.is_a?(String) || id.strip.empty?
+          issues << err("DL16: triggers[#{i}] has no id; its fired state is saved under trig_fired:<id>")
+        elsif seen.key?(id)
+          issues << err("DL16: trigger id '#{id}' is used more than once (triggers[#{seen[id]}] and triggers[#{i}])")
+        else
+          seen[id] = i
+        end
+        issues.concat(trigger_checks(t, label, lazy_openers))
+      end
+      issues.concat(double_grants(ctx.json, list))
+      issues
+    end
+
+    def self.trigger_checks(trig, label, openers)
+      issues = []
+      on = trig['on']
+      issues << err("DL16: #{label} has no `on` event name") if !on.is_a?(String) || on.strip.empty?
+      issues.concat(where_checks(trig, label))
+      if trig.key?('condition') && condition_checker?
+        problem = Object.send(:action_condition_problem, trig['condition'])
+        issues << err("DL16: #{label} condition #{problem}") if problem
+      end
+      issues << err("DL16: #{label} `once` must be true or false") if trig.key?('once') && ![true, false].include?(trig['once'])
+      trig.each_key do |k|
+        issues << err("DL16: #{label} has unknown key '#{k}' (keys: #{TRIGGER_KEYS.join(', ')})") unless TRIGGER_KEYS.include?(k) || k.start_with?('_')
+      end
+      acts = trig['actions']
+      if !acts.is_a?(Array) || acts.empty?
+        issues << err("DL16: #{label} needs `actions`, a non-empty array")
+      else
+        issues.concat(action_list(acts, label))
+        issues.concat(loop_warnings(trig, label)) if trig['once'] == false
+        issues.concat(door_warnings(trig, label, openers.call))
+      end
+      issues
+    end
+
+    def self.where_checks(trig, label)
+      return [] unless trig.key?('where')
+
+      where = trig['where']
+      return [err("DL16: #{label} `where` must be an object of payload fields and scalar values")] unless where.is_a?(Hash)
+
+      where.filter_map do |k, v|
+        next if SCALARS.any? { |c| v.is_a?(c) }
+
+        err("DL16: #{label} `where.#{k}` must be a string, number, true, false or null (equality on one payload field)")
+      end
+    end
+
+    # action_condition_problem lives in validate_scenario.rb (the strict action-condition grammar); a caller that
+    # loads only validate_social.rb has no grammar to check against, so the condition check is skipped there.
+    def self.condition_checker?
+      Object.private_method_defined?(:action_condition_problem) || Object.method_defined?(:action_condition_problem)
+    end
+
+    # The action types and keys of a list, from the key table; recurses into confirm_action.onConfirm.
+    def self.action_list(acts, owner, path = 'actions')
+      issues = []
+      acts.each_with_index do |a, i|
+        at = "#{path}[#{i}]"
+        unless a.is_a?(Hash)
+          issues << err("DL16: #{owner} #{at} must be an action object")
+          next
+        end
+        type = a['type']
+        if !type.is_a?(String) || type.empty?
+          issues << err("DL16: #{owner} #{at} needs a string `type`")
+          next
+        end
+        spec = table[type]
+        unless spec
+          issues << err("DL16: #{owner} action type '#{type}' is unknown (#{at}); the known types are the rows of scripts/action_key_table.json")
+          next
+        end
+        issues.concat(action_keys(a, spec, type, "#{owner} #{at}"))
+        issues.concat(action_list(a['onConfirm'], owner, "#{at}.onConfirm")) if type == 'confirm_action' && a['onConfirm'].is_a?(Array)
+      end
+      issues
+    end
+
+    def self.action_keys(action, spec, type, where)
+      issues = []
+      allowed = spec['required'] + spec['optional'] + %w[type condition]
+      spec['required'].each { |k| issues << err("DL16: #{where} (#{type}) is missing required key '#{k}'") unless action.key?(k) }
+      extra = action.keys.reject { |k| allowed.include?(k) || k.start_with?('_') }
+      unless extra.empty?
+        issues << err("DL16: #{where} (#{type}) has unknown key(s): #{extra.join(', ')} (keys read: #{(spec['required'] + spec['optional']).join(', ')})")
+      end
+      issues
+    end
+
+    # ⚠️ once: false with an action that can fire the trigger's own event, or an item_picked_up event.
+    def self.loop_warnings(trig, label)
+      on = trig['on']
+      return [] unless on.is_a?(String)
+
+      issues = []
+      if on.start_with?('item_picked_up')
+        issues << warn_("DL16: #{label} has once: false on '#{on}': the pickup event fires again for the same item (drop it and pick it up), so the actions repeat; use once: true or a condition")
+      end
+      loop_actions(trig['actions']).each do |a|
+        if a['type'] == 'set_global' && a['key'].is_a?(String) && own_event?(on, "global_variable_changed:#{a['key']}")
+          issues << warn_("DL16: #{label} has once: false on '#{on}' and sets '#{a['key']}', which fires that event again: the trigger can loop")
+        elsif a['type'] == 'emit_event' && a['event_name'].is_a?(String) && own_event?(on, a['event_name'])
+          issues << warn_("DL16: #{label} has once: false on '#{on}' and emits '#{a['event_name']}', which fires that event again: the trigger can loop")
+        end
+      end
+      issues
+    end
+
+    # The actions a trigger runs, with those inside a confirm_action's onConfirm (at any depth)
+    def self.loop_actions(list)
+      Array(list).grep(Hash).flat_map do |a|
+        a['type'] == 'confirm_action' ? [a] + loop_actions(a['onConfirm']) : [a]
+      end
+    end
+
+    # True when an event named `emitted` matches the trigger's `on` (a trailing * matches a prefix).
+    def self.own_event?(on, emitted)
+      on.end_with?('*') ? emitted.start_with?(on.chomp('*')) : on == emitted
+    end
+
+    # ⚠️ a trigger on door_unlocked for a room an NPC's ink opens with #unlock_door: that path emits
+    # door_unlocked_by_npc, so the trigger would never hear it.
+    #
+    # door_unlocked's payload (unlock-system.js unlockTarget) gives roomId as the room the door sprite stands in
+    # and connectedRoom as the locked room behind it (doors.js doorProperties, lock read from connectedRoom's
+    # data), so a trigger keyed on the room that was opened matches connectedRoom. door_unlocked_by_npc gives
+    # the opened room as roomId.
+    def self.door_warnings(trig, label, openers)
+      return [] unless trig['on'] == 'door_unlocked' && trig['where'].is_a?(Hash)
+
+      issues = []
+      where = trig['where']
+      if where['roomId'].is_a?(String) && !where.key?('connectedRoom')
+        issues << warn_("DL16: #{label} matches door_unlocked on roomId '#{where['roomId']}', the room the door stands in, " \
+                        "not the room it opens: match connectedRoom: '<the locked room>'")
+      end
+      room = where['connectedRoom'] || where['roomId']
+      # Quiet for an opener whose ink line also sets every global this trigger sets: nothing is lost.
+      npc = room.is_a?(String) ? openers[room].find { |_n, globals| !sets_only?(trig['actions'], globals) }&.first : nil
+      issues << warn_("DL16: #{label} listens for door_unlocked on '#{room}', which NPC '#{npc}' opens: also listen for door_unlocked_by_npc") if npc
+      issues
+    end
+
+    # True when every action is a set_global of a global in `globals` (and there is at least one action).
+    def self.sets_only?(actions, globals)
+      acts = Array(actions)
+      !acts.empty? && acts.all? { |a| a.is_a?(Hash) && a['type'] == 'set_global' && globals.include?(a['key']) }
+    end
+
+    # room id => { npc id => globals set (#set_global:<name>) on the ink lines that hold #unlock_door:<room> }.
+    # Empty when the ink cannot be found.
+    def self.build_openers(ctx)
+      map = Hash.new { |h, k| h[k] = {} }
+      return map unless ctx.repo_root
+
+      ValidateSocial.npc_story_paths(ctx.json).each do |npc, story|
+        root = ValidateSocial.ink_source_path(ctx.repo_root, story)
+        next unless root && File.file?(root)
+
+        ValidateSocial.ink_files(root).each do |file|
+          File.read(file, encoding: 'UTF-8').each_line do |line|
+            line.scan(/#\s*unlock_door\s*:\s*([A-Za-z0-9_]+)/) do |(room)|
+              set = (map[room][npc] ||= [])
+              line.scan(/#\s*set_global\s*:\s*(\w+)/) { |(g)| set << g }
+            end
+          end
+        end
+      end
+      map
+    end
+
+    # ⚠️ one event grants the same fact from both an eventMapping's actions and a trigger.
+    def self.double_grants(json, list)
+      mapped = Hash.new { |h, k| h[k] = {} } # event pattern => { fact => npc id }
+      ValidateSocial.npc_records(json).each do |npc|
+        Array(npc['eventMappings']).each do |m|
+          next unless m.is_a?(Hash) && m['eventPattern'].is_a?(String) && m['actions'].is_a?(Array)
+
+          granted_facts(m['actions']).each { |f| mapped[m['eventPattern']][f] ||= npc['id'] }
+        end
+      end
+      issues = []
+      list.each do |t|
+        next unless t.is_a?(Hash) && t['on'].is_a?(String) && t['actions'].is_a?(Array)
+
+        granted_facts(t['actions']).each do |f|
+          npc = mapped.dig(t['on'], f)
+          next unless npc
+
+          issues << warn_("DL16: trigger '#{t['id']}' and an event mapping on NPC '#{npc}' both grant '#{f}' on '#{t['on']}': keep one route")
+        end
+      end
+      issues
+    end
+
+    # Fact ids named by grant_fact / grant_facts actions in a list (nested onConfirm included).
+    def self.granted_facts(acts)
+      acts.flat_map do |a|
+        next [] unless a.is_a?(Hash)
+
+        own = a['type'] == 'grant_facts' ? Array(a['facts']) : [a['type'] == 'grant_fact' ? a['fact'] : nil]
+        nested = a['type'] == 'confirm_action' && a['onConfirm'].is_a?(Array) ? granted_facts(a['onConfirm']) : []
+        own.grep(String) + nested
+      end.uniq
+    end
+
+    # ---- DL25 and DL26 ---------------------------------------------------------------------------------------
+
+    # Lock types the engine asks for after triggerOnInteract has run (a `login` PC never runs it)
+    CODE_LOCKS = %w[pin password].freeze
+
+    # The deduction cells (intel facts with a `deduction` hash) of a scenario that opts in with social.deduction
+    def self.deduction_cells(json)
+      social = json['social']
+      return [] unless social.is_a?(Hash) && social['deduction'].is_a?(Hash) && social['intelFacts'].is_a?(Hash)
+
+      social['intelFacts'].select { |_, f| f.is_a?(Hash) && f['deduction'].is_a?(Hash) }.keys
+    end
+
+    def self.grant_on_interact(json)
+      issues = []
+      cells = deduction_cells(json)
+      Mail.each_object(json) do |obj, path|
+        acts = obj['triggerOnInteract']
+        next unless acts.is_a?(Array)
+
+        facts = granted_facts(acts)
+        next if facts.empty?
+
+        id = obj['id'] || obj['name'] || path
+        fact = facts.first
+        leak = obj['locked'] == true && CODE_LOCKS.include?(obj['lockType']) ? (facts & cells).first : nil
+        if leak
+          issues << err("DL25: triggerOnInteract on #{obj['lockType']}-locked '#{id}' grants deduction cell '#{leak}' on the " \
+                        'first click, before the lock is asked for (interactions.js runs it first): put the evidence in ' \
+                        "contents, or grant it from a trigger on the unlock event")
+        elsif obj['locked'] == true
+          issues << warn_("DL25: triggerOnInteract on locked '#{id}' grants '#{fact}' before the lock: put the evidence in contents")
+        elsif early_return?(obj)
+          issues << warn_("DL26: triggerOnInteract on '#{id}' grants '#{fact}' and returns before its contents, minigame or pickup: grant from a trigger on the scene's event")
+        end
+      end
+      issues
+    end
+
+    def self.early_return?(obj)
+      Array(obj['contents']).any? || obj['minigameData'].is_a?(Hash) || obj['takeable'] == true
+    end
+  end
+end

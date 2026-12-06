@@ -1,0 +1,66 @@
+{
+  "note": "Recorded at the base hash before P10-U1b edited inventory.js (deduction plan 11.3).",
+  "calls": {
+    "applyActions": [
+      {
+        "path": "key"
+      },
+      {
+        "actions": [
+          {
+            "type": "grant_fact",
+            "fact": "f_key"
+          }
+        ],
+        "opts": {
+          "source": "item"
+        }
+      },
+      {
+        "path": "note"
+      },
+      {
+        "actions": [
+          {
+            "type": "grant_fact",
+            "fact": "f_note"
+          }
+        ],
+        "opts": {
+          "source": "item"
+        }
+      },
+      {
+        "path": "rewardNote"
+      },
+      {
+        "actions": [
+          {
+            "type": "grant_fact",
+            "fact": "f_reward"
+          }
+        ],
+        "opts": {
+          "source": "item"
+        }
+      },
+      {
+        "path": "general"
+      },
+      {
+        "actions": [
+          {
+            "type": "grant_fact",
+            "fact": "f_gen"
+          }
+        ],
+        "opts": {
+          "source": "item"
+        }
+      }
+    ],
+    "applyServerWrites": [],
+    "nextClientTs": 0,
+    "fetch": 4
+  }
+}

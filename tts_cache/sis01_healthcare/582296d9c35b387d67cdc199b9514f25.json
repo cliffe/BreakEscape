@@ -1,0 +1,13 @@
+{
+  "key": "582296d9c35b387d67cdc199b9514f25",
+  "npc": "dr_sharma",
+  "text": "You restored before the attacker was out, and they encrypted the restore too. Cut them off first, and that copy would still be there.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T03:32:50Z"
+}

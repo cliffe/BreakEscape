@@ -1,0 +1,22 @@
+{
+  "key": "9d5b1c1a3ee0208adb18a7fa3200e70b",
+  "npc": "ghost",
+  "text": "That's the first thing you've said that was beneath you.",
+  "delivery": "cooler now",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:12:27Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/9d5b1c1a3ee0208adb18a7fa3200e70b.mp3",
+    "clean_md5": "5bde70030c1a709a656b5863c7f65009",
+    "baked_md5": "fc3b0d97e6cbe27c180a3d1811827e09",
+    "baked": "2026-12-05"
+  }
+}

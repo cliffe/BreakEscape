@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "ico_deadline_missed before Helen is met: start goes straight to the advisory"
+  },
+  {
+   "set": {
+    "ico_deadline_missed": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "I'll get back to it"
+   ]
+  },
+  {
+   "said": [
+    "The seventy-two hours are gone"
+   ]
+  },
+  {
+   "expect": {
+    "ico_notified": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

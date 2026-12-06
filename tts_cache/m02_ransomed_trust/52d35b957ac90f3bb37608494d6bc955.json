@@ -1,0 +1,13 @@
+{
+  "key": "52d35b957ac90f3bb37608494d6bc955",
+  "npc": "night_security_supervisor",
+  "text": "Twenty minutes, with the fuel running down.",
+  "voice": "Enceladus",
+  "style": "Night security supervisor, fifties, eleven years on the same post. Consistent Estuary English -- flat Home Counties, quiet, unhurried. Courteous to the point of being soothing. When cornered the warmth switches off completely and what is underneath is calm, articulate and entirely unrepentant.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:25:25Z"
+}

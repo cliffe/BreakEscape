@@ -1,0 +1,58 @@
+{
+ "globals": {
+  "ca20_trap_given": true
+ },
+ "steps": [
+  {
+   "talk": "zainab",
+   "knot": "trap_reasoning",
+   "picks": [
+    "The stronger signal.",
+    "Back to the kiosk."
+   ]
+  },
+  {
+   "said": [
+    "Stronger signal, and the same name",
+    "Same name, letter for letter",
+    "asked for more than a caf\u00e9",
+    "Tomorrow"
+   ],
+   "notSaid": [
+    "Welcome to Tarrowby"
+   ]
+  },
+  {
+   "set": {
+    "ca20_trap_done": false
+   }
+  },
+  {
+   "talk": "zainab",
+   "knot": "trap_reasoning",
+   "picks": [
+    "The page it showed him.",
+    "Back to the kiosk."
+   ]
+  },
+  {
+   "said": [
+    "asked for more than a caf\u00e9",
+    "Stronger signal",
+    "Same name, letter",
+    "Tomorrow"
+   ],
+   "notSaid": [
+    "Welcome to Tarrowby"
+   ]
+  },
+  {
+   "expect": {
+    "ca20_trap_done": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

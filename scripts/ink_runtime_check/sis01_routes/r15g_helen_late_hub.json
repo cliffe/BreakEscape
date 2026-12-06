@@ -1,0 +1,52 @@
+{
+ "steps": [
+  {
+   "note": "Helen late: isolated, post_isolation with ICO already sent, then restore running"
+  },
+  {
+   "set": {
+    "ico_notified": true,
+    "ico_notified_early": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "What do you need"
+   ]
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "I'll get back"
+   ]
+  },
+  {
+   "said": [
+    "We're isolated. The ICO already has"
+   ]
+  },
+  {
+   "set": {
+    "backup_restore_initiated": true,
+    "backup_recovery_source": "cloud_vendor"
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "Yes, ask",
+    "I'll get back"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

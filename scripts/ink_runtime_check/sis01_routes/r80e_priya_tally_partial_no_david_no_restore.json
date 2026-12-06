@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "Debrief ending: nobody died"
+  },
+  {
+   "set": {}
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "Nobody died today"
+   ]
+  },
+  {
+   "maxRun": 9
+  },
+  {
+   "note": "No HC-001 review and no restore: 5 questions asked, so 5 of 5, never 'of 7'"
+  },
+  {
+   "expect": {
+    "debrief_strong_calls": 5,
+    "debrief_calls_asked": 5,
+    "debrief_weakest_call": "none",
+    "debrief_complete": true
+   }
+  }
+ ]
+}

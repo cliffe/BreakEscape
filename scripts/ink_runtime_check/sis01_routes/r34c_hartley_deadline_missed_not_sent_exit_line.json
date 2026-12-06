@@ -1,0 +1,27 @@
+{
+ "steps": [
+  {
+   "note": "Deadline missed, never sent: the exit line"
+  },
+  {
+   "set": {
+    "ico_deadline_missed": true
+   }
+  },
+  {
+   "talk": "hartley",
+   "picks": [
+    "We can still notify late",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "said": [
+    "Make sure Helen sends it today"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

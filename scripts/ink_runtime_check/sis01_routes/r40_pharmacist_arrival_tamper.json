@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "Pharmacist arrives with the library tampered and Bed 2 not yet set"
+  },
+  {
+   "set": {
+    "drug_library_compromised": true
+   }
+  },
+  {
+   "talk": "pharmacist",
+   "picks": [
+    "They raised the morphine minimum",
+    "What about Ms Okafor",
+    "just override",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "talk": "pharmacist",
+   "picks": [
+    "Where are we with the pumps",
+    "I'll let you get on"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

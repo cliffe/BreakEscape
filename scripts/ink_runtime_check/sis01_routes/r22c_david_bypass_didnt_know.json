@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "SEVER bypass, \"I didn't know\""
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "doesn't hold",
+    "Understood"
+   ]
+  },
+  {
+   "set": {
+    "network_isolated": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "I didn't know",
+    "I'll come back"
+   ]
+  },
+  {
+   "said": [
+    "training issue"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

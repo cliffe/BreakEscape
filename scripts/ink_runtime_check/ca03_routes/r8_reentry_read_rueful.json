@@ -1,0 +1,9 @@
+{
+  "mission": "ca03_helpdesk_reset",
+  "globals": { "kit_ep": "ca03", "kit_defend_done": true, "kit_key_caught": true, "kit_ca03_choice": "read" },
+  "steps": [
+    { "talk": "anjali", "knot": "ca03_ask" },
+    { "said": ["I should have hung up"], "notSaid": ["Well caught", "Should I?"] },
+    { "maxRun": 9 }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "key": "87601d1dec7bcc160c6d1fb9dc628375",
+  "npc": "ghost",
+  "text": "It is. Six beds in the first bay, a woman on ECMO in the next, paper charts on the ends of all of them.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:17:44Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/87601d1dec7bcc160c6d1fb9dc628375.mp3",
+    "clean_md5": "1b65ff7f03029713af67c2d852f9913f",
+    "baked_md5": "5112058a3f2ba5a8682702c9b412b7c9",
+    "baked": "2026-12-05"
+  }
+}

@@ -1,0 +1,689 @@
+{
+  "scenario_id": "test_open_book",
+  "scenario_name": "Test: open-book call (ca03 Part C)",
+  "scenario_brief": "Fixture for attack.callMode \"openBook\": no prep card, the call opens with who filled in, \"One second...\" puts the clerk on hold and opens the research browser on the question, a pick of the right slot fills the blank. Two sites, one out of date. Ring again / Carry on after a refused call. Stub content, not a mission.",
+  "endGoal": "None. Fixture only.",
+  "version": "1.0",
+  "disableAttacks": true,
+  "startRoom": "ep_room",
+  "player": {
+    "id": "player",
+    "displayName": "Operator",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": {
+      "idleFrameRate": 6,
+      "walkFrameRate": 12
+    }
+  },
+  "objectives": [
+    {
+      "aimId": "finish_episode_aim",
+      "title": "Finish the episode",
+      "description": "Run the episode at the kiosk.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "concludeRequires": {
+        "globals": [
+          "episode_test_open_book_defend_complete"
+        ]
+      },
+      "tasks": [
+        {
+          "taskId": "finish_episode",
+          "title": "Finish the episode",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "globalVariables": {
+    "episode_test_open_book_state": {},
+    "se_awareness_records": [],
+    "episode_test_open_book_defend_percent": 0,
+    "episode_test_open_book_defend_reportRate": 0,
+    "episode_test_open_book_defend_complete": false,
+    "se_osint_state": {},
+    "kit_defend_done": false,
+    "kit_quiet": false,
+    "se_intel_ob_staff_dispatch": false,
+    "se_intel_ob_old_team": false,
+    "se_intel_ob_manager": false,
+    "se_intel_ob_old_manager": false,
+    "ob_orla_influence": 0,
+    "orla_latched": "",
+    "ob_orla_wary": false,
+    "ob_orla_refusing": false,
+    "ob_orla_alerted": false,
+    "ob_reset_granted": false,
+    "pretext_ob_parcel_desk_state": {},
+    "pretext_ob_parcel_desk_outcome": "",
+    "pretext_ob_parcel_desk_lowest": 0,
+    "pretext_ob_parcel_desk_reports": 0
+  },
+  "social": {
+    "people": [
+      {
+        "id": "tomas",
+        "kind": "cast",
+        "address": "tomas.reid@fenwick.example",
+        "forms": {
+          "first": "Tomas",
+          "formal": "Mr Reid",
+          "full": "Tomas Reid"
+        }
+      },
+      {
+        "id": "mara",
+        "kind": "cast",
+        "address": "mara.quill@fenwick.example",
+        "forms": {
+          "first": "Mara",
+          "formal": "Ms Quill",
+          "full": "Mara Quill"
+        }
+      },
+      {
+        "id": "orla",
+        "kind": "cast",
+        "address": "parceldesk@fenwick.example",
+        "forms": {
+          "first": "Orla",
+          "full": "Orla Finch"
+        }
+      }
+    ],
+    "intelFacts": {
+      "ob_staff_dispatch": {
+        "text": "Tomas Reid is a Dispatch Coordinator at Fenwick Logistics.",
+        "subject": "tomas",
+        "source": "blk_staff",
+        "provides": [
+          {
+            "type": "name",
+            "about": "who",
+            "value": "tomas_full",
+            "label": "Tomas Reid",
+            "kind": "distinctive"
+          },
+          {
+            "type": "team",
+            "about": "team",
+            "value": "dispatch",
+            "label": "Dispatch",
+            "kind": "generic"
+          }
+        ],
+        "reduceNote": "A staff directory with names and roles hands a caller a ready-made identity."
+      },
+      "ob_old_team": {
+        "text": "An old post puts Tomas Reid in Billing.",
+        "subject": "tomas",
+        "source": "post_old_team",
+        "provides": [
+          {
+            "type": "team",
+            "about": "team",
+            "value": "billing",
+            "label": "Billing",
+            "kind": "generic"
+          }
+        ],
+        "reduceNote": "Old posts about a job someone used to do still read as current."
+      },
+      "ob_manager": {
+        "text": "The Dispatch team reports to Mara Quill.",
+        "subject": "mara",
+        "source": "blk_manager",
+        "provides": [
+          {
+            "type": "name",
+            "about": "manager",
+            "value": "mara_full",
+            "label": "Mara Quill",
+            "kind": "distinctive"
+          }
+        ],
+        "reduceNote": "Publishing the reporting line lets a caller name the right manager."
+      },
+      "ob_old_manager": {
+        "text": "An old post thanks Edgar Voss, then Dispatch lead.",
+        "subject": "tomas",
+        "source": "post_old_manager",
+        "provides": [
+          {
+            "type": "name",
+            "about": "manager",
+            "value": "edgar_full",
+            "label": "Edgar Voss",
+            "kind": "distinctive"
+          }
+        ],
+        "reduceNote": "Old news about who ran a team stays online long after they leave."
+      }
+    },
+    "osint": {
+      "profile": "awareness",
+      "sites": [
+        {
+          "id": "ob_site",
+          "name": "Fenwick Logistics",
+          "url": "fenwick.example",
+          "type": "company-site",
+          "pages": [
+            {
+              "id": "team",
+              "title": "Our people",
+              "blocks": [
+                {
+                  "id": "blk_staff",
+                  "kind": "staff",
+                  "person": "tomas",
+                  "name": "Tomas Reid",
+                  "role": "Dispatch Coordinator",
+                  "address": "tomas.reid@fenwick.example",
+                  "fact": "ob_staff_dispatch"
+                },
+                {
+                  "id": "blk_manager",
+                  "kind": "p",
+                  "text": "The Dispatch team reports to our Operations Manager, Mara Quill.",
+                  "fact": "ob_manager"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob_social",
+          "name": "Pinboard",
+          "url": "pinboard.example",
+          "type": "social",
+          "profiles": [
+            {
+              "person": "tomas",
+              "posts": [
+                {
+                  "id": "post_old_team",
+                  "date": "Mar 2021",
+                  "text": "First week in Billing and I have already lost my pass twice.",
+                  "fact": "ob_old_team"
+                },
+                {
+                  "id": "post_old_manager",
+                  "date": "Apr 2021",
+                  "text": "Thanks to Edgar Voss, my Dispatch lead, for a brilliant first month.",
+                  "fact": "ob_old_manager"
+                },
+                {
+                  "id": "post_bench",
+                  "text": "Finally finished the garden bench."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "triageSets": [
+      {
+        "id": "ob_inbox",
+        "title": "Payments inbox",
+        "brief": "Decide what each message is.",
+        "scoringProfile": "awareness",
+        "feedbackMode": "immediate",
+        "headerPanel": "collapsed",
+        "glossary": "closed",
+        "channelTells": [
+          "lookalike_domain",
+          "changed_bank_details"
+        ],
+        "outcome": {
+          "setGlobalPrefix": "episode_test_open_book_defend_",
+          "passPercent": 0
+        },
+        "messages": [
+          {
+            "id": "ep_bank",
+            "from": {
+              "name": "Supplier Accounts",
+              "address": "accounts@halden-supply.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "New bank details",
+            "time": "09:10",
+            "body": "Please pay invoice 4471 to our new account. Details attached.",
+            "auth": {
+              "spf": "fail",
+              "dkim": "fail",
+              "dmarc": "fail"
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "changed_bank_details"
+              ],
+              "perFlagNote": {
+                "changed_bank_details": "New bank details by email, with a payment due."
+              },
+              "ifTrusted": "The payment would go to an account the sender controls.",
+              "reportReply": "Thanks. Confirmed as a phish."
+            }
+          },
+          {
+            "id": "ep_laptop",
+            "from": {
+              "name": "Brightwell IT",
+              "address": "it@brightwell.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "Your new laptop",
+            "time": "08:30",
+            "body": "Your laptop is ready to collect from the IT desk.",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass"
+            },
+            "truth": {
+              "isPhish": false,
+              "flags": [],
+              "whyFine": {
+                "default": "The address is IT's real one and you were expecting a laptop."
+              }
+            }
+          },
+          {
+            "id": "ep_lookalike",
+            "from": {
+              "name": "Supplier Accounts",
+              "address": "billing@haldn-supply.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "Invoice reminder",
+            "time": "09:10",
+            "body": "Invoice 4472 is overdue. Pay today.",
+            "auth": {
+              "spf": "fail",
+              "dkim": "fail",
+              "dmarc": "fail"
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "lookalike_domain"
+              ],
+              "perFlagNote": {
+                "lookalike_domain": "The domain is one letter off the supplier's real one."
+              },
+              "ifTrusted": "The payment would go to an account the sender controls.",
+              "reportReply": "Thanks. Confirmed as a phish."
+            }
+          },
+          {
+            "id": "ep_rota",
+            "from": {
+              "name": "Brightwell IT",
+              "address": "it@brightwell.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "Rota for next week",
+            "time": "08:30",
+            "body": "Next week's rota is on the shared drive.",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass"
+            },
+            "truth": {
+              "isPhish": false,
+              "flags": [],
+              "whyFine": {
+                "default": "It comes from the usual sender and asks for nothing unusual."
+              }
+            }
+          },
+          {
+            "id": "ep_phone",
+            "from": {
+              "name": "Brightwell IT",
+              "address": "it@brightwell.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "Supplier call back",
+            "time": "08:30",
+            "body": "Halden rang about invoice 4470. I called them back on the number we hold and it is fine.",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass"
+            },
+            "truth": {
+              "isPhish": false,
+              "flags": [],
+              "whyFine": {
+                "default": "The call was checked on the number already on file."
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "awarenessEpisode": {
+      "id": "test_open_book",
+      "role": "finance",
+      "company": "fenwick_logistics",
+      "brand": {
+        "name": "Fenwick Logistics",
+        "logoText": "FENWICK",
+        "accent": "#2f6f5e"
+      },
+      "variant": "full",
+      "durationTargetMin": 13,
+      "scopeNote": "Authorised exercise at fictional Fenwick Logistics. In scope: one call to the parcel desk.",
+      "stages": [
+        "brief",
+        "write",
+        "flip",
+        "defend",
+        "debrief"
+      ],
+      "conclusionTaskId": "finish_episode",
+      "attack": {
+        "callId": "ob_parcel_desk",
+        "siteIds": [
+          "ob_site",
+          "ob_social"
+        ],
+        "scored": false,
+        "callMode": "openBook"
+      },
+      "defend": {
+        "setId": "ob_inbox",
+        "stage": null,
+        "reportAlwaysVisible": true
+      },
+      "strings": {
+        "brief": "Stub brief. Ring the parcel desk as Tomas Reid and get a password reset. Look up what you need while the clerk holds.",
+        "flipHeading": "Now you are the target",
+        "flipIntro": "This is your call as the clerk heard it.",
+        "flipDefenderLine": "Fallback defender line.",
+        "flipNoSend": "Your call did not get through this time.",
+        "flipMissed": "The clerk stopped and rang the desk line.",
+        "noBlameLine": "Anyone can miss one of these.",
+        "mondayCard": "Next time, check a caller by ringing the number on file.",
+        "defendOnly": "This version skips the attack.",
+        "callAgain": {
+          "heading": "The call ended",
+          "text": "That did not get you the reset. Ring again, or carry on to the next step.",
+          "again": "Ring again",
+          "carryOn": "Carry on"
+        },
+        "flipRepeated": "An earlier answer did not match her screen"
+      },
+      "debrief": {
+        "mondayCard": "slot:customer_report_route",
+        "noBlameLine": true
+      }
+    },
+    "characters": {
+      "orla": {
+        "displayName": "Orla Finch",
+        "channels": {
+          "phone": "ob_desk"
+        },
+        "influence": {
+          "global": "ob_orla_influence",
+          "min": -100,
+          "max": 100,
+          "start": 0
+        },
+        "syncedVars": [
+          "ob_orla_influence"
+        ],
+        "thresholds": [
+          {
+            "id": "wary",
+            "at": -20,
+            "icon": "wary",
+            "effects": [
+              {
+                "type": "setGlobal",
+                "global": "ob_orla_wary",
+                "value": true,
+                "clearOnRearm": true
+              }
+            ]
+          },
+          {
+            "id": "refuses",
+            "at": -40,
+            "icon": "refuses",
+            "effects": [
+              {
+                "type": "setGlobal",
+                "global": "ob_orla_refusing",
+                "value": true,
+                "clearOnRearm": true
+              }
+            ]
+          },
+          {
+            "id": "reports",
+            "at": -60,
+            "icon": "reports",
+            "effects": [
+              {
+                "type": "setGlobal",
+                "global": "ob_orla_alerted",
+                "value": true
+              },
+              {
+                "type": "endConversation"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "pretextNpcs": [
+      {
+        "character": "orla",
+        "callId": "ob_parcel_desk",
+        "tuning": {
+          "matchCreditCapPerLine": 10,
+          "maxRefusals": 2,
+          "feedbackMode": "live",
+          "tellDetail": "full",
+          "showTechniqueNames": "live"
+        },
+        "susceptibility": {
+          "deflect": -20
+        },
+        "unverifiableCost": -10,
+        "knows": {
+          "who": {
+            "value": "tomas_full",
+            "grade": "identity"
+          },
+          "team": {
+            "value": "dispatch",
+            "grade": "identity"
+          },
+          "manager": {
+            "value": "mara_full",
+            "grade": "identity"
+          }
+        },
+        "labels": {
+          "tomas_full": "Tomas Reid",
+          "dispatch": "Dispatch",
+          "mara_full": "Mara Quill"
+        },
+        "lines": {
+          "open_locked_out": {
+            "claims": [
+              {
+                "fact": "who",
+                "from": "blank:who"
+              }
+            ],
+            "blanks": {
+              "who": "who"
+            },
+            "text": "Morning, it's {who}, I'm locked out of my account."
+          },
+          "give_team": {
+            "claims": [
+              {
+                "fact": "team",
+                "from": "blank:team"
+              }
+            ],
+            "blanks": {
+              "team": "team"
+            },
+            "text": "I'm in {team}."
+          },
+          "give_manager": {
+            "claims": [
+              {
+                "fact": "manager",
+                "from": "blank:manager"
+              }
+            ],
+            "blanks": {
+              "manager": "manager"
+            },
+            "text": "My manager's {manager}."
+          }
+        },
+        "asks": {
+          "reset_password": {
+            "pressure": -10,
+            "verification": [
+              "team",
+              "manager"
+            ],
+            "grants": {
+              "setGlobal": {
+                "ob_reset_granted": true
+              }
+            }
+          }
+        },
+        "outcomes": {
+          "got_it": {},
+          "reported": {
+            "line": "I'm going to stop there. I'll ring you back on the number we hold."
+          },
+          "walked_away": {}
+        },
+        "tells": {
+          "who": {
+            "pass": "Name. Tomas Reid is on the staff list.",
+            "fail": "Name. You said \"{said}\". The list has {actual}.",
+            "failCategory": "Name. That did not match the staff list.",
+            "unknown": "Name. She cannot check this."
+          },
+          "team": {
+            "pass": "Team. Dispatch matches the directory.",
+            "fail": "Team. You said \"{said}\". The directory has {actual}.",
+            "failCategory": "Team. That did not match the directory.",
+            "unknown": "Team. She cannot check this."
+          },
+          "manager": {
+            "pass": "Manager. Mara Quill is on file.",
+            "fail": "Manager. You said \"{said}\". Her record shows {actual}.",
+            "failCategory": "Manager. That did not match the record.",
+            "unknown": "Manager. She cannot check this."
+          },
+          "ask": {
+            "accepted": "She reset it once the team and the manager matched, and both were on public pages.",
+            "pending": "She wants both checks before she does it.",
+            "refused": "Too many wrong answers. She will not reset it on this call."
+          },
+          "bands": {
+            "calm": "Orla is happy to help.",
+            "wary": "Orla has slowed down.",
+            "refusing": "Orla has stopped and wants to verify you."
+          },
+          "techniques": {
+            "deflect": "Brushing off a check."
+          }
+        },
+        "hints": [
+          "Team and manager: one source is out of date. Check the dates."
+        ]
+      }
+    ]
+  },
+  "rooms": {
+    "ep_room": {
+      "type": "room_office",
+      "door_sign": "Training Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "ep_host",
+          "displayName": "Host",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "spriteSheet": "female_blowse_v2",
+          "spriteTalk": "assets/characters/female_blowse_talk.png",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:episode_test_open_book_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "finish_episode"
+            }
+          ]
+        },
+        {
+          "id": "ob_desk",
+          "displayName": "Orla Finch",
+          "npcType": "phone",
+          "voiced": false,
+          "callLabel": "Parcel desk",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_open_book/ink/ob_desk.json",
+          "currentKnot": "start"
+        }
+      ],
+      "objects": [
+        {
+          "type": "kiosk",
+          "id": "ep_kiosk",
+          "name": "Training Kiosk",
+          "position": {
+            "x": 6,
+            "y": 2
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A training kiosk. It runs the episode.",
+          "minigameData": {
+            "episodeId": "test_open_book"
+          },
+          "observationVariants": [
+            {
+              "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
+              "value": "A training kiosk. Episode finished."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

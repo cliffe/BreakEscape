@@ -1,0 +1,18 @@
+{
+ "scenario": "ca11_misdirected_data_defend",
+ "lists": {
+  "host": [
+   {"k": null, "h": "6a2593e3"},
+   {"k": "quiet_on", "h": "0929deb3"},
+   {"k": "defend_done", "h": "c42f10cd"},
+   {"k": "caught", "h": "e8a45a68"},
+   {"k": "quiet_off_debrief", "h": "083a58e2"}
+  ],
+  "npc:kit_yusuf_demir": [
+   {"k": "chg_defend_not_reported_bark_ca11", "h": "bd0234e8"},
+   {"k": "chg_defend_lead_in_bark_ca11", "h": "6a108193"},
+   {"k": "chg_defend_practice_done_bark_ca11", "h": "76a513d6"},
+   {"k": "chg_defend_reported_bark_ca11", "h": "14fb5815"}
+  ]
+ }
+}

@@ -1,0 +1,8 @@
+{
+  "display_name": "Test: CA end routes and objectives pill",
+  "description": "Fixture for the CA conclusion screen and the objectives pill: a kiosk with a brief, defend and debrief, a desk terminal that the conclusion also needs, and a Look up beat to the printer corner. Stub content. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing",
+  "title_style": "ca"
+}

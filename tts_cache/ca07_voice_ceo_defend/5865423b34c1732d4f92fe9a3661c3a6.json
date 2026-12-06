@@ -1,0 +1,14 @@
+{
+  "key": "5865423b34c1732d4f92fe9a3661c3a6",
+  "npc": "kit_graham_whitfield",
+  "text": "The assistant's drafted a reply to that recall email. I'll read it against the email myself before I send anything.",
+  "delivery": "unhurried, warm",
+  "voice": "Umbriel",
+  "style": "Brightwell's finance training lead, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca07_voice_ceo_defend",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T12:06:29Z"
+}

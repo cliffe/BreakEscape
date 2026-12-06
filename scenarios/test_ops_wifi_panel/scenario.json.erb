@@ -1,0 +1,275 @@
+{
+  "scenario_brief": "TEST: Ops Wi-Fi panel\n\nA test room for the Wi-Fi panel. Open the laptop's Wi-Fi action: the panel lists the access points in range. Pick each in turn. The switch on the wall reveals a hidden one and the second switch retires the plant's hiding spot. Nothing to solve.",
+  "endGoal": "Test only: open the panel and pick every row.",
+  "startRoom": "lobby",
+  "startPosition": { "x": 5, "y": 6 },
+  "npcNeedsSeed": "test_ops_wifi_panel",
+  "npcWindupMs": 0,
+  "needsDebugOverlay": true,
+
+  "networks": {
+    "tw_open": { "name": "Test open Wi-Fi", "wifi": { "ssid": "Test Open" } },
+    "tw_accept": { "name": "Test accept Wi-Fi", "wifi": { "ssid": "Test Accept" } },
+    "tw_keyed_view": { "name": "Test keyed Wi-Fi with a view", "wifi": { "ssid": "Test Keyed View", "psk": "Kestrel-Panel-41" } },
+    "tw_keyed_quiet": { "name": "Test keyed Wi-Fi, no view", "wifi": { "ssid": "Test Keyed Quiet", "psk": "Heron-Panel-72" } },
+    "tw_hidden": { "name": "Test hidden Wi-Fi", "wifi": { "ssid": "Test Hidden" } },
+    "tw_fallback": { "name": "Test fallback Wi-Fi", "wifi": { "ssid": "Test Fallback" } }
+  },
+
+  "policies": {
+    "managed": { "remote": "allowed" }
+  },
+
+  "globalVariables": {
+    "tw_hidden_on": false,
+    "tw_plant_retired": false,
+    "tw_portal_signed": false,
+    "tw_portal_closed": false,
+    "tw_accept_signed": false,
+    "tw_accept_closed": false,
+    "tw_hotspot_picked": false,
+    "player_laptop_player_owned": false
+  },
+
+  "gameClock": { "start": "Tue 08:30", "rate": 1 },
+
+  "objectives": [
+    {
+      "aimId": "wifi_panel_beats",
+      "title": "Open the panel and pick a row",
+      "description": "Test only.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "w1_open_panel", "title": "Open the laptop's Wi-Fi panel", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "lobby": {
+      "type": "room_reception",
+      "lighting": {
+        "emitters": {
+          "planted_rogue_ap": { "color": "#3fa8ff", "radius": 5, "intensity": 0.7, "effect": "blink", "above": true, "offsetX": -4, "offsetY": 3 }
+        }
+      },
+      "door_sign": "Wi-Fi test room",
+      "connections": {},
+      "objects": [
+        {
+          "type": "pc",
+          "id": "tw_open_ap",
+          "name": "Open access point",
+          "sprite": "lw_guest_ap",
+          "position": { "x": 1.5, "y": 0.5 },
+          "takeable": false,
+          "wifiAp": true,
+          "network": "tw_open",
+          "ssid": "Test Open",
+          "wifiOpen": true,
+          "wifiSignal": 4,
+          "portal": {
+            "page": {
+              "brands": [ { "id": "testcafe", "name": "Test Cafe", "look": "generic", "realDomain": "testcafe.example", "domains": [ { "id": "d_portal", "domain": "testcafe.example", "trick": "none", "tier": 0 } ] } ],
+              "purposes": [ { "id": "wifi", "label": "Sign in", "button": "Sign in" } ],
+              "wordings": [ { "id": "w_portal", "match": true, "text": "Test Cafe guest Wi-Fi. Sign in to connect." } ],
+              "fields": ["email", "password"],
+              "fieldLabels": { "email": "Email address" },
+              "choices": { "brand": "testcafe", "purpose": "wifi", "domainId": "d_portal", "wording": "w_portal", "fields": ["email", "password"], "logo": true, "padlock": false }
+            },
+            "button": "Sign in",
+            "submitGlobals": { "tw_portal_signed": true },
+            "closeGlobals": { "tw_portal_closed": true }
+          },
+          "observations": "An access point with a sign-in page."
+        },
+        {
+          "type": "pc",
+          "id": "tw_accept_ap",
+          "name": "Accept access point",
+          "sprite": "lw_guest_ap",
+          "position": { "x": 3.5, "y": 0.5 },
+          "takeable": false,
+          "wifiAp": true,
+          "network": "tw_accept",
+          "ssid": "Test Accept",
+          "wifiOpen": true,
+          "wifiSignal": 3,
+          "wifiLinkItem": false,
+          "portal": {
+            "page": {
+              "brands": [ { "id": "testcafe", "name": "Test Cafe", "look": "generic", "realDomain": "testcafe.example", "domains": [ { "id": "d_accept", "domain": "testcafe.example", "trick": "none", "tier": 0 } ] } ],
+              "purposes": [ { "id": "wifi", "label": "Accept", "button": "Accept and connect" } ],
+              "wordings": [ { "id": "w_accept", "match": true, "text": "Test Cafe guest Wi-Fi. Accept the terms to connect." } ],
+              "fields": [],
+              "choices": { "brand": "testcafe", "purpose": "wifi", "domainId": "d_accept", "wording": "w_accept", "fields": [], "logo": true, "padlock": false }
+            },
+            "button": "Accept and connect",
+            "submitGlobals": { "tw_accept_signed": true },
+            "closeGlobals": { "tw_accept_closed": true }
+          },
+          "observations": "An access point with an accept page and no network view."
+        },
+        {
+          "type": "pc",
+          "id": "tw_keyed_view_ap",
+          "name": "Keyed access point (with view)",
+          "sprite": "lw_staff_ap",
+          "position": { "x": 5.5, "y": 0.5 },
+          "takeable": false,
+          "wifiAp": true,
+          "network": "tw_keyed_view",
+          "ssid": "Test Keyed View",
+          "wifiSignal": 2,
+          "observations": "An access point that asks for a key. The key is on the card below it."
+        },
+        {
+          "type": "pc",
+          "id": "tw_keyed_quiet_ap",
+          "name": "Keyed access point (no view)",
+          "sprite": "lw_staff_ap",
+          "position": { "x": 7.5, "y": 0.5 },
+          "takeable": false,
+          "wifiAp": true,
+          "network": "tw_keyed_quiet",
+          "ssid": "Test Keyed Quiet",
+          "wifiSignal": 1,
+          "wifiLinkItem": false,
+          "observations": "A second keyed access point. The key is on the card below it."
+        },
+        {
+          "type": "pc",
+          "id": "tw_hidden_ap",
+          "name": "Hidden access point",
+          "sprite": "lw_guest_ap",
+          "position": { "x": 9.5, "y": 0.5 },
+          "takeable": false,
+          "wifiAp": true,
+          "network": "tw_hidden",
+          "ssid": "Test Hidden",
+          "wifiOpen": true,
+          "wifiSignal": 5,
+          "revealOnGlobal": "tw_hidden_on",
+          "observations": "An access point that only appears once the wall switch is thrown."
+        },
+        {
+          "type": "pc",
+          "id": "tw_fallback_ap",
+          "name": "Name fallback access point",
+          "sprite": "lw_guest_ap",
+          "position": { "x": 0.5, "y": 3.5 },
+          "takeable": false,
+          "wifiAp": true,
+          "network": "tw_fallback",
+          "wifiOpen": true,
+          "observations": "An access point with no ssid of its own: the panel shows its name."
+        },
+        {
+          "type": "notes1",
+          "id": "tw_key_card",
+          "name": "Key card",
+          "position": { "x": 6.5, "y": 1.5 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Test Keyed View: Kestrel-Panel-41\nTest Keyed Quiet: Heron-Panel-72",
+          "observations": "A card with two test keys. They are printed for every visitor."
+        },
+        {
+          "type": "pc",
+          "id": "tw_reveal_switch",
+          "name": "Wall switch: hidden access point",
+          "sprite": "network_rack1",
+          "position": { "x": 9, "y": 3 },
+          "takeable": false,
+          "observations": "A wall switch marked Hidden Wi-Fi.",
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "tw_hidden_on", "value": true },
+            { "type": "hint", "title": "Wall switch", "message": "Another network appears." }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "tw_retire_switch",
+          "name": "Wall switch: retire the plant",
+          "sprite": "network_rack1",
+          "position": { "x": 9, "y": 5 },
+          "takeable": false,
+          "observations": "A wall switch marked Plant.",
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "tw_plant_retired", "value": true },
+            { "type": "hint", "title": "Wall switch", "message": "The plant is no longer a hiding spot." }
+          ]
+        },
+        {
+          "type": "plant",
+          "id": "tw_plant",
+          "name": "Test plant",
+          "sprite": "fig_plant1",
+          "position": { "x": 1, "y": 6.5 },
+          "takeable": false,
+          "hidingSpot": true,
+          "observations": "A large plant."
+        },
+        {
+          "type": "pc",
+          "id": "planted_rogue_ap",
+          "name": "Planted rogue AP",
+          "sprite": "rogue_ap_planted",
+          "hiddenWith": "kit_rogue_ap",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "wifiTwin": true,
+          "observations": "Your pocket rogue AP, tucked into the plant. Click the plant to open its console. It is a console, never a row on the Wi-Fi panel.",
+          "apScan": [
+            { "ssid": "Test Open", "security": "WPA2", "signal": 4, "clients": 1, "inScope": true,
+              "cloneGlobals": { "tw_hotspot_picked": false },
+              "cloneLog": "Copy of Test Open up (open). Nobody picks it in this test." }
+          ]
+        },
+        {
+          "type": "rogue_ap",
+          "id": "kit_rogue_ap",
+          "name": "Pocket rogue AP",
+          "sprite": "rogue_ap",
+          "position": { "x": 3.5, "y": 6.5, "elevation": 30 },
+          "takeable": true,
+          "droppable": false,
+          "observations": "A pocket box that copies a Wi-Fi network's name. Hide it in the plant. The wall switch marked Plant retires the spot.",
+          "hideable": {
+            "rooms": ["lobby"],
+            "spots": ["tw_plant"],
+            "exclude": [],
+            "device": "planted_rogue_ap",
+            "overlay": { "sprite": "rogue_ap_tucked" },
+            "confirm": "Hide the pocket rogue AP in this plant?",
+            "retireOnGlobal": "tw_plant_retired"
+          }
+        },
+        {
+          "type": "laptop",
+          "id": "player_laptop",
+          "name": "Your laptop",
+          "sprite": "laptop1",
+          "position": { "x": 5, "y": 4 },
+          "takeable": true,
+          "workstation": true,
+          "playerOwned": true,
+          "playerLeaveRadius": 2.5,
+          "wifiPanel": {
+            "extraRows": [ { "id": "phone_hotspot", "ssid": "Test Phone Hotspot", "signal": 1, "setGlobal": "tw_hotspot_picked" } ]
+          },
+          "actions": [
+            { "label": "Wi-Fi", "do": [ { "type": "open_wifi_panel", "objectId": "player_laptop" } ] },
+            { "label": "Lock the screen", "do": [ { "type": "lock_screen", "objectId": "player_laptop" } ] },
+            { "label": "Take", "default": true }
+          ],
+          "observations": "Your laptop, open on the desk."
+        }
+      ]
+    }
+  }
+}

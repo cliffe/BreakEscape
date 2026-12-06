@@ -1,0 +1,13 @@
+{
+  "key": "344942437c5dce6040eda19c37e94b0e",
+  "npc": "dr_sarah_kim",
+  "text": "Sister Doyle uses that store. I'd have to look the code up, and I never did.",
+  "voice": "Achernar",
+  "style": "Hospital chief technology officer in her early fifties, British-Korean, privately educated. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Controlled mid-range pitch that keeps catching; clipped, careful pace. Authoritative on the surface, guilty and frightened underneath.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:25:11Z"
+}

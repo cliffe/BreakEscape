@@ -1,0 +1,66 @@
+{
+ "steps": [
+  {
+   "note": "Quiz: every first answer (the weakest each time)"
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true,
+    "isolation_compensating_controls": true,
+    "bed4_escalated": true,
+    "drug_library_compromised": true,
+    "drug_library_restored": true,
+    "drug_library_override": false,
+    "pump_dose_correct": true,
+    "safety_claim_hc001_assessed": true,
+    "hc001_verdict": "invalid",
+    "safety_claim_hc003_assessed": true,
+    "helen_tamper_view_heard": true,
+    "ico_notified": true,
+    "ico_notified_early": true,
+    "ncsc_notified": true,
+    "patient_disclosure": "now",
+    "backup_restore_initiated": true,
+    "backup_recovery_source": "cloud_vendor",
+    "ransom_advice": "dont_pay",
+    "vpn_anomaly_identified": true,
+    "siem_escalated": true,
+    "pump_console_advice": "hold"
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "That's the trap",
+    "Better than never",
+    "attacker beat it",
+    "IT security alone",
+    "Yes. The NAS was quick",
+    "The other was a stolen NetSol password"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

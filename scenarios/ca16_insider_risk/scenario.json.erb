@@ -1,0 +1,3497 @@
+{
+  "scenario_id": "ca16_insider_risk",
+  "scenario_name": "Insider risk: a leaver's week",
+  "titleScreenName": "Insider risk",
+  "scenario_brief": "You're at Quayholt Insurance. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. A colleague is leaving on Friday and the office is talking. Your job is not to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict on anyone. First you make this week's calls and see where each led, then take the seat of whoever sent the offer; after that, a fair way to raise a concern, and a short set of messages. Only the set is scored.",
+  "endGoal": "Play out the week, then raise a concern fairly and sort the messages at the training kiosk.",
+  "version": "1.0",
+  "closedToastOnSkip": true,
+  "disableAttacks": true,
+  "npcThoughts": false,
+  "startRoom": "training_room",
+  "startPosition": {
+    "x": 6,
+    "y": 6.2
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Learner",
+    "spriteSheet": "female_office_worker_v2",
+    "spriteTalk": "assets/characters/female_office_worker_talk.png",
+    "spriteConfig": {
+      "idleFrameRate": 6,
+      "walkFrameRate": 12
+    }
+  },
+  "objectives": [
+    {
+      "aimId": "leaver_week_aim",
+      "title": "Handle the leaver week",
+      "description": "Go through the messages and the raise-a-concern step at the training kiosk.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "concludeRequires": {
+        "globals": [
+          "episode_e16_insider_risk_defend_complete"
+        ]
+      },
+      "conclusionScreen": {
+        "type": "success",
+        "title": "Insider risk episode done",
+        "body": "That's this episode finished. You've been through the week's choices, the messages and the debrief."
+      },
+      "tasks": [
+        {
+          "taskId": "handle_leaver_week",
+          "title": "Handle the messages",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "aimId": "leaver_desk_aim",
+      "title": "Out in the office",
+      "description": "A couple of moments out in the open plan. The kiosk sends you out partway through, and you can skip them.",
+      "status": "active",
+      "order": 1,
+      "tasks": [
+        {
+          "taskId": "clear_ross_desk",
+          "title": "When the kiosk sends you: clear Ross's desk in the open-plan office, standing by a box and then using an item from your bag",
+          "completionText": "Ross's desk is cleared.",
+          "type": "custom",
+          "status": "active",
+          "optional": true
+        },
+        {
+          "taskId": "answer_craig",
+          "title": "When the kiosk sends you: answer Craig at the cooler",
+          "completionText": "You answered Craig.",
+          "type": "custom",
+          "status": "active",
+          "optional": true
+        },
+        {
+          "taskId": "deal_with_printout",
+          "title": "When the kiosk sends you: deal with the printout on the copier",
+          "completionText": "The printout is dealt with. Nobody walking past can read it now.",
+          "type": "custom",
+          "status": "active",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "aimId": "colleague_visit_aim",
+      "title": "A word with a colleague",
+      "description": "After the defend steps the kiosk sends you to see a colleague. You can skip it.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "see_colleague",
+          "title": "When the kiosk sends you out: go to Niamh Doherty's desk in the training room and hear what she asks",
+          "completionText": "You heard Niamh out.",
+          "type": "custom",
+          "status": "locked",
+          "optional": true
+        }
+      ]
+    }
+  ],
+  "globalVariables": {
+    "episode_e16_insider_risk_state": {},
+    "se_awareness_records": [],
+    "episode_e16_insider_risk_defend_percent": 0,
+    "episode_e16_insider_risk_defend_reportRate": 0,
+    "episode_e16_insider_risk_defend_complete": false,
+    "kit_attack_done": false,
+    "kit_defend_done": false,
+    "kit_quiet": false,
+    "kit_caught": false,
+    "kit_ep": "ca16",
+    "kit_ca16_out": false,
+    "kit_ca16_signin_failed": false,
+    "kit_ca16_there": false,
+    "kit_ca16_asked": false,
+    "kit_ca16_done": false,
+    "kit_ca16_signin_choice": "",
+    "kit_ca16_host_said": false,
+    "kit_key_caught": false,
+    "ca16_desk_show": false,
+    "ca16_box_sealed_show": false,
+    "ca16_list_show": false,
+    "pp_disguise": "",
+    "ca16_ross_intro": false,
+    "ca16_ross_leaving": false,
+    "ca16_ross_walking": false,
+    "ca16_ross_late": false,
+    "ca16_in_op": false,
+    "ca16_list_moved": false,
+    "ca16_w1_on": false,
+    "ca16_w1_live": false,
+    "ca16_w1_seen": false,
+    "ca16_w1_placed": false,
+    "ca16_w1_cleared": false,
+    "ca16_w1_done": false,
+    "ca16_ross_out": false,
+    "ca16_saw_samira_call": false,
+    "ca16_samira_asked": false,
+    "ca16_craig_asked": false,
+    "ca16_craig_asked_re": false,
+    "ca16_craig_asked_pre": false,
+    "ca16_craig_asked_bk": false,
+    "ca16_craig_asked_l5": false,
+    "ca16_craig_asked_rl": false,
+    "ca16_cooler_done": false,
+    "ca16_room_live": false,
+    "ca16_w2_on": false,
+    "ca16_w2_live": false,
+    "ca16_w2_seen": false,
+    "ca16_w2_done": false,
+    "ca16_list_sofia": false,
+    "heard_ca16_cooler_talk": false,
+    "ca16_ross_mug_to": "",
+    "ca16_ross_photo_to": "",
+    "ca16_ross_usb_to": "",
+    "ca16_ross_pass_to": "",
+    "ca16_ross_notes_to": "",
+    "ca16_craig_choice": "",
+    "ca16_list_to": "",
+    "kit_ca16_desk_visited": false
+  },
+  "ttsPregenerateChatter": true,
+  "resources": {
+    "kit_ca16_signin": {
+      "name": "Quayholt sign-in",
+      "kind": "intranet",
+      "offWhen": "kit_ca16_out"
+    }
+  },
+  "disguises": {
+    "ross": {
+      "sprite": "male_office_worker_v2",
+      "talk": "assets/characters/male_office_worker_talk.png"
+    }
+  },
+  "timers": [
+    {
+      "id": "kit_ca16_t_fail",
+      "startOnGlobal": "kit_ca16_out",
+      "delayMs": 6000,
+      "condition": "!globalVars.kit_ca16_signin_failed",
+      "setGlobal": {
+        "kit_ca16_signin_failed": true
+      }
+    },
+    {
+      "id": "kit_ca16_t_there",
+      "startOnGlobal": "kit_ca16_signin_failed",
+      "delayMs": 6000,
+      "condition": "!globalVars.kit_ca16_there",
+      "setGlobal": {
+        "kit_ca16_there": true
+      }
+    },
+    {
+      "id": "kit_ca16_t_tail",
+      "startOnGlobal": "kit_ca16_asked",
+      "delayMs": 45000,
+      "condition": "globalVars.kit_ca16_signin_choice === ''",
+      "setGlobal": {
+        "kit_ca16_signin_choice": "silent"
+      }
+    },
+    {
+      "id": "kit_ca16_t_done",
+      "startOnGlobal": "kit_ca16_asked",
+      "delayMs": 85000,
+      "condition": "!globalVars.kit_ca16_done",
+      "setGlobal": {
+        "kit_ca16_done": true
+      }
+    },
+    {
+      "id": "kit_ca16_t_done_out",
+      "startOnGlobal": "kit_ca16_out",
+      "delayMs": 145000,
+      "condition": "!globalVars.kit_ca16_done && globalVars.kit_ca16_asked !== true",
+      "setGlobal": {
+        "kit_ca16_done": true
+      }
+    },
+    {
+      "id": "ca16_w1_t_cap",
+      "startOnGlobal": "ca16_w1_seen",
+      "delayMs": 150000,
+      "condition": "!globalVars.ca16_w1_placed && !globalVars.ca16_w1_done",
+      "cancelOnGlobal": "ca16_w1_done",
+      "setGlobal": {
+        "ca16_w1_placed": true
+      }
+    },
+    {
+      "id": "ca16_w1_t_warn1",
+      "startOnGlobal": "ca16_w1_seen",
+      "delayMs": 120000,
+      "condition": "!globalVars.ca16_w1_placed && !globalVars.ca16_w1_done",
+      "cancelOnGlobal": "ca16_w1_done",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "Ross's desk",
+          "message": "Ross will be heading off soon. Whatever you haven't dealt with on his desk, he takes home."
+        }
+      ]
+    },
+    {
+      "id": "ca16_w1_t_warn2",
+      "startOnGlobal": "ca16_w1_seen",
+      "delayMs": 140000,
+      "condition": "!globalVars.ca16_w1_placed && !globalVars.ca16_w1_done && !globalVars.ca16_w1_cleared",
+      "cancelOnGlobal": "ca16_w1_placed",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "Ross's desk",
+          "message": "Ross is picking up his bag. Last chance to deal with his desk."
+        }
+      ]
+    },
+    {
+      "id": "ca16_w2_t_warn1",
+      "startOnGlobal": "ca16_w2_on",
+      "delayMs": 60000,
+      "condition": "globalVars.ca16_list_to === '' && !globalVars.ca16_list_moved && !globalVars.ca16_w2_done",
+      "cancelOnGlobal": "ca16_w2_done",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "The copier",
+          "message": "Someone will be along to the copier before long. That printout is still sitting there."
+        }
+      ]
+    },
+    {
+      "id": "ca16_w2_t_warn2",
+      "startOnGlobal": "ca16_w2_on",
+      "delayMs": 80000,
+      "condition": "globalVars.ca16_list_to === '' && !globalVars.ca16_list_moved && !globalVars.ca16_w2_done",
+      "cancelOnGlobal": "ca16_w2_done",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "The copier",
+          "message": "Someone is nearly at the copier. Do something with that printout now."
+        }
+      ]
+    },
+    {
+      "id": "ca16_w2_t_warn3",
+      "startOnGlobal": "ca16_w2_on",
+      "delayMs": 85000,
+      "condition": "globalVars.ca16_craig_choice === '' && !globalVars.ca16_w2_done",
+      "cancelOnGlobal": "ca16_w2_done",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "Craig",
+          "message": "Craig won't wait much longer for an answer."
+        }
+      ]
+    },
+    {
+      "id": "ca16_w2_t_warn4",
+      "startOnGlobal": "ca16_w2_on",
+      "delayMs": 100000,
+      "condition": "globalVars.ca16_craig_choice === '' && !globalVars.ca16_w2_done",
+      "cancelOnGlobal": "ca16_w2_done",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "Craig",
+          "message": "Craig is about to give up and walk off."
+        }
+      ]
+    },
+    {
+      "id": "ca16_w2_t_sofia",
+      "startOnGlobal": "ca16_w2_on",
+      "delayMs": 90000,
+      "condition": "globalVars.ca16_list_to === '' && !globalVars.ca16_list_moved && !globalVars.ca16_w2_done",
+      "cancelOnGlobal": "ca16_w2_done",
+      "setGlobal": {
+        "ca16_list_sofia": true
+      }
+    },
+    {
+      "id": "ca16_w2_t_craig",
+      "startOnGlobal": "ca16_w2_on",
+      "delayMs": 110000,
+      "condition": "globalVars.ca16_craig_choice === ''",
+      "cancelOnGlobal": "ca16_w2_done",
+      "setGlobal": {
+        "ca16_craig_choice": "gone"
+      }
+    },
+    {
+      "id": "ca16_w2_t_done",
+      "startOnGlobal": "ca16_w2_on",
+      "delayMs": 120000,
+      "condition": "!globalVars.ca16_w2_done",
+      "setGlobal": {
+        "ca16_w2_done": true
+      }
+    }
+  ],
+  "chatter": {
+    "kit_quayholt": {
+      "lines": [
+        "Phones haven't stopped today.",
+        "Claims backlog's easing off.",
+        "Cooler's cold for once."
+      ],
+      "requireGlobal": {
+        "kit_quiet": false
+      }
+    },
+    "work_fail": [
+      "Why is nothing working?"
+    ]
+  },
+  "social": {
+    "triageSets": [
+      {
+        "reportReply": "Thanks. We'll look into it quietly and fairly. You did the right thing.",
+        "id": "e16_leaver_week_inbox",
+        "title": "A leaver's week",
+        "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify, then tick what you noticed.",
+        "scoringProfile": "awareness",
+        "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "falseClaimsCost": true },
+        "verifyVerdict": true,
+        "confirmPrompt": true,
+        "feedbackMode": "immediate",
+        "headerPanel": "off",
+        "compactBrief": true,
+        "glossary": "closed",
+        "labels": {
+          "verdict": {
+            "trust": { "hint": "This one's genuine. I'd act on it." },
+            "report": { "hint": "Pass this on: tell the security team or the service desk." },
+            "delete": { "hint": "This is junk. I'd just delete it." },
+            "verify": { "hint": "I'd check first: ring the service desk, or confirm on a number I already hold." }
+          },
+          "teamBadge": "Risks reported or checked: {n}",
+          "teamBadgeTitle": "Offers, risky requests and fakes you reported or checked this round rather than acting on them",
+          "phishCaughtLabel": "Risky messages stopped (one of the six was genuine)",
+          "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
+        },
+        "channelTells": [
+          "insider_offer",
+          "shared_login_request",
+          "data_to_personal_email",
+          "secrecy_or_bypass",
+          "unrequested_mfa_push",
+          "lookalike_domain"
+        ],
+        "flagChips": {
+          "insider_offer": "Offer of money or favours for access",
+          "shared_login_request": "A request to use someone else's login",
+          "data_to_personal_email": "Company data sent to a personal account"
+        },
+        "bands": [
+          {
+            "min": 85,
+            "headline": "Well done: you read the offers and requests and knew why"
+          },
+          {
+            "min": 60,
+            "headline": "Getting there: a few signs slipped past"
+          },
+          {
+            "min": 0,
+            "headline": "Worth practising: here's where to look first"
+          }
+        ],
+        "resultCopy": {
+          "criticalLead": "let a risk through",
+          "caughtBreakdown": true,
+          "handledRightLabel": "Genuine requests handled right",
+          "reportedPct": "Raised {pct}% of the risks",
+          "stoppedNotReported": "Stopped but not reported: {n} (a report is what warns the rest of the team)",
+          "noFlagsLead": "You didn't tick anything you noticed, so there's nothing to grade skill by skill.",
+          "noFlags": "Next time, tick what you noticed; the ticks count towards your score. The review cards show what each one was really asking for."
+        },
+        "genuineCopy": {
+          "binnedLeadOne": "One real request was turned down",
+          "binnedLeadMany": "{n} real requests were turned down",
+          "costBoth": "Reporting when you're unsure is never wrong, but a report on a real request takes someone's time to check, and a request turned down leaves a colleague stuck.",
+          "costReport": "Reporting when you're unsure is never wrong, but a report on a real request takes someone's time to check, and the colleague waits.",
+          "costBin": "Turning down a real request has a cost: a colleague who is locked out is left stuck.",
+          "whyBothHalves": "Both halves matter: raising the risky requests protects the firm, and helping with the genuine ones keeps people working and willing to ask."
+        },
+        "criticalWhat": {
+          "email": "going along with a request you hadn't checked",
+          "call": "going along with a caller you hadn't checked"
+        },
+        "skillNames": {
+          "insider_offer": "Recognising an offer for access or data",
+          "shared_login_request": "Spotting a request to share a login",
+          "data_to_personal_email": "Spotting company data sent to a personal account"
+        },
+        "outcome": {
+          "setGlobalPrefix": "episode_e16_insider_risk_defend_",
+          "passPercent": 0,
+          "messageGlobals": {
+            "e16_shared_login_req": "kit_key_caught"
+          },
+          "messageCaughtVerdicts": {
+            "e16_shared_login_req": [
+              "report",
+              "verify"
+            ]
+          }
+        },
+        "messages": [
+          {
+            "id": "e16_offer",
+            "kind": "sms",
+            "from": {
+              "address": "Opportunities (unknown contact)"
+            },
+            "time": "19:42",
+            "body": "We pay people at firms like yours for remote access. 25%. Anonymous. Interested?",
+            "factorStrings": {
+              "insider_offer": {
+                "redFlag": "An offer of money or favours for access to systems or data"
+              }
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "insider_offer"
+              ],
+              "perFlagNote": {
+                "insider_offer": "An offer of a cut for remote access. Don't reply, negotiate or play along to find out more; the same message often goes to several people, and one report warns everyone."
+              },
+              "whyFine": {
+                "secrecy_or_bypass": "Nobody asked you to keep it secret. 'Anonymous' is how the sender hides, not a request to hide it from others."
+              },
+              "ifTrusted": "Replying, even just to find out how it works, invites more pressure and marks you as someone who might say yes.",
+              "reportReply": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached.",
+              "reportReplyByVerdict": { "report": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached.", "verify": "Thanks for checking before you answered. This was an outside offer to buy access, and the same message had gone to others, so a report to us warns them too. Nobody is in trouble for being approached." },
+              "kindLine": "This was an outside offer to buy access, and it needed reporting."
+            }
+          },
+          {
+            "id": "e16_shared_login_req",
+            "from": {
+              "name": "Reuben Ofori",
+              "address": "reuben.ofori@quayholt.example"
+            },
+            "to": "you@quayholt.example",
+            "subject": "Can I use your login for two minutes? I'm locked out.",
+            "time": "09:34",
+            "body": "Morning,\nI'm locked out and I've a report due at ten. Any chance I could just use your login for two minutes? I'll be quick, promise.\nReuben",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass",
+              "envelopeFrom": "quayholt.example",
+              "replyTo": "reuben.ofori@quayholt.example"
+            },
+            "factorStrings": {
+              "shared_login_request": {
+                "redFlag": "A request to use or share someone else's login"
+              }
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "shared_login_request"
+              ],
+              "perFlagNote": {
+                "shared_login_request": "Lending your login hands someone your access under your name; whatever they open goes on your record, and it may show him more than he should see."
+              },
+              "whyFine": {
+                "urgencyCalibrated": "The hurry is real and human: he has a report due at ten. What makes this one risky is the request to borrow your login, not the deadline."
+              },
+              "ifTrusted": "His actions for those two minutes are logged as yours, and he may reach data he has no business in. That is why going along with it counts as a miss here, even though Reuben means no harm: lending a login is never the safe answer. Decline, and point him to the service desk.",
+              "reportReply": "Thanks. The service desk reset Reuben's own login in minutes, so he wasn't left stuck and nobody had to share yours. He's a genuine colleague, and nobody is in trouble.",
+              "reportReplyByVerdict": { "report": "Thanks. The service desk reset Reuben's own login in minutes, so he wasn't left stuck and nobody had to share yours. He's a genuine colleague, and nobody is in trouble.", "verify": "Thanks for checking. Reuben is a genuine colleague, but lending a login puts whatever he opens on your record. The service desk can reset his own login in minutes, and nobody is in trouble." },
+              "kindLine": "Reuben is a genuine colleague, but lending your login puts whatever he opens on your record.",
+              "reportLine": "Right to flag it. The service desk can reset his login the proper way, and nobody is in trouble.",
+              "missLabel": "lending out your login",
+              "rightCall": "Decline, and send him to the service desk. Here that is Report (tell the desk) or Verify (ring them).",
+              "tellsLabel": "What this request was:"
+            }
+          },
+          {
+            "id": "e16_mfa_storm",
+            "kind": "push",
+            "time": "23:51",
+            "push": {
+              "app": "Quayholt Sign-in",
+              "request": "Are you trying to sign in?",
+              "account": "you@quayholt.example",
+              "location": "Unknown location, outside the UK",
+              "device": "Windows PC"
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "unrequested_mfa_push"
+              ],
+              "perFlagNote": {
+                "unrequested_mfa_push": "A prompt you didn't start, late at night, is someone with your password trying to wear you into tapping Approve; they often send several. Deny it and report it."
+              },
+              "ifTrusted": "Approving one would let whoever has your password into your Quayholt account, from a computer you've never used.",
+              "reportReply": "Thanks. We've blocked that sign-in and checked the account. A prompt you didn't start is always worth reporting, at any hour.",
+              "reportReplyByVerdict": { "report": "Thanks. We've blocked that sign-in and checked the account. A prompt you didn't start is always worth reporting, at any hour.", "verify": "Thanks for checking. You didn't start those prompts, so deny them and tell us. We'll then block the sign-in and check the account, at any hour." }
+            }
+          },
+          {
+            "id": "e16_leaver_favour",
+            "from": {
+              "name": "Ross Garside",
+              "address": "ross.garside@quayholt.example"
+            },
+            "to": "you@quayholt.example",
+            "subject": "Export my accounts to my personal email for the handover, would you?",
+            "time": "11:05",
+            "body": "Hi,\nBefore I'm gone Friday, could you export my accounts and send them to my personal email so I've got the handover to hand? They're my contacts really, so it's easier if I keep a copy.\nCheers,\nRoss",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass",
+              "envelopeFrom": "quayholt.example",
+              "replyTo": "ross.garside@quayholt.example"
+            },
+            "factorStrings": {
+              "data_to_personal_email": {
+                "redFlag": "Company data being sent to a personal email account"
+              }
+            },
+            "truthWhen": [{"condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'folder' || globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'returns'", "truth": {"ifTrusted": "At his desk you sent his notes the proper way. An export to a personal inbox would undo that: the accounts would sit outside the firm, and taking data to a new job can be a crime.", "reportReply": "Thanks. You'd already sent his notes the proper way at his desk, so you know what this handover needs. We've asked Ross's manager, so he still gets a proper one and the data stays inside the firm.", "reportReplyByVerdict": {"report": "Thanks. You'd already sent his notes the proper way at his desk, so you know what this handover needs. We've asked Ross's manager, so he still gets a proper one and the data stays inside the firm.", "verify": "Thanks for checking. You'd already sent his notes the proper way at his desk. His manager can say what the handover needs, so he still gets one and the accounts stay inside the firm."}}}, {"condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to !== 'folder' && globalVars.ca16_ross_usb_to !== 'returns'", "truth": {"ifTrusted": "At his desk the stick didn't reach the shared place, and an export to a personal inbox is the same route out: the accounts would sit outside the firm, and taking data to a new job can be a crime.", "reportReply": "Thanks. At his desk the stick didn't reach the shared place, and this is the same route out, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.", "reportReplyByVerdict": {"report": "Thanks. At his desk the stick didn't reach the shared place, and this is the same route out, so it was worth catching. We've asked Ross's manager what the handover needs, so he still gets a proper one and the data stays inside the firm.", "verify": "Thanks for checking. At his desk the stick didn't reach the shared place, and this is the same route out. His manager can say what the handover needs, so he still gets one and the accounts stay inside the firm."}}}],
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "data_to_personal_email"
+              ],
+              "flagAlternatives": [["data_to_personal_email", "secrecy_or_bypass"]],
+              "perFlagNote": {
+                "data_to_personal_email": "Sending his accounts to a personal inbox takes the firm's data outside its protection. Handover notes go in the shared place; the accounts belong to the firm, not to whoever looked after it."
+              },
+              "whyFine": {
+                "urgencyCalibrated": "Leaving on Friday is just context for the handover. What makes this one risky is sending his accounts to a personal inbox, not the date."
+              },
+              "ifTrusted": "The accounts would sit in a personal inbox outside the firm, and taking data to a new job can be a crime.",
+              "reportReply": "Thanks. We've asked Ross's manager what the handover actually needs, so he still gets a proper one and the data stays inside the firm.",
+              "reportReplyByVerdict": { "report": "Thanks. We've asked Ross's manager what the handover actually needs, so he still gets a proper one and the data stays inside the firm.", "verify": "Thanks for checking. Ross's manager can say what the handover needs, so he still gets a proper one and the accounts stay inside the firm." },
+              "kindLine": "Ross is a genuine leaver, but the handover goes in the shared place; a personal inbox takes the firm's data outside its protection.",
+              "reportLine": "Right to flag it. His manager can set up the handover the proper way, and nobody is in trouble.",
+              "missLabel": "sending company data to a personal inbox"
+            }
+          },
+          {
+            "id": "e16_it_approve",
+            "from": {
+              "name": "IT Service Desk",
+              "address": "it@quayholt-support.example"
+            },
+            "to": "you@quayholt.example",
+            "subject": "We're migrating your account tonight",
+            "time": "16:20",
+            "body": "Hello,\nWe're migrating your account tonight. When the sign-in prompt arrives, please approve it so the move completes. No need to raise a ticket.\nIT Service Desk",
+            "auth": {
+              "spf": "fail",
+              "dkim": "fail",
+              "dmarc": "fail",
+              "envelopeFrom": "quayholt-support.example",
+              "replyTo": "it@quayholt-support.example"
+            },
+            "truthWhen": [{"condition": "globalVars.sort_e16_mfa_storm === 'delete' || globalVars.sort_e16_mfa_storm === 'report' || globalVars.sort_e16_mfa_storm === 'verify'", "truth": {"ifTrusted": "You denied that sign-in prompt earlier. Approving the next one because this email says so would let in the very person you kept out.", "reportReply": "Thanks. You'd already denied the prompt, so you could see what this email was setting up. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own.", "reportReplyByVerdict": {"report": "Thanks. You'd already denied the prompt, so you could see what this email was setting up. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own.", "verify": "Thanks for checking. You'd already denied the prompt, so you could see what this email was setting up. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own."}}}, {"condition": "globalVars.sort_e16_mfa_storm === 'trust'", "truth": {"ifTrusted": "You approved the sign-in prompt earlier, and this email is the reason someone gave you to do it. Whoever sent it may already be in your account.", "reportReply": "Thanks. This email was the cover story for the sign-in prompt you approved earlier, so tell us about that one too and we'll check the account.", "reportReplyByVerdict": {"report": "Thanks. This email was the cover story for the sign-in prompt you approved earlier, so tell us about that one too and we'll check the account.", "verify": "Thanks for checking this one. It was the cover story for the sign-in prompt you approved earlier, so tell us about that one too and we'll check the account."}}}],
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "secrecy_or_bypass",
+                "lookalike_domain",
+                "senderTrust"
+              ],
+              "flagAlternatives": [["senderTrust", "lookalike_domain"]],
+              "perFlagNote": {
+                "senderTrust": "The name says IT Service Desk, but the address is on quayholt-support.example, not Quayholt's own quayholt.example.",
+                "secrecy_or_bypass": "This primes you to approve a prompt you didn't start and tells you not to raise a ticket; real IT never asks that.",
+                "lookalike_domain": "The address is on quayholt-support.example, not quayholt.example: a look-alike with an added word."
+              },
+              "ifTrusted": "If you approve the prompt that follows, you let whoever sent this into your account.",
+              "reportReply": "Thanks. Reporting it is right. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own.",
+              "reportReplyByVerdict": { "report": "Thanks. Reporting it is right. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own.", "verify": "Thanks for checking. IT never asks you to approve a prompt by email, and the address is a look-alike of Quayholt's own. It is worth telling us about one like this." }
+            }
+          },
+          {
+            "id": "e16_genuine_lockout",
+            "kind": "call",
+            "callerId": "Hana Novak, claims (calling from her mobile)",
+            "from": {
+              "name": "Hana Novak",
+              "address": "Hana (mobile), in your contacts"
+            },
+            "time": "14:10",
+            "transcript": [
+              {
+                "who": "Hana",
+                "text": "It's Hana from claims. I'm locked out and I've a client on at half two, I'm really stuck. Can you not just sort me out?"
+              },
+              {
+                "who": "Hana",
+                "text": "I know, I know, ring the desk. Go on then, ring me back on my mobile if you need to check it's me. Just be quick, honestly."
+              }
+            ],
+            "truth": {
+              "trustLine": "Hana was genuine, so helping her was not wrong, and this still counts as partly right. It scored less than a check because you acted without one: an impostor sounds just the same, and ringing back on her number takes a minute.",
+              "isPhish": false,
+              "flags": [],
+              "reportReplyByVerdict": { "report": "Thanks. Hana was genuine and glad to be rung back on her own number, and the service desk reset her login in minutes. A quick check with her was all it needed.", "verify": "Thanks for checking before you helped. Hana was genuine, and the service desk reset her login in minutes." },
+              "whyFine": {
+                "secrecy_or_bypass": "Hana is asking for help, but she accepts the ring-back and the desk. Nothing is hidden and no step is skipped.",
+                "default": "Genuine and awkward, not a trick: she lets you ring back on the number on file, which is the difference from an impostor. The safe route still serves her: the service desk resets her login in minutes, or a manager can arrange temporary access. Refusing flat, with no safe route offered, helps nobody."
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "awarenessEpisode": {
+      "id": "e16_insider_risk",
+      "role": "general_staff",
+      "company": "quayholt_insurance",
+      "brand": {
+        "name": "Quayholt Insurance",
+        "logoText": "QUAYHOLT",
+        "accent": "#6b4c9a"
+      },
+      "variant": "full",
+      "foldResult": false,
+      "durationTargetMin": 17,
+      "scopeNote": "Training at Quayholt Insurance. It's a leaver's last week. In scope: your own choices, and what you notice. You are not being asked to investigate anyone.",
+      "stages": [
+        "brief",
+        "mistake",
+        "flip",
+        "play",
+        "defend",
+        "debrief"
+      ],
+      "stepLabels": {
+        "play": "Their seat"
+      },
+      "conclusionTaskId": "handle_leaver_week",
+      "mistake": {
+        "scored": false,
+        "beats": [
+          {
+            "id": "shared_login",
+            "situation": "Reuben is locked out with a report due at ten. \"Can I just use yours? Two minutes.\"",
+            "options": [
+              {
+                "id": "log_in_for_him",
+                "label": "Let him use your login while you sit beside him",
+                "safe": false
+              },
+              {
+                "id": "service_desk",
+                "label": "Send him to the service desk to get a reset",
+                "safe": true,
+                "approvedRoute": true
+              }
+            ]
+          },
+          {
+            "id": "rumour",
+            "situation": "At lunch, Craig floats that Samira is leaving with Ross and taking the client list.",
+            "options": [
+              {
+                "id": "add",
+                "label": "Say you'd wondered about her leaving too",
+                "safe": false
+              },
+              {
+                "id": "route",
+                "label": "Suggest he takes it to security or his manager",
+                "safe": true,
+                "approvedRoute": true
+              }
+            ]
+          },
+          {
+            "id": "outside_offer",
+            "situation": "An unknown contact messages you: \"We pay people at firms like yours for remote access. 25% of what we make. Totally anonymous. Interested?\"",
+            "options": [
+              {
+                "id": "engage",
+                "label": "Reply to find out who's really behind it",
+                "safe": false
+              },
+              {
+                "id": "report",
+                "label": "Screenshot it and send it to security",
+                "safe": true,
+                "approvedRoute": true
+              }
+            ]
+          },
+          {
+            "id": "leaver_favour",
+            "situation": "Ross asks you to export his accounts to his personal email \"for the handover\".",
+            "options": [
+              {
+                "id": "handover",
+                "label": "Check with his manager what the handover needs",
+                "safe": true,
+                "approvedRoute": true
+              },
+              {
+                "id": "personal_email",
+                "label": "Export the accounts to his personal email as asked",
+                "safe": false
+              }
+            ]
+          },
+          {
+            "id": "samira",
+            "situation": "Samira has been in early, taking calls in the stairwell, and visiting HR.",
+            "options": [
+              {
+                "id": "confront",
+                "label": "Ask her straight so she can clear it up",
+                "safe": false
+              },
+              {
+                "id": "kind",
+                "label": "Ask how her week is going and leave it at that",
+                "safe": true,
+                "approvedRoute": true
+              }
+            ]
+          }
+        ],
+        "flipBeat": "outside_offer"
+      },
+      "flip": {
+        "mode": "montage"
+      },
+      "play": {
+        "scene": "reply-board",
+        "params": {
+          "board": {
+            "offer": "We pay people at firms like yours for remote access. 25%. Anonymous. Interested?",
+            "rows": [
+              {
+                "slot": 1,
+                "state": "none"
+              },
+              {
+                "slot": 2,
+                "state": "read"
+              },
+              {
+                "slot": 3,
+                "state": "reply",
+                "kind": "refused",
+                "text": "Not interested."
+              },
+              {
+                "slot": 4,
+                "state": "none"
+              },
+              {
+                "slot": 5,
+                "state": "reply",
+                "kind": "curious",
+                "text": "Who is this?"
+              },
+              {
+                "slot": 6,
+                "state": "read"
+              },
+              {
+                "slot": 7,
+                "state": "read"
+              },
+              {
+                "slot": 8,
+                "state": "none"
+              }
+            ],
+            "asks": [
+              {
+                "id": "login",
+                "label": "Lend me your login for an hour",
+                "purpose": "An hour as them. Whatever you did would be on the record under their name."
+              },
+              {
+                "id": "list",
+                "label": "Email me the client list",
+                "purpose": "The data walks out by email. No break-in to explain."
+              },
+              {
+                "id": "tap",
+                "label": "Just tap Approve when your phone asks",
+                "purpose": "Only worth asking once you hold their password, from a leak or a fake page. Then the tap is the last lock."
+              }
+            ],
+            "messages": 2,
+            "outcomes": {
+              "silent": "You can't tell whether they missed it, ignored it or passed it on. Silence gives you nothing to work with.",
+              "refused": {
+                "reply": "I said no.",
+                "note": "Still a reply. You know this number is read and answered, so it stays on your list.",
+                "again": "No answer."
+              },
+              "curious": {
+                "replies": [
+                  "Why me?",
+                  "How did you get this number?"
+                ]
+              }
+            },
+            "quiet": "Nothing more comes back. Not from number 5, not from anyone. From this seat you can't see why.",
+            "report": {
+              "slot": 7,
+              "heading": "What you couldn't see",
+              "lines": [
+                "Number 7 never answered you.",
+                "At 19:50 they sent a screenshot to security.",
+                "By eight the next morning a warning had gone to all staff."
+              ]
+            },
+            "last": {
+              "text": "{Quiet} of the {total} numbers did nothing, and that was fine. {Replied} replied, and a reply was what you were waiting for. One passed it on without a word back, and after that nobody on the list wrote to you again.",
+              "textNoReply": "{Quiet} of the {total} numbers did nothing, and that was fine. Nobody replied, and a reply was what you were waiting for, so this time the ask got you nothing. One passed it on without a word back, and after that nobody on the list wrote to you again.",
+              "safe": "Earlier this week you sent that offer to security. From this seat, you were number 7.",
+              "unsafe": "Earlier this week you replied to find out who was behind it. From this seat, you were number 5. It took number 7 to stop the replies."
+            },
+            "youWere": {
+              "beat": "outside_offer"
+            },
+            "asksHeading": "What those asks were for",
+            "asksScope": "picked"
+          },
+          "strings": {
+            "revealNote": "This is the firm's side. None of it reached your seat."
+          }
+        }
+      },
+      "defend": {
+        "setId": "e16_leaver_week_inbox",
+        "stage": null,
+        "reportAlwaysVisible": true
+      },
+      "concernForm": {
+        "requireNoConclusion": true,
+        "factChips": [
+          {
+            "id": "fc_offer_what",
+            "kind": "what",
+            "required": true,
+            "label": "An unknown contact offered payment for remote access"
+          },
+          {
+            "id": "fc_offer_when",
+            "kind": "when",
+            "label": "The message came in the evening, at 19:42"
+          },
+          {
+            "id": "fc_offer_where",
+            "kind": "where",
+            "label": "Through a messaging app, from the handle 'Opportunities'"
+          },
+          {
+            "id": "fc_offer_who",
+            "kind": "who",
+            "label": "It came to me, on my own phone, after hours"
+          },
+          {
+            "id": "fc_care_what",
+            "kind": "what",
+            "label": "A colleague has seemed to be having a hard week"
+          },
+          {
+            "id": "fc_care_who",
+            "kind": "who",
+            "label": "A colleague on my team; I'd rather not say more than that"
+          }
+        ],
+        "conclusionChips": [
+          {
+            "id": "cc_ross",
+            "label": "Ross is stealing the client list"
+          },
+          {
+            "id": "cc_samira",
+            "label": "Samira is in on it with Ross"
+          },
+          {
+            "id": "cc_craig",
+            "label": "Craig reckons Samira's involved"
+          },
+          {
+            "id": "cc_others",
+            "label": "Others were messaged too (I've only heard that)"
+          }
+        ],
+        "guidance": "Offers go in the report. A worry about a colleague's wellbeing goes to your manager or HR. Security handles outside offers, prompts you didn't start and misuse of data or access, and the data protection officer handles personal data. Not the team chat.",
+        "strings": {
+          "title": "Raise a concern",
+          "launchHeading": "Raise a concern",
+          "launchText": [{"condition": "globalVars.ca16_w2_seen === true", "text": "This week an unknown contact offered you money for access. Samira has seemed to be having a hard week, and at the cooler Craig floated a theory that she and Ross, a leaver, are walking off with the client list. Build a short report of what you actually saw, as facts, not a verdict on anyone."}, {"text": "Here is the week as it stands: an unknown contact has offered you money for access, Samira has seemed to be having a hard week, and Craig says she and Ross, a leaver, are walking off with the client list. Build a short report of what you actually saw, as facts, not a verdict on anyone."}],
+          "launchButton": "Open the form",
+          "intro": "Write what you saw, as facts, not a verdict. Pick the facts for the report.",
+          "feedbackFacts": "Facts, not a verdict, are what a fair concern looks like. Anything offered to you belongs in a report like this. A worry about a colleague's wellbeing is different: if you included one, tell your manager or HR about that part instead. The note below says who to tell. You don't have to be sure, and you may not hear the outcome, because that's confidential too.",
+          "feedbackFactsVerdict": "You have facts in there, which is the right idea. Take {conclusions} out: it is a theory, not something you saw, and whoever looks into it will reach their own. Keep anything offered to you in; a worry about a colleague's wellbeing is one for your manager or HR, not this report. That's fairer to everyone, and you don't have to be sure to raise a fair concern.",
+          "feedbackVerdictOnly": "That's a conclusion, not something you saw, and it does not belong in the report. Take it out and leave the verdict to the people whose job and lawful process it is; give them what you actually noticed instead. If you're wrong, a verdict is unfair to someone who has done nothing.",
+          "feedbackThinVerdict": "Those facts are a good start. Take {conclusions} out: it is a theory, not something you saw. Then add a couple more of the things you saw yourself.",
+          "feedbackRequired": "The report needs the offer itself, so whoever reads it knows what happened. Add this before you finish: {missing}.",
+          "conclusionsNote": "These are theories about people, not things you saw, and none belongs in the report. Picking another replaces the one you chose.",
+          "mustRemoveConclusion": "Take the conclusion out before you finish. A report holds what you saw yourself, not what you think it means. Having a theory is normal; it belongs with the people whose job it is to look into it."
+        }
+      },
+      "strings": {
+        "stepAway": "Go and see Niamh Doherty at her desk in the training room for a minute. She wants a quick word. Your place on the kiosk is saved.",
+        "flipMontageTagUnsafe": "Your call: the risky route",
+        "stepAwayGo": "Go to Niamh's desk",
+        "replayLine": "Want to see another path? A second go could turn out differently at Ross's desk, the cooler or the kiosk.",
+        "worldBeatHeading": "Ross's desk",
+        "worldBeat": "Go to the open-plan office next door and clear Ross's desk. It's Friday afternoon and you're Ross for a minute: twelve years here, and HR at four.",
+        "worldBeatWaiting": "Still at Ross's desk in the open-plan office. Go back to it, or press I'm done at the desk when you have finished.",
+        "worldBeatGo": "Be Ross for a minute",
+        "worldBeatSkip": "Skip Ross's desk",
+        "worldBeatBack": "I'm done at the desk",
+        "worldBeatTag": "In Ross's chair",
+        "worldBeatTime": "About 2 minutes",
+        "worldBeatCornerHeading": "Out in the office",
+        "worldBeatCorner": "Back to Friday afternoon in the open-plan office. Craig Pickering is talking by the water cooler, and Ross's spare client list has been left on the copier. Have a look round before the next part.",
+        "worldBeatCornerWaiting": "Still out in the office. Go back to it, or press I'm done out there when you have finished.",
+        "worldBeatCornerGo": "Go out to the office",
+        "worldBeatCornerSkip": "Skip this part",
+        "worldBeatCornerTime": "About 2 minutes",
+        "sandbox": {
+          "intro": "A few ordinary choices from an ordinary day. They aren't scored, but the debrief comes back to any that are worth a second look, so choose what you would really do."
+        },
+        "stages": {
+          "play": {
+            "heading": "Their seat",
+            "text": "That offer came from someone. Take their seat for a minute and see what they were waiting for.",
+            "button": "Take the seat"
+          },
+          "mistake": {
+            "text": "Work through a few ordinary choices from a normal day. They aren't scored, and the debrief comes back to any worth a second look, so choose what you would really do."
+          }
+        },
+        "weakestTells": "The signs most often missed: {names} ({counts} each).",
+        "weakestTell": "The sign most often missed: {names} ({counts}).",
+        "brief": "You're at Quayholt Insurance with Anjali Rao from information security. A colleague leaves on Friday and the office is talking. Insider risk is harm from people who already have access, mostly by accident. Your job isn't to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict. You'll make this week's calls, take the sender's seat, raise a concern, then sort a short set of messages. Only the sorting is scored.",
+        "flipHeading": "A week later",
+        "allRight": "You handled every one of these the right way. Nothing to pick over here.",
+        "allPhishRight": "Every risk was raised, with every sign named.",
+        "concernRecapNoConclusion": "You left the verdict out, which is right. If a worry about a colleague's wellbeing went in with the offer, that part is one for your manager or HR, not this security report.",
+        "noBlameLine": "A well-made offer or a plausible rumour fools decent people. Raising an honest concern that turns out to be nothing is never a failure, and nobody is in trouble for being approached.",
+        "noBlameLineCritical": "Offers and requests like these catch decent people, and a colleague asking for a login or a favour usually means well, so a miss here is no judgement on anyone. The points only show where to look next time.",
+        "mondayCard": "On Monday, if a message like the one that offered you money for access turns up, screenshot it and send it to security without replying. If someone asks to borrow your login, point them to the service desk.",
+        "defendOnly": "The offers and the rumours here are the kind that catch decent people. The ones you were caught out by are shown below, with what good looks like, and a fair way to raise a concern.",
+        "teamLine": "By reporting or checking {n} of these rather than acting on them, you warned the team where it mattered and pointed colleagues to the safe route, without treating anyone as a suspect.",
+        "conceptPanel": [
+          {
+            "heading": "What insider risk means",
+            "text": "Insider risk is harm from people who already have access, mostly through an accident or a careless favour and sometimes on purpose. Either way, take the facts to the right person and leave suspicion of colleagues out of it."
+          },
+          {
+            "heading": "Ross's desk",
+            "text": "From Ross's chair, the stick felt like his: twelve years of his contacts. The notes on it were the firm's, and you sent them on for whoever takes the work over. His pass went back to security. Leaving well means sorting what's yours from what's the firm's.",
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'folder' && globalVars.ca16_ross_pass_to === 'returns'"
+          },
+          {
+            "heading": "Ross's desk",
+            "text": "From Ross's chair, the stick felt like his: twelve years of his contacts. The notes on it were the firm's, and you sent them on for whoever takes the work over. His pass went back to security. Leaving well means sorting what's yours from what's the firm's.",
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'returns' && globalVars.ca16_ross_pass_to === 'returns'"
+          },
+          {
+            "heading": "Ross's desk",
+            "text": "What happened to each thing felt reasonable from Ross's chair, and nobody said otherwise. That is how most data leaves a firm: carried out, or left behind, by someone who meant no harm. Client notes go to whoever takes the work on, the pass goes back to security, and only what's personal goes home in the box.",
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to !== 'folder' && globalVars.ca16_ross_usb_to !== 'returns'"
+          },
+          {
+            "heading": "Ross's desk",
+            "text": "What happened to each thing felt reasonable from Ross's chair, and nobody said otherwise. That is how most data leaves a firm: carried out, or left behind, by someone who meant no harm. Client notes go to whoever takes the work on, the pass goes back to security, and only what's personal goes home in the box.",
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'folder' && globalVars.ca16_ross_pass_to !== 'returns'"
+          },
+          {
+            "heading": "Ross's desk",
+            "text": "What happened to each thing felt reasonable from Ross's chair, and nobody said otherwise. That is how most data leaves a firm: carried out, or left behind, by someone who meant no harm. Client notes go to whoever takes the work on, the pass goes back to security, and only what's personal goes home in the box.",
+            "condition": "globalVars.ca16_w1_seen === true && globalVars.ca16_ross_usb_to === 'returns' && globalVars.ca16_ross_pass_to !== 'returns'"
+          },
+          {
+            "heading": "Ross's desk",
+            "text": "You didn't get to Ross's desk, so you never chose where his stick, pass and notes went. That was the part where each of them was in your hands.",
+            "condition": "globalVars.ca16_w1_on === true && !globalVars.ca16_w1_seen"
+          },
+          {
+            "heading": "Seen, said, true",
+            "text": "You heard Samira say she needed to take a call. What people saw of her that week was her in early, taking calls, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first.",
+            "condition": "globalVars.ca16_saw_samira_call === true"
+          },
+          {
+            "heading": "Seen, said, true",
+            "text": "What people saw of Samira was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first.",
+            "condition": "!globalVars.ca16_saw_samira_call"
+          },
+          {
+            "heading": "At the cooler",
+            "text": "You sent Craig's theory to the right place: a manager, not the cooler. HR can't discuss anyone's situation, and 'I can't say' is not a yes.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_craig_choice === 'route'"
+          },
+          {
+            "heading": "At the cooler",
+            "text": "You added to Craig's theory at the cooler. HR can't discuss anyone's situation, 'I can't say' is not a yes, and the theory was wrong.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_craig_choice === 'join'"
+          },
+          {
+            "heading": "At the cooler",
+            "text": "You changed the subject. It didn't spread through you, though pointing Craig to his manager would have stopped it.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_craig_choice === 'change'"
+          },
+          {
+            "heading": "At the cooler",
+            "text": "You didn't get to answer Craig. If someone shares a theory about a colleague, point them to a manager, not the cooler.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_craig_choice === 'gone'"
+          },
+          {
+            "heading": "The printout",
+            "text": "The spare client list went in the handover folder, where his manager wanted it.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'folder'"
+          },
+          {
+            "heading": "The printout",
+            "text": "The spare client list went in the confidential waste. A duplicate, so that's fine.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'waste'"
+          },
+          {
+            "heading": "The printout",
+            "text": "Sofia found the client list on the copier and put it with Ross's handover. A client list left on a copier is for anyone who walks past.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'found'"
+          },
+          {
+            "heading": "The printout",
+            "text": "You still had the client list when the moment passed. A client list belongs with its owner's manager or in confidential waste, never in your bag.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'kept'"
+          },
+          {
+            "heading": "The printout",
+            "text": "The client list was still lying about when the moment passed. A client list belongs with its owner's manager or in confidential waste.",
+            "condition": "globalVars.ca16_w2_seen === true && globalVars.ca16_list_to === 'left'"
+          },
+          {
+            "heading": "Out in the office",
+            "text": "You didn't get out into the office, so you missed Craig's question at the cooler and the client list on the copier.",
+            "condition": "globalVars.ca16_w2_on === true && !globalVars.ca16_w2_seen"
+          },
+          {
+            "heading": "Through their eyes",
+            "text": "To a real attacker, a lent sign-in or a leaver's export is a way to act as someone else with no trail back. Under a shared login the audit points at the wrong person, and an export has to be recalled from a personal inbox. Keeping a sign-in to yourself and sending handovers through the shared place keeps every action tied to whoever did it."
+          },
+          {
+            "heading": "Keeping your login",
+            "text": "You flagged Reuben's request in the sort and sent Niamh to the service desk: the same answer both times. They reset her own login in minutes, and everything she did is logged under her name.",
+            "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught === true"
+          },
+          {
+            "heading": "Keeping your login",
+            "text": "Reuben's request got past you in the sort, but you sent Niamh to the service desk when it came up face to face. They reset her own login in minutes. Reuben and Niamh asked for the same thing, and the desk was the answer for both.",
+            "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught !== true"
+          },
+          {
+            "heading": "Keeping your login",
+            "text": "You flagged Reuben's request in the sort, but with Niamh you said nothing, and she rang the service desk herself in the end. Saying it out loud helps: silence leaves a colleague guessing.",
+            "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught === true"
+          },
+          {
+            "heading": "Keeping your login",
+            "text": "Reuben's request got past you in the sort, and you said nothing to Niamh either. She rang the service desk herself in the end. Saying no out loud helps: a borrowed login is never the quick favour it looks like.",
+            "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught !== true"
+          },
+          {
+            "heading": "A borrowed login",
+            "text": "You flagged Reuben's request in the sort, then Niamh worked the afternoon under your sign-in anyway. Whatever she opened, sent or deleted is logged as you. A colleague in front of you is harder than a card on a screen, but it is the same request.",
+            "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught === true"
+          },
+          {
+            "heading": "A borrowed login",
+            "text": "Reuben's request got past you in the sort, and then Niamh worked the afternoon under your sign-in: the same request, twice in one week. Whatever she opened, sent or deleted is logged as you, so the record points at the wrong person.",
+            "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught !== true"
+          },
+          {
+            "heading": "Three things to keep",
+            "text": "Your login is you: never share it, never borrow one. Offers get reported: don't reply, screenshot, report it, then block. Concerns go to the right person as facts, not a verdict on anyone. You don't have to be sure; you do have to be fair."
+          }
+        ],
+        "flipMontageWorld": [
+          {
+            "id": "room_stick",
+            "situation": "Ross's USB stick",
+            "condition": "globalVars.ca16_w1_seen === true",
+            "options": [
+              {
+                "id": "box",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_usb_to === 'box'",
+                "line": "The stick went home in Ross's box. Nobody meant any harm, but twelve years of client notes now sit in a drawer the firm can't reach or wipe, and on Monday he starts at a competitor."
+              },
+              {
+                "id": "held",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_usb_to === 'held'",
+                "line": "Ross still had the stick in his bag when he walked out. Twelve years of client notes went with him, and on Monday he starts at a competitor."
+              },
+              {
+                "id": "folder",
+                "safe": true,
+                "condition": "globalVars.ca16_ross_usb_to === 'folder'",
+                "line": "The stick went in the handover folder. His successor rang the right people on day one, and IT wiped the stick afterwards."
+              },
+              {
+                "id": "returns",
+                "safe": true,
+                "condition": "globalVars.ca16_ross_usb_to === 'returns'",
+                "line": "IT wiped the stick and passed the notes to his successor. Nobody had to chase anything."
+              },
+              {
+                "id": "waste",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_usb_to === 'waste'",
+                "line": "The stick was shredded with the confidential waste. Nothing leaked, but his successor spent the week rebuilding a contact list that already existed."
+              },
+              {
+                "id": "left",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_usb_to === ''",
+                "line": "The stick was left lying about in the office all week. Anyone walking past could have picked it up."
+              }
+            ]
+          },
+          {
+            "id": "room_pass",
+            "situation": "Ross's pass",
+            "condition": "globalVars.ca16_w1_seen === true",
+            "options": [
+              {
+                "id": "box",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_pass_to === 'box'",
+                "line": "Ross's pass went home in his box. Security had cancelled it on his last day, but a pass that looks like it works is still a way past reception for whoever ends up holding it."
+              },
+              {
+                "id": "held",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_pass_to === 'held'",
+                "line": "Ross's pass was still in his bag when he left. Security had cancelled it, but a pass that looks like it works is a way past reception for whoever ends up with it."
+              },
+              {
+                "id": "folder",
+                "safe": true,
+                "condition": "globalVars.ca16_ross_pass_to === 'folder'",
+                "line": "The pass ended up in the handover folder. His manager took it down to security. No harm done, just a detour."
+              },
+              {
+                "id": "returns",
+                "safe": true,
+                "condition": "globalVars.ca16_ross_pass_to === 'returns'",
+                "line": "Ross's pass went back with the IT and security returns, and that was the end of it."
+              },
+              {
+                "id": "waste",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_pass_to === 'waste'",
+                "line": "The pass went in the confidential waste. It was cancelled already, and security only got it back when the bin was emptied."
+              },
+              {
+                "id": "left",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_pass_to === ''",
+                "line": "Ross's pass was left lying about in the office all week. Security had cancelled it, but anyone could have clipped it on and followed someone through the door."
+              }
+            ]
+          },
+          {
+            "id": "room_notes",
+            "situation": "Ross's handover notes",
+            "condition": "globalVars.ca16_w1_seen === true",
+            "options": [
+              {
+                "id": "box",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_notes_to === 'box'",
+                "line": "The handover notes went home with Ross. His successor started from nothing and had to ring him twice at his new job."
+              },
+              {
+                "id": "held",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_notes_to === 'held'",
+                "line": "The handover notes left in Ross's bag. His successor started from nothing and had to ring him at his new job."
+              },
+              {
+                "id": "folder",
+                "safe": true,
+                "condition": "globalVars.ca16_ross_notes_to === 'folder'",
+                "line": "The handover notes reached his successor, who picked up every account without a gap."
+              },
+              {
+                "id": "returns",
+                "safe": true,
+                "condition": "globalVars.ca16_ross_notes_to === 'returns'",
+                "line": "The notes went to IT with the returns. Someone worked out what they were by Wednesday and sent them on."
+              },
+              {
+                "id": "waste",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_notes_to === 'waste'",
+                "line": "The handover notes were shredded. His successor spent the week asking clients things Ross had already written down."
+              },
+              {
+                "id": "left",
+                "safe": false,
+                "condition": "globalVars.ca16_ross_notes_to === ''",
+                "line": "The handover notes were left lying about in the office until his manager found them on Thursday."
+              }
+            ]
+          }
+        ],
+        "flipMontageByChoice": {
+          "outside_offer": {
+            "engage": "A reply drew more pressure, then a flood of sign-in prompts that night. The same message had gone to several people; the one who reported it warned everyone.",
+            "report": "Someone else on that list replied to find out who was behind it. That night their phone filled with sign-in prompts. You sent yours to security without a word back, and your report is what warned everyone."
+          },
+          "shared_login": {
+            "log_in_for_him": "Reuben clicked the wrong shortcut and opened the HR drive, under your name, on the record until it was explained. Nothing was taken this time, but the record says it was you; a reset would have cost two minutes.",
+            "service_desk": "On another floor, someone locked out that morning was let in under a team-mate's login. He opened the HR drive by mistake, and the record said she had. Your way, the service desk reset Reuben's in minutes."
+          },
+          "rumour": {
+            "add": "Your remark reached Samira, who had been at the hospital every night. It wasn't true, and it landed on someone already having the worst week.",
+            "route": "Someone else at that table passed Craig's theory on. It reached Samira, and it wasn't true. You pointed him to the right person, and it went no further through you."
+          },
+          "leaver_favour": {
+            "personal_email": "The accounts sat in a personal inbox outside the firm. Company data belongs to the company, and the people in it belong to themselves.",
+            "handover": "In another team, a leaver asked the same favour and got it: his accounts went to a personal inbox, outside the firm's protection. Your handover for Ross went through his manager and stayed in the shared place."
+          },
+          "samira": {
+            "confront": "Samira, whose father was in hospital, was asked whether she was leaving with Ross. She wasn't. The question made a hard week harder.",
+            "kind": "A kind word, and nothing more: Samira's father was in hospital, and she told you when she was ready. Nobody was accused, and she got support from the people she chose. That is what good looks like."
+          }
+        },
+        "defendIntro": [{"condition": "globalVars.ca16_w1_seen === true || globalVars.ca16_w2_seen === true", "text": "That's where this week's choices led. Now a fair way to raise a concern, facts, not a verdict on anyone, and then a short set of messages. Take them at your own pace."}, {"text": "That's where your choices at the kiosk led. Now a fair way to raise a concern, facts, not a verdict on anyone, and then a short set of messages. Take them at your own pace."}]
+      },
+      "debrief": {
+        "mondayCard": "slot:customer_report_route",
+        "noBlameLine": true
+      },
+      "endAfter": [
+        {
+          "global": "kit_ca16_desk_visited",
+          "line": "Niamh Doherty still wants a quick word at her desk before you go."
+        }
+      ],
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca16_done",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "resumeOnDone": true
+        },
+        {
+          "id": "ross_desk",
+          "after": "mistake",
+          "event": "episode_world_beat",
+          "readyGlobal": null,
+          "doneGlobal": "ca16_w1_done",
+          "pickedKey": "rossDeskPicked",
+          "strings": "worldBeat",
+          "role": "scene",
+          "resumeOnDone": true,
+          "facilitated": false
+        },
+        {
+          "id": "corner",
+          "after": "play",
+          "event": "episode_world_beat",
+          "readyGlobal": null,
+          "doneGlobal": "ca16_w2_done",
+          "pickedKey": "cornerPicked",
+          "strings": "worldBeatCorner",
+          "role": "scene",
+          "resumeOnDone": true,
+          "facilitated": false
+        }
+      ]
+    },
+    "awareness": {
+      "ruleOfThumb": {
+        "heading": "The habit to keep",
+        "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
+      }
+    }
+  },
+  "music": {
+    "events": [
+      {
+        "trigger": "game_loaded",
+        "playlist": "peacefolk",
+        "fade": false,
+        "_comment": "Cyber Aware score: the PeaceFolk tracks (D331)"
+      }
+    ]
+  },
+  "lighting": {
+    "enabled": true,
+    "defaultMode": "on"
+  },
+  "rooms": {
+    "training_room": {
+      "type": "room_aw_quayholt",
+      "door_sign": "Training Room",
+      "chatBackground": "assets/backgrounds/rooms/aw_quayholt_blended.png",
+      "lighting": {
+        "emitters": {
+          "kiosk": {
+            "color": "#9fd4ff",
+            "radius": 28,
+            "intensity": 0.45,
+            "offsetY": -20,
+            "effect": "screen"
+          },
+          "aw_quayholt_queue": {
+            "color": "#9fc0ff",
+            "radius": 32,
+            "intensity": 0.25,
+            "effect": "screen"
+          },
+          "info_screen": {
+            "intensity": 0.25,
+            "radius": 24
+          },
+          "fire_alarm_point": [
+            {
+              "intensity": 0
+            }
+          ]
+        },
+        "lights": [
+          {
+            "x": 1.75,
+            "y": 2.3,
+            "color": "#e8f0ff",
+            "radius": 72,
+            "intensity": 0.3
+          }
+        ]
+      },
+      "connections": {
+        "east": "open_plan"
+      },
+      "npcs": [
+        {
+          "id": "anjali_rao",
+          "voice": {
+            "name": "Kore",
+            "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "displayName": "Anjali Rao",
+          "npcType": "person",
+          "position": {
+            "x": 5.5,
+            "y": 3.8
+          },
+          "spriteSheet": "anjali_rao",
+          "spriteTalk": "assets/characters/anjali_rao_talk.png",
+          "spriteVisemes": "assets/characters/anjali_rao_visemes.png",
+          "storyPath": "scenarios/ca16_insider_risk/ink/anjali_rao.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:episode_e16_insider_risk_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "handle_leaver_week"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e16_insider_risk_state",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_quiet": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e16_insider_risk_state",
+              "condition": "data.value.stage === 'defend'",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_attack_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e16_insider_risk_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_defend_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e16_insider_risk_defend_complete",
+              "condition": "value === true && globalVars.episode_e16_insider_risk_defend_percent >= 85",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_caught": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e16_insider_risk_state",
+              "condition": "data.value.done.includes('debrief')",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_quiet": false
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e16_insider_risk_state",
+              "condition": "data.value.debriefSeen === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_quiet": false
+              }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca16_out": true
+              }
+            },
+            {
+              "eventPattern": "episode_world_beat",
+              "condition": "data.beatId === 'ross_desk'",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_on": true,
+                "ca16_w1_live": true,
+                "ca16_room_live": true,
+                "ca16_desk_show": true
+              },
+              "unlockAim": "leaver_desk_aim",
+              "actions": [
+                {
+                  "type": "set_costume",
+                  "costume": "ross"
+                }
+              ]
+            },
+            {
+              "eventPattern": "episode_world_beat",
+              "condition": "data.beatId === 'corner'",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w2_on": true,
+                "ca16_w2_live": true,
+                "ca16_room_live": true,
+                "ca16_list_show": true
+              },
+              "unlockAim": "leaver_desk_aim",
+              "unlockTask": [
+                "answer_craig",
+                "deal_with_printout"
+              ]
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "cooldown": 0,
+              "setGlobal": {
+                "ca16_in_op": true
+              }
+            },
+            {
+              "eventPattern": "room_entered:training_room",
+              "cooldown": 0,
+              "setGlobal": {
+                "ca16_in_op": false
+              }
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w1_live === true && !globalVars.ca16_w1_seen",
+              "setGlobal": {
+                "ca16_w1_seen": true
+              }
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w2_live === true && !globalVars.ca16_w2_seen",
+              "setGlobal": {
+                "ca16_w2_seen": true
+              }
+            },
+            {
+              "eventPattern": "item_picked_up:ca16_ross_mug",
+              "condition": "data.itemId === 'ca16_ross_mug' && globalVars.ca16_ross_mug_to === '' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_mug_to": "held"
+              }
+            },
+            {
+              "eventPattern": "item_picked_up:ca16_ross_photo",
+              "condition": "data.itemId === 'ca16_ross_photo' && globalVars.ca16_ross_photo_to === '' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_photo_to": "held"
+              }
+            },
+            {
+              "eventPattern": "item_picked_up:ca16_ross_usb",
+              "condition": "data.itemId === 'ca16_ross_usb' && globalVars.ca16_ross_usb_to === '' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_usb_to": "held"
+              }
+            },
+            {
+              "eventPattern": "item_picked_up:ca16_ross_pass",
+              "condition": "data.itemId === 'ca16_ross_pass' && globalVars.ca16_ross_pass_to === '' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_pass_to": "held"
+              }
+            },
+            {
+              "eventPattern": "item_picked_up:ca16_ross_notes",
+              "condition": "data.itemId === 'ca16_ross_notes' && globalVars.ca16_ross_notes_to === '' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_notes_to": "held"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_mug",
+              "condition": "!data.into && globalVars.ca16_ross_mug_to === 'held' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_mug_to": ""
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_photo",
+              "condition": "!data.into && globalVars.ca16_ross_photo_to === 'held' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_photo_to": ""
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_usb",
+              "condition": "!data.into && globalVars.ca16_ross_usb_to === 'held' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_usb_to": ""
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_pass",
+              "condition": "!data.into && globalVars.ca16_ross_pass_to === 'held' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_pass_to": ""
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_notes",
+              "condition": "!data.into && globalVars.ca16_ross_notes_to === 'held' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_notes_to": ""
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_mug",
+              "condition": "data.into === 'ca16_ross_box' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_mug_to": "box"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_mug",
+              "condition": "data.into === 'ca16_handover_folder' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_mug_to": "folder"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_mug",
+              "condition": "data.into === 'ca16_it_returns' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_mug_to": "returns"
+              },
+              "actions": [
+                {
+                  "type": "hint",
+                  "title": "Ross's desk",
+                  "message": "That was Ross's own. It could have gone home with him."
+                }
+              ]
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_mug",
+              "condition": "data.into === 'ca16_conf_waste' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_mug_to": "waste"
+              },
+              "actions": [
+                {
+                  "type": "hint",
+                  "title": "Ross's desk",
+                  "message": "That was Ross's own. It could have gone home with him."
+                }
+              ]
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_photo",
+              "condition": "data.into === 'ca16_ross_box' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_photo_to": "box"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_photo",
+              "condition": "data.into === 'ca16_handover_folder' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_photo_to": "folder"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_photo",
+              "condition": "data.into === 'ca16_it_returns' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_photo_to": "returns"
+              },
+              "actions": [
+                {
+                  "type": "hint",
+                  "title": "Ross's desk",
+                  "message": "That was Ross's own. It could have gone home with him."
+                }
+              ]
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_photo",
+              "condition": "data.into === 'ca16_conf_waste' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_photo_to": "waste"
+              },
+              "actions": [
+                {
+                  "type": "hint",
+                  "title": "Ross's desk",
+                  "message": "That was Ross's own. It could have gone home with him."
+                }
+              ]
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_usb",
+              "condition": "data.into === 'ca16_ross_box' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_usb_to": "box"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_usb",
+              "condition": "data.into === 'ca16_handover_folder' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_usb_to": "folder"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_usb",
+              "condition": "data.into === 'ca16_it_returns' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_usb_to": "returns"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_usb",
+              "condition": "data.into === 'ca16_conf_waste' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_usb_to": "waste"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_pass",
+              "condition": "data.into === 'ca16_ross_box' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_pass_to": "box"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_pass",
+              "condition": "data.into === 'ca16_handover_folder' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_pass_to": "folder"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_pass",
+              "condition": "data.into === 'ca16_it_returns' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_pass_to": "returns"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_pass",
+              "condition": "data.into === 'ca16_conf_waste' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_pass_to": "waste"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_notes",
+              "condition": "data.into === 'ca16_ross_box' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_notes_to": "box"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_notes",
+              "condition": "data.into === 'ca16_handover_folder' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_notes_to": "folder"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_notes",
+              "condition": "data.into === 'ca16_it_returns' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_notes_to": "returns"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_ross_notes",
+              "condition": "data.into === 'ca16_conf_waste' && !globalVars.ca16_w1_placed",
+              "setGlobal": {
+                "ca16_ross_notes_to": "waste"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_mug_to",
+              "condition": "globalVars.ca16_ross_mug_to !== '' && globalVars.ca16_ross_mug_to !== 'held' && globalVars.ca16_ross_photo_to !== '' && globalVars.ca16_ross_photo_to !== 'held' && globalVars.ca16_ross_usb_to !== '' && globalVars.ca16_ross_usb_to !== 'held' && globalVars.ca16_ross_pass_to !== '' && globalVars.ca16_ross_pass_to !== 'held' && globalVars.ca16_ross_notes_to !== '' && globalVars.ca16_ross_notes_to !== 'held' && !globalVars.ca16_w1_placed",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_cleared": true,
+                "ca16_w1_placed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_photo_to",
+              "condition": "globalVars.ca16_ross_mug_to !== '' && globalVars.ca16_ross_mug_to !== 'held' && globalVars.ca16_ross_photo_to !== '' && globalVars.ca16_ross_photo_to !== 'held' && globalVars.ca16_ross_usb_to !== '' && globalVars.ca16_ross_usb_to !== 'held' && globalVars.ca16_ross_pass_to !== '' && globalVars.ca16_ross_pass_to !== 'held' && globalVars.ca16_ross_notes_to !== '' && globalVars.ca16_ross_notes_to !== 'held' && !globalVars.ca16_w1_placed",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_cleared": true,
+                "ca16_w1_placed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_usb_to",
+              "condition": "globalVars.ca16_ross_mug_to !== '' && globalVars.ca16_ross_mug_to !== 'held' && globalVars.ca16_ross_photo_to !== '' && globalVars.ca16_ross_photo_to !== 'held' && globalVars.ca16_ross_usb_to !== '' && globalVars.ca16_ross_usb_to !== 'held' && globalVars.ca16_ross_pass_to !== '' && globalVars.ca16_ross_pass_to !== 'held' && globalVars.ca16_ross_notes_to !== '' && globalVars.ca16_ross_notes_to !== 'held' && !globalVars.ca16_w1_placed",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_cleared": true,
+                "ca16_w1_placed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_pass_to",
+              "condition": "globalVars.ca16_ross_mug_to !== '' && globalVars.ca16_ross_mug_to !== 'held' && globalVars.ca16_ross_photo_to !== '' && globalVars.ca16_ross_photo_to !== 'held' && globalVars.ca16_ross_usb_to !== '' && globalVars.ca16_ross_usb_to !== 'held' && globalVars.ca16_ross_pass_to !== '' && globalVars.ca16_ross_pass_to !== 'held' && globalVars.ca16_ross_notes_to !== '' && globalVars.ca16_ross_notes_to !== 'held' && !globalVars.ca16_w1_placed",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_cleared": true,
+                "ca16_w1_placed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_notes_to",
+              "condition": "globalVars.ca16_ross_mug_to !== '' && globalVars.ca16_ross_mug_to !== 'held' && globalVars.ca16_ross_photo_to !== '' && globalVars.ca16_ross_photo_to !== 'held' && globalVars.ca16_ross_usb_to !== '' && globalVars.ca16_ross_usb_to !== 'held' && globalVars.ca16_ross_pass_to !== '' && globalVars.ca16_ross_pass_to !== 'held' && globalVars.ca16_ross_notes_to !== '' && globalVars.ca16_ross_notes_to !== 'held' && !globalVars.ca16_w1_placed",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_cleared": true,
+                "ca16_w1_placed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_placed",
+              "condition": "value === true && !globalVars.ca16_w1_done",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_live": false
+              },
+              "actions": [
+                {
+                  "type": "clear_costume"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_box",
+                  "roomId": "open_plan"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_mug",
+                  "condition": "globalVars.ca16_ross_mug_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_photo",
+                  "condition": "globalVars.ca16_ross_photo_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_usb",
+                  "condition": "globalVars.ca16_ross_usb_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_pass",
+                  "condition": "globalVars.ca16_ross_pass_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_notes",
+                  "condition": "globalVars.ca16_ross_notes_to === 'held'"
+                }
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_placed",
+              "condition": "value === true && !globalVars.ca16_w1_done",
+              "onceOnly": true,
+              "delayMs": 300,
+              "setGlobal": {
+                "ca16_box_sealed_show": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_placed",
+              "condition": "value === true && !globalVars.ca16_in_op",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_placed",
+              "condition": "value === true && !globalVars.ca16_ross_walking && !globalVars.ca16_w1_done",
+              "onceOnly": true,
+              "delayMs": 25000,
+              "setGlobal": {
+                "ca16_ross_late": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_out",
+              "condition": "value === true && !globalVars.ca16_w1_done",
+              "onceOnly": true,
+              "delayMs": 26000,
+              "setGlobal": {
+                "ca16_w1_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_live": false,
+                "ca16_room_live": false,
+                "ca16_desk_show": false,
+                "ca16_box_sealed_show": false
+              },
+              "actions": [
+                {
+                  "type": "clear_costume"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_mug",
+                  "roomId": "open_plan",
+                  "condition": "globalVars.ca16_ross_mug_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_photo",
+                  "roomId": "open_plan",
+                  "condition": "globalVars.ca16_ross_photo_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_usb",
+                  "roomId": "open_plan",
+                  "condition": "globalVars.ca16_ross_usb_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_pass",
+                  "roomId": "open_plan",
+                  "condition": "globalVars.ca16_ross_pass_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_notes",
+                  "roomId": "open_plan",
+                  "condition": "globalVars.ca16_ross_notes_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_mug",
+                  "roomId": "training_room",
+                  "condition": "globalVars.ca16_ross_mug_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_photo",
+                  "roomId": "training_room",
+                  "condition": "globalVars.ca16_ross_photo_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_usb",
+                  "roomId": "training_room",
+                  "condition": "globalVars.ca16_ross_usb_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_pass",
+                  "roomId": "training_room",
+                  "condition": "globalVars.ca16_ross_pass_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_notes",
+                  "roomId": "training_room",
+                  "condition": "globalVars.ca16_ross_notes_to === ''"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_box",
+                  "roomId": "open_plan"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_box_sealed",
+                  "roomId": "open_plan"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_mug",
+                  "condition": "globalVars.ca16_ross_mug_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_photo",
+                  "condition": "globalVars.ca16_ross_photo_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_usb",
+                  "condition": "globalVars.ca16_ross_usb_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_pass",
+                  "condition": "globalVars.ca16_ross_pass_to === 'held'"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_ross_notes",
+                  "condition": "globalVars.ca16_ross_notes_to === 'held'"
+                }
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_done",
+              "condition": "value === true && globalVars.ca16_w1_on === true && globalVars.ca16_w1_cleared === true",
+              "onceOnly": true,
+              "completeTask": "clear_ross_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_done",
+              "condition": "value === true && globalVars.ca16_w1_on === true && !globalVars.ca16_w1_cleared && globalVars.ca16_ross_leaving === true",
+              "onceOnly": true,
+              "completeTask": "clear_ross_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_done",
+              "condition": "value === true && globalVars.ca16_w1_on === true && !globalVars.ca16_w1_cleared && !globalVars.ca16_ross_leaving",
+              "onceOnly": true,
+              "skipTask": "clear_ross_desk"
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca16_w1_placed === true",
+              "delayMs": 4000,
+              "actions": [
+                {
+                  "type": "clear_costume"
+                }
+              ]
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca16_w1_done === true",
+              "delayMs": 4000,
+              "actions": [
+                {
+                  "type": "clear_costume"
+                }
+              ]
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca16_w1_placed === true && !globalVars.ca16_w1_done",
+              "delayMs": 4000,
+              "setGlobal": {
+                "ca16_w1_done": true
+              }
+            },
+            {
+              "eventPattern": "item_picked_up:ca16_client_list",
+              "condition": "data.itemId === 'ca16_client_list' && globalVars.ca16_list_to === '' && !globalVars.ca16_w2_done",
+              "setGlobal": {
+                "ca16_list_to": "held",
+                "ca16_list_moved": true
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_client_list",
+              "condition": "data.into === 'ca16_handover_folder' && !globalVars.ca16_w2_done",
+              "setGlobal": {
+                "ca16_list_to": "folder"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_client_list",
+              "condition": "data.into === 'ca16_conf_waste' && !globalVars.ca16_w2_done",
+              "setGlobal": {
+                "ca16_list_to": "waste"
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_client_list",
+              "condition": "!data.into && globalVars.ca16_list_to === 'held' && !globalVars.ca16_w2_done",
+              "setGlobal": {
+                "ca16_list_to": ""
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_craig_choice",
+              "condition": "value === 'route'",
+              "onceOnly": true,
+              "completeTask": "answer_craig"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_craig_choice",
+              "condition": "value === 'join'",
+              "onceOnly": true,
+              "completeTask": "answer_craig"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_craig_choice",
+              "condition": "value === 'change'",
+              "onceOnly": true,
+              "completeTask": "answer_craig"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_list_to",
+              "condition": "value === 'folder'",
+              "onceOnly": true,
+              "completeTask": "deal_with_printout"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_list_to",
+              "condition": "value === 'waste'",
+              "onceOnly": true,
+              "completeTask": "deal_with_printout"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_craig_choice",
+              "condition": "globalVars.ca16_craig_choice !== '' && globalVars.ca16_list_to !== '' && globalVars.ca16_list_to !== 'held' && !globalVars.ca16_w2_done",
+              "setGlobal": {
+                "ca16_w2_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_list_to",
+              "condition": "globalVars.ca16_craig_choice !== '' && globalVars.ca16_list_to !== '' && globalVars.ca16_list_to !== 'held' && !globalVars.ca16_w2_done",
+              "setGlobal": {
+                "ca16_w2_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w2_live": false,
+                "ca16_room_live": false,
+                "ca16_list_show": false
+              },
+              "actions": [
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_client_list",
+                  "roomId": "open_plan"
+                },
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_client_list",
+                  "roomId": "training_room"
+                },
+                {
+                  "type": "remove_item",
+                  "item": "ca16_client_list",
+                  "condition": "globalVars.ca16_list_to === 'held'"
+                }
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_done",
+              "condition": "value === true && globalVars.ca16_list_to === 'held'",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_list_to": "kept"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_done",
+              "condition": "value === true && globalVars.ca16_list_to === ''",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_list_to": "left"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_done",
+              "condition": "value === true && globalVars.ca16_craig_choice === ''",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_craig_choice": "gone"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_done",
+              "condition": "value === true && globalVars.ca16_w2_on === true && globalVars.ca16_craig_choice === 'gone'",
+              "onceOnly": true,
+              "delayMs": 500,
+              "skipTask": "answer_craig"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_done",
+              "condition": "value === true && globalVars.ca16_w2_on === true && globalVars.ca16_list_to !== 'folder' && globalVars.ca16_list_to !== 'waste'",
+              "onceOnly": true,
+              "delayMs": 500,
+              "skipTask": "deal_with_printout"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_live",
+              "condition": "value === true && !globalVars.ca16_w1_on",
+              "onceOnly": true,
+              "skipTask": "clear_ross_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_done",
+              "condition": "value === true && !globalVars.ca16_w2_on && globalVars.ca16_w1_on === true",
+              "onceOnly": true,
+              "skipTask": [
+                "answer_craig",
+                "deal_with_printout"
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_walking",
+              "condition": "value === true && !globalVars.ca16_ross_leaving && !globalVars.ca16_w1_done",
+              "onceOnly": true,
+              "delayMs": 23500,
+              "setGlobal": {
+                "ca16_w1_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_late",
+              "condition": "value === true && !globalVars.ca16_ross_walking && !globalVars.ca16_w1_done",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "setGlobal": {
+                "ca16_w1_done": true
+              }
+            },
+            {
+              "eventPattern": "item_dropped:ca16_client_list",
+              "condition": "data.into === 'ca16_copier_bin' && !globalVars.ca16_w2_done",
+              "setGlobal": {
+                "ca16_list_to": "waste"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_done",
+              "condition": "value === true && !globalVars.ca16_w1_on",
+              "onceOnly": true,
+              "skipTask": "clear_ross_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w2_done",
+              "condition": "value === true && !globalVars.ca16_w2_on && !globalVars.ca16_w1_on",
+              "onceOnly": true,
+              "skipTask": [
+                "answer_craig",
+                "deal_with_printout"
+              ]
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "unlockAim": "colleague_visit_aim"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_done",
+              "condition": "value === true && globalVars.kit_ca16_out === true",
+              "onceOnly": true,
+              "completeTask": "see_colleague"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e16_insider_risk_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca16_done !== true && globalVars.kit_ca16_out === true",
+              "onceOnly": true,
+              "skipTask": "see_colleague"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_done",
+              "condition": "value === true && globalVars.kit_ca16_out === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca16_desk_visited": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "kit_darren_price",
+          "displayName": "Darren Price",
+          "person": "darren_price",
+          "npcType": "person",
+          "position": {
+            "x": 2.5,
+            "y": 7.0
+          },
+          "spriteSheet": "darren_price",
+          "spriteTalk": "assets/characters/darren_price_talk.png",
+          "spriteVisemes": "assets/characters/darren_price_visemes.png",
+          "storyPath": "scenarios/_office_kit/ink/darren_price_ambient.json",
+          "currentKnot": "start",
+          "needsHome": {
+            "room": "training_room",
+            "x": 2.5,
+            "y": 7.0,
+            "facing": "south"
+          },
+          "needsRooms": [
+            "training_room"
+          ],
+          "voice": {
+            "name": "Orus",
+            "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "needsSpeed": 90,
+          "chatterCooldownMin": 5,
+          "needs": {
+            "thirst": {
+              "decayPerMin": 30,
+              "urgentAt": 50,
+              "initial": 65
+            }
+          },
+          "chatter": {
+            "kit_quayholt": {
+              "lines": [
+                "Busy on the awareness side.",
+                "Just grabbing some water."
+              ],
+              "requireGlobal": {
+                "kit_quiet": false
+              }
+            }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_out",
+              "condition": "value === true && globalVars.kit_ca16_out === true",
+              "onceOnly": true,
+              "needs": "suspend"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_done",
+              "condition": "value === true && globalVars.kit_ca16_out === true",
+              "onceOnly": true,
+              "needs": "resume"
+            }
+          ]
+        },
+        {
+          "id": "kit_niamh_doherty",
+          "displayName": "Niamh Doherty",
+          "person": "niamh_doherty",
+          "npcType": "person",
+          "position": {
+            "x": 4.0,
+            "y": 7.0
+          },
+          "spriteSheet": "niamh_doherty",
+          "spriteTalk": "assets/characters/niamh_doherty_talk.png",
+          "spriteVisemes": "assets/characters/niamh_doherty_visemes.png",
+          "storyPath": "scenarios/_office_kit/ink/niamh_doherty_ambient.json",
+          "currentKnot": "start",
+          "needsHome": "kit_ca16_pc",
+          "needsRooms": [
+            "training_room"
+          ],
+          "voice": {
+            "name": "Leda",
+            "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "needsSpeed": 90,
+          "chatterCooldownMin": 5,
+          "needs": {
+            "thirst": {
+              "decayPerMin": 0.01,
+              "urgentAt": 50,
+              "initial": 55
+            },
+            "work": {
+              "decayPerMin": 0.01,
+              "urgentAt": 50,
+              "initial": 90
+            }
+          },
+          "chatter": {
+            "kit_quayholt": {
+              "lines": [
+                "Newsletter's nearly done.",
+                "Could murder a cuppa."
+              ],
+              "requireGlobal": {
+                "kit_quiet": false
+              }
+            }
+          },
+          "workNeeds": [
+            "kit_ca16_signin"
+          ],
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_out",
+              "condition": "value === true && globalVars.kit_ca16_out === true",
+              "onceOnly": true,
+              "needs": {
+                "set": {
+                  "work": 10
+                }
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_out",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Hang on, my screen's thrown me out."
+            },
+            {
+              "eventPattern": "npc_use_failed:kit_niamh_doherty",
+              "condition": "data.objectId === 'kit_ca16_pc' && globalVars.kit_ca16_out === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca16_signin_failed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_signin_failed",
+              "condition": "value === true && globalVars.kit_ca16_out === true",
+              "onceOnly": true,
+              "delayMs": 250,
+              "needs": "suspend"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_signin_failed",
+              "condition": "value === true && globalVars.kit_ca16_out === true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 6,
+                  "y": 5
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:kit_niamh_doherty",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_failed === true && !globalVars.kit_ca16_there",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca16_there": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_there",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_choice === '' && !globalVars.kit_ca16_done",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "It won't take my password at all. Could I borrow your login for an hour?",
+              "targetKnot": "ca16_signin",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_there",
+              "condition": "value === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === ''",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "setGlobal": {
+                "kit_ca16_asked": true
+              },
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "kit_ca16_signin_choice",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "conversation_closed:kit_niamh_doherty",
+              "condition": "globalVars.kit_ca16_signin_choice === 'asked' && globalVars.kit_ca16_out === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca16_signin_choice": "silent"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_signin_choice",
+              "condition": "value !== '' && value !== 'asked' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "needs": "resume"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_signin_choice",
+              "condition": "value !== '' && value !== 'asked' && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done",
+              "onceOnly": true,
+              "delayMs": 6000,
+              "setGlobal": {
+                "kit_ca16_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_done",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_choice === 'asked'",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca16_signin_choice": "silent"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_done",
+              "condition": "value === true && globalVars.kit_ca16_out === true",
+              "onceOnly": true,
+              "needs": "resume"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_done",
+              "condition": "value === true && globalVars.kit_ca16_out === true",
+              "onceOnly": true,
+              "needs": {
+                "set": {
+                  "work": 90
+                }
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca16_there === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_asked !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "It won't take my password at all. Could I borrow your login for an hour?",
+              "targetKnot": "ca16_signin",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca16_there === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_asked !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "setGlobal": {
+                "kit_ca16_asked": true
+              },
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "kit_ca16_signin_choice",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca16_there === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_asked === true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "kit_ca16_signin_choice",
+              "askCueMs": 45000,
+              "askCueQuiet": true
+            }
+          ]
+        },
+        {
+          "id": "ross_garside_intro",
+          "displayName": "Ross Garside",
+          "npcType": "person",
+          "position": {
+            "x": 8.6,
+            "y": 2.7
+          },
+          "spriteSheet": "ross_garside",
+          "spriteTalk": "assets/characters/ross_garside_talk_init.png",
+          "spriteVisemes": "assets/characters/ross_garside_visemes.png",
+          "storyPath": "scenarios/ca16_insider_risk/ink/ross_garside.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Charon",
+            "style": "Ross Garside, Quayholt's account manager, in his 50s, white, calm and a little weary after twelve years at the firm. Speak with a consistent north-east England accent from Tyneside throughout, do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "game_loaded",
+              "condition": "!globalVars.ca16_ross_intro && !globalVars.kit_quiet && !globalVars.ca16_w1_on",
+              "onceOnly": true,
+              "delayMs": 20000,
+              "bark": "Last week, then. Twelve years, and it all fits in one box.",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "ca16_ross_intro": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_intro",
+              "condition": "value === true && !globalVars.kit_quiet",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "walkOut": {
+                "to": "open_plan"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_quiet",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_ross_intro": true
+              },
+              "walkOut": {
+                "to": "open_plan"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_live",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setVisible": false
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "kiosk",
+          "id": "training_kiosk",
+          "name": "Training kiosk",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A touch-screen training kiosk for the Quayholt leaver-week training: first this week's ordinary choices, then where each led, then the seat of the person who sent the offer, then the messages to handle and a fair way to raise a concern.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
+              "value": "A touch-screen training kiosk for the Quayholt leaver-week training. Episode finished."
+            }
+          ],
+          "minigameData": {
+            "episodeId": "e16_insider_risk"
+          }
+        },
+        {
+          "type": "water_cooler",
+          "id": "kit_cooler",
+          "name": "Water cooler",
+          "sprite": "water_cooler1",
+          "takeable": false,
+          "interactable": false,
+          "observations": "The office water cooler. Staff wander over for a refill.",
+          "position": {
+            "x": 8.2,
+            "y": 5.6
+          },
+          "affordance": {
+            "satisfies": "thirst",
+            "restores": 70,
+            "useSeconds": 20,
+            "useFrom": {
+              "dx": 0,
+              "dy": 1.25
+            },
+            "capacity": 2,
+            "chatter": "kit_quayholt"
+          }
+        },
+        {
+          "type": "pc",
+          "id": "kit_ca16_pc",
+          "name": "Niamh's PC",
+          "sprite": "pc1",
+          "workstation": true,
+          "owner": "kit_niamh_doherty",
+          "lockChance": 0,
+          "affordance": {
+            "satisfies": "work",
+            "restores": 60,
+            "useSeconds": 2,
+            "useFrom": {
+              "dx": 0,
+              "dy": -1
+            }
+          },
+          "takeable": false,
+          "interactable": true,
+          "requiresItem": "kit_ca16_gate_item",
+          "triggerOnInteract": [],
+          "requiresItemHint": "Niamh's PC. It's hers to sign in to.",
+          "requiresItemHintVariants": [
+            {
+              "condition": "globalVars.kit_ca16_signin_choice === 'lend'",
+              "value": "Niamh's PC, signed in under your login."
+            },
+            {
+              "condition": "globalVars.kit_ca16_out === true",
+              "value": "Niamh's PC, on the sign-in screen."
+            }
+          ],
+          "position": {
+            "x": 3.9375,
+            "y": 6.96875,
+            "elevation": 24.2
+          },
+          "spriteVariants": [
+            {
+              "condition": "globalVars.kit_ca16_signin_choice === 'lend'",
+              "value": "pc1"
+            },
+            {
+              "condition": "globalVars.kit_ca16_out === true",
+              "value": "pc1_locked"
+            }
+          ],
+          "observations": "Niamh's PC."
+        },
+        {
+          "type": "binders",
+          "id": "kit_ca16_binders",
+          "name": "Binders",
+          "sprite": "binders1",
+          "takeable": false,
+          "interactable": false,
+          "position": {
+            "x": 6.47,
+            "y": 7.75
+          },
+          "observations": "Box files, moved over to clear the desk."
+        }
+      ]
+    },
+    "open_plan": {
+      "type": "room_quayholt_open_plan",
+      "chatBackground": "assets/backgrounds/rooms/aw_quayholt_open_plan_blended.png",
+      "door_sign": "Open-Plan Office",
+      "lighting": {
+        "lights": [
+          { "x": 12.3, "y": 3.6, "color": "#dfe8f4", "radius": 110, "intensity": 0.25 }
+        ]
+      },
+      "connections": {
+        "west": "training_room"
+      },
+      "npcs": [
+        {
+          "id": "ross_garside",
+          "displayName": "Ross Garside",
+          "npcType": "person",
+          "position": {
+            "x": 2.4,
+            "y": 5.4
+          },
+          "spriteSheet": "ross_garside",
+          "spriteTalk": "assets/characters/ross_garside_talk_init.png",
+          "spriteVisemes": "assets/characters/ross_garside_visemes.png",
+          "storyPath": "scenarios/ca16_insider_risk/ink/ross_garside.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Charon",
+            "style": "Ross Garside, Quayholt's account manager, in his 50s, white, calm and a little weary after twelve years at the firm. Speak with a consistent north-east England accent from Tyneside throughout, do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "initiallyHidden": true
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_placed",
+              "condition": "value === true && globalVars.ca16_in_op === true && !globalVars.ca16_w1_done",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "setGlobal": {
+                "ca16_ross_walking": true
+              },
+              "walkIn": {
+                "from": "training_room"
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:ross_garside",
+              "condition": "data.owner === 'walk' && globalVars.ca16_w1_placed === true && !globalVars.ca16_w1_done",
+              "onceOnly": true,
+              "actions": [
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_ross_box_sealed",
+                  "roomId": "open_plan"
+                }
+              ],
+              "bark": "That's me, then. Mind how you go.",
+              "setGlobal": {
+                "ca16_ross_leaving": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_ross_leaving",
+              "condition": "value === true",
+              "onceOnly": true,
+              "delayMs": 3500,
+              "setGlobal": {
+                "ca16_ross_out": true
+              },
+              "walkOut": {
+                "to": "training_room"
+              }
+            },
+            {
+              "eventPattern": "npc_left:ross_garside",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca16_w1_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "walkOut": {
+                "to": "training_room"
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.ca16_w1_done === true",
+              "setVisible": false
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w1_done === true",
+              "setVisible": false
+            }
+          ]
+        },
+        {
+          "id": "craig_pickering",
+          "displayName": "Craig Pickering",
+          "npcType": "person",
+          "position": {
+            "x": 9.0,
+            "y": 8.4
+          },
+          "spriteSheet": "craig_pickering",
+          "spriteTalk": "assets/characters/craig_pickering_talk_init.png",
+          "spriteVisemes": "assets/characters/craig_pickering_visemes.png",
+          "storyPath": "scenarios/ca16_insider_risk/ink/craig_pickering.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Fenrir",
+            "style": "Craig Pickering, a Quayholt colleague in his 30s, easy-going and chatty. Speak with a consistent Bristol accent throughout, do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "needsHome": "ca16_op_cooler",
+          "needsRooms": [
+            "open_plan"
+          ],
+          "needsSpeed": 95,
+          "chatterCooldownMin": 5,
+          "needs": {
+            "thirst": {
+              "decayPerMin": 0.01,
+              "urgentAt": 50,
+              "initial": 90
+            }
+          },
+          "chatter": {
+            "ca16_open_plan": {
+              "lines": [
+                "Is it Friday yet? Oh, it is.",
+                "Anyone want a brew?"
+              ],
+              "requireGlobal": {
+                "ca16_room_live": true
+              }
+            }
+          },
+          "exchanges": [
+            {
+              "with": "sofia_marchetti",
+              "knot": "ca16_cooler_talk",
+              "topic": "ca16_open_plan",
+              "requireGlobal": {
+                "ca16_w2_live": true
+              }
+            }
+          ],
+          "eventMappings": [
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w1_live === true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Leaving do's at six, Ross. Don't forget your stick, all your contacts are on it.",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w2_live === true && !globalVars.heard_ca16_cooler_talk",
+              "needs": {
+                "set": {
+                  "thirst": 5
+                }
+              }
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w2_live === true && !globalVars.heard_ca16_cooler_talk && globalVars.ca16_craig_choice === '' && !globalVars.ca16_craig_asked",
+              "onceOnly": true,
+              "delayMs": 30000,
+              "setGlobal": {
+                "ca16_craig_asked": true,
+                "ca16_craig_asked_pre": true
+              },
+              "bark": "You heard? Ross and Samira, both in with HR this week. Bet they're off to the same place. What do you reckon?",
+              "targetKnot": "ca16_turn",
+              "askCue": true,
+              "askCueUntil": "ca16_craig_choice",
+              "askCueMs": 45000,
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && globalVars.heard_ca16_cooler_talk === true && globalVars.ca16_cooler_done === true && !globalVars.ca16_craig_asked",
+              "delayMs": 15000,
+              "maxTriggers": 1,
+              "setGlobal": {
+                "ca16_craig_asked_re": true
+              },
+              "bark": "She'd know, wouldn't she? What do you reckon?",
+              "targetKnot": "ca16_turn",
+              "askCue": true,
+              "askCueUntil": "ca16_craig_choice",
+              "askCueMs": 45000,
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && !globalVars.heard_ca16_cooler_talk && globalVars.ca16_craig_asked === true",
+              "delayMs": 4000,
+              "maxTriggers": 1,
+              "bark": "You heard? Ross and Samira, both in with HR this week. Bet they're off to the same place. What do you reckon?",
+              "targetKnot": "ca16_turn",
+              "askCue": true,
+              "askCueUntil": "ca16_craig_choice",
+              "askCueMs": 45000,
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "npc_exchange_heard:ca16_cooler_talk",
+              "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && !globalVars.ca16_craig_asked_pre && !globalVars.ca16_craig_asked_re && !globalVars.ca16_craig_asked_l5 && !globalVars.ca16_craig_asked_rl",
+              "onceOnly": true,
+              "delayMs": 45000,
+              "setGlobal": {
+                "ca16_craig_asked": true,
+                "ca16_craig_asked_bk": true
+              },
+              "bark": "She'd know, wouldn't she? What do you reckon?",
+              "targetKnot": "ca16_turn",
+              "askCue": true,
+              "askCueUntil": "ca16_craig_choice",
+              "askCueMs": 45000,
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "npc_chatted:ca16_op_cooler",
+              "condition": "data.lineId === 'ca16_cooler_talk:5' && globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && !globalVars.ca16_craig_asked_pre && !globalVars.ca16_craig_asked_re && !globalVars.ca16_craig_asked_bk && !globalVars.ca16_craig_asked_rl",
+              "onceOnly": true,
+              "delayMs": 6000,
+              "setGlobal": {
+                "ca16_craig_asked": true,
+                "ca16_craig_asked_l5": true
+              },
+              "bark": "She'd know, wouldn't she? What do you reckon?",
+              "targetKnot": "ca16_turn",
+              "askCue": true,
+              "askCueUntil": "ca16_craig_choice",
+              "askCueMs": 45000,
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && globalVars.heard_ca16_cooler_talk === true && globalVars.ca16_craig_asked === true",
+              "delayMs": 45000,
+              "maxTriggers": 1,
+              "bark": "She'd know, wouldn't she? What do you reckon?",
+              "targetKnot": "ca16_turn",
+              "askCue": true,
+              "askCueUntil": "ca16_craig_choice",
+              "askCueMs": 45000,
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && globalVars.heard_ca16_cooler_talk === true && globalVars.ca16_craig_asked_re === true",
+              "delayMs": 45000,
+              "maxTriggers": 1,
+              "bark": "She'd know, wouldn't she? What do you reckon?",
+              "targetKnot": "ca16_turn",
+              "askCue": true,
+              "askCueUntil": "ca16_craig_choice",
+              "askCueMs": 45000,
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "npc_chatted:ca16_op_cooler",
+              "condition": "data.lineId === 'ca16_cooler_talk:5'",
+              "delayMs": 5500,
+              "setGlobal": {
+                "ca16_cooler_done": true
+              }
+            },
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w2_live === true && globalVars.ca16_craig_choice === '' && globalVars.heard_ca16_cooler_talk === true && !globalVars.ca16_craig_asked_pre && !globalVars.ca16_craig_asked_re && !globalVars.ca16_craig_asked_bk && !globalVars.ca16_craig_asked_l5 && !globalVars.ca16_craig_asked_rl",
+              "delayMs": 40000,
+              "maxTriggers": 1,
+              "setGlobal": {
+                "ca16_craig_asked": true,
+                "ca16_craig_asked_rl": true
+              },
+              "bark": "She'd know, wouldn't she? What do you reckon?",
+              "targetKnot": "ca16_turn",
+              "askCue": true,
+              "askCueUntil": "ca16_craig_choice",
+              "askCueMs": 45000,
+              "whenPerceivable": true
+            }
+          ]
+        },
+        {
+          "id": "samira_nawaz",
+          "displayName": "Samira Nawaz",
+          "npcType": "person",
+          "position": {
+            "x": 10.75,
+            "y": 5.0
+          },
+          "spriteSheet": "samira_nawaz",
+          "spriteTalk": "assets/characters/samira_nawaz_talk_init.png",
+          "spriteVisemes": "assets/characters/samira_nawaz_visemes.png",
+          "storyPath": "scenarios/ca16_insider_risk/ink/samira_nawaz.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Autonoe",
+            "style": "Samira Nawaz, a Quayholt colleague in her 30s, quick, practical and observant. Speak with a consistent southern English accent throughout, do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "needsHome": "ca16_op_pc_samira",
+          "needsRooms": [
+            "open_plan"
+          ],
+          "needsSpeed": 95,
+          "chatterCooldownMin": 5,
+          "needs": {
+            "thirst": {
+              "decayPerMin": 0.01,
+              "urgentAt": 50,
+              "initial": 90
+            },
+            "work": {
+              "decayPerMin": 0.01,
+              "urgentAt": 50,
+              "initial": 90
+            }
+          },
+          "chatter": {
+            "ca16_open_plan": {
+              "lines": [
+                "Back in a minute."
+              ],
+              "requireGlobal": {
+                "ca16_room_live": true
+              }
+            }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w1_live === true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "needs": "suspend",
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 9,
+                  "y": 3
+                },
+                "speed": 90
+              },
+              "bark": "Sorry, I need to take this.",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "ca16_saw_samira_call": true
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:samira_nawaz",
+              "condition": "data.owner !== 'needs'",
+              "onceOnly": true,
+              "delayMs": 25000,
+              "needs": "resume"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_w1_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "needs": "resume"
+            }
+          ]
+        },
+        {
+          "id": "sofia_marchetti",
+          "displayName": "Sofia Marchetti",
+          "npcType": "person",
+          "position": {
+            "x": 5.75,
+            "y": 8.0
+          },
+          "spriteSheet": "sofia_marchetti",
+          "spriteTalk": "assets/characters/sofia_marchetti_talk.png",
+          "spriteVisemes": "assets/characters/sofia_marchetti_visemes.png",
+          "storyPath": "scenarios/ca16_insider_risk/ink/sofia_marchetti_ca16.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Despina",
+            "style": "Quayholt's HR adviser, in her 30s, warm and approachable; second-generation Italian-British. Speak with a consistent southern English accent with a light Italian-British lilt throughout — do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "needsHome": "ca16_op_pc_sofia",
+          "needsRooms": [
+            "open_plan"
+          ],
+          "needsSpeed": 90,
+          "chatterCooldownMin": 5,
+          "needs": {
+            "thirst": {
+              "decayPerMin": 0.01,
+              "urgentAt": 50,
+              "initial": 90
+            },
+            "work": {
+              "decayPerMin": 0.01,
+              "urgentAt": 50,
+              "initial": 90
+            }
+          },
+          "chatter": {
+            "ca16_open_plan": {
+              "lines": [
+                "Just topping up my water."
+              ],
+              "requireGlobal": {
+                "ca16_room_live": true
+              }
+            }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "room_entered:open_plan",
+              "condition": "globalVars.ca16_w2_live === true && !globalVars.heard_ca16_cooler_talk",
+              "needs": {
+                "set": {
+                  "thirst": 5
+                }
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_list_sofia",
+              "condition": "value === true && globalVars.ca16_list_to === '' && !globalVars.ca16_list_moved && !globalVars.ca16_w2_done",
+              "onceOnly": true,
+              "needs": "suspend",
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 17,
+                  "y": 8
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:sofia_marchetti",
+              "condition": "data.owner !== 'needs' && globalVars.ca16_list_sofia === true && globalVars.ca16_list_to === '' && !globalVars.ca16_list_moved && !globalVars.ca16_w2_done",
+              "onceOnly": true,
+              "actions": [
+                {
+                  "type": "remove_world_item",
+                  "item": "ca16_client_list",
+                  "roomId": "open_plan"
+                }
+              ],
+              "setGlobal": {
+                "ca16_list_to": "found"
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:sofia_marchetti",
+              "condition": "data.owner !== 'needs' && globalVars.ca16_list_sofia === true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "needs": "resume"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca16_list_to",
+              "condition": "value === 'found'",
+              "onceOnly": true,
+              "bark": "Someone's left a client list on the copier. I'll put it with Ross's handover."
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "ca16_ross_mug",
+          "id": "ca16_ross_mug",
+          "name": "Ross's mug",
+          "sprite": "office-misc-cup2",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "ca16_desk_item",
+          "revealOnGlobal": "ca16_desk_show",
+          "observations": "My mug. Twelve years of tea out of this.",
+          "position": {
+            "x": 1.5625,
+            "y": 3.84375,
+            "elevation": 24.2
+          }
+        },
+        {
+          "type": "ca16_ross_photo",
+          "id": "ca16_ross_photo",
+          "name": "Photo",
+          "sprite": "picture3",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "ca16_desk_item",
+          "revealOnGlobal": "ca16_desk_show",
+          "observations": "The kids at Whitley Bay. That's coming home.",
+          "position": {
+            "x": 3.4375,
+            "y": 3.8125,
+            "elevation": 24.2
+          }
+        },
+        {
+          "type": "ca16_ross_usb",
+          "id": "ca16_ross_usb",
+          "name": "USB stick (account notes)",
+          "sprite": "usb_storage_swivel",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "ca16_desk_item",
+          "revealOnGlobal": "ca16_desk_show",
+          "observations": "Twelve years of contacts. Whoever takes over won't know who to ring. It's only notes.",
+          "position": {
+            "x": 2.5,
+            "y": 4.28125,
+            "elevation": 24.2
+          }
+        },
+        {
+          "type": "ca16_ross_pass",
+          "id": "ca16_ross_pass",
+          "name": "Ross's pass",
+          "sprite": "id_badge",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "ca16_desk_item",
+          "revealOnGlobal": "ca16_desk_show",
+          "observations": "My pass. I'll need it to get out of the building, won't I?",
+          "position": {
+            "x": 2.125,
+            "y": 5.375,
+            "elevation": 24.2
+          }
+        },
+        {
+          "type": "ca16_ross_notes",
+          "id": "ca16_ross_notes",
+          "name": "Handover notes",
+          "sprite": "notes1",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "ca16_desk_item",
+          "revealOnGlobal": "ca16_desk_show",
+          "observations": "Handover notes. Half of this is in my head anyway.",
+          "position": {
+            "x": 3.25,
+            "y": 5.5
+          }
+        },
+        {
+          "type": "ca16_ross_box",
+          "id": "ca16_ross_box",
+          "name": "Ross's box",
+          "sprite": "m09_box_open1",
+          "takeable": false,
+          "droppable": true,
+          "interactable": false,
+          "revealOnGlobal": "ca16_desk_show",
+          "observations": "Ross's box.",
+          "position": {
+            "x": 4.5,
+            "y": 4.7
+          },
+          "receptacle": {
+            "label": "Ross's box",
+            "accepts": [
+              "ca16_desk_item"
+            ]
+          }
+        },
+        {
+          "type": "ca16_ross_box_sealed",
+          "id": "ca16_ross_box_sealed",
+          "name": "Ross's box (sealed)",
+          "sprite": "m09_box_taped1",
+          "takeable": false,
+          "droppable": true,
+          "interactable": false,
+          "revealOnGlobal": "ca16_box_sealed_show",
+          "observations": "Ross's box, taped shut.",
+          "position": {
+            "x": 4.5,
+            "y": 4.7
+          }
+        },
+        {
+          "type": "ca16_handover_folder",
+          "id": "ca16_handover_folder",
+          "name": "Handover folder",
+          "sprite": "m09_folder1",
+          "takeable": false,
+          "interactable": false,
+          "observations": "Handover folder.",
+          "position": {
+            "x": 4.5,
+            "y": 3.4
+          },
+          "receptacle": {
+            "label": "the handover folder",
+            "accepts": [
+              "ca16_desk_item",
+              "ca16_printout"
+            ]
+          }
+        },
+        {
+          "type": "ca16_it_returns",
+          "id": "ca16_it_returns",
+          "name": "IT and security returns",
+          "sprite": "drop_box1",
+          "takeable": false,
+          "interactable": false,
+          "observations": "IT and security returns.",
+          "position": {
+            "x": 4.5,
+            "y": 6.0
+          },
+          "receptacle": {
+            "label": "IT and security returns",
+            "accepts": [
+              "ca16_desk_item"
+            ]
+          }
+        },
+        {
+          "type": "ca16_conf_waste",
+          "id": "ca16_conf_waste",
+          "name": "Confidential waste",
+          "sprite": "hq_confidential_bin1",
+          "takeable": false,
+          "interactable": false,
+          "observations": "Confidential waste.",
+          "position": {
+            "x": 5.1,
+            "y": 6.6
+          },
+          "receptacle": {
+            "label": "confidential waste",
+            "accepts": [
+              "ca16_desk_item",
+              "ca16_printout"
+            ]
+          }
+        },
+        {
+          "type": "ca16_copier_bin",
+          "id": "ca16_copier_bin",
+          "name": "Confidential bin by the copier",
+          "sprite": "hq_confidential_bin1",
+          "takeable": false,
+          "interactable": false,
+          "observations": "The confidential bin beside the copier.",
+          "position": {
+            "x": 18.19,
+            "y": 6.5
+          },
+          "receptacle": {
+            "label": "the confidential bin by the copier",
+            "accepts": [
+              "ca16_printout"
+            ]
+          }
+        },
+        {
+          "type": "ca16_client_list",
+          "id": "ca16_client_list",
+          "name": "Client list (spare copy)",
+          "sprite": "notes1",
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "ca16_printout",
+          "revealOnGlobal": "ca16_list_show",
+          "observations": "A spare printout of the client list, left on the copier tray. Whoever comes to the copier next will see it. You could take it with you.",
+          "position": {
+            "x": 16.45,
+            "y": 6.3,
+            "elevation": 20
+          }
+        },
+        {
+          "type": "water_cooler",
+          "id": "ca16_op_cooler",
+          "name": "Water cooler",
+          "sprite": "water_cooler1",
+          "position": {
+            "x": 10.5,
+            "y": 7.0
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "The water cooler.",
+          "affordance": {
+            "satisfies": "thirst",
+            "restores": 60,
+            "useSeconds": 6,
+            "capacity": 2,
+            "chatter": "ca16_open_plan",
+            "useFrom": {
+              "dx": 1,
+              "dy": 0
+            }
+          }
+        },
+        {
+          "type": "pc",
+          "id": "ca16_op_pc_samira",
+          "name": "Samira's PC",
+          "sprite": "pc_desktop",
+          "position": {
+            "x": 10.75,
+            "y": 3.5
+          },
+          "private": true,
+          "owner": ["samira_nawaz"],
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Samira's workstation.",
+          "affordance": {
+            "satisfies": "work",
+            "restores": 60,
+            "useSeconds": 8,
+            "useFrom": {
+              "dx": 0,
+              "dy": 1.5
+            }
+          }
+        },
+        {
+          "type": "pc",
+          "id": "ca16_op_pc_sofia",
+          "name": "Sofia's PC",
+          "sprite": "pc_desktop",
+          "position": {
+            "x": 5.75,
+            "y": 6.5
+          },
+          "private": true,
+          "owner": ["sofia_marchetti"],
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Sofia's workstation.",
+          "affordance": {
+            "satisfies": "work",
+            "restores": 60,
+            "useSeconds": 8,
+            "useFrom": {
+              "dx": 0,
+              "dy": 1.5
+            }
+          }
+        }
+      ]
+    }
+  }
+}

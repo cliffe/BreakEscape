@@ -1,0 +1,13 @@
+{
+  "key": "91855b8cc3b0cd8ce8533247393124c8",
+  "npc": "cipher",
+  "text": "That little picture-in-picture is you. It holds your first frame while you listen.",
+  "voice": "Charon",
+  "style": "Cool, confident remote contact on a video link. Faintly amused.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "chat_minigame_demo",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:50:37Z"
+}

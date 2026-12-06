@@ -1,0 +1,13 @@
+{
+  "key": "7c4fb5631e02994c67f811ef20ecbef0",
+  "npc": "anjali_rao",
+  "text": "That's the kiosk done. Have a look round the room. Something may come up, and the kiosk will pick up where you left it.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:11:10Z"
+}

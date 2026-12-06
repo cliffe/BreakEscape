@@ -1,0 +1,79 @@
+{
+ "green_chairs": [
+  {
+   "i": 0,
+   "k": "chair-darkgreen-1-rotate1",
+   "x": 110,
+   "y": 233
+  },
+  {
+   "i": 1,
+   "k": "chair-darkgreen-1-rotate1",
+   "x": 154,
+   "y": 233
+  }
+ ],
+ "green_order": [
+  "south",
+  "south-west",
+  "west",
+  "north-west",
+  "north",
+  "north-east",
+  "east",
+  "south-east"
+ ],
+ "green_facing_files": [
+  "tmp/handover/seat-chairs/live/green_chair_south.png",
+  "tmp/handover/seat-chairs/live/green_chair_south-west.png",
+  "tmp/handover/seat-chairs/live/green_chair_west.png",
+  "tmp/handover/seat-chairs/live/green_chair_north-west.png",
+  "tmp/handover/seat-chairs/live/green_chair_north.png",
+  "tmp/handover/seat-chairs/live/green_chair_north-east.png",
+  "tmp/handover/seat-chairs/live/green_chair_east.png",
+  "tmp/handover/seat-chairs/live/green_chair_south-east.png"
+ ],
+ "green_seated": [
+  {
+   "wanted": "south",
+   "seatedOk": true,
+   "tries": 1,
+   "st": {
+    "seated": true,
+    "pose": "sit",
+    "dir": "down",
+    "chairFacing": "south",
+    "tex": "chair-darkgreen-1-rotate1"
+   },
+   "file": "tmp/handover/seat-chairs/live/green_seated_south.png"
+  },
+  {
+   "wanted": "north",
+   "seatedOk": true,
+   "tries": 1,
+   "st": {
+    "seated": true,
+    "pose": "sit",
+    "dir": "up",
+    "chairFacing": "north",
+    "tex": "chair-darkgreen-1-rotate5"
+   },
+   "file": "tmp/handover/seat-chairs/live/green_seated_north.png"
+  },
+  {
+   "wanted": "south-east",
+   "seatedOk": true,
+   "tries": 1,
+   "st": {
+    "seated": true,
+    "pose": "sit",
+    "dir": "down-right",
+    "chairFacing": "south-east",
+    "tex": "chair-darkgreen-1-rotate8"
+   },
+   "file": "tmp/handover/seat-chairs/live/green_seated_south-east.png"
+  }
+ ],
+ "errs": [],
+ "phase": "facings"
+}

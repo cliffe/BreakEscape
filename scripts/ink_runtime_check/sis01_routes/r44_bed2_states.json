@@ -1,0 +1,66 @@
+{
+ "steps": [
+  {
+   "note": "Bed 2 patient: stable, sedated, critical, rescued three ways, deceased"
+  },
+  {
+   "talk": "bed2",
+   "picks": [
+    "Step back"
+   ],
+   "knot": "state_stable"
+  },
+  {
+   "set": {
+    "pump_dose_correct": true
+   }
+  },
+  {
+   "talk": "bed2",
+   "picks": [
+    "Step back"
+   ],
+   "knot": "state_stable"
+  },
+  {
+   "set": {
+    "patient_bed2_state": "sedated",
+    "pump_dose_error": true
+   }
+  },
+  {
+   "talk": "bed2",
+   "picks": [
+    "Step back"
+   ],
+   "knot": "state_sedated"
+  },
+  {
+   "set": {
+    "patient_bed2_state": "critical"
+   }
+  },
+  {
+   "talk": "bed2",
+   "picks": [
+    "Step back"
+   ],
+   "knot": "state_critical"
+  },
+  {
+   "set": {
+    "bed2_alarm_raised": true
+   }
+  },
+  {
+   "talk": "bed2",
+   "picks": [
+    "Step back"
+   ],
+   "knot": "state_critical"
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

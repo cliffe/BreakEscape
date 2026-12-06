@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "Amy: drug warning first, then restored"
+  },
+  {
+   "set": {
+    "drug_library_compromised": true
+   }
+  },
+  {
+   "talk": "nurse",
+   "picks": [
+    "Anything I should know",
+    "I'll let you get on"
+   ],
+   "knot": "hub"
+  },
+  {
+   "set": {
+    "drug_library_restored": true
+   }
+  },
+  {
+   "talk": "nurse",
+   "picks": [
+    "I'll let you get on"
+   ],
+   "knot": "post_drug"
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

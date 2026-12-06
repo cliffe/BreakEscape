@@ -1,0 +1,995 @@
+{
+ "B": {
+  "people": [
+   {
+    "id": "ded_b_okoro",
+    "name": "Ngozi Okoro",
+    "role": "Night operator"
+   },
+   {
+    "id": "ded_b_lindqvist",
+    "name": "Erik Lindqvist",
+    "role": "Facilities engineer"
+   },
+   {
+    "id": "ded_b_haddad",
+    "name": "Samira Haddad",
+    "role": "Service desk analyst"
+   },
+   {
+    "id": "ded_b_morgan",
+    "name": "Gwen Morgan",
+    "role": "Shift supervisor"
+   },
+   {
+    "id": "ded_b_tomas",
+    "name": "Tomás Rivera",
+    "role": "Cleaner, night shift"
+   }
+  ],
+  "deduction": {
+   "title": "Night shift",
+   "verdictNoun": {
+    "guilty": "ENTROPY agent",
+    "clear": "Not an agent"
+   },
+   "suspects": [
+    "ded_b_okoro",
+    "ded_b_lindqvist",
+    "ded_b_haddad",
+    "ded_b_morgan"
+   ],
+   "slots": [
+    {
+     "id": "access",
+     "label": "Server room access",
+     "perSuspect": "exactlyOne"
+    },
+    {
+     "id": "device",
+     "label": "Devices on the network",
+     "perSuspect": "exactlyOne"
+    },
+    {
+     "id": "grievance",
+     "label": "Recent grievance",
+     "perSuspect": "exactlyOne"
+    }
+   ],
+   "clues": {
+    "access_out_of_role": {
+     "slot": "access",
+     "label": "went in outside their role",
+     "count": 2,
+     "clause": "went into the server room outside their role"
+    },
+    "access_in_role": {
+     "slot": "access",
+     "label": "went in for their own work",
+     "count": 2
+    },
+    "personal_device": {
+     "slot": "device",
+     "label": "personal device",
+     "count": 2
+    },
+    "no_personal_device": {
+     "slot": "device",
+     "label": "no personal device",
+     "count": 2
+    },
+    "grievance": {
+     "slot": "grievance",
+     "label": "grievance this month",
+     "count": 2,
+     "clause": "raised a grievance in the last month"
+    },
+    "no_grievance": {
+     "slot": "grievance",
+     "label": "no grievance",
+     "count": 2
+    }
+   },
+   "profiles": [
+    {
+     "id": "insider",
+     "label": "Insider",
+     "text": "Went into the server room outside their role, had a personal device on the staff network, and raised a grievance in the last month.",
+     "rule": {
+      "all": [
+       {
+        "has": "access_out_of_role"
+       },
+       {
+        "has": "personal_device"
+       },
+       {
+        "has": "grievance"
+       }
+      ]
+     }
+    }
+   ],
+   "verdicts": {
+    "allowed": [
+     "report"
+    ],
+    "when": "final",
+    "reveal": "end"
+   },
+   "stakes": {
+    "rigidity": "light",
+    "disclosure": "brief",
+    "briefText": "Anyone you name will be looked into. Anyone you don't is cleared.",
+    "scoreLine": false,
+    "retry": 0,
+    "solvedTask": "b_case_solved"
+   },
+   "nudge": true,
+   "countsView": "list",
+   "skeleton": {
+    "b_okoro_access": {
+     "suspect": "ded_b_okoro",
+     "slot": "access"
+    },
+    "b_lindqvist_access": {
+     "suspect": "ded_b_lindqvist",
+     "slot": "access"
+    },
+    "b_haddad_access": {
+     "suspect": "ded_b_haddad",
+     "slot": "access"
+    },
+    "b_morgan_access": {
+     "suspect": "ded_b_morgan",
+     "slot": "access"
+    },
+    "b_okoro_device": {
+     "suspect": "ded_b_okoro",
+     "slot": "device"
+    },
+    "b_lindqvist_device": {
+     "suspect": "ded_b_lindqvist",
+     "slot": "device"
+    },
+    "b_haddad_device": {
+     "suspect": "ded_b_haddad",
+     "slot": "device"
+    },
+    "b_morgan_device": {
+     "suspect": "ded_b_morgan",
+     "slot": "device"
+    },
+    "b_okoro_grievance": {
+     "suspect": "ded_b_okoro",
+     "slot": "grievance"
+    },
+    "b_lindqvist_grievance": {
+     "suspect": "ded_b_lindqvist",
+     "slot": "grievance"
+    },
+    "b_haddad_grievance": {
+     "suspect": "ded_b_haddad",
+     "slot": "grievance"
+    },
+    "b_morgan_grievance": {
+     "suspect": "ded_b_morgan",
+     "slot": "grievance"
+    }
+   }
+  },
+  "intelFacts": {
+   "b_okoro_access": {
+    "text": "Okoro: server room, outside her role.",
+    "label": "Okoro: server room, outside her role",
+    "subject": "ded_b_okoro",
+    "deduction": {
+     "suspect": "ded_b_okoro",
+     "clue": "access_out_of_role",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_b_badge_log",
+       "place": "the badge log in the server room"
+      }
+     ]
+    }
+   },
+   "b_lindqvist_access": {
+    "text": "Lindqvist: server room, outside his role.",
+    "label": "Lindqvist: server room, outside his role",
+    "subject": "ded_b_lindqvist",
+    "deduction": {
+     "suspect": "ded_b_lindqvist",
+     "clue": "access_out_of_role",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_b_badge_log",
+       "place": "the badge log in the server room"
+      }
+     ]
+    }
+   },
+   "b_haddad_access": {
+    "text": "Haddad: server room, for her own ticket.",
+    "label": "Haddad: server room, for her own ticket",
+    "subject": "ded_b_haddad",
+    "deduction": {
+     "suspect": "ded_b_haddad",
+     "clue": "access_in_role",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_b_badge_log",
+       "place": "the badge log in the server room"
+      }
+     ]
+    }
+   },
+   "b_morgan_access": {
+    "text": "Morgan: server room, her own checks.",
+    "label": "Morgan: server room, her own checks",
+    "subject": "ded_b_morgan",
+    "deduction": {
+     "suspect": "ded_b_morgan",
+     "clue": "access_in_role",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_b_badge_log",
+       "place": "the badge log in the server room"
+      }
+     ]
+    }
+   },
+   "b_okoro_device": {
+    "text": "Okoro: personal phone on the staff network.",
+    "label": "Okoro: personal phone on the staff network",
+    "subject": "ded_b_okoro",
+    "deduction": {
+     "suspect": "ded_b_okoro",
+     "clue": "personal_device",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_b_device_list",
+       "place": "the network device list in the server room"
+      },
+      {
+       "via": "npc",
+       "id": "ded_b_tomas"
+      }
+     ]
+    }
+   },
+   "b_lindqvist_device": {
+    "text": "Lindqvist: no personal device.",
+    "label": "Lindqvist: no personal device",
+    "subject": "ded_b_lindqvist",
+    "deduction": {
+     "suspect": "ded_b_lindqvist",
+     "clue": "no_personal_device",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_b_device_list",
+       "place": "the network device list in the server room"
+      }
+     ]
+    }
+   },
+   "b_haddad_device": {
+    "text": "Haddad: personal laptop on the staff network.",
+    "label": "Haddad: personal laptop on the staff network",
+    "subject": "ded_b_haddad",
+    "deduction": {
+     "suspect": "ded_b_haddad",
+     "clue": "personal_device",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_b_device_list",
+       "place": "the network device list in the server room"
+      }
+     ]
+    }
+   },
+   "b_morgan_device": {
+    "text": "Morgan: no personal device.",
+    "label": "Morgan: no personal device",
+    "subject": "ded_b_morgan",
+    "deduction": {
+     "suspect": "ded_b_morgan",
+     "clue": "no_personal_device",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_b_device_list",
+       "place": "the network device list in the server room"
+      }
+     ]
+    }
+   },
+   "b_okoro_grievance": {
+    "text": "Okoro: lost an appeal this month.",
+    "label": "Okoro: lost an appeal this month",
+    "subject": "ded_b_okoro",
+    "deduction": {
+     "suspect": "ded_b_okoro",
+     "clue": "grievance",
+     "routes": [
+      {
+       "via": "npc",
+       "id": "ded_b_tomas"
+      },
+      {
+       "via": "trigger",
+       "id": "t_b_hr_summary",
+       "place": "the HR summary in the cabinet"
+      }
+     ]
+    }
+   },
+   "b_lindqvist_grievance": {
+    "text": "Lindqvist: overtime complaint.",
+    "label": "Lindqvist: overtime complaint",
+    "subject": "ded_b_lindqvist",
+    "deduction": {
+     "suspect": "ded_b_lindqvist",
+     "clue": "grievance",
+     "routes": [
+      {
+       "via": "npc",
+       "id": "ded_b_tomas"
+      },
+      {
+       "via": "trigger",
+       "id": "t_b_hr_summary",
+       "place": "the HR summary in the cabinet"
+      }
+     ]
+    }
+   },
+   "b_haddad_grievance": {
+    "text": "Haddad: no grievance.",
+    "label": "Haddad: no grievance",
+    "subject": "ded_b_haddad",
+    "deduction": {
+     "suspect": "ded_b_haddad",
+     "clue": "no_grievance",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_b_hr_summary",
+       "place": "the HR summary in the cabinet"
+      }
+     ]
+    }
+   },
+   "b_morgan_grievance": {
+    "text": "Morgan: no grievance.",
+    "label": "Morgan: no grievance",
+    "subject": "ded_b_morgan",
+    "deduction": {
+     "suspect": "ded_b_morgan",
+     "clue": "no_grievance",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_b_hr_summary",
+       "place": "the HR summary in the cabinet"
+      }
+     ]
+    }
+   }
+  },
+  "reveal": {
+   "closingLine": "The access log, the network and the HR file each cleared someone. Okoro fitted all three.",
+   "notes": [
+    {
+     "suspect": "ded_b_lindqvist",
+     "condition": "globalVars.deduction_outcome_ded_b_lindqvist === 'wrong_guilty'",
+     "text": "The grievance alone does not make the profile. Raising it was their right."
+    }
+   ]
+  }
+ },
+ "A": {
+  "people": [
+   {
+    "id": "ded_a_okafor",
+    "name": "Dr Adaeze Okafor",
+    "role": "Visiting scholar"
+   },
+   {
+    "id": "ded_a_venn",
+    "name": "Helen Venn",
+    "role": "Independent researcher"
+   },
+   {
+    "id": "ded_a_marsh",
+    "name": "Imogen Marsh",
+    "role": "Assistant librarian"
+   },
+   {
+    "id": "ded_a_ishikawa",
+    "name": "Yuki Ishikawa",
+    "role": "Graduate student"
+   },
+   {
+    "id": "ded_a_delacroix",
+    "name": "Luc Delacroix",
+    "role": "Antiquarian bookseller"
+   },
+   {
+    "id": "ded_a_barstaff",
+    "name": "Bar staff",
+    "role": "Lodge bar"
+   }
+  ],
+  "deduction": {
+   "title": "Open evening",
+   "verdictNoun": {
+    "guilty": "Cultist",
+    "clear": "Not a cultist"
+   },
+   "suspects": [
+    "ded_a_okafor",
+    "ded_a_venn",
+    "ded_a_marsh",
+    "ded_a_ishikawa",
+    "ded_a_delacroix"
+   ],
+   "slots": [
+    {
+     "id": "pass",
+     "label": "Where they were",
+     "perSuspect": "exactlyOne"
+    },
+    {
+     "id": "want",
+     "label": "What they want",
+     "perSuspect": "exactlyOne"
+    },
+    {
+     "id": "carry",
+     "label": "What they carry",
+     "perSuspect": "oneOrMore"
+    }
+   ],
+   "clues": {
+    "archive_pass": {
+     "slot": "pass",
+     "label": "In the Archive",
+     "count": 2,
+     "clause": "was in the Archive"
+    },
+    "lecture_hall": {
+     "slot": "pass",
+     "label": "In the lecture hall",
+     "count": 2,
+     "clause": "was in the lecture hall"
+    },
+    "garden": {
+     "slot": "pass",
+     "label": "In the garden",
+     "count": 1,
+     "clause": "was in the garden"
+    },
+    "wants_codex": {
+     "slot": "want",
+     "label": "wants the Codex",
+     "count": 3,
+     "marked": true
+    },
+    "wants_promotion": {
+     "slot": "want",
+     "label": "wants a promotion",
+     "count": 1,
+     "marked": true
+    },
+    "wants_funding": {
+     "slot": "want",
+     "label": "wants funding",
+     "count": 1
+    },
+    "brass_key": {
+     "slot": "carry",
+     "label": "brass key",
+     "count": 1,
+     "marked": true,
+     "clause": "carries the brass Tesseract key"
+    },
+    "sigil_ring": {
+     "slot": "carry",
+     "label": "sigil ring",
+     "count": 1,
+     "marked": true
+    },
+    "burner_sim": {
+     "slot": "carry",
+     "label": "burner SIM",
+     "count": 1,
+     "marked": true
+    },
+    "ward_charm": {
+     "slot": "carry",
+     "label": "ward charm",
+     "count": 2,
+     "clause": "carries a ward charm"
+    },
+    "notebook": {
+     "slot": "carry",
+     "label": "notebook",
+     "count": 2
+    },
+    "umbrella": {
+     "slot": "carry",
+     "label": "folded umbrella",
+     "count": 1
+    }
+   },
+   "profiles": [
+    {
+     "id": "keyholder",
+     "label": "Keyholder",
+     "text": "Carries the brass Tesseract key. There is only one.",
+     "rule": {
+      "has": "brass_key"
+     }
+    },
+    {
+     "id": "courier",
+     "label": "Courier",
+     "text": "Was in the Archive, wants the Codex, and has no ward charm.",
+     "rule": {
+      "all": [
+       {
+        "has": "archive_pass"
+       },
+       {
+        "has": "wants_codex"
+       },
+       {
+        "not": {
+         "has": "ward_charm"
+        }
+       }
+      ]
+     },
+     "parts": {
+      "join": "all",
+      "items": [
+       "Was in the Archive",
+       "wants the Codex",
+       "has no ward charm"
+      ]
+     }
+    },
+    {
+     "id": "devotee",
+     "label": "Devotee",
+     "text": "Has three or more marked clues.",
+     "rule": {
+      "markedAtLeast": 3
+     }
+    }
+   ],
+   "verdicts": {
+    "allowed": [
+     "accuse",
+     "report",
+     "ko",
+     "trust"
+    ],
+    "when": "anytime",
+    "reveal": "now"
+   },
+   "closeHint": "Everyone has a verdict. Leave the lodge when you are ready.",
+   "closeRoute": "How this case closes: leave through the front door. Anyone you have not named stays free.",
+   "stakes": {
+    "rigidity": "costly",
+    "disclosure": "brief",
+    "briefText": "A wrong call will be noticed.",
+    "scoreLine": false,
+    "retry": 0
+   },
+   "favours": {
+    "ded_a_marsh": {
+     "unlockFact": "a_marsh_carry_1",
+     "room": "a_archive",
+     "item": "a_book"
+    }
+   },
+   "nudge": true,
+   "countsView": "list",
+   "markedLabel": "cult sign",
+   "strings": {
+    "stakesStrict": "Stakes: one wrong or missed call loses the mission. There is no second chance.",
+    "stakesCostly": "Stakes: a wrong call will change what you can do next. They notice who is asking.",
+    "stakesHidden": "The stakes are not known. Choose as if they matter.",
+    "verdictRecorded": "Verdict recorded: <name>, <kind word>. You'll learn whether you were right when the case closes.",
+    "finalConfirm": "This closes the case. Once it's done, it stays done.",
+    "favourNoLine": "You did <name> a favour before you knew what they were.",
+    "retryBody": "Something in your reckoning is wrong. You can try once more, or see the debrief.",
+    "noBlameMissedClue": "A clue you never found is not a failure of judgement. The debrief shows where it was hidden.",
+    "noBlameRuleMisread": "The signs were in your hands. Hold each line of the profile against them, one at a time. That habit is what keeps them out.",
+    "noBlameAllRight": "Every call matched the evidence. Nothing slipped past you.",
+    "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
+        "notesHow": "To name a cultist, accuse them to their face."
+   },
+   "skeleton": {
+    "a_okafor_pass": {
+     "suspect": "ded_a_okafor",
+     "slot": "pass"
+    },
+    "a_okafor_want": {
+     "suspect": "ded_a_okafor",
+     "slot": "want"
+    },
+    "a_okafor_carry_1": {
+     "suspect": "ded_a_okafor",
+     "slot": "carry"
+    },
+    "a_okafor_carry_2": {
+     "suspect": "ded_a_okafor",
+     "slot": "carry"
+    },
+    "a_venn_pass": {
+     "suspect": "ded_a_venn",
+     "slot": "pass"
+    },
+    "a_venn_want": {
+     "suspect": "ded_a_venn",
+     "slot": "want"
+    },
+    "a_venn_carry_1": {
+     "suspect": "ded_a_venn",
+     "slot": "carry"
+    },
+    "a_marsh_pass": {
+     "suspect": "ded_a_marsh",
+     "slot": "pass"
+    },
+    "a_marsh_want": {
+     "suspect": "ded_a_marsh",
+     "slot": "want"
+    },
+    "a_marsh_carry_1": {
+     "suspect": "ded_a_marsh",
+     "slot": "carry"
+    },
+    "a_marsh_carry_2": {
+     "suspect": "ded_a_marsh",
+     "slot": "carry"
+    },
+    "a_ishikawa_pass": {
+     "suspect": "ded_a_ishikawa",
+     "slot": "pass"
+    },
+    "a_ishikawa_want": {
+     "suspect": "ded_a_ishikawa",
+     "slot": "want"
+    },
+    "a_ishikawa_carry_1": {
+     "suspect": "ded_a_ishikawa",
+     "slot": "carry"
+    },
+    "a_ishikawa_carry_2": {
+     "suspect": "ded_a_ishikawa",
+     "slot": "carry"
+    },
+    "a_delacroix_pass": {
+     "suspect": "ded_a_delacroix",
+     "slot": "pass"
+    },
+    "a_delacroix_want": {
+     "suspect": "ded_a_delacroix",
+     "slot": "want"
+    },
+    "a_delacroix_carry_1": {
+     "suspect": "ded_a_delacroix",
+     "slot": "carry"
+    }
+   }
+  },
+  "intelFacts": {
+   "a_okafor_pass": {
+    "text": "Okafor: In the lecture hall.",
+    "label": "Okafor: In the lecture hall",
+    "subject": "ded_a_okafor",
+    "deduction": {
+     "suspect": "ded_a_okafor",
+     "clue": "lecture_hall",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_okafor_pass",
+       "place": "the pass notes in the hall"
+      }
+     ]
+    }
+   },
+   "a_okafor_want": {
+    "text": "Okafor: wants the Codex.",
+    "label": "Okafor: wants the Codex",
+    "subject": "ded_a_okafor",
+    "deduction": {
+     "suspect": "ded_a_okafor",
+     "clue": "wants_codex",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_okafor_want",
+       "place": "the want notes in the hall"
+      }
+     ]
+    }
+   },
+   "a_okafor_carry_1": {
+    "text": "Okafor: brass key.",
+    "label": "Okafor: brass key",
+    "subject": "ded_a_okafor",
+    "deduction": {
+     "suspect": "ded_a_okafor",
+     "clue": "brass_key",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_okafor_carry_1",
+       "place": "the carry notes in the hall"
+      }
+     ]
+    }
+   },
+   "a_okafor_carry_2": {
+    "text": "Okafor: notebook.",
+    "label": "Okafor: notebook",
+    "subject": "ded_a_okafor",
+    "deduction": {
+     "suspect": "ded_a_okafor",
+     "clue": "notebook",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_okafor_carry_2",
+       "place": "the carry notes in the hall"
+      }
+     ]
+    }
+   },
+   "a_venn_pass": {
+    "text": "Venn: In the Archive.",
+    "label": "Venn: In the Archive",
+    "subject": "ded_a_venn",
+    "deduction": {
+     "suspect": "ded_a_venn",
+     "clue": "archive_pass",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_venn_pass",
+       "place": "the pass notes in the hall"
+      }
+     ]
+    }
+   },
+   "a_venn_want": {
+    "text": "Venn: wants funding.",
+    "label": "Venn: wants funding",
+    "subject": "ded_a_venn",
+    "deduction": {
+     "suspect": "ded_a_venn",
+     "clue": "wants_funding",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_venn_want",
+       "place": "the want notes in the hall"
+      }
+     ]
+    }
+   },
+   "a_venn_carry_1": {
+    "text": "Venn: ward charm.",
+    "label": "Venn: ward charm",
+    "subject": "ded_a_venn",
+    "deduction": {
+     "suspect": "ded_a_venn",
+     "clue": "ward_charm",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_venn_carry_1",
+       "place": "the carry notes in the hall"
+      }
+     ]
+    }
+   },
+   "a_marsh_pass": {
+    "text": "Marsh: In the garden.",
+    "label": "Marsh: In the garden",
+    "subject": "ded_a_marsh",
+    "deduction": {
+     "suspect": "ded_a_marsh",
+     "clue": "garden",
+     "routes": [
+      {
+       "via": "npc",
+       "id": "ded_a_barstaff"
+      }
+     ]
+    }
+   },
+   "a_marsh_want": {
+    "text": "Marsh: wants a promotion.",
+    "label": "Marsh: wants a promotion",
+    "subject": "ded_a_marsh",
+    "deduction": {
+     "suspect": "ded_a_marsh",
+     "clue": "wants_promotion",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_marsh_want",
+       "place": "the want notes in the hall"
+      }
+     ]
+    }
+   },
+   "a_marsh_carry_1": {
+    "text": "Marsh: sigil ring.",
+    "label": "Marsh: sigil ring",
+    "subject": "ded_a_marsh",
+    "deduction": {
+     "suspect": "ded_a_marsh",
+     "clue": "sigil_ring",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_marsh_carry_1",
+       "place": "the carry notes in the hall"
+      }
+     ]
+    }
+   },
+   "a_marsh_carry_2": {
+    "text": "Marsh: burner SIM.",
+    "label": "Marsh: burner SIM",
+    "subject": "ded_a_marsh",
+    "deduction": {
+     "suspect": "ded_a_marsh",
+     "clue": "burner_sim",
+     "routes": []
+    }
+   },
+   "a_ishikawa_pass": {
+    "text": "Ishikawa: In the Archive.",
+    "label": "Ishikawa: In the Archive",
+    "subject": "ded_a_ishikawa",
+    "deduction": {
+     "suspect": "ded_a_ishikawa",
+     "clue": "archive_pass",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_ishikawa_pass",
+       "place": "the pass notes in the hall"
+      }
+     ]
+    }
+   },
+   "a_ishikawa_want": {
+    "text": "Ishikawa: wants the Codex.",
+    "label": "Ishikawa: wants the Codex",
+    "subject": "ded_a_ishikawa",
+    "deduction": {
+     "suspect": "ded_a_ishikawa",
+     "clue": "wants_codex",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_ishikawa_want",
+       "place": "the want notes in the hall"
+      }
+     ]
+    }
+   },
+   "a_ishikawa_carry_1": {
+    "text": "Ishikawa: ward charm.",
+    "label": "Ishikawa: ward charm",
+    "subject": "ded_a_ishikawa",
+    "deduction": {
+     "suspect": "ded_a_ishikawa",
+     "clue": "ward_charm",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_coat_ishikawa",
+       "place": "Ishikawa's coat in the cloakroom",
+       "closedBy": "a_lodge_suspicious"
+      },
+      {
+       "via": "trigger",
+       "id": "t_a_camera",
+       "place": "the archive camera"
+      }
+     ]
+    }
+   },
+   "a_ishikawa_carry_2": {
+    "text": "Ishikawa: notebook.",
+    "label": "Ishikawa: notebook",
+    "subject": "ded_a_ishikawa",
+    "deduction": {
+     "suspect": "ded_a_ishikawa",
+     "clue": "notebook",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_ishikawa_carry_2",
+       "place": "the carry notes in the hall"
+      }
+     ]
+    }
+   },
+   "a_delacroix_pass": {
+    "text": "Delacroix: In the lecture hall.",
+    "label": "Delacroix: In the lecture hall",
+    "subject": "ded_a_delacroix",
+    "deduction": {
+     "suspect": "ded_a_delacroix",
+     "clue": "lecture_hall",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_delacroix_pass",
+       "place": "the pass notes in the hall"
+      }
+     ]
+    }
+   },
+   "a_delacroix_want": {
+    "text": "Delacroix: wants the Codex.",
+    "label": "Delacroix: wants the Codex",
+    "subject": "ded_a_delacroix",
+    "deduction": {
+     "suspect": "ded_a_delacroix",
+     "clue": "wants_codex",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_delacroix_want",
+       "place": "the want notes in the hall"
+      }
+     ]
+    }
+   },
+   "a_delacroix_carry_1": {
+    "text": "Delacroix: folded umbrella.",
+    "label": "Delacroix: folded umbrella",
+    "subject": "ded_a_delacroix",
+    "deduction": {
+     "suspect": "ded_a_delacroix",
+     "clue": "umbrella",
+     "routes": [
+      {
+       "via": "trigger",
+       "id": "t_a_delacroix_carry_1",
+       "place": "the carry notes in the hall"
+      }
+     ]
+    }
+   }
+  },
+  "reveal": {
+   "closingLine": "The lodge keeps its secrets, for now.",
+   "favours": {
+    "ded_a_marsh": {
+     "debriefLine": "Her errand bought you her trust, and she used it."
+    }
+   }
+  }
+ }
+}

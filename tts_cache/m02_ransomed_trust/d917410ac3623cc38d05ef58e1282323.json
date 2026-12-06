@@ -1,0 +1,21 @@
+{
+  "key": "d917410ac3623cc38d05ef58e1282323",
+  "npc": "ghost",
+  "text": "I'll let you wonder who.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:18:36Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/d917410ac3623cc38d05ef58e1282323.mp3",
+    "clean_md5": "446f82d0e05ee744435d12decabb4102",
+    "baked_md5": "dfc7c63de1ee6d5d55404399670aa266",
+    "baked": "2026-12-05"
+  }
+}

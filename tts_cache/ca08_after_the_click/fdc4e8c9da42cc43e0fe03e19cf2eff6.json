@@ -1,0 +1,13 @@
+{
+  "key": "fdc4e8c9da42cc43e0fe03e19cf2eff6",
+  "npc": "anjali_rao",
+  "text": "Every one of those questions is a minute or two that somebody else still has your account, so start with what you clicked and when.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca08_after_the_click",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T18:07:04Z"
+}

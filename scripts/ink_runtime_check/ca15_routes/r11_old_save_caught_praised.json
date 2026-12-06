@@ -1,0 +1,9 @@
+{
+  "mission": "ca15_shadow_it",
+  "globals": { "ca15_stick_episode": false, "kit_defend_done": true, "kit_ep": "ca15", "kit_key_caught": true, "kit_ca15_out": false },
+  "steps": [
+    { "note": "Old save: ca15_stick_episode never synced (false), caught, stick not out: the praise still shows, as before the gate." },
+    { "talk": "fatima", "knot": "start" },
+    { "said": ["Good call on that stick"], "notSaid": ["found a USB stick by the desks"] }
+  ]
+}

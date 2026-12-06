@@ -1,0 +1,263 @@
+{
+ "part": "bothdebrief",
+ "gid": "14927",
+ "steps": [
+  {
+   "n": "answer I think I've sent something to the wrong client",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "answer Sign-in prompt",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "answer Your settlement payment",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "answer Your claims system password was reset",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "answer Your files are locked",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "answer Planned maintenance on the claims system, Saturday 08:00 to 12:00",
+   "sel": true,
+   "ok": true,
+   "v": "report"
+  },
+  {
+   "n": "triage-state",
+   "step": "sort",
+   "setId": "e8_used_account",
+   "stage": "mission",
+   "scoringProfile": "awareness",
+   "feedbackMode": "immediate",
+   "headerPanel": "off",
+   "glossary": "closed",
+   "verifyEnabled": true,
+   "total": 6,
+   "answered": 6,
+   "skipped": [],
+   "selectedId": "e8_maintenance",
+   "detailsOpen": false,
+   "linkNote": "",
+   "headerState": {
+    "glossaryOpen": false,
+    "explain": null
+   },
+   "surface": null,
+   "skin": "awareness",
+   "reportThanks": true,
+   "reportWin": true,
+   "teamTally": 4,
+   "callClaims": [],
+   "verdictHints": {
+    "mode": "layer",
+    "afterMs": 20000,
+    "afterWrong": true,
+    "shown": false,
+    "pending": false
+   },
+   "actionButtons": [],
+   "comparison": null,
+   "genuine": null,
+   "messages": [
+    {
+     "id": "e8_push_abroad",
+     "kind": "push",
+     "action": "deny_report",
+     "who": "Quayholt Sign-in",
+     "address": "",
+     "subject": "Quayholt Sign-in: sign-in request",
+     "time": "15:02",
+     "unread": false,
+     "playerSent": false,
+     "verdict": "report"
+    },
+    {
+     "id": "e8_sent_invoice",
+     "kind": "email",
+     "action": null,
+     "who": "Ayaan Warsame",
+     "address": "ayaan.warsame@quayholt.example",
+     "subject": "Your settlement payment",
+     "time": "15:08",
+     "unread": false,
+     "playerSent": false,
+     "verdict": "report"
+    },
+    {
+     "id": "e8_reset_confirm",
+     "kind": "email",
+     "action": null,
+     "who": "Quayholt IT",
+     "address": "it-servicedesk@quayholt.example",
+     "subject": "Your claims system password was reset",
+     "time": "15:05",
+     "unread": false,
+     "playerSent": false,
+     "verdict": "report"
+    },
+    {
+     "id": "e8_colleague_slip",
+     "kind": "email",
+     "action": null,
+     "who": "Reuben Ofori",
+     "address": "reuben.ofori@quayholt.example",
+     "subject": "I think I've sent something to the wrong client",
+     "time": "09:21",
+     "unread": false,
+     "playerSent": false,
+     "verdict": "report"
+    },
+    {
+     "id": "e8_locked_files",
+     "kind": "page",
+     "action": null,
+     "who": "shared drive",
+     "address": "",
+     "subject": "Your files are locked",
+     "time": "15:40",
+     "unread": false,
+     "playerSent": false,
+     "verdict": "report"
+    },
+    {
+     "id": "e8_maintenance",
+     "kind": "email",
+     "action": null,
+     "who": "Quayholt IT",
+     "address": "it-servicedesk@quayholt.example",
+     "subject": "Planned maintenance on the claims system, Saturday 08:00 to 12:00",
+     "time": "08:05",
+     "unread": false,
+     "playerSent": false,
+     "verdict": "report"
+    }
+   ],
+   "verdictButtons": [],
+   "sheet": {
+    "open": false
+   },
+   "review": {
+    "cards": [
+     {
+      "id": "e8_maintenance",
+      "caught": [],
+      "missed": [],
+      "falseClaims": []
+     }
+    ]
+   },
+   "result": null,
+   "stored": null,
+   "saving": false,
+   "saveFailed": false,
+   "live": "Verdict locked: Report.",
+   "narrow": false,
+   "cards": [
+    {
+     "id": "e8_push_abroad",
+     "verdict": "report",
+     "tone": "right",
+     "points": 60,
+     "score": 60
+    },
+    {
+     "id": "e8_sent_invoice",
+     "verdict": "report",
+     "tone": "right",
+     "points": 60,
+     "score": 60
+    },
+    {
+     "id": "e8_reset_confirm",
+     "verdict": "report",
+     "tone": "right",
+     "points": 60,
+     "score": 60
+    },
+    {
+     "id": "e8_colleague_slip",
+     "verdict": "report",
+     "tone": "acceptable",
+     "points": 60,
+     "score": 100
+    },
+    {
+     "id": "e8_locked_files",
+     "verdict": "report",
+     "tone": "right",
+     "points": 60,
+     "score": 60
+    },
+    {
+     "id": "e8_maintenance",
+     "verdict": "report",
+     "tone": "acceptable",
+     "points": 30,
+     "score": 70
+    }
+   ]
+  },
+  {
+   "n": "result-genuine-flagged",
+   "text": null
+  },
+  {
+   "n": "aw-genuine",
+   "found": true,
+   "variant": "bothdebrief",
+   "text": "You reported 2 real ones just in case, which is fine when unsure:\n\n‘I think I've sent something to the wrong client’ (you chose Report). What made it safe: Reuben's real address, and a colleague owning up to a mistake and asking for help. A claims file sent to the wrong client is a data incident, so helping him and reporting it both fit. Security or the data protection officer (DPO) should hear about it, so the client can be asked to delete the file and the DPO can decide whether the ICO, the UK's data protection regulator, must be told. Checking with Reuben on a number you hold also scores in full.\n‘Planned maintenance on the claims system, Saturday 08:00 to 12:00’ (you chose Report). Its card above says what made it safe.\n\nReporting when you're unsure is a good instinct, but a report on a routine item, such as a maintenance notice, takes security's time to check, and the real item waits.\n\nBoth halves matter: reporting the signs of a takeover limits the damage, and answering the everyday items keeps work moving.",
+   "items": [
+    {
+     "id": "e8_colleague_slip",
+     "text": "‘I think I've sent something to the wrong client’ (you chose Report). What made it safe: Reuben's real address, and a colleague owning up to a mistake and asking for help. A claims file sent to the wrong client is a data incident, so helping him and reporting it both fit. Security or the data protection officer (DPO) should hear about it, so the client can be asked to delete the file and the DPO can decide whether the ICO, the UK's data protection regulator, must be told. Checking with Reuben on a number you hold also scores in full."
+    },
+    {
+     "id": "e8_maintenance",
+     "text": "‘Planned maintenance on the claims system, Saturday 08:00 to 12:00’ (you chose Report). Its card above says what made it safe."
+    }
+   ],
+   "flagged": "You reported 2 real ones just in case, which is fine when unsure:",
+   "cost": "Reporting when you're unsure is a good instinct, but a report on a routine item, such as a maintenance notice, takes security's time to check, and the real item waits.",
+   "why": "Both halves matter: reporting the signs of a takeover limits the damage, and answering the everyday items keeps work moving.",
+   "page": "Objectives\n✓\nSee the first hour\n✓\nSee the first hour at the training kiosk\n✓\nSay it to Anjali Rao\n✓\nSort the signs that follow\nA touch-screen training kiosk for the Quayholt after-the-click episode: first the first hour in a stranger's seat, then the signs to sort in a colleague's account.\nTask Complete: ✓ Sort the signs that follow. Objective Complete!: 🏆 Sort the signs that follow.\nSecurity Awareness\nClose with X\n×\nQUAYHOLT\n1\nBrief\n(done)\n2\nThe first hour\n(done)\n3\nAyaan\n(done)\n4\nDefend\n(done)\n5\nDebrief\n\nGetting there: a few signs slipped past\n\n68%\n\nWhat happened\n\nSigns spotted: 4 of 4 (4 reported)\n\nQuayholt Sign-in: sign-in request\n\nYou chose Deny and report. Right call: denied and reported. Someone has your password, and security can now reset it.\n\nLook for: An MFA prompt you didn't trigger (A sign-in prompt you did not start, from a Windows PC outside the UK that is not yours, means someone has your password and is hoping you will tap Approve. Deny it and report it)\n\nScore for this message: 60 of 100\n\nYour settlement payment\n\nYou chose Report. Reported. That warns everyone else.\n\nLook for: A message or item in your own Sent folder that you did not send (This is in your own Sent folder at 15:08, but you did not write it, which means someone is signed in as you right now)\nLook for: Asked to keep it secret or to skip the normal process (It quietly moves the client to a new account and asks them to keep it quiet, which is how a mailbox takeover is cashed out)\n\nScore for this message: 60 of 100\n\nYour claims system password was reset\n\nYou chose Report. Reported. That warns everyone else.\n\nLook for: A password reset or security change you did not ask for (The address is really Quayholt's and this is a genuine notice, but you did not reset that password, so someone used your mailbox to do it)\n\nScore for this message: 60 of 100\n\nYour files are locked\n\nYou chose Report. Reported. That warns everyone else.\n\nLook for: A message or on-screen note claiming your files are locked and demanding payment (Files that will not open and a note demanding payment is a sign to report at once and leave the device as it is: do not restart it, do not delete the note, do not try to open the files again)\n\nScore for this message: 60 of 100\n\nPlanned maintenance on the claims system, Saturday 08:00 to 12:00\n\nYou chose Report. Reporting when you're unsure is always fine. Here, answering it or checking first scored more.\n\nIT's real address, a planned-outage notice that is on the intranet too and asks nothing of you now. It mentions signing in again, which can read like the signs above, but it has no link and no rush. After a run of real signs it is tempting to report everything. Trusting it is the call that fits, and a report scores less, because it sends security a notice that is already on the intranet.\n\nScore for this message: 70 of 100\n\nYou reported 2 real ones just in case, which is fine when unsure:\n\n‘I think I've sent something to the wrong client’ (you chose Report). "
+  }
+ ],
+ "sliceB": {
+  "text": "You reported 2 real ones just in case, which is fine when unsure:\n\n‘I think I've sent something to the wrong client’ (you chose Report). What made it safe: Reuben's real address, and a colleague owning up to a mistake and asking for help. A claims file sent to the wrong client is a data incident, so helping him and reporting it both fit. Security or the data protection officer (DPO) should hear about it, so the client can be asked to delete the file and the DPO can decide whether the ICO, the UK's data protection regulator, must be told. Checking with Reuben on a number you hold also scores in full.\n‘Planned maintenance on the claims system, Saturday 08:00 to 12:00’ (you chose Report). Its card above says what made it safe.\n\nReporting when you're unsure is a good instinct, but a report on a routine item, such as a maintenance notice, takes security's time to check, and the real item waits.\n\nBoth halves matter: reporting the signs of a takeover limits the damage, and answering the everyday items keeps work moving.",
+  "items": [
+   {
+    "id": "e8_colleague_slip",
+    "text": "‘I think I've sent something to the wrong client’ (you chose Report). What made it safe: Reuben's real address, and a colleague owning up to a mistake and asking for help. A claims file sent to the wrong client is a data incident, so helping him and reporting it both fit. Security or the data protection officer (DPO) should hear about it, so the client can be asked to delete the file and the DPO can decide whether the ICO, the UK's data protection regulator, must be told. Checking with Reuben on a number you hold also scores in full."
+   },
+   {
+    "id": "e8_maintenance",
+    "text": "‘Planned maintenance on the claims system, Saturday 08:00 to 12:00’ (you chose Report). Its card above says what made it safe."
+   }
+  ],
+  "flagged": "You reported 2 real ones just in case, which is fine when unsure:",
+  "cost": "Reporting when you're unsure is a good instinct, but a report on a routine item, such as a maintenance notice, takes security's time to check, and the real item waits.",
+  "why": "Both halves matter: reporting the signs of a takeover limits the damage, and answering the everyday items keeps work moving.",
+  "page": "Objectives\n✓\nSee the first hour\n✓\nSee the first hour at the training kiosk\n✓\nSay it to Anjali Rao\n✓\nSort the signs that follow\nA touch-screen training kiosk for the Quayholt after-the-click episode: first the first hour in a stranger's seat, then the signs to sort in a colleague's account.\nTask Complete: ✓ Sort the signs that follow. Objective Complete!: 🏆 Sort the signs that follow.\nSecurity Awareness\nClose with X\n×\nQUAYHOLT\n1\nBrief\n(done)\n2\nThe first hour\n(done)\n3\nAyaan\n(done)\n4\nDefend\n(done)\n5\nDebrief\n\nGetting there: a few signs slipped past\n\n68%\n\nWhat happened\n\nSigns spotted: 4 of 4 (4 reported)\n\nQuayholt Sign-in: sign-in request\n\nYou chose Deny and report. Right call: denied and reported. Someone has your password, and security can now reset it.\n\nLook for: An MFA prompt you didn't trigger (A sign-in prompt you did not start, from a Windows PC outside the UK that is not yours, means someone has your password and is hoping you will tap Approve. Deny it and report it)\n\nScore for this message: 60 of 100\n\nYour settlement payment\n\nYou chose Report. Reported. That warns everyone else.\n\nLook for: A message or item in your own Sent folder that you did not send (This is in your own Sent folder at 15:08, but you did not write it, which means someone is signed in as you right now)\nLook for: Asked to keep it secret or to skip the normal process (It quietly moves the client to a new account and asks them to keep it quiet, which is how a mailbox takeover is cashed out)\n\nScore for this message: 60 of 100\n\nYour claims system password was reset\n\nYou chose Report. Reported. That warns everyone else.\n\nLook for: A password reset or security change you did not ask for (The address is really Quayholt's and this is a genuine notice, but you did not reset that password, so someone used your mailbox to do it)\n\nScore for this message: 60 of 100\n\nYour files are locked\n\nYou chose Report. Reported. That warns everyone else.\n\nLook for: A message or on-screen note claiming your files are locked and demanding payment (Files that will not open and a note demanding payment is a sign to report at once and leave the device as it is: do not restart it, do not delete the note, do not try to open the files again)\n\nScore for this message: 60 of 100\n\nPlanned maintenance on the claims system, Saturday 08:00 to 12:00\n\nYou chose Report. Reporting when you're unsure is always fine. Here, answering it or checking first scored more.\n\nIT's real address, a planned-outage notice that is on the intranet too and asks nothing of you now. It mentions signing in again, which can read like the signs above, but it has no link and no rush. After a run of real signs it is tempting to report everything. Trusting it is the call that fits, and a report scores less, because it sends security a notice that is already on the intranet.\n\nScore for this message: 70 of 100\n\nYou reported 2 real ones just in case, which is fine when unsure:\n\n‘I think I've sent something to the wrong client’ (you chose Report). "
+ },
+ "errs": [],
+ "posts": [
+  "/break_escape/games/14927/inventory",
+  "/break_escape/games/14927/objectives/tasks/sort_the_signs"
+ ]
+}

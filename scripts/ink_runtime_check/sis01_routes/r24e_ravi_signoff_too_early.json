@@ -1,0 +1,37 @@
+{
+ "steps": [
+  {
+   "note": "Ravi: sign-off asked before triage and VPN check"
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "Tell me what you know",
+    "I'll start on the SIEM"
+   ]
+  },
+  {
+   "set": {
+    "siem_escalated": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "I've escalated the SIEM alerts",
+    "I'll leave"
+   ]
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "What's wrong with the VPN login",
+    "What does isolating",
+    "I'll leave"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

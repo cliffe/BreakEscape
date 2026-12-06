@@ -1,0 +1,6 @@
+{
+  "scenario": "test_combat_arena",
+  "start_room": "arena",
+  "nodes": [],
+  "edges": []
+}

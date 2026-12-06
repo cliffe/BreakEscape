@@ -1,0 +1,3 @@
+# Lorna hair colours; columns below are in the mirrored (right-facing) frame, see mirror.txt
+584a3d 76624e 8f7861 af967f
+xlim 60 75

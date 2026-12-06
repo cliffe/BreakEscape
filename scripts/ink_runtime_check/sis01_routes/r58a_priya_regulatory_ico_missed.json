@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "Debrief regulatory: a_ico_missed"
+  },
+  {
+   "set": {
+    "ico_deadline_missed": true,
+    "ico_notified": true
+   }
+  },
+  {
+   "talk": "sharma",
+   "picks": [
+    "ready",
+    2,
+    1,
+    2,
+    2,
+    0,
+    "What do you do about that",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "missed the seventy-two hours"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_complete": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

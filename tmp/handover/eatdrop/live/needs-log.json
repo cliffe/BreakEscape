@@ -1,0 +1,275 @@
+[
+ {
+  "t": 48,
+  "npc": "hampshire",
+  "ev": "registered"
+ },
+ {
+  "t": 48,
+  "npc": "lord",
+  "ev": "registered"
+ },
+ {
+  "t": 48,
+  "npc": "pierce",
+  "ev": "registered"
+ },
+ {
+  "t": 49,
+  "npc": "hampshire",
+  "ev": "seat_walk_routed",
+  "legs": 2,
+  "x": 1024,
+  "y": 160
+ },
+ {
+  "t": 49,
+  "npc": "lord",
+  "ev": "seat_walk_routed",
+  "legs": 2,
+  "x": 1056,
+  "y": 256
+ },
+ {
+  "t": 49,
+  "npc": "pierce",
+  "ev": "seat_walk_routed",
+  "legs": 2,
+  "x": 1152,
+  "y": 160
+ },
+ {
+  "t": 58,
+  "npc": null,
+  "ev": "magnet_placed",
+  "target": "dispensed_food__drop_mx46u15qse",
+  "room": "open_plan",
+  "reachable": [
+   "hampshire",
+   "lord",
+   "pierce"
+  ],
+  "servings": 2
+ },
+ {
+  "t": 59,
+  "npc": "hampshire",
+  "ev": "magnet_seen",
+  "target": "dispensed_food__drop_mx46u15qse"
+ },
+ {
+  "t": 59,
+  "npc": "hampshire",
+  "ev": "job_start",
+  "need": "hunger",
+  "target": "dispensed_food__drop_mx46u15qse"
+ },
+ {
+  "t": 59,
+  "npc": "hampshire",
+  "ev": "windup",
+  "target": "dispensed_food__drop_mx46u15qse"
+ },
+ {
+  "t": 59,
+  "npc": "lord",
+  "ev": "magnet_seen",
+  "target": "dispensed_food__drop_mx46u15qse"
+ },
+ {
+  "t": 59,
+  "npc": "pierce",
+  "ev": "magnet_seen",
+  "target": "dispensed_food__drop_mx46u15qse"
+ },
+ {
+  "t": 59,
+  "npc": "hampshire",
+  "ev": "seat_move_end",
+  "reason": "no_stop",
+  "stage": "pull",
+  "x": 1028,
+  "y": 172
+ },
+ {
+  "t": 63,
+  "npc": "hampshire",
+  "ev": "left_behind",
+  "item": "hampshire_badge",
+  "leave": 1
+ },
+ {
+  "t": 88,
+  "npc": "hampshire",
+  "ev": "arrival",
+  "pathLeft": 3,
+  "dist": 21
+ },
+ {
+  "t": 89,
+  "npc": "hampshire",
+  "ev": "serving_taken",
+  "target": "dispensed_food__drop_mx46u15qse",
+  "left": 1
+ },
+ {
+  "t": 89,
+  "npc": "hampshire",
+  "ev": "using",
+  "need": "hunger",
+  "target": "dispensed_food__drop_mx46u15qse"
+ },
+ {
+  "t": 137,
+  "npc": "hampshire",
+  "ev": "used",
+  "need": "hunger",
+  "target": "dispensed_food__drop_mx46u15qse",
+  "level": 100,
+  "payloadPresent": true
+ },
+ {
+  "t": 137,
+  "npc": "lord",
+  "ev": "job_start",
+  "need": "hunger",
+  "target": "dispensed_food__drop_mx46u15qse"
+ },
+ {
+  "t": 137,
+  "npc": "lord",
+  "ev": "windup",
+  "target": "dispensed_food__drop_mx46u15qse"
+ },
+ {
+  "t": 150,
+  "npc": "hampshire",
+  "ev": "return_resumed",
+  "x": 1527,
+  "y": 83
+ },
+ {
+  "t": 167,
+  "npc": "lord",
+  "ev": "arrival",
+  "pathLeft": 3,
+  "dist": 19
+ },
+ {
+  "t": 168,
+  "npc": "lord",
+  "ev": "serving_taken",
+  "target": "dispensed_food__drop_mx46u15qse",
+  "left": 0
+ },
+ {
+  "t": 168,
+  "npc": "lord",
+  "ev": "using",
+  "need": "hunger",
+  "target": "dispensed_food__drop_mx46u15qse"
+ },
+ {
+  "t": 172,
+  "npc": "hampshire",
+  "ev": "arrival",
+  "pathLeft": 4,
+  "dist": 26
+ },
+ {
+  "t": 173,
+  "npc": "hampshire",
+  "ev": "returned_post"
+ },
+ {
+  "t": 173,
+  "npc": "hampshire",
+  "ev": "stowed",
+  "item": "hampshire_badge",
+  "reason": "collected"
+ },
+ {
+  "t": 208,
+  "npc": "hampshire",
+  "ev": "urgent",
+  "need": "caffeine",
+  "level": 50
+ },
+ {
+  "t": 208,
+  "npc": "hampshire",
+  "ev": "job_start",
+  "need": "caffeine",
+  "target": "coffee_station"
+ },
+ {
+  "t": 208,
+  "npc": "hampshire",
+  "ev": "windup",
+  "target": "coffee_station"
+ },
+ {
+  "t": 208,
+  "npc": "pierce",
+  "ev": "urgent",
+  "need": "work",
+  "level": 50
+ },
+ {
+  "t": 208,
+  "npc": "pierce",
+  "ev": "job_start",
+  "need": "work",
+  "target": "staff_pc_2"
+ },
+ {
+  "t": 209,
+  "npc": "pierce",
+  "ev": "using",
+  "need": "work",
+  "target": "staff_pc_2"
+ },
+ {
+  "t": 212,
+  "npc": "hampshire",
+  "ev": "left_behind",
+  "item": "hampshire_badge",
+  "leave": 2
+ },
+ {
+  "t": 216,
+  "npc": "lord",
+  "ev": "used",
+  "need": "hunger",
+  "target": "dispensed_food__drop_mx46u15qse",
+  "level": 100,
+  "payloadPresent": true
+ },
+ {
+  "t": 217,
+  "npc": null,
+  "ev": "magnet_finished",
+  "target": "dispensed_food__drop_mx46u15qse"
+ },
+ {
+  "t": 229,
+  "npc": "lord",
+  "ev": "return_resumed",
+  "x": 1529,
+  "y": 84
+ },
+ {
+  "t": 230,
+  "npc": "hampshire",
+  "ev": "arrival",
+  "pathLeft": 0,
+  "dist": 4
+ },
+ {
+  "t": 231,
+  "npc": "hampshire",
+  "ev": "using",
+  "need": "caffeine",
+  "target": "coffee_station"
+ }
+]

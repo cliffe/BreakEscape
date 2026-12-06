@@ -1,0 +1,21 @@
+{
+  "key": "6e38966262440c70c5638f10c5eb66ae",
+  "npc": "ghost",
+  "text": "Still at it. Good -- I'd have thought less of you if you'd gone home.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:13:42Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/6e38966262440c70c5638f10c5eb66ae.mp3",
+    "clean_md5": "c5a47a329b831669cbbbe2c2846b33b9",
+    "baked_md5": "fa2c265b7042565ff605a161a4038518",
+    "baked": "2026-12-05"
+  }
+}

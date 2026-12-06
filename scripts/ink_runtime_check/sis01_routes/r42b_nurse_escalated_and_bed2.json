@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "Amy at Bed 4 and then at Bed 2"
+  },
+  {
+   "set": {
+    "bed4_escalated": true
+   }
+  },
+  {
+   "talk": "nurse",
+   "picks": [
+    "Anything I should know",
+    "I'll let you get on"
+   ],
+   "knot": "at_bed4"
+  },
+  {
+   "set": {
+    "bed2_alarm_raised": true
+   }
+  },
+  {
+   "talk": "nurse",
+   "picks": [
+    "Anything I should know",
+    "I'll let you get on"
+   ],
+   "knot": "hub"
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

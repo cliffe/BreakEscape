@@ -1,0 +1,14 @@
+{
+  "key": "149a3a2c04bf248d70b3282548a5f9b0",
+  "npc": "cafe_barista",
+  "text": "Ours is BeanBarrow Guest. You just tap Accept and connect, it never asks for a password.",
+  "delivery": "helpful, matter of fact",
+  "voice": "Sadachbia",
+  "style": "BeanBarrow's owner and barista, in his 50s, warm and unhurried. Speak with a consistent West Yorkshire accent with a light Ghanaian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T05:43:09Z"
+}

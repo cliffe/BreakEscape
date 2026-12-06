@@ -1,0 +1,18 @@
+{
+ "steps": [
+  {
+   "note": "Mrs Kowalski: stable_witness entry"
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "How are you feeling",
+    "I'll let you rest"
+   ],
+   "knot": "stable_witness"
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

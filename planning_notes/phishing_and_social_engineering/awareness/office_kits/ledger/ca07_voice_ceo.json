@@ -1,0 +1,47 @@
+{
+ "scenario": "ca07_voice_ceo",
+ "lists": {
+  "host": [
+   {"k": null, "h": "b0b31048"},
+   {"k": null, "h": "9aa5d15e"},
+   {"k": "quiet_on", "h": "71ce28cf"},
+   {"k": "attack_done", "h": "5eb7a24b"},
+   {"k": "defend_done", "h": "954ec9b2"},
+   {"k": "caught", "h": "e0ca7462"},
+   {"k": "quiet_off_debrief", "h": "934c6fcc"},
+   {"k": "quiet_off_debrief_seen", "h": "4c323673"},
+   {"k": "step_away", "h": "4e5b0b4f"},
+   {"k": "chg_ca07_call_choice", "h": "99bc5ac3"},
+   {"k": "step_away_unlock_hear_ca07_call", "h": "10633490"},
+   {"k": "chg_ca07_done_complete_hear_ca07_call", "h": "de1be0e8"},
+   {"k": "state_debrief_skip_hear_ca07_call", "h": "27dfbff9"},
+   {"k": "state_debrief_skip_hear_ca07_call_unheard", "h": "3d5faaf8"},
+   {"k": "vm_trusted_set", "h": "41d7218d"},
+   {"k": "vm_trusted_clear", "h": "42690ab7"},
+   {"k": "done_trusted_bark", "h": "f42d8a29"},
+   {"k": "done_caught_bark", "h": "13e63d78"}
+  ],
+  "npc:kit_graham_whitfield": [
+   {"k": "chg_out_sets_ca07_there", "h": "cd610333"},
+   {"k": "chg_out", "h": "cd205abf"},
+   {"k": "chg_ca07_there_knot_ca07_call", "h": "beaa0e58"},
+   {"k": "chg_ca07_there_sets_ca07_asked", "h": "dd5b4e91"},
+   {"k": "conversation_closed_graham_whitfield_sets_ca07_call_choice", "h": "f5738839"},
+   {"k": "chg_ca07_call_choice_sets_ca07_moved", "h": "bba5e105"},
+   {"k": "chg_ca07_call_choice_sets_ca07_done", "h": "6ed29118"},
+   {"k": "chg_ca07_moved_sets_ca07_done", "h": "f6adb8e8"},
+   {"k": "chg_ca07_done_sets_ca07_call_choice", "h": "f2e8c765"},
+   {"k": "chg_ca07_there_knot_ca07_call~rearm", "h": "e2131033"},
+   {"k": "chg_ca07_there_sets_ca07_asked~rearm", "h": "d36e0314"},
+   {"k": "chg_ca07_there_sets_ca07_asked~rearm_cue", "h": "c8201c4a"},
+   {"k": "chg_out_trusted", "h": "912e9026"},
+   {"k": "chg_ca07_there_knot_ca07_call_trusted", "h": "d9667758"},
+   {"k": "chg_ca07_there_sets_ca07_asked_trusted", "h": "b3843509"}
+  ],
+  "npc:kit_gwen_pritchard": [
+   {"k": "chg_out", "h": "8d1c7ea7"},
+   {"k": "chg_out_2", "h": "79a3b145"},
+   {"k": "chg_ca07_done", "h": "1e1d19dc"}
+  ]
+ }
+}

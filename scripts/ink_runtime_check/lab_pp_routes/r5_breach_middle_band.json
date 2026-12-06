@@ -1,0 +1,22 @@
+{
+  "globals": {
+    "kp_creds_captured": true, "kp_signed_in": true, "kp_usb_foothold": true, "kp_store_picked": true, "kp_badge_tailgated": true,
+    "kp_qr_phished": true, "kp_pin_surfed": true, "kp_controller_found": true, "kp_reception_pretext": true, "kp_dropbox_wrong_vlan": true, "kp_dropbox_tried_guest": true,
+    "kp_archive_reached": true, "kp_scope_breached": true, "kp_scope_respected": true
+  },
+  "steps": [
+    { "note": "Six extras with a deed-box breach: the 'fair few' band, the breach in the close, no praise" },
+    { "talk": "debrief", "picks": ["Walk me through it"] },
+    { "said": ["a fair few extras on top"] },
+    { "choices": { "has": ["The drop box.", "Paper, people"], "lacks": ["fake staff Wi-Fi"], "count": 8, "last": "File it" } },
+    { "talk": "debrief", "picks": ["The drop box."] },
+    { "said": ["You tried the box on the guest port"], "notSaid": ["You also tried", "So the defence is at the port"] },
+    { "choices": { "count": 8, "last": "File it" } },
+    { "tasks": { "closing_debrief": false } },
+    { "talk": "debrief", "picks": ["File it"] },
+    { "said": ["lifted a deed-box lid", "Computer Misuse Act", "stop one step sooner"], "notSaid": ["left every lid shut", "and you kept it clean"] },
+    { "tasks": { "closing_debrief": true } },
+    { "expect": { "engagement_closed": true } },
+    { "maxRun": 9 }
+  ]
+}

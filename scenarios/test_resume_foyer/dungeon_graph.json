@@ -1,0 +1,36 @@
+{
+  "scenario": "test_resume_foyer",
+  "start_room": "quay",
+  "nodes": [
+    {
+      "id": "quay",
+      "label": "Quay",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "foyer",
+      "label": "Foyer",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "vestry",
+      "label": "Vestry",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "quay",
+      "to": "foyer",
+      "soft": false
+    },
+    {
+      "from": "foyer",
+      "to": "vestry",
+      "soft": false
+    }
+  ]
+}

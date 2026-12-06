@@ -1,0 +1,1083 @@
+{
+    "mission": "ca17",
+    "id": "ca17_trailer_r2_narrow",
+    "theme": "ca",
+    "title": "Cyber Aware ca17 trailer, round 2 (16:9; narrow file for 9:16 and 1:1)",
+    "script": {
+        "heading": "ca17 trailer script r7 (Acceptable use)",
+        "owner_card": "none yet",
+        "brief": "See docs/video/scripts/ca17_trailer_script_r7.md, docs/video/takes_ca17.md (r7 fold-in) and tmp/handover/ca0/ca17_edit_HANDOVER.md. Takes t01, t04/t04b, t05, t06, t08, t09; Sulafat_v2 VO. Total 74.95 s."
+    },
+    "fps": 30,
+    "length": 74.95,
+    "music": {
+        "track": "PeaceFolk/Gently Decaying.mp3",
+        "analysis": "gently_decaying_75.json",
+        "start": 74.492,
+        "length": 74.95,
+        "gain_db": -5,
+        "fade_in": 0,
+        "fade_out": 2.5,
+        "alternatives": []
+    },
+    "beat": {
+        "bpm": 88.04,
+        "period": 0.6815,
+        "offset": 0
+    },
+    "duck": {
+        "db": -10,
+        "attack": 0.12,
+        "release": 0.3
+    },
+    "audio": {
+        "fade_ms": 8,
+        "target_lufs": -14,
+        "true_peak": -1.5
+    },
+    "seat_labels": {
+        "attack": "ATTACKER",
+        "defend": "DEFENDER"
+    },
+    "shots": [
+        {
+            "id": "hook",
+            "type": "gameplay",
+            "duration": 4.91,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t01_nilesh_talk.trimmed.mkv",
+                "in": 9.173,
+                "out": 14.083
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t01 Nilesh welcome sentences 1-2, game bar masked, burned captions | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "SERVICE DESK",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.715104,
+                    "cy": 0.462963,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.692708,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "masks": [
+                {
+                    "x": 0,
+                    "y": 850,
+                    "w": 1920,
+                    "h": 230,
+                    "color": "#000000"
+                },
+                {
+                    "x": 1871,
+                    "y": 13,
+                    "w": 40,
+                    "h": 7,
+                    "color": "#000000"
+                },
+                {
+                    "x": 1871,
+                    "y": 20,
+                    "w": 40,
+                    "h": 30,
+                    "color": "#434d54"
+                }
+            ],
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": true,
+                "9:16": true,
+                "1:1": true
+            },
+            "lines": [
+                {
+                    "start": 0.21,
+                    "end": 1.62,
+                    "text": "Nilesh, service desk."
+                },
+                {
+                    "start": 2.54,
+                    "end": 4.73,
+                    "text": "Every rule here\nhas a 'because'."
+                }
+            ]
+        },
+        {
+            "preset": "ca-open",
+            "id": "open",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "title": "Acceptable use",
+                "company": "Tarrowby Logistics",
+                "stripe": "#6b4c9a"
+            },
+            "duration": 5.7
+        },
+        {
+            "id": "room",
+            "type": "gameplay",
+            "duration": 3.2,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t06_room_end.trimmed.mkv",
+                "in": 10.4,
+                "out": 13.6
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t06 depot room, silent, Chidi stands up | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "TRAINING ROOM",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.390625,
+                    "cy": 0.675926,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.473958,
+                    "cy": 0.555556,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.505208,
+                    "cy": 0.694444,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "topic",
+            "type": "gameplay",
+            "duration": 4.8,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t04b_sort_narrow.trimmed.mkv",
+                "in": 16.65,
+                "out": 21.45
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "S11 USB card, held, bins patched out, nothing pressed | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "\"CAN I?\" CARDS",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                }
+            },
+            "masks": [
+                {
+                    "x": 690,
+                    "y": 590,
+                    "w": 470,
+                    "h": 70,
+                    "color": "#f4f6f6"
+                }
+            ]
+        },
+        {
+            "id": "format",
+            "type": "gameplay",
+            "duration": 5.21,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t01_nilesh_talk.trimmed.mkv",
+                "in": 14.09,
+                "out": 19.3
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t01 Nilesh sentence 3, bar masked, burned captions | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "SERVICE DESK",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.715104,
+                    "cy": 0.462963,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.692708,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "masks": [
+                {
+                    "x": 0,
+                    "y": 850,
+                    "w": 1920,
+                    "h": 230,
+                    "color": "#000000"
+                },
+                {
+                    "x": 1871,
+                    "y": 13,
+                    "w": 40,
+                    "h": 7,
+                    "color": "#000000"
+                },
+                {
+                    "x": 1871,
+                    "y": 20,
+                    "w": 40,
+                    "h": 30,
+                    "color": "#434d54"
+                }
+            ],
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": true,
+                "9:16": true,
+                "1:1": true
+            },
+            "lines": [
+                {
+                    "start": 0.11,
+                    "end": 2.72,
+                    "text": "First the dispatch desk,\nas an outsider,"
+                },
+                {
+                    "start": 2.72,
+                    "end": 3.66,
+                    "text": "then the week,"
+                },
+                {
+                    "start": 3.66,
+                    "end": 5.21,
+                    "text": "then the 'can I?' cards."
+                }
+            ]
+        },
+        {
+            "id": "red_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "attack",
+            "duration": 3.2,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "You planted a free converter"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Attack chapter card, title only | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            }
+        },
+        {
+            "id": "desk",
+            "type": "gameplay",
+            "duration": 7.0,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t08b_dispatch_desk_narrow.trimmed.mkv",
+                "in": 3.867,
+                "out": 10.867
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t08b outsider at the dispatch PC, Customers_all line, Send hover, cut on mouseup (send-up 10.867) before the summary | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "THE DESK",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "id": "blue_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "defend",
+            "duration": 3.0,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "You sit at the same desk"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Defend chapter card, title only | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            }
+        },
+        {
+            "id": "week",
+            "type": "gameplay",
+            "duration": 4.1,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t09_week_desk.trimmed.mkv",
+                "in": 2.92,
+                "out": 7.02
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t09 Tuesday selected, call card, five-day strip all Not set; inset of Tuesday's sentence | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "YOUR WEEK",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "insets": [
+                {
+                    "src": {
+                        "x": 424,
+                        "y": 430,
+                        "w": 404,
+                        "h": 152
+                    },
+                    "label": "TUESDAY",
+                    "from": 0.2,
+                    "to": 4.1,
+                    "at": {
+                        "16:9": {
+                            "x": 556,
+                            "y": 300,
+                            "scale": 2
+                        },
+                        "9:16": {
+                            "x": 136,
+                            "y": 560,
+                            "scale": 2
+                        },
+                        "1:1": {
+                            "x": 136,
+                            "y": 300,
+                            "scale": 2
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bins",
+            "type": "gameplay",
+            "duration": 2.1,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t04b_sort_narrow.trimmed.mkv",
+                "in": 5.98,
+                "out": 8.08
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "S03 PDF card, all three bins in frame, cursor sweeps, nothing pressed | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "\"CAN I?\" CARDS",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                }
+            }
+        },
+        {
+            "id": "card_a",
+            "type": "gameplay",
+            "duration": 2.6,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t04b_sort_narrow.trimmed.mkv",
+                "in": 0.55,
+                "out": 3.15
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "S01 football card, bins patched | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "\"CAN I?\" CARDS",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                }
+            },
+            "voPos": {
+                "16:9": "top",
+                "9:16": "top",
+                "1:1": "top"
+            },
+            "masks": [
+                {
+                    "x": 690,
+                    "y": 590,
+                    "w": 470,
+                    "h": 70,
+                    "color": "#f4f6f6"
+                }
+            ]
+        },
+        {
+            "id": "card_b",
+            "type": "gameplay",
+            "duration": 3.4,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t04b_sort_narrow.trimmed.mkv",
+                "in": 11.75,
+                "out": 15.15
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "S09 chatbot card, bins patched | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "\"CAN I?\" CARDS",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.480556,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.480556,
+                    "zoom": 2
+                }
+            },
+            "voPos": {
+                "16:9": "top",
+                "9:16": "top",
+                "1:1": "top"
+            },
+            "masks": [
+                {
+                    "x": 690,
+                    "y": 590,
+                    "w": 470,
+                    "h": 70,
+                    "color": "#f4f6f6"
+                }
+            ]
+        },
+        {
+            "id": "card_c",
+            "type": "gameplay",
+            "duration": 3.0,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t04b_sort_narrow.trimmed.mkv",
+                "in": 22.35,
+                "out": 25.35
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "S12 holiday laptop card, bins patched | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "\"CAN I?\" CARDS",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.480556,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.480556,
+                    "zoom": 2
+                }
+            },
+            "voPos": {
+                "16:9": "top",
+                "9:16": "top",
+                "1:1": "top"
+            },
+            "masks": [
+                {
+                    "x": 690,
+                    "y": 575,
+                    "w": 470,
+                    "h": 70,
+                    "color": "#f4f6f6"
+                }
+            ]
+        },
+        {
+            "id": "inbox_list",
+            "type": "gameplay",
+            "duration": 4.4,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t05b_inbox_narrow.trimmed.mkv",
+                "in": 2.267,
+                "out": 6.667
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "inbox six unread rows, nothing opened | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "INBOX",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 0.5625
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            }
+        },
+        {
+            "id": "inbox_card",
+            "type": "gameplay",
+            "duration": 3.1,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t05b_inbox_narrow.trimmed.mkv",
+                "in": 6.667,
+                "out": 9.767
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "inbox Formatmoor card opened, no verb buttons in frame | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "INBOX",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.580208,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.580208,
+                    "cy": 0.305556,
+                    "zoom": 2
+                }
+            },
+            "voPos": {
+                "1:1": "top"
+            }
+        },
+        {
+            "id": "room_end",
+            "type": "gameplay",
+            "duration": 5.33,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t06_room_end.trimmed.mkv",
+                "in": 25.48,
+                "out": 30.81
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t06 Fatima joins Chidi at the machine, speech burned as caption | CA: spoilers not an issue (owner) | reviewed CA0 28 Nov (stills, owner: CA spoilers fine)"
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "TRAINING ROOM",
+                "stripe": "#6b4c9a"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.4,
+                    "cy": 0.661111,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.47,
+                    "cy": 0.555556,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.49,
+                    "cy": 0.731481,
+                    "zoom": 2
+                }
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": true,
+                "9:16": true,
+                "1:1": true
+            },
+            "lines": [
+                {
+                    "start": 3.83,
+                    "end": 5.03,
+                    "text": "Depot's heaving today."
+                }
+            ]
+        },
+        {
+            "preset": "ca-close",
+            "id": "close",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "name": "Acceptable use",
+                "tagline": "Make the calls · Learn where the line sits",
+                "hacktivity": "Hacktivity",
+                "cta": "Learn on Hacktivity.co.uk",
+                "only_pos": "top",
+                "layout": {
+                    "1:1": {
+                        "mark_y": 0.05
+                    },
+                    "16:9": {
+                        "mark_y": 0.12
+                    }
+                },
+                "wordmark": [
+                    "HACKTIVITY",
+                    "CYBER AWARE"
+                ],
+                "only": [
+                    "The only security awareness",
+                    "training where you play",
+                    "the attacker first."
+                ],
+                "alsoInside": [
+                    "'Log in as me'",
+                    "Passwords on sticky notes",
+                    "What work monitors"
+                ],
+                "stages": {
+                    "split": 6.3
+                },
+                "timing": {
+                    "slide_end": 0.4,
+                    "shrink_end": 0.8,
+                    "text": 0.8,
+                    "url": 0.9,
+                    "tag": 1.0
+                }
+            },
+            "duration": 9.9
+        }
+    ],
+    "vo": [
+        {
+            "id": "v1",
+            "start": 5.11,
+            "end": 10.222,
+            "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
+            "caption": "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",
+            "file": "/home/cliffe/video-takes-local/ca17/vo/Sulafat_v2/trim/v1.mp3"
+        },
+        {
+            "id": "v1b",
+            "start": 10.81,
+            "end": 12.946,
+            "text": "A working day at a haulage firm.",
+            "caption": "A working day\nat a haulage firm.",
+            "file": "/home/cliffe/video-takes-local/ca17/vo/Sulafat_v2/trim/v1b.mp3"
+        },
+        {
+            "id": "v1c",
+            "start": 14.01,
+            "end": 17.802,
+            "text": "Acceptable use: the rules for work kit and data.",
+            "caption": "Acceptable use: the rules\nfor work kit and data.",
+            "file": "/home/cliffe/video-takes-local/ca17/vo/Sulafat_v2/trim/v1c.mp3"
+        },
+        {
+            "id": "v11",
+            "start": 24.02,
+            "end": 26.18,
+            "text": "You play the attacker first.",
+            "caption": "You play the attacker first.",
+            "file": "/home/cliffe/video-takes-local/ca17/vo/Sulafat_v2/trim/v11.mp3"
+        },
+        {
+            "id": "v12",
+            "start": 27.22,
+            "end": 31.036,
+            "text": "Your converter's on the dispatch PC. What can it reach?",
+            "caption": false,
+            "file": "/home/cliffe/video-takes-local/ca17/vo/Sulafat_v2/trim/v12.mp3"
+        },
+        {
+            "id": "v12a",
+            "start": 27.22,
+            "end": 29.94,
+            "text": "Your converter's on the dispatch PC.",
+            "caption": "Your converter's\non the dispatch PC."
+        },
+        {
+            "id": "v12b",
+            "start": 29.94,
+            "end": 31.036,
+            "text": "What can it reach?",
+            "caption": "What can it reach?"
+        },
+        {
+            "id": "v2",
+            "start": 34.22,
+            "end": 36.044,
+            "text": "Then you make the calls.",
+            "caption": "Then you make the calls.",
+            "file": "/home/cliffe/video-takes-local/ca17/vo/Sulafat_v2/trim/v2.mp3"
+        },
+        {
+            "id": "v13",
+            "start": 37.22,
+            "end": 40.292,
+            "text": "Set five calls, then see what held.",
+            "caption": "Set five calls,\nthen see what held.",
+            "file": "/home/cliffe/video-takes-local/ca17/vo/Sulafat_v2/trim/v13.mp3"
+        },
+        {
+            "id": "v4",
+            "start": 43.42,
+            "end": 45.004,
+            "text": "Football at lunch.",
+            "caption": "Football at lunch.",
+            "file": "/home/cliffe/video-takes-local/ca17/vo/Sulafat_v2/trim/v4.mp3"
+        },
+        {
+            "id": "v6",
+            "start": 46.02,
+            "end": 48.612,
+            "text": "A complaint into a free chatbot.",
+            "caption": "A complaint into\na free chatbot.",
+            "file": "/home/cliffe/video-takes-local/ca17/vo/Sulafat_v2/trim/v6.mp3"
+        },
+        {
+            "id": "v6b",
+            "start": 49.42,
+            "end": 51.748,
+            "text": "A laptop on holiday abroad.",
+            "caption": "A laptop on\nholiday abroad.",
+            "file": "/home/cliffe/video-takes-local/ca17/vo/Sulafat_v2/trim/v6b.mp3"
+        },
+        {
+            "id": "v7",
+            "start": 52.42,
+            "end": 54.292,
+            "text": "Then six emails to handle.",
+            "caption": "Then six emails\nto handle.",
+            "file": "/home/cliffe/video-takes-local/ca17/vo/Sulafat_v2/trim/v7.mp3"
+        },
+        {
+            "id": "v7b",
+            "start": 54.54,
+            "end": 56.508,
+            "text": "Some want a rule bent.",
+            "caption": "Some want\na rule bent.",
+            "file": "/home/cliffe/video-takes-local/ca17/vo/Sulafat_v2/trim/v7b.mp3"
+        },
+        {
+            "id": "v8",
+            "start": 56.82,
+            "end": 58.476,
+            "text": "What would you do with this one?",
+            "caption": "What would you do\nwith this one?",
+            "file": "/home/cliffe/video-takes-local/ca17/vo/Sulafat_v2/trim/v8.mp3"
+        },
+        {
+            "id": "v9",
+            "start": 59.92,
+            "end": 62.44,
+            "text": "Not sure it's allowed? Ask first.",
+            "caption": "Not sure it's allowed?\nAsk first.",
+            "file": "/home/cliffe/video-takes-local/ca17/vo/Sulafat_v2/trim/v9.mp3"
+        },
+        {
+            "id": "only",
+            "start": 66.05,
+            "end": 70.802,
+            "text": "The only security awareness training where you play the attacker first.",
+            "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "cta",
+            "start": 71.55,
+            "end": 74.598,
+            "text": "Learn on Hacktivity.co.uk.",
+            "caption": "Learn on Hacktivity.co.uk.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3",
+            "onCard": "hide"
+        }
+    ]
+}

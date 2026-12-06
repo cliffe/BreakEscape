@@ -1,0 +1,51 @@
+{
+ "steps": [
+  {
+   "note": "Helen: argue, press without evidence, then give in (ico_notified_after_isolation then follows)"
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "hear from us before it's contained",
+    "I think they should hear",
+    "sure the law allows",
+    "Contain it first"
+   ]
+  },
+  {
+   "said": [
+    "Show me where it says so"
+   ]
+  },
+  {
+   "expect": {
+    "ico_notified": false
+   }
+  },
+  {
+   "set": {
+    "network_isolated": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "Send it"
+   ]
+  },
+  {
+   "said": [
+    "Sending. What happened"
+   ]
+  },
+  {
+   "expect": {
+    "ico_notified": true,
+    "ico_notified_early": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

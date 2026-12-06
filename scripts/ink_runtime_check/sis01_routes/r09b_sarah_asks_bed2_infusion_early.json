@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "note": "Early Sarah, Bed 2 infusion and the topic questions"
+  },
+  {
+   "set": {
+    "briefing_played": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "Hours",
+    "What about Bed 2",
+    "Is anything else affected",
+    "What about the infusion pumps",
+    "What should I do first",
+    "come back"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

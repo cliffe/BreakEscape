@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "Ransom advice after the SEVER"
+  },
+  {
+   "set": {
+    "network_isolated": true,
+    "network_isolation_authorised": true,
+    "ico_notified": true
+   }
+  },
+  {
+   "talk": "helen",
+   "picks": [
+    "What do you need",
+    "Is the Board thinking of paying",
+    "That's the Board's call",
+    "I'll get back"
+   ]
+  },
+  {
+   "expect": {
+    "ransom_advice": "board"
+   }
+  },
+  {
+   "said": [
+    "we're not paying"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

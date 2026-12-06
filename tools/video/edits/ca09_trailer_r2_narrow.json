@@ -1,0 +1,763 @@
+{
+    "mission": "ca09",
+    "id": "ca09_trailer_r2_narrow",
+    "theme": "ca",
+    "title": "Cyber Aware ca09 trailer, round 2 (narrow take file for 9:16 and 1:1)",
+    "script": {
+        "heading": "ca09 trailer script r2 (Passwords)",
+        "owner_card": "none yet",
+        "brief": "See docs/video/scripts/ca09_trailer_script_r2.md and tmp/handover/ca0/ca09_r2_build_HANDOVER.md. Takes t01, t02/t02b, t04, t05, t06 (list, 16:9 card; 9:16 and 1:1 list) and t06b (9:16 and 1:1 card); Sulafat_v2 VO with f1r. Total 74.875 s."
+    },
+    "fps": 30,
+    "length": 74.875,
+    "music": {
+        "track": "PeaceFolk/Quietly Cinematic.mp3",
+        "analysis": "quietly_cinematic_75.json",
+        "start": 1.088,
+        "length": 74.875,
+        "gain_db": -5,
+        "fade_in": 0,
+        "fade_out": 2.5,
+        "alternatives": []
+    },
+    "beat": {
+        "bpm": 91.02,
+        "period": 0.6592,
+        "offset": 0.3856
+    },
+    "duck": {
+        "db": -10,
+        "attack": 0.12,
+        "release": 0.3
+    },
+    "audio": {
+        "fade_ms": 8,
+        "target_lufs": -14,
+        "true_peak": -1.5
+    },
+    "seat_labels": {
+        "attack": "ATTACKER",
+        "defend": "DEFENDER"
+    },
+    "shots": [
+        {
+            "id": "hook",
+            "type": "gameplay",
+            "duration": 5.0,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t01_nilesh_hook.trimmed.mkv",
+                "in": 12.1,
+                "out": 17.1
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true,
+                "post": 0.3
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t01 Nilesh sentences 2 and 3, dialogue bar masked, caption burned in | CA: spoilers not an issue (owner) | script r2, built r2 (no scores, tallies or debrief)"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1
+                },
+                "9:16": {
+                    "cx": 0.6875,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.6875,
+                    "cy": 0.5,
+                    "zoom": 1
+                }
+            },
+            "seat": {
+                "seat": "full"
+            },
+            "masks": [
+                {
+                    "x": 0,
+                    "y": 892,
+                    "w": 1920,
+                    "h": 168,
+                    "color": "#191a1d"
+                }
+            ],
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": true,
+                "9:16": true,
+                "1:1": true
+            },
+            "lines": [
+                {
+                    "start": 0.19,
+                    "end": 2.27,
+                    "text": "Most passwords\naren't cracked."
+                },
+                {
+                    "start": 2.51,
+                    "end": 5.0,
+                    "text": "They're guessed, reused\nor handed over."
+                }
+            ]
+        },
+        {
+            "preset": "ca-open",
+            "id": "open",
+            "join": {
+                "type": "seam"
+            },
+            "ca": {
+                "title": "Passwords",
+                "company": "Tarrowby Logistics",
+                "stripe": "#3b5b8c"
+            },
+            "duration": 5.933
+        },
+        {
+            "id": "topic",
+            "type": "gameplay",
+            "duration": 5.933,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02b_attack_run_narrow.trimmed.mkv",
+                "in": 30.37,
+                "out": 36.303
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 guess list, every row waiting, nothing pressed | CA: spoilers not an issue (owner) | script r2, built r2 (no scores, tallies or debrief)"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.471296,
+                    "zoom": 2
+                }
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "PASSWORD GUESSER",
+                "stripe": "#3b5b8c"
+            }
+        },
+        {
+            "id": "red_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "attack",
+            "duration": 3.955,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "Get into Colin's\nwork account."
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Attack chapter card, title only | CA: spoilers not an issue (owner) | script r2, built r2 (no scores, tallies or debrief)"
+            }
+        },
+        {
+            "id": "research",
+            "type": "gameplay",
+            "duration": 3.955,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02b_attack_run_narrow.trimmed.mkv",
+                "in": 17.33,
+                "out": 21.285
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 Colin's Friendface posts, team and dog posts noted | CA: spoilers not an issue (owner) | script r2, built r2 (no scores, tallies or debrief)"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.477083,
+                    "cy": 0.601852,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.378125,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.378125,
+                    "cy": 0.62037,
+                    "zoom": 2
+                }
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "OPEN-SOURCE RESEARCH",
+                "stripe": "#3b5b8c"
+            }
+        },
+        {
+            "id": "build",
+            "type": "gameplay",
+            "duration": 5.933,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02b_attack_run_narrow.trimmed.mkv",
+                "in": 36.4,
+                "out": 42.333
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 three guesses turn to did not work | CA: spoilers not an issue (owner) | script r2, built r2 (no scores, tallies or debrief)"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.471296,
+                    "zoom": 2
+                }
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "PASSWORD GUESSER",
+                "stripe": "#3b5b8c"
+            }
+        },
+        {
+            "id": "lands",
+            "type": "gameplay",
+            "duration": 5.933,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t02b_attack_run_narrow.trimmed.mkv",
+                "in": 42.33,
+                "out": 48.263
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 reuse row turns red, one breach opened the work account | CA: spoilers not an issue (owner) | script r2, built r2 (no scores, tallies or debrief)"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.5,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.5,
+                    "cy": 0.471296,
+                    "zoom": 2
+                }
+            },
+            "seat": {
+                "seat": "attack",
+                "chip": "PASSWORD GUESSER",
+                "stripe": "#3b5b8c"
+            },
+            "voPos": {
+                "1:1": "top"
+            }
+        },
+        {
+            "id": "flip",
+            "type": "gameplay",
+            "duration": 3.296,
+            "join": {
+                "type": "flip"
+            },
+            "source": {
+                "file": "t02b_attack_run_narrow.trimmed.mkv",
+                "in": 50.0,
+                "out": 53.296
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t02 flip panel: Now it's your phone, the 02:40 sign-in card | CA: spoilers not an issue (owner) | script r2, built r2 (no scores, tallies or debrief)"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5,
+                    "cy": 0.398148,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.453125,
+                    "cy": 0.5,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.453125,
+                    "cy": 0.407407,
+                    "zoom": 2
+                }
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "YOUR PHONE",
+                "stripe": "#3b5b8c"
+            }
+        },
+        {
+            "id": "blue_card",
+            "type": "card",
+            "style": "ca",
+            "chapter": "defend",
+            "duration": 2.636,
+            "join": {
+                "type": "seam"
+            },
+            "text": [
+                "Lock your own account down"
+            ],
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "Defend chapter card, title only | CA: spoilers not an issue (owner) | script r2, built r2 (no scores, tallies or debrief)"
+            }
+        },
+        {
+            "id": "list",
+            "type": "gameplay",
+            "duration": 3.296,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t06_push_unstarted.trimmed.mkv",
+                "in": 11.5,
+                "out": 14.796
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t06 inbox list, the 02:40 row hovered and focused, nothing pressed | CA: spoilers not an issue (owner) | script r2, built r2 (no scores, tallies or debrief)"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.510417,
+                    "cy": 0.37037,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.34375,
+                    "cy": 0.416667,
+                    "zoom": 1.6875
+                },
+                "1:1": {
+                    "cx": 0.403646,
+                    "cy": 0.37037,
+                    "zoom": 2
+                }
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "SIGN-IN PROMPTS",
+                "stripe": "#3b5b8c"
+            }
+        },
+        {
+            "id": "card",
+            "type": "gameplay",
+            "duration": 6.592,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t06b_push_unstarted_narrow.trimmed.mkv",
+                "in": 16.733,
+                "out": 23.325
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t06b the 02:40 sign-in card (Are you trying to sign in?), verdicts hidden by the take | CA: spoilers not an issue (owner) | script r2, built r2 (no scores, tallies or debrief)"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.5375,
+                    "cy": 0.287037,
+                    "zoom": 3
+                },
+                "9:16": {
+                    "cx": 0.505208,
+                    "cy": 0.464815,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.505208,
+                    "cy": 0.388889,
+                    "zoom": 2
+                }
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "SIGN-IN PROMPTS",
+                "stripe": "#3b5b8c"
+            }
+        },
+        {
+            "id": "chidi",
+            "type": "gameplay",
+            "duration": 7.252,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t05_chidi_note.trimmed.mkv",
+                "in": 10.12,
+                "out": 17.372
+            },
+            "audio": {
+                "gain_db": 0,
+                "dialogue": true,
+                "duck_music": true
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t05 Chidi at his desk, bubble pages, caption burned in two cues | CA: spoilers not an issue (owner) | script r2, built r2 (no scores, tallies or debrief)"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.302083,
+                    "cy": 0.5,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.317708,
+                    "cy": 0.555556,
+                    "zoom": 1.125
+                },
+                "1:1": {
+                    "cx": 0.317708,
+                    "cy": 0.62037,
+                    "zoom": 2
+                }
+            },
+            "seat": {
+                "seat": "full",
+                "chip": "THE DEPOT",
+                "stripe": "#3b5b8c"
+            },
+            "dialogue": true,
+            "caption_breaks": true,
+            "caption": {
+                "16:9": true,
+                "9:16": true,
+                "1:1": true
+            },
+            "lines": [
+                {
+                    "start": 0.54,
+                    "end": 4.48,
+                    "text": "Right, sorted. New one's\non a sticky note on my"
+                },
+                {
+                    "start": 4.48,
+                    "end": 6.95,
+                    "text": "screen so I don't forget it.\nOwt I should flag?"
+                }
+            ]
+        },
+        {
+            "id": "rows",
+            "type": "gameplay",
+            "duration": 4.614,
+            "join": {
+                "type": "cut"
+            },
+            "source": {
+                "file": "t04_defend_list.trimmed.mkv",
+                "in": 11.9,
+                "out": 16.514
+            },
+            "audio": {
+                "gain_db": -6
+            },
+            "spoiler": {
+                "reviewed": true,
+                "shows_code": false,
+                "shows_identity": false,
+                "shows_ending": false,
+                "keypad_partial": null,
+                "note": "t04 hover passes the question rows 5 to 8, count cropped | CA: spoilers not an issue (owner) | script r2, built r2 (no scores, tallies or debrief)"
+            },
+            "framing": {
+                "16:9": {
+                    "cx": 0.510417,
+                    "cy": 0.37037,
+                    "zoom": 2
+                },
+                "9:16": {
+                    "cx": 0.34375,
+                    "cy": 0.416667,
+                    "zoom": 1.6875
+                },
+                "1:1": {
+                    "cx": 0.403646,
+                    "cy": 0.37037,
+                    "zoom": 2
+                }
+            },
+            "seat": {
+                "seat": "defend",
+                "chip": "SIGN-IN PROMPTS",
+                "stripe": "#3b5b8c"
+            }
+        },
+        {
+            "preset": "ca-close",
+            "id": "close",
+            "join": {
+                "type": "seam"
+            },
+            "duration": 10.547,
+            "ca": {
+                "name": "Passwords",
+                "cta": "Learn on Hacktivity.co.uk",
+                "wordmark": [
+                    "HACKTIVITY",
+                    "CYBER AWARE"
+                ],
+                "layout": {
+                    "1:1": {
+                        "mark_y": 0.14
+                    }
+                },
+                "only": [
+                    "The only security awareness",
+                    "training where you play",
+                    "the attacker first."
+                ],
+                "only_pos": "top",
+                "alsoInside": [
+                    "Passkeys beat passwords",
+                    "Fake IT messages",
+                    "Three random words"
+                ],
+                "timing": {
+                    "slide_end": 0.4,
+                    "shrink_end": 0.8,
+                    "text": 0.8,
+                    "url": 0.9,
+                    "tag": 1.0
+                },
+                "stages": {
+                    "split": 6.33
+                }
+            }
+        }
+    ],
+    "vo": [
+        {
+            "id": "v1",
+            "start": 5.4,
+            "end": 10.512,
+            "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
+            "caption": "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",
+            "file": "/home/cliffe/video-takes-local/ca09/vo/Sulafat_v2/trim/v1.mp3"
+        },
+        {
+            "id": "t1",
+            "start": 11.133,
+            "end": 14.613,
+            "text": "A password reused elsewhere is a free way in.",
+            "caption": "A password reused elsewhere\nis a free way in.",
+            "file": "/home/cliffe/video-takes-local/ca09/vo/Sulafat_v2/trim/t1.mp3"
+        },
+        {
+            "id": "t2",
+            "start": 17.066,
+            "end": 19.154,
+            "text": "Get into Colin's work account.",
+            "caption": "Get into Colin's\nwork account.",
+            "file": "/home/cliffe/video-takes-local/ca09/vo/Sulafat_v2/trim/t2.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "v3",
+            "start": 21.021,
+            "end": 23.733,
+            "text": "His own posts hand you the guesses.",
+            "caption": "His own posts hand you\nthe guesses.",
+            "file": "/home/cliffe/video-takes-local/ca09/vo/Sulafat_v2/trim/v3.mp3"
+        },
+        {
+            "id": "v4",
+            "start": 24.976,
+            "end": 29.824,
+            "text": "Turn his team, his dog and the company's founding year into guesses.",
+            "caption": "Turn his team, his dog\nand the company's founding\nyear into guesses.",
+            "file": "/home/cliffe/video-takes-local/ca09/vo/Sulafat_v2/trim/v4.mp3"
+        },
+        {
+            "id": "v5",
+            "start": 30.909,
+            "end": 32.901,
+            "text": "His angling forum was breached.",
+            "caption": "His angling forum\nwas breached.",
+            "file": "/home/cliffe/video-takes-local/ca09/vo/Sulafat_v2/trim/v5.mp3"
+        },
+        {
+            "id": "v6",
+            "start": 33.211,
+            "end": 35.587,
+            "text": "The same password opens his work account.",
+            "caption": "The same password opens\nhis work account.",
+            "file": "/home/cliffe/video-takes-local/ca09/vo/Sulafat_v2/trim/v6.mp3"
+        },
+        {
+            "id": "f1r",
+            "start": 36.742,
+            "end": 37.99,
+            "text": "Now it's yours.",
+            "caption": "Now it's yours.",
+            "file": "/home/cliffe/video-takes-local/ca09/vo/Sulafat_v2/trim/f1r.mp3"
+        },
+        {
+            "id": "v9",
+            "start": 42.774,
+            "end": 44.334,
+            "text": "Did you start this sign-in?",
+            "caption": "Did you start this sign-in?",
+            "file": "/home/cliffe/video-takes-local/ca09/vo/Sulafat_v2/trim/v9.mp3"
+        },
+        {
+            "id": "n5",
+            "start": 46.07,
+            "end": 50.126,
+            "text": "A prompt you didn't start means someone has your password.",
+            "caption": "A prompt you didn't start\nmeans someone has\nyour password.",
+            "file": "/home/cliffe/video-takes-local/ca09/vo/Sulafat_v2/trim/n5.mp3"
+        },
+        {
+            "id": "v10",
+            "start": 59.914,
+            "end": 63.49,
+            "text": "One password per account, kept in a manager.",
+            "caption": "One password per account,\nkept in a manager.",
+            "file": "/home/cliffe/video-takes-local/ca09/vo/Sulafat_v2/trim/v10.mp3"
+        },
+        {
+            "id": "only",
+            "start": 65.328,
+            "end": 70.08,
+            "text": "The only security awareness training where you play the attacker first.",
+            "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3",
+            "onCard": "hide"
+        },
+        {
+            "id": "cta",
+            "start": 70.958,
+            "end": 74.006,
+            "text": "Learn on Hacktivity.co.uk.",
+            "caption": "Learn on Hacktivity.co.uk.",
+            "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3",
+            "onCard": "hide"
+        }
+    ]
+}

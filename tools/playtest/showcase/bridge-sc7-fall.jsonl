@@ -1,0 +1,43 @@
+{"cmd": "bootstrap", "tutorial": "decline", "resume": "new", "autoBrief": true}
+{"cmd": "eval", "fn": "async () => { /* throttle */ window.__test.throttleFps(20); return true; }"}
+{"cmd": "eval", "fn": "async () => { /* H helpers (SC7 doom) */ window.__s = { g: () => window.gameState.globalVariables, sleep: (ms) => new Promise(r => setTimeout(r, ms)),\n gid: () => location.pathname.match(/games\\/(\\d+)/)[1],\n view: () => window.__test.doom.view(), level: () => window.__test.doom.level(),\n waitLevel: async (pred, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { const l = window.__s.level(); if (l !== null && pred(l)) return true; await window.__s.sleep(250); } return false; },\n toasts: () => (window.__toastLog || []).map(t => [t.title || '', t.message || ''].join(' | ')),\n toastIdx: (rx) => window.__s.toasts().findIndex(m => new RegExp(rx).test(m)),\n waitToast: async (rx, ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { if (window.__s.toastIdx(rx) >= 0) return true; await window.__s.sleep(300); } return false; },\n waitG: async (k, v, ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { if (window.__s.g()[k] === v) return true; await window.__s.sleep(200); } return false; },\n slevel: async () => ((await window.__s.server()).savedDoom || {}).level,\n server: async () => { const r = await fetch('/break_escape/games/' + window.__s.gid() + '/scenario', { headers: { Accept: 'application/json' } }); return r.json(); },\n roomStatus: async (room) => (await fetch('/break_escape/games/' + window.__s.gid() + '/room/' + room, { headers: { Accept: 'application/json' } })).status,\n post: async (path, body) => { const tok = (document.querySelector('meta[name=\\\"csrf-token\\\"]') || {}).content; const r = await fetch('/break_escape/games/' + window.__s.gid() + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': tok }, body: JSON.stringify(body) }); let j = null; try { j = await r.json(); } catch (e) { j = null; } return { status: r.status, body: j }; },\n dlg: () => { const s = window.__test.minigame.getState(); return s && s.dialogue; },\n pick: async (rx, ms = 20000) => { const t = window.__test; const end = Date.now() + ms; while (Date.now() < end) { const d = window.__s.dlg(); if (d && d.awaitingChoice && (d.choices || []).some(c => new RegExp(rx, 'i').test(c.text))) { const r = await t.minigame.choose(rx); return !(r && r.ok === false); } if (d && d.canContinue) await t.minigame.continue(); await window.__s.sleep(150); } return false; },\n hub: async (ms = 20000) => { const t = window.__test; const end = Date.now() + ms; while (Date.now() < end) { const d = window.__s.dlg(); if (d && d.awaitingChoice) return true; if (d && d.canContinue) await t.minigame.continue(); await window.__s.sleep(150); } return false; },\n closeAny: async () => { for (let i = 0; i < 4 && (window.MinigameFramework.currentMinigame || document.querySelector('.game-display-dialog')); i++) { await window.__test.minigame.close(); await window.__s.sleep(300); } },\n pin: async (code) => { const box = window.MinigameFramework.currentMinigame.container; for (const d of code) { box.querySelector('.pin-minigame-key[data-number=\\\"' + d + '\\\"]').click(); await window.__s.sleep(150); } box.querySelector('.pin-minigame-enter').click(); for (let i = 0; i < 60 && window.MinigameFramework.currentMinigame && window.MinigameFramework.currentMinigame.constructor.name === 'PinMinigame'; i++) await window.__s.sleep(500); await window.__s.sleep(500); return true; },\n confirmOpen: () => !!document.querySelector('.game-confirm-ok'),\n waitConfirm: async (ms = 15000) => { const end = Date.now() + ms; while (Date.now() < end) { if (window.__s.confirmOpen()) return true; await window.__s.sleep(250); } return false; },\n wardenShown: () => { const n = window.npcManager && window.npcManager.getNPC && window.npcManager.getNPC('sc7_warden'); const b = window.npcBehaviorManager && window.npcBehaviorManager.behaviors && window.npcBehaviorManager.behaviors.get('sc7_warden'); const rec = window.npcManager && window.npcManager.exportNpcVisibility ? window.npcManager.exportNpcVisibility().sc7_warden === true : false; return !!((n && n.isVisible === true) || (b && b.sprite && b.sprite.visible === true) || rec); }\n}; return true; }"}
+{"cmd": "note", "message": "bridge-sc7-fall (showcase_doom_bar): SC7 job 2. The bell and both wrong valves pass gallery and warden (75); a third wrong_valve is refused (repeat 2); priming the pump falls 15 once; gallery stays passed and the culvert stays open."}
+{"cmd": "moveToNear", "id": "sc7_foreman"}
+{"cmd": "moveToNear", "id": "sc7_foreman"}
+{"cmd": "interact", "id": "sc7_foreman"}
+{"cmd": "waitFor", "kind": "minigame", "timeoutMs": 20000}
+{"cmd": "eval", "fn": "async () => { /* route: Brindle's first visit names the gauge (showWhen) and lists the topics */ if(!(await window.__s.hub(30000))) return false; return window.__s.g().sc7_gauge_shown===true; }"}
+{"cmd": "mg", "action": "chooseMatching", "args": ["I'm going"]}
+{"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 15000}
+{"cmd": "moveToNear", "id": "sc7_bell"}
+{"cmd": "moveToNear", "id": "sc7_bell"}
+{"cmd": "interact", "id": "sc7_bell"}
+{"cmd": "eval", "fn": "async () => { /* route: close the bell hint */ await window.__s.sleep(800); await window.__s.closeAny(); return true; }"}
+{"cmd": "enter", "room": "sc7_gallery"}
+{"cmd": "moveToNear", "id": "sc7_valve_red"}
+{"cmd": "moveToNear", "id": "sc7_valve_red"}
+{"cmd": "interact", "id": "sc7_valve_red"}
+{"cmd": "eval", "fn": "async () => { /* route: close the sc7_valve_red hint */ await window.__s.sleep(800); await window.__s.closeAny(); return true; }"}
+{"cmd": "moveToNear", "id": "sc7_valve_blue"}
+{"cmd": "moveToNear", "id": "sc7_valve_blue"}
+{"cmd": "interact", "id": "sc7_valve_blue"}
+{"cmd": "eval", "fn": "async () => { /* route: close the sc7_valve_blue hint */ await window.__s.sleep(800); await window.__s.closeAny(); return true; }"}
+{"cmd": "eval", "fn": "async () => { /* F1 bell + two wrong valves: exactly 79 (no drift: the note is unread), gallery and warden passed, culvert open */ if(!(await window.__s.waitLevel(l => l === 79))) return false; return window.__s.g().doom_threshold_gallery===true && window.__s.g().doom_threshold_warden===true && (await window.__s.roomStatus('sc7_culvert'))===200; }"}
+{"cmd": "moveToNear", "id": "sc7_valve_red"}
+{"cmd": "moveToNear", "id": "sc7_valve_red"}
+{"cmd": "interact", "id": "sc7_valve_red"}
+{"cmd": "eval", "fn": "async () => { /* route: close the sc7_valve_red hint */ await window.__s.sleep(800); await window.__s.closeAny(); return true; }"}
+{"cmd": "eval", "fn": "async () => { /* F2 turning the red valve again sends nothing (its condition) and a third wrong_valve from the client is refused: the level stays 79 */ window.__test.doom.add('wrong_valve'); await window.__s.sleep(3000); return window.__s.level()===79; }"}
+{"cmd": "moveToNear", "id": "sc7_valve_green"}
+{"cmd": "moveToNear", "id": "sc7_valve_green"}
+{"cmd": "interact", "id": "sc7_valve_green"}
+{"cmd": "eval", "fn": "async () => { /* route: close the sc7_valve_green hint */ await window.__s.sleep(800); await window.__s.closeAny(); return true; }"}
+{"cmd": "eval", "fn": "async () => { /* F3 the green valve primes the pump: one fall of 15 to 64; gallery stays passed; the optional task is done */ if(!(await window.__s.waitLevel(l => l === 64))) return false; const v=window.__s.view(); return (v.crossed||[]).includes('gallery') && window.__s.g().doom_threshold_gallery===true && (await window.__s.roomStatus('sc7_culvert'))===200; }"}
+{"cmd": "eval", "fn": "async () => { /* F4 the fall's toast names the pump once (it waits in the notification queue behind the earlier toasts, so wait for it) */ if(!(await window.__s.waitToast('Pump No\\. 4 is primed', 20000))) return false; await window.__s.sleep(1500); return window.__s.toasts().filter(m=>/Pump No\\. 4 is primed/.test(m)).length===1; }"}
+{"cmd": "moveToNear", "id": "sc7_valve_green"}
+{"cmd": "moveToNear", "id": "sc7_valve_green"}
+{"cmd": "interact", "id": "sc7_valve_green"}
+{"cmd": "eval", "fn": "async () => { /* route: close the sc7_valve_green hint */ await window.__s.sleep(800); await window.__s.closeAny(); return true; }"}
+{"cmd": "eval", "fn": "async () => { /* F5 priming again does nothing: level 64, and the server's applied count for pump_primed is 1 */ await window.__s.sleep(2000); const j=await window.__s.server(); return window.__s.level()===64 && ((j.savedDoom||{}).applied||{}).pump_primed===1; }"}
+{"cmd": "sync"}
+{"cmd": "quit"}

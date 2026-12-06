@@ -1,0 +1,232 @@
+{
+  "result": {
+    "label": "ca15_skip",
+    "url": "http://127.0.0.1:3480/break_escape/games/15789",
+    "ok": true
+  },
+  "log": [
+    {
+      "t": 15.1,
+      "k": "shot",
+      "d": {
+        "path": "/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/r8work/ca0_slice3a/proof/ca15_skip_spawn.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nSort the shortcuts\n◆\nTry the attacker's side: the USB drop\n○\nWhen the kiosk sends you: leave the unlabelled USB stick where someone will find it\n○\nWhen the kiosk sends you: watch who picks it up"
+        }
+      }
+    },
+    {
+      "t": 17.4,
+      "k": "kiosk",
+      "d": [
+        "×",
+        "Start"
+      ]
+    },
+    {
+      "t": 18.1,
+      "k": "click",
+      "d": {
+        "re": "^Start$",
+        "hit": "Start",
+        "buttons": [
+          "×",
+          "Make the choices"
+        ]
+      }
+    },
+    {
+      "t": 19.3,
+      "k": "click",
+      "d": {
+        "re": "^Make the choices",
+        "hit": "Make the choices",
+        "buttons": [
+          "×",
+          "Next choice"
+        ]
+      }
+    },
+    {
+      "t": 20.3,
+      "k": "click",
+      "d": {
+        "re": "^Send the (pack|client files) to your personal email",
+        "hit": "Send the client files to your personal email to finish at home",
+        "buttons": [
+          "×",
+          "Next choice"
+        ]
+      }
+    },
+    {
+      "t": 21,
+      "k": "click",
+      "d": {
+        "re": "^Next",
+        "hit": "Next choice",
+        "buttons": [
+          "×",
+          "Next choice"
+        ]
+      }
+    },
+    {
+      "t": 21.9,
+      "k": "click",
+      "d": {
+        "re": "^Ask IT for an approved team channel",
+        "hit": "Ask IT for an approved team channel, and share the address there",
+        "buttons": [
+          "×",
+          "Next choice"
+        ]
+      }
+    },
+    {
+      "t": 22.6,
+      "k": "click",
+      "d": {
+        "re": "^Next",
+        "hit": "Next choice",
+        "buttons": [
+          "×",
+          "Next choice"
+        ]
+      }
+    },
+    {
+      "t": 23.5,
+      "k": "click",
+      "d": {
+        "re": "^Plug the visitor",
+        "hit": "Plug the visitor's USB stick into your work laptop",
+        "buttons": [
+          "×",
+          "Next choice"
+        ]
+      }
+    },
+    {
+      "t": 24.2,
+      "k": "click",
+      "d": {
+        "re": "^Next",
+        "hit": "Next choice",
+        "buttons": [
+          "×",
+          "See where they led"
+        ]
+      }
+    },
+    {
+      "t": 25.1,
+      "k": "click",
+      "d": {
+        "re": "^Hold off, and ask IT",
+        "hit": "Hold off, and ask IT to move the rota into the team space",
+        "buttons": [
+          "×",
+          "See where they led"
+        ]
+      }
+    },
+    {
+      "t": 25.8,
+      "k": "click",
+      "d": {
+        "re": "^See where they led",
+        "hit": "See where they led",
+        "buttons": [
+          "×",
+          "Drop the stick",
+          "Skip the attacker's side"
+        ]
+      }
+    },
+    {
+      "t": 27.4,
+      "k": "shot",
+      "d": {
+        "path": "/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/r8work/ca0_slice3a/proof/ca15_skip_attack_card.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nSort the shortcuts\n◆\nTry the attacker's side: the USB drop\n○\nWhen the kiosk sends you: leave the unlabelled USB stick where someone will find it\n○\nWhen the kiosk sends you: watch who picks it up"
+        }
+      }
+    },
+    {
+      "t": 27.4,
+      "k": "click",
+      "d": {
+        "re": "^Skip the attacker",
+        "hit": "Skip the attacker's side",
+        "buttons": [
+          "×",
+          "Continue"
+        ]
+      }
+    },
+    {
+      "t": 30,
+      "k": "shot",
+      "d": {
+        "path": "/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/r8work/ca0_slice3a/proof/ca15_skip_after_skip.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nSort the shortcuts\n✓\nTry the attacker's side: the USB drop\n–\nWhen the kiosk sends you: leave the unlabelled USB stick where someone will find it\nSKIPPED\n–\nWhen the kiosk sends you: watch who picks it up\nSKIPPED"
+        }
+      }
+    },
+    {
+      "t": 30,
+      "k": "click",
+      "d": {
+        "re": "^×$",
+        "hit": "×",
+        "buttons": []
+      }
+    },
+    {
+      "t": 32.5,
+      "k": "eval:expand_aim",
+      "d": true
+    },
+    {
+      "t": 33.4,
+      "k": "shot",
+      "d": {
+        "path": "/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/r8work/ca0_slice3a/proof/ca15_skip_objectives_skipped.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nSort the shortcuts\n✓\nTry the attacker's side: the USB drop\n–\nWhen the kiosk sends you: leave the unlabelled USB stick where someone will find it\nSKIPPED\n–\nWhen the kiosk sends you: watch who picks it up\nSKIPPED"
+        }
+      }
+    },
+    {
+      "t": 33.4,
+      "k": "log:after_skip",
+      "d": {
+        "buttons": [
+          "×"
+        ],
+        "body": "Objective Complete!\n🏆 Try the attacker's side: the USB drop\n×\nObjectives\n◆\nSort the shortcuts\n✓\nTry the attacker's side: the USB drop\n–\nWhen the kiosk sends you: leave the unlabelled USB stick where someone will find it\nSKIPPED\n–\nWhen the kiosk sends you: watch who picks it up\nSKIPPED\nTraining kiosk: A touch-screen training kiosk for the Tarrowby shadow-IT training: first the Friday shortcuts to take or not, then where each led, then the USB sticks that turned up and the shortcut messages to sort.\nObjective Complete!: 🏆 Try the attacker's side: the USB drop"
+      }
+    },
+    {
+      "t": 33.4,
+      "k": "eval:globals",
+      "d": {
+        "ca15_drop_done": true,
+        "ca15_drop_used": false,
+        "ca15_drop_found": false,
+        "ca15_drop_given": false,
+        "ca15_drop_nudge": false,
+        "ca15_drop_dropped": false,
+        "ca15_drop_offered": false,
+        "ca15_drop_timeout": false
+      }
+    }
+  ]
+}

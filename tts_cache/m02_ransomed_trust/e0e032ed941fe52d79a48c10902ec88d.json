@@ -1,0 +1,13 @@
+{
+  "key": "e0e032ed941fe52d79a48c10902ec88d",
+  "npc": "narrator",
+  "text": "Most of the windows are dark. A few glow red where the emergency lighting has come on, and a generator thuds in the car park.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:09:20Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "ad70c7a5a3a3fb874f45b2f388bc3d93",
+  "npc": "kit_darren_price",
+  "text": "Those fake device-check prompts catch people out all the time, careful people included.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca10_downloads_and_fake_checks",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T13:19:54Z"
+}

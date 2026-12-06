@@ -1,0 +1,21 @@
+{
+  "key": "0ce9352d6ec002ea974bb2a7c62deaad",
+  "npc": "ghost",
+  "text": "I know. I read the ward returns before I did any of this. Carry on.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:17:48Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/0ce9352d6ec002ea974bb2a7c62deaad.mp3",
+    "clean_md5": "ea236a9efc38c4ee92dbffb54849b06d",
+    "baked_md5": "94fce107af2a0c1aa00038b7f1a573cc",
+    "baked": "2026-12-05"
+  }
+}

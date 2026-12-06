@@ -1,0 +1,1595 @@
+{
+ "mission": "ca_product",
+ "id": "ca_product_trailer_r6",
+ "theme": "ca",
+ "kind": "product",
+ "title": "Cyber Aware product trailer, round 6 (16:9; 60 s)",
+ "script": {
+  "heading": "Cyber Aware product trailer",
+  "owner_card": "none yet",
+  "brief": "See docs/video/scripts/ca_product_trailer_script.md and tmp/handover/vid2/ca_product/ (BUILD_HANDOVER.md). Takes via BE_CLIPS_DIR=/home/cliffe/video-takes-local/ca_product/takes. Beat 3 is the costume-change version on ca12 t17r_kit_bag_v2; 6b is ca15 t11b_drop_v2 only; VO9 5.35 s branch (end-card timing column 1). Expected lint warnings: VO8 and VO9 text over 90 characters, caption-only cues not voiced."
+ },
+ "fps": 30,
+ "length": 60.0,
+ "music": {
+  "track": "PeaceFolk/Guitar Motif.mp3",
+  "analysis": "guitar_motif_75.json",
+  "start": 112.5,
+  "length": 60.0,
+  "gain_db": -5,
+  "fade_in": 0.8,
+  "fade_out": 0.4
+ },
+ "beat": {
+  "bpm": 95.0,
+  "period": 0.6316,
+  "offset": 0
+ },
+ "duck": {
+  "db": -10,
+  "attack": 0.12,
+  "release": 0.3
+ },
+ "audio": {
+  "fade_ms": 8,
+  "target_lufs": -14,
+  "true_peak": -1.5
+ },
+ "shots": [
+  {
+   "preset": "ca-open",
+   "id": "open_logo",
+   "join": {
+    "type": "cut"
+   },
+   "ca": {
+    "logo": "brand/hacktivity-cyber-aware-logo-light-nav.svg"
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "duration": 3.0
+  },
+  {
+   "id": "b2a_attack",
+   "type": "gameplay",
+   "duration": 2.6,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca01_t02_attack_run.trimmed.mkv",
+    "in": 30.3,
+    "out": 32.9
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "attack",
+    "stripe": "#6b4c9a"
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.3,
+     "zoom": 2
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   },
+   "masks": [
+    {
+     "x": 890,
+     "y": 232,
+     "w": 496,
+     "h": 62,
+     "color": "#0c101d"
+    },
+    {
+     "x": 518,
+     "y": 92,
+     "w": 528,
+     "h": 32,
+     "color": "#0c101d"
+    },
+    {
+     "x": 1325,
+     "y": 643,
+     "w": 86,
+     "h": 86,
+     "color": "#0c101d"
+    }
+   ]
+  },
+  {
+   "id": "b2b_staff",
+   "type": "gameplay",
+   "duration": 2.0,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca01_t04_payments_inbox.trimmed.mkv",
+    "in": 4.5,
+    "out": 6.5
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "defend",
+    "stripe": "#6b4c9a",
+    "chips": [
+     {
+      "from": 0.9,
+      "to": 2.0,
+      "text": "SAME SCAM"
+     }
+    ]
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.4,
+     "zoom": 2
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   },
+   "masks": [
+    {
+     "x": 499,
+     "y": 97,
+     "w": 422,
+     "h": 65,
+     "color": "#151c35"
+    }
+   ]
+  },
+  {
+   "id": "b3_kit",
+   "type": "gameplay",
+   "duration": 2.9,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca12_t17r_kit_bag_v2.trimmed.mkv",
+    "in": 7.95,
+    "out": 10.85
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "attack",
+    "stripe": "#6b4c9a"
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 2
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.62,
+     "zoom": 1.6875
+    }
+   }
+  },
+  {
+   "id": "b4a_target",
+   "type": "gameplay",
+   "duration": 1.7,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca12_t04_osint_note.trimmed.mkv",
+    "in": 6.3,
+    "out": 8.0
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "attack",
+    "stripe": "#6b4c9a"
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   }
+  },
+  {
+   "id": "b4b_pretext",
+   "type": "gameplay",
+   "duration": 1.6,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca12_t05_pretext_card.trimmed.mkv",
+    "in": 5.8,
+    "out": 7.4
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "attack",
+    "stripe": "#6b4c9a"
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   }
+  },
+  {
+   "id": "b4c_call",
+   "type": "gameplay",
+   "duration": 1.6,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca03_t02_attack_run.trimmed.mkv",
+    "in": 28.9,
+    "out": 30.5
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "attack",
+    "stripe": "#6b4c9a"
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.33,
+     "zoom": 2
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.45,
+     "zoom": 1.125
+    }
+   },
+   "masks": [
+    {
+     "x": 778,
+     "y": 198,
+     "w": 365,
+     "h": 127,
+     "color": "#5ccd68"
+    }
+   ]
+  },
+  {
+   "id": "b5_front_desk",
+   "type": "gameplay",
+   "duration": 2.3,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca12_t06r_the_call.trimmed.mkv",
+    "in": 16.7,
+    "out": 19.0
+   },
+   "audio": {
+    "gain_db": -1,
+    "dialogue": true,
+    "duck_music": true
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "attack",
+    "stripe": "#6b4c9a",
+    "chips": [
+     {
+      "from": 0,
+      "to": 2.3,
+      "text": "FRONT DESK"
+     }
+    ]
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   },
+   "masks": [
+    {
+     "x": 355,
+     "y": 723,
+     "w": 349,
+     "h": 164,
+     "color": "#000000"
+    },
+    {
+     "x": 355,
+     "y": 955,
+     "w": 1000,
+     "h": 85,
+     "color": "#000000"
+    },
+    {
+     "x": 1377,
+     "y": 972,
+     "w": 186,
+     "h": 68,
+     "color": "#000000"
+    }
+   ],
+   "lines": [
+    {
+     "start": 0.0,
+     "end": 1.44,
+     "speaker": "You",
+     "text": "Buzz me through?"
+    },
+    {
+     "start": 1.44,
+     "end": 2.3,
+     "speaker": "Delphine",
+     "text": "Go on then."
+    }
+   ],
+   "caption_breaks": true,
+   "caption": {
+    "16:9": true,
+    "9:16": true,
+    "1:1": true
+   },
+   "dialogue": true
+  },
+  {
+   "id": "b6a_signin",
+   "type": "gameplay",
+   "duration": 1.44,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca05_t03_page_builder.trimmed.mkv",
+    "in": 7.85,
+    "out": 9.29
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "attack",
+    "stripe": "#6b4c9a",
+    "chips": [
+     {
+      "from": 0.3,
+      "to": 1.44,
+      "text": "FAKE SIGN-IN PAGES"
+     }
+    ]
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.25,
+     "cy": 0.4,
+     "zoom": 2
+    },
+    "1:1": {
+     "cx": 0.35,
+     "cy": 0.4,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.355,
+     "cy": 0.5,
+     "zoom": 1.125
+    }
+   },
+   "masks": [
+    {
+     "x": 524,
+     "y": 237,
+     "w": 405,
+     "h": 26,
+     "color": "#ffffff",
+     "from": 0,
+     "to": 0.73
+    },
+    {
+     "x": 444,
+     "y": 237,
+     "w": 486,
+     "h": 26,
+     "color": "#ffffff",
+     "from": 0.73
+    }
+   ]
+  },
+  {
+   "id": "b6b_usb",
+   "type": "gameplay",
+   "duration": 2.7,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca15_t11b_drop_v2.trimmed.mkv",
+    "in": 43.38,
+    "out": 46.08
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "attack",
+    "stripe": "#6b4c9a",
+    "chips": [
+     {
+      "from": 0.3,
+      "to": 2.7,
+      "text": "USB STICKS"
+     }
+    ]
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "1:1": {
+     "cx": 0.315,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.315,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   },
+   "masks": [
+    {
+     "x": 906,
+     "y": 948,
+     "w": 108,
+     "h": 105,
+     "color": "#000000"
+    }
+   ]
+  },
+  {
+   "id": "b6c_tailgate",
+   "type": "gameplay",
+   "duration": 1.61,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca12_t23_tailgate.trimmed.mkv",
+    "in": 25.57,
+    "out": 27.18
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "attack",
+    "stripe": "#6b4c9a",
+    "chips": [
+     {
+      "from": 0.3,
+      "to": 1.61,
+      "text": "TAILGATING"
+     }
+    ]
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.6,
+     "zoom": 2
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.6,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.62,
+     "zoom": 1.6875
+    }
+   },
+   "masks": [
+    {
+     "x": 1185,
+     "y": 624,
+     "w": 223,
+     "h": 33,
+     "color": "#84837f",
+     "from": 0,
+     "to": 0.43
+    },
+    {
+     "x": 1198,
+     "y": 624,
+     "w": 248,
+     "h": 33,
+     "color": "#84837f",
+     "from": 0.43,
+     "to": 0.53
+    },
+    {
+     "x": 1242,
+     "y": 624,
+     "w": 250,
+     "h": 33,
+     "color": "#84837f",
+     "from": 0.53,
+     "to": 0.63
+    },
+    {
+     "x": 1288,
+     "y": 624,
+     "w": 248,
+     "h": 33,
+     "color": "#84837f",
+     "from": 0.63,
+     "to": 0.73
+    },
+    {
+     "x": 1332,
+     "y": 624,
+     "w": 250,
+     "h": 33,
+     "color": "#84837f",
+     "from": 0.73,
+     "to": 0.83
+    },
+    {
+     "x": 1379,
+     "y": 624,
+     "w": 248,
+     "h": 33,
+     "color": "#84837f",
+     "from": 0.83,
+     "to": 0.93
+    },
+    {
+     "x": 1423,
+     "y": 624,
+     "w": 250,
+     "h": 33,
+     "color": "#84837f",
+     "from": 0.93,
+     "to": 1.03
+    },
+    {
+     "x": 0,
+     "y": 788,
+     "w": 1920,
+     "h": 292,
+     "color": "#14161c",
+     "from": 0.93
+    }
+   ]
+  },
+  {
+   "id": "b7_flip",
+   "type": "card",
+   "style": "ca",
+   "chapter": "defend",
+   "duration": 1.55,
+   "join": {
+    "type": "seam"
+   },
+   "text": [
+    "You run the front desk"
+   ],
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   }
+  },
+  {
+   "id": "b8_lorna",
+   "type": "gameplay",
+   "duration": 6.11,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca12_t13_lorna_flip.trimmed.mkv",
+    "in": 2.67,
+    "out": 8.78
+   },
+   "audio": {
+    "gain_db": -1,
+    "dialogue": true,
+    "duck_music": true
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "defend",
+    "stripe": "#6b4c9a"
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   },
+   "masks": [
+    {
+     "x": 0,
+     "y": 893,
+     "w": 1920,
+     "h": 187,
+     "color": "#14161c"
+    }
+   ],
+   "lines": [
+    {
+     "start": 0.17,
+     "end": 2.4,
+     "speaker": "Lorna",
+     "text": "You talked your way\nthrough that door just now."
+    },
+    {
+     "start": 2.5,
+     "end": 5.5,
+     "speaker": "Lorna",
+     "text": "Here you're the one being\nasked, same visitors."
+    }
+   ],
+   "caption_breaks": true,
+   "caption": {
+    "16:9": true,
+    "9:16": true,
+    "1:1": true
+   },
+   "dialogue": true
+  },
+  {
+   "id": "b9a_inbox",
+   "type": "gameplay",
+   "duration": 1.79,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca15_t06_inbox_list.trimmed.mkv",
+    "in": 6.31,
+    "out": 8.1
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "defend",
+    "stripe": "#6b4c9a",
+    "chips": [
+     {
+      "from": 0.14,
+      "to": 1.79,
+      "text": "INBOX"
+     }
+    ]
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   },
+   "masks": [
+    {
+     "x": 499,
+     "y": 97,
+     "w": 422,
+     "h": 65,
+     "color": "#151c35"
+    }
+   ]
+  },
+  {
+   "id": "b9b_phone",
+   "type": "gameplay",
+   "duration": 1.6,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca06_t05_work_phone_runB.trimmed.mkv",
+    "in": 14.9,
+    "out": 16.5
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "defend",
+    "stripe": "#6b4c9a",
+    "chips": [
+     {
+      "from": 0,
+      "to": 1.6,
+      "text": "PHONE"
+     }
+    ]
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   },
+   "masks": [
+    {
+     "x": 499,
+     "y": 97,
+     "w": 154,
+     "h": 32,
+     "color": "#151c35"
+    }
+   ]
+  },
+  {
+   "id": "b9c_desk",
+   "type": "gameplay",
+   "duration": 1.6,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca12_t12_tailgater_card.trimmed.mkv",
+    "in": 4.4,
+    "out": 6.0
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "defend",
+    "stripe": "#6b4c9a",
+    "chips": [
+     {
+      "from": 0,
+      "to": 1.6,
+      "text": "FRONT DESK"
+     }
+    ]
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   },
+   "masks": [
+    {
+     "x": 499,
+     "y": 97,
+     "w": 422,
+     "h": 65,
+     "color": "#151c35"
+    }
+   ]
+  },
+  {
+   "id": "b10_adaeze",
+   "type": "gameplay",
+   "duration": 7.3,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca01_t05_adaeze_end.trimmed.mkv",
+    "in": 14.7,
+    "out": 22.0
+   },
+   "audio": {
+    "gain_db": -1,
+    "dialogue": true,
+    "duck_music": true
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "defend",
+    "stripe": "#6b4c9a"
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   },
+   "masks": [
+    {
+     "x": 0,
+     "y": 893,
+     "w": 1920,
+     "h": 187,
+     "color": "#14161c"
+    }
+   ],
+   "lines": [
+    {
+     "start": 0.36,
+     "end": 3.2,
+     "speaker": "Adaeze",
+     "text": "Ring the person back\non a number you already hold"
+    },
+    {
+     "start": 3.3,
+     "end": 5.4,
+     "speaker": "Adaeze",
+     "text": "before you change who gets\npaid, and the wrong account"
+    },
+    {
+     "start": 5.5,
+     "end": 6.8,
+     "speaker": "Adaeze",
+     "text": "never sees a penny."
+    }
+   ],
+   "caption_breaks": true,
+   "caption": {
+    "16:9": true,
+    "9:16": true,
+    "1:1": true
+   },
+   "dialogue": true
+  },
+  {
+   "id": "b11a_orgs",
+   "type": "gameplay",
+   "duration": 2.8,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca12_t01_studio_wide.trimmed.mkv",
+    "in": 7.7,
+    "out": 10.5
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "defend",
+    "stripe": "#6b4c9a",
+    "chips": [
+     {
+      "from": 0.3,
+      "to": 2.8,
+      "text": "ORGANISERS"
+     }
+    ]
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.36,
+     "cy": 0.48,
+     "zoom": 2
+    },
+    "1:1": {
+     "cx": 0.36,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.36,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   }
+  },
+  {
+   "id": "b11b_orgs",
+   "type": "gameplay",
+   "duration": 2.0,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca12_t13_lorna_flip.trimmed.mkv",
+    "in": 0.0,
+    "out": 2.0
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "defend",
+    "stripe": "#6b4c9a",
+    "chips": [
+     {
+      "from": 0,
+      "to": 1.4,
+      "text": "ORGANISERS"
+     },
+     {
+      "from": 1.4,
+      "to": 2.0,
+      "text": "PROGRESS"
+     }
+    ]
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.45,
+     "cy": 0.48,
+     "zoom": 2
+    },
+    "1:1": {
+     "cx": 0.36,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.36,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   }
+  },
+  {
+   "id": "b11c_orgs",
+   "type": "gameplay",
+   "duration": 1.77,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca12_t01_studio_wide.trimmed.mkv",
+    "in": 10.5,
+    "out": 12.27
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "defend",
+    "stripe": "#6b4c9a",
+    "chips": [
+     {
+      "from": 0,
+      "to": 1.77,
+      "text": "PROGRESS"
+     }
+    ]
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.36,
+     "cy": 0.48,
+     "zoom": 2
+    },
+    "1:1": {
+     "cx": 0.36,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.36,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   }
+  },
+  {
+   "id": "b12a_usp",
+   "type": "gameplay",
+   "duration": 2.53,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca01_t02_attack_run.trimmed.mkv",
+    "in": 33.0,
+    "out": 35.53
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "attack",
+    "stripe": "#6b4c9a"
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.3,
+     "zoom": 2
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   },
+   "masks": [
+    {
+     "x": 890,
+     "y": 232,
+     "w": 496,
+     "h": 62,
+     "color": "#0c101d"
+    },
+    {
+     "x": 518,
+     "y": 92,
+     "w": 528,
+     "h": 32,
+     "color": "#0c101d"
+    },
+    {
+     "x": 1325,
+     "y": 643,
+     "w": 86,
+     "h": 86,
+     "color": "#0c101d"
+    }
+   ]
+  },
+  {
+   "id": "b12b_usp",
+   "type": "gameplay",
+   "duration": 2.5,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "ca01_t06_payments_verify.trimmed.mkv",
+    "in": 6.7,
+    "out": 9.2
+   },
+   "audio": {
+    "gain_db": -60
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "CA product trailer r6 | CA: spoilers not an issue (owner); script docs/video/scripts/ca_product_trailer_script.md"
+   },
+   "seat": {
+    "seat": "defend",
+    "stripe": "#6b4c9a"
+   },
+   "seat_labels": {
+    "attack": "YOU: THE ATTACKER",
+    "defend": "YOU: THE STAFF"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.4,
+     "zoom": 2
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    }
+   },
+   "masks": [
+    {
+     "x": 499,
+     "y": 97,
+     "w": 422,
+     "h": 65,
+     "color": "#151c35"
+    }
+   ]
+  },
+  {
+   "preset": "ca-close",
+   "id": "close",
+   "join": {
+    "type": "seam"
+   },
+   "duration": 5.0,
+   "ca": {
+    "name": "Play the scammer. Then catch the scam.",
+    "tagline": "Play an episode free · Nothing to install",
+    "hacktivity": "Hacktivity",
+    "cta": "hacktivity.co.uk/cyber-aware",
+    "wordmark": [
+     "HACKTIVITY",
+     "CYBER AWARE"
+    ],
+    "timing": {
+     "slide_end": 0.8,
+     "shrink_end": 1.1,
+     "text": 1.3,
+     "url": 1.9,
+     "tag": 2.4
+    }
+   }
+  }
+ ],
+ "vo": [
+  {
+   "id": "voA",
+   "start": 0.8,
+   "end": 2.84,
+   "text": "Hacktivity Cyber Aware.",
+   "caption": false,
+   "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VOA.mp3"
+  },
+  {
+   "id": "voB",
+   "start": 3.3,
+   "end": 7.38,
+   "text": "Games-based learning, where you see the threat from both sides.",
+   "caption": "Games-based learning: see\nthe threat from both sides",
+   "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VOB.mp3"
+  },
+  {
+   "id": "voC",
+   "start": 7.78,
+   "end": 9.556,
+   "text": "First, you're the scammer.",
+   "caption": false,
+   "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VOC.mp3"
+  },
+  {
+   "id": "voC_cap",
+   "start": 8.35,
+   "end": 9.556,
+   "text": "First, you're the scammer.",
+   "caption": "First, you're the scammer."
+  },
+  {
+   "id": "vo3",
+   "start": 11.0,
+   "end": 14.384,
+   "text": "Pick a target, build the pretext, make the call.",
+   "caption": "Pick a target, build the\npretext, make the call.",
+   "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VO3.mp3"
+  },
+  {
+   "id": "vo7",
+   "start": 18.0,
+   "end": 21.72,
+   "text": "About fifteen minutes an episode, an hour a course.",
+   "caption": false,
+   "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VO7b.mp3"
+  },
+  {
+   "id": "vo7_cap1", "srt": false,
+   "start": 18.0,
+   "end": 19.78,
+   "text": "About fifteen minutes an episode,",
+   "caption": "About fifteen minutes\nan episode,"
+  },
+  {
+   "id": "vo7_cap2", "srt": false,
+   "start": 21.84,
+   "end": 23.0,
+   "text": "an hour a course.",
+   "caption": "an hour a course."
+  },
+  {
+   "id": "vo5",
+   "start": 31.3,
+   "end": 35.932,
+   "text": "Then it lands on you. Your inbox, your phone, your front desk.",
+   "caption": "Then it lands on you.\nInbox, phone, front desk.",
+   "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VO5.mp3"
+  },
+  {
+   "id": "vo8",
+   "start": 43.5,
+   "end": 49.764,
+   "text": "For organisations: invite your staff, choose the courses, follow their progress, and export the results.",
+   "caption": "Invite staff, choose courses\nsee progress, export results",
+   "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VO8.mp3"
+  },
+  {
+   "id": "vo9",
+   "start": 50.2,
+   "end": 55.552,
+   "text": "The only security awareness training where your staff play the attack they're the defence against.",
+   "caption": false,
+   "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VO9b.mp3"
+  },
+  {
+   "id": "vo9_cap1", "srt": false,
+   "start": 50.2,
+   "end": 53.3,
+   "text": "The only security awareness training where your staff",
+   "caption": "The only security awareness\ntraining where your staff"
+  },
+  {
+   "id": "vo9_cap2", "srt": false,
+   "start": 53.3,
+   "end": 55.552,
+   "text": "play the attack they're the defence against.",
+   "caption": "play the attack they're\nthe defence against."
+  },
+  {
+   "id": "vo10",
+   "start": 56.29,
+   "end": 59.218,
+   "text": "Play the scammer. Then catch the scam.",
+   "caption": "Play the scammer.\nThen catch the scam.",
+   "file": "/home/cliffe/video-takes-local/ca_product/vo/Sulafat_v2/trim/VO10.mp3",
+   "onCard": "hide"
+  }
+ ],
+ "caption_skin": "pixel"
+}

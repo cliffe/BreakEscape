@@ -1,0 +1,13 @@
+{
+  "key": "a289beb2f04224d1134139798c904959",
+  "npc": "ring_caller",
+  "text": "Gordon McLeish, yes, that's me. Everything I told you is right. Can we get on with the reset now? The board meets at ten.",
+  "voice": "Charon",
+  "style": "A man in his early 50s who is not Gordon, doing a smooth, calm impression of a senior manager at an airport. Speak with a light Central Belt Scottish accent that is a touch too even to be natural, and never rattled. Unhurried, polite and slightly too reassuring.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset_defend",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T22:15:21Z"
+}

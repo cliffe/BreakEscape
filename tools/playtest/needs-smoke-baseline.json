@@ -1,0 +1,67 @@
+{
+  "note": "Measured by tools/playtest/needs-live-smoke.mjs --measure. Re-measure whenever systems/npc-needs.js changes on main.",
+  "baseHash": "c25a36a910f2c6c1c72e0c15e8f502fe1ca128f5",
+  "needsBlob": "6a664f6dd3a4ae7bcfc7650be2d8a5755a83092b",
+  "measuredAt": "2026-12-02T13:53:03.099Z",
+  "scenario": "test_needs_sims",
+  "needsClockSeconds": 180,
+  "throttleFps": 20,
+  "runs": [
+    {
+      "game": 15127,
+      "usingByNpc": {
+        "amara": 3,
+        "grace": 0,
+        "marek": 1,
+        "sanjay": 1,
+        "tom": 1
+      },
+      "usingTotal": 6,
+      "needsClockS": 181,
+      "wallS": 181,
+      "pageErrors": 0,
+      "invariantViolations": 0
+    },
+    {
+      "game": 15138,
+      "usingByNpc": {
+        "amara": 3,
+        "tom": 1,
+        "grace": 0,
+        "sanjay": 1,
+        "marek": 1
+      },
+      "usingTotal": 6,
+      "needsClockS": 180,
+      "wallS": 180,
+      "pageErrors": 0,
+      "invariantViolations": 0
+    },
+    {
+      "game": 15139,
+      "usingByNpc": {
+        "amara": 3,
+        "tom": 1,
+        "grace": 0,
+        "sanjay": 1,
+        "marek": 1
+      },
+      "usingTotal": 6,
+      "needsClockS": 180,
+      "wallS": 180,
+      "pageErrors": 0,
+      "invariantViolations": 0
+    }
+  ],
+  "thresholds": {
+    "perNpcAtLeastOne": [
+      "amara",
+      "marek",
+      "sanjay",
+      "tom"
+    ],
+    "lowestBaseTotal": 6,
+    "totalFraction": 0.7,
+    "totalAtLeast": 5
+  }
+}

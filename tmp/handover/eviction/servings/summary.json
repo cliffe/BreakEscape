@@ -1,0 +1,460 @@
+{
+  "gid": "14791",
+  "takeRoom": "P2",
+  "dropRoom": "open_plan",
+  "cap": 5,
+  "shortcut": "window.npcNeedsSystem.control(npcId, 'suspend') for every NPC state, fired in the same page task as the first serving_taken for copy 1",
+  "copy1": "dispensed_food__drop_mx5aud2a4",
+  "dropOrder": [
+    "dispensed_food__drop_mx5aud2a4",
+    "dispensed_food__drop_mx5avm8swj",
+    "dispensed_food__drop_mx5avv31st",
+    "dispensed_food__drop_mx5aw40x7d",
+    "dispensed_food__drop_mx5awcu6hp",
+    "dispensed_food__drop_mx5awliax3"
+  ],
+  "servingTaken": {
+    "t": 100,
+    "npc": "hampshire",
+    "ev": "serving_taken",
+    "target": "dispensed_food__drop_mx5aud2a4",
+    "left": 1
+  },
+  "suspendedNpcs": [
+    "hampshire",
+    "lord",
+    "pierce"
+  ],
+  "screenshots": {
+    "afterDrop6": "tmp/handover/eviction/servings/after-drop6.png",
+    "afterReload": "tmp/handover/eviction/servings/after-reload.png"
+  },
+  "pageErrors": [],
+  "snapshots": {
+    "serverAtServing": {
+      "droppedItems": [
+        "dispensed_food__drop_mx5aud2a4"
+      ],
+      "open_plan_objects_added": [
+        "dispensed_food__drop_mx5aud2a4"
+      ],
+      "servings": {
+        "dispensed_food__drop_mx5aud2a4_servings": 1
+      }
+    },
+    "clientServingsBeforeSixth": 1,
+    "clientAfterSix": [
+      "dispensed_food__drop_mx5avm8swj",
+      "dispensed_food__drop_mx5avv31st",
+      "dispensed_food__drop_mx5aw40x7d",
+      "dispensed_food__drop_mx5awcu6hp",
+      "dispensed_food__drop_mx5awliax3"
+    ],
+    "serverStateAfterSix": {
+      "droppedItems": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "open_plan_objects_added": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "servings": {}
+    },
+    "serverStateAfterSixSecondSync": {
+      "droppedItems": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "open_plan_objects_added": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "servings": {}
+    },
+    "serverStateAfterReload": {
+      "droppedItems": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "open_plan_objects_added": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "servings": {}
+    }
+  },
+  "failure": null,
+  "needsLogTail": null,
+  "passed": 28,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "take 1: fridge food in the tray",
+      "pass": true,
+      "tray": [
+        "dispensed_food"
+      ],
+      "shot": null
+    },
+    {
+      "name": "drop 1: one new copy in open_plan, client holds 1",
+      "pass": true,
+      "added": [
+        "dispensed_food__drop_mx5aud2a4"
+      ],
+      "clientDrops": [
+        "dispensed_food__drop_mx5aud2a4"
+      ],
+      "menu": [
+        "1.Drop here",
+        "2.Eat",
+        "3.Examine"
+      ],
+      "trayAfter": [],
+      "shot": null
+    },
+    {
+      "name": "serving: copy 1 has serving_taken with 1 left",
+      "pass": true,
+      "npc": "hampshire",
+      "left": 1,
+      "clientServings": 1,
+      "suspended": [
+        "hampshire",
+        "lord",
+        "pierce"
+      ],
+      "shot": null
+    },
+    {
+      "name": "serving: server holds copy 1 servings = 1 after a sync",
+      "pass": true,
+      "serverServings": 1,
+      "droppedItems": [
+        "dispensed_food__drop_mx5aud2a4"
+      ],
+      "shot": null
+    },
+    {
+      "name": "take 2: fridge food in the tray",
+      "pass": true,
+      "tray": [
+        "dispensed_food"
+      ],
+      "shot": null
+    },
+    {
+      "name": "drop 2: one new copy in open_plan, client holds 2",
+      "pass": true,
+      "added": [
+        "dispensed_food__drop_mx5avm8swj"
+      ],
+      "clientDrops": [
+        "dispensed_food__drop_mx5aud2a4",
+        "dispensed_food__drop_mx5avm8swj"
+      ],
+      "menu": [
+        "1.Drop here",
+        "2.Eat",
+        "3.Examine"
+      ],
+      "trayAfter": [],
+      "shot": null
+    },
+    {
+      "name": "take 3: fridge food in the tray",
+      "pass": true,
+      "tray": [
+        "dispensed_food"
+      ],
+      "shot": null
+    },
+    {
+      "name": "drop 3: one new copy in open_plan, client holds 3",
+      "pass": true,
+      "added": [
+        "dispensed_food__drop_mx5avv31st"
+      ],
+      "clientDrops": [
+        "dispensed_food__drop_mx5aud2a4",
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st"
+      ],
+      "menu": [
+        "1.Drop here",
+        "2.Eat",
+        "3.Examine"
+      ],
+      "trayAfter": [],
+      "shot": null
+    },
+    {
+      "name": "take 4: fridge food in the tray",
+      "pass": true,
+      "tray": [
+        "dispensed_food"
+      ],
+      "shot": null
+    },
+    {
+      "name": "drop 4: one new copy in open_plan, client holds 4",
+      "pass": true,
+      "added": [
+        "dispensed_food__drop_mx5aw40x7d"
+      ],
+      "clientDrops": [
+        "dispensed_food__drop_mx5aud2a4",
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d"
+      ],
+      "menu": [
+        "1.Drop here",
+        "2.Eat",
+        "3.Examine"
+      ],
+      "trayAfter": [],
+      "shot": null
+    },
+    {
+      "name": "take 5: fridge food in the tray",
+      "pass": true,
+      "tray": [
+        "dispensed_food"
+      ],
+      "shot": null
+    },
+    {
+      "name": "drop 5: one new copy in open_plan, client holds 5",
+      "pass": true,
+      "added": [
+        "dispensed_food__drop_mx5awcu6hp"
+      ],
+      "clientDrops": [
+        "dispensed_food__drop_mx5aud2a4",
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp"
+      ],
+      "menu": [
+        "1.Drop here",
+        "2.Eat",
+        "3.Examine"
+      ],
+      "trayAfter": [],
+      "shot": null
+    },
+    {
+      "name": "take 6: fridge food in the tray",
+      "pass": true,
+      "tray": [
+        "dispensed_food"
+      ],
+      "shot": null
+    },
+    {
+      "name": "before drop 6: copy 1 still at 1 serving",
+      "pass": true,
+      "clientServings": 1,
+      "shot": null
+    },
+    {
+      "name": "drop 6: one new copy in open_plan, client holds 5",
+      "pass": true,
+      "added": [
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "clientDrops": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "menu": [
+        "1.Drop here",
+        "2.Eat",
+        "3.Examine"
+      ],
+      "trayAfter": [],
+      "shot": null
+    },
+    {
+      "name": "after drop 6: client shows exactly 5 dropped copies, the oldest removed",
+      "pass": true,
+      "clientDrops": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "expectFive": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "oldest": "dispensed_food__drop_mx5aud2a4",
+      "shot": null
+    },
+    {
+      "name": "after drop 6: copy 1 sprite is destroyed and off the room map",
+      "pass": true,
+      "sprite": {
+        "destroyed": true,
+        "active": false,
+        "hasScene": false
+      },
+      "dropEntryGone": true,
+      "shot": null
+    },
+    {
+      "name": "after drop 6: copy 1 <id>_servings global is gone from the client",
+      "pass": true,
+      "clientServingsAfter": null,
+      "shot": null
+    },
+    {
+      "name": "after drop 6: server open_plan objects_added holds drops 2 to 6 in order, no copy 1",
+      "pass": true,
+      "serverRoom": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "expect": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "shot": null
+    },
+    {
+      "name": "after drop 6: server droppedItems holds drops 2 to 6, copy 1 absent",
+      "pass": true,
+      "droppedItems": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "shot": null
+    },
+    {
+      "name": "after drop 6: server has no copy 1 servings global",
+      "pass": true,
+      "servingsKeys": [],
+      "scenarioServingsKeys": [],
+      "shot": null
+    },
+    {
+      "name": "after drop 6: GET /room/open_plan agrees with the client",
+      "pass": true,
+      "serverRoomEndpoint": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "shot": null
+    },
+    {
+      "name": "after drop 6, a later sync: copy 1 servings global not sent back to the server",
+      "pass": true,
+      "servingsKeys": [],
+      "serverDroppedItems": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "shot": null
+    },
+    {
+      "name": "after drop 6, a later sync: client still has no copy 1 servings global",
+      "pass": true,
+      "shot": null
+    },
+    {
+      "name": "after reload: copy 1 does not come back, drops 2 to 6 are there in order",
+      "pass": true,
+      "reloadDrops": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "expect": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "shot": null
+    },
+    {
+      "name": "after reload: client has no copy 1 servings global",
+      "pass": true,
+      "reloadServingsPresent": false,
+      "stoppedNpcsAfterReload": [],
+      "shot": null
+    },
+    {
+      "name": "after reload: server has drops 2 to 6, no copy 1, no copy 1 servings global",
+      "pass": true,
+      "serverRoom": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "droppedItems": [
+        "dispensed_food__drop_mx5avm8swj",
+        "dispensed_food__drop_mx5avv31st",
+        "dispensed_food__drop_mx5aw40x7d",
+        "dispensed_food__drop_mx5awcu6hp",
+        "dispensed_food__drop_mx5awliax3"
+      ],
+      "servingsKeys": [],
+      "shot": null
+    },
+    {
+      "name": "page errors 0",
+      "pass": true,
+      "errs": [],
+      "shot": null
+    }
+  ]
+}

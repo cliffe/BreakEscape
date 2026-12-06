@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "Mrs Kowalski: the player brushes it off"
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "How are you feeling",
+    "I'll let you rest"
+   ]
+  },
+  {
+   "set": {
+    "pump_dose_error": true
+   }
+  },
+  {
+   "talk": "bed5",
+   "picks": [
+    "probably just sleeping",
+    "I'll let you rest"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

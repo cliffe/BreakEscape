@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "note": "Ravi minimal route: flags the SIEM and the VPN login, never asks the hub questions. He points at the draft timeline for how the password got out, once, without naming the phishing email."
+  },
+  {
+   "set": {
+    "siem_escalated": true,
+    "vpn_anomaly_identified": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    
+    "I'll leave you to it"
+   ]
+  },
+  {
+   "said": [
+    "Here's the change form",
+    "How did his password get out",
+    "draft timeline"
+   ]
+  },
+  {
+   "notSaid": [
+    "phishing"
+   ]
+  },
+  {
+   "expect": {
+    "itsec_authorised": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

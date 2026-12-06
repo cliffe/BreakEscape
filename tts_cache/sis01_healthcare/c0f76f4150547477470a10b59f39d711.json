@@ -1,0 +1,13 @@
+{
+  "key": "c0f76f4150547477470a10b59f39d711",
+  "npc": "dr_sharma",
+  "text": "Both. The email's macro ran PowerShell on FINWKS-047 minutes later, and the VPN login came the same morning.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-11-29",
+  "recorded_at": "2026-11-29T05:42:43Z"
+}

@@ -1,0 +1,14 @@
+{
+  "key": "1ce570745fa7b929525de9cd7a9a1eae",
+  "npc": "zainab_hussain",
+  "text": "Scan first. Then copy the one the regulars already trust.",
+  "delivery": "stepping into the attacker host role, conspiratorial but light",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:49:13Z"
+}

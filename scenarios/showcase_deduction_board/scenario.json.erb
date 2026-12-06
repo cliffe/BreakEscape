@@ -1,0 +1,1237 @@
+<%# Showcase SC1, "The Last Course" (case sheet SC1_CASE_SHEET.md): a country-house poisoning, four guests, a strict final call.
+    Built from the case sheet; the pigeonhole step decides Thorne. Not part of the campaign. %>
+{
+  "scenario_brief": "Sir Aubrey Fane collapsed at dinner at Hollowmere House. The port in his study was poisoned between the soup and the fish, and one of the four guests did it. A storm has cut the road. Inspector Dace is on her way and wants a name she can act on. You set up this house's smart locks and gadgets, so you know where its records are.\n\nPoisoner: Was in the study corridor at nine, had the study code, and either inherits under the will or gains from the business.\n\nName the wrong guest and the poisoner walks out with the storm.\n\nMake the call on the case file in the dining room once the inspector arrives. Mark every guest first.",
+  "show_scenario_brief": "once",
+  "ambientConsumables": false,
+  "startRoom": "sc1_dining",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "player": {
+    "id": "player",
+    "displayName": "House-sitter",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "disableAttacks": true,
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Algenib",
+      "style": "Dry British narrator, a country house in a storm.",
+      "language": "en-GB"
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "sc1_inspector"
+      ],
+      "puzzle_graph_unlocks": ["sc1_study"],
+      "observations": "Inspector Dace's number is the last one you dialled."
+    }
+  ],
+  "creditsOverlay": {
+    "ticker": [
+      "HOLLOWMERE HOUSE",
+      "THE LAST COURSE"
+    ]
+  },
+  "objectives": [
+    {
+      "aimId": "sc1_case",
+      "title": "The Last Course",
+      "description": "Find out which guest poisoned Sir Aubrey, then make the call on the case file when the inspector arrives.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "conclusionScreen": {
+        "type": "bond_visualiser",
+        "bondVisualiserOpts": {
+          "headerText": "CASE CLOSED"
+        }
+      },
+      "tasks": [
+        {
+          "taskId": "sc1_case_solved",
+          "title": "Name the poisoner, and only the poisoner",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "sc1_read_letter",
+          "title": "Read Sir Aubrey's last letter",
+          "type": "manual",
+          "status": "active",
+          "optional": true
+        },
+        {
+          "taskId": "sc1_case_closed",
+          "title": "Make the call when the inspector arrives",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "music": {
+    "events": [
+      {
+        "trigger": "global_variable_changed:sc1_ending",
+        "condition": "!globalVars.mission_failed",
+        "playlist": "victory",
+        "outcome": "contained",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "CASE CLOSED",
+        "closingCard": {
+          "lines": [
+            "The inspector's car went back down the drive with one more passenger.",
+            "Hollowmere House kept its silver, and most of its secrets."
+          ]
+        },
+        "credits": [
+          {
+            "text": "THE LAST COURSE",
+            "style": "title"
+          },
+          {
+            "text": "CASE CLOSED",
+            "style": "subtitle"
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": "The inspector has her poisoner.",
+            "condition": "globalVars.deduction_solved"
+          }
+        ]
+      },
+      {
+        "trigger": "global_variable_changed:sc1_ending",
+        "condition": "globalVars.mission_failed",
+        "playlist": "end",
+        "outcome": "active",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "THE STORM TOOK THE POISONER",
+        "closingCard": {
+          "lines": [
+            "The road reopened at dawn.",
+            "By then the poisoner had gone with the storm."
+          ]
+        },
+        "credits": [
+          {
+            "text": "THE STORM TOOK THE POISONER",
+            "style": "title"
+          },
+          {
+            "text": "THE LAST COURSE",
+            "style": "subtitle"
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": "You named a guest who had done nothing.",
+            "condition": "globalVars.deduction_wrong_calls >= 1"
+          },
+          {
+            "text": "The poisoner was cleared and walked out into the rain.",
+            "condition": "globalVars.deduction_missed >= 1"
+          }
+        ]
+      }
+    ]
+  },
+  "globalVariables": {
+    "se_intel_sc1_niece_at_nine": false,
+    "se_intel_sc1_partner_at_nine": false,
+    "se_intel_sc1_cook_at_nine": false,
+    "se_intel_sc1_doctor_at_nine": false,
+    "se_intel_sc1_niece_door": false,
+    "se_intel_sc1_partner_door": false,
+    "se_intel_sc1_cook_door": false,
+    "se_intel_sc1_doctor_door": false,
+    "se_intel_sc1_niece_gain": false,
+    "se_intel_sc1_partner_gain": false,
+    "se_intel_sc1_cook_gain": false,
+    "se_intel_sc1_doctor_gain": false,
+    "deduction_closed": false,
+    "deduction_verdict_sc1_niece": "",
+    "deduction_verdict_sc1_partner": "",
+    "deduction_verdict_sc1_cook": "",
+    "deduction_verdict_sc1_doctor": "",
+    "deduction_outcome_sc1_niece": "",
+    "deduction_outcome_sc1_partner": "",
+    "deduction_outcome_sc1_cook": "",
+    "deduction_outcome_sc1_doctor": "",
+    "deduction_solved": false,
+    "deduction_wrong_calls": 0,
+    "deduction_missed": 0,
+    "mission_failed": "",
+    "sc1_housekeeper_influence": 0,
+    "sc1_housekeeper_questions": 0,
+    "sc1_housekeeper_wary": false,
+    "sc1_housekeeper_reported": false,
+    "sc1_housekeeper_kind_given": false,
+    "sc1_housekeeper_latched": false,
+    "sc1_dace_briefed": false,
+    "sc1_inspector_here": false,
+    "sc1_ashdown_thanked": false,
+    "sc1_study_seen": false,
+    "sc1_ending": false
+  },
+  "triggers": [
+    {
+      "id": "t_sc1_slip",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc1_coffee_slip"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc1_doctor_at_nine"
+          ],
+          "place": "the coffee slip in the kitchen"
+        }
+      ]
+    },
+    {
+      "id": "t_sc1_photo",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc1_garden_photo"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc1_cook_at_nine",
+            "sc1_doctor_at_nine"
+          ],
+          "place": "the garden photo on the tablet"
+        }
+      ]
+    },
+    {
+      "id": "t_sc1_will",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc1_will"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc1_niece_gain",
+            "sc1_cook_gain",
+            "sc1_doctor_gain"
+          ],
+          "place": "the will in the library desk"
+        }
+      ]
+    },
+    {
+      "id": "t_sc1_buyout",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc1_buyout_clause"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc1_partner_gain"
+          ],
+          "place": "the agreement in the briefcase"
+        }
+      ]
+    },
+    {
+      "id": "t_sc1_landing_print",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc1_landing_print"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc1_niece_at_nine"
+          ],
+          "place": "the instant photo in the vanity case"
+        }
+      ]
+    },
+    {
+      "id": "t_sc1_study_seen",
+      "on": "room_entered:sc1_study",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc1_study_seen",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_sc1_letter",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc1_last_letter"
+      },
+      "actions": [
+        {
+          "type": "complete_task",
+          "taskId": "sc1_read_letter"
+        }
+      ]
+    },
+    {
+      "id": "t_sc1_car",
+      "on": "global_variable_changed:sc1_inspector_here",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_closed",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "Hollowmere House",
+          "message": "Headlights in the drive: the inspector is here. Make the call on the case file in the dining room when you're sure."
+        }
+      ]
+    }
+  ],
+  "timers": [
+    {
+      "id": "sc1_car_timer",
+      "delayMs": 240000,
+      "cancelOnGlobal": "sc1_inspector_here",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc1_inspector_here",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "sc1_kitchen": {
+      "type": "room_lw_kitchen",
+      "door_sign": "Kitchen",
+      "connections": {
+        "north": "sc1_dining"
+      },
+      "npcs": [
+        {
+          "id": "sc1_cook",
+          "displayName": "Mira Kestrel",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "spriteSheet": "lorna_easton",
+          "spriteTalk": "assets/characters/lorna_easton_talk.png",
+          "spriteVisemes": "assets/characters/lorna_easton_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_board/ink/sc1_cook.json",
+          "currentKnot": "start"
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "sc1_coffee_slip",
+          "name": "Coffee slip",
+          "takeable": true,
+          "readable": true,
+          "observations": "A kitchen order slip on the spike.",
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "text": "21:00. Terrace. Coffee for Dr Lark, black, two sugars."
+        }
+      ]
+    },
+    "sc1_dining": {
+      "type": "room_meeting",
+      "door_sign": "Dining room",
+      "connections": {
+        "south": "sc1_kitchen",
+        "north": "sc1_library"
+      },
+      "npcs": [
+        {
+          "id": "sc1_housekeeper",
+          "displayName": "Mrs Ashdown",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 6
+          },
+          "spriteSheet": "margaret_sorensen",
+          "spriteTalk": "assets/characters/margaret_sorensen_talk.png",
+          "spriteVisemes": "assets/characters/margaret_sorensen_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_board/ink/sc1_housekeeper.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "key",
+              "id": "sc1_desk_key",
+              "name": "Library desk key",
+              "takeable": true,
+              "opens_lock": "sc1_library_lock",
+              "keyPins": [
+                45,
+                30,
+                55,
+                35
+              ],
+              "observations": "A small brass key on a green ribbon. Every small lock in the library takes it."
+            }
+          ]
+        },
+        {
+          "id": "sc1_partner",
+          "displayName": "Rufus Thorne",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "spriteSheet": "graham_whitfield",
+          "spriteTalk": "assets/characters/graham_whitfield_talk.png",
+          "spriteVisemes": "assets/characters/graham_whitfield_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_board/ink/sc1_partner.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "sc1_niece",
+          "displayName": "Ada Pellow",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "spriteSheet": "lord",
+          "spriteTalk": "assets/characters/lord_talk.png",
+          "spriteVisemes": "assets/characters/lord_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_board/ink/sc1_niece.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "sc1_inspector",
+          "displayName": "Inspector Dace",
+          "npcType": "phone",
+          "avatar": "assets/characters/helen_carver_headshot.png",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/showcase_deduction_board/ink/sc1_inspector.json",
+          "currentKnot": "start",
+          "timedConversation": {
+            "delay": 60000,
+            "targetKnot": "first_call",
+            "waitForEvent": "game_loaded",
+            "skipIfGlobal": "sc1_dace_briefed",
+            "setGlobalOnStart": "sc1_dace_briefed"
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "case-file",
+          "id": "sc1_case_file",
+          "name": "Case file",
+          "takeable": false,
+          "observations": "Your notes on the four guests. The call is made here once the inspector arrives.",
+          "position": {
+            "x": 3.8,
+            "y": 3.5
+          },
+          "minigameData": {
+            "mode": "deduction",
+            "allowSubmit": true
+          }
+        }
+      ]
+    },
+    "sc1_library": {
+      "type": "room_uni_special",
+      "door_sign": "Library",
+      "connections": {
+        "south": "sc1_dining",
+        "north": "sc1_study"
+      },
+      "npcs": [
+        {
+          "id": "sc1_doctor",
+          "displayName": "Dr Edwin Lark",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 8
+          },
+          "spriteSheet": "julian_sallow",
+          "spriteTalk": "assets/characters/julian_sallow_talk.png",
+          "spriteVisemes": "assets/characters/julian_sallow_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_board/ink/sc1_doctor.json",
+          "currentKnot": "start"
+        }
+      ],
+      "objects": [
+        {
+          "type": "safe",
+          "id": "sc1_library_desk",
+          "sprite": "exec_desk_drawer1",
+          "name": "Library desk",
+          "takeable": false,
+          "observations": "Sir Aubrey's writing desk. The drawer is locked. Mrs Ashdown keeps the house keys.",
+          "difficulty": "easy",
+          "position": {
+            "x": 2,
+            "y": 4
+          },
+          "contents": [
+            {
+              "type": "notes",
+              "id": "sc1_will",
+              "name": "Last will",
+              "takeable": true,
+              "readable": true,
+              "text": "Last will of Sir Aubrey Fane, witnessed by E. Ashdown. Hollowmere House and the estate to my niece, Ada Pellow. To Mira Kestrel and Dr Edwin Lark, my thanks and nothing more: they would only argue about it."
+            }
+          ],
+          "locked": true,
+          "lockType": "key",
+          "requires": "sc1_library_lock",
+          "keyPins": [
+            45,
+            30,
+            55,
+            35
+          ]
+        },
+        {
+          "type": "tablet",
+          "id": "sc1_photo_tablet",
+          "name": "Photo tablet",
+          "takeable": false,
+          "locked": true,
+          "lockType": "pin",
+          "requires": "0614",
+          "observations": "The house's shared photo tablet. Everyone's pictures end up here.",
+          "position": {
+            "x": 8,
+            "y": 4
+          },
+          "contents": [
+            {
+              "type": "notes",
+              "id": "sc1_garden_photo",
+              "name": "Garden photo",
+              "takeable": true,
+              "readable": true,
+              "text": "Garden photo, 21:02, from the shared album: Mira Kestrel and Dr Lark on the terrace, coffee cups in hand, the storm clouds behind them."
+            }
+          ]
+        },
+        {
+          "type": "suitcase",
+          "id": "sc1_briefcase",
+          "sprite": "briefcase13",
+          "name": "Leather briefcase",
+          "takeable": false,
+          "observations": "A leather briefcase with a brass lock. The tag reads R. T. Locked: Mrs Ashdown keeps the house keys.",
+          "position": {
+            "x": 8,
+            "y": 5
+          },
+          "contents": [
+            {
+              "type": "notes",
+              "id": "sc1_buyout_clause",
+              "name": "Partnership agreement",
+              "takeable": true,
+              "readable": true,
+              "text": "Fane & Thorne Ltd, partnership agreement, clause 14: on the death of either partner, the survivor buys the other's share at its 1998 value. Pencilled beside it: 'a fraction of today's'."
+            }
+          ],
+          "locked": true,
+          "lockType": "key",
+          "requires": "sc1_library_lock",
+          "keyPins": [
+            45,
+            30,
+            55,
+            35
+          ]
+        },
+        {
+          "type": "suitcase",
+          "id": "sc1_vanity_case",
+          "name": "Vanity case",
+          "takeable": false,
+          "observations": "A small vanity case with a brass lock. The tag reads A. P. Locked: Mrs Ashdown keeps the house keys.",
+          "position": {
+            "x": 8,
+            "y": 6
+          },
+          "contents": [
+            {
+              "type": "notes",
+              "id": "sc1_landing_print",
+              "name": "Instant photo",
+              "takeable": true,
+              "readable": true,
+              "text": "An instant-camera print, written on the white strip: '20:57, the landing'. Ada Pellow's selfie on the upstairs landing. At the far end of the study corridor, behind her, a figure: too dark to make out."
+            }
+          ],
+          "locked": true,
+          "lockType": "key",
+          "requires": "sc1_library_lock",
+          "keyPins": [
+            45,
+            30,
+            55,
+            35
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "sc1_keypad_outside",
+          "sprite": "m09_keypad1",
+          "name": "Study keypad",
+          "takeable": false,
+          "readable": false,
+          "observations": "The study door's keypad. Its little screen: 'Last code used, before you: 21:01'. The full log is on the panel inside.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.sc1_study_seen",
+              "value": "The keypad's little screen: 'Last code used: 21:14'. That was you."
+            }
+          ],
+          "position": {
+            "x": 2,
+            "y": 1
+          }
+        }
+      ]
+    },
+    "sc1_study": {
+      "type": "room_ceo",
+      "door_sign": "Sir Aubrey's study",
+      "locked": true,
+      "lockType": "pin",
+      "requires": "1847",
+      "connections": {
+        "south": "sc1_library"
+      },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "sc1_keypad_log",
+          "sprite": "m10_keypad_plate1",
+          "name": "Keypad app log",
+          "takeable": false,
+          "readable": false,
+          "observations": "The keypad's app panel, inside the study door.",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Study keypad, codes issued",
+              "display": "panel",
+              "message": "Codes issued for this door: R. Thorne (partner's code), M. Kestrel (deliveries), Hollowmere police (emergency). Not issued: A. Pellow, E. Lark. Last used before you: 21:01. Then 21:14: you, on the police code. The panel records codes, not people: it can't say who typed one."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "sc1_partner_door",
+                "sc1_cook_door",
+                "sc1_niece_door",
+                "sc1_doctor_door"
+              ],
+              "place": "the keypad log in the study"
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "sc1_sticky_note",
+          "sprite": "notes_postit1",
+          "name": "Sticky note",
+          "takeable": true,
+          "readable": true,
+          "observations": "A yellow sticky note on the desk.",
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "text": "Photo tablet PIN 0614. (Aubrey, you WILL forget again.)"
+        },
+        {
+          "type": "notes",
+          "id": "sc1_last_letter",
+          "name": "Sir Aubrey's last letter",
+          "takeable": true,
+          "readable": true,
+          "text": "To the household: the house will be cold tonight and the storm is coming in off the sea. Mind the shutters on the east side. I have saved a good port for the fish course, so please keep the glasses clean and the candles lit, and do not let anyone hurry the dinner. If I am grumpy at table, it is the knee, not the company. A.F.",
+          "observations": "An unsealed letter on the side table.",
+          "position": {
+            "x": 7,
+            "y": 4
+          }
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "sc1_niece",
+        "name": "Ada Pellow",
+        "role": "Niece and heir"
+      },
+      {
+        "id": "sc1_partner",
+        "name": "Rufus Thorne",
+        "role": "Business partner"
+      },
+      {
+        "id": "sc1_cook",
+        "name": "Mira Kestrel",
+        "role": "Cook"
+      },
+      {
+        "id": "sc1_doctor",
+        "name": "Dr Edwin Lark",
+        "role": "Family doctor"
+      },
+      {
+        "id": "sc1_housekeeper",
+        "name": "Mrs Ashdown",
+        "role": "Housekeeper"
+      },
+      {
+        "id": "sc1_inspector",
+        "name": "Inspector Dace",
+        "role": "Inspector, on her way"
+      }
+    ],
+    "characters": {
+      "sc1_housekeeper": {
+        "influence": {
+          "global": "sc1_housekeeper_influence",
+          "min": -100,
+          "max": 100,
+          "start": 0
+        },
+        "thresholds": [
+          {
+            "id": "wary",
+            "at": -30,
+            "effects": [
+              {
+                "type": "setGlobal",
+                "global": "sc1_housekeeper_wary",
+                "value": true,
+                "clearOnRearm": true
+              }
+            ]
+          },
+          {
+            "id": "refuses",
+            "at": -45,
+            "effects": [
+              {
+                "type": "endConversation"
+              }
+            ]
+          },
+          {
+            "id": "reports",
+            "at": -60,
+            "effects": [
+              {
+                "type": "setGlobal",
+                "global": "sc1_housekeeper_reported",
+                "value": true
+              }
+            ]
+          }
+        ],
+        "channels": {
+          "person": "sc1_housekeeper"
+        },
+        "syncedVars": [
+          "sc1_housekeeper_wary",
+          "sc1_housekeeper_reported",
+          "sc1_housekeeper_questions",
+          "sc1_housekeeper_kind_given"
+        ]
+      }
+    },
+    "intelFacts": {
+      "sc1_niece_at_nine": {
+        "text": "Mrs Ashdown saw Ada Pellow on the stairs to the study corridor just before nine.",
+        "label": "Pellow: on the landing at nine",
+        "subject": "sc1_niece",
+        "source": "sc1_housekeeper",
+        "deduction": {
+          "suspect": "sc1_niece",
+          "clue": "in_corridor",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "sc1_housekeeper"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc1_landing_print",
+              "place": "the instant photo in the vanity case"
+            }
+          ]
+        }
+      },
+      "sc1_partner_at_nine": {
+        "text": "Rufus Thorne was in the study corridor at nine.",
+        "label": "Thorne: in the study corridor at nine",
+        "subject": "sc1_partner",
+        "source": "sc1_inspector",
+        "deduction": {
+          "suspect": "sc1_partner",
+          "clue": "in_corridor",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "sc1_inspector",
+              "place": "the garden photo, by elimination"
+            }
+          ]
+        }
+      },
+      "sc1_cook_at_nine": {
+        "text": "A garden photo at 21:02 shows Mira Kestrel on the terrace.",
+        "label": "Kestrel: on the terrace at nine",
+        "subject": "sc1_cook",
+        "source": "sc1_photo_tablet",
+        "deduction": {
+          "suspect": "sc1_cook",
+          "clue": "seen_elsewhere",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc1_photo",
+              "place": "the garden photo on the tablet"
+            }
+          ]
+        }
+      },
+      "sc1_doctor_at_nine": {
+        "text": "Dr Lark took his coffee on the terrace at nine.",
+        "label": "Lark: on the terrace at nine",
+        "subject": "sc1_doctor",
+        "source": "sc1_coffee_slip",
+        "deduction": {
+          "suspect": "sc1_doctor",
+          "clue": "seen_elsewhere",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc1_slip",
+              "place": "the coffee slip in the kitchen"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc1_photo",
+              "place": "the garden photo on the tablet"
+            }
+          ]
+        }
+      },
+      "sc1_niece_door": {
+        "text": "The keypad log shows no code issued to Ada Pellow.",
+        "label": "Pellow: no study code",
+        "subject": "sc1_niece",
+        "source": "sc1_keypad_log",
+        "deduction": {
+          "suspect": "sc1_niece",
+          "clue": "no_code",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc1_keypad_log",
+              "place": "the keypad log in the study"
+            }
+          ]
+        }
+      },
+      "sc1_partner_door": {
+        "text": "Rufus Thorne has a partner's code for the study door.",
+        "label": "Thorne: had the study code",
+        "subject": "sc1_partner",
+        "source": "sc1_keypad_log",
+        "deduction": {
+          "suspect": "sc1_partner",
+          "clue": "had_code",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc1_keypad_log",
+              "place": "the keypad log in the study"
+            }
+          ]
+        }
+      },
+      "sc1_cook_door": {
+        "text": "Mira Kestrel has a code for the study door, for deliveries.",
+        "label": "Kestrel: had the study code",
+        "subject": "sc1_cook",
+        "source": "sc1_housekeeper",
+        "deduction": {
+          "suspect": "sc1_cook",
+          "clue": "had_code",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "sc1_housekeeper"
+            },
+            {
+              "via": "object",
+              "id": "sc1_keypad_log",
+              "place": "the keypad log in the study"
+            }
+          ]
+        }
+      },
+      "sc1_doctor_door": {
+        "text": "The keypad log shows no code issued to Dr Lark.",
+        "label": "Lark: no study code",
+        "subject": "sc1_doctor",
+        "source": "sc1_keypad_log",
+        "deduction": {
+          "suspect": "sc1_doctor",
+          "clue": "no_code",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc1_keypad_log",
+              "place": "the keypad log in the study"
+            }
+          ]
+        }
+      },
+      "sc1_niece_gain": {
+        "text": "Sir Aubrey's will leaves the house and estate to Ada Pellow.",
+        "label": "Pellow: inherits the house",
+        "subject": "sc1_niece",
+        "source": "sc1_housekeeper",
+        "deduction": {
+          "suspect": "sc1_niece",
+          "clue": "inherits",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "sc1_housekeeper"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc1_will",
+              "place": "the will in the library desk"
+            }
+          ]
+        }
+      },
+      "sc1_partner_gain": {
+        "text": "On Sir Aubrey's death Rufus Thorne may buy his share at its 1998 value.",
+        "label": "Thorne: buys the business cheaply",
+        "subject": "sc1_partner",
+        "source": "sc1_briefcase",
+        "deduction": {
+          "suspect": "sc1_partner",
+          "clue": "business_gain",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc1_buyout",
+              "place": "the agreement in the briefcase"
+            }
+          ]
+        }
+      },
+      "sc1_cook_gain": {
+        "text": "The will leaves Mira Kestrel nothing but thanks.",
+        "label": "Kestrel: gains nothing",
+        "subject": "sc1_cook",
+        "source": "sc1_library_desk",
+        "deduction": {
+          "suspect": "sc1_cook",
+          "clue": "no_gain",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc1_will",
+              "place": "the will in the library desk"
+            }
+          ]
+        }
+      },
+      "sc1_doctor_gain": {
+        "text": "The will leaves Dr Lark nothing but thanks.",
+        "label": "Lark: gains nothing",
+        "subject": "sc1_doctor",
+        "source": "sc1_library_desk",
+        "deduction": {
+          "suspect": "sc1_doctor",
+          "clue": "no_gain",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc1_will",
+              "place": "the will in the library desk"
+            }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "The Last Course",
+      "boardView": "icons",
+      "verdictNoun": {
+        "guilty": "Poisoner",
+        "clear": "Cleared"
+      },
+      "suspects": [
+        "sc1_niece",
+        "sc1_partner",
+        "sc1_cook",
+        "sc1_doctor"
+      ],
+      "guiltyCount": 1,
+      "slots": [
+        {
+          "id": "at_nine",
+          "icon": "slot-when",
+          "short": "At nine",
+          "label": "Where at nine",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "door_code",
+          "icon": "slot-access",
+          "short": "Code",
+          "label": "The study code",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "gain",
+          "icon": "slot-money",
+          "short": "Gain",
+          "label": "Gains from the death",
+          "perSuspect": "exactlyOne"
+        }
+      ],
+      "clues": {
+        "in_corridor": {
+          "icon": "corridor",
+          "short": "In corridor",
+          "slot": "at_nine",
+          "label": "in the study corridor",
+          "count": 2,
+          "clause": "was in the study corridor at nine"
+        },
+        "seen_elsewhere": {
+          "icon": "eye",
+          "short": "Seen elsewhere",
+          "slot": "at_nine",
+          "label": "seen elsewhere at nine",
+          "count": 2,
+          "clause": "seen elsewhere at nine",
+          "notClause": "not seen elsewhere at nine"
+        },
+        "had_code": {
+          "icon": "keypad",
+          "short": "Had the code",
+          "slot": "door_code",
+          "label": "had the study code",
+          "count": 2,
+          "clause": "had the study code"
+        },
+        "no_code": {
+          "icon": "keypad/none",
+          "short": "No code",
+          "slot": "door_code",
+          "label": "no study code",
+          "count": 2
+        },
+        "inherits": {
+          "icon": "will",
+          "short": "Inherits",
+          "slot": "gain",
+          "label": "inherits under the will",
+          "count": 1,
+          "clause": "inherits under the will"
+        },
+        "business_gain": {
+          "icon": "briefcase",
+          "short": "Business gain",
+          "slot": "gain",
+          "label": "gains from the business",
+          "count": 1,
+          "clause": "gains from the business"
+        },
+        "no_gain": {
+          "icon": "coin/none",
+          "short": "No gain",
+          "slot": "gain",
+          "label": "gains nothing",
+          "count": 2
+        }
+      },
+      "profiles": [
+        {
+          "id": "poisoner",
+          "label": "Poisoner",
+          "text": "Was in the study corridor at nine, had the study code, and either inherits under the will or gains from the business.",
+          "parts": {
+            "join": "all",
+            "items": [
+              "Was in the study corridor at nine",
+              "had the study code",
+              "inherits under the will or gains from the business"
+            ]
+          },
+          "rule": {
+            "all": [
+              {
+                "has": "in_corridor"
+              },
+              {
+                "has": "had_code"
+              },
+              {
+                "any": [
+                  {
+                    "has": "inherits"
+                  },
+                  {
+                    "has": "business_gain"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "solution": {
+        "sc1_niece": null,
+        "sc1_partner": "poisoner",
+        "sc1_cook": null,
+        "sc1_doctor": null
+      },
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "final"
+        ],
+        "when": "final",
+        "reveal": "end",
+        "finalCall": {
+          "requiresAll": true,
+          "requireGlobal": "sc1_inspector_here"
+        }
+      },
+      "stakes": {
+        "rigidity": "strict",
+        "disclosure": "brief",
+        "briefText": "Name the wrong guest and the poisoner walks out with the storm.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [
+          {
+            "type": "fail_mission",
+            "reason": "wrong_call"
+          }
+        ],
+        "onMissedGuilty": [
+          {
+            "type": "fail_mission",
+            "reason": "wrong_call"
+          }
+        ],
+        "onRightClear": [],
+        "solvedTask": "sc1_case_solved",
+        "scoreLine": true,
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "sc1_case_closed"
+          },
+          {
+            "type": "set_global",
+            "key": "sc1_ending",
+            "value": true
+          }
+        ],
+        "retry": 1
+      },
+      "closeHint": "Every guest is marked. When the inspector is here, make the call on the case file in the dining room.",
+      "closeRoute": "How this case closes: the final call on the case file in the dining room, once Inspector Dace arrives. Mark every guest; anyone you mark Cleared is cleared.",
+      "nudge": "summary",
+      "countsView": "grid",
+      "strings": {
+        "notesHow": "The call is made here once Inspector Dace arrives. Until then your marks are notes.",
+        "makeCall": "Name the poisoner",
+        "confirmCall": "Give Dace the names",
+        "stakesStrict": "Stakes: one wrong or missed call loses the mission. The poisoner walks out with the storm.",
+        "finalConfirm": "This closes the case. Inspector Dace will act on every name you give her.",
+        "retryBody": "Inspector Dace reads your list twice. Not all of it holds. Take one more look, or let her go with what you have.",
+        "noBlameAllRight": "Every call matched the evidence. The inspector has her poisoner."
+      },
+      "debrief": {
+        "closingLine": "A door code records a credential, not a person: the keypad log could only say 'one of these two'. A kitchen slip and a photo's timestamp placed the others, and elimination did the rest. A figure too dark to make out in the corridor was still a fact you could be sure of.",
+        "notes": [
+          {
+            "suspect": "sc1_partner",
+            "condition": "globalVars.deduction_outcome_sc1_partner === 'right_guilty'",
+            "text": "Rufus Thorne was the one clue nobody could show you: no photo, slip or log places him at nine. Two guests were seen elsewhere and two had to be in the corridor, so the count left him there."
+          },
+          {
+            "suspect": "sc1_niece",
+            "condition": "globalVars.deduction_outcome_sc1_niece === 'wrong_guilty'",
+            "text": "Ada Pellow inherits and was on the landing, but the keypad log shows she never had the study code."
+          },
+          {
+            "suspect": "sc1_cook",
+            "condition": "globalVars.deduction_outcome_sc1_cook === 'wrong_guilty'",
+            "text": "Mira Kestrel had the code for deliveries, but the garden photo puts her on the terrace at nine."
+          },
+          {
+            "suspect": "sc1_doctor",
+            "condition": "globalVars.deduction_outcome_sc1_doctor === 'wrong_guilty'",
+            "text": "Dr Lark had no code and was on the terrace with his coffee at nine."
+          }
+        ]
+      }
+    }
+  }
+}

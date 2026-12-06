@@ -1,0 +1,14 @@
+{
+  "scenario_brief": "Drift fixture: a serverJudge phish target whose landed outcome sets a global, so the validator's lure names are compared with Game.lure_global_names_in.",
+  "startRoom": "lobby",
+  "globalVariables": { "lure_landed": false, "plain_note": false },
+  "social": {
+    "phishTargets": [
+      { "id": "judged_target", "name": "Judged target", "serverJudge": true, "outcome": { "setGlobal": { "lure_landed": true } } },
+      { "id": "client_target", "name": "Client-judged target", "outcome": { "setGlobal": { "plain_note": true } } }
+    ]
+  },
+  "rooms": {
+    "lobby": { "type": "room_office", "locked": false, "connections": {}, "objects": [], "npcs": [] }
+  }
+}

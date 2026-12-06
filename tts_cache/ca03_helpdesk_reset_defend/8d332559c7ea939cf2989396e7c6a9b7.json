@@ -1,0 +1,13 @@
+{
+  "key": "8d332559c7ea939cf2989396e7c6a9b7",
+  "npc": "ring_gordon",
+  "text": "Gordon McLeish. No, I haven't rung the service desk, I'm at the conference. Whoever that was, you were right to ring me.",
+  "voice": "Rasalgethi",
+  "style": "Gordon McLeish, a Claims Manager in his 50s with twenty-two years at Quayholt, at a conference and slightly put out at being rung. Speak with a consistent Edinburgh Scottish accent throughout, do not shift to any other accent. Gruff, dry and plain-spoken, a little weary.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset_defend",
+  "source": "generate",
+  "generated": "2026-11-27",
+  "recorded_at": "2026-11-27T23:55:35Z"
+}

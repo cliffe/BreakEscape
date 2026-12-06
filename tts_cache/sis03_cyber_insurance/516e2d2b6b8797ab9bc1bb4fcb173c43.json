@@ -1,0 +1,13 @@
+{
+  "key": "516e2d2b6b8797ab9bc1bb4fcb173c43",
+  "npc": "eleanor_vance",
+  "text": "Causal chain confirmed — cyber event to physical damage. Check the CMS policy notation for the underwriting cabinet reference code.",
+  "voice": "Aoede",
+  "style": "Professional, authoritative claims manager. British accent. Measured and precise.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis03_cyber_insurance",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:49:13Z"
+}

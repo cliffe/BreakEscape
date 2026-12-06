@@ -1,0 +1,13 @@
+{
+  "key": "fc18563a04760b2d4a96e523e6eed09b",
+  "npc": "vega",
+  "text": "Hey. You're looking at the person-chat view -- my portrait fills the screen, and your dialogue runs along the bottom.",
+  "voice": "Kore",
+  "style": "Calm, friendly colleague giving a quick tour. Clear and unhurried.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "chat_minigame_demo",
+  "source": "generate",
+  "generated": "2026-11-28",
+  "recorded_at": "2026-11-28T00:50:01Z"
+}

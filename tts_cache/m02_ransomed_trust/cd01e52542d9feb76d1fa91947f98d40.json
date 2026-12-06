@@ -1,0 +1,13 @@
+{
+  "key": "cd01e52542d9feb76d1fa91947f98d40",
+  "npc": "narrator",
+  "text": "A tired voice crackles back. It's a yes.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:25:49Z"
+}

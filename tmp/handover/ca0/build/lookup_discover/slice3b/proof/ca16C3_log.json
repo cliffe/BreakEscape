@@ -1,0 +1,55 @@
+{
+  "result": {
+    "label": "ca16C3",
+    "url": "http://127.0.0.1:3467/break_escape/games/15909",
+    "ok": false,
+    "error": "Error: no clickable match for ^Skip this part"
+  },
+  "log": [
+    {
+      "t": 18.9,
+      "k": "kiosk",
+      "d": [
+        "×",
+        "Go to their desk",
+        "Straight to the debrief"
+      ]
+    },
+    {
+      "t": 20.4,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca16C3_first_card.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n◆\nOut in the office\n○\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\n○\nWhen the kiosk sends you: answer Craig at the cooler\n○\nWhen the kiosk sends you: deal with the printout on the copier"
+        }
+      }
+    },
+    {
+      "t": 20.4,
+      "k": "log:first_card",
+      "d": {
+        "buttons": [
+          "×",
+          "Go to their desk",
+          "Straight to the debrief"
+        ],
+        "body": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n◆\nOut in the office\n○\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\n○\nWhen the kiosk sends you: answer Craig at the cooler\n○\nWhen the kiosk sends you: deal with the printout on the copier\nSecurity Awareness\nClose with X\n×\nQUAYHOLT\n1\nBrief\n(done)\n2\nChoices\n(done)\n3\nWhere it led\n(done)\n4\nTheir seat\n(done)\n5\nDefend\n(done)\n6\nDebrief\n\nTry it in the room\n\nBefore the debrief\n\nGo and see a colleague at their desk for a minute. They may ask you something. Your place on the kiosk is saved.\n\nGo to their deskStraight to the debrief"
+      }
+    },
+    {
+      "t": 35.5,
+      "k": "click",
+      "d": {
+        "re": "^Skip this part",
+        "hit": null,
+        "buttons": [
+          "×",
+          "Go to their desk",
+          "Straight to the debrief"
+        ]
+      }
+    }
+  ]
+}

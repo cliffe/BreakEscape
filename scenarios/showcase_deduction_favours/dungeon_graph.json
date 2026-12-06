@@ -1,0 +1,93 @@
+{
+  "scenario": "showcase_deduction_favours",
+  "start_room": "sc3_floor",
+  "nodes": [
+    {
+      "id": "door_sc3_lockers",
+      "label": "Locker room: members only<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc3_lockers",
+      "label": "Locker room: members only",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_sc3_it_cupboard",
+      "label": "IT cupboard: staff only<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc3_it_cupboard",
+      "label": "IT cupboard: staff only",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_sc3_reception_drawer",
+      "label": "Reception drawer<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_sc3_corner_pedestal",
+      "label": "Corner desk pedestal<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "grant_sc3_it_pass",
+      "label": "Temporary IT pass<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "sc3_floor",
+      "label": "Open-plan floor",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "sc3_pod",
+      "label": "Meeting pod",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_sc3_lockers",
+      "to": "sc3_lockers",
+      "soft": false
+    },
+    {
+      "from": "door_sc3_it_cupboard",
+      "to": "sc3_it_cupboard",
+      "soft": false
+    },
+    {
+      "from": "sc3_floor",
+      "to": "lock_sc3_reception_drawer",
+      "soft": false
+    },
+    {
+      "from": "sc3_floor",
+      "to": "lock_sc3_corner_pedestal",
+      "soft": false
+    },
+    {
+      "from": "sc3_floor",
+      "to": "grant_sc3_it_pass",
+      "soft": true,
+      "label": "sc3_cupboard_tried"
+    },
+    {
+      "from": "sc3_floor",
+      "to": "sc3_pod",
+      "soft": false
+    }
+  ]
+}

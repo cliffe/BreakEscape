@@ -1,0 +1,9 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_ca06_out": true, "kit_ca06_notice_choice": "", "kit_ca06_debriefed": true, "kit_defend_done": true, "kit_ep": "ca06" },
+  "steps": [
+    { "note": "The ask never fired and the player reached the debrief (fallback section shown). Once kit_ca06_debriefed is set, a later talk gives the recap, not the permit question, even though the choice is still empty." },
+    { "talk": "zainab", "knot": "start" },
+    { "said": ["scanning codes"], "notSaid": ["is it one of ours"] }
+  ]
+}

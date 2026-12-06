@@ -1,0 +1,128 @@
+{"cmd":"note","message":"bridge-deduction-c-release: fixture C, one wrong takedown (Ahmed), Baptiste sent to wait and let go; HaX still gives the office code on the release term alone, also after a reload; the rest is decided without a second verdict. Plan 9.3."}
+{"cmd":"bootstrap","tutorial":"decline","resume":"new","autoBrief":true}
+{"cmd":"eval","fn":"async () => { /* S0 throttle to 20 fps, toast spy on */\n    window.__test.throttleFps(20);\n    window.__toasts = [];\n    const orig = window.gameAlert;\n    window.gameAlert = (...a) => { window.__toasts.push(a); return orig ? orig(...a) : undefined; };\n    return true;\n  }"}
+{"cmd":"eval","fn":"async () => { /* the page request log records every deduction route call and its answer (kept in sessionStorage across a reload) */\n    const keep = () => { try { sessionStorage.setItem('__reqLog', JSON.stringify(window.__reqLog)); } catch (e) { /* storage may be off */ } };\n    try { window.__reqLog = JSON.parse(sessionStorage.getItem('__reqLog') || '[]'); } catch (e) { window.__reqLog = []; }\n    if (window.__reqWrapped) return true;\n    window.__reqWrapped = true;\n    const orig = window.fetch.bind(window);\n    window.fetch = async (url, opts) => {\n      const u = String(url && url.url ? url.url : url);\n      const rec = /deduction\\//.test(u) ? { url: u, body: (() => { try { return JSON.parse((opts && opts.body) || 'null'); } catch (e) { return null; } })(), t: Date.now() } : null;\n      if (rec) { window.__reqLog.push(rec); keep(); }\n      const r = await orig(url, opts);\n      if (rec) { try { rec.res = await r.clone().json(); } catch (e) { rec.res = null; } keep(); }\n      return r;\n    };\n    return true;\n  }"}
+{"cmd":"note","message":"C1 KO Ahmed"}
+{"cmd":"debugKO","id":"ded_c_ahmed"}
+{"cmd":"waitFor","kind":"global","name":"c_keycard_revoked","expected":true,"timeoutMs":20000}
+{"cmd":"eval","fn":"async () => { /* C1a one wrong call: the keycard is gone, Ahmed has a ko verdict, Baptiste is not pressed */\n  const g = window.__test.getState().globals;\n  return g.c_keycard_revoked === true && window.deductionRuntime.getState().case.verdicts.ded_c_ahmed.kind === 'ko' && (g.ded_c_baptiste_influence || 0) === 0;\n}"}
+{"cmd":"note","message":"C2 Baptiste waits"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"ded_c_baptiste"}
+{"cmd":"converse","id":"ded_c_baptiste","choices":["^Ask Baptiste to wait in the comms room","^Send Baptiste to wait"]}
+{"cmd":"eval","fn":"async () => { /* C2a Baptiste is waiting, with no verdict */\n  const g = window.__test.getState().globals;\n  return g.c_waiting_ded_c_baptiste === true && !window.deductionRuntime.getState().case.verdicts.ded_c_baptiste;\n}"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"openInventoryItem","item":"phone"}
+{"cmd":"waitFor","kind":"minigame","id":"phone-chat","timeoutMs":15000}
+{"cmd":"mg","action":"clickText","args":["Agent HaX"]}
+{"cmd":"eval","fn":"async () => { /* HaX chat is open on his hub with choices showing */\n    const t0 = Date.now();\n    while (Date.now() - t0 < 20000) {\n      const d = (window.__test.minigame.getState().dialogue || {});\n      if ((d.choices || []).length) return true;\n      await new Promise((r) => setTimeout(r, 300));\n    }\n    return false;\n  }"}
+{"cmd":"eval","fn":"async () => { /* C2b HaX names her inside and offers the office code (she is waiting), the lock and her release */\n  const st = window.__test.minigame.getState(); const t = ((st.dialogue || {}).choices || []).map((c) => String(c.text || c));\n  return /Baptiste's in there\\./.test(JSON.stringify(st)) && t.some((x) => /I need the office code/.test(x)) && t.some((x) => /^Let Baptiste go/.test(x)) && t.some((x) => /Lock the comms room/.test(x));\n}"}
+{"cmd":"note","message":"C3 release"}
+{"cmd":"mg","action":"choose","args":["^Let Baptiste go"]}
+{"cmd":"mg","action":"choose","args":["^Let her go"]}
+{"cmd":"mg","action":"choose","args":["^Go on"]}
+{"cmd":"eval","fn":"async () => { /* C3a released: waiting false, released true, no verdict on her, no lock and no release offered; HaX still offers the office code, now on the release term alone (she is neither waiting, KO'd nor wary) */\n  const g = window.__test.getState().globals; const t = ((window.__test.minigame.getState().dialogue || {}).choices || []).map((c) => String(c.text || c));\n  return g.c_waiting_ded_c_baptiste === false && g.c_released_ded_c_baptiste === true && g.ded_c_baptiste_wary === false && g.c_out_ded_c_baptiste === false &&\n    !window.deductionRuntime.getState().case.verdicts.ded_c_baptiste && t.some((x) => /I need the office code/.test(x)) && !t.some((x) => /Lock the comms room/.test(x)) && !t.some((x) => /^Let Baptiste go/.test(x));\n}"}
+{"cmd":"mg","action":"choose","args":["^Talk later"]}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"note","message":"RELOAD C3"}
+{"cmd":"sync"}
+{"cmd":"waitFor","kind":"condition","fn":"() => { window.__preReload = true; setTimeout(() => location.assign(location.pathname + \"?skip_resume=1\"), 50); return true; }","timeoutMs":20000}
+{"cmd":"waitFor","kind":"condition","fn":"() => !window.__preReload && window.__test && window.__test.isReady && window.__test.isReady() === true","timeoutMs":60000}
+{"cmd":"waitFor","kind":"condition","fn":"() => !window.__preReload && window.__test && window.__test.isReady && window.__test.isReady() === true","timeoutMs":60000}
+{"cmd":"waitFor","kind":"condition","fn":"() => !window.__preReload && window.__test && window.__test.isReady && window.__test.isReady() === true","timeoutMs":60000}
+{"cmd":"eval","fn":"async () => { /* RELOAD C3: the page reloaded (sentinel gone) and the game is ready */\n    const t0 = Date.now();\n    while (!(window.__test && window.__test.waitUntilReady) && Date.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 250));\n    if (window.__preReload) return false;\n    const r = await window.__test.waitUntilReady({ timeoutMs: 60000 });\n    window.__test.throttleFps(20);\n    return !!(r && r.ok);\n  }"}
+{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}
+{"cmd":"eval","fn":"async () => { /* the page request log records every deduction route call and its answer (kept in sessionStorage across a reload) */\n    const keep = () => { try { sessionStorage.setItem('__reqLog', JSON.stringify(window.__reqLog)); } catch (e) { /* storage may be off */ } };\n    try { window.__reqLog = JSON.parse(sessionStorage.getItem('__reqLog') || '[]'); } catch (e) { window.__reqLog = []; }\n    if (window.__reqWrapped) return true;\n    window.__reqWrapped = true;\n    const orig = window.fetch.bind(window);\n    window.fetch = async (url, opts) => {\n      const u = String(url && url.url ? url.url : url);\n      const rec = /deduction\\//.test(u) ? { url: u, body: (() => { try { return JSON.parse((opts && opts.body) || 'null'); } catch (e) { return null; } })(), t: Date.now() } : null;\n      if (rec) { window.__reqLog.push(rec); keep(); }\n      const r = await orig(url, opts);\n      if (rec) { try { rec.res = await r.clone().json(); } catch (e) { rec.res = null; } keep(); }\n      return r;\n    };\n    return true;\n  }"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"openInventoryItem","item":"phone"}
+{"cmd":"waitFor","kind":"minigame","id":"phone-chat","timeoutMs":15000}
+{"cmd":"mg","action":"clickText","args":["Agent HaX"]}
+{"cmd":"eval","fn":"async () => { /* HaX chat is open on his hub with choices showing */\n    const t0 = Date.now();\n    while (Date.now() - t0 < 20000) {\n      const d = (window.__test.minigame.getState().dialogue || {});\n      if ((d.choices || []).length) return true;\n      await new Promise((r) => setTimeout(r, 300));\n    }\n    return false;\n  }"}
+{"cmd":"eval","fn":"async () => { /* C3b after the reload the release holds and the office code is still offered */\n  const g = window.__test.getState().globals; const t = ((window.__test.minigame.getState().dialogue || {}).choices || []).map((c) => String(c.text || c));\n  return g.c_released_ded_c_baptiste === true && g.c_waiting_ded_c_baptiste === false && t.some((x) => /I need the office code/.test(x)) && !t.some((x) => /^Let Baptiste go/.test(x));\n}"}
+{"cmd":"mg","action":"choose","args":["^I need the office code"]}
+{"cmd":"eval","fn":"async () => /5183/.test(JSON.stringify(window.__test.minigame.getState()))"}
+{"cmd":"mg","action":"choose","args":["^Talk later"]}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"note","message":"C4 the office, the bag, the clone, the garage"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"door:c_lounge->c_office"}
+{"cmd":"interact","id":"door:c_lounge->c_office"}
+{"cmd":"waitFor","kind":"minigame","timeoutMs":20000}
+{"cmd":"lock","code":"5183"}
+{"cmd":"enter","room":"c_office"}
+{"cmd":"eval","fn":"async () => window.__test.getState().room === 'c_office'"}
+{"cmd":"moveToNear","id":"c_novak_drawer"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"c_novak_drawer"}
+{"cmd":"interact","id":"c_novak_drawer"}
+{"cmd":"waitFor","kind":"minigame","id":"lockpicking","timeoutMs":15000}
+{"cmd":"mg","action":"completeLockpick","args":[]}
+{"cmd":"waitFor","kind":"minigame","id":"container","timeoutMs":15000}
+{"cmd":"eval","fn":"async () => { /* the container has drawn its contents (the item is shown) */\n    const t0 = Date.now();\n    while (Date.now() - t0 < 15000) {\n      const m = window.MinigameFramework.currentMinigame; const el = m && m.container && m.container.querySelector('.container-content-item, .desktop-icon');\n      if (el && (!m.isTestVisible || m.isTestVisible(el))) { await new Promise((r) => setTimeout(r, 1200)); return true; }\n      await new Promise((r) => setTimeout(r, 200));\n    }\n    return false;\n  }"}
+{"cmd":"mg","action":"take","args":["Novak's bag"]}
+{"cmd":"waitFor","kind":"global","name":"se_intel_c_novak_kit_1","expected":true,"timeoutMs":15000}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"ded_c_novak"}
+{"cmd":"converse","id":"ded_c_novak","choices":["^Ask to see her badge"]}
+{"cmd":"eval","fn":"async () => { /* the badge ask opened the RFID cloner in clone mode */\n    const t0 = Date.now();\n    while (Date.now() - t0 < 20000) { const s = window.__test.minigame.getState(); if (s && /Save/.test(s.text || '')) return true; await new Promise((r) => setTimeout(r, 400)); }\n    return false;\n  }"}
+{"cmd":"mg","action":"clickText","args":["Save"]}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const s = window.__test.minigame.getState(); return !s || !s.isActive || !/Save/.test(s.text || '') || (s.dialogue && true); }","timeoutMs":20000}
+{"cmd":"eval","fn":"async () => { /* the copy is saved on the cloner under the name Novak's badge */\n    const cl = window.inventory.items.find((i) => i && i.scenarioData && i.scenarioData.type === 'rfid_cloner');\n    const cards = (cl && cl.scenarioData.saved_cards) || [];\n    return cards.some((c) => /Novak's badge/.test(c.name || '') || c.card_id === 'c_novak_badge' || c.cardId === 'c_novak_badge');\n  }"}
+{"cmd":"converse","choices":["^I'll let you get on"]}
+{"cmd":"moveToNear","id":"c_ahmed_locker"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"c_ahmed_locker"}
+{"cmd":"interact","id":"c_ahmed_locker"}
+{"cmd":"waitFor","kind":"minigame","id":"lockpicking","timeoutMs":15000}
+{"cmd":"mg","action":"completeLockpick","args":[]}
+{"cmd":"waitFor","kind":"minigame","id":"container","timeoutMs":15000}
+{"cmd":"eval","fn":"async () => { /* the container has drawn its contents (the item is shown) */\n    const t0 = Date.now();\n    while (Date.now() - t0 < 15000) {\n      const m = window.MinigameFramework.currentMinigame; const el = m && m.container && m.container.querySelector('.container-content-item, .desktop-icon');\n      if (el && (!m.isTestVisible || m.isTestVisible(el))) { await new Promise((r) => setTimeout(r, 1200)); return true; }\n      await new Promise((r) => setTimeout(r, 200));\n    }\n    return false;\n  }"}
+{"cmd":"mg","action":"take","args":["Ahmed's canvas roll"]}
+{"cmd":"waitFor","kind":"global","name":"se_intel_c_ahmed_kit_2","expected":true,"timeoutMs":15000}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"moveToNear","id":"c_safe_note"}
+{"cmd":"interact","id":"c_safe_note"}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"moveToNear","id":"c_office_safe"}
+{"cmd":"interact","id":"c_office_safe"}
+{"cmd":"lock","code":"1890"}
+{"cmd":"waitFor","kind":"minigame","id":"container","timeoutMs":15000}
+{"cmd":"eval","fn":"async () => { /* the container has drawn its contents (the item is shown) */\n    const t0 = Date.now();\n    while (Date.now() - t0 < 15000) {\n      const m = window.MinigameFramework.currentMinigame; const el = m && m.container && m.container.querySelector('.container-content-item, .desktop-icon');\n      if (el && (!m.isTestVisible || m.isTestVisible(el))) { await new Promise((r) => setTimeout(r, 1200)); return true; }\n      await new Promise((r) => setTimeout(r, 200));\n    }\n    return false;\n  }"}
+{"cmd":"mg","action":"take","args":["Travel log"]}
+{"cmd":"waitFor","kind":"global","name":"se_intel_c_novak_travel","expected":true,"timeoutMs":15000}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"enter","room":"c_lounge"}
+{"cmd":"mg","action":"close","args":[]}
+{"cmd":"moveToNear","id":"door:c_lounge->c_garage"}
+{"cmd":"interact","id":"door:c_lounge->c_garage"}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const s = window.__test.minigame.getState(); return !!(s && s.isActive && /Saved/.test(s.text || '')); }","timeoutMs":20000}
+{"cmd":"mg","action":"clickText","args":["Saved"]}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const s = window.__test.minigame.getState(); return !!(s && /Novak's badge/.test(s.text || '')); }","timeoutMs":15000}
+{"cmd":"mg","action":"clickText","args":["Novak's badge"]}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const s = window.__test.minigame.getState(); return !!(s && /Emulate/.test(s.text || '')); }","timeoutMs":15000}
+{"cmd":"mg","action":"clickText","args":["Emulate"]}
+{"cmd":"waitFor","kind":"global","name":"se_intel_c_novak_alibi","expected":true,"timeoutMs":30000}
+{"cmd":"waitFor","kind":"condition","fn":"() => { const s = window.__test.minigame.getState(); return !s || !s.isActive || /granted|Access/i.test(s.text || ''); }","timeoutMs":15000}
+{"cmd":"enter","room":"c_garage"}
+{"cmd":"moveToNear","id":"c_door_log"}
+{"cmd":"interact","id":"c_door_log"}
+{"cmd":"waitFor","kind":"minigame","id":"log-filter","timeoutMs":15000}
+{"cmd":"eval","fn":"async () => { /* flag the one anomaly row (maint.svc 02:12) and confirm */\n    const m = window.MinigameFramework.currentMinigame;\n    const row = [...m.container.querySelectorAll('tr.lf-log-row')].find((e) => /maint/i.test(e.textContent));\n    if (!row) { window.__test.note('DIAG doorLog row', JSON.stringify([...m.container.querySelectorAll('tr')].map((e) => e.className + '|' + e.textContent.slice(0, 80)))); return false; }\n    row.click(); await new Promise((r) => setTimeout(r, 300));\n    const flag = m.container.querySelector('.lf-detail-btn-flag'); if (!flag) { window.__test.note('DIAG doorLog flag', JSON.stringify([...m.container.querySelectorAll('button')].map((e) => e.className + '|' + e.textContent.slice(0, 40)))); return false; }\n    flag.click(); await new Promise((r) => setTimeout(r, 300));\n    const ok = [...document.querySelectorAll('button')].find((e) => /CONFIRM/i.test(e.textContent)); if (!ok) { window.__test.note('DIAG doorLog confirm', JSON.stringify([...document.querySelectorAll('button')].map((e) => e.className + '|' + e.textContent.slice(0, 40)))); return false; }\n    ok.click(); await new Promise((r) => setTimeout(r, 600));\n    return true;\n  }"}
+{"cmd":"drain"}
+{"cmd":"waitFor","kind":"global","name":"c_door_log_done","expected":true,"timeoutMs":15000}
+{"cmd":"mg","action":"pressKey","args":["Escape"]}
+{"cmd":"waitFor","kind":"minigameClosed"}
+{"cmd":"eval","fn":"async () => { /* C4a Novak's burner and both quarry trips are held, Baptiste's travel cell is not (she left before it was asked), every alibi cell is held: she is decided by count */\n  const g = window.__test.getState().globals;\n  return g.se_intel_c_novak_kit_1 && g.se_intel_c_ahmed_travel && g.se_intel_c_novak_travel && g.se_intel_c_baptiste_travel === false && g.se_intel_c_novak_alibi && g.se_intel_c_baptiste_alibi && g.se_intel_c_ahmed_alibi;\n}"}
+{"cmd":"eval","fn":"async () => { /* C4b the request log holds exactly one verdict (Ahmed's ko); no verdict for Baptiste; the case is open */\n  const log = window.__reqLog || []; const verdicts = log.filter((r) => /deduction\\/verdict/.test(r.url));\n  window.__test.note('DIAG C4b', JSON.stringify({ urls: log.map((r) => r.url.replace(/^.*deduction\\//, '')), body: verdicts.map((r) => r.body) }));\n  return verdicts.length === 1 && Object.keys(window.deductionRuntime.getState().case.verdicts).length === 1 && window.__test.getState().globals.deduction_closed === false;\n}"}
+{"cmd":"drain"}
+{"cmd":"quit"}

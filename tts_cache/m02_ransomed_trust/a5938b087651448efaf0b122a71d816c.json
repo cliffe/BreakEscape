@@ -1,0 +1,21 @@
+{
+  "key": "a5938b087651448efaf0b122a71d816c",
+  "npc": "ghost",
+  "text": "I surveyed two hundred and fourteen hospitals. A hundred and forty-seven are carrying something critical and unpatched.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:11:54Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/a5938b087651448efaf0b122a71d816c.mp3",
+    "clean_md5": "25ba2efbc20aa90ee810e12b965bce91",
+    "baked_md5": "a341f05211e1698d9c5ab5b9c7561a97",
+    "baked": "2026-12-05"
+  }
+}

@@ -1,0 +1,1158 @@
+{
+  "scenario_id": "ca08_after_the_click",
+  "scenario_name": "After the click: both sides",
+  "titleScreenName": "After the click",
+  "scenario_brief": "You are at Quayholt Insurance, on the afternoon a colleague's sign-in page asked her twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.",
+  "endGoal": "See the first hour after a click, say what you would report out loud, then sort the signs in Ayaan's account at the training kiosk.",
+  "version": "1.0",
+  "closedToastOnSkip": true,
+  "disableAttacks": true,
+  "npcThoughts": false,
+  "startRoom": "training_room",
+  "startPosition": {
+    "x": 6,
+    "y": 6.2
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Learner",
+    "spriteSheet": "female_office_worker_v2",
+    "spriteTalk": "assets/characters/female_office_worker_talk.png",
+    "spriteConfig": {
+      "idleFrameRate": 6,
+      "walkFrameRate": 12
+    }
+  },
+  "objectives": [
+    {
+      "aimId": "first_hour_aim",
+      "title": "See the first hour",
+      "description": "Sit in the stranger's chair for the hour after the click, then say out loud what you would report.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "watch_first_hour",
+          "title": "See the first hour at the training kiosk",
+          "type": "custom",
+          "status": "active"
+        },
+        {
+          "taskId": "say_it_to_anjali",
+          "title": "Say it to Anjali Rao",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "aimId": "used_account_aim",
+      "title": "Sort the signs that follow",
+      "description": "Work through the signs in Ayaan's account at the training kiosk.",
+      "status": "active",
+      "order": 1,
+      "missionConclusion": true,
+      "concludeRequires": {
+        "globals": [
+          "episode_e8_after_the_click_defend_complete"
+        ]
+      },
+      "conclusionScreen": {
+        "type": "success",
+        "title": "After the click: finished",
+        "body": "You've sat in both seats: the stranger's, for the hour after the click, then a colleague's, going through the signs that an account takeover leaves behind. If it ever happens to you, report it straight away, change your password on the real site, and leave the device and the email as they are."
+      },
+      "tasks": [
+        {
+          "taskId": "sort_the_signs",
+          "title": "Sort the signs that follow",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "globalVariables": {
+    "episode_e8_after_the_click_state": {},
+    "se_awareness_records": [],
+    "episode_e8_after_the_click_defend_percent": 0,
+    "episode_e8_after_the_click_defend_reportRate": 0,
+    "episode_e8_after_the_click_defend_complete": false,
+    "kit_attack_done": false,
+    "kit_defend_done": false,
+    "kit_quiet": false,
+    "kit_caught": false,
+    "kit_ep": "ca08",
+    "kit_ca08_out": false,
+    "kit_ca08_there": false,
+    "kit_ca08_done": false,
+    "kit_ca08_host_said": false,
+    "kit_key_caught": false,
+    "phish_takeover_victim_attempts": 0,
+    "kit_ca08_hour_landed": false,
+    "kit_ca08_response": "",
+    "kit_ca08_reported": false,
+    "ca08_said": false
+  },
+  "chatter": {
+    "kit_quayholt": {
+      "lines": [
+        "Phones haven't stopped today.",
+        "Claims backlog's easing off.",
+        "Cooler's cold for once."
+      ],
+      "requireGlobal": {
+        "kit_quiet": false
+      }
+    }
+  },
+  "ttsPregenerateChatter": true,
+  "timers": [
+    {
+      "id": "kit_ca08_t_done",
+      "startOnGlobal": "kit_ca08_out",
+      "delayMs": 12000,
+      "condition": "!globalVars.kit_ca08_done",
+      "setGlobal": {
+        "kit_ca08_done": true
+      }
+    }
+  ],
+  "social": {
+    "awareness": {
+      "ruleOfThumb": {
+        "heading": "The habit to keep",
+        "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
+      }
+    },
+    "triageSets": [
+      {
+        "genuineCopy": {
+          "binnedLeadOne": "One everyday item was treated as a sign of a takeover",
+          "binnedLeadMany": "{n} everyday items were treated as signs of a takeover",
+          "costBoth": "Reporting when you're unsure is a good instinct, but a report on a routine item, such as a maintenance notice, takes security's time to check, and a deleted item can leave a colleague's honest slip unanswered.",
+          "costReport": "Reporting when you're unsure is a good instinct, but a report on a routine item, such as a maintenance notice, takes security's time to check, and the real item waits.",
+          "reportCostOnlyWhenMarkedDown": true,
+          "costBin": "Deleting an everyday item has a cost: a colleague's honest slip or a maintenance warning goes unanswered.",
+          "whyBothHalves": "Both halves matter: reporting the signs of a takeover limits the damage, and answering the everyday items keeps work moving."
+        },
+        "bands": [
+          {
+            "min": 85,
+            "headline": "Well done: you read the signs and knew why"
+          },
+          {
+            "min": 60,
+            "headline": "Getting there: a few signs slipped past"
+          },
+          {
+            "min": 0,
+            "headline": "Worth practising: here's where to look first"
+          }
+        ],
+        "criticalWhat": {
+          "email": "treating a sign of a taken-over account as normal",
+          "push": "approving a sign-in you didn't start",
+          "page": "treating a sign of a taken-over account as normal"
+        },
+        "reportReply": "Thanks. We're looking at the account now. Please leave the device as it is.",
+        "resultCopy": {
+          "noFlags": "Next time, tick what looks off. The review cards show what each sign was telling you.",
+          "noFlagsLead": "You didn't tick anything you noticed, so there's nothing to grade skill by skill.",
+          "criticalLead": "let a problem go unreported",
+          "reportedPct": "Reported {pct}% of the signs of a taken-over account"
+        },
+        "id": "e8_used_account",
+        "playerSentAuth": {
+          "accounts": {
+            "analyst": {
+              "spf": "pass",
+              "dkim": "fail",
+              "dmarc": "fail",
+              "envelopeFrom": "bounce.quayholt.example",
+              "replyTo": "{account_address}"
+            }
+          }
+        },
+        "title": "Ayaan's inbox after the click",
+        "brief": "You're covering Ayaan's inbox after the click. Six things have turned up. For each one, choose Trust, Report, Delete or Verify (ring the service desk or Anjali on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine, but on a routine item, such as a maintenance notice, a report scores less than answering it or checking first. Ayaan clicked, so a message that seems to come from his account may not be his. Not everything here is part of the attack, so judge each message on its own.",
+        "scoringProfile": "awareness",
+        "scoring": { "criticalPenalty": 10 },
+        "verifyVerdict": true,
+        "feedbackMode": "immediate",
+        "headerPanel": "off",
+        "glossary": "closed",
+        "channelTells": [
+          "unexpected_sent_item",
+          "unrequested_reset",
+          "unrequested_mfa_push",
+          "ransomware_note",
+          "secrecy_or_bypass"
+        ],
+        "flagChips": {
+          "unexpected_sent_item": "Something sent that you didn't write",
+          "unrequested_reset": "A change you didn't make",
+          "ransomware_note": "A demand to unlock your files"
+        },
+        "sheetNudge": "Next time, tick what made you decide, or choose Nothing looks wrong.",
+        "skillNames": {
+          "unexpected_sent_item": "Noticing a sent item you didn't send",
+          "unrequested_reset": "Noticing a change you didn't make",
+          "ransomware_note": "Recognising a ransom note"
+        },
+        "labels": {
+          "teamBadgeTitle": "Signs of a taken-over account you reported or checked this round rather than carrying on",
+          "teamBadge": "Signs reported or checked for the team: {n}",
+          "phishCaughtLabel": "Signs spotted",
+          "verdict": {
+            "report": { "hint": "Something here is wrong. Send it to security." }
+          }
+        },
+        "outcome": {
+          "setGlobalPrefix": "episode_e8_after_the_click_defend_",
+          "passPercent": 0,
+          "messageGlobals": {
+            "e8_push_abroad": "kit_key_caught"
+          },
+          "messageCaughtVerdicts": {
+            "e8_push_abroad": [
+              "report"
+            ]
+          }
+        },
+        "messages": [
+          {
+            "id": "e8_push_abroad",
+            "_note": "Row 3. Authenticator prompt the learner did not start, from a device that is not theirs. Built from the E3 e3_push_early card (account and time changed; perFlagNote reworded for the daytime context: the E3 wording references 02:14 and being asleep, which does not fit 11:48). Deny and report; the push deny_report action scores as Report.",
+            "kind": "push",
+            "time": "15:02",
+            "push": {
+              "app": "Quayholt Sign-in",
+              "request": "Are you trying to sign in?",
+              "account": "ayaan.warsame@quayholt.example",
+              "location": "Unknown location, outside the UK",
+              "device": "Windows PC"
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "unrequested_mfa_push"
+              ],
+              "perFlagNote": {
+                "unrequested_mfa_push": "A sign-in prompt you did not start, from an unknown location outside the UK on a Windows PC, may mean someone has the password and is hoping for a tap on Approve. Deny it and report it"
+              },
+              "ifTrusted": "Approving would let whoever sent the prompt into the account from a computer outside the UK.",
+              "reportReply": "Thanks. We've blocked that sign-in and reset the password, and we're checking what else was done from the account.",
+              "critical": true
+            }
+          },
+          {
+            "id": "e8_sent_invoice",
+            "_note": "Row 1. Takeover disguised as routine claims work: a settlement email in the victim's own Sent folder, sent by whoever is signed in as Ayaan. It reads like ordinary business on a skim; the tell is that Ayaan did not write it, and the detail that it quietly moves the client to a new account and asks them to keep it quiet. Spoofed-but-passing: it really left Ayaan's authenticated mailbox, so SPF/DKIM/DMARC all pass on quayholt.example. An inline copy of the flip's fa_sent sign, with a distinct id.",
+            "from": {
+              "name": "Ayaan Warsame",
+              "address": "ayaan.warsame@quayholt.example"
+            },
+            "to": "claims-client@marsden-holloway.example",
+            "subject": "Your settlement payment",
+            "time": "15:08",
+            "body": "Hello,\nWe're ready to settle your claim. Please make the payment to the account on the attached remittance, and use that account for any future invoices too, as our details have changed. Grateful if you'd keep this to yourself until it has gone through.\nKind regards,\nAyaan Warsame\nClaims, Quayholt Insurance",
+            "attachments": [
+              {
+                "id": "remit",
+                "label": "Remittance_advice.pdf",
+                "kind": "pdf"
+              }
+            ],
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass",
+              "envelopeFrom": "quayholt.example",
+              "replyTo": "ayaan.warsame@quayholt.example"
+            },
+            "factorStrings": {
+              "unexpected_sent_item": {
+                "redFlag": "A message or item in your own Sent folder that you did not send"
+              }
+            },
+            "truth": {
+              "isPhish": true,
+              "kindLine": "This really did leave your mailbox, but you did not write it, so someone is signed in as you. Report it straight away.",
+              "missLabel": "leaving a message the attacker sent from your account",
+              "flags": [
+                "unexpected_sent_item",
+                "secrecy_or_bypass"
+              ],
+              "perFlagNote": {
+                "unexpected_sent_item": "This is in your own Sent folder at 15:08, but you did not write it, which means someone is signed in as you right now",
+                "secrecy_or_bypass": "It quietly moves the client to a new account and asks them to keep it quiet, which is how a mailbox takeover is cashed out"
+              },
+              "ifTrusted": "If you leave it, the client pays a criminal's account and your mailbox keeps sending in your name.",
+              "reportReply": "Thanks. We've locked the account, warned the client not to pay, and started the recovery. You caught it from the Sent folder, which is exactly the sign.",
+              "critical": true
+            }
+          },
+          {
+            "id": "e8_reset_confirm",
+            "_note": "Row 2. Takeover sign from Quayholt's genuine service-desk address: a real confirmation of a change the learner did not make. Pairs softly with row 6 (genuine IT notice from the same real address).",
+            "from": {
+              "name": "Quayholt IT",
+              "address": "it-servicedesk@quayholt.example"
+            },
+            "to": "ayaan.warsame@quayholt.example",
+            "subject": "Your claims system password was reset",
+            "time": "15:05",
+            "body": "Hello,\nThe password for your claims system account was reset using 'forgot password'. If you did this, no action is needed.\nIf you did not, contact the service desk straight away.\nQuayholt IT Service Desk",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass",
+              "envelopeFrom": "quayholt.example",
+              "replyTo": "it-servicedesk@quayholt.example"
+            },
+            "factorStrings": {
+              "unrequested_reset": {
+                "redFlag": "A password reset or security change you did not ask for"
+              }
+            },
+            "truth": {
+              "isPhish": true,
+              "kindLine": "This notice is genuine, but you did not reset your password, so someone else did. Report it, or ring the service desk.",
+              "missLabel": "ignoring a password reset you didn't ask for",
+              "flags": [
+                "unrequested_reset"
+              ],
+              "perFlagNote": {
+                "unrequested_reset": "The address is really Quayholt's and this is a genuine notice, but you did not reset that password, so someone used your mailbox to do it"
+              },
+              "ifTrusted": "If you ignore it, the attacker keeps the new password and your access.",
+              "reportReply": "Thanks. We've reset it again to one only you control and locked the old session. A notice for a reset you didn't ask for is always worth reporting.",
+              "critical": false
+            }
+          },
+          {
+            "id": "e8_colleague_slip",
+            "_note": "Row 4. Genuine: a colleague owning up to sending personal data to the wrong client. Under the awareness profile it scores full whether Trusted (help him), Verified or Reported. Reporting is treated as fine here, because a misdirected claims file is a data incident, and a report on it adds no cost line in the debrief (genuineCopy.reportCostOnlyWhenMarkedDown); Trust is not marked wrong. Reuben Ofori is built Quayholt cast (the hb_vm_locked voicemail caller in E3).",
+            "from": {
+              "name": "Reuben Ofori",
+              "address": "reuben.ofori@quayholt.example"
+            },
+            "to": "ayaan.warsame@quayholt.example",
+            "subject": "I think I've sent something to the wrong client",
+            "time": "09:21",
+            "body": "Ayaan,\nI think I've just sent a claims spreadsheet to the wrong client by mistake. I've not heard back yet. What should I do, and who do I tell?\nReuben",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass",
+              "envelopeFrom": "quayholt.example",
+              "replyTo": "reuben.ofori@quayholt.example"
+            },
+            "truth": {
+              "isPhish": false,
+              "flags": [],
+              "reportLine": "Reported, and that is a fair call here. A claims file sent to the wrong client is a data incident, so passing it to security costs a colleague only a minute and puts the right people on it.",
+              "whyFine": {
+                "default": "Reuben's real address, and a colleague owning up to a mistake and asking for help. A claims file sent to the wrong client is a data incident, so helping him and reporting it both fit. Security or the data protection officer (DPO) should hear about it, so the client can be asked to delete the file and the DPO can decide whether the ICO, the UK's data protection regulator, must be told. Checking with Reuben on a number you hold also scores in full."
+              }
+            }
+          },
+          {
+            "id": "e8_locked_files",
+            "_note": "Row 5. Malware sign: an on-screen ransom note on the shared drive. Built page card (no ENG-03 states), padlock false, no certificate. No ransom amount, no countdown, no pay button: E8 stops at 'report at once and leave the device as it is' (core_07 owns recovery). Mirror-pairs with row 6 (genuine IT maintenance) so 'anything to do with IT is bad' does not win.",
+            "kind": "page",
+            "subject": "Your files are locked",
+            "time": "15:40",
+            "body": "Your files are locked. To get them back, follow the instructions in README_UNLOCK.txt.",
+            "page": {
+              "url": "Shared drive",
+              "padlock": false,
+              "heading": "Your files are locked"
+            },
+            "factorStrings": {
+              "ransomware_note": {
+                "redFlag": "A message or on-screen note claiming your files are locked and telling you to follow its instructions to get them back"
+              }
+            },
+            "truth": {
+              "isPhish": true,
+              "kindLine": "This is a ransom note. Report it at once and leave the device as it is.",
+              "flags": [
+                "ransomware_note"
+              ],
+              "perFlagNote": {
+                "ransomware_note": "Files that will not open and a note telling you to follow its instructions to get them back is a sign to report at once and leave the device as it is: do not restart it, do not delete the note, do not try to open the files again"
+              },
+              "ifTrusted": "Acting on the note, or trying to fix it yourself, could destroy the evidence the team needs.",
+              "reportReply": "Thanks. We've isolated the device and the shared drive. Leaving it as it was is exactly what helps."
+            }
+          },
+          {
+            "id": "e8_maintenance",
+            "_note": "Row 6. Genuine: the calibration mirror, reworded so it looks a little alarming after a run of real signs. A planned-outage notice from IT's real address, on the intranet too, that mentions being signed out and signing in again (which echoes rows 2 and 3) but has no link and no rush and asks nothing of you now. Trusting is right and Verifying scores full; Reporting scores 30 (verdictPoints), as the brief says of routine items such as this notice. It is the only real item in the set whose report is marked down, so it is the only one that brings up the report cost line (genuineCopy.reportCostOnlyWhenMarkedDown).",
+            "from": {
+              "name": "Quayholt IT",
+              "address": "it-servicedesk@quayholt.example"
+            },
+            "to": "all-staff@quayholt.example",
+            "subject": "Planned maintenance on the claims system, Saturday 08:00 to 12:00",
+            "time": "08:05",
+            "body": "Hello all,\nThe claims system will be down for planned maintenance this Saturday from 08:00 to 12:00. You don't need to do anything now. When it is back you may be signed out and asked to sign in again as usual. This notice is also on the intranet.\nQuayholt IT Service Desk",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass",
+              "envelopeFrom": "quayholt.example",
+              "replyTo": "it-servicedesk@quayholt.example"
+            },
+            "truth": {
+              "verdictPoints": { "report": 30 },
+              "isPhish": false,
+              "flags": [],
+              "whyFine": {
+                "default": "IT's real address, a planned-outage notice that is on the intranet too and asks nothing of you now. It mentions signing in again, which can read like the signs above, but it has no link and no rush. After a run of real signs it is tempting to report everything. Trusting it is the call that fits, and a report scores less, because it sends security a notice that is already on the intranet."
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "awarenessEpisode": {
+      "id": "e8_after_the_click",
+      "role": "general_staff",
+      "company": "quayholt_insurance",
+      "brand": {
+        "name": "Quayholt Insurance",
+        "logoText": "QUAYHOLT",
+        "accent": "#6b4c9a"
+      },
+      "variant": "full",
+      "durationTargetMin": 12,
+      "scopeNote": "Nothing you do here leaves the game.",
+      "stages": [
+        "brief",
+        "play",
+        "flip",
+        "defend",
+        "debrief"
+      ],
+      "stepLabels": {
+        "play": "The first hour",
+        "flip": "Ayaan"
+      },
+      "conclusionTaskId": "sort_the_signs",
+      "defend": {
+        "setId": "e8_used_account",
+        "stage": null,
+        "reportAlwaysVisible": true
+      },
+      "flipAftermath": {
+        "heading": "Now you are Ayaan, and it is just gone three",
+        "victimName": "Ayaan Warsame",
+        "intro": "Ayaan got the same email, read between two claims, in the week his team was clearing a backlog. The service desk's own address was on it, and it only asked him to sign in again, which IT had said would happen while single sign-on moved. So he did, on the same page. That was not carelessness: it was built to pass for the notice he acts on. Here is his account a few minutes later.",
+        "items": [
+          {
+            "id": "fa_sent",
+            "kind": "email",
+            "folder": "sent",
+            "to": "claims-client@marsden-holloway.example",
+            "subject": "Your settlement payment",
+            "time": "15:08",
+            "note": "Ayaan did not write this; it is in his Sent folder, sent while someone else was signed in as him."
+          },
+          {
+            "id": "fa_push",
+            "kind": "push",
+            "push": {
+              "app": "Quayholt Sign-in",
+              "account": "ayaan.warsame@quayholt.example",
+              "location": "Unknown location, outside the UK",
+              "device": "Windows PC"
+            },
+            "note": "A sign-in prompt he did not start, from an unknown location outside the UK."
+          }
+        ],
+        "line": "Most of the damage happens between noticing and reporting."
+      },
+      "strings": {
+        "stepAway": "A colleague has come over from his desk, locked out of his own screen. Go and talk to him. It takes a few seconds, and your place on the kiosk is saved.",
+        "stepAwayGo": "Go and talk to the colleague",
+        "defendIntro": "Go through the signs in the colleague's inbox and decide what to do with each one. Some mean someone else is in the account, and some are ordinary, and it is not always obvious which from the first line. Take them at your own pace.",
+        "allPhishRight": "Every sign was caught, with every reason named.",
+        "teamLine": "By reporting or checking {n} of these rather than carrying on, you got a taken-over account looked at sooner.",
+        "weakestTells": "The signs most often missed: {names} ({counts} each).",
+        "weakestTell": "The sign most often missed: {names} ({counts}).",
+        "brief": "You are at Quayholt Insurance, on the afternoon a colleague's sign-in page asked her twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.",
+        "flipHeading": "Back to three o'clock",
+        "flipDefenderLine": "The service desk never sends sign-in requests by email, whatever address they come from; that is the one thing that would have given it away.",
+        "allRight": "You read every sign the right way. They all trace back to one email built to look like the service desk, and the real desk never asks you to sign in by email.",
+        "noBlameLine": "Everyone clicks something eventually, and a colleague who reports their own slip is doing exactly the right thing. A miss here just shows where to look next time; nobody is in trouble for reporting.",
+        "mondayCard": "On Monday: if you think you have clicked, signed in or spotted something odd on your account or a colleague's, report it straight away, change your password on the real site, and leave the device and the email as they are. Reporting fast, even your own slip, is what limits the damage, and report it using the route in the box below.",
+        "defendOnly": "These signs were set off by an email built to look right, and anyone can be caught by one. Anything worth another look is shown below, with what gave each one away.",
+        "conceptPanel": [
+          {
+            "heading": "The five questions a report answers",
+            "text": "A useful report answers five questions, as far as you know: what you noticed, when, where (which account, device or system), who is affected, and what you have done so far. Be honest about the last one, for example that you clicked the link, signed in or restarted it. A rough report now beats a perfect one later; the team will ask for the rest."
+          },
+          {
+            "heading": "First steps and recovery",
+            "text": "If you clicked or signed in: report it, change the password on the real site (not through any link), then change it anywhere you used the same one, and follow the service desk. For anything on a device: leave it as it is. Do not switch it off unless you are told to, do not delete the evidence, and do not try to fix it. If the service desk asks, unplug the network cable or turn off Wi-Fi and leave it on."
+          },
+          {
+            "heading": "The minutes that matter",
+            "text": "To a real attacker, one approved sign-in is a trusted internal account: its messages are believed, its prompts reset more passwords, and its reach runs to the shared drive. The damage lands in the gap between noticing something is wrong and reporting it, so reporting the moment it feels off, rather than waiting to be sure, is where the chain breaks. Because client and claimant details sit in that mailbox and on that drive, under UK GDPR the breach is assessed without undue delay and, where it must be reported, the ICO is told within 72 hours, with the people affected told where the risk to them is high."
+          }
+        ],
+        "flipPlay": {
+          "landed": "You had the whole hour in Hana's account. The same page had caught Ayaan Warsame too, and he told no one. Go back to three o'clock: this is his account.",
+          "missed": "Hana rang the desk, and your hour ended early. The desk can only sign out the accounts it knows about. The same page had caught Ayaan Warsame too, and he told no one: it looked like the notice IT had said was coming. Go back to three o'clock. His inbox is next, and you are covering for him."
+        },
+        "stages": {
+          "play": {
+            "heading": "The first hour",
+            "text": "You are the stranger, signed in as Hana Novak, a claims handler. You have one hour, one move at a time. She is in a meeting, then back at her desk. Then you take her seat and decide what she does.",
+            "button": "Open the first hour"
+          }
+        },
+        "worldBeatHeading": "Say it out loud",
+        "worldBeat": "Now say it out loud. Anjali Rao is over there: go and tell her what you would report. Your place on the kiosk is saved.",
+        "worldBeatGo": "Go to Anjali",
+        "worldBeatSkip": "Skip this part",
+        "worldBeatBack": "I'm done with Anjali",
+        "worldBeatTime": "About 1 minute",
+        "worldBeatWaiting": "Anjali is still waiting. Go back to her, or press I'm done with Anjali when you have finished."
+      },
+      "debrief": {
+        "mondayCard": "slot:customer_report_route",
+        "noBlameLine": true
+      },
+      "play": {
+        "scene": "takeover-clock",
+        "landedGlobal": "kit_ca08_hour_landed",
+        "params": {
+          "heading": "The first hour",
+          "closeLabel": "Close",
+          "hana": {
+            "name": "Hana Novak",
+            "initials": "HN",
+            "avatar": "assets/characters/hana_novak_headshot.png",
+            "status": {
+              "meeting": "In a claims meeting, phone face down",
+              "back": "Back at her desk",
+              "rang": "On the phone to the service desk"
+            },
+            "openingLine": "14:52. The sign-in page asked me twice. Odd. Late for the meeting.",
+            "lines": {
+              "meeting": "Still in the meeting.",
+              "quiet": "Nothing odd in my inbox.",
+              "back": "Back at my desk.",
+              "oneSign": "Probably the sign-on move. Claim first.",
+              "ring": "That is not me. Ringing the service desk."
+            }
+          },
+          "words": {
+            "minutes": "min",
+            "done": "done",
+            "cutOff": "cut off",
+            "struck": "no longer happens",
+            "again": "again",
+            "locked": "locked",
+            "tooLong": "too long",
+            "pips": "Hana's attention",
+            "backLog": "Hana is back at her desk.",
+            "hanaSees": "Hana sees"
+          },
+          "actions": {
+            "read": {
+              "label": "Read her recent mail",
+              "log": "Two more things to do."
+            },
+            "rule": {
+              "label": "Add a mailbox rule: replies and security notices skip the inbox",
+              "log": "Replies skip the inbox."
+            },
+            "reply": {
+              "label": "Reply in the settlement thread with new bank details for the excess due on the claim",
+              "log": "New bank details sent.",
+              "sign": "The client's reply: \"Thanks Hana. I'll pay the excess first thing tomorrow.\""
+            },
+            "reset": {
+              "label": "Use \"forgot password\" on another work system",
+              "log": "A second system.",
+              "sign": "A reset confirmation"
+            },
+            "phone": {
+              "label": "Add your own phone as a sign-in method",
+              "log": "A way back in.",
+              "sign": "A security notice"
+            },
+            "copy": {
+              "label": "Copy the claims folder from the shared drive",
+              "log": "Client records."
+            },
+            "send": {
+              "label": "Send the sign-in email to her contacts, from her",
+              "log": "More accounts.",
+              "sign": "A colleague comes over and asks her about it"
+            }
+          },
+          "end": {
+            "ranLength": "You had the whole hour in Hana's account.",
+            "cutShort": "Hana rang the desk, and your hour ended early.",
+            "realCases": "Real cases often run over days of quiet reading, not one hour.",
+            "again": "Go again",
+            "take": "Take Hana's seat"
+          },
+          "count": {
+            "minutes": "Minutes in the account",
+            "messages": "Messages sent in her name",
+            "systems": "Systems reached",
+            "records": "Records copied",
+            "waysBack": "Ways back in",
+            "rangAt": "Hana rang the desk at",
+            "never": "never"
+          },
+          "replay": {
+            "heading": "What Hana did",
+            "prompt": "Your turn. It's the same minute. What would you do?",
+            "noBlame": "This is the same minute, from Hana's side. Nobody is in trouble for clicking a convincing page; it happens to careful people. The tally below only shows what each choice would and would not clear up.",
+            "fixedLine": "And if she had rung at 14:52, when the page asked twice: the stranger gets five minutes.",
+            "hanaLabel": "what Hana did",
+            "anchorPip": "The first sign reaches Hana.",
+            "anchorNoPip": "Back from the meeting. Nothing odd in your inbox. But that page asked twice.",
+            "buttons": {
+              "tell": "Tell IT now",
+              "password": "Change my password and say nothing",
+              "let": "Let it go and get on with the claim"
+            },
+            "summaries": {
+              "tell": "IT signed everything out and dealt with what the stranger had done.",
+              "password": "Here the change signed the stranger out. It doesn't remove a phone they added, and many systems don't sign other sessions out at all, so telling IT is the only fix you can count on.",
+              "let": "Nobody told IT, so nothing here was cleared up and the stranger kept the account for the rest of the hour."
+            },
+            "continue": "Continue",
+            "lines": {
+              "ring": "Hana rings the service desk.",
+              "signout": "Every session signed out.",
+              "drop": "Session dropped: Quayholt signs other sessions out when a password changes.",
+              "back": "Back in, through the phone you added.",
+              "still": "Still signed in at 15:52"
+            },
+            "tallyLabels": {
+              "minutes": "Minutes signed in",
+              "actions": "Actions done",
+              "left": "Things left behind",
+              "search": "Anyone looking for who else",
+              "firstOut": "First signed out",
+              "deskKnew": "Desk knew at",
+              "never": "never",
+              "yes": "yes",
+              "no": "no"
+            },
+            "leftBehind": {
+              "rule": {
+                "stamp": "Rule removed",
+                "still": "Rule still there"
+              },
+              "phone": {
+                "stamp": "Phone removed",
+                "still": "Phone still there"
+              },
+              "payment": {
+                "stamp": "Client rung: nothing paid",
+                "still": "Payment still going out"
+              },
+              "system": {
+                "stamp": "Other system reset",
+                "still": "Other system still reached"
+              },
+              "contacts": {
+                "stamp": "Contacts warned",
+                "still": "Contacts not told"
+              },
+              "clients": {
+                "stamp": "Clients told",
+                "still": "Clients not told"
+              },
+              "search": {
+                "stamp": "Looking for who else used the page",
+                "still": "Nobody is looking"
+              }
+            }
+          },
+          "responseGlobal": "kit_ca08_response"
+        }
+      },
+      "stepAways": [
+        {
+          "id": "say_it",
+          "after": "play",
+          "event": "episode_world_beat",
+          "readyGlobal": null,
+          "doneGlobal": "kit_ca08_reported",
+          "pickedKey": "worldBeatPicked",
+          "strings": "worldBeat",
+          "role": "practice",
+          "facilitated": false,
+          "resumeOnDone": true
+        },
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": null,
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway"
+        }
+      ]
+    },
+    "people": [
+      {
+        "id": "hana",
+        "kind": "cast",
+        "address": "hana.novak@quayholt.example",
+        "avatar": "assets/characters/hana_novak_headshot.png",
+        "forms": {
+          "first": "Hana",
+          "formal": "Ms Novak",
+          "full": "Hana Novak"
+        }
+      },
+      {
+        "id": "ayaan",
+        "kind": "cast",
+        "address": "ayaan.warsame@quayholt.example",
+        "forms": {
+          "first": "Ayaan",
+          "formal": "Mr Warsame",
+          "full": "Ayaan Warsame"
+        }
+      },
+      {
+        "id": "itdesk",
+        "kind": "outside",
+        "address": "it-servicedesk@quayholt.example",
+        "forms": {
+          "first": "IT Service Desk",
+          "full": "Quayholt IT Service Desk"
+        }
+      }
+    ]
+  },
+  "music": {
+    "events": [
+      {
+        "trigger": "game_loaded",
+        "playlist": "peacefolk",
+        "fade": false,
+        "_comment": "Cyber Aware score: the PeaceFolk tracks (D331)"
+      }
+    ]
+  },
+  "lighting": {
+    "enabled": true,
+    "defaultMode": "on"
+  },
+  "rooms": {
+    "training_room": {
+      "type": "room_aw_quayholt",
+      "door_sign": "Training Room",
+      "chatBackground": "assets/backgrounds/rooms/aw_quayholt_blended.png",
+      "lighting": {
+        "emitters": {
+          "kiosk": {
+            "color": "#9fd4ff",
+            "radius": 28,
+            "intensity": 0.45,
+            "offsetY": -20,
+            "effect": "screen"
+          },
+          "aw_quayholt_queue": {
+            "color": "#9fc0ff",
+            "radius": 32,
+            "intensity": 0.25,
+            "effect": "screen"
+          },
+          "info_screen": {
+            "intensity": 0.25,
+            "radius": 24
+          },
+          "fire_alarm_point": [
+            {
+              "intensity": 0
+            }
+          ]
+        },
+        "lights": [
+          {
+            "x": 1.75,
+            "y": 2.3,
+            "color": "#e8f0ff",
+            "radius": 72,
+            "intensity": 0.3
+          }
+        ]
+      },
+      "connections": {},
+      "npcs": [
+        {
+          "id": "anjali_rao",
+          "voice": {
+            "name": "Kore",
+            "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "displayName": "Anjali Rao",
+          "npcType": "person",
+          "position": {
+            "x": 5.5,
+            "y": 3.8
+          },
+          "spriteSheet": "anjali_rao",
+          "spriteTalk": "assets/characters/anjali_rao_talk.png",
+          "spriteVisemes": "assets/characters/anjali_rao_visemes.png",
+          "storyPath": "scenarios/ca08_after_the_click/ink/anjali_rao.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:phish_takeover_victim_attempts",
+              "condition": "value > 0",
+              "onceOnly": true,
+              "completeTask": "watch_first_hour"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e8_after_the_click_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "sort_the_signs"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e8_after_the_click_state",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_quiet": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e8_after_the_click_state",
+              "condition": "data.value.stage === 'defend'",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_attack_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e8_after_the_click_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_defend_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e8_after_the_click_defend_complete",
+              "condition": "value === true && globalVars.episode_e8_after_the_click_defend_percent >= 85",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_caught": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e8_after_the_click_state",
+              "condition": "data.value.done.includes('debrief')",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_quiet": false
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e8_after_the_click_state",
+              "condition": "data.value.debriefSeen === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_quiet": false
+              }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca08_out": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca08_there",
+              "condition": "value === true && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true",
+              "onceOnly": true,
+              "delayMs": 4500,
+              "setGlobal": {
+                "kit_ca08_done": true
+              },
+              "bark": "Thank you. We can shut that account down before it gets past your machine."
+            },
+            {
+              "eventPattern": "episode_world_beat",
+              "onceOnly": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "rehearsal"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca08_response",
+              "condition": "value !== ''",
+              "onceOnly": true,
+              "completeTask": "watch_first_hour"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca08_reported",
+              "condition": "value === true && globalVars.ca08_said === true",
+              "onceOnly": true,
+              "completeTask": "say_it_to_anjali"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca08_reported",
+              "condition": "value === true && !globalVars.ca08_said",
+              "onceOnly": true,
+              "skipTask": "say_it_to_anjali"
+            }
+          ]
+        },
+        {
+          "id": "kit_darren_price",
+          "displayName": "Darren Price",
+          "person": "darren_price",
+          "npcType": "person",
+          "position": {
+            "x": 2.5,
+            "y": 7.0
+          },
+          "spriteSheet": "darren_price",
+          "spriteTalk": "assets/characters/darren_price_talk.png",
+          "spriteVisemes": "assets/characters/darren_price_visemes.png",
+          "storyPath": "scenarios/_office_kit/ink/darren_price_ambient.json",
+          "currentKnot": "start",
+          "needsHome": {
+            "room": "training_room",
+            "x": 2.5,
+            "y": 7.0,
+            "facing": "south"
+          },
+          "needsRooms": [
+            "training_room"
+          ],
+          "voice": {
+            "name": "Orus",
+            "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "needsSpeed": 90,
+          "chatterCooldownMin": 5,
+          "needs": {
+            "thirst": {
+              "decayPerMin": 0.01,
+              "urgentAt": 50,
+              "initial": 65
+            }
+          },
+          "chatter": {
+            "kit_quayholt": {
+              "lines": [
+                "Busy on the awareness side.",
+                "Just grabbing some water."
+              ],
+              "requireGlobal": {
+                "kit_quiet": false
+              }
+            }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:kit_ca08_out",
+              "condition": "value === true",
+              "onceOnly": true,
+              "needs": "suspend"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca08_out",
+              "condition": "value === true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 4.5,
+                  "y": 4.0
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "npc_arrived:kit_darren_price",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca08_out === true && globalVars.kit_quiet === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca08_there": true
+              },
+              "bark": "My screen's locked me out. If someone's in my account, I'm reporting it now."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca08_there",
+              "condition": "value === true",
+              "onceOnly": true,
+              "needs": "resume",
+              "delayMs": 3000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca08_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "needs": "resume"
+            }
+          ]
+        },
+        {
+          "id": "kit_niamh_doherty",
+          "displayName": "Niamh Doherty",
+          "person": "niamh_doherty",
+          "npcType": "person",
+          "position": {
+            "x": 4.0,
+            "y": 7.0
+          },
+          "spriteSheet": "niamh_doherty",
+          "spriteTalk": "assets/characters/niamh_doherty_talk.png",
+          "spriteVisemes": "assets/characters/niamh_doherty_visemes.png",
+          "storyPath": "scenarios/_office_kit/ink/niamh_doherty_ambient.json",
+          "currentKnot": "start",
+          "needsHome": {
+            "room": "training_room",
+            "x": 4.0,
+            "y": 7.0,
+            "facing": "south"
+          },
+          "needsRooms": [
+            "training_room"
+          ],
+          "voice": {
+            "name": "Leda",
+            "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
+            "language": "en-GB"
+          },
+          "needsSpeed": 90,
+          "chatterCooldownMin": 5,
+          "needs": {
+            "thirst": {
+              "decayPerMin": 30,
+              "urgentAt": 50,
+              "initial": 55
+            }
+          },
+          "chatter": {
+            "kit_quayholt": {
+              "lines": [
+                "Newsletter's nearly done.",
+                "Could murder a cuppa."
+              ],
+              "requireGlobal": {
+                "kit_quiet": false
+              }
+            }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:kit_ca08_out",
+              "condition": "value === true",
+              "onceOnly": true,
+              "needs": "suspend"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca08_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "needs": "resume"
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "kiosk",
+          "id": "training_kiosk",
+          "name": "Training kiosk",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A touch-screen training kiosk for the Quayholt after-the-click episode: first the first hour in a stranger's seat, then the signs to sort in a colleague's account.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
+              "value": "A touch-screen training kiosk for the Quayholt after-the-click episode. That's this one finished."
+            }
+          ],
+          "minigameData": {
+            "episodeId": "e8_after_the_click"
+          }
+        },
+        {
+          "type": "water_cooler",
+          "id": "kit_cooler",
+          "name": "Water cooler",
+          "sprite": "water_cooler1",
+          "takeable": false,
+          "interactable": false,
+          "observations": "The office water cooler. Staff wander over for a refill.",
+          "position": {
+            "x": 8.2,
+            "y": 5.6
+          },
+          "affordance": {
+            "satisfies": "thirst",
+            "restores": 70,
+            "useSeconds": 20,
+            "useFrom": {
+              "dx": 0,
+              "dy": 1.25
+            },
+            "capacity": 2,
+            "chatter": "kit_quayholt"
+          }
+        },
+        {
+          "type": "pc",
+          "id": "kit_ca08_screen",
+          "name": "Darren's workstation",
+          "sprite": "pc1",
+          "takeable": false,
+          "interactable": false,
+          "observations": "Darren's workstation.",
+          "position": {
+            "x": 2.6875,
+            "y": 6.96875,
+            "elevation": 24.2
+          },
+          "spriteVariants": [
+            {
+              "condition": "globalVars.kit_ca08_out === true",
+              "value": "pc1_locked"
+            }
+          ]
+        },
+        {
+          "type": "journal_stack",
+          "id": "kit_ca08_journals",
+          "name": "Journal stack",
+          "sprite": "journal_stack1",
+          "takeable": false,
+          "interactable": false,
+          "position": {
+            "x": 1.125,
+            "y": 6.84375
+          },
+          "observations": "A stack of trade journals, moved over to make room for the workstation."
+        }
+      ]
+    }
+  }
+}

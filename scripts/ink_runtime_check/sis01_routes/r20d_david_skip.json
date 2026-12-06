@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "David: skip the safety case, then the hub path back to HC-001"
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Can we skip this"
+   ]
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Take me through the network safety claim",
+    "It doesn't hold",
+    "Understood"
+   ]
+  },
+  {
+   "expect": {
+    "hc001_verdict": "invalid"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

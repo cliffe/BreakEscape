@@ -1,0 +1,37 @@
+{
+ "steps": [
+  {
+   "note": "Console advice \"view only\""
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Go on, then",
+    "doesn't hold",
+    "Understood"
+   ]
+  },
+  {
+   "set": {
+    "drug_library_compromised": true,
+    "helen_tamper_view_heard": true
+   }
+  },
+  {
+   "talk": "david",
+   "picks": [
+    "Helen says every hour",
+    "Bring it back to watch",
+    "I'll check the library"
+   ]
+  },
+  {
+   "expect": {
+    "pump_console_advice": "view_only"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

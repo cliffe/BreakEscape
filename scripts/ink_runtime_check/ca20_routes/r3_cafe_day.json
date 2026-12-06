@@ -1,0 +1,75 @@
+{
+ "globals": {
+  "ca20_trap_given": true,
+  "ca20_trap_done": true
+ },
+ "steps": [
+  {
+   "set": {
+    "ca20_cafe_open": true
+   }
+  },
+  {
+   "talk": "zainab",
+   "knot": "cafe_day",
+   "picks": [
+    "Will do."
+   ]
+  },
+  {
+   "said": [
+    "Day two",
+    "Get online"
+   ],
+   "notSaid": [
+    "Welcome to Tarrowby"
+   ]
+  },
+  {
+   "talk": "zainab",
+   "picks": [
+    "Will do."
+   ]
+  },
+  {
+   "said": [
+    "Get online"
+   ],
+   "notSaid": [
+    "Welcome to Tarrowby",
+    "Day two"
+   ]
+  },
+  {
+   "talk": "zainab",
+   "reload": true,
+   "picks": [
+    "Will do."
+   ]
+  },
+  {
+   "said": [
+    "Get online"
+   ],
+   "notSaid": [
+    "Welcome to Tarrowby"
+   ]
+  },
+  {
+   "set": {
+    "ca20_cafe_done": true
+   }
+  },
+  {
+   "talk": "zainab"
+  },
+  {
+   "said": [
+    "Welcome to Tarrowby"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
