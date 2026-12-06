@@ -1,28 +1,9 @@
 {
   "mission": "ca15_shadow_it",
-  "globals": {
-    "kit_defend_done": true,
-    "kit_ep": "ca15",
-    "kit_key_caught": true,
-    "kit_ca15_out": true,
-    "kit_ca15_done": true
-  },
+  "globals": { "kit_defend_done": true, "kit_ep": "ca15", "kit_key_caught": true, "kit_ca15_out": true, "kit_ca15_done": true },
   "steps": [
-    {
-      "note": "Caught and the stick is out (beat over, no choice recorded): the praise line shows."
-    },
-    {
-      "talk": "fatima",
-      "knot": "start"
-    },
-    {
-      "said": [
-        "Good call on that stick"
-      ],
-      "notSaid": [
-        "Chidi ended up",
-        "found a USB stick by the desks"
-      ]
-    }
+    { "note": "Caught and the stick is out (beat over, no choice recorded): the praise line shows." },
+    { "talk": "fatima", "knot": "start" },
+    { "said": ["Good call on that stick"], "notSaid": ["Chidi ended up", "found a USB stick by the desks"] }
   ]
 }
