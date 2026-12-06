@@ -746,8 +746,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             if (o.noAnswer) call('onOutcome', 'no_answer', o);
             else if (o.connectedAt) call('onOutcome', 'ended', o, { displaced: !!reopenWhat, seconds: connectedFor });
         } else if (own) {
-            // Row 25: the story position was reset inside the call already.
-            reopenWhat = o.displaced;
+            // Row 25: the story position was reset inside the call already. noReopen (ending "Keep going")
+            // drops the displaced popup instead, as for an outgoing call.
+            if (noReopen) { dropWhat = o.displaced; } else { reopenWhat = o.displaced; }
             o.displaced = null;
             finishOffer(o);
             // Seconds on the line, from the call opening to its end (the thread row, A4)

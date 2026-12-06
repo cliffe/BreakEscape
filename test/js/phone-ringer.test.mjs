@@ -1783,3 +1783,18 @@ test('answering: the adapter hook runs once on answer, before the call opens, an
     u.ringer.offer(offer());
     assert.equal(u.ringer.answer('ceo'), true);
 });
+
+test('row 25 with noReopen (ending "Keep going" on an incoming call): the displaced popup is dropped, not reopened', () => {
+    const a = setup({ popup: { kind: 'laptop' } });
+    a.ringer.offer(offer()); a.ringer.answer('ceo'); connect(a);
+    a.w.callOpen = false;
+    endCall(a, { endedByCall: true, noReopen: true });
+    assert.equal(a.count('reopen'), 0, 'the popup it put aside does not come back');
+    assert.equal(a.ringer.callActive(), false);
+    assert.equal(a.last('outcome')[1], 'ended');
+    const b = setup({ popup: { kind: 'laptop' } });
+    b.ringer.offer(offer()); b.ringer.answer('ceo'); connect(b);
+    b.w.callOpen = false;
+    endCall(b, { endedByCall: true });
+    assert.equal(b.count('reopen'), 1, 'without the flag it still reopens');
+});
