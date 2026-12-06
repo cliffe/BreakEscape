@@ -43,9 +43,9 @@ Required for the ending: only the four VM flag tasks (`concludeRequires.tasksCom
 | --- | --- | --- | --- |
 | `arrive_at_hospital` Arrive at St. Catherine's reception | | enter room `reception_lobby` | Game load (the player starts there) |
 | `sign_in_at_reception` Get yourself signed in by Bernie on the night desk | | NPC conversation, Bernie | Bernie's `offer_key` knot, which also fires `#unlock_aim:access_it_systems`. KO fallback |
-| `meet_dr_kim` Optional: see Dr Kim, the CTO who asked for you | yes | NPC conversation, Kim | Kim's `access_problem` knot (also `#unlock_aim:access_it_systems`). KO fallback |
+| `meet_dr_kim` Optional: see Dr Kim, the CTO who asked for you | yes | NPC conversation, Kim | The top of Kim's `first_meeting` knot, so any route through the meeting counts (also `#unlock_aim:access_it_systems`). KO fallback |
 | `assess_the_ward` See the ward for yourself | | enter room `hospital_ward` | First entry to the Patient Ward |
-| `talk_to_ward_nurse` Speak to Sister Doyle about what the outage is costing her | yes | NPC conversation, Doyle | Doyle's `ward_tour` or `stakes` knot |
+| `talk_to_ward_nurse` Speak to Sister Doyle about what the outage is costing her | yes | NPC conversation, Doyle | Doyle's `ward_tour` or `stakes` knot, or her first hub line after the strike if the player never spoke to her before it |
 
 **Gates and locks:** none on the rooms in this aim. Bernie withholds the IT override key from a rude player (`bernie_influence <= 0`); Kim's countersigned badge taken back to Bernie gets it. Kim's office is unlocked.
 **Aim completes when:** `arrive_at_hospital`, `sign_in_at_reception` and `assess_the_ward` are done (the other two are optional).
@@ -61,7 +61,7 @@ Required for the ending: only the four VM flag tasks (`concludeRequires.tasksCom
 | --- | --- | --- | --- |
 | `open_it_department` Get through the IT department door | | unlock room `it_department` | The door opens, by Bernie's override key or by picking it |
 | `talk_to_gary` Work Gary Whitlock for the server room keycard | | NPC conversation, Gary | The card changes hands, by any of the rapport, transaction, reluctant, blame or leverage routes. Walking away completes nothing. KO fallback |
-| `obtain_password_hints` Get the reused admin credentials for the backup server | | manual | Reading Gary's Password List (`password_hints_found`), the leverage route, or Gary KO (handler) |
+| `obtain_password_hints` Get the reused admin credentials for the backup server | | manual | Reading Gary's Password List (`password_hints_found`) or Gary KO (handler). No Gary route completes it by dialogue |
 | `decode_ransomware_note` Read a ransom screen and identify who you are up against | | manual | Reading any one of the five encrypted terminals (reception, ward EHR, IT, CTO, security); sets `decoded_ransomware_note` |
 | `learn_about_scapegoating` Make sure Gary doesn't take the blame for this | yes | manual | Locked at start; unlocked from Gary's or Kim's ink. Completes on Gary's `email_reaction` or `tell_him_about_board`, or Kim's `protect_gary` or `board_coverup` (sets `gary_protected`) |
 | `investigate_gary_office` Get into the IT filing cabinet | yes | manual | Picking up Warning 7 of 7 from the cabinet (`gary_evidence_recovered`) |

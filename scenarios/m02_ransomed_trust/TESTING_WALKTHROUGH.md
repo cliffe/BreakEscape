@@ -1,8 +1,8 @@
 # Ransomed Trust — Testing Walkthrough
 
-> Last updated: 2026-12-05. Rewritten against `scenario.json.erb` and `ink/*.ink` at head `32e072ac16` (branch `feat/m02-story-rework`), reconciled against `dungeon_graph.md` (validator run at the same head: 0 errors, 31 warnings, critical path 4 hops, 108 graph nodes).
+> Last updated: 2026-12-06. Rewritten on 2026-12-05 against `scenario.json.erb` and `ink/*.ink` at head `32e072ac16` (branch `feat/m02-story-rework`), reconciled against `dungeon_graph.md` (validator run at that head: 0 errors, 31 warnings, critical path 4 hops, 108 graph nodes). On 2026-12-06 the playtest 2 story rework was written in (field kit and Spare Network Port, ENTROPY Lockbox for flag 4, Emergency Comms Relay, console routes, Bay B death, Port 17 hidden until the strike), checked against the scenario and ink only. The dungeon graph was not regenerated for it, so graph node names in the reconciliation table may differ after the next validator run.
 >
-> History: the first version was hand-checked at `09287477` and played end to end in games 1126, 1153 and 1154 (September 2026); pass 4 design fixes and playtest-loop round 1 followed (`DESIGN_REVIEW.md`, `PASS4_PLAYTEST.md`, `PLAYTEST_LOOP_LOG.md`). The story rework since then added the **Ghost strike on Ward 3**, the console cost lines, the ward-busy holds, Gary's radio beat, Ghost's offer and post-decision scene, the HaX pointer to the Planted Network Device, two night-staff NPCs, and new debrief and credits variants. This file is not yet browser-tested for those additions; they are checked against the scenario and ink only.
+> History: the first version was hand-checked at `09287477` and played end to end in games 1126, 1153 and 1154 (September 2026); pass 4 design fixes and playtest-loop round 1 followed (`DESIGN_REVIEW.md`, `PASS4_PLAYTEST.md`, `PLAYTEST_LOOP_LOG.md`). The story rework since then added the **Ghost strike on Ward 3**, the console cost lines, the ward-busy holds, Gary's radio beat, Ghost's offer and post-decision scene, the HaX pointer to the Planted Network Device, two night-staff NPCs, the field kit and Spare Network Port, the ENTROPY Lockbox, the relay aftermath hold, Bay B's death on the paid and free-keys routes, and new debrief and credits variants. This file is not yet browser-tested for those additions; they are checked against the scenario and ink only.
 >
 > The aim list is in `OBJECTIVES.md` (8 aims, 30 tasks). The Decision Weight work from `DECISION_WEIGHT_PLAN.md` is implemented; its invariants are under "Regression invariants".
 
@@ -17,7 +17,7 @@
                                         |
  [Server Room]--[Security Office]--[======= Main Corridor =======]
   (RFID card)    (key: Val's)     Val patrols  |
-                                          [Ward Link]--[======== Patient Ward ========]--[Emergency Storage]
+                                          [Ward Link]--[======== Patient Ward ========]--[Emergency Store]
                                                                                 |           (PIN safe)
                           [Reception]--[Ward Vestibule]--[==== Ward Approach ====]
                             START
@@ -29,7 +29,7 @@
 | `ward_vestibule`              | `room_hospital_waiting_1x1gu`   | Ward Vestibule    | —                                      |
 | `ward_approach`               | `room_hospital_hall_waiting`    | Ward Approach     | —                                      |
 | `hospital_ward`               | `room_hospital_ward`            | Patient Ward      | —                                      |
-| `emergency_equipment_storage` | `room_hospital_storage_1x1gu`   | Emergency Storage | —                                      |
+| `emergency_equipment_storage` | `room_hospital_storage_1x1gu`   | Emergency Store   | —                                      |
 | `ward_hall`                   | `room_hospital_hall_ward`       | Ward Link         | —                                      |
 | `office_corridor`             | `room_hospital_hall`            | Main Corridor     | — (Val patrols the west end)           |
 | `security_office`             | `room_hospital_office_security` | Security Office   | `key`, `security_office_key` (easy; Val opens it, holds the key, or pick it) |
@@ -47,9 +47,9 @@ The Boardroom's room id is `conference_room`. Dialogue, the Ward Board directory
 | ------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Ward → Ward Approach (south)    | **bottom-right** | south-door parity `(gridX+gridY)%2` on the shared bottom wall; the ward is forced onto an odd grid column by making Ward Approach 2 GU wide on an odd column |
 | Ward → Ward Link (west)         | **top-left**     | single E/W doors are always placed 2.5 tiles from the room top                                                                                               |
-| Ward → Emergency Storage (east) | top-right        | same rule, other wall                                                                                                                                        |
+| Ward → Emergency Store (east)   | top-right        | same rule, other wall                                                                                                                                        |
 
-The player enters the ward at its **bottom-right**, walks up through the beds and leaves via the **top-left** to the Ward Link and the Main Corridor. Kim's office, IT and the Boardroom are all through the ward, so every first visit to the offices crosses the patients. Emergency storage is a dead end off the far (east) end.
+The player enters the ward at its **bottom-right**, walks up through the beds and leaves via the **top-left** to the Ward Link and the Main Corridor. Kim's office, IT and the Boardroom are all through the ward, so every first visit to the offices crosses the patients. The Emergency Store is a dead end off the far (east) end.
 
 ## Prerequisites
 
@@ -59,19 +59,22 @@ The player enters the ward at its **bottom-right**, walks up through the beds an
   1. `flag{ssh_access_granted}` → task `submit_ssh_flag`
   2. `flag{proftpd_backdoor_exploited}` → task `submit_proftpd_flag`
   3. `flag{database_backup_located}` → task `submit_database_flag`, **and** its drop-site `flagRewards` entry (`give_item`) puts the **Verified Restore Manifest** (`verified_restore_manifest`, a `text_file` held in the station's `itemsHeld`) into the inventory
-  4. `flag{ghost_operational_log}` → task `submit_ghost_log_flag`, **and** its drop-site `flagRewards` entry (`unlock_object: entropy_staging_cache`) opens the ENTROPY Staging Cache, which holds the **ENTROPY Key Material** (`entropy_key_material`)
+  4. `flag{ghost_operational_log}` → typed into the **ENTROPY Lockbox** (`entropy_staging_cache`, a flag lock requiring `hospital_backup_server:flag_4`), not the drop-site. The lockbox completes task `submit_ghost_log_flag` and holds **Ghost's Key Drive** (`entropy_key_material`)
+
+  The drop-site (`flag_station_dropsite`) takes flags 1 to 3 only, and each pays out an item (`give_item` in `flagRewards`): flag 1 Gary's Recovery Crib Sheet, flag 2 the Equipment Deployment Log, flag 3 the Verified Restore Manifest. Its `hintOnlyFlags` entry for flag 4 reads "That is the code from Ghost's log. It opens the ENTROPY lockbox in the rack, not this terminal."
+- The player starts with the **SAFETYNET Field Kit** in the inventory (`safetynet_field_kit`). The Kali console and the drop-site stay hidden until it is plugged into the Spare Network Port (step 23a)
 
 ### Minigames used
 
 | Minigame                       | Object                                                               | Status        |
 | ------------------------------ | -------------------------------------------------------------------- | ------------- |
 | `ransomware_display`           | 5 encrypted terminals (reception, ward EHR, IT, CTO office, security) plus 2 kiosks; each shows its own `extraLines` and a 12-hour clock (`timerHours`) | ✅ Implemented |
-| `password` lock                | Gary's Workstation (`Hospital1987`)                                  | ✅ Implemented |
+| `password` lock                | Gary's Workstation (`Hospital1987`, one of three on Gary's list)                                  | ✅ Implemented |
 | `pin` lock                     | Boardroom door (`0417`), emergency safe (`1987`), Kim's safe (`1987`) | ✅ Implemented |
 | `key` lock + lockpick          | IT Department door, IT Filing Cabinet, Sealed Equipment Case         | ✅ Implemented |
 | `rfid` lock                    | Server Room door                                                     | ✅ Implemented |
-| `flag` lock                    | ENTROPY Staging Cache                                                | ✅ Implemented |
-| `vm-launcher` / `flag-station` | Server room                                                          | ✅ Implemented |
+| `flag` lock                    | ENTROPY Lockbox (flag 4)                                             | ✅ Implemented |
+| `vm-launcher` / `flag-station` | Server room; both appear only after the field kit is plugged into the Spare Network Port (`field_kit_connected`) | ✅ Implemented |
 | `backup_recovery`              | Hospital Recovery Console (server room); `keySlots` checklist, sources gated by `needs`; per-route cost bullets and `confirmNote`; `confirmBlockedWhen` on `bed2_ward_busy` | ✅ Implemented |
 | `workstation` (CyberChef)      | CyberChef Workstation (server room), Ward Clerk's Laptop (handover)  | ✅ Implemented |
 | `pin-cracker`                  | Inside the Sealed Equipment Case (server room); three tries          | ✅ Implemented |
