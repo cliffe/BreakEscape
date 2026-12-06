@@ -439,6 +439,19 @@ module BreakEscape
       SkipCollectibleValidation.on = false
     end
 
+    test 'an old row holding a nil or non-Hash inventory entry still takes an add without a 500' do
+      game = create_game
+      game.player_state['inventory'] = [nil, 'stray', 7]
+      game.save!
+      add(game, MEMO.deep_dup)
+      assert_response :success, response.body
+      assert_equal ['memo'], game.reload.player_state['inventory'].grep(Hash).map { |i| i['id'] }
+      add(game, { 'type' => 'notepad' })
+      assert_response :success, response.body
+      assert_equal 1, notepads(game).size
+      assert_not game.inventory_includes?('type' => 'notes', 'name' => 'Absent')
+    end
+
     # ---- allowed: real keys, lockpicks and containers still work ---------------
 
     test 'a real key matched by opens_lock opens its lock, keeping its pins' do

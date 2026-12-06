@@ -846,6 +846,8 @@ module BreakEscape
       return false if item.blank?
 
       (player_state['inventory'] || []).any? do |existing_item|
+        next false unless existing_item.is_a?(Hash)
+
         # Match by ID if both have IDs
         if item['id'].present? && existing_item['id'].present?
           existing_item['id'] == item['id']
