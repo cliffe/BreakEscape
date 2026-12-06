@@ -72,6 +72,9 @@ Mrs Hargreaves: Three weeks I've watched it.
     -> hub
 
 === hub ===
+{patient_bed2_deceased or bed2_crisis_live or (bed2_arrested and not bed2_back):
+    -> start
+}
 {hub_quiet:
     ~ hub_quiet = false
 - else:

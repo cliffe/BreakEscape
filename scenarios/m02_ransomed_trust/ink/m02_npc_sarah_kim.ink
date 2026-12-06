@@ -72,20 +72,33 @@ VAR found_boardroom_code = false
 #unlock_aim:access_it_systems
 Narrator: Dr. Sarah Kim stands at the window with a mobile in each hand. She's been on the phone since three, and good tailoring can't hide it.
 
-Dr. Sarah Kim: You're the consultant. Good. The board call's at eight, and they want to pay.
+{
+- ransom_decision_made and not kim_said_decision:
+    ~ kim_said_decision = true
+    {
+    - paid_ransom:
+        Dr. Sarah Kim: It's paid. I'll tell the board it was my decision.
+    - ghost_keys_used:
+        Dr. Sarah Kim: Free keys, from the people who locked us out. I'll take the wards back, and I'll ask what it cost later.
+    - else:
+        Dr. Sarah Kim: The wards are coming back and nobody was paid. I can say that in the room.
+    }
+- not ransom_decision_made:
+    Dr. Sarah Kim: You're the consultant. Good. The board call's at eight, and they want to pay.
+}
 
 * [Then let's get on. Tell me how they got in.]
     # influence_increased
     -> explain_attack
 
-* [You called us in. That took nerve, given what the vote's going to cost you.]
+* {not ransom_decision_made} [You called us in. That took nerve, given what the vote's going to cost you.]
     # influence_increased
     Dr. Sarah Kim: Nerve. That's a generous word for it.
     Dr. Sarah Kim: I'd already decided who was to blame. I wanted somebody in the building who wasn't me.
     ~ kim_guilt_revealed = true
     -> explain_attack
 
-* [What do you need from me?]
+* {not ransom_decision_made} [What do you need from me?]
     # influence_increased
     Dr. Sarah Kim: ...Yes. All right.
     Dr. Sarah Kim: I need an alternative. Any alternative. I cannot walk into that room with nothing but a Bitcoin address.
@@ -170,6 +183,11 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
     Dr. Sarah Kim: Gary has one. I don't.
 }
 
+{ransom_decision_made and keycard_held:
+    ~ hub_quiet = true
+    -> hub
+}
+
 + {not keycard_held} [So my route is Gary.]
     Dr. Sarah Kim: Your route is Gary.
     Dr. Sarah Kim: Through the handover room, the door on the east side, behind the override lock.
@@ -177,7 +195,7 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
     ~ hub_quiet = true
     -> hub
 
-+ [Then what have you actually got?]
++ {not ransom_decision_made} [Then what have you actually got?]
     Dr. Sarah Kim: A telephone, a dead terminal and four hours.
     ~ hub_quiet = true
     -> hub
@@ -204,7 +222,7 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
 {hub_quiet:
     ~ hub_quiet = false
 - else:
-    Dr. Sarah Kim: {cover_burned and not cover_restored and not cover_reaction: I've heard. Security control rang the switchboard about you.|{offline_keys_recovered and not kim_has_escrow_keys: Tell me you have something I can take into that room.|{&Progress?|Yes?|What do you need?}}}
+    Dr. Sarah Kim: {cover_burned and not cover_restored and not cover_reaction: I've heard. Security control rang the switchboard about you.|{offline_keys_recovered and not kim_has_escrow_keys and not ransom_decision_made: Tell me you have something I can take into that room.|{&Progress?|Yes?|What do you need?}}}
 }
 // Newest topics first (m01 support_hub pattern); spent topics retire; the fixed
 // choices (boardroom code, goodbye) sit last.
@@ -228,14 +246,14 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
 
 // The escrow ask names the safe, so it waits until the player has learnt of it;
 // before that a neutral ask reaches the same PIN clue through escrow_lead_in.
-+ {escrow_safe_known and not topic_escrow and not offline_keys_recovered} [There are offline keys in the emergency store. What's on that safe?]
++ {escrow_safe_known and not topic_escrow and not offline_keys_recovered and not ransom_decision_made} [There are offline keys in the emergency store. What's on that safe?]
     -> escrow_safe
 
-+ {not escrow_safe_known and not topic_escrow and not offline_keys_recovered} [Is anything in this building still offline? Anything they couldn't reach?]
++ {not escrow_safe_known and not topic_escrow and not offline_keys_recovered and not ransom_decision_made} [Is anything in this building still offline? Anything they couldn't reach?]
     -> escrow_lead_in
 
 // Blind-playtest fix: holding the escrow keys is a deliberate act, not only a console load.
-+ {offline_keys_recovered and not kim_has_escrow_keys} [(Show her the offline keys.)]
++ {offline_keys_recovered and not kim_has_escrow_keys and not ransom_decision_made} [(Show her the offline keys.)]
     -> hand_keys
 
 + {not ransom_decision_made and topic_ransom_vote and not advised_on_vote} [You asked what to tell the board. I'll answer properly now.]
@@ -263,7 +281,7 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
 
 + [I need to get on.]
     // D177: the alternative-keys line only fits while the player holds no keys.
-    {not offline_keys_recovered:
+    {not offline_keys_recovered and not ransom_decision_made:
         Dr. Sarah Kim: Then go. If you find me an alternative before they dial in, I'll use it.
     - else:
         Dr. Sarah Kim: Yes. Go.
@@ -484,7 +502,7 @@ Dr. Sarah Kim: Somebody in this building understood that before you did, and bef
     ~ hub_quiet = true
     -> hub
 
-+ [Take the call when it comes. I'll handle the rest of it.]
++ {not ransom_decision_made} [Take the call when it comes. I'll handle the rest of it.]
     Dr. Sarah Kim: Yes. Find something for me to hold up in there.
     ~ hub_quiet = true
     -> hub
@@ -534,7 +552,7 @@ Dr. Sarah Kim: We are finished. Find your own way round my hospital.
     ~ hub_quiet = true
     -> hub
 }
-{offline_keys_recovered and not kim_has_escrow_keys:
+{offline_keys_recovered and not kim_has_escrow_keys and not ransom_decision_made:
     Dr. Sarah Kim: Tell me you have something I can take into that room.
     ~ hub_quiet = true
     -> hub

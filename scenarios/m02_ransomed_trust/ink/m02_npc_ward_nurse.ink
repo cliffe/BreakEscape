@@ -47,6 +47,7 @@ VAR ghost_clinical_cut = false
 VAR bed2_saved_at_bed = false
 VAR patient_bed2_deceased = false
 VAR ransom_decision_made = false
+VAR ward_recovering = false // Synced scenario global: a route has restored the wards
 
 // ===========================================
 // ENTRY
@@ -92,6 +93,9 @@ VAR ransom_decision_made = false
 -> first_meeting
 
 === first_meeting ===
+{bed2_crisis_live or (bed2_arrested and not bed2_back):
+    -> strike_gate
+}
 {(patient_bed2_deceased and not doyle_said_died) or (bed2_saved_at_bed and not doyle_said_saved) or (bed2_back and not patient_bed2_deceased and not doyle_said_back):
     -> start_main
 }
@@ -247,7 +251,7 @@ Sister Doyle: Two of us, manual obs every fifteen minutes, and a biro.
     }
     Sister Doyle: {offline_keys_recovered and not good_news and not ransom_decision_made and not patient_bed2_deceased: Tell me you've something.|{&Still here, then.|What is it?|Quick, then.}}
 }
-+ {not spoke_about_manual} [How are you managing without the systems?]
++ {not spoke_about_manual and not ward_recovering} [How are you managing without the systems?]
     -> manual_work
 
 + {not spoke_about_timeline} [How long can you keep this up?]

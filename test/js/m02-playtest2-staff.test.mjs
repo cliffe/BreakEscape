@@ -326,6 +326,85 @@ test('7a: Kim says the outcome once, first, with no greeting, and not again', ()
     }
 });
 
+
+// Review S4 M1: after her once-only decision line Kim has no pre-decision line or choice, on every route.
+const KIM_ROUTES = [
+    ['paid', { paid_ransom: true }],
+    ['free keys', { ghost_keys_used: true }],
+    ['offline keys, not shown', { offline_keys_recovered: true }],
+    ['offline keys, shown', { offline_keys_recovered: true, kim_has_escrow_keys: true }],
+];
+const KIM_PRE_LINES = ['Tell me you have something I can take', 'before they dial in', "Then I've something to put in front of them", "The board call's at eight"];
+const KIM_PRE_CHOICES = ['(Show her the offline keys.)', "offline keys in the emergency store. What's on that safe?", 'Is anything in this building still offline', 'Talk me through this board vote', "I'll answer properly now"];
+const kimClean = (r, tag, leave = true) => {
+    for (const l of KIM_PRE_LINES) assert.ok(!r.text.includes(l), `${tag}: no "${l}"`);
+    for (const c of KIM_PRE_CHOICES) assert.ok(!r.choices.some(x => x.includes(c)), `${tag}: no choice "${c}"`);
+    if (leave) assert.ok(r.choices.some(x => x.includes('I need to get on')), `${tag}: a way to leave`);
+};
+
+test('7f: Kim after the decision: no pre-decision line or choice, first open, re-talk and reload, every route', () => {
+    for (const [name, extra] of KIM_ROUTES) {
+        const vars = { access_explained: true, ransom_decision_made: true, ...extra };
+        const s = open(KIM, vars);
+        const first = run(s);
+        kimClean(first, `${name}: first`);
+        assert.ok(/Dr\. Sarah Kim: /.test(first.steps[0].text), `${name}: opens with a decision line`);
+        for (let i = 0; i < 2; i++) {
+            s.ChoosePathString('start');
+            const again = run(s);
+            kimClean(again, `${name}: re-talk ${i}`);
+            assert.ok(/Dr\. Sarah Kim: /.test(again.text), `${name}: a greeting`);
+        }
+        const re = reload(s, KIM, vars);
+        const reRun = run(re);
+        kimClean(reRun, `${name}: reload`);
+        assert.ok(/Dr\. Sarah Kim: /.test(reRun.text), `${name}: greeting after reload`);
+        const byeS = open(KIM, { ...vars, kim_said_decision: true });
+        run(byeS);
+        const bye = pick(byeS, 'I need to get on');
+        assert.match(bye.text, /Yes\. Go\./, `${name}: goodbye`);
+        assert.ok(bye.tags.includes('exit_conversation'));
+    }
+});
+
+test('7g: Kim first met only after the decision: her outcome line leads, the false opener and choices are gone', () => {
+    for (const [name, extra] of KIM_ROUTES) {
+        const vars = { ransom_decision_made: true, ...extra };
+        const s = open(KIM, vars);
+        const r = run(s);
+        const lead = r.steps.find(x => x.text.startsWith('Dr. Sarah Kim:')).text;
+        assert.ok(KIM_ALL.some(l => lead.includes(l)), `${name}: decision line first`);
+        assert.ok(r.tags.includes('complete_task:meet_dr_kim'), name);
+        assert.ok(!r.text.includes("The board call's at eight"), name);
+        assert.ok(!r.choices.some(c => /vote's going to cost|What do you need from me/.test(c)), name);
+        assert.ok(r.choices.some(c => c.includes('how they got in')), name);
+        pick(s, 'how they got in');
+        const next = pick(s, "Where's Gary now");
+        assert.ok(next.choices.length > 0, name);
+        for (const l of KIM_ALL) assert.ok(!next.text.includes(l), `${name}: not said twice`);
+        kimClean(next, `${name}: late hub`, false);
+        // the access knot with the card in hand does not strand her without a choice
+        const acc = play(KIM, { ...vars, keycard_held: true }, 'access_problem');
+        assert.ok(!acc.text.includes('four hours'), name);
+        assert.ok(acc.choices.some(c => c.includes('I need to get on')), `${name}: hub reached`);
+    }
+    // a reload after the line was said (visit counts are not saved) replays the meeting without the line
+    const vars = { ransom_decision_made: true, paid_ransom: true };
+    const s = open(KIM, vars);
+    run(s);
+    const re = run(reload(s, KIM, vars));
+    assert.ok(!re.text.includes("It's paid."), 'not repeated');
+    assert.ok(!re.text.includes("The board call's at eight"));
+});
+
+test('7h: Kim before the decision keeps her opener and the three first-meeting choices', () => {
+    const r = play(KIM, {});
+    assert.match(r.text, /The board call's at eight, and they want to pay\./);
+    assert.equal(r.choices.length, 3);
+    const b = play(KIM, { access_explained: true, offline_keys_recovered: true });
+    assert.ok(b.choices.some(c => c.includes('(Show her the offline keys.)')));
+});
+
 test('7b: an open inside a topic knot waits; the line plays at the next hub, once', () => {
     const s = open(KIM, { access_explained: true, ransom_decision_made: true, paid_ransom: true }, 'ransom_decision_input');
     const r = run(s);
@@ -410,4 +489,59 @@ test('C4: the debrief says which patient died, in 30 words or fewer', () => {
     assert.ok(!src('m02_closing_debrief').includes('One patient died in the night'));
     // the compiled ink carries the same text
     assert.equal(load('m02_closing_debrief').split('One patient in Bay B died in the night').length - 1, 2);
+});
+
+// ---------------------------------------------------------------- Review S4 M2, m1, m5: Mrs Hargreaves hub, Doyle
+
+test('3b: Mrs Hargreaves: hub entry checks the strike states (arrest, asleep, deceased)', () => {
+    const base = { spoke_to_player: true };
+    const cases = [
+        [{ patient_bed2_deceased: true, patient_bed2_state: 'critical' }, /The curtain is drawn round Bed 2\./],
+        [{ bed2_arrested: true, bed2_back: false, patient_bed2_state: 'critical' }, /The crash team are working on her\./],
+        [{ patient_bed2_state: 'critical' }, /Mrs Hargreaves is asleep/],
+        [{ bed2_crisis_live: true }, /Dizzy, love/],
+    ];
+    for (const [vars, re] of cases) {
+        for (const quiet of vars.patient_bed2_state === 'critical' && !vars.patient_bed2_deceased && !vars.bed2_arrested ? [false] : [false, true]) {
+            const r = play('m02_npc_patient_bed2', { ...base, hub_quiet: quiet, ...vars }, 'hub');
+            assert.match(r.text, re, JSON.stringify(vars));
+            assert.ok(r.tags.includes('exit_conversation'));
+            assert.ok(!/any news on the screen/.test(r.text));
+        }
+    }
+    const a = play('m02_npc_patient_bed2', { ...base, bed2_arrested: true, patient_bed2_state: 'critical' }, 'hub');
+    assert.ok(!/asleep/.test(a.text));
+    const d = play('m02_npc_patient_bed2', { ...base, patient_bed2_deceased: true }, 'hub');
+    assert.ok(!/Mrs Hargreaves:/.test(d.text));
+    const s = open('m02_npc_patient_bed2', { ...base });
+    run(s);
+    pick(s, "I'll let you rest");
+    s.variablesState.patient_bed2_deceased = true;
+    s.ChoosePathString('hub');
+    assert.match(run(s).text, /The curtain is drawn/);
+    const ok = play('m02_npc_patient_bed2', { ...base }, 'hub');
+    assert.match(ok.text, /any news on the screen/);
+    assert.ok(ok.choices.some(c => c.includes("I'll let you rest")));
+});
+
+test('1j: Doyle first meeting left open does not resume during the live strike', () => {
+    const s = open(DOYLE, {});
+    const r = run(s);
+    assert.match(r.text, /Are you meant to be on my ward/);
+    s.variablesState.bed2_crisis_live = true;
+    s.ChoosePathString('first_meeting');
+    const live = run(s);
+    assert.ok(!/Are you meant to be on my ward/.test(live.text));
+    assert.match(live.text, /Mrs Hargreaves is dropping/);
+    assert.ok(live.tags.includes('exit_conversation'));
+    s.variablesState.bed2_crisis_live = false;
+    s.variablesState.bed2_arrested = true;
+    s.ChoosePathString('first_meeting');
+    assert.match(run(s).text, /We're working on her/);
+});
+
+test('1k: Doyle: the "without the systems" choice is hidden once the wards are recovering', () => {
+    const has = vars => play(DOYLE, { spoke_about_patients: true, ...vars }, 'hub').choices.some(c => c.includes('without the systems'));
+    assert.ok(has({}));
+    assert.ok(!has({ ward_recovering: true }));
 });
