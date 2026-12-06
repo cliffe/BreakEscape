@@ -1070,6 +1070,10 @@ export class ObjectivesManager {
               if (timed && firstPass && used < this._retryMaxTimedAttempts) {
                 this._retryAttempts.set(taskId, used + 1);
               }
+              // The clock is consuming this due time. Clear it, or a failure within a millisecond
+              // (a setTimeout can fire just before Date.now() reaches the due time) would find the old
+              // due still ahead, keep it, and post this id again at once with the next backoff skipped.
+              if (timed && firstPass) this._retryDueAt.delete(taskId);
               await this.completeTask(taskId, { single: true, quiet: timed });
             } else {
               await this.completeTask(taskId, timed ? { quiet: true } : {});

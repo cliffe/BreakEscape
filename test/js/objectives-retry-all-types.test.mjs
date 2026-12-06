@@ -116,6 +116,23 @@ test('A6 each id keeps its own pace: a new failure replaces a later pending time
   assert.ok(Date.now() - aSecondFail >= 1300, 'a is posted at its own due time');
 });
 
+test('A6c a timer that fires just before its due time still moves the id on to its next backoff, no clock luck', async (t) => {
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [20, 1500] });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  h.m.stopRetryTimer();                       // drive the drain by hand, not by the clock
+  h.m._retryDueAt.set('a', Date.now() + 30);
+  const due = h.m._retryDueAt.get('a');
+  // setTimeout may fire before Date.now() reaches the due time: the drain is told it is due.
+  await h.m.drainRetryQueue({ timed: true, now: due });
+  assert.equal(h.count('a'), 2, 'one timed POST');
+  assert.equal(h.m._retryAttempts.get('a'), 1);
+  assert.ok(h.m._retryDueAt.get('a') - Date.now() > 1000, 'the next attempt waits the next backoff step, not the old due');
+  h.m.stopRetryTimer();
+  await tick(60);
+  assert.equal(h.count('a'), 2, 'nothing re-posts at once');
+});
+
 test('A6b a second pass posts an id that is not yet due, once, counting nothing', async (t) => {
   let aOk = false;
   const h = makeHarness((id) => (id === 'a' && aOk ? OK : FIVE_XX), { tasks: plainTasks('a', 'b'), delays: [20, 400] });
