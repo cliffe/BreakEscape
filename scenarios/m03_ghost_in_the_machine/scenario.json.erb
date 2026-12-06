@@ -789,6 +789,18 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "bark": "Charger, charger... I know I left it here somewhere.",
               "barkDelay": 400
+            },
+            {
+              "_comment": "NO-21 (m03 story fix-now), appended last (index rule): after her night chat she says she is going, so she leaves once the conversation closes. Gated on ffion_night_story being set so a close before the night question does not hide her. Copies the setVisible spelling of Sterling's P3-25 hide on conference_room_01.",
+              "eventPattern": "conversation_closed:ffion_rees",
+              "condition": "globalVars.clone_call_done === true && globalVars.ffion_night_story !== '' && globalVars.receptionist_ko !== true",
+              "setVisible": false
+            },
+            {
+              "_comment": "NO-21 reload twin (Sterling's P3-25 pattern, not onceOnly: setVisible is idempotent): a reload in reception after she has gone keeps her gone.",
+              "eventPattern": "room_entered:reception_lobby",
+              "condition": "globalVars.clone_call_done === true && !!globalVars.ffion_night_story && globalVars.receptionist_ko !== true",
+              "setVisible": false
             }
           ],
           "rfidCard": {
@@ -1019,7 +1031,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Pass 4 round 2: delay 0 so the warning lands as the player walks in, before they reach the guard or the door. exec_wing_entered lets the debrief tell 'never went near him' from 'went near him and never got caught'. P1-21: condition makes this disjoint from the hear_debrief backstop on the same pattern.",
               "eventPattern": "room_entered:executive_wing_hallway",
-              "condition": "globalVars.debrief_played !== true",
+              "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done === true",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true },
               "sendTimedMessage": { "delay": 0, "message": "Sterling's office is keyed -- that's your pick kit. A guard works this corridor. If he sees you, he stops you. If he sees you picking, he won't stop at talking." }
@@ -1402,7 +1414,10 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               { "_comment": "Server trust S9 (review m1): a pickup-set latch for the relayed item, so the re-offer does not rest on the has_* sync alone. Appended last (index rule).", "eventPattern": "item_picked_up:keycard", "condition": "data.itemId === 'relayed_executive_keycard'", "onceOnly": true, "setGlobal": { "relay_card_received": true } },
             { "_comment": "Story pass m5 (flag 3): the original flag-3 mapping now needs draft_seen, so its text can say the shift was Sterling's own. This neutral twin, appended last (index rule), covers a player who decoded the price list another way and sets flag_http_submitted, which the guarded mapping would skip.",
               "eventPattern": "objective_task_completed:submit_http_flag", "condition": "globalVars.draft_seen !== true", "onceOnly": true, "setGlobal": { "flag_http_submitted": true },
-              "sendTimedMessage": { "delay": 2000, "message": "Price list's in. Read the healthcare line." } }
+              "sendTimedMessage": { "delay": 2000, "message": "Price list's in. Read the healthcare line." } },
+            { "_comment": "LDO-1 (m03 story fix-now): the night wing warning above is now gated on clone_call_done, so by day a visit would set neither global. This day twin, appended last (index rule), sets the same two globals so the debrief still reads exec_wing_entered, and says the wing is staff only by day. Neither mapping tests a flag it sets.",
+              "eventPattern": "room_entered:executive_wing_hallway", "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done !== true", "onceOnly": true, "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true },
+              "sendTimedMessage": { "delay": 0, "message": "Executive wing's staff only by day, and the guard's on. Leave Sterling's office for tonight." } }
           ]
         },
         {
