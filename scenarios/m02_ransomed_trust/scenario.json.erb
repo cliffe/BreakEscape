@@ -912,7 +912,7 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:make_ransom_decision",
               "condition": "globalVars.advised_board_refuse && !globalVars.advised_board_pay && !globalVars.paid_ransom && !globalVars.dr_kim_ko && globalVars.debrief_played && !globalVars.debrief_played",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 18000, "message": "Dr Kim messaged the team. You told her you'd bring the wards back without paying, and you did. She held the board off on your word. People remember that." }
+              "sendTimedMessage": { "delay": 18000, "message": "Dr Kim messaged the team. You said you'd bring the wards back without paying, and you did. She held the board off on your word." }
             },
             {
               "eventPattern": "objective_task_completed:make_ransom_decision",
@@ -924,13 +924,13 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:make_ransom_decision",
               "condition": "globalVars.advised_board_pay && globalVars.paid_ransom && !globalVars.dr_kim_ko && globalVars.debrief_played && !globalVars.debrief_played",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 18000, "message": "Dr Kim's noted it. You told her to pay and that's how it ended. No surprises, your read held. That's why an insider trusts you the next time." }
+              "sendTimedMessage": { "delay": 18000, "message": "Dr Kim's noted it. You told her to pay and that's how it ended. Your read held, which is why an insider trusts you." }
             },
             {
               "eventPattern": "objective_task_completed:make_ransom_decision",
               "condition": "globalVars.advised_board_pay && !globalVars.paid_ransom && !globalVars.dr_kim_ko && globalVars.debrief_played && !globalVars.debrief_played",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 18000, "message": "Dr Kim clocked it. You told her to pay, then found a way that didn't need paying. She argued for a cheque nobody had to write. She noticed." }
+              "sendTimedMessage": { "delay": 18000, "message": "Dr Kim clocked it. You told her to pay, then found a way not to. She argued for a cheque nobody had to write." }
             },
             {
               "_comment": "S7d: no ambient text while the strike clock runs. The setter has a twin appended last (the false condition would drop it).",
@@ -960,13 +960,13 @@ ops_escrow_bed4 = [
               "condition": "value === true",
               "onceOnly": true,
               "completeTask": "decode_ransomware_note",
-              "sendTimedMessage": { "delay": 1500, "message": "Note decoded -- 'Ransomware Incorporated', £150,000 in Bitcoin, 12-hour clock. That's our adversary. Get into the server room and work the backup box." }
+              "sendTimedMessage": { "delay": 1500, "message": "Note decoded -- 'Ransomware Incorporated', £150,000 in Bitcoin, 12-hour clock. Get into the server room and work the backup box." }
             },
             {
               "eventPattern": "global_variable_changed:read_ransom_cto",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4500, "message": "Read what they left on Kim's screen. Not a demand, a note about Gary's emails. Ghost wants more than money tonight. Remember that when you decide what goes public." }
+              "sendTimedMessage": { "delay": 4500, "message": "Read what they left on Kim's screen. Not a demand, a note about Gary's emails. Ghost wants more than money. Weigh that before publishing." }
             },
 <% %w[reception_lobby hospital_ward it_department server_room emergency_equipment_storage dr_kim_office security_office office_corridor staff_room ward_hall ward_vestibule ward_approach].each do |r| %>
             {
@@ -1054,7 +1054,7 @@ ops_escrow_bed4 = [
               "eventPattern": "room_entered:staff_room",
               "condition": "globalVars.cover_burned === true && !globalVars.cover_restored && !globalVars.reached_security_office && !globalVars.debrief_played",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Val can disprove your cover now. Her Security Office, west end of the main corridor, is the only way to the server room. Get a lanyard or a vouch." }
+              "sendTimedMessage": { "delay": 1500, "message": "Val can expose you. Her Security Office, west end of the corridor, is the only way to the server room. Get a lanyard or vouch." }
             },
 <%# Gary's own spare carries a distinct id so it is a distinct object; taking it off him
     (theft, or off the floor after a KO) counts exactly as the staff-room spare does.
@@ -1074,20 +1074,20 @@ ops_escrow_bed4 = [
               "condition": "data.itemId === 'contractor_lanyard'",
               "onceOnly": true,
               "setGlobal": { "staff_lanyard_obtained": true, "holds_contractor_pass": true },
-              "sendTimedMessage": { "delay": 1200, "message": "Blank contractor pass, real hospital stock, no name. Nobody questions one, which is what Gary's been writing emails about. Have an IT reason ready if anyone asks." }
+              "sendTimedMessage": { "delay": 1200, "message": "Blank contractor pass, real hospital stock, no name. Nobody questions one, which is what Gary's emails warned about. Have an IT reason ready." }
             },
             {
               "eventPattern": "item_picked_up:id_badge",
               "condition": "data.itemId === 'bank_staff_lanyard'",
               "onceOnly": true,
               "setGlobal": { "staff_lanyard_obtained": true, "holds_agency_pass": true },
-              "sendTimedMessage": { "delay": 1200, "message": "Agency lanyard off the ward. Green ribbon, no photograph, and at four in the morning that is most of the battle. Show it to whoever asks and don't linger." }
+              "sendTimedMessage": { "delay": 1200, "message": "Agency lanyard off the ward. Green ribbon, no photograph, and at four in the morning that's usually enough. Show it and don't linger." }
             },
             {
               "eventPattern": "global_variable_changed:read_handover_board",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Tonight's 'drill': doors on free egress, half two to three. The hospital went dark at 02:47, inside that window. Someone held them open on a security override. Find out who." }
+              "sendTimedMessage": { "delay": 1500, "message": "Tonight's 'drill': doors on free egress, half two to three. Dark at 02:47, inside that window. Someone held them open on override. Find out who." }
             },
             {
               "eventPattern": "global_variable_changed:found_safe_pin_clue",
@@ -1143,7 +1143,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:val_opened_office",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1200, "message": "That'll hold. Now -- whoever made that call is still in the building, and they've just told us they're frightened of what's on that backup server. Go and find out why." }
+              "sendTimedMessage": { "delay": 1200, "message": "That'll hold. Whoever made that call is still in the building, frightened of what's on that backup server. Go and find out why." }
             },
             {
               "eventPattern": "global_variable_changed:guard_knocked_out",
@@ -1215,8 +1215,7 @@ ops_escrow_bed4 = [
                   is one 25-word message here (the badge, then the key
                   drive), under the 30-word voicing limit. "Then the Recovery Console" moved to HaX's
                   post-strike pointer (on bed2_crisis_over). %>
-              "setGlobal": { "flag_ghost_log_submitted": true, "backdoor_fully_exploited": true, "network_isolated": true, "ghost_strike_go": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Ghost's log names the badge that held the doors: SC-4471, 'a post, not a payroll'. Find out whose it is first. Take the key drive." }
+              "setGlobal": { "flag_ghost_log_submitted": true, "backdoor_fully_exploited": true, "network_isolated": true, "ghost_strike_go": true }
             },
 <%# Flag-reward artefacts. The console reads the inventory for these items; the
     globals only drive HaX's lines, the console's observation text and the Ink. %>
@@ -1231,8 +1230,7 @@ ops_escrow_bed4 = [
               "eventPattern": "item_picked_up:text_file",
               "condition": "data.itemId === 'entropy_key_material'",
               "onceOnly": true,
-              "setGlobal": { "ghost_key_material_obtained": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Ghost's key drive. Pair it with the offline keys from the safe and the console runs a four-hour restore." }
+              "setGlobal": { "ghost_key_material_obtained": true }
             },
             {
               "eventPattern": "global_variable_changed:gary_ko",
@@ -1257,7 +1255,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:insider_evidence_partial",
               "condition": "value === true && !globalVars.read_handover_board && !globalVars.insider_badge_id_found",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "That goes in the file. Somebody on staff has been working for ENTROPY, with the run of the building at night. Their backup server should name the badge." }
+              "sendTimedMessage": { "delay": 1500, "message": "That's filed. Somebody on staff works for ENTROPY, with the run of the building at night. Their backup server should name the badge." }
             },
             {
               "eventPattern": "objective_task_completed:submit_database_flag",
@@ -1283,7 +1281,7 @@ ops_escrow_bed4 = [
                   "Someone On The Inside" and closes its evidence task too. %>
               "unlockAim": "unmask_inside_asset",
               "completeTask": ["unmask_db_window", "unmask_gather_evidence"],
-              "sendTimedMessage": { "delay": 2000, "message": "Ghost's deployment log. The inside contact is unpaid, with a grievance. Their override badge ran the drill six weeks ago, and held the doors again on Friday. No number yet." }
+              "sendTimedMessage": { "delay": 2000, "message": "Ghost's log: the inside contact is unpaid, with a grievance. Their override badge ran the drill, and held the doors again Friday. No number yet." }
             },
             {
               <%# Was chained through global_variable_changed:backdoor_fully_exploited purely to
@@ -1333,7 +1331,7 @@ ops_escrow_bed4 = [
               "condition": "data.itemId === 'gary_vindication_email'",
               "onceOnly": true,
               "completeTask": "investigate_gary_office",
-              "sendTimedMessage": { "delay": 1500, "message": "That's Gary's proof -- he warned them six months out and they buried it. Hold onto it. If you decide to go public later, this is what clears his name." }
+              "sendTimedMessage": { "delay": 1500, "message": "That's Gary's proof -- he warned them six months out and they buried it. Hold onto it. If you go public, it clears his name." }
             },
             {
               "eventPattern": "global_variable_changed:offline_keys_recovered",
@@ -1346,7 +1344,7 @@ ops_escrow_bed4 = [
               "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "infoleak_note_offered": true },
-              "sendTimedMessage": { "delay": 2000, "message": "That case holds an ENTROPY keypad oracle. Every wrong try tells you how many digits are right and how many present. That leaks the code. Want the field note?" }
+              "sendTimedMessage": { "delay": 2000, "message": "That case holds an ENTROPY keypad oracle. Every wrong try tells you how many digits are right, and how many present. Want the field note?" }
             },
             {
               "eventPattern": "global_variable_changed:board_coverup_email_found",
@@ -1410,7 +1408,7 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:make_ransom_decision",
               "condition": "!globalVars.slow_path_window_open",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 26000, "message": "Restore's running. The boardroom's comms relay is the last thing you do here, so see anyone you need first. What goes out is your call." }
+              "sendTimedMessage": { "delay": 70000, "message": "Restore's running. The boardroom's comms relay is the last thing you do here, so see anyone you need first. What goes out is your call." }
             },
 <%# decide_hospital_exposure is hidden until the press terminal is the next thing to do:
     with HaX's pointer above, or on the slow path once Bed 4 is stabilised or lost
@@ -1498,13 +1496,13 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ernesto_bautista_ko",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "The night porter is down in the handover room. He has been walking bloods to the wards all night. That is not who we came for." }
+              "sendTimedMessage": { "delay": 2000, "message": "The night porter is down in the handover room. He's been walking bloods to the wards all night. Not who we came for." }
             },
             {
               "eventPattern": "global_variable_changed:hodan_warsame_ko",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "The night domestic is down in the handover room. She has been turning beds for the wards all night. That is not who we came for." }
+              "sendTimedMessage": { "delay": 2000, "message": "The night domestic is down in the handover room. She's been turning beds for the wards all night. Not who we came for." }
             },
             {
               "eventPattern": "global_variable_changed:night_staff_attacked",
@@ -1522,7 +1520,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bernie_key_withheld",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Bernie's kept her key. The IT door is a standard override lock and your picks will do it. Or get Kim's signature and take it back to her." }
+              "sendTimedMessage": { "delay": 5000, "message": "Bernie's kept her key. The IT door's a standard override lock; your picks will do it. Or bring her Kim's signature." }
             },
             {
               "_comment": "S7d: quiet while the strike clock runs. The setter has a twin appended last; the text comes on the next entry after the crisis.",
@@ -1563,7 +1561,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_found_by_doyle",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "The nurses went through the alarms, found Bed 2's pump at a tenth of its dose and reset it. Ghost is off every device on that ward." }
+              "sendTimedMessage": { "delay": 2000, "message": "The nurses went through the alarms, found Bed 2's pump at a tenth of its dose and reset it. Ghost is off that ward." }
             },
             {
               "eventPattern": "global_variable_changed:bed2_back",
@@ -1664,11 +1662,11 @@ ops_escrow_bed4 = [
 <%# M1: Ghost's texts are only a thread once the player holds the Planted Network Device. A player
     who has not taken it by flag 2 gets one plain pointer to it. Appended last (indexed). %>
             {
-              "_comment": "M1: after flag 2, once, only if the device has not been taken (ghost_device_taken is set by Ghost's pickup mapping, index 0). Keyed on flag_proftpd_submitted, which Ghost's setter raises when flag 2 is submitted. Ghost's own text lands at 9 s, this at 14 s.",
+              "_comment": "M1: after flag 2, once, only if the device has not been taken (ghost_device_taken is set by Ghost's pickup mapping, index 0). Keyed on flag_proftpd_submitted, which Ghost's setter raises when flag 2 is submitted. Ghost's own text lands at 9 s, this at 20 s.",
               "eventPattern": "global_variable_changed:flag_proftpd_submitted",
               "condition": "value === true && !globalVars.ghost_device_taken",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 14000, "message": "There's a device in the IT room that isn't hospital kit. Ghost is using it to talk to you. Go and pick it up." }
+              "sendTimedMessage": { "delay": 20000, "message": "There's a device in the IT room that isn't hospital kit. Ghost is using it to talk to you. Go and pick it up." }
             },
             {
               "_comment": "Bay B's death when Sister Doyle cannot say it (ward_nurse_ko guards her bark). Paid route. Appended last (indexed).",
@@ -1699,6 +1697,27 @@ ops_escrow_bed4 = [
               "condition": "value === true && globalVars.port17_lead_seen === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 9000, "message": "The grey lead you saw on port 17 is Ghost's way onto the ward. Pulling it cuts them off. The pump they changed stays changed." }
+            },
+            {
+              "_comment": "F1: flag 4's text, before the restore decision. Moved out of the flag-4 mapping so a player who decided first is not sent after a drive they no longer need. No setGlobal, so no twin. Appended last (indexed).",
+              "eventPattern": "objective_task_completed:submit_ghost_log_flag",
+              "condition": "!globalVars.ransom_decision_made",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "Ghost's log names the badge that held the doors: SC-4471, 'a post, not a payroll'. Find out whose it is first. Take the key drive." }
+            },
+            {
+              "_comment": "F1: flag 4's text once the restore decision is made: the badge only. Appended last (indexed).",
+              "eventPattern": "objective_task_completed:submit_ghost_log_flag",
+              "condition": "globalVars.ransom_decision_made === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "Ghost's log names the badge that held the doors: SC-4471, 'a post, not a payroll'. Find out whose it is." }
+            },
+            {
+              "_comment": "F1: the key-drive pairing text, before the restore decision only (the pickup mapping at index 52 sets ghost_key_material_obtained). After it the drive is no longer needed. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:ghost_key_material_obtained",
+              "condition": "value === true && !globalVars.ransom_decision_made",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "Ghost's key drive. Pair it with the offline keys from the safe and the console runs a four-hour restore." }
             }
           ]
         },
@@ -2665,7 +2684,7 @@ ops_escrow_bed4 = [
           "position": "as-type:rota_board",
           "takeable": false,
           "readable": true,
-          "text": "EMERGENCY OPERATIONS -- CURRENT STATUS\n\nPatients on backup power: 47\n  - Ventilators: 23\n  - ECMO (heart-lung support): 12\n  - Dialysis: 12\n\nGenerator fuel: until 14:47\nStatistical fatality risk: 0.3% per hour\n\nBAY B: 2 critical since before 02:47\nRENAL: 12 on dialysis, paper obs only\n\nALL STAFF: Paper MAR charts only. No electronic prescribing until systems restored.",
+          "text": "EMERGENCY OPERATIONS -- CURRENT STATUS\n\nPatients on backup power: 47\n  - Ventilators: 23\n  - ECMO (heart-lung support): 12\n  - Dialysis: 12\n\nGenerator fuel: until 14:47\n\nBAY B: 2 critical since before 02:47\nRENAL: 12 on dialysis, paper obs only\n\nALL STAFF: Paper MAR charts only. No electronic prescribing until systems restored.",
 <%# S8 (PLAN_R5 2.4.4): a minute after the restore choice the board shows who is at risk on
     each route. First match wins, so these sit before the ward_recovering variant; escrow alone
     is a Bed 2 x Bed 4 grid generated from the ERB tables at the top. %>
@@ -2832,7 +2851,7 @@ ops_escrow_bed4 = [
           "addToNotes": false,
           "takeable": false,
           "readable": true,
-          "text": "PATIENT: M. Hargreaves\nWARD: St. Catherine's - Bed 2\nCONDITION: ECMO (heart-lung bypass)\n\n06:00 obs: BP 118/70, HR 92. Noradrenaline infusion for blood pressure, rate as prescribed. Runs alongside ECMO.",
+          "text": "PATIENT: M. Hargreaves\nWARD: St. Catherine's - Bed 2\nCONDITION: ECMO (heart-lung bypass)\n\n04:00 obs: BP 118/70, HR 92. Noradrenaline infusion for blood pressure, rate as prescribed. Runs alongside ECMO.",
           "observations": "A paper chart clipped to the end of Mrs Hargreaves's bed."
         },
 <%# Room dressing (m02 only): flavour objects claiming conditional sprites on room_hospital_ward,
@@ -3851,7 +3870,7 @@ ops_escrow_bed4 = [
           "name": "Patient Status Report",
           "takeable": true,
           "readable": true,
-          "text": "CRITICAL PATIENT STATUS REPORT\n\n47 patients on life support:\n- 23 ventilators\n- 12 ECMO (heart-lung support)\n- 12 dialysis\n\nGenerator fuel: until 14:47\nStatistical risk: 0.3% per hour fatality probability\n\nDr. Kim's note: 'These are real people. Families. We can't let them die.'",
+          "text": "CRITICAL PATIENT STATUS REPORT\n\n47 patients on life support:\n- 23 ventilators\n- 12 ECMO (heart-lung support)\n- 12 dialysis\n\nGenerator fuel: until 14:47\n\nDr. Kim's note: 'These are real people. Families. We can't let them die.'",
           "observations": "A printed status report on Kim's desk, with a line in her own hand at the bottom.",
           "observationDisplay": "gameDisplay"
         },
@@ -3887,7 +3906,7 @@ ops_escrow_bed4 = [
               "name": "Zero Day Syndicate Invoice",
               "takeable": true,
               "readable": true,
-              "text": "ZERO DAY SYNDICATE - INVOICE #ZDS-2024-0847\n\nCLIENT: Ransomware Incorporated (Ghost)\nPROJECT: Healthcare Sector Exploit Package\nTARGET: St. Catherine's Regional Medical\n\nDELIVERABLES:\n- ProFTPD 1.3.3c Backdoor Exploit: $25,000\n- Reconnaissance (214 hospitals): $15,000\n- Target Selection Consultation: $10,000\n- Deployment Guide: $5,000\n\nTOTAL: $55,000 (15% ENTROPY discount applied)\n\nARCHITECT APPROVAL: CONFIRMED",
+              "text": "ZERO DAY SYNDICATE - INVOICE #ZDS-2024-0847\n\nCLIENT: Ransomware Incorporated (Ghost)\nPROJECT: Healthcare Sector Exploit Package\nTARGET: St. Catherine's Regional Medical\n\nDELIVERABLES:\n- ProFTPD 1.3.3c Backdoor Exploit: $25,000\n- Reconnaissance (214 hospitals): $15,000\n- Target Selection Consultation: $10,000\n- Deployment Guide: $5,000\n\nTOTAL: $55,000\n\nARCHITECT APPROVAL: CONFIRMED",
               "observations": "An invoice. Somebody sold somebody the way into this hospital, itemised, with a discount line and a sign-off.",
               "onPickup": { "setVariable": { "lore_zds_invoice_found": true } },
               "puzzle_graph_role": "clue",
@@ -4111,7 +4130,7 @@ ops_escrow_bed4 = [
               "name": "Drill Override Authorisation",
               "takeable": true,
               "readable": true,
-              "text": "ESTATES -- FIRE DRILL / DOOR OVERRIDE REQUEST\n\nDate: Fri 4 Oct\nWindow: 02:30-03:00 (unannounced)\nArea: Ward 3, Exec corridor, north doors to comms relay\nDoors: FREE EGRESS for duration\nContractor escort: 2 (facilities)\n\nRequested by: G. REEVES, Night Security Supervisor\nApproved by: ________\n\nWard countersignature: ________\n\nStapled to the back, a second slip in the same hand: REPEAT -- Fri 15 Nov, same window, same doors. No escort.",
+              "text": "ESTATES -- FIRE DRILL / DOOR OVERRIDE REQUEST\n\nDate: Fri 4 Oct\nWindow: 02:30-03:00 (unannounced)\nArea: Ward 3, Exec corridor, server room and north doors to comms relay\nDoors: FREE EGRESS for duration\nContractor escort: 2 (facilities)\n\nRequested by: G. REEVES, Night Security Supervisor\nApproved by: ________\n\nWard countersignature: ________\n\nStapled to the back, a second slip in the same hand: REPEAT -- Fri 15 Nov, same window, same doors. No escort.",
               "observations": "Two override requests in his name: the drill six weeks ago and Friday's repeat. Nobody approved either, and the ward never countersigned. He set both drills running on his own signature and kept the paperwork where nobody else would read it.",
               "observationDisplay": "gameDisplay",
               "onRead": { "setVariable": { "insider_evidence_partial": true, "reeves_known": true, "reeves_safe_opened": true } },

@@ -100,14 +100,39 @@ test('Mrs Hargreaves: nothing ordinary during the crisis or the arrest; her usua
 });
 
 // ---- finding 8: timed-text clusters
-test('flag 4: one HaX text on the flag-4 event, carrying the badge and the key drive', () => {
+test('flag 4: one HaX text per order of play (round 2 F1): badge and key drive before the decision, badge only after', () => {
     const hax = npc('agent_0x99');
     const msgs = hax.eventMappings.filter(m => m.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && m.sendTimedMessage);
-    assert.equal(msgs.length, 1, 'no second text stacks on the first');
-    assert.match(msgs[0].sendTimedMessage.message, /SC-4471/);
-    assert.match(msgs[0].sendTimedMessage.message, /Take the key drive\./);
-    assert.ok(words(msgs[0].sendTimedMessage.message) <= 25);
-    assert.equal(msgs[0].sendTimedMessage.delay, 1500);
+    assert.equal(msgs.length, 2, 'two conditional texts, never both for one player');
+    const [before, after] = msgs;
+    assert.equal(before.condition, '!globalVars.ransom_decision_made');
+    assert.equal(after.condition, 'globalVars.ransom_decision_made === true');
+    assert.match(before.sendTimedMessage.message, /SC-4471/);
+    assert.match(before.sendTimedMessage.message, /Take the key drive\./);
+    assert.match(after.sendTimedMessage.message, /SC-4471/);
+    assert.doesNotMatch(after.sendTimedMessage.message, /key drive/);
+    for (const m of msgs) {
+        assert.ok(words(m.sendTimedMessage.message) <= 25);
+        assert.equal(m.sendTimedMessage.delay, 1500);
+        assert.equal(m.onceOnly, true);
+        assert.ok(!m.setGlobal, 'a text mapping that sets nothing');
+    }
+    // the original flag-4 mapping keeps its setGlobals and no longer carries text
+    const orig = hax.eventMappings.find(m => m.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && m.setGlobal && m.setGlobal.ghost_strike_go);
+    assert.ok(orig && !orig.sendTimedMessage);
+    // both are appended: after every pre-existing mapping
+    const idx = hax.eventMappings.length;
+    assert.ok(hax.eventMappings.indexOf(before) >= idx - 3 && hax.eventMappings.indexOf(after) >= idx - 3);
+});
+test('key drive: the pairing text is sent only before the restore decision (round 2 F1)', () => {
+    const hax = npc('agent_0x99');
+    const pickup = hax.eventMappings.find(m => m.eventPattern === 'item_picked_up:text_file' && /entropy_key_material/.test(m.condition || ''));
+    assert.ok(pickup.setGlobal.ghost_key_material_obtained && !pickup.sendTimedMessage);
+    const text = hax.eventMappings.find(m => m.eventPattern === 'global_variable_changed:ghost_key_material_obtained');
+    assert.equal(text.condition, 'value === true && !globalVars.ransom_decision_made');
+    assert.match(text.sendTimedMessage.message, /Pair it with the offline keys/);
+    assert.ok(!text.setGlobal && text.onceOnly === true);
+    assert.equal(hax.eventMappings.indexOf(text), hax.eventMappings.length - 1);
 });
 test('strike: HaX\'s Ward 3 text lands at least 4 s after Ghost\'s', () => {
     const hijack = 'global_variable_changed:bed2_pump_hijacked';

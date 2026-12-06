@@ -241,7 +241,7 @@ test('ops board: before the aftermath it is unchanged; then one board per route,
 
 // ---------------------------------------------------------------- HaX's route texts
 
-test("HaX: one route text per decision mapping at 20 s, after Kim's 18 s texts; the press pointer moves to 26 s", () => {
+test("HaX: one route text per decision mapping at 20 s, after Kim's 18 s texts; the press pointer waits 70 s, past the relay's 60 s hold", () => {
     const hax = one(n => n.id === 'agent_0x99' && Array.isArray(n.eventMappings), 'HaX').eventMappings;
     const want = {
         ransom_payment: "Ransom's paid. Wards back by seven. Bay B's monitors come back last, and one of the two might not hold on till then.",
@@ -258,5 +258,5 @@ test("HaX: one route text per decision mapping at 20 s, after Kim's 18 s texts; 
     assert.ok(kim.length >= 4 && kim.every(x => x.sendTimedMessage.delay < 20000), "Kim's advice texts land first");
     const pointer = hax.filter(x => /boardroom's comms relay is the last thing you do here/.test(x.sendTimedMessage?.message || ''));
     assert.ok(pointer.length >= 1);
-    assert.equal(pointer[0].sendTimedMessage.delay, 26000);
+    assert.equal(pointer[0].sendTimedMessage.delay, 70000);
 });
