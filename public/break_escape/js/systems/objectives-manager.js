@@ -91,6 +91,14 @@ export class ObjectivesManager {
     this._retryPostTimeoutMs = 15000;    // abort time for a single-POST re-post
     this._retryNotBefore = 0;            // epoch ms before which the timer must not fire (Retry-After)
     this._retryStopped = false;          // the mission concluded: no more clock-driven retries
+    this._slowNoticeShown = false;       // the one "Still trying to save" toast of this outage has shown
+    this._unloadGuardOn = false;         // the beforeunload "leave page?" listener is attached
+    this._onBeforeUnload = (ev) => {     // browser prompt while an unsaved completion waits
+      if (!this._hasUnsavedRetries()) return undefined;
+      ev.preventDefault();
+      ev.returnValue = '';
+      return '';
+    };
     this._lastThrottled = false;         // set after each failed answer; a timed drain stops on a 429
     this._quietIds = new Set();          // queued ids whose first POST was a quiet one (room reconcile): re-posts and the toast stay quiet
     this._throttledIds = new Set();      // queued ids whose last answer was a 429: event-triggered drains leave them to the clock
@@ -146,6 +154,8 @@ export class ObjectivesManager {
     this._retryStopped = false;
     this.retryQueue.clear();
     this._transientQueued.clear();
+    this._slowNoticeShown = false;
+    this._syncOutageState();
     this._retryAlerted.clear();
     this._reloadAlerted.clear();
     this._pendingConclusionTaskId = null;
@@ -1084,6 +1094,7 @@ export class ObjectivesManager {
       this._retryDueAt.delete(taskId);
       this._retryAttempts.delete(taskId);
     }
+    this._syncOutageState();
     this._armRetryTimer();
   }
 
@@ -1120,6 +1131,47 @@ export class ObjectivesManager {
       const st = this.taskIndex[id]?.status;
       if (!st || st === 'completed' || st === 'skipped') this._retryAttempts.delete(id);
     }
+    this._syncOutageState();
+  }
+
+  /**
+   * True while a completion that failed transiently is waiting to be saved: queued, or in flight
+   * from a re-post. A `retryable` evidence refusal is not an outage (nothing failed to save).
+   */
+  _hasUnsavedRetries() {
+    for (const id of this._transientQueued) {
+      const st = this.taskIndex[id]?.status;
+      if ((st === 'active' && this.retryQueue.has(id)) || st === 'completing') return true;
+    }
+    return false;
+  }
+
+  /**
+   * Outage bookkeeping, run whenever the queue changes: the browser's "leave page?" prompt is
+   * attached only while a transient retry is pending and removed when it drains (owner pick, card
+   * 10); and the one quiet "Still trying to save your progress" toast shows when an id has used
+   * its fast attempts and moved to the slow tail, once per outage (card 11), the flag resetting
+   * when the outage ends.
+   */
+  _syncOutageState() {
+    const pending = this._hasUnsavedRetries();
+    const w = globalThis.window;
+    if (pending && !this._unloadGuardOn && typeof w?.addEventListener === 'function') {
+      w.addEventListener('beforeunload', this._onBeforeUnload);
+      this._unloadGuardOn = true;
+    } else if (!pending && this._unloadGuardOn) {
+      w?.removeEventListener?.('beforeunload', this._onBeforeUnload);
+      this._unloadGuardOn = false;
+    }
+    if (!pending) { this._slowNoticeShown = false; return; }
+    if (this._slowNoticeShown) return;
+    let slow = false;
+    for (const id of this._transientQueued) {
+      if ((this._retryAttempts.get(id) || 0) >= this._retryMaxTimedAttempts) { slow = true; break; }
+    }
+    if (!slow) return;
+    this._slowNoticeShown = true;
+    w?.gameAlert?.('Still trying to save your progress', 'info', '', 4000, { low: true });
   }
 
   /**

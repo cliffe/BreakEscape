@@ -141,6 +141,10 @@ export function makeHarness(answer, o = {}) {
       if (type === 'online') onlineListeners.push(fn);
       else (winListeners[type] ||= []).push(fn);
     },
+    removeEventListener: (type, fn) => {
+      if (type === 'online') { const i = onlineListeners.indexOf(fn); if (i >= 0) onlineListeners.splice(i, 1); }
+      else if (winListeners[type]) winListeners[type] = winListeners[type].filter((x) => x !== fn);
+    },
     // Fire the listeners kept for a window event type (not 'online', which has its own list)
     fireWindowEvent: (type, ev = {}) => { for (const fn of winListeners[type] || []) fn(ev); },
   };

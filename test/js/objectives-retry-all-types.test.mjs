@@ -90,7 +90,8 @@ test('A5 fast attempts, then the slow tail, one alert; a hidden tab makes no tai
   assert.ok(dueIn > 400 && dueIn <= 800, `the next attempt waits the tail delay, got ${dueIn}`);
   assert.equal(h.count('custom_t'), 7, 'stays at 4 + 3 once the fast schedule is spent');
   assert.ok(await waitFor(() => h.count('custom_t') === 8, { timeout: 3000 }), 'one tail attempt arrives');
-  assert.equal(h.alerts.length, 1, 'one alert in total');
+  assert.equal(h.alerts.filter((a) => a[0] !== 'Still trying to save your progress').length, 1, 'one failure alert in total (the slow-tail notice is the owner-pick toast)');
+  assert.equal(h.alerts.filter((a) => a[0] === 'Still trying to save your progress').length, 1, 'one slow notice');
 
   // Variant: hidden tab, held past the next due time.
   h.setVisibility('hidden');
