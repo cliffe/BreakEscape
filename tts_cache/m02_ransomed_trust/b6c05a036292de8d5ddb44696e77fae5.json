@@ -1,13 +1,13 @@
 {
-  "key": "a5a23b513467db259313c6e72aee0212",
+  "key": "b6c05a036292de8d5ddb44696e77fae5",
   "npc": "narrator",
-  "text": "He taps the sticky note on the monitor bezel without peeling it off.",
+  "text": "He nods at the password list on the monitor bezel.",
   "voice": "Algenib",
   "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m02_ransomed_trust",
   "source": "generate",
-  "generated": "2026-11-18",
-  "recorded_at": "2026-11-18T13:53:39Z"
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T00:23:28Z"
 }
