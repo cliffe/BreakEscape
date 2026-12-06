@@ -45,6 +45,37 @@ body {
     font-size: 18px;
 }
 
+/* Loading cover for a credits reload (games/show.html.erb; ui/load-gates.js removes it). Same look as
+   #loading above (Press Start 2P, white on a flat fill), full screen and above the HUD so the
+   screen reads as one loading state. Square edges, no gradient. */
+#credits-loading-cover {
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+    color: #fff;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 18px;
+    text-align: center;
+}
+
+#credits-loading-cover::after {
+    content: '_';
+    margin-left: 0.25em;
+    animation: credits-loading-blink 1s steps(1) infinite;
+}
+
+@keyframes credits-loading-blink {
+    50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #credits-loading-cover::after { animation: none; }
+}
+
 /* Laptop popup styles - matching minigame style */
 #laptop-popup {
     display: none;

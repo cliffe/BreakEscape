@@ -853,11 +853,17 @@ module BreakEscape
           existing_item['id'] == item['id']
         else
           # Match by type and name as fallback
-          existing_item['type'] == item['type'] &&
-          existing_item['name'] == item['name']
+          same_type_and_name?(existing_item, item)
         end
       end
     end
+
+    # The type-and-name rule shared by inventory_includes? and remove_inventory_item!.
+    def same_type_and_name?(held, requested)
+      held['type'] == requested['type'] && held['name'] == requested['name']
+    end
+    private :same_type_and_name?
+
 
     # True when any held item is a notepad, whatever name or id an old client-built copy carries.
     def notepad_held?
@@ -996,20 +1002,20 @@ module BreakEscape
       carry.delete(npc_id.to_s) if entry.is_a?(Hash) && entry['itemId'] == item_id
     end
 
-    # Remove a held item by id. A request with no id removes at most one entry, matched on type
-    # and name as inventory_includes? matches, and never the notepad unless the request names the
+    # Remove a held item by id. A request with no id must name a type; it removes at most one entry,
+    # matched on type and name as inventory_includes? matches, and never the notepad unless the request names the
     # notepad type. Old rows may hold nil or non-Hash entries; those are skipped, never raised on.
     def remove_inventory_item!(item_id, requested = nil)
       held = player_state['inventory']
       if held.is_a?(Array)
         if item_id.present?
           held.reject! { |item| item.is_a?(Hash) && item['id'] == item_id }
-        elsif requested.is_a?(Hash) && requested.present?
+        elsif requested.is_a?(Hash) && requested['type'].present?
           notepad_ok = requested['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE
           idx = held.index do |item|
             item.is_a?(Hash) &&
               (notepad_ok || item['type'] != BreakEscape::DeclaredGrants::NOTEPAD_TYPE) &&
-              item['type'] == requested['type'] && item['name'] == requested['name']
+              same_type_and_name?(item, requested)
           end
           held.delete_at(idx) if idx
         end
@@ -9276,6 +9282,18 @@ module BreakEscape
       # refuses such a spec for good (ServerEvidence fails closed), so the cap must hold as well.
       spec = requires['evidence']
       spec.nil? ? {} : spec
+    end
+
+    # Will a reload of this game replay the credits? True only for a concluded game whose conclusion aim (the
+    # first aim with a truthy missionConclusion) has a conclusionScreen of type bond_visualiser. The client twin
+    # is willReplayCredits (public/break_escape/js/ui/load-gates.js). Safe on any scenario shape.
+    def replays_credits?
+      return false unless mission_concluded_at.present? && scenario_data.is_a?(Hash)
+
+      objectives = scenario_data['objectives']
+      aim = objectives.is_a?(Array) ? objectives.find { |a| a.is_a?(Hash) && a['missionConclusion'] } : nil
+      screen = aim.is_a?(Hash) ? aim['conclusionScreen'] : nil
+      screen.is_a?(Hash) && screen['type'] == 'bond_visualiser'
     end
 
     # Server trust S2: true while the scenario declares concludeRequires.evidence and the server

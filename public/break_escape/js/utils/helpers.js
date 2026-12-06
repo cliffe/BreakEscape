@@ -1,6 +1,7 @@
 // Helper utility functions for the game
 import { gameAlert } from '../systems/notifications.js';
 import { shouldShowBriefPopup, recordScenarioBriefShown, briefSuppressedByGlobal } from './scenario-brief.js';
+import { willReplayCredits } from '../ui/load-gates.js';
 
 // Introduce the scenario to the player
 export function introduceScenario() {
@@ -8,11 +9,14 @@ export function introduceScenario() {
     if (!gameScenario) return;
 
     const mode = gameScenario.show_scenario_brief;
-    const popup = shouldShowBriefPopup(gameScenario, window.breakEscapeConfig || {}, window.gameState || {});
+    // A concluded mission replaying its credits gets no popup under them (ui/load-gates.js), but the
+    // brief still goes into the Notepad, in every mode.
+    const replayingCredits = willReplayCredits(window.breakEscapeConfig || {}, gameScenario);
+    const popup = !replayingCredits && shouldShowBriefPopup(gameScenario, window.breakEscapeConfig || {}, window.gameState || {});
 
     // "on_resume" means: skip the notes brief on a fresh start (the NPC briefing
     // cutscene handles it), and only show it when resuming a saved session.
-    if (mode === 'on_resume' && !popup) {
+    if (mode === 'on_resume' && !popup && !replayingCredits) {
         console.log('📋 Skipping scenario brief — first play, NPC briefing will handle it');
         return;
     }
@@ -42,9 +46,11 @@ export function introduceScenario() {
         return;
     }
 
-    // "once": already shown in this game, so it stays in the Notepad only
+    // The credits are replaying, or (once) the brief was already shown: it stays in the Notepad only
     if (!popup) {
-        console.log('📋 Mission Brief already shown in this game; it is in the Notepad');
+        console.log(replayingCredits
+            ? '📋 Mission Brief popup skipped: this load replays the credits (it is in the notepad)'
+            : '📋 Mission Brief already shown in this game; it is in the Notepad');
         return;
     }
     
