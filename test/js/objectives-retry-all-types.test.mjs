@@ -31,7 +31,7 @@ test('A1 thrown POST on unlock_room: queued with a due time, one alert; a later 
   assert.ok(h.m.retryQueue.has('unlock_room_t') && h.m._transientQueued.has('unlock_room_t'));
   assert.ok(h.m._retryDueAt.get('unlock_room_t') > Date.now());
   assert.equal(h.alerts.length, 1);
-  assert.equal(h.alerts[0][2], 'Sync Error');
+  assert.equal(h.alerts[0][2], 'Sync Pending'); // a fetch throw is caught in serverCompleteTask and is a transient answer
   bad = false;
   await h.m.drainRetryQueue();
   assert.equal(h.m.taskIndex.unlock_room_t.status, 'completed');
