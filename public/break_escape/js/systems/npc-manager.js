@@ -157,6 +157,11 @@ export default class NPCManager {
 
   // Limits on what a phone thread saves (exportPhoneState)
   static PHONE_HISTORY_MAX_MESSAGES = 150;
+  // Delta sync (PHONE_STATE_DELTA_SYNC_PLAN 3.5): the per-contact fields a delta can change, and the
+  // largest cursor the server accepts (games.rb MAX_PHONE_SEQ)
+  static PHONE_FIELD_NAMES = ['storyState', 'storyPath', 'currentKnot', 'lastEnteredKnot', 'preloadedKnot',
+    'deferredTags', 'deferredGlobals', 'deferredGlobalsBase', 'pendingCall'];
+  static PHONE_SEQ_MAX = 1000000;
   // A delayMs mapping whose delay is up while a minigame is open checks again this often
   static DELAYED_MAPPING_RETRY_MS = 500;
   // An event-mapping conversation (phone call, person-chat, video call) opens this long
@@ -278,6 +283,11 @@ export default class NPCManager {
     this._restoredTimedPending = new Map(); // id -> { triggerTime } for NPC-level texts not yet re-registered
     this._restoredTimedDelivered = new Set(); // ids of NPC-level texts delivered before a reload
     this._phoneStateSent = new Map(); // npcId -> JSON last confirmed saved (markPhoneStateSynced)
+    // Phone delta sync (PHONE_STATE_DELTA_SYNC_PLAN 3.5). A contact has an ack record only while the
+    // server has stated a cursor for it; without one its thread goes up in the whole form.
+    this._phoneAck = new Map();        // npcId -> { acked, base, prefixKey, unread:Set, fields }
+    this._phoneNeedsWhole = new Set(); // npcIds that must go as a whole form until one is confirmed
+    this._phoneWire = new WeakMap();   // exported wire entry -> { kind, key, ack, carried }
     this._npcVisibility = new Map(); // npcId -> bool, set by setVisible; saved and applied on register (N2)
     
     // OPTIMIZATION: Cache InkEngine instances and fetched stories
@@ -831,6 +841,7 @@ export default class NPCManager {
 
   // Clear conversation history for an NPC
   clearConversationHistory(npcId) {
+    this._phoneNeedsWhole.add(npcId);
     this.conversationHistory.set(npcId, []);
   }
 
@@ -2231,6 +2242,7 @@ export default class NPCManager {
         this.inkEngineCache.delete(npcId);
       }
       // Clear ALL conversation history (new timed message will be added fresh)
+      this._phoneNeedsWhole.add(npcId);
       this.conversationHistory.set(npcId, []);
       console.log(`📖 AFTER changeStoryPath - npc.storyPath: ${npc.storyPath}, npc.storyJSON exists: ${!!npc.storyJSON}`);
       console.log(`📖 Changed ${npcId} story path to: ${config.changeStoryPath} (cleared all caches and history)`);
@@ -3415,16 +3427,35 @@ export default class NPCManager {
     for (const npc of this.npcs.values()) {
       if (npc.npcType !== 'phone') continue;
       const entry = this._phoneStateEntry(npc);
+      const needsWhole = this._phoneNeedsWhole.has(npc.id);
       if (!entry) {
         // The server still holds a call slot for a contact that has nothing else to save: tell it
         // the slot is gone (A4 R1 m2). Sent once; the sync records the marker as what it holds.
+        // A contact flagged for a whole form sends it too, so a cleared thread is cleared there.
         const sent = this._phoneStateSent.get(npc.id);
         let hadSlot = false;
         try { hadSlot = !!(sent && JSON.parse(sent).pendingCall); } catch (e) { /* ignore */ }
-        if (hadSlot) out[npc.id] = { history: [], pendingCall: null };
+        if (hadSlot || needsWhole) {
+          const marker = { history: [], pendingCall: null };
+          this._phoneWire.set(marker, { kind: 'marker', key: keyOf(marker) });
+          out[npc.id] = marker;
+        }
         continue;
       }
-      if (onlyChanged && this._phoneStateSent.get(npc.id) === keyOf(entry)) continue;
+      const key = keyOf(entry);
+      if (onlyChanged && !needsWhole && this._phoneStateSent.get(npc.id) === key) continue;
+      const delta = onlyChanged && !needsWhole ? this._phoneDelta(npc, entry, key, keyOf) : null;
+      if (delta) {
+        out[npc.id] = delta;
+        continue;
+      }
+      // The whole form (today's entry, byte for byte). What a stated cursor would turn it into is
+      // remembered with it, for markPhoneStateSynced.
+      const rows = this._phoneRows(npc);
+      const carried = entry.history.length;
+      const meta = { kind: 'whole', key, carried, ack: null };
+      if (carried <= rows.length) meta.ack = this._phoneAckFor(rows, carried, carried - rows.length, entry, keyOf);
+      this._phoneWire.set(entry, meta);
       out[npc.id] = entry;
     }
     // Saved threads for NPCs this session hasn't registered yet are kept as they are
@@ -3435,23 +3466,143 @@ export default class NPCManager {
   }
 
   /**
-   * Record what the server now holds, after a sync that included exportPhoneState().
-   * keyOf must match the one exportPhoneState was called with (SYNC_DELTAS_PLAN 2.1).
+   * A delta entry for a contact the server has stated a cursor for, or null when it must go whole
+   * (PHONE_STATE_DELTA_SYNC_PLAN 3.5). Pure: nothing is recorded until markPhoneStateSynced.
    */
-  markPhoneStateSynced(exported, { keyOf = JSON.stringify } = {}) {
-    if (!exported || typeof exported !== 'object') return;
-    for (const [npcId, entry] of Object.entries(exported)) {
-      this._phoneStateSent.set(npcId, keyOf(entry));
+  _phoneDelta(npc, entry, key, keyOf) {
+    const C = NPCManager;
+    const ack = this._phoneAck.get(npc.id);
+    if (!ack) return null;
+    const rows = this._phoneRows(npc);
+    const { acked, base } = ack;
+    if (base + rows.length < acked) return null;
+    // The confirmed rows the server still holds must be the rows it was given
+    const lo = Math.max(acked - C.PHONE_HISTORY_MAX_MESSAGES, base, 0);
+    const prefix = rows.slice(lo - base, acked - base);
+    if (keyOf(prefix.map(C._phoneRowWithoutRead)) !== ack.prefixKey) return null;
+    const read = [];
+    for (let i = 0; i < prefix.length; i++) {
+      const pos = lo + i;
+      if (!prefix[i].read) {
+        if (!ack.unread.has(pos)) return null; // a confirmed row unread that the server holds as read
+      } else if (ack.unread.has(pos)) {
+        read.push(pos);
+      }
     }
+    const add = rows.slice(acked - base);
+    if (add.length > C.PHONE_HISTORY_MAX_MESSAGES) return null;
+    const wire = { seq: acked };
+    const last = acked - 1 - base;
+    if (acked > 0 && last >= 0 && last < rows.length) {
+      const row = rows[last];
+      wire.after = [row.type, typeof row.timestamp === 'number' ? row.timestamp : null, [...row.text].length];
+    }
+    if (add.length > 0) wire.add = add;
+    if (read.length > 0) wire.read = read;
+    let changed = add.length > 0 || read.length > 0;
+    for (const name of C.PHONE_FIELD_NAMES) {
+      const has = entry[name] !== undefined;
+      if ((has ? keyOf(entry[name]) : undefined) === ack.fields[name]) continue;
+      wire[name] = has ? entry[name] : null;
+      changed = true;
+    }
+    if (!changed) return null; // nothing a delta can say: send the whole form
+    const newAcked = base + rows.length;
+    this._phoneWire.set(wire, {
+      kind: 'delta', key, expected: acked + add.length,
+      ack: this._phoneAckFor(rows, newAcked, base, entry, keyOf)
+    });
+    return wire;
   }
 
-  _phoneStateEntry(npc) {
+  static _phoneRowWithoutRead(row) {
+    const copy = { ...row };
+    delete copy.read;
+    return copy;
+  }
+
+  /**
+   * The ack record for a thread the server holds up to position `acked` (exclusive), where `rows`
+   * is the in-memory thread and `base` the position of rows[0]: a key of the rows in the server's
+   * window with `read` left out, the positions still unread, and a key per field.
+   */
+  _phoneAckFor(rows, acked, base, entry, keyOf) {
     const C = NPCManager;
-    // An exact mirror of sanitize_phone_state_entry (game.rb), so the seed built
-    // from the bootstrap matches this export and the thread is not resent on the
-    // first sync after a load (SYNC_DELTAS_PLAN 2.1).
-    const history = (this.conversationHistory.get(npc.id) || [])
-      .slice(-C.PHONE_HISTORY_MAX_MESSAGES)
+    const lo = Math.max(acked - C.PHONE_HISTORY_MAX_MESSAGES, base, 0);
+    const window = rows.slice(lo - base, acked - base);
+    const unread = new Set();
+    window.forEach((row, i) => { if (!row.read) unread.add(lo + i); });
+    const fields = {};
+    for (const name of C.PHONE_FIELD_NAMES) {
+      if (entry[name] !== undefined) fields[name] = keyOf(entry[name]);
+    }
+    return { acked, base, prefixKey: keyOf(window.map(C._phoneRowWithoutRead)), unread, fields };
+  }
+
+  /**
+   * Record what the server now holds, after a sync that included exportPhoneState().
+   * keyOf must match the one exportPhoneState was called with (SYNC_DELTAS_PLAN 2.1).
+   * serverSeq and resync are the answer's phoneSeq and phoneResync (PHONE_STATE_DELTA_SYNC_PLAN 3.5):
+   * a delta is confirmed only when the server lists the cursor it should have reached.
+   * @returns {string[]} contacts now needing a whole form
+   */
+  markPhoneStateSynced(exported, { keyOf = JSON.stringify, serverSeq = null, resync = null } = {}) {
+    const needWhole = [];
+    if (!exported || typeof exported !== 'object') return needWhole;
+    const refused = new Set(Array.isArray(resync) ? resync.filter(id => typeof id === 'string') : []);
+    const stated = id => {
+      if (!serverSeq || typeof serverSeq !== 'object' || Array.isArray(serverSeq)) return null;
+      if (!Object.prototype.hasOwnProperty.call(serverSeq, id)) return null;
+      return Number.isInteger(serverSeq[id]) ? serverSeq[id] : null;
+    };
+    for (const [npcId, entry] of Object.entries(exported)) {
+      const meta = this._phoneWire.get(entry);
+      if (meta && meta.kind === 'delta') {
+        if (!refused.has(npcId) && stated(npcId) === meta.expected) {
+          this._phoneAck.set(npcId, meta.ack);
+          this._phoneStateSent.set(npcId, meta.key);
+        } else {
+          // Refused, unlisted or listed at another number: the server did not take it as a delta
+          this._phoneNeedsWhole.add(npcId);
+          needWhole.push(npcId);
+        }
+        continue;
+      }
+      // A whole form, the marker, or an entry this manager did not build
+      this._phoneStateSent.set(npcId, meta ? meta.key : keyOf(entry));
+      this._phoneNeedsWhole.delete(npcId);
+      const cursor = stated(npcId);
+      if (meta && meta.ack && cursor !== null && cursor === meta.carried) this._phoneAck.set(npcId, meta.ack);
+      else this._phoneAck.delete(npcId);
+    }
+    return needWhole;
+  }
+
+  /**
+   * The server refused a delta (phoneResync): send these contacts whole next time. Ids are used as
+   * map keys only, and only for contacts this manager has.
+   * @returns {string[]} the ids newly flagged
+   */
+  requirePhoneResync(ids) {
+    const added = [];
+    if (!Array.isArray(ids)) return added;
+    for (const id of ids) {
+      if (typeof id !== 'string' || !this.npcs.has(id)) continue;
+      if (!this._phoneNeedsWhole.has(id)) added.push(id);
+      this._phoneNeedsWhole.add(id);
+    }
+    return added;
+  }
+
+  /** The whole in-memory thread as rows, filtered and mapped as the server's sanitiser would. */
+  _phoneRows(npc) {
+    return this._phoneRowsFrom(this.conversationHistory.get(npc.id) || []);
+  }
+
+  /** Filter and map message rows exactly as the server's sanitiser keeps them. */
+  _phoneRowsFrom(list) {
+    const C = NPCManager;
+    return list
       .filter(msg => msg && typeof msg === 'object' && typeof msg.type === 'string' && typeof msg.text === 'string' && msg.text)
       // game.rb drops a line whose type is too long, and a call row whose text is not the plain engine shape
       .filter(msg => C.cpWithin(msg.type, C.MAX_PHONE_TYPE_CHARS))
@@ -3491,6 +3642,15 @@ export default class NPCManager {
         copy.read = !!msg.read;
         return copy;
       });
+  }
+
+  _phoneStateEntry(npc) {
+    const C = NPCManager;
+    // An exact mirror of sanitize_phone_state_entry (game.rb), so the seed built
+    // from the bootstrap matches this export and the thread is not resent on the
+    // first sync after a load (SYNC_DELTAS_PLAN 2.1).
+    const history = this._phoneRowsFrom((this.conversationHistory.get(npc.id) || [])
+      .slice(-C.PHONE_HISTORY_MAX_MESSAGES));
     const storyState = typeof npc.storyState === 'string' &&
       C.utf8ByteLength(npc.storyState) <= C.PHONE_STORY_STATE_MAX_BYTES ? npc.storyState : null;
     // A call in flight or a callback waiting is saved with its contact (plan 2.7, A4)
@@ -3538,18 +3698,29 @@ export default class NPCManager {
    * Applied now to NPCs already registered, otherwise when registerNPC sees them.
    * @param {Object} saved - { npcId: entry }
    * @param {Object} [opts]
+   * @param {Object} [opts.seq] - { npcId: cursor }, the bootstrap's savedPhoneSeq
    * @param {function} [opts.keyOf] - how the seed is serialised for the
    *   "changed since last save" compare (SYNC_DELTAS_PLAN 2.1). Must match the
    *   one exportPhoneState uses; the sync passes stableJson so the jsonb-reordered
    *   saved entry matches the client's export and is not resent.
    */
-  restorePhoneState(saved, { keyOf = JSON.stringify } = {}) {
+  restorePhoneState(saved, { keyOf = JSON.stringify, seq = null } = {}) {
     if (!saved || typeof saved !== 'object') return;
+    const C = NPCManager;
     for (const [npcId, entry] of Object.entries(saved)) {
       if (!entry || typeof entry !== 'object') continue;
       this._savedPhoneState.set(npcId, entry);
       // The server holds this already; only send it again once it changes
       this._phoneStateSent.set(npcId, keyOf(entry));
+      // Arm deltas for this contact when the server stated a usable cursor for it (savedPhoneSeq):
+      // an Integer within bounds and no smaller than the saved thread. Anything else leaves it unarmed.
+      this._phoneAck.delete(npcId);
+      const cursor = seq && typeof seq === 'object' && Object.prototype.hasOwnProperty.call(seq, npcId) ? seq[npcId] : null;
+      const rows = entry.history;
+      if (Number.isInteger(cursor) && cursor <= C.PHONE_SEQ_MAX && Array.isArray(rows) && cursor >= rows.length &&
+          rows.every(row => row && typeof row === 'object' && !Array.isArray(row))) {
+        this._phoneAck.set(npcId, this._phoneAckFor(rows, cursor, cursor - rows.length, entry, keyOf));
+      }
       if (this.npcs.has(npcId)) this._applySavedPhoneState(npcId);
     }
     console.log(`📱 Restored saved phone state for ${Object.keys(saved).length} contact(s)`);
@@ -3798,6 +3969,7 @@ export default class NPCManager {
     
     // Clear conversation history
     if (this.conversationHistory.has(npcId)) {
+      this._phoneNeedsWhole.add(npcId);
       this.conversationHistory.set(npcId, []);
       console.log(`[NPCManager] Cleared conversation history for ${npcId}`);
     }
@@ -3837,6 +4009,7 @@ export default class NPCManager {
 
     // Remove NPC from registry
     this.npcs.delete(npcId);
+    this._phoneNeedsWhole.add(npcId);
     this.conversationHistory.delete(npcId);
     // Keys are composite (`${npcId}:${eventPattern}:${handlerIndex}`), so a bare
     // delete(npcId) never matched anything — delete every key for this NPC.
