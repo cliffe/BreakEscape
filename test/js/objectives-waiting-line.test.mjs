@@ -79,7 +79,7 @@ test('a waiting task with a waitingLine shows ticked-pending and the line', () =
 
 test('the line is escaped', () => {
     const m = manager([col({ waitingLine: '<b>x</b>' })]);
-    m._loadCompletions.set('collect_two', []);
+    m._loadCompletions.set('collect_two', ['locksmith']);
     assert.match(render(m), /&lt;b>x&lt;\/b>/);
 });
 
@@ -103,4 +103,30 @@ test('the line goes when the task completes', async () => {
     const html = render(m);
     assert.doesNotMatch(html, /tell the locksmith/);
     assert.match(html, /task-completed/);
+});
+
+test('a skipped task never shows the waiting line, even with a stale entry', () => {
+    const m = manager([col({ waitingLine: 'Go and tell the locksmith.', status: 'skipped' })]);
+    m._loadCompletions.set('collect_two', ['locksmith']);
+    assert.equal(m.isWaitingForListener('collect_two'), false);
+    const html = render(m);
+    assert.doesNotMatch(html, /task-waiting|tell the locksmith/);
+    assert.match(html, /task-skipped/);
+});
+
+test('a completing task keeps the waiting style and line', () => {
+    const m = manager([col({ waitingLine: 'Go and tell the locksmith.', status: 'completing' })]);
+    const html = render(m);
+    assert.match(html, /task-waiting/);
+    assert.match(html, /task-icon">~</);
+    assert.match(html, /tell the locksmith/);
+});
+
+test('an entry with an empty waitFor is not waiting for a listener', () => {
+    const m = manager([col({ waitingLine: 'Go and tell the locksmith.' })]);
+    m._loadCompletions.set('collect_two', []);
+    assert.equal(m.isWaitingForListener('collect_two'), false);
+    const html = render(m);
+    assert.doesNotMatch(html, /task-waiting|tell the locksmith/);
+    assert.match(html, /task-icon">○</);
 });
