@@ -859,7 +859,7 @@ module BreakEscape
 
     # True when any held item is a notepad, whatever name or id an old client-built copy carries.
     def notepad_held?
-      Array(player_state['inventory']).any? { |i| i.is_a?(Hash) && i['type'] == 'notepad' }
+      Array(player_state['inventory']).any? { |i| i.is_a?(Hash) && i['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE }
     end
 
     def add_inventory_item!(item, fact_source: false)
@@ -1013,7 +1013,7 @@ module BreakEscape
       found = inventory.any? do |item|
         # A notepad or a room-map cup is built by the client, with no scenario
         # copy to check its id against, so it never counts as a key (M6).
-        next false if item['type'] == 'notepad' || item['decor'] == true
+        next false if item['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE || item['decor'] == true
         # A dispensed coffee, water or fridge item is minted by the server and opens nothing
         next false if item['dispensed'] == true
         # An object added to a room with no server-known source is a bare client

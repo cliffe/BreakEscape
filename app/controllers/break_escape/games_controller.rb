@@ -1508,7 +1508,7 @@ module BreakEscape
           client_item = item.to_unsafe_h
           # The Notepad: the client's hash only says "add it". The server stores its own fixed
           # copy, at most one per game; a repeat is a quiet success.
-          if client_item['type'] == 'notepad'
+          if client_item['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE
             return render json: { success: true, already: true } if @game.notepad_held?
 
             @game.add_inventory_item!(NOTEPAD_ITEM.deep_dup)
@@ -4059,7 +4059,7 @@ module BreakEscape
     # fields. Same fields as the client's notepadItemData(); nothing else is kept, so no lock
     # reference, flag list, scenarioData or client text can ride in on it.
     NOTEPAD_ITEM = {
-      'type' => 'notepad',
+      'type' => BreakEscape::DeclaredGrants::NOTEPAD_TYPE,
       'name' => 'Notepad',
       'sprite' => 'notes5',
       'takeable' => true,
