@@ -102,6 +102,7 @@ Agent HaX: Their CTO, Dr Sarah Kim, asked for an emergency security consultant j
 #speaker:agent_0x99
 Agent HaX: You're the consultant Kim asked for. Stick to that.
 Agent HaX: Ghost probably had help from someone on the staff, so keep your eyes open.
+Agent HaX: You're carrying your field kit. It only works plugged into their server network, so you need their server room.
 Agent HaX: And keep your pick kit out of sight. If staff see you use it, you're not a consultant any more.
 -> first_step
 

@@ -44,6 +44,7 @@ VAR lockpicking_guide_offered = false
 VAR ssh_guide_offered = false
 VAR privesc_guide_offered = false
 VAR scanning_guide_offered = false
+VAR field_kit_connected = false
 VAR vulnerability_guide_offered = false
 VAR exploitation_guide_offered = false
 VAR scanning_exploitation_guide_offered = false
@@ -482,7 +483,7 @@ The exploit gets you root on the backup server. Ghost's deployment log is in the
 + [What's the full exploit chain?]
     Four flags. Gary's login gets the first. The backdoor gets root and the second.
     Anonymous FTP holds the other two: a server notice, and Ghost's encoded log. Decode that one.
-    Each flag goes in at the drop-site terminal.
+    The first three go in at the drop-site. The fourth is the code for Ghost's lockbox in the rack.
     -> support_hub
 
 + [Got it]
@@ -763,7 +764,7 @@ The answer's somewhere in the building. Check plaques, framed documents, adminis
     You have both key sets. Independent recovery is genuinely on the table, which it wasn't an hour ago.
 - else:
     {offline_keys_recovered:
-        You have the escrow set. That's eight hours to the wards on its own. Ghost's key material from the staging cache would make it four.
+        You have the offline keys. That's eight hours to the wards on its own. Ghost's key drive from the lockbox would make it four.
     - else:
         Right now the console takes a restore manifest and a ransom payment, and that's all.
     The escrow keys in the storage safe are what give you a choice.
@@ -948,9 +949,13 @@ That's the last decision of this mission.
 {cover_burned and not insider_identified and not mission_complete:
     -> doors_nudge ->
 }
+{scanning_guide_offered and not field_kit_connected and not flag_ssh_submitted:
+    Plug your field kit into the spare network port in the server room. Nothing else in the building reaches the backup server.
+    -> support_hub
+}
 {scanning_guide_offered and not flag_ssh_submitted:
-    You're in the server room. Map the backup server from the Kali terminal, then get an SSH session with Gary's shared credential.
-    Each flag goes in the drop-site.
+    You're in the server room. Map the backup server from the Kali console, then get an SSH session with Gary's shared credential.
+    The first three go in at the drop-site. The fourth is the code for Ghost's lockbox in the rack.
     -> support_hub
 }
 {not dr_kim_met:
@@ -968,15 +973,15 @@ That's the last decision of this mission.
 }
 {restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered:
     The console has its restore point. The escrow keys in the emergency storage safe are what stop the ransom being your only way through it.
-    {flag_ssh_submitted and flag_proftpd_submitted and flag_database_submitted and not flag_ghost_log_submitted: Next task is Ghost's operational log. It's the last flag, and it names the badge and opens their staging cache.}
+    {flag_ssh_submitted and flag_proftpd_submitted and flag_database_submitted and not flag_ghost_log_submitted: Next is Ghost's operational log, still on that server. It's the last flag, and it holds the code for the lockbox in the rack.}
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and not flag_ghost_log_submitted:
-    Escrow plus manifest: eight hours to the wards. Ghost's key material makes it four. It's in the locked staging cache. Ghost's log flag opens it.
+    Offline keys plus manifest: eight hours to the wards. Ghost's key drive makes it four. It's in the lockbox. The code is in Ghost's log.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and flag_ghost_log_submitted:
-    Escrow keys and a restore point: eight hours to the wards. Ghost's key material is in the staging cache. Take it and you've got four.
+    Offline keys and a restore point: eight hours to the wards. Ghost's key drive is in the open lockbox. Take it and it's four.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered:

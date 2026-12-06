@@ -190,13 +190,6 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
         Agent HaX: Their lead in the IT cabinet came out that night.
     }
 }
-{ghost_clinical_cut and not bed2_pump_hijacked:
-    {ghost_keys_used:
-        Agent HaX: You pulled their lead from the IT cabinet before they used it on Ward 3. Taking their keys let them back into the servers anyway.
-    - else:
-        Agent HaX: You pulled their lead from the IT cabinet before they used it on Ward 3.
-    }
-}
 
 // The stance choice: sets player_cold / player_shaken, paid off in the final reflection.
 * [That's Derek's arithmetic. Social Fabric did the same sums.]

@@ -69,6 +69,24 @@
       "optional": false
     },
     {
+      "id": "safetynet_field_kit",
+      "label": "SAFETYNET Field Kit",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "lock_vm_launcher_rooting_for_a_win",
+      "label": "Vm Launcher Rooting For A Win",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_flag_station_dropsite",
+      "label": "Flag Station Dropsite",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "reception_desk_visitor_log",
       "label": "Reception Desk Visitor Log",
       "kind": "item",
@@ -213,12 +231,6 @@
       "optional": true
     },
     {
-      "id": "lock_vm_launcher_rooting_for_a_win",
-      "label": "Vm Launcher Rooting For A Win",
-      "kind": "lock",
-      "optional": false
-    },
-    {
       "id": "photo_frame_emma_s_birthday",
       "label": "Photo Frame - Emma's Birthday",
       "kind": "item",
@@ -273,8 +285,8 @@
       "optional": false
     },
     {
-      "id": "safetynet_field_console",
-      "label": "SAFETYNET Field Console",
+      "id": "kali_console",
+      "label": "Kali Console",
       "kind": "vm",
       "optional": false
     },
@@ -328,7 +340,7 @@
     },
     {
       "id": "lock_entropy_staging_cache",
-      "label": "ENTROPY Staging Cache<br/>Flag lock",
+      "label": "ENTROPY Lockbox<br/>Flag lock",
       "kind": "lock",
       "optional": false
     },
@@ -351,8 +363,14 @@
       "optional": false
     },
     {
-      "id": "entropy_staging_cache",
-      "label": "ENTROPY Staging Cache",
+      "id": "entropy_lockbox",
+      "label": "ENTROPY Lockbox",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_server_network_port",
+      "label": "Spare Network Port",
       "kind": "lock",
       "optional": false
     },
@@ -628,7 +646,7 @@
     },
     {
       "id": "vmch_submit_ghost_log_flag",
-      "label": "Recover Ghost's operational log and submit the flag",
+      "label": "Recover Ghost's operational log and use its code on the ENTROPY lockbox",
       "kind": "vm",
       "optional": false
     },
@@ -691,6 +709,21 @@
       "from": "lock_pick_kit",
       "to": "door_security_office",
       "soft": true
+    },
+    {
+      "from": "reception_lobby",
+      "to": "safetynet_field_kit",
+      "soft": false
+    },
+    {
+      "from": "safetynet_field_kit",
+      "to": "lock_vm_launcher_rooting_for_a_win",
+      "soft": false
+    },
+    {
+      "from": "safetynet_field_kit",
+      "to": "lock_flag_station_dropsite",
+      "soft": false
     },
     {
       "from": "reception_lobby",
@@ -889,7 +922,7 @@
     },
     {
       "from": "server_room",
-      "to": "safetynet_field_console",
+      "to": "kali_console",
       "soft": false
     },
     {
@@ -969,7 +1002,12 @@
     },
     {
       "from": "server_room",
-      "to": "entropy_staging_cache",
+      "to": "entropy_lockbox",
+      "soft": false
+    },
+    {
+      "from": "server_room",
+      "to": "lock_server_network_port",
       "soft": false
     },
     {
@@ -1234,11 +1272,11 @@
     },
     {
       "from": "lock_vm_launcher_rooting_for_a_win",
-      "to": "safetynet_field_console",
+      "to": "kali_console",
       "soft": false
     },
     {
-      "from": "safetynet_field_console",
+      "from": "kali_console",
       "to": "vmch_submit_database_flag",
       "soft": false
     },

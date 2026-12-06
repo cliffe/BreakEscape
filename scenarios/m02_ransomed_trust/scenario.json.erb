@@ -42,7 +42,7 @@
 # - Ransomware display minigame (infected terminals)
 # - Backup recovery minigame (restore hospital systems), fed by flag rewards:
 #   flag 3 pays out a Verified Restore Manifest (no restore of any kind without
-#   it) and flag 4 opens the staging cache holding Ghost's key material (the
+#   it) and flag 4 opens the lockbox holding Ghost's key drive (the
 #   four-hour combined restore)
 #
 # ROOM LAYOUT (verified overlap-free by scripts/validate_scenario.rb):
@@ -249,7 +249,6 @@ ops_escrow_bed4 = [
           { "text": "WARD 3 PUMP: found and isolated", "style": "entry", "condition": "globalVars.bed2_saved_at_bed" },
           { "text": "WARD 3 PUMP: cut at the source", "style": "entry", "condition": "globalVars.bed2_found_by_doyle" },
           { "text": "WARD 3 PUMP: patient arrested", "style": "warning", "condition": "globalVars.bed2_arrested" },
-          { "text": "WARD 3 PUMP: cut before they used it", "style": "entry", "condition": "globalVars.ghost_clinical_cut && !globalVars.bed2_pump_hijacked" },
           { "text": "" },
           { "text": "── DECISION ──",                                      "style": "section-header" },
           { "text": "RANSOM PAID: £150,000 to Ransomware Incorporated; ENTROPY funded",   "style": "entry", "condition": "globalVars.paid_ransom" },
@@ -490,9 +489,9 @@ ops_escrow_bed4 = [
             server and handleFlagTasksUpdated ignore 'locked', so an early flag 4 counts. %>
         {
           "taskId": "submit_ghost_log_flag",
-          "title": "Recover Ghost's operational log and submit the flag",
+          "title": "Recover Ghost's operational log and use its code on the ENTROPY lockbox",
           "type": "submit_flags",
-          "targetFlags": ["flag_station_dropsite:hospital_backup_server-flag4"],
+          "targetFlags": ["hospital_backup_server:flag_4"],
           "targetCount": 1,
           "currentCount": 0,
           "showProgress": true,
@@ -665,6 +664,15 @@ ops_escrow_bed4 = [
       "puzzle_graph_role": "tool",
       "puzzle_graph_unlocks": ["it_department", "it_filing_cabinet", "security_office"],
       "puzzle_graph_optional": true
+    },
+    {
+      "type": "briefcase13",
+      "id": "safetynet_field_kit",
+      "name": "SAFETYNET Field Kit",
+      "takeable": true,
+      "observations": "The case for your Kali console and SAFETYNET drop-site uplink. They need a live port on the hospital's server network.",
+      "puzzle_graph_role": "tool",
+      "puzzle_graph_unlocks": ["vm_launcher_rooting_for_a_win", "flag_station_dropsite"]
     }
   ],
 
@@ -1176,14 +1184,14 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:access_server_room",
               "onceOnly": true,
               "setGlobal": { "scanning_guide_offered": true, "ssh_guide_offered": true },
-              "sendTimedMessage": { "delay": 1800, "message": "Server room. The Kali terminal's your attack box, the drop-site takes the flags. Map the backup server, then get an SSH foothold. Recon and SSH guides on request." }
+              "sendTimedMessage": { "delay": 1800, "message": "Server room. Plug your field kit into the spare network port on the back wall. Then you'll have the Kali console and the drop-site." }
             },
             {
               "eventPattern": "object_interacted",
               "condition": "data.objectType === 'vm-launcher'",
               "onceOnly": true,
               "setGlobal": { "scanning_exploitation_guide_offered": true },
-              "sendTimedMessage": { "delay": 1200, "message": "You're on the Kali terminal, your attack box. Want the whole path, from the first Nmap scan to a Metasploit shell? Ask for the scanning-and-exploitation guide." }
+              "sendTimedMessage": { "delay": 1200, "message": "You're on the Kali console. Want the whole path, from the first Nmap scan to a Metasploit shell? Ask for the scanning-and-exploitation guide." }
             },
             {
               "eventPattern": "objective_task_completed:submit_ssh_flag",
@@ -1210,11 +1218,11 @@ ops_escrow_bed4 = [
               <%# S7a: ghost_strike_go (last, so the other keys are set when it is heard) starts
                   bed2_hijack_arm, Ghost's strike on Ward 3. Only this live, once-only mapping sets
                   it, so a save already past flag 4 never arms. The plan's merged flag-4 text
-                  is one 29-word message here (the badge, then the open staging
-                  cache), under the 30-word voicing limit. "Then the Recovery Console" moved to HaX's
+                  is one 25-word message here (the badge, then the key
+                  drive), under the 30-word voicing limit. "Then the Recovery Console" moved to HaX's
                   post-strike pointer (on bed2_crisis_over). %>
               "setGlobal": { "flag_ghost_log_submitted": true, "backdoor_fully_exploited": true, "network_isolated": true, "ghost_strike_go": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Ghost's log names the badge that held the doors: SC-4471, 'a post, not a payroll'. Find out whose before naming anybody. The staging cache is open, with Ghost's keys inside." }
+              "sendTimedMessage": { "delay": 1500, "message": "Ghost's log names the badge that held the doors: SC-4471, 'a post, not a payroll'. Find out whose it is first. Take the key drive." }
             },
 <%# Flag-reward artefacts. The console reads the inventory for these items; the
     globals only drive HaX's lines, the console's observation text and the Ink. %>
@@ -1291,7 +1299,7 @@ ops_escrow_bed4 = [
               "onceOnly": true,
               "setGlobal": { "insider_badge_id_found": true },
               "unlockAim": "identify_inside_asset",
-              <%# Impl review R1 finding 8: the second half of the flag-4 text (the staging cache) now
+              <%# Impl review R1 finding 8: the second half of the flag-4 text (the key drive) now
                   sits in the 1.5 s message above, as the plan's merged text, so two toasts do not stack. %>
               "completeTask": "unmask_ghost_badge"
             },
@@ -1632,7 +1640,7 @@ ops_escrow_bed4 = [
               "sendTimedMessage": { "delay": 30000, "message": "Before the comms relay: whoever carries SC-4471 is still in the building. The rota shows who stands that post. Name them first." }
             },
             {
-              "_comment": "Blind-run fix: the strike fired with Ghost's text only, and a blind tester had no direction. HaX points at Ward 3 without naming the Device Register or the monitor. Appended last (indexed). Ghost's text lands 1 s after the strike, this 4 s after. Silent after a port-17 cut (no strike then).",
+              "_comment": "Blind-run fix: the strike fired with Ghost's text only, and a blind tester had no direction. HaX points at Ward 3 without naming the Device Register or the monitor. Appended last (indexed). Ghost's text lands 1 s after the strike, this 4 s after.",
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
               "condition": "value === true && !globalVars.ghost_clinical_cut",
               "onceOnly": true,
@@ -1683,6 +1691,20 @@ ops_escrow_bed4 = [
               "onceOnly": true,
               "setGlobal": { "bay_b_death_told": true },
               "sendTimedMessage": { "delay": 2000, "message": "Ward 3's desk isn't answering. Word from Bay B: one of their two has died. The monitors came back too late for her." }
+            },
+            {
+              "_comment": "5C: the field kit is plugged in. Appended last (indexed). No setGlobal, so no twin.",
+              "eventPattern": "global_variable_changed:field_kit_connected",
+              "onceOnly": true,
+              "condition": "value === true",
+              "sendTimedMessage": { "delay": 1500, "message": "Field kit's live. You're on the backup server's network. Start with a scan from the Kali console. Recon and SSH guides on request." }
+            },
+            {
+              "_comment": "5D: the player examined the port 17 lead before the strike, so HaX points back to it once the strike has started. Silent for a player who never looked. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_pump_hijacked",
+              "condition": "value === true && globalVars.port17_lead_seen === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 9000, "message": "The grey lead you saw on port 17 is Ghost's way onto the ward. Pulling it cuts them off. The pump they changed stays changed." }
             }
           ]
         },
@@ -1789,9 +1811,9 @@ ops_escrow_bed4 = [
               "sendTimedMessage": { "delay": 1000, "message": "You read my log. One pump on Ward 3 is mine now. So are the lights. Three minutes." }
             },
             {
-              "_comment": "Port 17 pulled before flag 4: no strike (bed2_hijack_arm's condition fails). A pull inside the 5 s arm window is too late for this text and is silent: accepted (2.3.6).",
+              "_comment": "Retired: port 17 cannot be pulled before the strike, so this condition never holds. It stays at this index because once-only records are keyed by position.",
               "eventPattern": "global_variable_changed:ghost_strike_go",
-              "condition": "value === true && globalVars.ghost_clinical_cut === true",
+              "condition": "value === true && globalVars.ghost_clinical_cut === true && !globalVars.ghost_clinical_cut",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 3000, "message": "You pulled my lead before I could use it on Ward 3." }
             },
@@ -1823,14 +1845,14 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:bed2_back",
-              "condition": "value === true && !globalVars.ransom_decision_made",
+              "condition": "value === true && !globalVars.ransom_decision_made && !globalVars.ghost_clinical_cut",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "message": "Bed 2 is alive. For now." }
             },
             {
               "_comment": "S7a: bed2_back after a restore chosen before flag 4 (index 14's twin): the choice is made, so no 'eight hours' threat.",
               "eventPattern": "global_variable_changed:bed2_back",
-              "condition": "value === true && globalVars.ransom_decision_made",
+              "condition": "value === true && globalVars.ransom_decision_made && !globalVars.ghost_clinical_cut",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "message": "Bed 2 is alive. That one was a warning." }
             },
@@ -3081,10 +3103,10 @@ ops_escrow_bed4 = [
           "takeable": false,
           "observations": "A grey patch lead from port 17 of the comms cabinet. It has no label.",
           "triggerOnInteract": [
-            { "type": "confirm_action", "condition": "!globalVars.bed2_pump_hijacked && !globalVars.ghost_clinical_cut",
-              "text": "Pull the unlogged lead on port 17? It feeds the clinical device switch, and nobody logged it.",
-              "confirmLabel": "Pull the lead", "cancelLabel": "Leave it", "closeX": true,
-              "onConfirm": [ { "type": "set_global", "key": "ghost_clinical_cut", "value": true } ] },
+            { "type": "hint", "display": "panel", "title": "Port 17 Lead", "condition": "!globalVars.bed2_pump_hijacked && !globalVars.ghost_clinical_cut",
+              "message": "It runs into the clinical device switch, which carries the ward's bedside devices. Gary's patch log has no entry for it." },
+            { "type": "set_global", "condition": "!globalVars.bed2_pump_hijacked && !globalVars.ghost_clinical_cut && !globalVars.port17_lead_seen",
+              "key": "port17_lead_seen", "value": true },
             { "type": "confirm_action", "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut",
               "text": "Pull the unlogged lead on port 17? Ghost loses every ward device. Ward 3 won't know which pump they changed.",
               "confirmLabel": "Pull the lead", "cancelLabel": "Leave it", "closeX": true,
@@ -3162,10 +3184,11 @@ ops_escrow_bed4 = [
         {
           "type": "vm-launcher",
           "id": "vm_launcher_rooting_for_a_win",
-          "name": "SAFETYNET Field Console",
+          "name": "Kali Console",
           "sprite": "vm-launcher-kali",
           "takeable": false,
-          "observations": "Your SAFETYNET field box -- the Kali kit you patched into the server room's isolated segment, the one point in the building that can still reach the backup server's network. HaX pushes your tools and field guides to it from here.",
+          "revealOnGlobal": "field_kit_connected",
+          "observations": "Your Kali console, on the backup server's network through the spare port. From here you can reach the backup server. HaX sees what you pull off it, and pushes your tools and field guides here.",
           "hacktivityMode": <%= vm_context && vm_context['hacktivity_mode'] ? 'true' : 'false' %>,
           "vm": <%= vm_object('attack_vm', {"id":1,"title":"kali","ip":"172.16.0.2","enable_console":true}) %>,
           "showPostit": true,
@@ -3179,40 +3202,37 @@ ops_escrow_bed4 = [
           "id": "flag_station_dropsite",
           "name": "SAFETYNET Drop-Site Terminal",
           "takeable": false,
-          "observations": "Secure terminal for submitting intercepted intelligence and VM flags",
+          "revealOnGlobal": "field_kit_connected",
+          "observations": "The uplink from your field kit. The first three flags you take off the backup server go to SAFETYNET here, and HaX sends back what they unlock.",
           "acceptsVms": ["hospital_backup_server"],
           "acceptsVmLabels": { "hospital_backup_server": "St. Catherine's backup server" },
-          "flags": <%= flags_for_vm('hospital_backup_server', ['flag{ssh_access_granted}', 'flag{proftpd_backdoor_exploited}', 'flag{database_backup_located}', 'flag{ghost_operational_log}']) %>,
-          <%# rewards[i] pairs with flags[i]. flags 1 and 2 used to fire emit_events
+          "flags": <%= flags_for_vm_slice('hospital_backup_server', 0, 3, ['flag{ssh_access_granted}', 'flag{proftpd_backdoor_exploited}', 'flag{database_backup_located}']) %>,
+          "hintOnlyFlags": { "hospital_backup_server:flag_4": "That is the code from Ghost's log. It opens the ENTROPY lockbox in the rack, not this terminal." },
+          <%# rewards[i] pairs with flags[i] (three of each). flags 1 and 2 used to fire emit_events
               (ssh_flag_submitted / proftpd_flag_submitted) that nothing listened to --
               the whole thread keys on objective_task_completed:submit_*_flag -- so they
-              showed only a toast. R18: each now prints a small carried artefact the VM
+              showed only a toast. R18: each pays out a small carried artefact the VM
               already holds (Gary's recovery crib for the SSH foothold, the root-only
-              deployment log for the ProFTPD step), matching flags 3/4. %>
+              deployment log for the ProFTPD step, the restore manifest for flag 3).
+              Flag 4 is not here: it is the code for the ENTROPY Lockbox. %>
           "flagRewards": [
             {
               "type": "give_item",
               "item_name": "Gary's Recovery Crib Sheet",
               "label": "SSH foothold confirmed: a page lifted from Gary's account.",
-              "description": "SSH access flag submitted - the drop-site prints the recovery crib lifted from Gary's account"
+              "description": "SSH access flag submitted - HaX sends back the recovery crib lifted from Gary's account"
             },
             {
               "type": "give_item",
               "item_name": "Equipment Deployment Log",
               "label": "ProFTPD backdoor exploited: root on the backup server, with Ghost's deployment log.",
-              "description": "ProFTPD exploitation flag submitted - root access prints Ghost's equipment deployment log"
+              "description": "ProFTPD exploitation flag submitted - HaX sends back Ghost's equipment deployment log"
             },
             {
               "type": "give_item",
               "item_name": "Verified Restore Manifest",
-              "label": "Backup catalogue mapped: a verified restore manifest is cut.",
-              "description": "Database backup flag submitted - the drop-site cuts a verified restore manifest from the recovered catalogue"
-            },
-            {
-              "type": "unlock_object",
-              "objectId": "entropy_staging_cache",
-              "label": "Ghost's operational log recovered: the ENTROPY staging cache opens.",
-              "description": "Ghost's operational log submitted - ENTROPY Staging Cache unlocks automatically"
+              "label": "Backup catalogue mapped: HaX sends back a verified restore manifest.",
+              "description": "Database backup flag submitted - HaX sends back a verified restore manifest from the recovered catalogue"
             }
           ],
 <%# The recovery console will not run without this. It is the flag-3 payout: the
@@ -3246,8 +3266,8 @@ ops_escrow_bed4 = [
               "name": "Verified Restore Manifest",
               "takeable": true,
               "readable": true,
-              "text": "SAFETYNET DROP-SITE // VERIFIED RESTORE MANIFEST\nCut from the backup catalogue inside the database backup you located on <%= json_text(backup_server_ip) %>.\n\nSNAPSHOT     TYPE           STATUS\nTue 23:00    nightly full   CLEAN     <-- restore point\nWed 23:00    nightly full   TAINTED   (dropper staged Wed 21:12)\nThu 23:00    nightly full   TAINTED\nFri 01:00    incremental    TAINTED\nFri 02:47    --             ENCRYPTION EVENT\n\nEvery system image since Tuesday night carries ENTROPY's dropper. Rebuild from any of them and the wards go dark again inside the hour.\n\nLoad into the Hospital Recovery Console, server room. This tells the console which images it can trust. Patient records are decrypted in place with whichever key set you give it -- and that decides how long it takes.",
-              "observations": "The drop-site's payout for the database backup: a verified restore manifest, cut from the catalogue you pulled off the backup server. It names the one clean snapshot. The recovery console will not restore anything without it.",
+              "text": "VERIFIED RESTORE MANIFEST // ST. CATHERINE'S BACKUP CATALOGUE\nBuilt from the backup catalogue on <%= json_text(backup_server_ip) %>.\n\nSNAPSHOT     TYPE           STATUS\nTue 23:00    nightly full   CLEAN     <-- restore point\nWed 23:00    nightly full   TAINTED   (dropper staged Wed 21:12)\nThu 23:00    nightly full   TAINTED\nFri 01:00    incremental    TAINTED\nFri 02:47    --             ENCRYPTION EVENT\n\nEvery system image since Tuesday night carries the attacker's dropper. Rebuild from any of them and the wards go dark again inside the hour.\n\nLoad into the Hospital Recovery Console, server room. The console restores system images from the clean snapshot only. Patient records are decrypted in place with the key set loaded into the console, and the key set decides how long that takes.",
+              "observations": "HaX sent this back for the database backup flag: a verified restore manifest built from the hospital's own backup catalogue. It names the one clean snapshot. The recovery console will not restore anything without it.",
               "puzzle_graph_role": "key",
               "puzzle_graph_unlocks": "hospital_recovery_console"
             }
@@ -3286,7 +3306,7 @@ ops_escrow_bed4 = [
           ],
 <%# Gate: every source needs the Verified Restore Manifest (flag 3's drop-site reward).
     Offline adds the escrow keys from the safe; combined adds ENTROPY's own key
-    material, which sits in the staging cache that flag 4's reward opens. The console
+    material, which sits in the lockbox that flag 4 opens. The console
     lists each slot so the player can see exactly what it is still missing. %>
           "minigameData": {
             "consoleTitle": "ST. CATHERINE'S REGIONAL // CLINICAL RECOVERY CONSOLE",
@@ -3546,15 +3566,20 @@ ops_escrow_bed4 = [
         {
           "type": "safe",
           "id": "entropy_staging_cache",
-          "name": "ENTROPY Staging Cache",
+          "name": "ENTROPY Lockbox",
           "sprite": "entropy_drive_case1",
           "takeable": false,
           "locked": true,
           "lockType": "flag",
-          "observations": "A hardened container bolted inside the rack, not on any hospital asset register. Ghost staged from here. It unlocks automatically once Ghost's operational log flag is submitted at the drop-site -- the drop-site is the only place that flag can be submitted.",
+          "requires": "hospital_backup_server:flag_4",
+          "completesTask": "submit_ghost_log_flag",
+          "flagRewards": [
+            { "type": "set_global", "key": "flag_ghost_log_submitted", "value": true, "label": "Code accepted. The ENTROPY lockbox opens.", "description": "Ghost's operational log recovered" }
+          ],
+          "observations": "A steel lockbox bolted inside the rack, on no hospital asset list. Its keypad wants a long code, not a PIN.",
           "puzzle_graph_role": "lock",
           "puzzle_graph_aim": "unmask_inside_asset",
-          "puzzle_graph_note": "Flag-locked container: forces the full VM chain (SSH -> ProFTPD -> database -> Ghost's log) before the mission's ideological payload is readable",
+          "puzzle_graph_note": "Flag-locked directly by flag 4 (Ghost's operational log), as m01's encrypted archive.",
           "contents": [
             {
               "type": "text_file",
@@ -3594,6 +3619,30 @@ ops_escrow_bed4 = [
               "puzzle_graph_reveals": "confirms_the_inside_asset_personally_burned_the_players_cover"
             }
           ]
+        },
+        {
+          "type": "pc",
+          "id": "server_network_port",
+          "name": "Spare Network Port",
+          "sprite": "network_port_cabinet",
+          "position": { "x": 8.2, "y": 0.78 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A free port on the backup segment's patch panel. This is the only network in the building that still reaches the backup server.",
+          "observationVariants": [
+            { "condition": "globalVars.field_kit_connected", "value": "Your field kit is connected here." }
+          ],
+          "affordance": false,
+          "requiresItem": "safetynet_field_kit",
+          "requiresItemHint": "Nothing to plug in. Your field kit connects here.",
+          "triggerOnInteract": [
+            { "type": "hint", "condition": "globalVars.field_kit_connected", "title": "Spare Network Port", "message": "Your field kit is already connected here." },
+            { "type": "hint", "condition": "!globalVars.field_kit_connected", "title": "Field kit connected", "message": "The Kali console and the drop-site are set up and live." },
+            { "type": "set_global", "condition": "!globalVars.field_kit_connected", "key": "field_kit_connected", "value": true, "syncSoon": true }
+          ],
+          "puzzle_graph_role": "lock",
+          "puzzle_graph_aim": "exploit_entropy_backdoor"
         }
       ]
     },
@@ -4941,6 +4990,8 @@ ops_escrow_bed4 = [
     "bed2_back": false,
     "patient_bed2_deceased": false,
     "ghost_clinical_cut": false,
+    "port17_lead_seen": false,
+    "field_kit_connected": false,
     "ward3_lights_restored": false,
     "raval_lights_bark_done": false,
     "val_vouched": false,
