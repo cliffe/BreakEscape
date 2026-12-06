@@ -207,6 +207,30 @@ test('rule 3: a colour or size word moves before a noun-first key', () => {
     assert.equal(decorDisplayName('greyhound1'), 'Greyhound');
 });
 
+test('follow-up: sheet and displacement drop after the first word', () => {
+    assert.equal(decorDisplayName('door_sheet_32'), 'Door');
+    assert.equal(decorDisplayName('door_side_sheet_32'), 'Door side');
+    assert.equal(decorDisplayName('chair-white-1-sheet'), 'White chair');
+    assert.equal(decorDisplayName('plant-large-displacement'), 'Large plant');
+    assert.equal(decorDisplayName('sheet_music1'), 'Sheet music');
+    assert.equal(decorDisplayName('displacement'), 'Displacement');
+});
+
+test('follow-up: a .aseprite extension and its stuck digits go', () => {
+    assert.equal(decorDisplayName('chair-white-1.aseprite'), 'White chair');
+    assert.equal(decorDisplayName('briefcase1.aseprite'), 'Briefcase');
+    assert.equal(decorDisplayName('aseprite_tool1'), 'Aseprite tool');
+});
+
+test('follow-up: smallplant and hdd are spelled out', () => {
+    assert.equal(decorDisplayName('office-misc-smallplant3'), 'Small plant');
+    assert.equal(describeDecor('office-misc-smallplant3'), 'A small plant.');
+    assert.equal(decorDisplayName('office-misc-hdd4'), 'Hard drive');
+    assert.equal(describeDecor('office-misc-hdd'), 'A hard drive.');
+    assert.equal(decorDisplayName('hddx1'), 'Hddx');
+    assert.equal(decorDisplayName('plant_smallplant'), 'Plant smallplant'.replace('smallplant', 'small plant'));
+});
+
 // Every image key a room map can place (tileset images), the way cmp.mjs lists keys.
 function mapImageKeys() {
     const dir = join(here, '../../public/break_escape/assets/rooms');

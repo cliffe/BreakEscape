@@ -15,7 +15,7 @@ const DECOR_FACING_WORD = /^(north|south|east|west)$/i;
 // "shelves flip"). A bare number token is dropped by stripDigits (it leaves nothing). They only
 // go when they are a whole token: "laptop" and "desktop" are single words and never match, and the
 // first word is never cut, so "top_shelf" keeps "Top".
-const DECOR_FILE_FRAGMENT = /^(rotate|ani|top|flip)$/i;
+const DECOR_FILE_FRAGMENT = /^(rotate|ani|top|flip|sheet|displacement)$/i;
 
 // Describing words that go before a noun-first key: "chair-white-1" -> "White chair",
 // "box_open" -> "Open box". Value is the word shown (UK spelling, "exec" spelled out).
@@ -24,6 +24,9 @@ const DECOR_DESCRIBER = {
     green: 'green', brown: 'brown', charcoal: 'charcoal', slate: 'slate', cream: 'cream',
     large: 'large', small: 'small', tall: 'tall', low: 'low', exec: 'executive', open: 'open'
 };
+
+// Words shown differently: a joined word and the one acronym that is spelled out.
+const DECOR_WORD_SHOWN = { smallplant: 'small plant', hdd: 'hard drive' };
 
 // The words of an asset key: set prefix, variant number, separators, facing words and
 // single-letter variant or facing tokens (lw_chair_e1, pnw_office_chair_m1, hq_locker_a1)
@@ -37,8 +40,9 @@ function stripDigits(word, isFirst) {
 }
 
 function decorWords(key) {
-    const all = String(key).replace(DECOR_SET_PREFIX, '').replace(/[_-]+/g, ' ').trim().split(/\s+/)
-        .map((w, i) => stripDigits(w, i === 0)).filter(Boolean);
+    const all = String(key).replace(/\.aseprite$/i, '').replace(DECOR_SET_PREFIX, '').replace(/[_-]+/g, ' ').trim().split(/\s+/)
+        .map((w, i) => stripDigits(w, i === 0)).filter(Boolean)
+        .map(w => DECOR_WORD_SHOWN[w.toLowerCase()] || w);
     const kept = all.filter((w, i) => i === 0 || !(w.length === 1 && /[a-z]/i.test(w) || DECOR_FACING_WORD.test(w)
         || DECOR_FILE_FRAGMENT.test(w)));
     if (!kept.length) return '';
