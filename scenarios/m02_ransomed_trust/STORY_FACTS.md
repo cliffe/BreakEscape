@@ -1,6 +1,6 @@
 # m02 Ransomed Trust: story facts
 
-Status (first version, 6 Dec): sections 1 to 9 complete. Pointers marked † come from reader digests and were not grepped against the source in this pass; treat them as likely but check before relying on them. Everything unmarked was found in the source.
+Status (6 Dec, after the facts-fixes pass): sections 1 to 9 complete. Pointers were grepped against the source; any still marked † were not confirmed, and "(not found)" means the source has no such line. Everything unmarked was found in the source.
 
 ## 1. How to use and maintain this file
 
@@ -63,8 +63,8 @@ The year is never spoken. Documents imply 2024 ("FY2024" in `relay`; deferral "t
 5. Backup server work (four VM flags). Flag 2 brings Ghost's first contact; the fourth is the code for Ghost's lockbox (code: see scenario).
 6. Five seconds after flag 4 Ghost strikes: Bed 2's pump is cut to a tenth of its dose and Ward 3's lights go (timer `bed2_hijack_arm`). The player has 180 s (`bed2_pump_window`; Ghost says "Three minutes."). See section 7.
 7. Recovery Console: Ghost video-calls with the free-keys offer. Player picks a route (`backup_recovery_source`). The console will not confirm while the ward is mid-strike (`bed2_ward_busy`).
-8. 60 s later the aftermath shows (`restore_aftermath`). Offline route only: Bed 4 distress, 100 s to critical, 45 s more to death †; then, if settled, Bed 2 declines 20 s after the Bed 4 window closes †.
-9. Boardroom comms relay: send or withhold the evidence. Needs the full flag chain and the restore decision †.
+8. 60 s later the aftermath shows (`restore_aftermath`). Offline route only: Bed 4 distress, 100 s to critical, 45 s more to death (`bed4_slow_path_window`, `bed4_death_window`); then, if settled, Bed 2 declines 20 s after the Bed 4 window closes (`bed2_late_decline`).
+9. Boardroom comms relay: send or withhold the evidence. Needs the full flag chain (`sc` header comment, "press relay refuses to authenticate without the full flag set"); the restore decision is †.
 10. Reeves: confronted if named, otherwise he reveals himself at the relay and walks out. Debrief, credits.
 
 ## 3. Cast
@@ -94,7 +94,7 @@ Pronouns: "text" = shown in in-game text; "style" = only in voice style or comme
 
 Unseen: Mr Rahman (Bed 3, heparin pump); the Architect (coordinates ENTROPY's cells; no name known); the Board Chair; Derek Lawson (m01); Margaret Okafor and her husband (appointment card); Sandra in Estates; Maureen.
 
-Years of service: Bernie eleven years on the desk, aged 61 (`closing:staff_outcomes`). Doyle twenty years (`doyle:the_fear`). Mrs Hargreaves three weeks on the machine (`bed2` † (not found)).
+Years of service: Bernie eleven years on the desk, aged 61 (`closing:staff_outcomes`, spoken only if Bernie was knocked out). Doyle twenty years (`doyle:the_fear`). Mrs Hargreaves three weeks on the machine (`bed2` "Three weeks I've watched it").
 
 ## 4. What each character knows, and when
 
@@ -109,14 +109,14 @@ Cover = what the character believes the player is.
 
 ### Ghost
 - Start: knows the player is SAFETYNET and the cover is false ("You call yourself a security consultant, but I know SAFETYNET" `ghost:start`). Has listened on the network for six weeks. Knows the seven warnings, the board's Tuesday vote, the ward layout and names.
-- Could not reach the offline keys (`sc` † operator note). Learns the player has them when they are taken (`sc` "Thirty minutes if they pay me").
+- Could not reach the offline keys (`sc` recovery_instructions: "I CANNOT REACH THEM FROM HERE"). Learns the player has them when they are taken (`sc` "Thirty minutes if they pay me").
 - Learns from the player that the inside contact never used the cracker ("didn't already know" `ghost:on_cracker_taken`).
 - Says someone on the staff is on their side: "Someone on the staff here is on my side, and they know who you are." (`ghost:act2_reveal`). Never names Reeves.
 - Learns the route from the console result. Speaks of Mrs Hargreaves's death only when her fate is settled (`ghost:ransom_refused_response`).
 
 ### Dr Kim
 - Cover: believes the player is the consultant she asked for. "She doesn't know about SAFETYNET, and she doesn't need to" (`brief:the_job`). She never learns otherwise.
-- Start: knows the entry point in outline, not the detail †; the £85,000 figure, the £3.2 million scanner, the seven emails, that she deferred it; the board meets at eight and "they want to pay"; six of nine will vote to pay (`kim:explain_board_vote`). Knows Gary holds the only server room card †. Knows the offline keys are in a keypad safe in the Ward 3 emergency store; says she does not know its code ("I never did" `kim:escrow_safe`).
+- Start: knows the entry point in outline, not the detail (`kim` "A known flaw in its file-transfer software"); the £85,000 figure, the £3.2 million scanner, the seven emails, that she deferred it; the board meets at eight and "they want to pay"; six of nine will vote to pay (`kim:explain_board_vote`). Knows the server room reader takes only an existing card and that the route is Gary (`kim` "So my route is Gary"). Knows the offline keys are in a keypad safe in the Ward 3 emergency store; says she does not know its code ("I never did" `kim:escrow_safe`).
 - Refuses the boardroom code: "Security asked me to keep that room shut tonight" (`kim:boardroom_code`). It is in her desk diary (code: see scenario).
 - Did not approve any drill: "Not one I approved" (`kim:fire_drill`).
 - Before the decision she does NOT know: who the insider is; that the board chair has written to Legal about Gary (learns only if the player tells her, `kim:board_coverup`); that the player holds the offline keys (learns only if shown, `kim:hand_keys`); who rang control ("it wasn't this office" `kim:cover_reaction`, after `cover_burned`).
@@ -127,21 +127,21 @@ Cover = what the character believes the player is.
 ### Gary Whitlock
 - Cover: takes the player as the consultant. After his own conversation he knows "Somebody's pulled your booking" (`gary:the_lanyard`). Does not know who: "whoever made that phone call, I'd like to know who" (`gary:lanyard_given`).
 - Start: the vulnerability, the seven warnings and dates, the costs and the 7 to 2 vote, that the server room reader is isolated, where his passwords are written (code: see scenario).
-- Does not know: the insider (points to Val's notebook †); the board's plan to sack him, until the player tells him (`gary:tell_him_about_board`); the port 17 lead ("That lead was never mine" `gary:gary_news`, only after `ghost_clinical_cut` and having given the card).
+- Does not know: the insider (points to Val's notebook, `gary` "She's had somebody in her notebook for weeks"); the board's plan to sack him, until the player tells him (`gary:tell_him_about_board`); the port 17 lead ("That lead was never mine" `gary:gary_news`, only after `ghost_clinical_cut` and having given the card).
 - After the decision: knows the route ("I heard they paid" / "my offline keys and nobody was paid" / "keys the attackers handed over").
 - Knows of Kim's signed statement only after `kim_statement_given`.
 
 ### Bernie Nwosu
-- Cover: signed the player in herself against the 03:05 booking. Knows someone struck the entry through ("Nobody amends this book but me" `bernie:the_struck_entry`); she was away about five minutes † (not found).
+- Cover: signed the player in herself against the 03:05 booking. Knows someone struck the entry through ("Nobody amends this book but me" `bernie:the_struck_entry`); she was away about five minutes (`bernie` "Five minutes, maybe").
 - After `cover_burned`: knows control was told by an internal line that no consultant was booked; knows four internal phones still work, three on her desk and one in the boardroom (`bernie:which_extension`).
 - Knows the boardroom man never signs in and that she had never seen him before July. Does not know he is the insider until `insider_identified`; then recalls him walking two men in high-vis through the lobby ("they're with me" `bernie:reeves_confirmed`).
 - Knows the offline keys are in the Ward 3 store safe. Holds the override keys.
 - Never knows SAFETYNET ("no idea who you were" `closing:q_the_phone_call`).
 
 ### Val Okonkwo
-- Cover: accepts the consultant claim at first †. After `cover_burned`: "Control have just been on. There's no external consultant booked" (`val:cover_challenge_speech`). Does not know who rang: "Control won't say" (`val:kim_backs_you`, `val:bernie_backs_you`).
+- Cover: accepts the consultant claim at first (`val:claim_consultant` "Consultant. Right."). After `cover_burned`: "Control have just been on. There's no external consultant booked" (`val:cover_challenge_speech`). Does not know who rang: "Control won't say" (`val:kim_backs_you`, `val:bernie_backs_you`).
 - Start: has logged Reeves for weeks; he is on no rota she has seen; she raised it twice and was told "crisis protocol". Knows the drill six weeks ago at half two and the two men in high-vis. Knows Gary has been warning since May.
-- Has no code for the supervisor's wall safe †.
+- Has no code for the supervisor's wall safe (`val` "Nobody's given me the code").
 - Learns the backup server findings and that Reeves let them in only if the player reports back (`val:report_back`, `val:reeves_vindicated`).
 
 ### Sister Doyle
@@ -152,7 +152,7 @@ Cover = what the character believes the player is.
 - Never knows Ghost, ENTROPY or SAFETYNET by name.
 
 ### Nurse Raval
-- Knows the obs routine and that Sister has not left Bed 2 since quarter to three †. Reacts to Bed 4 and Bed 2 events as they fire. No knowledge of the attacker or the cover.
+- Knows the obs routine and that Sister has not left Bed 2 since quarter to three (`raval` "Sister hasn't left Bed 2 since quarter to three"). Reacts to Bed 4 and Bed 2 events as they fire. No knowledge of the attacker or the cover.
 
 ### Patients
 - Mrs Hargreaves: knows her screen is down ("Sister says it's down"). Feels the pump change as dizziness. No knowledge of the cause.
@@ -161,16 +161,16 @@ Cover = what the character believes the player is.
 
 ### Graham Reeves
 - Cover: knows the player is the responder and made the call that burned them: "I rang control from that phone" (`asset:confrontation_the_call`). In cover he says "You'll be the consultant Dr Kim brought in" before the burn and "some confusion about your booking" after it (`asset:cover_friendly`).
-- Knows everything about his own part: the drill window, walking two men through the lobby, the phone call †. Motive as stated: he stood outside the boardroom while Gary's requests were "noted". Unpaid, grievance-motivated (`sc`).
+- Knows everything about his own part: the drill window, walking two men through the lobby, the phone call (`asset` "I walked two men through a lobby during a drill. I made one telephone call"). Motive as stated: he stood outside the boardroom while Gary's requests were "noted". Unpaid, grievance-motivated (`sc`).
 - Knows Bernie vouched only if `bernie_vouched`. Admits the method was his only if `insider_method_confirmed`.
 - Lies in cover: "Doors are Officer Okonkwo's department".
 
 ### Ernesto Bautista and Hodan Warsame
-- Know nothing of the operation. After the burn exchange plays, both know security wanted "some visitor"; after the cleared exchange, that it was called off †.
+- Know nothing of the operation. After the burn exchange plays, both know security wanted "some visitor"; after the cleared exchange, that it was called off (`hodan` "Called off"; `ernesto` "Stood down now").
 - Hodan (after `cover_burned`, before `insider_identified`): saw "A man in a suit" on the boardroom wall phone, then the radio started about a visitor (`hodan:hub`).
 
 ### Netherton and Nightshade
-- Netherton: briefing only; knows the mission. Nightshade: debrief only; knows the cracker's firmware was built to be handed out †.
+- Netherton: briefing only; knows the mission. Nightshade: debrief only; knows the cracker's firmware was built to be handed out (`closing` "built to be handed out").
 
 ## 5. World facts
 
@@ -178,8 +178,8 @@ Cover = what the character believes the player is.
 | Fact | Pointer |
 |---|---|
 | Hospital: St. Catherine's Regional Medical Centre ("St. Catherine's Regional") | `sc` scenario_brief |
-| Route in: reception, ward approach, Ward 3, ward link, main corridor, Night Handover room | `sc` † corridor directory; `bernie:offer_key` |
-| Off the handover room: IT east (override key), CTO office north, Boardroom west (keypad) | `sc` † directory |
+| Route in: reception, ward approach, Ward 3, ward link, main corridor, Night Handover room | `sc` corridor directory sign; `bernie:offer_key` |
+| Off the handover room: IT east (override key), CTO office north, Boardroom west (keypad) | `sc` corridor directory sign |
 | Security Office at the west end of the main corridor; the server room is reached only through it | `sc` "west end of the main corridor" |
 | Server room reader is on a standalone controller and still works; no new cards can be issued; Gary's card is the only one | `sc` Crisis Protocol Notice; `kim:access_because` |
 | Emergency store at the far end of Ward 3 holds the keypad safe with the offline keys | `kim:escrow_lead_in`; `doyle:timeline` |
@@ -202,7 +202,7 @@ Cover = what the character believes the player is.
 | Number | Meaning | Pointer |
 |---|---|---|
 | 47 | patients on life support, on generators | `brief:start`; `sc` scenario_brief |
-| 23 / 12 / 12 | ventilators / ECMO / dialysis | `sc` † |
+| 23 / 12 / 12 | ventilators / ECMO / dialysis | `sc` "Ventilators: 23 / ECMO (heart-lung support): 12 / Dialysis: 12" |
 | 6 | beds in Doyle's bay; patients on Raval's round | `doyle:ward_tour`; `raval:start` |
 | every 15 minutes | manual obs | `doyle:stakes`; `raval:start`; `bed4:start` |
 | "Twenty minutes" | gap between the screen flagging "at ten past" and Raval seeing it "at half past". Not the obs interval | `doyle:the_fear` |
@@ -253,8 +253,8 @@ SAFETYNET (the player's agency). ENTROPY (network of cells). Ransomware Incorpor
 | Hospital | Story ran within the hour; years of legal proceedings. 43 trusts warned; six pulled the same unit that day | Board privately commits to an overhaul; server replaced, "approved in one meeting"; 43 trusts given no cause |
 | Dr Kim | "resigned under pressure", select committee, now consulting | "kept her position. Private reprimand" |
 | Gary, `gary_protected` | vindicated; offer from Royal Northern | "Director of Cyber Security now, with full budget authority" |
-| Gary, not protected | fired within 48 hours, rehired after backlash, "IT Security Director now" | fired quietly, blacklisted, help desk at £26,000 |
-| Ghost's deal | accepted: Ghost "got what they wanted"; refused: story ran on the player's terms † (not found) | accepted: Ghost "considers the deal broken"; `closing:final_reflection` "broke your word to Ghost" |
+| Gary, not protected | fired within 48 hours, rehired after backlash, "Director of Cyber Security now" (title aligned 6 Dec) | fired quietly, blacklisted, help desk at £26,000 |
+| Ghost's deal | accepted: Ghost "got what they wanted"; refused: "The story ran on your terms, not theirs" (`closing`) | accepted: Ghost "considers the deal broken"; `closing:final_reflection` "broke your word to Ghost" |
 
 All in `closing:npc_outcomes_exposed` / `npc_outcomes_quiet` / `hospital_status` and `sc` credits.
 
@@ -281,17 +281,17 @@ All in `closing:npc_outcomes_exposed` / `npc_outcomes_quiet` / `hospital_status`
 |---|---|---|
 | Restore route at the Recovery Console | `backup_recovery_source`; then `paid_ransom`, `ward_recovering` (paid, combined, free keys), `ghost_keys_used`, `slow_path_window_open` (offline), `ransom_decision_made` (`sc` HaX mappings) | Kim, Gary, Doyle barks, Ghost texts, relay ward status, ops board, debrief, credits |
 | Ghost's offer: accept, refuse, think | `ghost_deal_accepted` / `ghost_deal_refused` (`ghost:act3_accept`, `act3_deal_refused`) | unlocks the free-keys route; relay confirm text; `closing:hospital_status`, `final_reflection` |
-| Strike: pull Bed 2's lead (right pump) | `bed2_pump_isolated`, then `bed2_saved_at_bed` after 8 s † | Doyle, HaX, Ghost ("I'm still in the ward network"), debrief, credits "found and isolated" |
-| Strike: pull Bed 3's lead (wrong pump) | `bed3_pump_isolated`; Doyle tied up 45 s † | Doyle and Raval barks |
+| Strike: pull Bed 2's lead (right pump) | `bed2_pump_isolated`, then `bed2_saved_at_bed` after 8 s (`bed2_reset_by_hand`) | Doyle, HaX, Ghost ("I'm still in the ward network"), debrief, credits "found and isolated" |
+| Strike: pull Bed 3's lead (wrong pump) | `bed3_pump_isolated`; Doyle tied up 45 s (`bed3_alarm_silenced`) | Doyle and Raval barks |
 | Strike: pull the port 17 lead in IT | `ghost_clinical_cut`; ward finds the pump by hand in 90 s: `bed2_found_by_doyle` | lights return; Ghost "You cut my lead"; Gary; debrief; credits "cut at the source" |
-| Strike: do nothing for 180 s | `bed2_arrested`, then `bed2_back` after 15 s † | console warning ("4 to 5"); `bed2_arrest_known_at_decision`; debrief; credits |
+| Strike: do nothing for 180 s | `bed2_arrested`, then `bed2_back` after 15 s (`bed2_revive`) | console warning ("4 to 5"); `bed2_arrest_known_at_decision`; debrief; credits |
 | Bag Mr Pryce (offline route) | `bed4_manually_stabilised` (`bed4`, `raval`) | Ms Chen, HaX, relay, debrief count, credits |
 | Advice to Kim on the vote | `advised_board_pay` / `_refuse` / `_time` (`kim:ransom_decision_input`) | `closing:final_reflection` "held the board off on your word" |
 | Protect Gary (seven emails on record, Kim's statement, or promise after the board email) | `gary_protected`; `kim_statement_given` (`gary`, `kim`) | debrief and credits Gary outcome; Reeves's arrest line |
 | Send or withhold the evidence | `exposed_hospital` (`relay:do_upload` / `do_stay_quiet`) | debrief hospital, Kim and Gary outcomes; credits |
 | Name Reeves (to HaX with the post log, or to his face) | `insider_identified` | Kim, Bernie, Val, relay close, debrief |
 | Reeves stance | `reeves_stance` quiet / public / handover / hostile; `insider_asset_exposed` on public (`asset`) | debrief; relay send list names him if exposed |
-| Accuse Gary, Kim or Val | `accused_wrong_suspect`; target turns hostile † | debrief "missed"; credits |
+| Accuse Gary, Kim or Val | `accused_wrong_suspect`; Gary and Kim turn hostile (`#hostile`), Val does not (`val` comment "No #hostile: a fight would be out of scale") | debrief "missed"; credits |
 | Bernie: honesty at the desk | `bernie_trusts_player`; key given or `bernie_key_withheld` | whether she will vouch after the burn |
 | Cover repair route | `cover_restored`; `bernie_vouched`, `val_vouched`, `val_opened_office` (`val`, `bernie`) | credits; `closing:staff_thanks`; Reeves |
 | Violence against staff or patients | `*_ko`, `attacked_guard`, `patient_assaulted`, `night_staff_attacked` | HaX texts, debrief, credits; a KO'd Pryce cannot call out |
@@ -306,7 +306,7 @@ Only those that stand for a story fact. Setter first.
 |---|---|---|---|
 | `cover_burned` | Reeves's call has pulled the booking | Gary's `open_professional` knot; HaX mapping on `talk_to_gary` | Val, Bernie, Kim, Reeves, Hodan, Ms Chen, credits |
 | `cover_restored` | someone with standing has cleared the player | `val`, `bernie:bernie_vouches` | Val, night staff exchange, credits |
-| `insider_evidence_partial` | some evidence of an inside man | eight objects and two conversations † | objectives; Kim's "Was it you?" option |
+| `insider_evidence_partial` | some evidence of an inside man | eight setters across objects and conversations (`sc` comment "Eight different things set insider_evidence_partial") | objectives; Kim's "Was it you?" option |
 | `insider_badge_id_found` | badge number known (flag 4) | HaX mapping | objectives, HaX naming |
 | `insider_identified` | Reeves named | `hax:badge_named_reeves`; `asset` | Kim, Bernie, Val, relay, debrief |
 | `insider_method_confirmed` | ENTROPY's handling note read | object | Reeves, debrief |
@@ -317,7 +317,7 @@ Only those that stand for a story fact. Setter first.
 | `patient_bed2_deceased` | Mrs Hargreaves has died on screen | `bed2_late_decline` timer | Doyle, relay, Ghost |
 | `ghost_clinical_cut` | port 17 lead pulled | object | Ghost, Gary, lights, debrief |
 | `ransom_decision_made` | restore route chosen | HaX mappings | nearly everyone |
-| `paid_ransom`, `ghost_keys_used` | route | HaX mappings | exported to m03 † |
+| `paid_ransom`, `ghost_keys_used` | route | HaX mappings | exported to m03 (`sc` importGlobals comment "Exports: m03 reads paid_ransom, ghost_keys_used...") |
 | `ward_recovering` | any route but offline-only | HaX mappings (three routes set it true in `sc`) | patients, Doyle, debrief, credits |
 | `slow_path_window_open` | offline-only route | HaX mapping | Bed 4 timers, HaX |
 | `bed4_manually_stabilised`, `patient_bed4_deceased` | Mr Pryce's fate | `bed4`/`raval`; timer | debrief, credits, relay |
@@ -337,12 +337,12 @@ Real = the source disagrees with itself. Suggested fixes are for a later pass; n
 
 | # | Item | Real? | Quotes | Suggested resolution |
 |---|---|---|---|---|
-| 1 | Gary's title after a good outcome | Real, minor | `closing:npc_outcomes_exposed` "He's IT Security Director now" vs `closing:npc_outcomes_quiet` "he's Director of Cyber Security now" | Different branches, but pick one title unless the difference is meant |
-| 2 | `ward_recovering` comment | Real (comment only) | `closing` comment "(ransom or combined)" vs `sc` free-keys mapping also sets `ward_recovering` true, and "The wards were back inside the hour" | Fix the comment: "any route but offline-only". No behaviour bug: `patient_outcomes` tests `ghost_keys_used` first |
+| 1 | Gary's title after a good outcome | Real, minor | `closing:npc_outcomes_exposed` "He's IT Security Director now"  vs `closing:npc_outcomes_quiet` "he's Director of Cyber Security now" | FIXED 6 Dec (exposed branch now says Director of Cyber Security). Was: Different branches, but pick one title unless the difference is meant |
+| 2 | `ward_recovering` comment | Real (comment only) | `closing` comment "(ransom or combined)" vs `sc` free-keys mapping also sets `ward_recovering` true, and "The wards were back inside the hour" | FIXED 6 Dec. Was: Fix the comment: "any route but offline-only". No behaviour bug: `patient_outcomes` tests `ghost_keys_used` first |
 | 3 | Reeves's length of service | Real (voice style vs dialogue) | `sc` style "eleven years on the same post" vs `kim:hub` "since the summer", Val "since about July", Bernie "never ... before July" | Change the style text to "since July"; "eleven years" is Bernie's number |
-| 4 | Which bay the ECMO patient is in | Real, minor | `ghost:on_proftpd_exploited` "Six beds in the first bay, a woman on ECMO in the next" vs `doyle:ward_tour` "Six beds in this bay" with Bed 2 in it | Reword Ghost's line: the woman on ECMO is in the first bay |
+| 4 | Which bay the ECMO patient is in | Real, minor | `ghost:on_proftpd_exploited` "Six beds in the first bay, a woman on ECMO in the next" vs `doyle:ward_tour` "Six beds in this bay" with Bed 2 in it | FIXED 6 Dec. Was: Reword Ghost's line: the woman on ECMO is in the first bay |
 | 5 | Paid-route speed | Real, minor | `sc` Ghost text "Thirty minutes if they pay me" and console "½ HOUR MORE" vs console data `etaHours` 1 and debrief "inside the hour" | Keep the spoken lines; set the data field to match or leave (not shown) |
-| 6 | Who "authorised" the drill | Real, minor | `relay` "authorised the fire-drill device" vs drill slips "Requested by: G. REEVES ... Approved by: ____" and Kim "Ask Val Okonkwo who signed for it" | Relay line: "requested the fire drills". Kim's line is her belief, fine |
+| 6 | Who "authorised" the drill | Real, minor | `relay` "authorised the fire-drill device" vs drill slips "Requested by: G. REEVES ... Approved by: ____" and Kim "Ask Val Okonkwo who signed for it" | FIXED 6 Dec. Was: Relay line: "requested the fire drills". Kim's line is her belief, fine |
 | 7 | Which doors the drill held | Check | drill slip "Ward 3, Exec corridor, north doors to comms relay" vs equipment log "held the server-room doors" | Decide whether the server room door was in the drill area; align the log |
 | 8 | Ghost's free-keys time | Not real | "Clean recovery. One hour." (`ghost:on_recovery_console`), "by half seven" (`sc`), console "1 HOUR MORE" | Consistent |
 | 9 | Outage time | Not real | "02:47" / "two forty-seven" vs "quarter to three" | Spoken rounding. Keep documents at 02:47 |
@@ -358,7 +358,7 @@ Real = the source disagrees with itself. Suggested fixes are for a later pass; n
 | 19 | Combined route has no death bark | Not real | Doyle "Word is four hours. Bay B's calling families." vs credits "PATIENT DEATHS: 2" | Deaths fall after the scene ends; debrief states them |
 | 20 | Scanner vs MRI | Not real | spoken "scanner"; documents "MRI" | Same item. Dialogue says "scanner" |
 | 21 | "since May" vs "six months" | Not real | first warning 17 May; tonight 15 November | Six months is right |
-| 22 | Countdown comment | Real (comment only) | `sc` comment "the ONE visible countdown" vs three timers with a countdown † | Fix the comment |
-| 23 | Stale index in a comment | Real (comment only) | `sc` † (not found) Ghost list comment "index 12" for the paid text, which is index 16 | Fix the comment |
+| 22 | Countdown comment | Real (comment only) | `sc` comment "the ONE visible countdown" vs three timers with a countdown (`bed4_slow_path_window`, `bed4_death_window`, `bed2_pump_window`) | FIXED 6 Dec. Was: Fix the comment |
+| 23 | Stale index in a comment | Real (comment only) | `sc` Ghost list comment "index 12" for the paid text, which is index 16 | FIXED 6 Dec. Was: Fix the comment |
 | 24 | Bed 2 chart time | Check | paper chart "06:00 obs" | A 06:00 entry can be read hours before the ~06:30 decision. Check the chart time against the clock |
 | 25 | ZDS invoice discount | Check | items sum to the total with "15% ENTROPY discount applied" | Lore document; add a discount line or drop the phrase |
