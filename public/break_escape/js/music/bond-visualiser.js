@@ -2131,6 +2131,12 @@ function _open_overlay(opts = {}) {
         }
     }
 
+    // The objectives panel must not show through the credits (including the credits hold) or the
+    // mission-over screen; a non-final close brings it back (_close_overlay)
+    if (opts.credits?.length || opts.missionOver) {
+        try { window.objectivesPanel?.hide?.(); } catch (e) { /* panel not up */ }
+    }
+
     // Credits — can be set on initial open or injected into an already-open visualiser
     if (opts.credits?.length) {
         // Credits mean the ending: only its music plays under them (ending-audio.js).
@@ -2191,6 +2197,7 @@ function _close_overlay() {
     const skipBtn = document.getElementById('bv-skip-btn');
     if (skipBtn) skipBtn.style.display = '';
     _overlay?.classList.remove('bv-open');
+    try { window.objectivesPanel?.show?.(); } catch (e) { /* panel not up */ }
 
     cancelAnimationFrame(_animId);
     clearInterval(_matrixIv);

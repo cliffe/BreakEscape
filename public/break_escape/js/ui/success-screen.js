@@ -124,6 +124,7 @@ export function closeSuccessScreen() {
     const el = doc?.getElementById(SUCCESS_SCREEN_ID);
     if (el) el.remove();
     const w = win();
+    if (el) { try { w?.objectivesPanel?.show?.(); } catch (e) { /* panel not up */ } }
     if (keyHandler && w) {
         w.removeEventListener('keydown', keyHandler, true);
         keyHandler = null;
@@ -263,6 +264,8 @@ function openNow(opts, deps) {
     button('success-screen-close', 'Close', false, () => closeSuccessScreen());
     overlay.appendChild(row);
     doc.body.appendChild(overlay);
+    // The objectives panel (a HUD layer under this overlay) would show through the dim: hide it while open
+    try { win()?.objectivesPanel?.hide?.(); } catch (e) { /* panel not up */ }
 
     const w = win();
     if (w?.player) {

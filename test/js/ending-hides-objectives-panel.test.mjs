@@ -1,0 +1,65 @@
+// The objectives panel is hidden while the ending overlays are up and restored on a non-final close.
+// Success screen: real source in jsdom. Credits / mission-over overlay (bond-visualiser.js): by source.
+// Run with: node --test test/js/ending-hides-objectives-panel.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { JSDOM } from 'jsdom';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+
+const dir = mkdtempSync(join(tmpdir(), 'ending-panel-'));
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+for (const rel of ['ui/success-screen.js', 'utils/display-dashes.js', 'utils/desktop-app.js']) {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
+}
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'https://game.example/break_escape/games/1' });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+console.log = () => {};
+const S = await import(pathToFileURL(join(dir, 'ui/success-screen.js')));
+
+test('success screen hides the objectives panel on open and shows it on close', () => {
+    const calls = [];
+    window.objectivesPanel = { hide: () => calls.push('hide'), show: () => calls.push('show') };
+    window.MinigameFramework = { currentMinigame: null };
+    window.player = { disableMovement: false };
+    window.breakEscapeConfig = {};
+    S._resetSuccessScreen();
+    S.showSuccessScreen({ title: 'Done', body: 'x' }, { idleMs: 1000, pollMs: 250, schedule: (fn) => fn() });
+    assert.ok(document.getElementById(S.SUCCESS_SCREEN_ID));
+    assert.deepEqual(calls, ['hide']);
+    S.closeSuccessScreen();
+    assert.deepEqual(calls, ['hide', 'show']);
+    S.closeSuccessScreen();   // not open: no second show
+    assert.deepEqual(calls, ['hide', 'show']);
+});
+
+test('success screen without an objectives panel still opens', () => {
+    delete window.objectivesPanel;
+    S._resetSuccessScreen();
+    S.showSuccessScreen({ title: 'Done' }, { idleMs: 1000, pollMs: 250, schedule: (fn) => fn() });
+    assert.ok(document.getElementById(S.SUCCESS_SCREEN_ID));
+    S.closeSuccessScreen();
+});
+
+const vis = readFileSync(join(js, 'music/bond-visualiser.js'), 'utf8');
+const open = vis.match(/function _open_overlay\(opts = \{\}\) \{[\s\S]*?\n\}\n/)[0];
+const close = vis.match(/function _close_overlay\(\) \{[\s\S]*?\n\}\n/)[0];
+
+test('credits / mission-over open hides the panel, before the credits hold starts', () => {
+    const hide = open.indexOf("if (opts.credits?.length || opts.missionOver) {");
+    assert.ok(hide > 0);
+    assert.match(open.slice(hide, hide + 200), /window\.objectivesPanel\?\.hide\?\.\(\)/);
+    assert.ok(hide < open.indexOf('_showCreditsHold('), 'hidden before the hold shows');
+    assert.ok(hide < open.indexOf('_startCredits(opts.credits)'));
+});
+test('a non-final close restores the panel; a mission-over close returns early and does not', () => {
+    assert.match(close, /window\.objectivesPanel\?\.show\?\.\(\)/);
+    assert.ok(close.indexOf('if (_disableClose || _missionOver) return;') < close.indexOf('objectivesPanel'));
+});
