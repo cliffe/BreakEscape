@@ -1670,6 +1670,7 @@ export default class NPCManager {
         sendEmail:     mapping.sendEmail     || null,   // { npc?, knot, delaySeconds?, account? }: an ink contact emails the player
         setGlobal: mapping.setGlobal,        // { varName: value } — set global variables directly
         completeTask: mapping.completeTask,  // taskId or [taskId] — complete tasks directly
+        toast: mapping.toast,                // false: completeTask raises no task or aim toast and no chime (default: toast)
         skipTask: mapping.skipTask,          // taskId or [taskId] — mark tasks skipped (can no longer be done)
         unlockTask: mapping.unlockTask,      // taskId or [taskId] — unlock tasks directly
         unlockAim: mapping.unlockAim,        // aimId or [aimId] — unlock aims directly
@@ -2008,7 +2009,7 @@ export default class NPCManager {
       (async () => {
         for (const taskId of tasks) {
           if (window.objectivesManager) {
-            await window.objectivesManager.completeTask(taskId);
+            await window.objectivesManager.completeTask(taskId, config.toast === false ? { toast: false } : {});
             console.log(`✅ Event completeTask: ${taskId}`);
           }
         }
