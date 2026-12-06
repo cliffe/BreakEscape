@@ -38,7 +38,7 @@ VAR hub_quiet = false
             }
             Anjali Rao: To whoever was inside that account, every unreported minute is another message colleagues trust and another password reset, and you took those minutes away.
         - else:
-            Anjali Rao: Left to run, an account like that costs a colleague a lot more than a quiet morning, and the team has to clean up after it.
+            Anjali Rao: Left to run, an account like that keeps sending in a colleague's name, and the team has to clean up after it.
             Anjali Rao: To whoever's inside, a trusted account is one its own colleagues won't question, and the quiet between the click and the report is when they spend it.
         }
         ~ kit_ca08_host_said = true
