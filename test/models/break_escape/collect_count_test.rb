@@ -71,9 +71,9 @@ module BreakEscape
       }
     end
 
-    def build(state = {})
+    def build(state = {}, scn = scenario)
       create_access_game(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
-                         scenario: scenario, player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'] }.merge(state))
+                         scenario: scn, player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'] }.merge(state))
     end
 
     def task_entry(game, id)
@@ -169,6 +169,15 @@ module BreakEscape
       game.add_inventory_item!(item('d2'))
       assert_equal %w[d1 d2], task_entry(game, 't_type')['collected']
       assert_equal 2, game.send(:server_collect_count, game.send(:find_task_in_scenario, 't_type'))
+      assert complete(game, 't_type')[:success]
+    end
+
+    test 'an item held before the list existed and dropped afterwards still counts' do
+      game = build('inventory' => [item('old1'), item('old2')])
+      assert_nil task_entry(game, 't_type'), 'an old save has no list'
+      game.remove_inventory_item!('old1')
+      game.remove_inventory_item!(nil, item('old2'))
+      assert_equal %w[old1 old2], task_entry(game, 't_type')['collected']
       assert complete(game, 't_type')[:success]
     end
 
@@ -317,7 +326,32 @@ module BreakEscape
       assert_nil client_task(game, 't_wait_vault')['waitFor']
     end
 
-    test 'a client-written waitFor or collected key in stored state is never trusted or served' do
+    test 'a locked collect task opened by a met story gate in the copy gets waitFor like an open one' do
+      scn = scenario
+      scn['objectives'] << { 'aimId' => 'a_story', 'title' => 'Story', 'status' => 'locked',
+                             'unlockCondition' => { 'globalVariable' => 'story_open' },
+                             'tasks' => [{ 'taskId' => 't_story', 'type' => 'collect_items', 'targetItems' => ['ring'],
+                                           'targetCount' => 1, 'status' => 'locked' }] }
+      scn['rooms']['lobby']['npcs'].first['eventMappings'] <<
+        { 'eventPattern' => 'objective_task_completed:t_story', 'targetKnot' => 'story' }
+      closed = build({ 'inventory' => [item('r1', type: 'ring')] }, scn)
+      assert_nil client_task(closed, 't_story')&.dig('waitFor')
+      game = build({ 'inventory' => [item('r1', type: 'ring')], 'globalVariables' => { 'story_open' => true } }, scn)
+      copy = client_task(game, 't_story')
+      assert_equal 'active', copy['status']
+      assert_equal 1, copy['progress']
+      assert_equal ['greeter'], copy['waitFor']
+      assert_not game.player_state['objectivesState'].to_s.include?('waitFor')
+    end
+
+    test 'the collected list never appears in the score breakdown' do
+      game = build
+      game.add_inventory_item!(item('d1'))
+      assert_equal ['d1'], task_entry(game, 't_type')['collected']
+      assert_not game.score_breakdown.to_json.include?('collected')
+    end
+
+    test 'a client-written waitFor or collected key in stored state is never served' do
       game = build('objectivesState' => { 'aims' => {}, 'tasks' => { 't_type' => { 'status' => 'active', 'collected' => %w[a b c],
                                                                                    'waitFor' => ['evil'] } } })
       copy = game.objectives_state_for_client

@@ -1036,6 +1036,8 @@ module BreakEscape
       held = player_state['inventory']
       if held.is_a?(Array)
         if item_id.present?
+          # Collect tasks: an item held before the list existed still counts once it is gone (idempotent, no extra write)
+          held.each { |item| record_collected_item!(item) if item.is_a?(Hash) && item['id'] == item_id }
           held.reject! { |item| item.is_a?(Hash) && item['id'] == item_id }
         elsif requested.is_a?(Hash) && requested['type'].present?
           notepad_ok = requested['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE
@@ -1044,7 +1046,10 @@ module BreakEscape
               (notepad_ok || item['type'] != BreakEscape::DeclaredGrants::NOTEPAD_TYPE) &&
               same_type_and_name?(item, requested)
           end
-          held.delete_at(idx) if idx
+          if idx
+            record_collected_item!(held[idx])
+            held.delete_at(idx)
+          end
         end
       end
       # A worn item that leaves the inventory comes off (Wearables)
@@ -6637,7 +6642,7 @@ module BreakEscape
       return state unless scenario_data['objectives'].is_a?(Array)
 
       aims  = state['aims']  ||= {}
-      tasks = state['tasks'] = {} unless state['tasks'].is_a?(Hash)
+      state['tasks'] = {} unless state['tasks'].is_a?(Hash)
       tasks = state['tasks']
 
       # Collect progress is the server's own count (plan 3.6). A task open to the player is derived
@@ -6669,7 +6674,8 @@ module BreakEscape
 
       collect.each { |task, open| derive_collect_progress!(task, tasks) unless open }
       collect.each do |task, open|
-        next unless open
+        # A task the story opened in this copy (open_first_task_for_client) is active now, so it waits too
+        next unless open || tasks.dig(task['taskId'], 'status') == 'active'
 
         wait_for = collect_wait_for(task, tasks)
         (tasks[task['taskId']] ||= {})['waitFor'] = wait_for if wait_for.any?
