@@ -14,6 +14,15 @@ module BreakEscape
   module NetworkAccess
     extend ActiveSupport::Concern
 
+    # A client or scenario value echoed in an answer is cut to this many characters,
+    # ellipsis included.
+    ECHO_MAX_CHARS = 40
+
+    def self.echo_cut(value)
+      text = value.to_s
+      text.length > ECHO_MAX_CHARS ? "#{text[0, ECHO_MAX_CHARS - 1]}…" : text
+    end
+
     # Top-level scenario keys the bootstrap never ships (section 6).
     WITHHELD_SCENARIO_KEYS = %w[networks networkLinks resources logSources hosts techniques helpdesks].freeze
     # Fields deleted from every object the server sends: membership, and the jack's
@@ -1844,7 +1853,7 @@ module BreakEscape
     # share; 3. every folder above it is unlocked; 4. it is takeable; 5. its transfer
     # allows the choice. { error: } or { item:, location:, transfer: }.
     def resource_item_for_add(resource_id, item_type, item_id, item_name, transfer)
-      unknown = { error: "Item not found in scenario: #{item_type}" }
+      unknown = { error: "Item not found in scenario: #{NetworkAccess.echo_cut(item_type)}" }
       resource = NetworkModel.resources(scenario_data)[resource_id.to_s]
       return unknown unless resource && resource_admits_player?(resource)
 
@@ -1853,13 +1862,13 @@ module BreakEscape
       return unknown unless found
 
       locked = found[:path].find { |container| container['locked'] && !object_unlocked?(container['id']) }
-      return { error: "Container not unlocked: #{locked['id']}" } if locked
+      return { error: "Container not unlocked: #{NetworkAccess.echo_cut(locked['id'])}" } if locked
 
       file = found[:object]
-      return { error: "Item is not takeable: #{file['name']}" } unless file['takeable']
+      return { error: "Item is not takeable: #{NetworkAccess.echo_cut(file['name'])}" } unless file['takeable']
 
       choice = transfer.presence || 'move'
-      return { error: "Invalid transfer: #{choice}" } unless %w[copy move].include?(choice)
+      return { error: "Invalid transfer: #{NetworkAccess.echo_cut(choice)}" } unless %w[copy move].include?(choice)
 
       allowed = file['transfer'].presence || 'both'
       return { error: "This file can only be #{allowed == 'copy' ? 'copied' : 'moved'}" } unless allowed == 'both' || allowed == choice
