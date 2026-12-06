@@ -1642,6 +1642,10 @@ module BreakEscape
         else
           render json: { success: false, message: 'Invalid action' }, status: :bad_request
         end
+      rescue NoServerCopy => e
+        Rails.logger.error "[BreakEscape] Inventory add refused, no server copy: #{e.message}"
+        render json: { success: false, message: 'Item not found in scenario' },
+               status: :unprocessable_entity
       rescue ActiveRecord::RecordInvalid => e
         Rails.logger.error "[BreakEscape] Inventory save failed: #{e.message}"
         render json: { success: false, message: "Failed to save inventory: #{e.message}" },
@@ -4046,8 +4050,9 @@ module BreakEscape
       BreakEscape::ItemIdentity.held_in?(item, inventory)
     end
 
-    # Items that are always allowed in inventory (core game mechanics)
-    ALWAYS_ALLOWED_ITEMS = %w[notepad].freeze
+    # Raised when an add passed validation but there is no server copy to store. The action
+    # answers it as an invented item; nothing is stored.
+    class NoServerCopy < StandardError; end
 
     # The one stored Notepad entry. The notepad is not a scenario item: the client asks for it
     # (sendNotepadAddIfMissing) and the server stores this fixed copy, never the client's
@@ -4135,9 +4140,8 @@ module BreakEscape
       return decor_cup_item(client_item) if @decor_cup
 
       source = @collectible_item
-      unless source.is_a?(Hash)
-        return client_item.except(*CLIENT_ITEM_FORBIDDEN_FIELDS)
-      end
+      # No server copy means no add: the client's own hash is never stored.
+      raise NoServerCopy, "no server copy for #{client_item['type'].inspect}" unless source.is_a?(Hash)
 
       copy = source.deep_dup
       # A declared grant's contents stay on the server, served from the held grant
@@ -4229,11 +4233,7 @@ module BreakEscape
         return nil
       end
 
-      # Always allow core game items like notepad
-      if ALWAYS_ALLOWED_ITEMS.include?(item_type)
-        Rails.logger.info "[BreakEscape] Item is always allowed: #{item_type}"
-        return nil
-      end
+      # The notepad never reaches here: the add action stores its fixed copy first.
 
       # A room-map cup picked up as decor has no scenario entry to check, so the map is the check:
       # the id must be a cup the client draws in a scenario room (Dispensers.decor_cup_room), and

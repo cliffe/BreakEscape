@@ -403,6 +403,42 @@ module BreakEscape
       assert_equal [GamesController::NOTEPAD_ITEM], notepads(a)
     end
 
+    # Test hook: lets an add pass validation with no server copy, as a later always-allowed
+    # type or a changed short-circuit would.
+    module SkipCollectibleValidation
+      class << self
+        attr_accessor :on
+      end
+
+      def validate_item_collectible(*args, **kwargs)
+        return super unless SkipCollectibleValidation.on
+
+        @collectible_location = nil
+        @collectible_item = nil
+        @decor_cup = false
+        nil
+      end
+    end
+    GamesController.prepend(SkipCollectibleValidation)
+
+    test 'a non-scenario, non-notepad item is refused and nothing is stored' do
+      game = create_game
+      add(game, { 'type' => 'widget', 'id' => 'w1', 'name' => 'Widget', 'opens_lock' => 'vault_lock' })
+      assert_response :unprocessable_entity
+      assert_empty game.reload.player_state['inventory']
+    end
+
+    test 'an add that passes validation with no server copy is refused and never stores the client hash' do
+      game = create_game
+      SkipCollectibleValidation.on = true
+      add(game, { 'type' => 'widget', 'id' => 'w1', 'name' => 'Widget', 'opens_lock' => 'vault_lock' })
+      assert_response :unprocessable_entity
+      assert_equal 'Item not found in scenario', response.parsed_body['message']
+      assert_empty game.reload.player_state['inventory']
+    ensure
+      SkipCollectibleValidation.on = false
+    end
+
     # ---- allowed: real keys, lockpicks and containers still work ---------------
 
     test 'a real key matched by opens_lock opens its lock, keeping its pins' do
