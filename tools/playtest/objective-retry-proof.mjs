@@ -1,6 +1,6 @@
 // Live proof for the objective completion retry (OBJECTIVE_RETRY_PLAN, slice 2).
 //   node tools/playtest/objective-retry-proof.mjs --port <port> --game <id> --mode <mode> [--out <file>]
-// Modes: abort | 5xx | 429 | 429two | unlock-object | reload | reload-door | reload-safe | reload-start
+// Modes: abort | 5xx | 429 | 429two | unlock-object | reload | reload-door | reload-safe | reload-start | lost-answer
 // reload-safe (the unlock_object reload heal) needs the room payload's locked:false reconcile; reload-door the unlock_room one.
 // An unlock_object task heals when the object's ROOM payload loads, not on page load: reload-safe reloads into the start room,
 // records that the task is still unticked, walks into the safe's room and expects completion within 15 s of that, with the
@@ -108,6 +108,7 @@ const routeHandler = async (route) => {
   state.hits++;
   if (state.kind === '5xx') return route.fulfill({ status: 500, body: '' });
   if (state.kind === '429') return route.fulfill({ status: 429, contentType: 'text/plain', body: 'Retry later\n', headers: RETRY_AFTER ? { 'Retry-After': String(RETRY_AFTER) } : {} }); // no Retry-After unless --retry-after N
+  if (state.kind === 'lost-answer') { await route.fetch(); return route.fulfill({ status: 503, body: '' }); } // the server commits, the page never hears
   return route.abort();
 };
 
@@ -372,6 +373,18 @@ async function modeReloadStart(page) {
   await modeReloadGeneric(page, 'unlock_pin_safe', async () => { await openWithPin(page, 'pin_safe', true, '4821'); }, 'reload-start');
 }
 
+// Slice 3. Every POST for unlock_office is forwarded to the server and its answer replaced with 503, so the server
+// commits on the first and the page never hears of it. After unblocking, the next timed POST gets "Already completed".
+// Skips and a conclusion after a lost answer are unit-only (B1, B2): no unchanged scenario shows them without long play.
+async function modeLostAnswer(page) {
+  await blockedRun(page, {
+    kind: 'lost-answer', taskId: 'unlock_office', open: openOfficeDoor(page), doorTo: 'office1', nextTaskId: 'enter_office', nextRoom: 'office1',
+  });
+  const final = hitsFor('unlock_office').filter((r) => r.status === 200).pop();
+  log('  Already completed body:', JSON.stringify(final?.body));
+  check(!!final && /Already completed/.test(final.body || ''), 'the re-post after the lost answer was answered "Already completed"');
+}
+
 const MODES = {
   '429two': modeTwo,
   'reload-door': modeReloadDoor,
@@ -382,6 +395,7 @@ const MODES = {
   '429': (p) => modeFailure(p, '429'),
   'unlock-object': modeUnlockObject,
   reload: modeReload,
+  'lost-answer': modeLostAnswer,
 };
 
 // ---- main ----
