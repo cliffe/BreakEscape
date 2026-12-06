@@ -258,11 +258,12 @@
       vmSetActivated: <%= _vm_set_activated ? 'true' : 'false' %>,
       vmSetActivatedUntil: <%= raw json_escape(_vm_set_activated_until&.iso8601.to_json) %>,
       vmActivationMode: '<%= BreakEscape::Mission.hacktivity_mode? ? @game.mission.vm_activation_mode.to_s : '' %>',
-      missionConcludedAt: <%= raw json_escape(@game.mission_concluded_at&.iso8601.to_json) %>,
+      <% run_concluded = @game.run_concluded? %>
+      missionConcludedAt: <%= raw json_escape((run_concluded ? @game.mission_concluded_at&.iso8601 : nil).to_json) %>,
       <%# true only for a concluded game whose conclusion aim ends on the credits (bond_visualiser): the one load that replays credits, so the resume dialog, title screen, brief and tutorial prompt step aside (ui/load-gates.js willReplayCredits). Game#replays_credits? holds the rule. %>
       replaysCredits: <%= @game.replays_credits? ? 'true' : 'false' %>,
       // the engine's score, only for a concluded game and only when no host owns scoring (null otherwise)
-      missionScore: <%= raw json_escape((@game.mission_concluded_at ? @game.score_for_client : nil).to_json) %>,
+      missionScore: <%= raw json_escape((run_concluded ? @game.score_for_client : nil).to_json) %>,
       // false when mission.json says "endingCheck": false: no warning before the ending (systems/ending-check.js)
       endingCheck: <%= @mission.ending_check? ? 'true' : 'false' %>,
       missionId: <%= @game.mission_id %>,

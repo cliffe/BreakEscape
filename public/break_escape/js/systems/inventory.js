@@ -737,6 +737,51 @@ export function announcePickup(sprite, result) {
     return true;
 }
 
+// Notes whose item_picked_up has been sent. Keyed on the scenarioData object, which a
+// container note shares between its two adds (the reader's and the return on close), so
+// nothing is added to the item or to the add's request body.
+const announcedNotes = new WeakSet();
+
+/**
+ * Take a note: store it on the server first, announce it after.
+ * The pickup sound and item_picked_up:<type> go out only once the add has answered ok, and
+ * once per item. A failed add that has not been announced puts takeable back to previousTakeable (the value the
+ * caller read before it cleared the flag; defaults to the value at entry), so the note
+ * stays clickable and the next click retries (the add has already raised its error toast).
+ * Returns the add's result. Offline play (no gameId) skips the POST and still counts.
+ */
+export async function takeNoteAndAnnounce(sprite, previousTakeable = sprite?.scenarioData?.takeable) {
+    const data = sprite?.scenarioData;
+    const roomId = window.currentPlayerRoom;
+    let result;
+    try {
+        result = await addToInventory(sprite);
+    } catch (error) {
+        console.error('Note add threw:', error);
+        result = { ok: false, reason: 'error', message: error?.message };
+    }
+    if (!data || typeof data !== 'object') return result;
+    if (result && result.ok) {
+        data.takeable = false; // held now: a failed first add may have put it back
+        if (!announcedNotes.has(data)) {
+            announcedNotes.add(data);
+            window.playUISound?.('item');
+            if (window.eventDispatcher) {
+                window.eventDispatcher.emit(`item_picked_up:${data.type}`, {
+                    itemType: data.type,
+                    itemName: data.name,
+                    itemId: data.id,
+                    collectionGroup: data.collection_group || null,
+                    roomId
+                });
+            }
+        }
+    } else if (!announcedNotes.has(data)) {
+        data.takeable = previousTakeable; // what the item had before the take began, not forced true
+    }
+    return result;
+}
+
 /**
  * Put an item in the player's inventory, validating with the server first.
  *
@@ -1677,6 +1722,7 @@ export function updatePhoneBadge(phoneId) {
 window.initializeInventory = initializeInventory;
 window.processInitialInventoryItems = processInitialInventoryItems;
 window.addToInventory = addToInventory;
+window.takeNoteAndAnnounce = takeNoteAndAnnounce;
 window.announcePickup = announcePickup;
 window.announceNoteAdded = announceNoteAdded;
 window.noteAddedText = noteAddedText;

@@ -552,13 +552,15 @@ module BreakEscape
     def finish_deduction_case!(_params = {})
       return deduction_no_case unless deduction_case?
 
+      adopt_legacy_restart! # a row reset before the restart key existed: Finish can conclude with no task step
       prune_deduction_effects!
       rec = deduction_record!
       return { status: :ok, body: deduction_finish_replay } if rec['finished'] == true
       return { status: :unprocessable_entity, body: { error: 'not disclosed', case: deduction_client_case } } unless rec['disclosed'] == true
 
       plan = deduction_finish_plan
-      concluded_before = mission_concluded_at.present?
+      column_was_nil = mission_concluded_at.nil?
+      was_restarted = run_restarted?
       effects = []
       plan[:collected].each do |token, actions|
         next if deduction_ran?(token)
@@ -569,7 +571,8 @@ module BreakEscape
       settled = run_deduction_finish_tasks!(plan)
       # A sync never rechecks a pending conclusion (P10-F3), so Finish always does, even with no task step left
       recheck_pending_mission_conclusions!
-      record_server_mission_concluded(deduction_concluding_task(plan)) if !concluded_before && mission_concluded_at.present?
+      just_concluded = (column_was_nil && mission_concluded_at.present?) || (was_restarted && !run_restarted?)
+      record_server_mission_concluded(deduction_concluding_task(plan)) if just_concluded
       settled &&= !deduction_conclusion_gate_unmet?(plan)
       if settled
         unless deduction_ran?('close')
@@ -955,7 +958,7 @@ module BreakEscape
 
     # Unsettled when a task Finish settles belongs to a conclusion aim whose gate is still unmet.
     def deduction_conclusion_gate_unmet?(plan)
-      return false if mission_concluded_at.present?
+      return false if run_concluded?
 
       deduction_conclusion_aims.any? do |aim|
         ids = Array(aim['tasks']).map { |t| t.is_a?(Hash) ? t['taskId'].to_s : nil }
@@ -990,7 +993,7 @@ module BreakEscape
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       record_server_global_writes(names.uniq.select { |n| globals.key?(n) })
       conclusion = deduction_conclusion_task_ids
-      if mission_concluded_at.present? && plan[:tasks].any? { |t| conclusion.include?(t) }
+      if run_concluded? && plan[:tasks].any? { |t| conclusion.include?(t) }
         record_server_mission_concluded(deduction_concluding_task(plan))
       end
       effects = deduction_pending_effects.select { |e| FINISH_TOKEN_RE.match?(e['token'].to_s) }
