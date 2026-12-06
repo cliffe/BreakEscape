@@ -171,7 +171,8 @@
 .epr-heading:focus { outline: none; }
 .epr-text { margin: 0 0 12px; font-size: 16px; max-width: 60ch; }
 /* The failed-call hint on the open-book "The call ended" panel: the prep card's .pretext-hint look, sized to the panel text. */
-.epr-panel .epr-call-hint { margin: 0 0 12px; font-size: 16px; max-width: 60ch; overflow-wrap: anywhere; }
+/* The panel body is light, so the hint takes the panel's own dark text colour, not .pretext-hint's light one (pale on white, live check 8). */
+.epr-panel .epr-call-hint { margin: 0 0 12px; font-size: 16px; max-width: 60ch; overflow-wrap: anywhere; color: inherit; border-left-color: var(--aw-accent, #2f6f8f); }
 /* batch 13: the send-off under the Episode finished panel */
 .epr-send-off { margin: 0 0 12px; padding: 10px 12px; font-size: 16px; max-width: 60ch; border-left: 4px solid var(--aw-accent, #2f6f8f); }
 /* C-ER3: the scope note carries .se-notice (dashed box) in markup, so .epr-scope only sets its
