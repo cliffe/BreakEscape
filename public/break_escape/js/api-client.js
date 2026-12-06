@@ -158,8 +158,18 @@ export class ApiClient {
   }
 
   static _clearRoomRefusalAfterUnlock(answer, targetType, targetId) {
-    if (answer && answer.success && targetType === 'door' && typeof window !== 'undefined') {
-      try { window.clearRoomRefusal?.(targetId); } catch (e) { /* no rooms module (tests) */ }
+    if (answer && answer.success && targetType === 'door') this.clearRoomRefusal(targetId);
+  }
+
+  // The one place a room's speculative-load refusal is forgotten (core/rooms.js, systems/
+  // room-load-refusals.js). Every path that opens a room calls this with the room the door leads
+  // to: a door unlock (above), the unlock_door action (systems/apply-actions.js), an NPC unlock
+  // (systems/npc-game-bridge.js), a propped door (systems/npc-workarounds.js).
+  static clearRoomRefusal(...roomIds) {
+    if (typeof window === 'undefined') return;
+    for (const id of roomIds.flat()) {
+      if (!id) continue;
+      try { window.clearRoomRefusal?.(id); } catch (e) { /* no rooms module (tests) */ }
     }
   }
 

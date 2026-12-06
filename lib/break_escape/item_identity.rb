@@ -19,12 +19,10 @@ module BreakEscape
     module_function
 
     # Lock references, nested locks, credential data and authored behaviour a
-    # client must never set on an item it contributes. Single source for the two
-    # strip lists: Game::FORGEABLE_LOCK_FIELDS (stripped from an unsourced room
-    # add, top level and inside scenarioData) and GamesController's
-    # CLIENT_ITEM_FORBIDDEN_FIELDS (which also strips the whole scenarioData from
-    # a client-built inventory item). Keep security-relevant fields here, not in
-    # two hand-maintained lists that drift (code review R1, m1).
+    # client must never set on an item it contributes. The inventory add stores
+    # only a server copy (NoServerCopy otherwise), so the one consumer is
+    # Game::FORGEABLE_LOCK_FIELDS, which strips these from an unsourced room add,
+    # top level and inside scenarioData.
     FORGEABLE_ITEM_FIELDS = %w[
       opens_lock key_id keyId keyPins requires lockType locked access
       card_id rfid_protocol acceptsUIDOnly contents itemsHeld flags flagRewards

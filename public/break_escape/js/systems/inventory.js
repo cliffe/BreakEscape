@@ -1407,7 +1407,8 @@ export function notepadItemData() {
 
 // The server's own copy of the notepad: sent once, not awaited, and only when the
 // inventory the server sent lacks it (a new game). A failure leaves the slot as it is;
-// the next load sends it again. The server builds the entry itself (ALWAYS_ALLOWED_ITEMS).
+// the next load sends it again. This hash only asks for the notepad: the server stores its own
+// fixed copy (GamesController::NOTEPAD_ITEM), once per game, and ignores every field sent here.
 function sendNotepadAddIfMissing(notepadData) {
     const gameId = window.breakEscapeConfig?.gameId;
     if (!gameId || typeof fetch !== 'function') return;

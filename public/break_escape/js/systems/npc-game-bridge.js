@@ -169,6 +169,8 @@ export class NPCGameBridge {
                     console.log(`🔓 Unlocked room ${roomId} in runtime rooms`);
                 }
 
+                // apiClient.unlock above already cleared the room's load-refusal memo
+
                 // Emit event
                 if (window.eventDispatcher) {
                     window.eventDispatcher.emit('door_unlocked_by_npc', { 
