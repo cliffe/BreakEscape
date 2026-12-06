@@ -462,7 +462,7 @@ Terry Mott: What do you need from me?
 * [Have you noticed anything unusual? Strange visitors? Odd hours?]
     Terry Mott: More late meetings lately. Last week, some bloke who wouldn't give a name. Didn't like being asked.
     Terry Mott: And Ms. Sterling's had a packed bag under her desk since Tuesday. Didn't think anything of it till now.
-    Terry Mott: And Mr Foster's been sat in his office with the lights off since the evening.
+    Terry Mott: And Mr Foster's been sat in his office since this evening. Hasn't come out.
     ~ guard_influence = guard_influence + 5
     # influence_increased
     -> coop_hub

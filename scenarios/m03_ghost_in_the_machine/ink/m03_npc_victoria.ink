@@ -426,7 +426,7 @@ Narrator: You get up and go to the board, close to Victoria.
         Victoria Sterling: The training lab. Have a look.
     }
 }
-Narrator: The cloner in your pocket reads her card. Custom keys, so you'll run Darkside next, about thirty seconds. Stay close to her and keep her talking.
+Narrator: The cloner in your pocket starts reading her card. Custom keys, so Darkside comes after, about thirty seconds. Stay close and keep her talking.
 ~ rfid_clone_started = true
 -> clone_rfid_distraction
 

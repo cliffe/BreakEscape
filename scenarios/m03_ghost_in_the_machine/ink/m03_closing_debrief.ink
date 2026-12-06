@@ -111,7 +111,7 @@ Agent HaX: There you are. Sit down before you fall down.
     Agent HaX: The guard clocked you {guard_detection_count == 2:twice|more than twice}. You got it done. Nobody's going to call it quiet.
 }
 { guard_told_safetynet:
-    Agent HaX: You told Sterling's own guard who you work for. He rang her.{victoria_fate != "ko": She knew who you were before you opened the door.}
+    Agent HaX: You told Sterling's own guard who you work for. He rang her the minute you'd walked off.
 }
 // D187 (owner-approved): only a player who lied to Terry and was believed.
 { guard_lie_believed and not guard_told_safetynet and not guard_bribed:
@@ -374,7 +374,7 @@ Agent HaX: The Phase 2 target list goes out unsigned. Substations get hardened, 
 }
 { danny_fate == "ko":
     Agent HaX: Danny Foster was found unconscious in his own office. We've got him in protective custody.
-    Agent HaX: He'll cooperate when he comes round. His notes say he was about to come to us. You took the choice out of his hands.
+    Agent HaX: He'll cooperate when he comes round. His notes say he'd thought about coming to us. You took the choice out of his hands.
     -> danny_reply_ko
 }
 { danny_fate == "":

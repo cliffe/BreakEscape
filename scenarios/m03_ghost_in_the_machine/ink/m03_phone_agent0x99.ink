@@ -210,7 +210,7 @@ And if the evidence is enough for you, let her go and secure it.
 #give_item:lab-workstation:m03_rfid_field_guide
 RFID cloning guide sent.
 Read, crack, emulate. Reception's card is weak defaults -- a dictionary attack is near instant.
-Sterling's is custom keys. Read her card, then run Darkside while you're still close to her. About thirty seconds.
+Sterling's is custom keys. Keep her talking while it reads, then run Darkside. About thirty seconds.
 + [Received]
     -> hub
 
@@ -311,8 +311,12 @@ So it's on her office machine, an unsent message saved as raw source. Decode it 
 === hint_clone ===
 #speaker:agent_0x99
 ~ hint_clone_given = true
-Her card's custom keys. The read is quick, then Darkside takes about thirty seconds, and she steps away when she's wary.
-Stand at the whiteboard and keep her talking about the lab. Don't push her on ethics or who buys. That's when she walks off.
+Her card's custom keys. The cloner needs her close for the whole read, and she steps away when she's wary.
+{ receptionist_ko:
+    She's wary after reception. Walk that back with her first, then try the board again.
+- else:
+    Stand at the whiteboard and keep her talking about the lab. Don't push her on ethics or who buys. That's when she walks off.
+}
 If the read drops, take her back to the board and start again.
 + [Got it]
     -> hub
@@ -324,7 +328,7 @@ If the read drops, take her back to the board and start again.
 #set_global:cloner_explained:true
 Two stages. Reception first. Talk to her and lean in by her lanyard, and the cloner reads her badge.
 Weak defaults: read it, crack it, save it. That opens the conference door.
-Then Sterling's executive card in the meeting. Custom keys: read it, then run Darkside while you're close to her. About thirty seconds.
+Then Sterling's executive card in the meeting. Custom keys: keep her talking while it reads, then run Darkside. About thirty seconds.
 Best moment's at the whiteboard. Keep her talking.
 + [Read, crack, emulate. Got it.]
     That order every time. The server room won't open until you emulate her cracked card at the door.
@@ -364,7 +368,7 @@ And if it's still scrambled after one pass, it's layered. Decode again.
 ~ hint_network_given = true
 The VM terminal in the server room is the only way onto their training network. Scan it first, then work whatever the scan finds.
 The FTP box is the ProFTPD backdoor from St. Catherine's.
-The web host has the price list, encoded with a shift Sterling picked. The number's in her mail; check her machine.
+The web host has the price list, encoded with a shift Sterling picked. The shift's in her mail; check her machine.
 distcc is the one that matters -- that's where the operational logs sit. Submit all four at the drop-site terminal.
 + [Got it]
     -> hub
