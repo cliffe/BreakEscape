@@ -54,6 +54,11 @@ EXTERNAL player_name()
 
 === start ===
 
+// R3 fix: while the strike runs the call is that one line, on a first call, a return call or after a decision.
+{bed2_crisis_live:
+    -> strike_call
+}
+
 {ghost_contacted_player:
     -> return_contact
 }
@@ -273,7 +278,7 @@ After that, a gap, and a forensics report that says "consistent with" a great ma
 Still at it. Good -- I'd have thought less of you if you'd gone home.
 
 {bed2_crisis_live:
-    You've less than three minutes and you rang me. Ward 3.
+    -> strike_call
 }
 
 I've been reading their estates paperwork while you work. There's a five-year plan in there that had this server decommissioned in 2019.
@@ -453,6 +458,12 @@ Go and see to your ward.
 // ===========================================
 // END CONTACT
 // ===========================================
+
+=== strike_call ===
+#speaker:ghost
+
+You've less than three minutes and you rang me. Ward 3.
+-> end_contact
 
 === end_contact ===
 #speaker:ghost

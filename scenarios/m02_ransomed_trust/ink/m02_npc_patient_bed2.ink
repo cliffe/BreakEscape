@@ -19,6 +19,10 @@ VAR patient_bed2_deceased = false
 VAR bed2_crisis_live = false
 VAR bed2_arrested = false
 VAR bed2_back = false
+// R3 delta M1: synced scenario globals. The screens are lit again on the paid and free-keys routes
+// only (her own bark "there's me screen" plays on those), so her screen remarks follow them.
+VAR paid_ransom = false
+VAR ghost_keys_used = false
 
 === start ===
 {patient_bed2_deceased:
@@ -56,13 +60,17 @@ VAR bed2_back = false
     -> start
 }
 
-Mrs Hargreaves: ...can't see me screen. Sister says it's down.
+{paid_ransom or ghost_keys_used:
+    Mrs Hargreaves: ...there's me screen. There it is.
+- else:
+    Mrs Hargreaves: ...can't see me screen. Sister says it's down.
+}
 
 Mrs Hargreaves: That screen tells them. If me heart's doing what it should.
 
 Mrs Hargreaves: Three weeks I've watched it.
 
-* [Your machine's still running. We're getting the screens back.]
+* {not paid_ransom and not ghost_keys_used} [Your machine's still running. We're getting the screens back.]
     Mrs Hargreaves: ...good.
     Mrs Hargreaves: Me and this machine have an understanding.
     Mrs Hargreaves: I just don't like not seeing.
@@ -87,10 +95,12 @@ Mrs Hargreaves: Three weeks I've watched it.
         Narrator: Mrs Hargreaves is asleep. The pump beside her is back on its set rate.
         #exit_conversation
         -> DONE
-    - patient_bed2_state == "distressed":
-        Mrs Hargreaves: Can't get me breath right, love. Is it back yet?
     - bed2_saved_at_bed or bed2_found_by_doyle:
         Mrs Hargreaves: Better now, love. Whatever you did.
+    - paid_ransom or ghost_keys_used:
+        Mrs Hargreaves: ...there's me screen. There it is.
+    - patient_bed2_state == "distressed":
+        Mrs Hargreaves: Can't get me breath right, love. Is it back yet?
     - else:
         Mrs Hargreaves: ...any news on the screen, love?
     }

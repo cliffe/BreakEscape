@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "3678c55998d099683a8cf092a99945fca1ecf937e78b059d150e2b92d0280215",
+      "sourceHash": "da2c8b311fa6ec70587b02891f5fa0bdfd25fc2894dedb89ff07ca21728a2447",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5721,10 +5721,10 @@
         "⚠️ WARNING: 1 dialogue lint finding(s)",
         "  Totals by rule: you-after-choice=1",
         "  you-after-choice (1):",
-        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:101  choice looks non-verbal; allowed  | ...",
+        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:106  choice looks non-verbal; allowed  | ...",
         "",
         "Checking objective task wiring...",
-        "⚠️ Found 28 objective wiring warning(s):",
+        "⚠️ Found 29 objective wiring warning(s):",
         "",
         "1. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 8 eventMappings for 'objective_task_completed:make_ransom_decision' (indices 0, 1, 2, 3, 74, 75, 76, 77), of which onceOnly handler(s) at index 74, 75, 76, 77 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
@@ -5780,7 +5780,9 @@
         "",
         "27. ⚠️ WARNING: NPC 'ward_nurse' (room 'hospital_ward') has 4 eventMappings for 'room_entered:hospital_ward' (indices 2, 9, 15, 16), of which onceOnly handler(s) at index 2, 9, 15, 16 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "28. ⚠️ WARNING: NPC 'night_security_supervisor' (room 'conference_room') has 2 eventMappings for 'room_entered:conference_room' (indices 3, 4), of which onceOnly handler(s) at index 3 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "28. ⚠️ WARNING: NPC 'roaming_ward_nurse' (room 'hospital_ward') has 2 eventMappings for 'room_entered:hospital_ward' (indices 6, 8), of which onceOnly handler(s) at index 6 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "",
+        "29. ⚠️ WARNING: NPC 'night_security_supervisor' (room 'conference_room') has 2 eventMappings for 'room_entered:conference_room' (indices 3, 4), of which onceOnly handler(s) at index 3 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "",
         "Checking room layout geometry...",
@@ -5838,7 +5840,7 @@
         "ℹ Desk boxes: legacy in 13 map(s) (room_hospital_hall, room_hospital_hall_waiting, room_hospital_hall_ward, room_hospital_meeting, room_hospital_office_cto, room_hospital_office_it, room_hospital_office_security, room_hospital_reception, room_hospital_servers, room_hospital_staff, room_hospital_storage_1x1gu, room_hospital_waiting_1x1gu, room_hospital_ward); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 4 errors (0 known), 35 warnings",
+        "Result: 4 errors (0 known), 36 warnings",
         ""
       ],
       "graphExit": 0,

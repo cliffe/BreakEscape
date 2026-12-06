@@ -2382,6 +2382,24 @@ ops_escrow_bed4 = [
               "onceOnly": true,
               "bark": "Main lights are gone on Three. Emergency only.",
               "barkDelay": 2500
+            },
+<%# R3-M1: she says she is breathing for Mr Pryce and going nowhere (m02_npc_roaming_nurse.ink), so she
+    has to be at Bed 4. The run above is onceOnly, fireOnlyWhenLoaded and not kept across a reload (a
+    patrolOverride stop is not saved), so two catch-ups re-issue the same move while her lines hold
+    (bed4_manually_stabilised and not patient_bed4_deceased, the test her ink uses). Neither is onceOnly
+    and neither sets a global. Appended last: the server keys eventMappings by index. %>
+            {
+              "_comment": "R3-M1: the bag was taken while the ward was loaded but the first run missed (ward not loaded at the alarm). Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed4_manually_stabilised",
+              "condition": "value === true && !globalVars.patient_bed4_deceased && !globalVars.raval_ko",
+              "fireOnlyWhenLoaded": true,
+              "patrolOverride": { "targetTile": { "x": 4, "y": 8 }, "speed": 150, "stopOnArrival": true }
+            },
+            {
+              "_comment": "R3-M1: after a reload, or when the ward loads for the first time after the bag, she is back at Bed 4. Appended last (indexed).",
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.bed4_manually_stabilised === true && !globalVars.patient_bed4_deceased && !globalVars.raval_ko",
+              "patrolOverride": { "targetTile": { "x": 4, "y": 8 }, "speed": 150, "stopOnArrival": true }
             }
           ]
         },

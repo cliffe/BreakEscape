@@ -70,6 +70,7 @@ const R_FAST = "Nurse Raval: Screens are coming back a bed at a time. I'm checki
 const R_FOUR = "Nurse Raval: Four more hours on paper, they're saying. Obs by hand every fifteen minutes till then.";
 const R_PRYCE = "Nurse Raval: Mr Pryce has died. I couldn't hold him on my own. I've the rest still to check.";
 const R_BOTH = "Nurse Raval: Mr Pryce has died, and Mrs Hargreaves after him. I can't talk about it and do my round.";
+const R_ARREST = "Nurse Raval: We got Mrs Hargreaves back. Her pump cut its own dose, so I'm checking pumps by hand as well now.";
 const R_OPEN = "Nurse Raval: Can't stop. Manual obs on all six, every fifteen minutes, no monitors.";
 const oneLineOut = (r, line) => { assert.deepEqual(r.lines, [line]); assert.ok(r.tags.includes('exit_conversation')); assert.deepEqual(r.choices, []); };
 
@@ -89,11 +90,19 @@ test('Raval 4: after Mr Pryce has died, and after both have', () => {
     oneLineOut(play(RAVAL, { ...PRYCE_DEAD, ...ARREST_BACK, patient_bed2_deceased: true }), R_BOTH);
 });
 test('Raval 5: paid and free keys: the screens are coming back', () => {
-    for (const route of [PAID, GKEYS, { ...PAID, ...ARREST_BACK }]) oneLineOut(play(RAVAL, route), R_FAST);
+    for (const route of [PAID, GKEYS]) oneLineOut(play(RAVAL, route), R_FAST);
+    // R3 m2: after the arrest the Bed 2 line comes first, once; the route line follows on the next talk
+    const s = open(RAVAL, { ...PAID, ...ARREST_BACK });
+    oneLineOut(run(s), R_ARREST);
+    s.ChoosePathString('start');
+    oneLineOut(run(s), R_FAST);
 });
 test('Raval 6: combined: four more hours on paper', () => {
     oneLineOut(play(RAVAL, COMBINED), R_FOUR);
-    oneLineOut(play(RAVAL, { ...COMBINED, ...ARREST_BACK }), R_FOUR);
+    const s = open(RAVAL, { ...COMBINED, ...ARREST_BACK });
+    oneLineOut(run(s), R_ARREST);
+    s.ChoosePathString('start');
+    oneLineOut(run(s), R_FOUR);
 });
 test('Raval 7: after the strike, before the decision, she speaks of Mrs Hargreaves and keeps her three choices', () => {
     const saved = play(RAVAL, { bed2_crisis_over: true });
@@ -118,7 +127,7 @@ test('Raval 9: before the strike nothing changed; the strike line and the Bed 4 
 });
 
 // ---------------------------------------------------------------- Mr Pryce
-const P_BAG = "Narrator: The bag is breathing for Mr Pryce now, one squeeze at a time. He can't speak round the mask. He lifts two fingers off the blanket.";
+const P_BAG = "Narrator: The bag is breathing for Mr Pryce now, one squeeze at a time. He lifts two fingers off the blanket.";
 const P_STRIKE = 'Mr Pryce: ...not me. Bed 2. Go.';
 test('Pryce 1: bagged by hand he does not speak: first meeting, re-talk, hub and emergency', () => {
     for (const [vars, path] of [[b4(BAGGED), 'start'], [{ ...b4(BAGGED), spoke_to_player: true }, 'start'], [{ ...b4(BAGGED), spoke_to_player: true }, 'hub'], [b4(BAGGED), 'emergency']]) {

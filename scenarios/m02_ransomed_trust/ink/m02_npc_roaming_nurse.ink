@@ -21,6 +21,8 @@ VAR ransom_decision_made = false
 VAR ward_recovering = false
 VAR paid_ransom = false
 VAR ghost_keys_used = false
+// R3 fix: the Bed 2 line after a decision is said once, then the route line.
+VAR said_bed2_strike = false
 
 === start ===
 // Round 3: when Bed 4 alarms, Raval runs to his bedside (patrolOverride). Talking to
@@ -85,6 +87,12 @@ Nurse Raval: Can't stop. Manual obs on all six, every fifteen minutes, no monito
     Nurse Raval: Mr Pryce has died, and Mrs Hargreaves after him. I can't talk about it and do my round.
 - patient_bed4_deceased:
     Nurse Raval: Mr Pryce has died. I couldn't hold him on my own. I've the rest still to check.
+- bed2_crisis_over and bed2_arrested and not said_bed2_strike:
+    ~ said_bed2_strike = true
+    Nurse Raval: We got Mrs Hargreaves back. Her pump cut its own dose, so I'm checking pumps by hand as well now.
+- bed2_crisis_over and not said_bed2_strike:
+    ~ said_bed2_strike = true
+    Nurse Raval: Mrs Hargreaves is steady again. Her pump cut its own dose, so I'm checking pumps by hand as well now.
 - paid_ransom or ghost_keys_used:
     Nurse Raval: Screens are coming back a bed at a time. I'm checking each one by hand till they all are.
 - else:

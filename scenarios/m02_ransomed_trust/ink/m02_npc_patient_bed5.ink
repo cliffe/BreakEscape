@@ -24,16 +24,23 @@ VAR paid_ransom = false
 VAR ghost_keys_used = false
 // The line about the strike on Bed 2 is said once.
 VAR said_bed2_strike = false
+// R3 fix: the death and route lines are said once each; later talks open on the two choices.
+VAR said_death_both = false
+VAR said_death_bed2 = false
+VAR said_death_bed4 = false
+VAR said_route = false
 // Sister Doyle's KO flag: the 'never seen Sister move that fast' line is false if she is down.
 VAR ward_nurse_ko = false
 
 === start ===
 {not bed4_manually_stabilised and not patient_bed4_deceased and (patient_bed4_state == "distressed" or patient_bed4_state == "critical"):
+    ~ spoke_to_player = true
     Ms Chen: Never mind me. Mr Pryce is fighting his machine. Go to him.
     #exit_conversation
     -> DONE
 }
 {bed2_crisis_live or (bed2_arrested and not bed2_back):
+    ~ spoke_to_player = true
     Ms Chen: Not now. Mrs Hargreaves is in trouble. Go and help them.
     #exit_conversation
     -> DONE
@@ -100,18 +107,15 @@ Ms Chen: Forty years I taught in Edinburgh and never once had to think about it.
     ~ hub_quiet = false
 - else:
     {
-    - patient_bed2_deceased and patient_bed4_deceased:
+    - patient_bed2_deceased and patient_bed4_deceased and not said_death_both:
+        ~ said_death_both = true
         Ms Chen: Mr Pryce, and now Mrs Hargreaves. Both curtains are drawn. I watched it happen from here.
-    - patient_bed2_deceased:
+    - patient_bed2_deceased and not patient_bed4_deceased and not said_death_bed2:
+        ~ said_death_bed2 = true
         Ms Chen: Mrs Hargreaves has died. They have drawn her curtain. Mr Pryce is still breathing because of you.
-    - patient_bed4_deceased:
+    - patient_bed4_deceased and not patient_bed2_deceased and not said_death_bed4:
+        ~ said_death_bed4 = true
         Ms Chen: They have drawn Mr Pryce's curtain. I heard his alarm from start to finish.
-    - paid_ransom or ghost_keys_used:
-        Ms Chen: The screens are back all down the row. I can stop watching them for the nurses.
-    - ransom_decision_made and ward_recovering:
-        Ms Chen: Four more hours on paper, I'm told. I shall keep watching for them.
-    - ransom_decision_made:
-        Ms Chen: The nurse is still breathing for Mr Pryce by hand. I'm told it is eight more hours.
     - bed2_crisis_over and bed2_arrested and not said_bed2_strike:
         ~ said_bed2_strike = true
         Ms Chen: They brought Mrs Hargreaves back. I watched them do it. Please finish this quickly.
@@ -122,7 +126,16 @@ Ms Chen: Forty years I taught in Edinburgh and never once had to think about it.
         - else:
             Ms Chen: They caught Mrs Hargreaves in time. I have never seen Sister move that fast.
         }
-    - else:
+    - not said_route and (paid_ransom or ghost_keys_used) and not patient_bed2_deceased and not patient_bed4_deceased:
+        ~ said_route = true
+        Ms Chen: The screens are back all down the row. I can stop watching them for the nurses.
+    - not said_route and ransom_decision_made and ward_recovering and not patient_bed2_deceased and not patient_bed4_deceased:
+        ~ said_route = true
+        Ms Chen: Four more hours on paper, I'm told. I shall keep watching for them.
+    - not said_route and ransom_decision_made and not ward_recovering and not patient_bed2_deceased and not patient_bed4_deceased:
+        ~ said_route = true
+        Ms Chen: The nurse is still breathing for Mr Pryce by hand. I'm told it is eight more hours.
+    - not ransom_decision_made:
         Ms Chen: Any progress, or are we still guessing?
     }
 }

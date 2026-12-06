@@ -191,10 +191,10 @@ Narrator: The circuit has fallen out of sync. A manual resuscitation bag is clip
     -> DONE
 
 // ===========================================
-// ATTENDED -- bagged by hand. The mask is over his mouth, so he does not speak.
+// ATTENDED -- bagged by hand. The mask is over his mouth, so he does not speak (just the one "...ta." at the save).
 // ===========================================
 === attended_state ===
-Narrator: The bag is breathing for Mr Pryce now, one squeeze at a time. He can't speak round the mask. He lifts two fingers off the blanket.
+Narrator: The bag is breathing for Mr Pryce now, one squeeze at a time. He lifts two fingers off the blanket.
 #exit_conversation
 -> DONE
 
