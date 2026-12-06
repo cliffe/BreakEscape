@@ -2039,6 +2039,7 @@ Event mapping actions (can be combined):
 | `setVisible: true/false` | Show or hide the NPC sprite in the world |
 | `sendTimedMessage: { "delay": ms, "message": "..." }` | Send a timed message from this NPC (phone NPCs) |
 | `completeTask: "task_id"` or `["id1","id2"]` | Mark a task complete |
+| `toast: false` | With `completeTask`: no task toast, no aim toast and no chime for that completion (default: toast). For a task that closes on a failure the player should not be congratulated for. |
 | `unlockTask: "task_id"` | Unlock a locked task |
 | `unlockAim: "aim_id"` | Unlock a locked objective aim |
 | `unlockDoor: "room_id"` or `["id1","id2"]` | Unlock the door to that room on the server, as this NPC, so it survives a reload (like ink `#unlock_door`, but the NPC needn't have been met or list the room in `unlockable`: the mapping is the permission). Fires `door_unlocked_by_npc`. The validator errors on a room that doesn't exist |

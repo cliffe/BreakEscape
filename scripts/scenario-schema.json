@@ -6482,6 +6482,10 @@
           "minimum": 0,
           "description": "How long the ask-cue marker stays, in ms: the reply window (0 or absent: the default)."
         },
+        "toast": {
+          "type": "boolean",
+          "description": "false: this mapping's completeTask raises no task toast, no aim toast and no chime. Use it when the task closes on an outcome the player should not be told is a success (nothing synced)."
+        },
         "askCueQuiet": {
           "type": "boolean",
           "description": "Marker only, no toast. For a reload that restores an ask already announced."

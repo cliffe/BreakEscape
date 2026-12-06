@@ -1440,6 +1440,7 @@ export class ObjectivesManager {
    * @param {Object} [opts]
    * @param {boolean} [opts.single] the main server call is one POST, with a timeout (a timed re-post)
    * @param {boolean} [opts.quiet] a plain refusal is logged and dropped with no alert
+   * @param {boolean} [opts.toast] false: no task toast and no aim toast for this completion (a mapping's "toast": false)
    */
   async completeTask(taskId, opts = {}) {
     // The wrapper keeps the old name (callers, tests and the ending hold replace or call it) and
@@ -1455,6 +1456,10 @@ export class ObjectivesManager {
     // A non-quiet call is a fresh player or in-session action: a stale reconcile mark must not silence its toast.
     // (Every drain re-post of a marked id passes quiet: true.)
     if (!opts?.quiet) this._quietIds.delete(taskId);
+    // Transient and unsynced: read once by _completeTaskLocally. It survives a failure that queues a
+    // retry (the drain re-posts without opts, so the mark must still be there), and is dropped where
+    // no retry is queued (a reload-needed or plain refusal), so a later ordinary completion toasts.
+    if (opts?.toast === false) task._noToast = true;
 
     // The ending warning: the task that would end the mission waits while optional
     // objectives are open and the player decides. "Keep going" leaves the task undone and the
@@ -1535,6 +1540,7 @@ export class ObjectivesManager {
         if (response.needsReload) {
           // Session, access or CSRF answer: a re-post cannot succeed until the page is reloaded,
           // so it is not queued. One message per task, from any trigger.
+          delete task._noToast; // no retry is queued
           this._retryAttempts.delete(taskId);
           if (!this._reloadAlerted.has(taskId)) {
             this._reloadAlerted.add(taskId);
@@ -1565,6 +1571,7 @@ export class ObjectivesManager {
             }
           }
         } else {
+          delete task._noToast; // refused, no retry is queued
           this._retryAttempts.delete(taskId);
           console.warn(`⚠️ Server rejected task completion: ${response.error}`);
           if (opts.quiet) {
@@ -1735,8 +1742,10 @@ export class ObjectivesManager {
     task.status = 'completed';
     task.completedAt = new Date().toISOString();
     
-    // Show notification
-    this.raiseToast('task', task);
+    // Show notification (a mapping's "toast": false marks the task silent, for it and the aim it closes)
+    const silent = task._noToast === true;
+    delete task._noToast;
+    if (!silent) this.raiseToast('task', task);
 
     // Process onComplete actions
     this.processTaskCompletion(task);
@@ -1746,7 +1755,9 @@ export class ObjectivesManager {
     this.revealAimForTask(task);
 
     // Check aim completion
-    this.checkAimCompletion(task.aimId);
+    const silentAim = silent ? this.aimIndex[task.aimId] : null;
+    if (silentAim) silentAim._noToast = true;
+    try { this.checkAimCompletion(task.aimId); } finally { if (silentAim) delete silentAim._noToast; }
     
     // Emit both generic and specific events for NPC eventMappings
     // Generic event for wildcard listeners (objective_task_completed:*)
@@ -2092,7 +2103,7 @@ export class ObjectivesManager {
       aim.completedAt = new Date().toISOString();
       
       console.log(`🏆 Aim completed: ${aim.title}`);
-      this.raiseToast('aim', aim);
+      if (!aim._noToast) this.raiseToast('aim', aim);
       
       // Check if aim completion unlocks another aim
       this.aims.forEach(otherAim => {
