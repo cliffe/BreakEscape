@@ -511,8 +511,13 @@ export class ObjectivesPanel {
         // Skipped: the story closed it off. Greyed and struck through with a
         // label, never a tick (it doesn't count as done; see skipTask)
         const skipped = task.status === 'skipped';
-        const taskClass = task.status === 'completed' ? 'task-completed' : (skipped ? 'task-skipped' : 'task-active');
-        const taskIcon = task.status === 'completed' ? '✓' : (skipped ? '–' : '○');
+        // Waiting: a collect task found complete on load that waits for its listener (the manager's
+        // _loadCompletions). A task with a scenario-supplied waitingLine shows ticked-pending with that
+        // line under it; one without stays an ordinary open task (never engine text).
+        const waitingLine = (task.status === 'active' && typeof task.waitingLine === 'string' && task.waitingLine.trim()
+          && this.manager?.isWaitingForListener?.(task.taskId)) ? task.waitingLine.trim() : '';
+        const taskClass = task.status === 'completed' ? 'task-completed' : (skipped ? 'task-skipped' : (waitingLine ? 'task-active task-waiting' : 'task-active'));
+        const taskIcon = task.status === 'completed' ? '✓' : (skipped ? '–' : (waitingLine ? '~' : '○'));
 
         let progressText = '';
         if (task.showProgress && (task.type === 'collect_items' || task.type === 'submit_flags') && task.status !== 'completed' && !skipped) {
@@ -529,7 +534,7 @@ export class ObjectivesPanel {
         html += `
           <div class="objective-task ${taskClass}${optionalClass}" data-task-id="${escapeAttr(task.taskId)}">
             <span class="task-icon">${taskIcon}</span>
-            <span class="task-title">${this.escapeHtml(task.title)}${requiredMark}${progressText}</span>${skippedLabel}
+            <span class="task-title">${this.escapeHtml(task.title)}${requiredMark}${progressText}${waitingLine ? `<span class="task-waiting-line">${this.escapeHtml(waitingLine)}</span>` : ''}</span>${skippedLabel}
           </div>
         `;
       });

@@ -3589,6 +3589,12 @@
     "guard"
    ]
   },
+  "test_collect_wait": {
+   "hostile": {},
+   "defaultNpcs": [
+    "wait_locksmith"
+   ]
+  },
   "test_combat_arena": {
    "hostile": {
     "arena_brawler": {
