@@ -116,8 +116,8 @@ test('Ghost takes they/them in HaX ink, the debrief and the scenario texts', () 
 // ---- 5: Bernie knock-out, last on HaX's list
 test('HaX reacts to Bernie being knocked out with the IT route, appended last', () => {
     const ms = npc('agent_0x99').eventMappings;
-    // the M2 Kim twin (coherence R2) and the M1 device pointer were appended after it
-    const m = ms[ms.length - 3];
+    // the M2 Kim twin (coherence R2), the M1 device pointer and the two Bay B twins (slice 3) were appended after it
+    const m = ms[ms.length - 5];
     assert.equal(m.eventPattern, 'global_variable_changed:receptionist_ko');
     assert.equal(m.condition, 'value === true');
     assert.equal(m.onceOnly, true);

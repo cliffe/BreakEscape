@@ -1,6 +1,6 @@
 {
  "globals": {
-  "backdoor_fully_exploited": true, "ransom_decision_made": true,
+  "backdoor_fully_exploited": true, "ransom_decision_made": true, "restore_aftermath_shown": true,
   "slow_path_window_open": true, "paid_ransom": false, "ward_recovering": false,
   "bed2_arrested": true, "bed2_back": true, "bed2_arrest_known_at_decision": false, "bed2_warning_seen": false,
   "bed4_manually_stabilised": false, "patient_bed4_deceased": true
@@ -14,6 +14,6 @@
     "Ward 3 Bed 2: post-arrest, holding"
    ],
    "notSaid": ["Bed 2: died", "failing on paper obs", "SAFETYNET"] },
-  { "maxRun": 9 }
+  { "maxRun": 10 }
  ]
 }

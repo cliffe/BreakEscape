@@ -68,5 +68,5 @@ test('credits on the run-4 route (Combined, Reeves arrested, exposed) show route
     assert.ok(shown.some(t => t.startsWith('PATIENT DEATHS: 2')), shown.join('|'));
     assert.ok(shown.some(t => t.startsWith('RANSOM REFUSED: Combined restore')));
     assert.ok(shown.some(t => t.startsWith('GRAHAM REEVES (badge SC-4471): Identified and detained')));
-    assert.ok(shown.some(t => t.startsWith('HOSPITAL EXPOSED')));
+    assert.ok(shown.some(t => t.startsWith('EVIDENCE SENT')));
 });

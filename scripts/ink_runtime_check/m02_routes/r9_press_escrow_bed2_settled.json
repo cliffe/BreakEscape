@@ -1,6 +1,6 @@
 {
  "globals": {
-  "backdoor_fully_exploited": true, "ransom_decision_made": true,
+  "backdoor_fully_exploited": true, "ransom_decision_made": true, "restore_aftermath_shown": true,
   "slow_path_window_open": true, "paid_ransom": false, "ward_recovering": false,
   "bed2_arrested": true, "bed2_arrest_known_at_decision": true, "bed2_warning_seen": true,
   "bed4_manually_stabilised": true, "patient_bed2_deceased": false
@@ -9,7 +9,7 @@
   { "note": "r9: escrow alone after Bed 2 arrested before the choice; Pryce bagged. The press terminal shows the ward-status block. Bed 2's fate is settled, so it says died although patient_bed2_deceased is not set yet. No gate on Reeves." },
   { "talk": "press", "picks": ["step away"] },
   { "said": [
-    "Forensic record of the attack",
+    "Incident record: how the attackers got in",
     "WARD STATUS · Bay B: 2 deteriorating, families called · Renal: one dialysis line failing, renal team called",
     "Ward 3 Bed 4: on manual ventilation",
     "Ward 3 Bed 2: failing on paper obs, not expected to recover"
@@ -18,15 +18,15 @@
   { "note": "S10c: the decline timer fires while the terminal is closed; the reopen reprints the ward status with her death." },
   { "set": { "patient_bed2_deceased": true } },
   { "note": "Reopen (the engine resumes at the saved choices): the decision menu is there, and the terminal is not decided." },
-  { "talk": "press", "reload": "page", "knot": "decision_menu", "picks": ["transmitting everything", "Not yet"] },
-  { "said": ["Ward 3 Bed 2: died", "CONFIRM UPLOAD?", "[choice] I'm transmitting everything", "[choice] Confirmed. Send it all.", "[choice] Not yet. I've people to see first."],
-    "notSaid": ["TRANSMITTING...", "let me reconsider"] },
+  { "talk": "press", "reload": "page", "knot": "decision_menu", "picks": ["Send it. The trusts", "Not yet"] },
+  { "said": ["Ward 3 Bed 2: died", "CONFIRM SEND?", "[choice] Send it. The trusts and the press get everything.", "[choice] Confirmed. Send it all.", "[choice] Not yet. I've people to see first."],
+    "notSaid": ["SENDING...", "let me reconsider"] },
   { "expect": { "mission_complete": false, "awaiting_ambush": false, "exposed_hospital": false } },
-  { "talk": "press", "picks": ["I'm leaving this undisclosed", "Not yet"] },
-  { "said": ["CONFIRM: Do not transmit?", "[choice] Not yet. I've people to see first."], "notSaid": ["Evidence retained"] },
+  { "talk": "press", "picks": ["Send nothing. It stays", "Not yet"] },
+  { "said": ["CONFIRM: SEND NOTHING?", "[choice] Not yet. I've people to see first."], "notSaid": ["Nothing sent."] },
   { "talk": "press", "picks": ["step away"] },
-  { "said": ["[choice] I'm transmitting everything", "[choice] I'm leaving this undisclosed", "[choice] I'll step away"] },
+  { "said": ["[choice] Send it. The trusts and the press get everything.", "[choice] Send nothing. It stays inside the hospital.", "[choice] I'll step away from the relay for now."] },
   { "expect": { "mission_complete": false } },
-  { "maxRun": 9 }
+  { "maxRun": 10 }
  ]
 }

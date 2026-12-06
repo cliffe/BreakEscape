@@ -340,6 +340,8 @@ const APPENDED = {
         'global_variable_changed:receptionist_ko |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
         'objective_task_completed:meet_dr_kim |  | dr_kim_met | - | rdm0 dbb0 pr0 gku0 wr0 gcc0',
         'global_variable_changed:flag_proftpd_submitted |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
+        'global_variable_changed:restore_aftermath_shown |  | bay_b_death_told | msg | rdm0 dbb0 pr+ gku0 wr0 gcc0',
+        'global_variable_changed:restore_aftermath_shown |  | bay_b_death_told | msg | rdm0 dbb0 pr0 gku+ wr0 gcc0',
     ] },
     // ghost: base (main) length 8
     [GHOST]: { base: 8, run: [
@@ -356,7 +358,7 @@ const APPENDED = {
         'global_variable_changed:doyle_free_from_bed3 |  | bed2_reset_underway | - | rdm0 dbb0 pr0 gku0 wr0 gcc0',
         'objective_task_completed:make_ransom_decision |  |  | msg | rdm0 dbb0 pr- gku0 wr0 gcc0',
     ] },
-    // ward_nurse: base (main) length 2
+    // ward_nurse: base (main) length 2; the two Bay B catch-ups are the last two (slice 3)
     [DOYLE]: { base: 2, run: [
         'room_entered:hospital_ward |  |  | bark | rdm0 dbb0 pr0 gku0 wr0 gcc-',
         'global_variable_changed:bed2_pump_isolated |  |  | bark | rdm0 dbb- pr0 gku0 wr0 gcc0',
@@ -367,10 +369,12 @@ const APPENDED = {
         'global_variable_changed:bed2_pump_hijacked |  | raval_lights_bark_done | - | rdm0 dbb0 pr0 gku0 wr0 gcc0',
         'room_entered:hospital_ward |  |  | bark | rdm0 dbb0 pr0 gku0 wr0 gcc+',
         'global_variable_changed:restore_aftermath_shown |  |  | bark | rdm0 dbb0 pr0 gku0 wr- gcc0',
-        'global_variable_changed:restore_aftermath_shown |  |  | bark | rdm0 dbb0 pr+ gku0 wr0 gcc0',
-        'global_variable_changed:restore_aftermath_shown |  |  | bark | rdm0 dbb0 pr0 gku+ wr0 gcc0',
+        'global_variable_changed:restore_aftermath_shown |  | bay_b_death_told | bark | rdm0 dbb0 pr+ gku0 wr0 gcc0',
+        'global_variable_changed:restore_aftermath_shown |  | bay_b_death_told | bark | rdm0 dbb0 pr0 gku+ wr0 gcc0',
         'global_variable_changed:restore_aftermath_shown |  |  | bark | rdm0 dbb0 pr- gku- wr+ gcc0',
         'global_variable_changed:patient_bed2_deceased |  |  | bark | rdm0 dbb0 pr0 gku0 wr0 gcc0',
+        'room_entered:hospital_ward |  |  | bark | rdm0 dbb0 pr+ gku0 wr0 gcc0',
+        'room_entered:hospital_ward |  |  | bark | rdm0 dbb0 pr0 gku+ wr0 gcc0',
     ] },
     // roaming_ward_nurse: base (main) length 1
     [RAVAL]: { base: 1, run: [
@@ -1159,8 +1163,9 @@ test('Raval twin: the bark is not dropped as stale (its condition reads no globa
 
 const GHOST_LINE = 'You read my log. Now you know I can reach the bedside too. One pump on Ward 3 is mine. So are the lights. Three minutes.';
 const DOYLE_DARK = idx(DOYLE, 'room_entered:hospital_ward');
-// the lit twin: the last room-entered mapping on her list (S8 appended its barks after it)
-const DOYLE_LIT = NORM[DOYLE].findLastIndex(m => m.eventPattern === 'room_entered:hospital_ward');
+// the lit twin: her last strike room-entered mapping (S8 appended its barks after it; the two Bay B catch-ups,
+// which read bay_b_death_told, come after that)
+const DOYLE_LIT = NORM[DOYLE].findLastIndex(m => m.eventPattern === 'room_entered:hospital_ward' && !/bay_b_death_told/.test(m.condition || ''));
 
 test('S7d clock: the visible clock is 180 s and Ghost says three minutes', () => {
     assert.equal(TIMERS.bed2_pump_window.delayMs, 180000);

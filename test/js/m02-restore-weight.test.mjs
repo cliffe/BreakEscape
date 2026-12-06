@@ -68,17 +68,23 @@ const boardText = globals => {
 
 // ---------------------------------------------------------------- the console, per route
 
+const esc_ = t => new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 const ROUTES = {
-    ransom_payment: { status: 'WARDS BACK ~07:00 · ½ HOUR MORE ON PAPER', atRisk: /^At risk -- Bay B: 2 critical since before the attack\. Decryption runs host by host; their monitors come back late\.$/,
-        note: "You pay ENTROPY. Bay B's monitors are near the end of the decryption list. The £150,000 pays for their next attack on another hospital.", arrestBullet: null },
-    ghost_keys: { status: 'WARDS BACK ~07:30 · 1 HOUR MORE ON PAPER', atRisk: /^At risk -- Ghost restores ward monitoring first\. Bay B: 2 critical\.$/,
-        note: 'Ghost keeps a way in.', arrestBullet: null },
-    combined_recovery: { status: 'WARDS BACK ~10:30 · 4 HOURS MORE ON PAPER', atRisk: /^At risk -- Bay B: 2 critical since before the attack\.$/,
-        note: 'Four more hours on paper obs.', arrestBullet: 'Ward 3 (Sister Doyle): Bed 2 should hold for four hours.' },
-    offline_keys_only: { status: 'WARDS BACK ~14:30 · 8 HOURS MORE ON PAPER', atRisk: /^At risk -- Bay B: 2 critical\. Renal: 12 on dialysis with paper obs\. Bed 4: ventilator, needs someone bagging him by hand\.$/,
-        note: 'Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4 needs someone on the bag.',
+    ransom_payment: { status: 'WARDS BACK ~07:00 · ½ HOUR MORE ON PAPER',
+        atRisk: esc_("At risk -- Bay B: 2 critical since before the attack. Decryption runs host by host and their monitors come back last. Expected deaths: 1."),
+        note: "Dr Kim pays on emergency authority. £150,000, not recoverable. Bay B's monitors come back last. Expected deaths: 1.", arrestBullet: null },
+    ghost_keys: { status: 'WARDS BACK ~07:30 · 1 HOUR MORE ON PAPER',
+        atRisk: esc_("At risk -- the attacker's keys are used as sent and cannot be checked against the offline keys, so ward monitoring is back inside the hour. Bay B: 2 critical; one is not expected to last the hour. Expected deaths: 1."),
+        note: 'These keys come from the attacker and cannot be checked. Treat every system they unlock as still open to the attacker. Expected deaths: 1.', arrestBullet: null },
+    combined_recovery: { status: 'WARDS BACK ~10:30 · 4 HOURS MORE ON PAPER',
+        atRisk: esc_("At risk -- Bay B: 2 critical since before the attack. Every host's key is checked against the offline keys before it decrypts: four more hours on paper, longer than either is expected to last. Expected deaths: 2."),
+        note: "Four more hours on paper obs. Bay B's two patients are not expected to last that long. Expected deaths: 2.", arrestBullet: 'Ward 3 (Sister Doyle): Bed 2 should hold for four hours.' },
+    offline_keys_only: { status: 'WARDS BACK ~14:30 · 8 HOURS MORE ON PAPER',
+        atRisk: esc_('At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, needs someone bagging him by hand. Expected deaths: 3 to 5.'),
+        arrestAtRisk: 'At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, needs someone bagging him by hand. Expected deaths: 4 to 5.',
+        note: 'Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4 needs someone on the bag. Expected deaths: 3 to 5.',
         arrestBullet: "Ward 3 (Sister Doyle): Bed 2 won't last eight hours on paper.",
-        arrestNote: "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4 needs someone on the bag, and Bed 2 won't last eight hours on paper." }
+        arrestNote: "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4 needs someone on the bag, and Bed 2 won't last eight hours on paper. Expected deaths: 4 to 5." }
 };
 
 test('console: each route leads with wards-back time and hours on paper, then who is at risk; no stale risk bullets', () => {
@@ -115,7 +121,8 @@ test('console: after a Bed 2 arrest, escrow and combined add Doyle\'s line; only
                 continue;
             }
             assert.equal(s.variantIndex, 0, `${id} shows its Bed 2 variant`);
-            assert.deepEqual(s.bullets, [...base.bullets, r.arrestBullet], `${id} appends Doyle's line`);
+            if (r.arrestAtRisk) assert.deepEqual(s.bullets, [r.arrestAtRisk, base.bullets[1], base.bullets[2], r.arrestBullet], `${id} shows one figure, then Doyle's line`);
+            else assert.deepEqual(s.bullets, [...base.bullets, r.arrestBullet], `${id} appends Doyle's line`);
             assert.equal(s.status, r.status, `${id} keeps its status`);
         }
         const esc = src_(v, 'offline_keys_only');
@@ -199,10 +206,10 @@ test('ops board: before the aftermath it is unchanged; then one board per route,
     assert.equal(boardText({ ransom_decision_made: true, slow_path_window_open: true }), BOARD.text);
     const A = { ransom_decision_made: true, restore_aftermath_shown: true };
     const ghost = boardText({ ...A, ward_recovering: true, ghost_keys_used: true });
-    assert.match(ghost, /^EMERGENCY OPERATIONS -- RESTORE RUNNING\n\nGhost's keys: wards back ~07:30/);
-    assert.match(ghost, /Bay B: 1 deteriorating, family called\n {2}- Bay B: 1 stable on returned monitoring$/);
+    assert.match(ghost, /^EMERGENCY OPERATIONS -- RESTORE RUNNING\n\nAttacker's free keys: wards back ~07:30/);
+    assert.match(ghost, /WARD STATUS\n {2}- Bay B: 1 died before monitoring returned, family present\n {2}- Bay B: 1 stable on returned monitoring$/);
     const paid = boardText({ ...A, ward_recovering: true, paid_ransom: true });
-    assert.match(paid, /Ransom paid: wards back ~07:00\n\nWARD STATUS\n {2}- Bay B: 2 deteriorating, families called$/);
+    assert.match(paid, /Ransom paid: wards back ~07:00\n\nWARD STATUS\n {2}- Bay B: 1 died before monitoring returned, family present\n {2}- Bay B: 1 stable on returned monitoring$/);
     const both = boardText({ ...A, ward_recovering: true });
     assert.match(both, /Both key sets: wards back ~10:30\n\nWARD STATUS\n {2}- Bay B: 2 deteriorating, families called$/);
     for (const t of [ghost, paid, both]) assert.doesNotMatch(t, /Renal|Bed 4|Bed 2/);
@@ -231,7 +238,7 @@ test('ops board: before the aftermath it is unchanged; then one board per route,
 test("HaX: one route text per decision mapping at 20 s, after Kim's 18 s texts; the press pointer moves to 26 s", () => {
     const hax = one(n => n.id === 'agent_0x99' && Array.isArray(n.eventMappings), 'HaX').eventMappings;
     const want = {
-        ransom_payment: "Ransom's paid. Wards back by seven. Bay B's monitors come back last.",
+        ransom_payment: "Ransom's paid. Wards back by seven. Bay B's monitors come back last, and one of the two might not hold on till then.",
         offline_keys_only: "Escrow's running. Eight more hours on paper.",
         combined_recovery: "Both key sets are in. Four more hours on paper. Bay B's still the worry.",
         ghost_keys: "Ghost's keys are in. Ward monitoring comes back first, by half seven. They keep a way in."
@@ -243,7 +250,7 @@ test("HaX: one route text per decision mapping at 20 s, after Kim's 18 s texts; 
     }
     const kim = hax.filter(x => x.eventPattern === 'objective_task_completed:make_ransom_decision' && /advised_board/.test(x.condition || ''));
     assert.ok(kim.length >= 4 && kim.every(x => x.sendTimedMessage.delay < 20000), "Kim's advice texts land first");
-    const pointer = hax.filter(x => /boardroom has the hospital communications terminal/.test(x.sendTimedMessage?.message || ''));
+    const pointer = hax.filter(x => /boardroom's comms relay is the last thing you do here/.test(x.sendTimedMessage?.message || ''));
     assert.ok(pointer.length >= 1);
     assert.equal(pointer[0].sendTimedMessage.delay, 26000);
 });
