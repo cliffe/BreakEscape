@@ -165,3 +165,21 @@ test('an unconfirmed save holds the message events for the next confirmed save',
     assert.ok(e.events.includes('kit_key_caught'));
     assert.ok(e.events.indexOf('kit_key_caught') < e.events.indexOf(`${P}complete`));
 });
+
+// ca07: the cloned voicemail and the CEO email each get a global; trusting one and catching the other
+// writes one true and one false, and a later round that catches the voicemail flips only that one.
+test('ca07 pair: voicemail trusted + email reported, then a later round catches the voicemail', async () => {
+    const e = env({ kit_ca07_vm_caught: false });
+    const set = mkSet({ messageGlobals: { e7_ceo_wire: 'kit_key_caught', e7_vm_ravinder_cloned: 'kit_ca07_vm_caught' } });
+    await save(e, set, result([ans('e7_ceo_wire', 'report'), ans('e7_vm_ravinder_cloned', 'trust')], 40));
+    assert.ok(e.g.kit_key_caught === true);
+    assert.ok(e.g.kit_ca07_vm_caught === false, 'trusting the voicemail records false');
+    const names = e.log.map(l => l[0]);
+    assert.ok(names.indexOf('kit_key_caught') < names.indexOf(`${P}complete`));
+    assert.ok(names.indexOf('kit_ca07_vm_caught') < names.indexOf(`${P}complete`));
+    assert.ok(!e.events.includes('kit_ca07_vm_caught'), 'no change event while it stays false (the room reads the default)');
+    await save(e, set, result([ans('e7_ceo_wire', 'trust'), ans('e7_vm_ravinder_cloned', 'verify')], 60));
+    assert.ok(e.g.kit_ca07_vm_caught === true, 'a later catch flips it');
+    assert.ok(e.g.kit_key_caught === true, 'and the email global is kept');
+    assert.ok(e.events.includes('kit_ca07_vm_caught'), 'the flip emits its event (the room clears the trusted flag on it)');
+});
