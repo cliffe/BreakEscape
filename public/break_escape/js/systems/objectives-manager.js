@@ -9,6 +9,7 @@
  */
 
 import { aimClosedBySkip } from '../utils/aim-closed-by-skip.js';
+import { isDesktopApp } from '../utils/desktop-app.js';
 
 /**
  * Code review R5 M2: a targetItemIds entry may name an item by its id, its lock ref
@@ -91,7 +92,18 @@ export class ObjectivesManager {
     this._retryPostTimeoutMs = 15000;    // abort time for a single-POST re-post
     this._retryNotBefore = 0;            // epoch ms before which the timer must not fire (Retry-After)
     this._retryStopped = false;          // the mission concluded: no more clock-driven retries
+    this._slowNoticeShown = false;       // the one "Still trying to save" toast of this outage has shown
+    this._unloadGuardOn = false;         // the beforeunload "leave page?" listener is attached
+    this._onBeforeUnload = (ev) => {     // browser prompt while an unsaved completion waits
+      if (!this._hasUnsavedRetries()) return undefined;
+      ev.preventDefault();
+      ev.returnValue = '';
+      return '';
+    };
     this._lastThrottled = false;         // set after each failed answer; a timed drain stops on a 429
+    this._finalMarks = new Map();        // ids the conclusion's final drain marked quiet: id -> { quiet, noToast } before the marks
+    this._holdOut = false;               // a final-drain save is running: its unlock toasts and events are held
+    this._heldOut = [];                  // held notices and events, replayed if the player gets the game back
     this._quietIds = new Set();          // queued ids whose first POST was a quiet one (room reconcile): re-posts and the toast stay quiet
     this._throttledIds = new Set();      // queued ids whose last answer was a 429: event-triggered drains leave them to the clock
     this._reloadAlerted = new Set();     // ids whose reload message showed this page load
@@ -126,7 +138,10 @@ export class ObjectivesManager {
     // A tab that was hidden holds back the slow tail; post once when the player comes back.
     if (typeof globalThis.document?.addEventListener === 'function') {
       globalThis.document.addEventListener('visibilitychange', () => {
-        if (!this._pageHidden()) this._armRetryTimer();
+        if (!this._pageHidden()) {
+          this._armRetryTimer();
+          this._syncOutageState(); // a slow notice held back while the tab was hidden shows now
+        }
       });
     }
   }
@@ -146,6 +161,8 @@ export class ObjectivesManager {
     this._retryStopped = false;
     this.retryQueue.clear();
     this._transientQueued.clear();
+    this._slowNoticeShown = false;
+    this._syncOutageState();
     this._retryAlerted.clear();
     this._reloadAlerted.clear();
     this._pendingConclusionTaskId = null;
@@ -1084,6 +1101,7 @@ export class ObjectivesManager {
       this._retryDueAt.delete(taskId);
       this._retryAttempts.delete(taskId);
     }
+    this._syncOutageState();
     this._armRetryTimer();
   }
 
@@ -1120,6 +1138,56 @@ export class ObjectivesManager {
       const st = this.taskIndex[id]?.status;
       if (!st || st === 'completed' || st === 'skipped') this._retryAttempts.delete(id);
     }
+    this._syncOutageState();
+  }
+
+  /**
+   * True while a completion that failed transiently is waiting to be saved: queued, or in flight
+   * from a re-post. Only ids queued as transient count (a 5xx, a network failure, a timeout, a 429).
+   * Every `retryable` refusal is left out, as it is not an outage and nothing failed to save: both
+   * the 'Not yet' evidence refusal and the enter_room route-race ('Room not reached') are queued
+   * as non-transient, so neither raises the leave-page prompt or the slow notice.
+   */
+  _hasUnsavedRetries() {
+    for (const id of this._transientQueued) {
+      const st = this.taskIndex[id]?.status;
+      if ((st === 'active' && this.retryQueue.has(id)) || st === 'completing') return true;
+    }
+    return false;
+  }
+
+  /**
+   * Outage bookkeeping, run whenever the queue changes: the browser's "leave page?" prompt is
+   * attached only while a transient retry is pending and removed when it drains (owner pick, card
+   * 10); and the one quiet "Still trying to save your progress" toast shows when an id has used
+   * its fast attempts and moved to the slow tail, once per outage (card 11), the flag resetting
+   * when the outage ends.
+   */
+  _syncOutageState() {
+    const pending = this._hasUnsavedRetries();
+    const w = globalThis.window;
+    // The prompt is for browsers and the browser-hosted apps (the installed web app and the Play app,
+    // where the dialog shows as in a tab). The Electron desktop shell has no will-prevent-unload
+    // handler, so it would swallow a cancelled unload silently: the close and exit buttons would do nothing.
+    if (pending && !this._unloadGuardOn && typeof w?.addEventListener === 'function' && !isDesktopApp(w)) {
+      w.addEventListener('beforeunload', this._onBeforeUnload);
+      this._unloadGuardOn = true;
+    } else if (!pending && this._unloadGuardOn) {
+      w?.removeEventListener?.('beforeunload', this._onBeforeUnload);
+      this._unloadGuardOn = false;
+    }
+    if (!pending) { this._slowNoticeShown = false; return; }
+    if (this._slowNoticeShown) return;
+    let slow = false;
+    for (const id of this._transientQueued) {
+      if ((this._retryAttempts.get(id) || 0) >= this._retryMaxTimedAttempts) { slow = true; break; }
+    }
+    if (!slow) return;
+    // Nobody sees a toast in a hidden tab: leave the flag alone, the visibilitychange listener retries.
+    if (this._pageHidden()) return;
+    this._slowNoticeShown = true;
+    // keep: the notice is never folded into "+N earlier updates" while a scene holds the toasts
+    w?.gameAlert?.('Still trying to save your progress', 'info', '', 4000, { low: true, keep: true, staleIf: () => !this._hasUnsavedRetries() });
   }
 
   /**
@@ -1476,6 +1544,16 @@ export class ObjectivesManager {
   resumeRetryClock() {
     if (!this._retryStopped) return;
     this._retryStopped = false;
+    // The conclusion did not end the game for this player: queued saves are ordinary again, so they
+    // toast as before, and what the final drain held back is shown now.
+    for (const [id, was] of this._finalMarks) {
+      if (!was.quiet) this._quietIds.delete(id);
+      const task = this.taskIndex[id];
+      if (task && !was.noToast) delete task._noToast;
+    }
+    this._finalMarks.clear();
+    const held = this._heldOut; this._heldOut = [];
+    for (const fn of held) { try { fn(); } catch (e) { console.warn('[ObjectivesManager] held notice failed:', e); } }
     this._armRetryTimer();
   }
 
@@ -1601,6 +1679,7 @@ export class ObjectivesManager {
         // The server completed this task itself (a credit) while its own POST was in flight and
         // refused the POST: the server's completion wins, so finish it here instead of reverting
         this._completeTaskLocally(task, taskId);
+        this._pruneRetryQueue(); // the id may have been queued: the outage may be over
         return;
       }
 
@@ -1762,7 +1841,10 @@ export class ObjectivesManager {
       this.eventDispatcher.emit('objective_task_skipped', { taskId: id, aimId: t.aimId, task: t });
       changed = true;
     }
-    if (changed) this.notifyListeners(); // an empty (or all-settled) list must not re-render the panel
+    if (changed) {
+      this.notifyListeners(); // an empty (or all-settled) list must not re-render the panel
+      this._pruneRetryQueue(); // a queued id that was skipped leaves the queue: the outage may be over
+    }
   }
 
   /**
@@ -1784,6 +1866,7 @@ export class ObjectivesManager {
       return false;
     }
     this._completeTaskLocally(task, taskId);
+    this._pruneRetryQueue(); // a queued id the server credited leaves the queue: the outage may be over
     return true;
   }
 
@@ -1819,8 +1902,14 @@ export class ObjectivesManager {
     delete task._noToast;
     if (!silent) this.raiseToast('task', task);
 
+    // A save the conclusion's final drain makes runs over the credits: its unlock toasts and the
+    // events NPC mappings hear (phone messages, barks) are held, and replayed if the game comes back.
+    const held = this._retryStopped && this._finalMarks.has(taskId);
+    const wasHolding = this._holdOut;
+    if (held) this._holdOut = true;
+
     // Process onComplete actions
-    this.processTaskCompletion(task);
+    try { this.processTaskCompletion(task); } finally { this._holdOut = wasHolding; }
 
     // If the parent aim is locked, make it visible so the completed task shows up
     // (story-gated aims excepted, see revealAimForTask)
@@ -1833,18 +1922,21 @@ export class ObjectivesManager {
     
     // Emit both generic and specific events for NPC eventMappings
     // Generic event for wildcard listeners (objective_task_completed:*)
-    this.eventDispatcher.emit('objective_task_completed', {
-      taskId,
-      aimId: task.aimId,
-      task
-    });
-    
-    // Specific event for NPC eventMappings (objective_task_completed:talk_to_alice)
-    this.eventDispatcher.emit(`objective_task_completed:${taskId}`, {
-      taskId,
-      aimId: task.aimId,
-      task
-    });
+    const emitDone = () => {
+      this.eventDispatcher.emit('objective_task_completed', {
+        taskId,
+        aimId: task.aimId,
+        task
+      });
+
+      // Specific event for NPC eventMappings (objective_task_completed:talk_to_alice)
+      this.eventDispatcher.emit(`objective_task_completed:${taskId}`, {
+        taskId,
+        aimId: task.aimId,
+        task
+      });
+    };
+    if (held) this._heldOut.push(emitDone); else emitDone();
     
     this.notifyListeners();
   }
@@ -1910,6 +2002,7 @@ export class ObjectivesManager {
     this.checkAimCompletion(task.aimId);
     this.eventDispatcher.emit('objective_task_skipped', { taskId, aimId: task.aimId, task });
     this.notifyListeners();
+    this._pruneRetryQueue();
   }
 
   /**
@@ -2408,6 +2501,25 @@ export class ObjectivesManager {
   // === UI Notifications ===
 
   /**
+   * One last quiet drain when the mission concludes: the clock is stopped (for good after credits; an
+   * end_screen the player closes calls resumeRetryClock(), which undoes the marks made here), so this is
+   * the only timed-style attempt the queued transient ids get. If a transient item is still queued
+   * afterwards the leave-page prompt stays (the save is still pending); once only non-transient
+   * items remain, the drain's own bookkeeping takes the prompt off.
+   */
+  async _finalQuietDrain() {
+    for (const id of this.retryQueue) {
+      if (!this._finalMarks.has(id)) {
+        this._finalMarks.set(id, { quiet: this._quietIds.has(id), noToast: this.taskIndex[id]?._noToast === true });
+      }
+      this._quietIds.add(id); // no failure alert over the credits
+      if (this.taskIndex[id]) this.taskIndex[id]._noToast = true; // nor a "Task Complete" toast
+    }
+    try { await this.drainRetryQueue(); } catch (e) { console.warn('[ObjectivesManager] final drain failed:', e); }
+    this._pruneRetryQueue();
+  }
+
+  /**
    * Handle mission conclusion: emit event and trigger end screen if configured on the aim.
    * Called when the server confirms missionConcluded:true in a complete_task response,
    * and also from main.js on reload when breakEscapeConfig.missionConcludedAt is set.
@@ -2425,6 +2537,9 @@ export class ObjectivesManager {
     // toast never shows over the credits. (A player-driven or `online` drain still runs.)
     this._retryStopped = true;
     this.pauseRetryClock();
+    // The clock never runs again on this page. One last quiet attempt for the queued transient ids,
+    // then the leave-page prompt comes off if only items that no retry can save remain.
+    if (this.retryQueue?.size) void this._finalQuietDrain();
 
     console.log(`🏁 Mission concluded via aim: ${aim.aimId}`);
 
@@ -2560,6 +2675,7 @@ export class ObjectivesManager {
    * that order today.
    */
   queueTaskUnlockToast(task) {
+    if (this._holdOut) { this._heldOut.push(() => { if (task.status === 'active') this.queueTaskUnlockToast(task); }); return; }
     if (this.isEpisodeToastQueue()) { this.raiseToast('unlock', task); return; }
     if (!this._pendingUnlockToasts) this._pendingUnlockToasts = [];
     this._pendingUnlockToasts.push(task);
@@ -2715,6 +2831,7 @@ export class ObjectivesManager {
   }
   
   showAimUnlockedNotification(aim) {
+    if (this._holdOut) { this._heldOut.push(() => { if (aim.status === 'active') this.showAimUnlockedNotification(aim); }); return; }
     this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
     // A phone: the pill blinks and its line shows the new aim (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New aim', aim.title)) return;

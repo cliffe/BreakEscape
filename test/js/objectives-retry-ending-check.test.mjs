@@ -16,7 +16,7 @@ const js = join(here, '../../public/break_escape/js');
 
 const dir = mkdtempSync(join(tmpdir(), 'ending-check-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js', 'systems/objectives-manager.js',
+for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js', 'utils/desktop-app.js', 'systems/objectives-manager.js',
     'ui/objectives-panel.js', 'ui/modal-stack.js', 'ui/hud-lanes.js', 'utils/room-display-name.js', 'utils/global-condition.js', 'utils/portrait-variants.js',
     'systems/combat-input.js', 'minigames/helpers/chat-helpers.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
