@@ -376,8 +376,10 @@ test('endingEntryCanFire: global triggers only; set, and its condition holds', (
 
 // ---- no m01-m10 scenario uses a key of the plan -----------------------------------------------------------------------
 
-test('no m01-m10 scenario uses an E-A1 key', () => {
-    const keys = ['requireServerGlobal', 'skipsOnComplete', 'refuseWhenServerGlobal', 'conclusionCredit', 'deferToMusic', 'caseClosedLine', 'syncSoon'];
+// syncSoon is not on this list: it is a general set_global option (an early save of one global), and
+// m02 uses it on purpose, once, for field_kit_connected. The test after this one pins that single use.
+test('no m01-m10 scenario uses an E-A1 key (syncSoon aside, a general set_global option m02 uses)', () => {
+    const keys = ['requireServerGlobal', 'skipsOnComplete', 'refuseWhenServerGlobal', 'conclusionCredit', 'deferToMusic', 'caseClosedLine'];
     const dirs = readdirSync(join(root, 'scenarios'))
         .filter((d) => /^m(0[1-9]|10)_/.test(d) && statSync(join(root, 'scenarios', d)).isDirectory());
     assert.ok(dirs.length >= 8, 'the mission scenarios were found');
@@ -388,4 +390,22 @@ test('no m01-m10 scenario uses an E-A1 key', () => {
             for (const k of keys) assert.ok(!text.includes(`"${k}"`), `${d}/${f} uses ${k}`);
         }
     }
+});
+
+test('syncSoon in m01-m10: only m02, once, on the field kit set_global', () => {
+    const dirs = readdirSync(join(root, 'scenarios'))
+        .filter((d) => /^m(0[1-9]|10)_/.test(d) && statSync(join(root, 'scenarios', d)).isDirectory());
+    const uses = [];
+    for (const d of dirs) {
+        for (const f of readdirSync(join(root, 'scenarios', d))) {
+            if (!/\.(json|erb|ink)$/.test(f) || f.endsWith('.compiled.json')) continue;
+            const lines = readFileSync(join(root, 'scenarios', d, f), 'utf8').split('\n');
+            for (const line of lines) if (line.includes('"syncSoon"')) uses.push({ d, f, line });
+        }
+    }
+    assert.equal(uses.length, 1, `one use expected, found ${uses.map((u) => `${u.d}/${u.f}`).join(', ')}`);
+    assert.equal(uses[0].d, 'm02_ransomed_trust');
+    assert.equal(uses[0].f, 'scenario.json.erb');
+    assert.match(uses[0].line, /"type":\s*"set_global"/);
+    assert.match(uses[0].line, /"key":\s*"field_kit_connected"/);
 });
