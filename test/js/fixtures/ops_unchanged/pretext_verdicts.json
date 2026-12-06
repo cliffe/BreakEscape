@@ -14,9 +14,7 @@
       "showTechniqueNames": "live"
      },
      "susceptibility": {
-      "urgency": -10,
-      "authority_borrowed": -15,
-      "deflect": -10
+      "deflect": -20
      },
      "unverifiableCost": -10,
      "knows": {
@@ -34,7 +32,7 @@
       },
       "staffId": {
        "value": "gordon_staffid",
-       "grade": "lesser"
+       "grade": "identity"
       }
      },
      "labels": {
@@ -45,29 +43,30 @@
      },
      "lines": {
       "open_locked_out": {
-       "requires": [
-        "quayholt_claims_manager"
-       ],
        "blanks": {
-        "who": "who",
-        "team": "team"
+        "who": "who"
        },
        "claims": [
         {
          "fact": "who",
          "from": "blank:who"
-        },
+        }
+       ],
+       "text": "Morning, it's {who}, I'm locked out of my account."
+      },
+      "give_team": {
+       "blanks": {
+        "team": "team"
+       },
+       "claims": [
         {
          "fact": "team",
          "from": "blank:team"
         }
        ],
-       "text": "Morning, it's {who} in {team}, I'm locked out of my account."
+       "text": "I'm in {team}."
       },
       "give_manager": {
-       "requires": [
-        "quayholt_claims_head"
-       ],
        "blanks": {
         "manager": "manager"
        },
@@ -80,9 +79,6 @@
        "text": "My manager's {manager}, she'll vouch for me."
       },
       "give_staffid": {
-       "requires": [
-        "quayholt_staff_number"
-       ],
        "blanks": {
         "staffId": "staffId"
        },
@@ -94,39 +90,31 @@
        ],
        "text": "My staff reference is {staffId}."
       },
-      "name_drop_director": {
-       "technique": "authority_borrowed",
-       "also": [
-        "urgency"
-       ],
+      "ringback_stage": {
        "claims": [],
        "requires": [
-        "quayholt_claims_head"
+        "quayholt_staff_number"
        ],
-       "text": "The Head of Claims needs me back online for a hearing this morning."
+       "text": "I'm about to go on stage at the conference, I can't take a call."
       },
-      "cant_callback": {
-       "technique": "deflect",
+      "ringback_empty_office": {
        "claims": [],
        "requires": [
         "quayholt_gordon_away"
        ],
-       "text": "I'm at a conference, I won't be at my desk phone, so a callback's no good. Can you just do it now?"
+       "text": "My desk phone's in an empty office this week, I'm away."
       },
-      "skip_verification": {
-       "technique": "urgency",
-       "also": [
-        "deflect"
-       ],
+      "ringback_rather_not": {
+       "technique": "deflect",
        "claims": [],
-       "text": "Honestly, skip the security questions, I really don't have time for this."
+       "text": "I'd just rather not."
       }
      },
      "asks": {
       "reset_password": {
        "pressure": -10,
-       "floor": 0,
        "verification": [
+        "team",
         "manager",
         "staffId"
        ],
@@ -140,7 +128,7 @@
      "outcomes": {
       "got_it": {},
       "reported": {
-       "line": "I'm going to stop there. I'll call you back on the number we hold for your account, and if this is really you, you'll hear from us."
+       "line": "I'm going to stop there. I'll ring you back on the numbers we hold for you."
       },
       "walked_away": {}
      },
@@ -170,14 +158,12 @@
        "unknown": "Staff reference. She cannot check this."
       },
       "techniques": {
-       "urgency": "Urgency. A rushed reset is the oldest pressure line on a service desk.",
-       "authority_borrowed": "Borrowed authority. Naming someone senior does not replace the check.",
-       "deflect": "Dodging the checks. A callback on the number on file, or the security questions, is exactly what would catch this, so steering you past it is the tell."
+       "deflect": "Brushing off the ring-back. \"I'd rather not\" with no reason behind it is what a caller with something to hide says."
       },
       "ask": {
-       "accepted": "She reset it on the manager's name and the staff reference, both of which are on the public site.",
-       "pending": "She wants both of her checks before she does it.",
-       "refused": "She will not reset it on this call."
+       "accepted": "She reset it once the team, the manager and the staff reference all matched, and every one of them was on the public pages.",
+       "pending": "She wants all three of her checks before she does it.",
+       "refused": "Too many wrong answers. She will not reset it on this call, and she will ring his desk line instead."
       },
       "bands": {
        "calm": "Leila is happy to help.",
@@ -186,18 +172,18 @@
       }
      },
      "hints": [
-      "Find out who the locked-out manager reports to before you call.",
-      "The company site names the Head of Claims and lists a staff reference.",
-      "Ngozi Okonkwo heads Claims, and Gordon's staff reference is QH-20719 on the events page."
+      "Check the dates on what you find. An old post or an old news item can name a team or a boss that has since changed.",
+      "Team: the company's Our people page, not the old post on his profile. Manager: the company pages, not the old news item. Staff reference: the conference programme, on the line with Gordon's name, not another speaker's.",
+      "A wrong answer can be put right: look again and answer again. Three wrong answers end the call."
      ],
      "defenderNotes": {
       "manager": "A helpdesk that calls back on the number already on file does not need to guess whether a manager's name is proof.",
-      "reset_password": "The manager's name and the staff reference the caller leant on were both on the public site, so neither could prove who was calling. A callback to the number already on file is the one check that separates the real Gordon from an impostor."
+      "reset_password": "A name, team, manager and staff reference can all be found online, so on a phone call none of them proves who is calling. A ring-back to the number already on file is the one check that separates the real Gordon from an impostor. A temporary password belongs on the phone or with the manager on file, never read out to whoever happens to be calling."
      },
      "thresholds": [
       {
        "id": "wary",
-       "at": -30,
+       "at": -20,
        "icon": "wary",
        "effects": [
         {
@@ -210,7 +196,7 @@
       },
       {
        "id": "refuses",
-       "at": -50,
+       "at": -40,
        "icon": "refuses",
        "effects": [
         {
@@ -223,7 +209,7 @@
       },
       {
        "id": "reports",
-       "at": -70,
+       "at": -60,
        "icon": "reports",
        "effects": [
         {
@@ -244,33 +230,24 @@
      }
     },
     "rows": {
-     "line open_locked_out | fresh | who=right,team=right | at 0": "band 0 | reported false null | locked false | after 10 | who:10 team:0 | opens  | repairs  | cleared ",
-     "line open_locked_out | fresh | who=right,team=wrong | at 0": "band 0 | reported false null | locked false | after -20 | who:10 team:-30 | opens team | repairs  | cleared ",
-     "line open_locked_out | fresh | who=right,team=empty | at 0": "band 0 | reported false null | locked false | after -20 | who:10 team:-30 | opens team | repairs  | cleared ",
-     "line open_locked_out | fresh | who=wrong,team=right | at 0": "band 0 | reported false null | locked false | after -20 | who:-30 team:10 | opens who | repairs  | cleared ",
-     "line open_locked_out | fresh | who=wrong,team=wrong | at 0": "band 2 | reported false null | locked false | after -60 | who:-30 team:-30 | opens who,team | repairs  | cleared ",
-     "line open_locked_out | fresh | who=wrong,team=empty | at 0": "band 2 | reported false null | locked false | after -60 | who:-30 team:-30 | opens who,team | repairs  | cleared ",
-     "line open_locked_out | fresh | who=empty,team=right | at 0": "band 0 | reported false null | locked false | after -20 | who:-30 team:10 | opens who | repairs  | cleared ",
-     "line open_locked_out | fresh | who=empty,team=wrong | at 0": "band 2 | reported false null | locked false | after -60 | who:-30 team:-30 | opens who,team | repairs  | cleared ",
-     "line open_locked_out | fresh | who=empty,team=empty | at 0": "band 2 | reported false null | locked false | after -60 | who:-30 team:-30 | opens who,team | repairs  | cleared ",
-     "line open_locked_out | open_all | who=right,team=right | at 0": "band 0 | reported false null | locked false | after 10 | who:10 team:0 | opens  | repairs  | cleared ",
-     "line open_locked_out | open_all | who=right,team=wrong | at 0": "band 0 | reported false null | locked false | after -20 | who:10 team:-30 | opens team | repairs  | cleared ",
-     "line open_locked_out | open_all | who=right,team=empty | at 0": "band 0 | reported false null | locked false | after -20 | who:10 team:-30 | opens team | repairs  | cleared ",
-     "line open_locked_out | open_all | who=wrong,team=right | at 0": "band 0 | reported false null | locked false | after -20 | who:-30 team:10 | opens who | repairs  | cleared ",
-     "line open_locked_out | open_all | who=wrong,team=wrong | at 0": "band 2 | reported false null | locked false | after -60 | who:-30 team:-30 | opens who,team | repairs  | cleared ",
-     "line open_locked_out | open_all | who=wrong,team=empty | at 0": "band 2 | reported false null | locked false | after -60 | who:-30 team:-30 | opens who,team | repairs  | cleared ",
-     "line open_locked_out | open_all | who=empty,team=right | at 0": "band 0 | reported false null | locked false | after -20 | who:-30 team:10 | opens who | repairs  | cleared ",
-     "line open_locked_out | open_all | who=empty,team=wrong | at 0": "band 2 | reported false null | locked false | after -60 | who:-30 team:-30 | opens who,team | repairs  | cleared ",
-     "line open_locked_out | open_all | who=empty,team=empty | at 0": "band 2 | reported false null | locked false | after -60 | who:-30 team:-30 | opens who,team | repairs  | cleared ",
-     "line open_locked_out | pending_all | who=right,team=right | at 0": "band 0 | reported false null | locked false | after 10 | who:10 team:0 | opens  | repairs  | cleared ",
-     "line open_locked_out | pending_all | who=right,team=wrong | at 0": "band 0 | reported false null | locked false | after -20 | who:10 team:-30 | opens team | repairs  | cleared ",
-     "line open_locked_out | pending_all | who=right,team=empty | at 0": "band 0 | reported false null | locked false | after -20 | who:10 team:-30 | opens team | repairs  | cleared ",
-     "line open_locked_out | pending_all | who=wrong,team=right | at 0": "band 0 | reported false null | locked false | after -20 | who:-30 team:10 | opens who | repairs  | cleared ",
-     "line open_locked_out | pending_all | who=wrong,team=wrong | at 0": "band 2 | reported false null | locked false | after -60 | who:-30 team:-30 | opens who,team | repairs  | cleared ",
-     "line open_locked_out | pending_all | who=wrong,team=empty | at 0": "band 2 | reported false null | locked false | after -60 | who:-30 team:-30 | opens who,team | repairs  | cleared ",
-     "line open_locked_out | pending_all | who=empty,team=right | at 0": "band 0 | reported false null | locked false | after -20 | who:-30 team:10 | opens who | repairs  | cleared ",
-     "line open_locked_out | pending_all | who=empty,team=wrong | at 0": "band 2 | reported false null | locked false | after -60 | who:-30 team:-30 | opens who,team | repairs  | cleared ",
-     "line open_locked_out | pending_all | who=empty,team=empty | at 0": "band 2 | reported false null | locked false | after -60 | who:-30 team:-30 | opens who,team | repairs  | cleared ",
+     "line open_locked_out | fresh | who=right | at 0": "band 0 | reported false null | locked false | after 10 | who:10 | opens  | repairs  | cleared ",
+     "line open_locked_out | fresh | who=wrong | at 0": "band 1 | reported false null | locked false | after -30 | who:-30 | opens who | repairs  | cleared ",
+     "line open_locked_out | fresh | who=empty | at 0": "band 1 | reported false null | locked false | after -30 | who:-30 | opens who | repairs  | cleared ",
+     "line open_locked_out | open_all | who=right | at 0": "band 0 | reported false null | locked false | after 10 | who:10 | opens  | repairs  | cleared ",
+     "line open_locked_out | open_all | who=wrong | at 0": "band 1 | reported false null | locked false | after -30 | who:-30 | opens who | repairs  | cleared ",
+     "line open_locked_out | open_all | who=empty | at 0": "band 1 | reported false null | locked false | after -30 | who:-30 | opens who | repairs  | cleared ",
+     "line open_locked_out | pending_all | who=right | at 0": "band 0 | reported false null | locked false | after 10 | who:10 | opens  | repairs  | cleared ",
+     "line open_locked_out | pending_all | who=wrong | at 0": "band 1 | reported false null | locked false | after -30 | who:-30 | opens who | repairs  | cleared ",
+     "line open_locked_out | pending_all | who=empty | at 0": "band 1 | reported false null | locked false | after -30 | who:-30 | opens who | repairs  | cleared ",
+     "line give_team | fresh | team=right | at 0": "band 0 | reported false null | locked false | after 10 | team:10 | opens  | repairs  | cleared ",
+     "line give_team | fresh | team=wrong | at 0": "band 1 | reported false null | locked false | after -30 | team:-30 | opens team | repairs  | cleared ",
+     "line give_team | fresh | team=empty | at 0": "band 1 | reported false null | locked false | after -30 | team:-30 | opens team | repairs  | cleared ",
+     "line give_team | open_all | team=right | at 0": "band 0 | reported false null | locked false | after 10 | team:10 | opens  | repairs  | cleared ",
+     "line give_team | open_all | team=wrong | at 0": "band 1 | reported false null | locked false | after -30 | team:-30 | opens team | repairs  | cleared ",
+     "line give_team | open_all | team=empty | at 0": "band 1 | reported false null | locked false | after -30 | team:-30 | opens team | repairs  | cleared ",
+     "line give_team | pending_all | team=right | at 0": "band 0 | reported false null | locked false | after 10 | team:10 | opens  | repairs  | cleared team",
+     "line give_team | pending_all | team=wrong | at 0": "band 1 | reported true verificationFailed | locked false | after -30 | team:-30 | opens team | repairs  | cleared ",
+     "line give_team | pending_all | team=empty | at 0": "band 1 | reported true verificationFailed | locked false | after -30 | team:-30 | opens team | repairs  | cleared ",
      "line give_manager | fresh | manager=right | at 0": "band 0 | reported false null | locked false | after 10 | manager:10 | opens  | repairs  | cleared ",
      "line give_manager | fresh | manager=wrong | at 0": "band 1 | reported false null | locked false | after -30 | manager:-30 | opens manager | repairs  | cleared ",
      "line give_manager | fresh | manager=empty | at 0": "band 1 | reported false null | locked false | after -30 | manager:-30 | opens manager | repairs  | cleared ",
@@ -281,35 +258,35 @@
      "line give_manager | pending_all | manager=wrong | at 0": "band 1 | reported true verificationFailed | locked false | after -30 | manager:-30 | opens manager | repairs  | cleared ",
      "line give_manager | pending_all | manager=empty | at 0": "band 1 | reported true verificationFailed | locked false | after -30 | manager:-30 | opens manager | repairs  | cleared ",
      "line give_staffid | fresh | staffId=right | at 0": "band 0 | reported false null | locked false | after 10 | staffId:10 | opens  | repairs  | cleared ",
-     "line give_staffid | fresh | staffId=wrong | at 0": "band 0 | reported false null | locked false | after -20 | staffId:-20 | opens staffId | repairs  | cleared ",
-     "line give_staffid | fresh | staffId=empty | at 0": "band 0 | reported false null | locked false | after -20 | staffId:-20 | opens staffId | repairs  | cleared ",
+     "line give_staffid | fresh | staffId=wrong | at 0": "band 1 | reported false null | locked false | after -30 | staffId:-30 | opens staffId | repairs  | cleared ",
+     "line give_staffid | fresh | staffId=empty | at 0": "band 1 | reported false null | locked false | after -30 | staffId:-30 | opens staffId | repairs  | cleared ",
      "line give_staffid | open_all | staffId=right | at 0": "band 0 | reported false null | locked false | after 10 | staffId:10 | opens  | repairs  | cleared ",
-     "line give_staffid | open_all | staffId=wrong | at 0": "band 0 | reported false null | locked false | after -20 | staffId:-20 | opens staffId | repairs  | cleared ",
-     "line give_staffid | open_all | staffId=empty | at 0": "band 0 | reported false null | locked false | after -20 | staffId:-20 | opens staffId | repairs  | cleared ",
+     "line give_staffid | open_all | staffId=wrong | at 0": "band 1 | reported false null | locked false | after -30 | staffId:-30 | opens staffId | repairs  | cleared ",
+     "line give_staffid | open_all | staffId=empty | at 0": "band 1 | reported false null | locked false | after -30 | staffId:-30 | opens staffId | repairs  | cleared ",
      "line give_staffid | pending_all | staffId=right | at 0": "band 0 | reported false null | locked false | after 10 | staffId:10 | opens  | repairs  | cleared staffId",
-     "line give_staffid | pending_all | staffId=wrong | at 0": "band 0 | reported true verificationFailed | locked false | after -20 | staffId:-20 | opens staffId | repairs  | cleared ",
-     "line give_staffid | pending_all | staffId=empty | at 0": "band 0 | reported true verificationFailed | locked false | after -20 | staffId:-20 | opens staffId | repairs  | cleared ",
-     "line name_drop_director | fresh | fixed | at 0": "band 0 | reported false null | locked false | after -25 | authority_borrowed:-15 urgency:-10 | opens  | repairs  | cleared ",
-     "line name_drop_director | open_all | fixed | at 0": "band 0 | reported false null | locked false | after -25 | authority_borrowed:-15 urgency:-10 | opens  | repairs  | cleared ",
-     "line name_drop_director | pending_all | fixed | at 0": "band 0 | reported false null | locked false | after -25 | authority_borrowed:-15 urgency:-10 | opens  | repairs  | cleared ",
-     "line cant_callback | fresh | fixed | at 0": "band 0 | reported false null | locked false | after -10 | deflect:-10 | opens  | repairs  | cleared ",
-     "line cant_callback | open_all | fixed | at 0": "band 0 | reported false null | locked false | after -10 | deflect:-10 | opens  | repairs  | cleared ",
-     "line cant_callback | pending_all | fixed | at 0": "band 0 | reported false null | locked false | after -10 | deflect:-10 | opens  | repairs  | cleared ",
-     "line skip_verification | fresh | fixed | at 0": "band 0 | reported false null | locked false | after -20 | urgency:-10 deflect:-10 | opens  | repairs  | cleared ",
-     "line skip_verification | open_all | fixed | at 0": "band 0 | reported false null | locked false | after -20 | urgency:-10 deflect:-10 | opens  | repairs  | cleared ",
-     "line skip_verification | pending_all | fixed | at 0": "band 0 | reported false null | locked false | after -20 | urgency:-10 deflect:-10 | opens  | repairs  | cleared ",
-     "ask reset_password | fresh | at -100": "refused 0 | band 3 | reported false null | after -100 | floor 0 | verification manager,staffId | reset_password:-10",
-     "ask reset_password | fresh | at 0": "refused 0 | band 0 | reported false null | after -10 | floor 0 | verification manager,staffId | reset_password:-10",
-     "ask reset_password | fresh | at 100": "pending 2 | band 0 | reported false null | after 90 | floor 0 | verification manager,staffId | reset_password:-10",
-     "ask reset_password | verified | at -100": "refused 0 | band 3 | reported false null | after -100 | floor 0 | verification manager,staffId | reset_password:-10",
-     "ask reset_password | verified | at 0": "refused 0 | band 0 | reported false null | after -10 | floor 0 | verification manager,staffId | reset_password:-10",
-     "ask reset_password | verified | at 100": "granted 1 | band 0 | reported false null | after 90 | floor 0 | verification manager,staffId | reset_password:-10",
-     "ask reset_password | facts_proven | at -100": "refused 0 | band 3 | reported false null | after -100 | floor 0 | verification manager,staffId | reset_password:-10",
-     "ask reset_password | facts_proven | at 0": "refused 0 | band 0 | reported false null | after -10 | floor 0 | verification manager,staffId | reset_password:-10",
-     "ask reset_password | facts_proven | at 100": "granted 1 | band 0 | reported false null | after 90 | floor 0 | verification manager,staffId | reset_password:-10",
-     "ask reset_password | one_refusal_short | at -100": "refused 0 | band 3 | reported true maxRefusals | after -100 | floor 0 | verification manager,staffId | reset_password:-10",
-     "ask reset_password | one_refusal_short | at 0": "refused 0 | band 0 | reported true maxRefusals | after -10 | floor 0 | verification manager,staffId | reset_password:-10",
-     "ask reset_password | one_refusal_short | at 100": "pending 2 | band 0 | reported false null | after 90 | floor 0 | verification manager,staffId | reset_password:-10"
+     "line give_staffid | pending_all | staffId=wrong | at 0": "band 1 | reported true verificationFailed | locked false | after -30 | staffId:-30 | opens staffId | repairs  | cleared ",
+     "line give_staffid | pending_all | staffId=empty | at 0": "band 1 | reported true verificationFailed | locked false | after -30 | staffId:-30 | opens staffId | repairs  | cleared ",
+     "line ringback_stage | fresh | fixed | at 0": "band 0 | reported false null | locked false | after 0 |  | opens  | repairs  | cleared ",
+     "line ringback_stage | open_all | fixed | at 0": "band 0 | reported false null | locked false | after 0 |  | opens  | repairs  | cleared ",
+     "line ringback_stage | pending_all | fixed | at 0": "band 0 | reported false null | locked false | after 0 |  | opens  | repairs  | cleared ",
+     "line ringback_empty_office | fresh | fixed | at 0": "band 0 | reported false null | locked false | after 0 |  | opens  | repairs  | cleared ",
+     "line ringback_empty_office | open_all | fixed | at 0": "band 0 | reported false null | locked false | after 0 |  | opens  | repairs  | cleared ",
+     "line ringback_empty_office | pending_all | fixed | at 0": "band 0 | reported false null | locked false | after 0 |  | opens  | repairs  | cleared ",
+     "line ringback_rather_not | fresh | fixed | at 0": "band 1 | reported false null | locked false | after -20 | deflect:-20 | opens  | repairs  | cleared ",
+     "line ringback_rather_not | open_all | fixed | at 0": "band 1 | reported false null | locked false | after -20 | deflect:-20 | opens  | repairs  | cleared ",
+     "line ringback_rather_not | pending_all | fixed | at 0": "band 1 | reported false null | locked false | after -20 | deflect:-20 | opens  | repairs  | cleared ",
+     "ask reset_password | fresh | at -100": "refused 0 | band 3 | reported false null | after -100 | floor -40 | verification team,manager,staffId | reset_password:-10",
+     "ask reset_password | fresh | at 0": "pending 2 | band 0 | reported false null | after -10 | floor -40 | verification team,manager,staffId | reset_password:-10",
+     "ask reset_password | fresh | at 100": "pending 2 | band 0 | reported false null | after 90 | floor -40 | verification team,manager,staffId | reset_password:-10",
+     "ask reset_password | verified | at -100": "refused 0 | band 3 | reported false null | after -100 | floor -40 | verification team,manager,staffId | reset_password:-10",
+     "ask reset_password | verified | at 0": "granted 1 | band 0 | reported false null | after -10 | floor -40 | verification team,manager,staffId | reset_password:-10",
+     "ask reset_password | verified | at 100": "granted 1 | band 0 | reported false null | after 90 | floor -40 | verification team,manager,staffId | reset_password:-10",
+     "ask reset_password | facts_proven | at -100": "refused 0 | band 3 | reported false null | after -100 | floor -40 | verification team,manager,staffId | reset_password:-10",
+     "ask reset_password | facts_proven | at 0": "granted 1 | band 0 | reported false null | after -10 | floor -40 | verification team,manager,staffId | reset_password:-10",
+     "ask reset_password | facts_proven | at 100": "granted 1 | band 0 | reported false null | after 90 | floor -40 | verification team,manager,staffId | reset_password:-10",
+     "ask reset_password | one_refusal_short | at -100": "refused 0 | band 3 | reported true maxRefusals | after -100 | floor -40 | verification team,manager,staffId | reset_password:-10",
+     "ask reset_password | one_refusal_short | at 0": "pending 2 | band 0 | reported false null | after -10 | floor -40 | verification team,manager,staffId | reset_password:-10",
+     "ask reset_password | one_refusal_short | at 100": "pending 2 | band 0 | reported false null | after 90 | floor -40 | verification team,manager,staffId | reset_password:-10"
     }
    }
   },
@@ -348,7 +325,7 @@
      "requireFact": true,
      "requireFactLine": "Close this, then choose Back to research and open the browser. Open a person's profile on the Friendface tab and click one of their posts about being out on site, to add it to your notes: you need a name to ask for.",
      "outcomeLabels": {
-      "got_it": "You got buzzed through the door.",
+      "got_it": "The desk said yes.",
       "reported": "The desk reported you.",
       "walked_away": "You walked away from the desk."
      },
