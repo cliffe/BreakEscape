@@ -58,9 +58,8 @@ client_roster_hex = hex_encode(client_roster_content)
 architect_directive = "PHASE 2 -- INFRASTRUCTURE.\nZero Day supplies. Critical Mass executes.\nPriority one: grid storage and substation control (BMS, SCADA). Priority two: hospitals on generator when the grid drops.\nThe window opens within weeks. Winter.\nSt. Catherine's was the proof of concept. The next buyers have seen it work.\n-- The Architect"
 architect_directive_double = base64_encode(rot13(architect_directive))
 
-lore_fragment_1 = "ZERO DAY: A BRIEF HISTORY (internal -- not for day staff)\n\nWhiteHat Security Services: founded 2010 by Victoria Sterling. Legitimate pentest firm. Still is, on the ground floor.\n\nThe research division is the other thing. It stopped reporting what it found to vendors and started selling it -- first quietly, then as a marketplace. Cell name: Zero Day Syndicate. Cell lead: 0day (identity held).\n\nSterling runs the front and the sales floor under the sign-off name SABLE. She answers to 0day and, above him, the Architect.\n\nHouse line: 'Every vulnerability we sell proves security was already broken. We just got paid for the honesty.'"
-
-lore_fragment_2 = "Q4 2024 EXPLOIT CATALOGUE (internal)\n\nPremium tier:\n- ProFTPD 1.3.3c source backdoor: $25,000 (healthcare premium +40% applied)\n- Apache Struts2 RCE: $18,000\n- Windows SMBv3 RCE: $45,000\n\nStandard tier:\n- distcc 2.x remote exec (CVE-2004-2687): $3,200 (legacy estates)\n- Assorted SQLi vectors: $800-$2,400\n\nNote: healthcare buyers carry a 40% premium. They pay fast and they pay quietly.\n\nSOLD: ProFTPD package to GHOST (Ransomware Incorporated), inv. ZDS-2024-0847. Target: St. Catherine's Regional Medical Centre. Approved: SABLE.\n\nRESERVED, NOT FOR OPEN SALE (Phase 2): building-management and substation-control access packages, held for CRITICAL MASS. Release on the Architect's word."
+lore_fragment_1 = "ZERO DAY: NIGHT TEAM INDUCTION (internal -- not for day staff)\n\nRead this before your first night shift.\n\nWhiteHat Security Services: founded 2010 by Victoria Sterling. Legitimate pentest firm. Still is, on the ground floor.\n\nThe research division is the other thing. It stopped reporting what it found to vendors and started selling it -- first quietly, then as a marketplace. Cell name: Zero Day Syndicate. Cell lead: 0day (identity held).\n\nSterling runs the front and the sales floor under the sign-off name SABLE. She answers to 0day and, above him, the Architect.\n\nTarget surveys are drawn up in the office across the corridor from hers. Healthcare site list: survey job ZD-S-214."
+lore_fragment_2 = "Q4 2024 ACCESS KIT CATALOGUE (internal)\n\nThe bugs are old and public. What we sell is the working kit and the list of who still runs it.\n\nPremium tier (kit plus live target list):\n- ProFTPD 1.3.3c access kit: $25,000 (healthcare premium +40% applied)\n- Apache Struts2 access kit: $18,000\n- Windows SMBv3 access kit: $45,000\n\nStandard tier:\n- distcc 2.x access kit (CVE-2004-2687, legacy estates): $3,200\n- Assorted SQLi target lists: $800-$2,400\n\nNote: healthcare buyers carry a 40% premium. They pay fast and they pay quietly.\n\nSOLD: ProFTPD kit and target list to GHOST (Ransomware Incorporated), inv. ZDS-2024-0847. Target: St. Catherine's Regional Medical Centre. Approved: SABLE.\n\nRESERVED, NOT FOR OPEN SALE (Phase 2): building-management and substation-control access packages, held for CRITICAL MASS. Release on the Architect's word."
 
 lore_fragment_3_encoded = architect_directive_double
 
@@ -254,14 +253,14 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     {
       "aimId": "act1_gain_access",
       "title": "Get Inside WhiteHat",
-      "description": "Your visitor pass gets you as far as reception. Get past the card reader and face to face with Victoria Sterling.",
+      "description": "Your visitor pass gets you in. The conference room reader wants a staff badge. Get past it and face to face with Victoria Sterling.",
       "status": "active",
       "order": 0,
       "tasks": [
         {
           "taskId": "clone_reception_badge",
           "title": "Find a way past the conference room's card reader",
-          "description": "Staff badges only beyond reception. Find a way through.",
+          "description": "The conference room door takes staff badges only. Find a way through.",
           "_comment": "Gate minor m1: completes when the conference door actually opens (unlock_room, so the emulate at the reader), not when the clone is saved. A receptionist KO does not complete it by itself (the room is still locked, so the server would refuse); the player picks up the dropped badge and opens the door, which completes it. The clone Save keeps its own feedback: reception_badge_cloned drives HaX's emulate hint and ticks copy_staff_badge.",
           "type": "unlock_room",
           "targetRoom": "conference_room_01",
@@ -640,7 +639,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "takeable": false,
           "readable": true,
           "readDisplay": "gameDisplay",
-          "text": "WhiteHat Security Services -- Floor Directory\n\nRECEPTION (you are here)\nMAIN HALLWAY: straight ahead, north\n  - Conference room: first door on the left (card access)\n  - Server room: end of the hallway (executive cards only)\nEXECUTIVE WING: east off the main hallway\n  - CEO's office, consultants' offices\n\nVisitors: please sign in at the desk. Staff badges are required beyond reception.",
+          "text": "WhiteHat Security Services -- Floor Directory\n\nRECEPTION (you are here)\nMAIN HALLWAY: straight ahead, north\n  - Conference room: first door on the left (card access)\n  - Server room: end of the hallway (executive cards only)\nEXECUTIVE WING: east off the main hallway\n  - CEO's office, consultants' offices\n\nVisitors: please sign in at the desk. The executive wing is staff only.",
           "observations": "Floor directory by the reception desk"
         },
         {
@@ -951,7 +950,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "rfid_protocol": "MIFARE_Classic_Custom_Keys",
               "name": "Executive Keycard (Nightshade's copy)",
               "takeable": true,
-              "observations": "A working copy of Sterling's executive card, built by Nightshade from the reader logs. Opens what hers opens."
+              "observations": "A working copy of Sterling's executive card. Nightshade built it from keys a sniffer on the conference reader caught when she badged in. Opens what hers opens."
             },
             {
               "type": "lab-workstation",
@@ -1797,7 +1796,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "takeable": true,
               "readable": true,
               "text": "<%= json_escape(lore_fragment_2) %>",
-              "observations": "Zero Day's internal catalogue: prices, buyers, and stock held back. The healthcare sale names Ghost, St. Catherine's and Sable's sign-off.",
+              "observations": "Zero Day's internal catalogue: kits, target lists, prices, buyers, and stock held back. The healthcare sale names Ghost, St. Catherine's and Sable's sign-off.",
               "onRead": { "setVariable": { "catalogue_seen": true } }
             }
           ]
@@ -2060,7 +2059,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "takeable": true,
               "readable": true,
               "text": "<%= json_escape(lore_fragment_1) %>",
-              "observations": "An internal history, written for the people who already know what the firm is."
+              "observations": "An induction sheet for the night team, written for people who already know what the firm is. It says where the target surveys are drawn up."
             }
           ]
         },

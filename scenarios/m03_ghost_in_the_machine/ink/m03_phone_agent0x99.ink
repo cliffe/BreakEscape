@@ -572,7 +572,7 @@ I'm passing the stock list to Command now. They need to work out what Critical M
 === on_architect_directive_found ===
 #speaker:agent_0x99
 That drive from her desk. Run it through the CyberChef workstation in the server room{not clone_call_done: tonight} and tell me what it says.
-If it's what I think, it's the Architect talking.
+If it's what I think, it's the Architect talking, and the plan goes after hospitals running on generator.
 -> directive_answer_choices
 
 // Pass 4 (fix 8): an ungated check on the two-layer decode. A wrong answer costs
@@ -624,9 +624,9 @@ Base64 first, then whatever's under it. Message me when it reads.
 #give_item:keycard:relayed_executive_keycard
 ~ relay_card_sent = true
 Well. That's one way to end a job interview.
-If her card's come loose, leave it where it fell -- it's evidence.
-Nightshade lifted its keys from the reader logs and built you a working copy.
-It's in your kit now. It opens what hers opens, which means the server room tonight.
+She's still wearing her card. Take it, or clone it while she's out.
+There's a spare in your kit anyway. Nightshade had a sniffer on the conference reader and caught her keys when she badged in.
+Either card opens the server room tonight.
 // Pass 5 (R1-1): say what to do next, not only what's in the kit.
 // Pass 2 blind fixes: say that the hallway ends the day (testers didn't know).
 Step out into the main hallway before anyone finds her. That ends the day.

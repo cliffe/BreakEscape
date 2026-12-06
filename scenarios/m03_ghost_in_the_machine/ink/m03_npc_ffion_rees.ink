@@ -70,7 +70,8 @@ VAR night_answer_quiet = false
     # influence_increased
     Narrator: You sign the visitor log.
     Ffion Rees: There you go. Keep it on show.
-    Ffion Rees: The conference room's behind the card reader on the left -- staff badges only. Ms. Sterling's strict about that. She doesn't come out to fetch people.
+    Narrator: Her desk phone starts ringing. She snatches it up and turns away.
+    Ffion Rees: Conference room's through the reader on the left. Ms. Sterling's expecting you. I'll buzz you in, give me a minute.
     -> first_impression_choice
 * [Before I go in, what's WhiteHat like?]
     ~ receptionist_influence = receptionist_influence + 10
@@ -81,7 +82,8 @@ VAR night_answer_quiet = false
     #give_item:id_badge:visitor_badge
     ~ badge_received = true
     Narrator: You scrawl a signature in the log.
-    Ffion Rees: Here's your badge. Ms. Sterling's in the conference room -- through the card reader on your left.
+    Narrator: Her desk phone starts ringing. She snatches it up and turns away.
+    Ffion Rees: Here's your badge. Ms. Sterling's in the conference room, through the reader on the left. I'll buzz you in, give me a minute.
     ~ hub_quiet = true
     #exit_conversation
     -> hub
