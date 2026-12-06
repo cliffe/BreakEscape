@@ -148,3 +148,12 @@ test('A58: reaching the offer in play marks it made and shows the three choices'
     assert.equal(r.s.variablesState.ghost_offer_made, true);
     assert.equal(r.choices.length, 3);
 });
+
+test('A57: a second call after an early hang-up goes to the mid-mission contact, with no demand replayed', () => {
+    const G = load('m02_phone_ghost.json');
+    const first = play(G, 'start', {});
+    assert.ok(hasChoice(first, "I've heard enough of this"), JSON.stringify(first.choices));
+    const again = play(G, 'start', { ghost_contacted_player: true });
+    assert.doesNotMatch(again.text, /hundred and fifty thousand/i);
+    assert.ok(!hasChoice(again, "I've heard enough of this"));
+});
