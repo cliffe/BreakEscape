@@ -93,6 +93,8 @@ function busy() {
  * @param {Object} [deps]  test seams: { idleMs, pollMs, schedule, clear, navigate, closeTab }
  */
 export function showSuccessScreen(opts = {}, deps = {}) {
+    // A CA episode keeps the conclusion for its own end screen (systems/ending-check.js); noted before the guards.
+    try { win()?.endingCheck?.noteConcluded?.(opts); } catch (e) { /* never block the screen */ }
     if (shownThisLoad || pending) return false;
     const doc = typeof document !== 'undefined' ? document : null;
     if (!doc || doc.getElementById(SUCCESS_SCREEN_ID)) return false;
@@ -177,18 +179,33 @@ export function returnToMissions(deps = {}) {
     navigate(MISSIONS_URL);
 }
 
+/**
+ * The label of the button that leaves the game: the shell's own label when the host supplies a safe
+ * return link, else the conclusion screen's buttonText, else "Return to episodes" (CA) or
+ * "Return to missions". One rule for the success screen and the CA conclusion screen.
+ */
+export function returnLabel(opts = {}) {
+    const w = win();
+    const shell = safeShellUrl(w?.breakEscapeConfig?.shellReturnUrl, w?.location?.href)
+        ? w.breakEscapeConfig.shellReturnLabel : null;
+    if (typeof shell === 'string' && shell.trim()) return shell;
+    if (typeof opts?.buttonText === 'string' && opts.buttonText.trim()) return opts.buttonText;
+    return w?.breakEscapeConfig?.missionTitleStyle === 'ca' ? CA_BUTTON : DEFAULT_BUTTON;
+}
+
 function openNow(opts, deps) {
     const doc = document;
     if (doc.getElementById(SUCCESS_SCREEN_ID)) return;
     shownThisLoad = true;
+    // A CA episode ends on the shared conclusion screen, never on this one.
+    if (win()?.breakEscapeConfig?.missionTitleStyle === 'ca' && typeof win()?.endingCheck?.showCaEnd === 'function') {
+        win().endingCheck.showCaEnd(opts, deps);
+        return;
+    }
 
     const title = typeof opts.title === 'string' && opts.title.trim() ? opts.title : DEFAULT_TITLE;
     const body = typeof opts.body === 'string' ? opts.body.trim() : '';
-    const shellLabel = safeShellUrl(win()?.breakEscapeConfig?.shellReturnUrl, win()?.location?.href)
-        ? win().breakEscapeConfig.shellReturnLabel : null;
-    const defaultButton = win()?.breakEscapeConfig?.missionTitleStyle === 'ca' ? CA_BUTTON : DEFAULT_BUTTON;
-    const buttonText = shellLabel ||
-        (typeof opts.buttonText === 'string' && opts.buttonText.trim() ? opts.buttonText : defaultButton);
+    const buttonText = returnLabel(opts);
 
     const overlay = doc.createElement('div');
     overlay.id = SUCCESS_SCREEN_ID;
@@ -270,4 +287,6 @@ if (typeof window !== 'undefined') {
     window.showSuccessScreen = showSuccessScreen;
     window.closeSuccessScreen = closeSuccessScreen;
     window.setSuccessScreenHold = setSuccessScreenHold;
+    window.successReturnLabel = returnLabel;
+    window.returnToMissions = returnToMissions;
 }

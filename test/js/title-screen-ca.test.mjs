@@ -129,6 +129,9 @@ test('title-screen-ca.css follows the pixel-art UI rules', () => {
     for (const [, sz] of css.matchAll(/font-size:\s*(\d+)px/g)) assert.ok(Number(sz) >= 8);
 });
 
+// A focused test scenario that exercises the CA end screen; not renamed ca*, which the fixture scans treat as real episodes.
+const NON_CA_WITH_CA_SCREEN = ['test_ca_end_route'];
+
 test('every ca* mission.json (including the pinned check and annual shells, D353) asks for the CA screen; no other mission does', () => {
     const sc = join(root, 'scenarios');
     let ca = 0;
@@ -136,6 +139,7 @@ test('every ca* mission.json (including the pinned check and annual shells, D353
         let meta;
         try { meta = JSON.parse(readFileSync(join(sc, name, 'mission.json'), 'utf8')); } catch { continue; }
         if (/^ca/.test(name)) { ca++; assert.equal(meta.title_style, 'ca', name); }
+        else if (NON_CA_WITH_CA_SCREEN.includes(name)) assert.equal(meta.title_style, 'ca', name);
         else assert.equal(meta.title_style, undefined, name);
     }
     assert.ok(ca >= 64);
