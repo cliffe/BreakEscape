@@ -333,6 +333,35 @@ test('marker: lasts the given reply window, stays through an unanswered conversa
     } finally { globalThis.setTimeout = realSet; for (const k of ['npcManager', 'npcBehaviorManager', 'showNotification', 'gameState', 'eventDispatcher']) delete window[k]; }
 });
 
+// Ask mappings of a shell that its kit piece lists in `noRearmKeys`: matched to the kit mapping by trigger, delay,
+// the global it sets and every kit condition clause (bar kit_quiet, which the shell drops from asks).
+const clauses = (c) => String(c || '').split('&&').map(x => x.trim()).filter(x => x && !/kit_quiet/.test(x));
+const kitNoRearm = (() => {
+    const dir = join(here, '../../planning_notes/phishing_and_social_engineering/awareness/office_kits');
+    const out = [];
+    for (const f of readdirSync(dir).filter(x => x.endsWith('.json') && x !== 'episodes.json')) {
+        const kit = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+        for (const piece of Object.values(kit.setPieces || {})) {
+            const keys = new Set(piece.noRearmKeys || []);
+            if (!keys.size) continue;
+            for (const rec of Object.values(piece.staff || {})) for (const m of rec.eventMappings || []) if (keys.has(m._kitKey)) out.push(m);
+        }
+    }
+    return out;
+})();
+function noRearmAsks(maps, askGlobal) {
+    const out = new Set();
+    maps.forEach((m, i) => {
+        if (!(m.setGlobal && askGlobal in m.setGlobal) || m.eventPattern === 'game_loaded') return;
+        for (const k of kitNoRearm) {
+            if (k.eventPattern === m.eventPattern && k.delayMs === m.delayMs && askGlobal in (k.setGlobal || {}) && clauses(k.condition).every(c => clauses(m.condition).includes(c))) out.add(i);
+        }
+    });
+    return out;
+}
+// the condition clauses of an ask that no sibling ask on the same trigger carries
+const distinguishing = (m, sibs) => clauses(m.condition).filter(c => /^globalVars\./.test(c) && sibs.every(x => !clauses(x.condition).includes(c)));
+
 test('every step-away shell: backstop from out, ask free of kit_quiet and gated on not done / not answered, re-arm appended last', () => {
     const root = join(here, '../../scenarios');
     let n = 0;
@@ -368,7 +397,20 @@ test('every step-away shell: backstop from out, ask free of kit_quiet and gated 
             // (a follow-through bark, an objective complete/skip) are fine: new eventMappings stay appended last
             // because the server keys them by index, so we check order against the asks, not that re-arm is last.
             const askIdx = maps.map((m, i) => [m, i]).filter(([m]) => m.setGlobal && askGlobal in m.setGlobal && m.eventPattern !== 'game_loaded').map(([, i]) => i);
-            const lastAsk = Math.max(...askIdx);
+            // A piece's `noRearmKeys` (office_kit.py) lists ask mappings added later as a variant of an earlier ask (ca07's
+            // trust-path ask, which waits for a longer bark): they are appended last so no index moves, and get no re-arm of
+            // their own. The order has no runtime effect (a re-arm runs on game_loaded, an ask on its own trigger; the server
+            // keys state by index, which appending preserves), so such an ask is left out of the position check and must
+            // instead be covered on reload by an existing re-arm that does not read what sets the variant apart.
+            const exempt = noRearmAsks(maps, askGlobal);
+            const checked = askIdx.filter(i => !exempt.has(i));
+            const lastAsk = Math.max(...checked);
+            for (const i of exempt) {
+                const rearmAsk = maps.filter(m => m.eventPattern === 'game_loaded' && m.setGlobal && askGlobal in m.setGlobal);
+                const apart = distinguishing(maps[i], maps.filter((m, j) => j !== i && askIdx.includes(j) && m.eventPattern === maps[i].eventPattern));
+                assert.ok(apart.length > 0 && rearmAsk.length >= 1, `${name}: the no-re-arm ask at ${i} has a sibling and an ask re-arm`);
+                for (const r of rearmAsk) for (const c of apart) assert.ok(!r.condition.includes(c.replace(/ [=!]==.*$/, '')), `${name}: the re-arm covers the no-re-arm ask at ${i} (it does not read ${c})`);
+            }
             maps.forEach((m, i) => { if (m.eventPattern === 'game_loaded') assert.ok(i > lastAsk, `${name}: a game_loaded re-arm at index ${i} must come after the ask mappings it re-arms (last ask at ${lastAsk})`); });
         }
     }
