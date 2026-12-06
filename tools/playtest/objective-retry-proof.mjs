@@ -1,7 +1,8 @@
 // Live proof for the objective completion retry (OBJECTIVE_RETRY_PLAN, slice 2).
 //   node tools/playtest/objective-retry-proof.mjs --port <port> --game <id> --mode <mode> [--out <file>]
-// Modes: abort | 5xx | 429 | unlock-object | reload
-// Options: --retry-after N (429 mode answers with that header; the engine adds 0 to 20 per cent), --shots <dir>.
+// Modes: abort | 5xx | 429 | 429two | unlock-object | reload | reload-door | reload-safe
+// reload-safe (the unlock_object reload heal) needs the room payload's locked:false reconcile; reload-door the unlock_room one.
+// Options: --retry-after N (429 mode answers with that header; the engine adds 0 to 20 per cent plus 0 to 2 s), --shots <dir>.
 // A mode that cannot run its checks prints RESULT <mode>: SKIPPED and exits 3, never "all checks passed".
 // Each mode needs a FRESH game of scenarios/test_objectives (tools/playtest/new-game.sh test_objectives).
 // Setup (not done by this script): a keyless server from the worktree, never on 3000/3001/3002/3085/3086:
@@ -82,10 +83,12 @@ const shot = async (page, name) => { if (shotDir) await page.screenshot({ path: 
 const hitsFor = (id) => reqLog.filter((r) => r.taskId === id);
 
 // ---- blocking route on one task id ----
-const state = { blocking: false, hits: 0, kind: 'abort', taskId: null };
-const routePred = (url) => taskPathRe.test(url.pathname) && taskPathRe.exec(url.pathname)[1] === state.taskId;
+const state = { blocking: false, hits: 0, kind: 'abort', taskId: null, taskIds: null };
+const routePred = (url) => taskPathRe.test(url.pathname);
 const routeHandler = async (route) => {
-  if (route.request().method() !== 'POST' || !state.blocking) return route.continue();
+  const tid = taskPathRe.exec(new URL(route.request().url()).pathname)?.[1];
+  const ids = state.taskIds || [state.taskId];
+  if (route.request().method() !== 'POST' || !state.blocking || !ids.includes(tid)) return route.continue();
   state.hits++;
   if (state.kind === '5xx') return route.fulfill({ status: 500, body: '' });
   if (state.kind === '429') return route.fulfill({ status: 429, contentType: 'text/plain', body: 'Retry later\n', headers: RETRY_AFTER ? { 'Retry-After': String(RETRY_AFTER) } : {} }); // no Retry-After unless --retry-after N
@@ -169,6 +172,11 @@ async function blockedRun(page, o) {
     await sleep(2000);
     check(state.hits === inline + 1, `a timed attempt is a single POST: no further hit in 2 s (hits=${state.hits})`);
     // 3. unblock at once; the next timed attempt is due delays[min(k,4)] after the previous one
+    if (o.kind === '429' && RETRY_AFTER) {
+      const rs = hitsFor(o.taskId); const gap = (rs[1].t - rs[0].t) / 1000;
+      log(`  RETRY-AFTER gap between first 429 and next POST: ${gap.toFixed(2)} s`);
+      check(gap >= RETRY_AFTER && gap <= RETRY_AFTER * 1.2 + 2 + 2.5, `Retry-After ${RETRY_AFTER}: gap ${gap.toFixed(2)} s is >= ${RETRY_AFTER} and <= ${(RETRY_AFTER * 1.2 + 2).toFixed(1)} + slack`);
+    }
     const k = state.hits - inline;
     state.blocking = false;
     const waitMs = (DELAYS_S[Math.min(k, 4)] + 15) * 1000;
@@ -244,14 +252,77 @@ async function modeReload(page) {
   log(`  reload ready ${ts()}; unlock_office=${await taskStatus(page, 'unlock_office')}`);
   await shot(page, 'after-reload');
   log('  gameState.unlockedRooms after reload:', JSON.stringify(await page.evaluate(() => window.gameState?.unlockedRooms ?? null)), 'discoveredRooms:', JSON.stringify(await page.evaluate(() => [...(window.discoveredRooms || [])])));
-  { const end = Date.now() + 40000; let first = null; while (Date.now() < end) { if ((await taskStatus(page, 'unlock_office')) === 'completed') { first = ts(); break; } await sleep(250); } log(`  unlock_office first seen completed (no input): ${first || 'NOT within 40 s'}`); }
   check(await until(async () => (await taskStatus(page, 'unlock_office')) === 'completed' && (await shownComplete(page, 'unlock_office')), 15000, 300), 'after the reload unlock_office completes and is ticked in the panel (load-time reconcile)');
   check(await until(async () => (await taskStatus(page, 'enter_office')) === 'active', 8000, 300), '"enter_office" is then listed and open (a reload does not complete a chain child)');
   await walkIn(page, 'office1');
   check(await until(async () => (await taskStatus(page, 'enter_office')) === 'completed', 10000), 'enter_office completes on walking in');
 }
 
+async function modeTwo(page) {
+  // explore_reception (completes at load) and unlock_office (door PIN) are both answered 429 with no header.
+  // The route was armed before load (see main), so explore_reception is already refused when the mode starts.
+  const sampler = setInterval(() => { void sampleToasts(page).catch(() => {}); }, 300);
+  try {
+    log(`  at mode start: explore_reception=${await taskStatus(page, 'explore_reception')} hits=${state.hits}`);
+    await openOfficeDoor(page)();
+    await sleep(30000);
+    log(`  statuses before unblock: explore_reception=${await taskStatus(page, 'explore_reception')} unlock_office=${await taskStatus(page, 'unlock_office')}`);
+    state.blocking = false;
+    log(`  unblocked ${ts()}`);
+    await until(async () => (await taskStatus(page, 'unlock_office')) === 'completed' && (await taskStatus(page, 'explore_reception')) === 'completed', 40000, 500);
+    log(`  final: explore_reception=${await taskStatus(page, 'explore_reception')} unlock_office=${await taskStatus(page, 'unlock_office')}`);
+    check((await taskStatus(page, 'unlock_office')) === 'completed' && (await taskStatus(page, 'explore_reception')) === 'completed', 'both queued tasks completed after unblocking');
+    // after every 429, the next request of ANY task must be >= 5.0 s later
+    const all = reqLog.filter((r) => r.status !== 'FAILED').sort((x, y) => x.t - y.t);
+    // Event-triggered drains (an /unlock, a success, an enter_room flush) post at once by design; the wait applies to the timed drain, so only 429s from the first unlock_office request on are judged.
+    const firstUnlock = all.findIndex((r) => r.taskId === 'unlock_office');
+    for (let i = 0; i < all.length - 1; i++) if (all[i].status === 429) {
+      if (i < firstUnlock) { log(`  (not judged: event-triggered phase) 429 #${i} ${all[i].taskId} -> next ${all[i + 1].taskId} ${((all[i + 1].t - all[i].t) / 1000).toFixed(2)} s later`); continue; }
+      const d = (all[i + 1].t - all[i].t) / 1000;
+      log(`  after 429 #${i} (${all[i].taskId}) the next request is ${all[i + 1].taskId} ${all[i + 1].status} ${d.toFixed(2)} s later`);
+      check(d >= 5.0, `request after a 429 waited at least 5.0 s (${d.toFixed(2)} s)`);
+    }
+  } finally { clearInterval(sampler); state.blocking = false; }
+}
+
+async function modeReloadGeneric(page, taskId, open, label) {
+  state.kind = 'abort'; state.taskId = taskId; state.blocking = true; state.hits = 0;
+  await open();
+  check(await until(() => state.hits >= 4, 6000), `blocked: the first attempt made ${state.hits} POSTs for ${taskId}`);
+  check(await taskStatus(page, taskId) !== 'completed', `${taskId} still open while blocked`);
+  const THROUGH = process.argv.includes('--block-through');
+  if (!THROUGH) { state.blocking = false; await page.unroute(routePred, routeHandler); }
+  log(`  reloading ${ts()} (${THROUGH ? 'still blocking through the reload' : 'unblocked before the reload'})`);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await ready(page);
+  const tr = ts();
+  log(`  reload ready ${tr}; ${taskId}=${await taskStatus(page, taskId)}; POST hits for it while blocked since start: ${state.hits}`);
+  if (THROUGH) { await sleep(3000); log(`  3 s after load, still blocked: ${taskId}=${await taskStatus(page, taskId)} hits=${state.hits}`); state.blocking = false; log(`  stopped blocking ${ts()}`); }
+  await shot(page, 'after-reload');
+  // Ends as soon as the task completes (about 15 s at most on success); a failure waits the full bound.
+  const first = await until(async () => (await taskStatus(page, taskId)) === 'completed', 15000, 250) ? ts() : null;
+  log(`  ${label}: ${taskId} first seen completed with no input: ${first || 'NOT within 15 s'}`);
+  log(`  panel: ${JSON.stringify(await panelRow(page, taskId))}`);
+  await shot(page, 'after-reload-wait');
+  check(!!first, `${label}: ${taskId} completes by itself after a real reload`);
+}
+const modeReloadDoor = (page) => { state.taskIds = null; return modeReloadGeneric(page, 'unlock_office', openOfficeDoor(page), 'reload-door'); };
+async function modeReloadSafe(page) {
+  state.blocking = false; state.taskId = 'unlock_office';
+  await openOfficeDoor(page)();
+  check(await until(async () => (await taskStatus(page, 'unlock_office')) === 'completed', 10000), 'prelude: unlock_office completed');
+  await walkIn(page, 'office1');
+  check(await until(async () => (await taskStatus(page, 'enter_office')) === 'completed', 10000), 'prelude: enter_office completed');
+  const rcRaw = await page.evaluate(() => JSON.stringify(window.__test.roomContents('office1')));
+  const SAFE_ID = (/"(?:id|entityId)":"([^"]*safe[^"]*)"/i.exec(rcRaw) || [])[1] || 'office_safe';
+  log('  safe id used (name only; code not logged):', SAFE_ID);
+  await modeReloadGeneric(page, 'unlock_safe', async () => { await openWithPin(page, SAFE_ID, false, '0000'); }, 'reload-safe');
+}
+
 const MODES = {
+  '429two': modeTwo,
+  'reload-door': modeReloadDoor,
+  'reload-safe': modeReloadSafe,
   abort: (p) => modeFailure(p, 'abort'),
   '5xx': (p) => modeFailure(p, '5xx'),
   '429': (p) => modeFailure(p, '429'),
@@ -271,8 +342,8 @@ try {
   watch(page);
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) || /Reconcil/i.test(m.text())) { consoleErrs.push(`${ts()} ${m.type()} ${m.text().slice(0, 200)}`); } });
   page.on('pageerror', (e) => consoleErrs.push(`${ts()} pageerror ${String(e).slice(0, 200)}`));
-  globalThis.__page = page;
   await page.route(routePred, routeHandler);
+  if (mode === '429two') { state.kind = '429'; state.taskIds = ['explore_reception', 'unlock_office']; state.blocking = true; state.hits = 0; }
   await page.goto(`http://127.0.0.1:${port}/break_escape/games/${game}`, { waitUntil: 'domcontentloaded' });
   await ready(page);
   log(`mode ${mode} game ${game} port ${port}; initial unlock_office=${await taskStatus(page, 'unlock_office')}`);
