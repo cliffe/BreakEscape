@@ -82,7 +82,7 @@ import { drinkableCupName, isObjectConsumed } from '../systems/consumables.js';
 import { deskBoxModeFor, tableBodyBox, isFixedChair, chairMotion } from '../systems/desk-footprints.js';
 import { blockFor, bodyOfBlock } from '../systems/seat-box.js';
 import { chooseAmbient } from '../systems/ambient-choice.js';
-import { describeDecor, decorDisplayName } from '../utils/decor-names.js';
+import { describeDecor, decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
 
 // True when the saved inventory (restored on reload) holds this room-map item
 function heldInSavedInventory(id) {
@@ -2900,13 +2900,13 @@ export function createRoom(roomId, roomData, position) {
                     
                     // Give default properties to tables (so NPC table collision detection works)
                     if (type === 'table') {
-                        const cleanName = imageName.replace(/-.*$/, '').replace(/\d+$/, '');
+                        const cleanName = decorTypeKey(imageName);
                         sprite.scenarioData = {
-                            name: decorDisplayName(cleanName),
+                            name: decorDisplayName(imageName),
                             type: 'table',  // Mark explicitly as table type
                             takeable: false,
                             readable: false,
-                            observations: describeDecor(cleanName)
+                            observations: describeDecor(imageName)
                         };
                         console.log(`Applied table properties to ${imageName}`);
                     }
@@ -2914,13 +2914,13 @@ export function createRoom(roomId, roomData, position) {
                     // Give default properties to regular items (non-scenario items)
                     if (type === 'item' || type === 'table_item') {
                         // Strip out suffix after first dash and any numbers for cleaner names
-                        const cleanName = imageName.replace(/-.*$/, '').replace(/\d+$/, '');
+                        const cleanName = decorTypeKey(imageName);
                         sprite.scenarioData = {
-                            name: decorDisplayName(cleanName),
+                            name: decorDisplayName(imageName),
                             type: cleanName,
                             takeable: false,
                             readable: false,
-                            observations: describeDecor(cleanName)
+                            observations: describeDecor(imageName)
                         };
                         console.log(`Applied default properties to ${type} ${imageName} -> ${cleanName}`);
 

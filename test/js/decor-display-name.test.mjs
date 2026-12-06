@@ -2,10 +2,10 @@
 // describeDecor's observation text. Run with: node test/js/decor-display-name.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { describeDecor, decorDisplayName } from '../../public/break_escape/js/utils/decor-names.js';
+import { describeDecor, decorDisplayName, decorTypeKey } from '../../public/break_escape/js/utils/decor-names.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const objects = join(here, '../../public/break_escape/assets/objects');
@@ -50,7 +50,7 @@ test('unknown and odd keys fall back sensibly', () => {
     assert.equal(decorDisplayName(null), 'Object');
 });
 
-test('describeDecor is unchanged', () => {
+test('describeDecor keeps plain keys and an article that agrees', () => {
     assert.equal(describeDecor('hospital_chair_north'), 'A hospital chair.');
     assert.equal(describeDecor('hospital_chair2'), 'A hospital chair.');
     assert.equal(describeDecor('uni_armchair1'), 'An armchair.');
@@ -92,8 +92,91 @@ test('a key never empties out and real words are kept', () => {
 
 test('rooms.js applies it to decor names only, leaving type and authored names', () => {
     const src = readFileSync(join(here, '../../public/break_escape/js/core/rooms.js'), 'utf8');
-    assert.match(src, /import \{ describeDecor, decorDisplayName \} from '\.\.\/utils\/decor-names\.js'/);
-    assert.match(src, /name: decorDisplayName\(cleanName\),\s*type: 'table'/);
-    assert.match(src, /name: decorDisplayName\(cleanName\),\s*type: cleanName/);
+    assert.match(src, /import \{ describeDecor, decorDisplayName, decorTypeKey \} from '\.\.\/utils\/decor-names\.js'/);
+    assert.match(src, /name: decorDisplayName\(imageName\),\s*type: 'table'/);
+    assert.match(src, /name: decorDisplayName\(imageName\),\s*type: cleanName/);
+    assert.match(src, /observations: describeDecor\(imageName\)/);
+    assert.match(src, /const cleanName = decorTypeKey\(imageName\)/);
+    assert.doesNotMatch(src, /decorDisplayName\(cleanName\)|describeDecor\(cleanName\)/, 'names must come from the full image key');
     assert.match(src, /name: scenarioObj\.name \|\| decorDisplayName\(textureKey\)/);
+});
+
+// What rooms.js does for an item: type from decorTypeKey (unchanged, one word), name and
+// observation from the full image key.
+function asRoomsJsDoes(imageName) {
+    return { type: decorTypeKey(imageName), name: decorDisplayName(imageName), observations: describeDecor(imageName) };
+}
+
+test('dashed keys keep every word in the name while type stays the cut key', () => {
+    const cases = [
+        ['office-misc-lamp4', 'Office misc lamp', 'office'],
+        ['vitals-monitor3', 'Vitals monitor', 'vitals'],
+        ['club-chair', 'Club chair', 'club'],
+        ['plant-large11', 'Plant large', 'plant'],
+        ['plant-large11-top-ani1', 'Plant large top ani', 'plant'],
+        ['chair-grey-1-rotate', 'Chair grey rotate', 'chair'],
+    ];
+    for (const [key, name, type] of cases) {
+        const got = asRoomsJsDoes(key);
+        assert.equal(got.name, name, key);
+        assert.equal(got.type, type, `${key} type`);
+        assert.equal(got.observations, `${/^[aeiou]/i.test(name) ? 'An' : 'A'} ${name.toLowerCase()}.`, key);
+    }
+});
+
+test('a letter plus digit first word keeps its digit (aes_h2_detector1)', () => {
+    assert.equal(decorDisplayName('aes_h2_detector1'), 'H2 detector');
+    assert.equal(describeDecor('aes_h2_detector1'), 'A h2 detector.');
+    assert.equal(decorDisplayName('h2'), 'H2');
+    assert.equal(decorDisplayName('pnw_console1_p2'), 'Console');
+});
+
+test('pc10_locked: digits strip from the inner word, locked stays', () => {
+    assert.equal(decorDisplayName('pc10_locked'), 'Pc locked');
+    assert.equal(describeDecor('pc10_locked'), 'A pc locked.');
+});
+
+test('se_ prefix does not eat words that merely start with se', () => {
+    assert.equal(decorDisplayName('security_monitor1'), 'Security monitor');
+    assert.equal(decorDisplayName('server_rack1'), 'Server rack');
+    assert.equal(decorDisplayName('servers1'), 'Servers');
+    assert.equal(decorDisplayName('se_sign_ops1'), 'Sign ops');
+    assert.equal(decorDisplayName('seat1'), 'Seat');
+});
+
+test('plural keys pass through as written', () => {
+    assert.equal(decorDisplayName('deed_boxes1'), 'Deed boxes');
+    assert.equal(decorDisplayName('coat_hooks'), 'Coat hooks');
+    assert.equal(describeDecor('servers1'), 'A servers.');
+});
+
+// Every image key a room map can place (tileset images), the way cmp.mjs lists keys.
+function mapImageKeys() {
+    const dir = join(here, '../../public/break_escape/assets/rooms');
+    const keys = new Set();
+    const walk = (o) => {
+        if (!o || typeof o !== 'object') return;
+        for (const [k, v] of Object.entries(o)) {
+            if (k === 'image' && typeof v === 'string') keys.add(v.split('/').pop().replace(/\.png$/, ''));
+            else walk(v);
+        }
+    };
+    for (const f of readdirSync(dir).filter(f => f.endsWith('.json'))) {
+        walk(JSON.parse(readFileSync(join(dir, f), 'utf8')).tilesets || []);
+    }
+    return [...keys];
+}
+
+test('sweep: every map image key gives a clean name and observation', () => {
+    const keys = mapImageKeys();
+    assert.ok(keys.length > 500, `found ${keys.length} keys`);
+    for (const key of keys) {
+        const { name, observations } = asRoomsJsDoes(key);
+        assert.ok(name.length > 0, `${key} empty`);
+        assert.doesNotMatch(name, /[_-]/, `${key} -> ${name}`);
+        assert.doesNotMatch(name, /\d$/, `${key} -> ${name}`);
+        assert.ok(name.split(' ')[0].length > 1, `${key} -> ${name} one-letter first word`);
+        assert.doesNotMatch(observations, /[_-]/, `${key} -> ${observations}`);
+        assert.doesNotMatch(observations, /^A [aeiou]|^An [^aeiou]/i, `${key} -> ${observations}`);
+    }
 });
