@@ -92,7 +92,10 @@ test('CA: the success screen waits, the debrief closing asks with the CA copy, e
     assert.equal(await asked, true);
     assert.equal(S.successScreenHeld(), false);
     S.showSuccessScreen({ title: 'Done' }, syncDeps());
-    assert.ok(S.isSuccessScreenOpen(), 'the success screen shows once released');
+    // a CA episode ends on its one conclusion screen, never the separate success screen
+    assert.equal(S.isSuccessScreenOpen(), false, 'no separate success screen');
+    assert.equal(document.querySelector('#ending-check-title').textContent, 'Done', 'the conclusion screen opens once released');
+    assert.equal(document.getElementById('ca-episode-return').textContent, 'Return to episodes');
 });
 
 test('CA: keep looking around leaves the hold on and a panel button that ends the episode', async () => {
@@ -165,6 +168,7 @@ test('CA: keep looking around raises one pointer toast back to the kiosk and the
     // ending the episode raises no pointer
     setup(true);
     toasts.length = 0;
+    E.noteCaConcluded({});   // concluded: End opens the screen and says nothing more
     const ended = E.confirmCaEpisodeEnd(syncDeps());
     await tick();
     click('ending-check-end');

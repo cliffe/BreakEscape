@@ -197,6 +197,7 @@ test('CA Finish: no finished card, the Episode complete question opens at once w
     caOn();
     const ep = plain({ strings: { brief: 'b', sendOff: 'Well done. Take the habit with you.' } });
     playDefend(ep);
+    EC.noteCaConcluded({});   // the server has concluded: the question says "Episode complete"
     window.endingCheck.confirmCaEnd = (d) => EC.confirmCaEpisodeEnd({ ...d, ...fastDeps });
     click('.stub-finish');
     await tick(20);
@@ -208,6 +209,18 @@ test('CA Finish: no finished card, the Episode complete question opens at once w
     assert.match(overlay().textContent, /End the episode when you're ready/);
     assert.ok(stored(ep.id).done.includes('debrief'), 'the debrief is recorded as done');
     assert.equal(document.querySelectorAll(`#${EC.ENDING_CHECK_ID}`).length, 1, 'asked once');
+});
+
+test('CA Finish, not concluded yet: the question says "Debrief finished" and ends with what is still to do', async () => {
+    caOn();
+    const ep = plain({ strings: { brief: 'b', sendOff: 'Well done.' } });
+    playDefend(ep);
+    window.endingCheck.confirmCaEnd = (d) => EC.confirmCaEpisodeEnd({ ...d, ...fastDeps });
+    click('.stub-finish');
+    await tick(20);
+    assert.equal(document.querySelector('#ending-check-title').textContent, 'Debrief finished');
+    const paras = [...overlay().querySelectorAll('p')].map((n) => n.textContent);
+    assert.equal(paras[paras.length - 1], 'The episode ends once the last task is done.');
 });
 
 test('CA Finish: the default send-off shows when the episode has none; "" drops it', async () => {
