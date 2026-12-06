@@ -47,13 +47,19 @@ step('reopened-after-x', await wk()); await shot('06_reopened_monday_after_x');
 // run 1: every call the unsafe way
 await setAll(() => 0); await shot('07_all_set');
 await click('.shd-run'); step('run1', { w: (await wk()).week, text: await txt() }); await shot('08_run1');
-step('carry-after-run1', { carry: await mg(() => !!document.querySelector('.shd-carry')) });
+// Current rule: Carry on shows after ONE Run (canCarryOn: runs >= minRuns, default 1); the comparison hint
+// (.shd-carryhint) shows only when the latest Run held every call and stopped every visit (offerComparison).
+const carryState = () => mg(() => ({ carry: !!document.querySelector('.shd-carry'), hint: document.querySelector('.shd-carryhint')?.textContent ?? null }));
+const expect = (name, ok, got) => step(ok ? 'PASS-' + name : 'FAIL-' + name, got);
+{ const c = await carryState(); expect('carry-after-run1', c.carry && c.hint === null, c); }
 // run 2: different held calls (hold 3rd and 4th, slip the rest)
 await setAll((i) => (i === 2 || i === 3 || i === 1) ? 1 : 0);
-await click('.shd-run'); step('run2', { w: (await wk()).week, carry: await mg(() => !!document.querySelector('.shd-carry')) }); await shot('09_run2');
+await click('.shd-run'); step('run2', { w: (await wk()).week, carry: await mg(() => !!document.querySelector('.shd-carry')) });
+{ const c = await carryState(); expect('carry-after-run2-slips', c.carry && c.hint === null, c); } await shot('09_run2');
 // run 3: hold everything
 await setAll((i) => ({ 0: 1, 1: 1, 2: 1, 3: 1, 4: 1 })[i]);
-await click('.shd-run'); step('run3', { w: (await wk()).week, text: await txt() }); await shot('10_run3_all_held');
+await click('.shd-run'); step('run3', { w: (await wk()).week, text: await txt() });
+{ const c = await carryState(); expect('carry-and-hint-after-clean-run', c.carry && /visitors? (was|were) stopped/.test(c.hint ?? ''), c); } await shot('10_run3_all_held');
 // narrow window
 await L.page.setViewportSize({ width: 800, height: 600 }); await sleep(900);
 step('narrow-results', await clip()); await shot('11_narrow_results');
@@ -63,7 +69,7 @@ step('narrow-clip2', await clip());
 await L.page.setViewportSize({ width: 1280, height: 800 }); await sleep(600);
 // Carry on
 const cr = await mg(() => ({ finished: window.MinigameFramework.currentMinigame.finished, carryBtn: !!document.querySelector('.shd-carry') }));
-step('before-carry', cr);
+expect('carry-button-before-carry', cr.carryBtn, cr); step('before-carry', cr);
 await mg(() => { window.__lastResult = null; const m = window.MinigameFramework.currentMinigame; const o = m.closeResult.bind(m); m.closeResult = () => (window.__lastResult = o()); });
 await click('.shd-carry'); await sleep(1200);
 step('after-carry', { lastResult: await mg(() => window.__lastResult), scene: await wk(), text: await txt() }); await shot('14_after_carry_drill');
