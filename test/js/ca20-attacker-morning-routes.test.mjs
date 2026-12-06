@@ -108,3 +108,35 @@ for (const [name, [run, want]] of Object.entries(routes)) {
         assert.deepEqual(sim.open(), [], 'nothing open before defend completes');
     });
 }
+
+// R1205 M1 behaviour: the cafe-day cap (ca20_cap_hit) ends the day only once Lorna's call is
+// settled, and never strands the player. Drives the real Zainab host eventMappings (909-912)
+// through makeSim. These would fail on main, where ca20_t_cap set ca20_cafe_done directly and
+// there was no ca20_cap_hit global.
+test('M1 cap: call pending when the cap fires keeps the day open until the call is settled', { skip }, async () => {
+    const sim = await makeSim(scenario);
+    await sim.set('ca20_cafe_open', true);
+    await sim.set('ca20_call_due', true);     // Lorna rings; the player defers and owes a call back
+    await sim.set('ca20_cap_hit', true);      // the day cap fires with the call still pending
+    assert.equal(sim.globals.ca20_cafe_done, false, 'the cap alone must not end the day while the call is pending');
+    await sim.set('ca20_call_ended', true);   // the player rings back and reads the code out
+    assert.equal(sim.globals.ca20_cafe_done, true, 'settling the call then ends the day');
+});
+
+test('M1 cap: a call already settled before the cap ends the day at once', { skip }, async () => {
+    const sim = await makeSim(scenario);
+    await sim.set('ca20_cafe_open', true);
+    await sim.set('ca20_call_due', true);
+    await sim.set('ca20_call_ended', true);
+    assert.equal(sim.globals.ca20_cafe_done, false, 'settling the call before the cap does not end the day on its own');
+    await sim.set('ca20_cap_hit', true);
+    assert.equal(sim.globals.ca20_cafe_done, true, 'the cap then ends the day');
+});
+
+test('M1 cap: a call that never became due lets the cap end the day', { skip }, async () => {
+    const sim = await makeSim(scenario);
+    await sim.set('ca20_cafe_open', true);
+    assert.equal(sim.globals.ca20_call_due, false);
+    await sim.set('ca20_cap_hit', true);
+    assert.equal(sim.globals.ca20_cafe_done, true, 'no call owed, so the cap ends the day');
+});

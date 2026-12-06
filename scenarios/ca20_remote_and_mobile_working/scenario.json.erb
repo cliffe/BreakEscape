@@ -43,7 +43,7 @@
       "tasks": [
         {
           "taskId": "plant_the_box",
-          "title": "When the kiosk sends you: plant the box in the big leafy plant in the east corner and copy its Wi-Fi",
+          "title": "When the kiosk sends you: plant the box in the big leafy plant in the corner, past the tables, and copy its Wi-Fi",
           "type": "custom",
           "optional": true,
           "status": "active"
@@ -632,15 +632,15 @@
         "brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
         "flipHeading": "Later that day",
         "worldBeatTrapHeading": "Before opening",
-        "worldBeatTrap": "You're the attacker. BeanBarrow opens in ten minutes, and Zainab has a box that copies Wi-Fi. Take it into the café, hide it in the big leafy plant in the east corner, then open its console to copy the network and see who joins. What will Jun's laptop give up?",
+        "worldBeatTrap": "You're the attacker. BeanBarrow opens in ten minutes, and Zainab has a box that copies Wi-Fi. Take it into the café, hide it in the big leafy plant in the corner, past the tables, then open its console to copy the network and see who joins. What will Jun's laptop give up?",
         "worldBeatTrapGo": "Plant the box",
         "worldBeatTrapSkip": "Skip the attacker's side",
         "worldBeatTrapBack": "I'm done with the trap",
         "worldBeatTrapTime": "About 3 minutes",
-        "worldBeatTrapWaiting": "Hide the box in the big leafy plant in the east corner, then open its console to copy the network and wait for a laptop.",
+        "worldBeatTrapWaiting": "Hide the box in the big leafy plant in the corner, past the tables, then open its console to copy the network and wait for a laptop.",
         "worldBeatCafeHeading": "Day two",
-        "worldBeatCafe": "You're working from BeanBarrow today. Settle in at the window table, get online, and take your day as it comes.",
-        "worldBeatCafeWaiting": "Get online on your laptop at the window table, order from Kofi at the counter, and answer if your phone rings.",
+        "worldBeatCafe": "You're working from BeanBarrow today. Settle in at your table, get online, order from Kofi at the counter, and answer your phone if it rings.",
+        "worldBeatCafeWaiting": "Get online on your laptop at your table, order from Kofi at the counter, and answer if your phone rings.",
         "worldBeatCafeGo": "Go to the café",
         "worldBeatCafeSkip": "Skip the café day",
         "worldBeatCafeBack": "I'm done in the café",
@@ -684,9 +684,9 @@
         ],
         "flipMontageByChoice": {
           "cafe_wifi": {
-            "sign_in_fake": "The stronger BeanBarrow Guest was a copy, run from a box in the window plant and named letter for letter like the café's. You signed in on its page, so your work email and password would have gone to whoever runs that box, and by the afternoon someone could have signed in as you from across town.",
-            "sign_in_planted": "The stronger BeanBarrow Guest was the copy you set up in the window plant, named letter for letter like the café's. You signed in to your own trap. In an attacker's hands that page takes your work email and password, and by the afternoon someone could be signed in as you from across town.",
-            "venue_or_hotspot": "You never gave a Wi-Fi page your work password, so the copy in the window plant got nothing from you."
+            "sign_in_fake": "The stronger BeanBarrow Guest was a copy, run from a box in the plant in the corner and named letter for letter like the café's. You signed in on its page, so your work email and password would have gone to whoever runs that box, and by the afternoon someone could have signed in as you from across town.",
+            "sign_in_planted": "The stronger BeanBarrow Guest was the copy you set up in the plant in the corner, named letter for letter like the café's. You signed in to your own trap. In an attacker's hands that page takes your work email and password, and by the afternoon someone could be signed in as you from across town.",
+            "venue_or_hotspot": "You never gave a Wi-Fi page your work password, so the copy in the plant in the corner got nothing from you."
           },
           "train_screen": {
             "aisle_open": "The student in the row behind read three clients' names off your screen before you closed it. She wasn't being nosy; the screen was just there.",
@@ -708,7 +708,7 @@
         },
         "finished": "That's this part of Tarrowby's training done.",
         "flipMontageUnplayed": {
-          "cafe_wifi": "You didn't get to the café, so you never chose which Wi-Fi to join. Here's what the unsafe choice would have led to: the stronger BeanBarrow Guest was a copy, run from a box in the window plant and named letter for letter like the café's. Signing in on its page would have sent your work email and password to whoever runs that box, and by the afternoon someone could have signed in as you from across town.",
+          "cafe_wifi": "You didn't get to the café, so you never chose which Wi-Fi to join. Here's what the unsafe choice would have led to: the stronger BeanBarrow Guest was a copy, run from a box in the plant in the corner and named letter for letter like the café's. Signing in on its page would have sent your work email and password to whoever runs that box, and by the afternoon someone could have signed in as you from across town.",
           "cafe_call": "Lorna's call never got to you, so you never chose what to tell her. Here's what the unsafe choice would have led to: reading the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them, and Merrin & Sallow would have had to change the code.",
           "mind_laptop": "You didn't walk away from your laptop in the café, so you never chose whether to lock it. Here's what the unsafe choice would have led to: a screen left open on the table, where anyone at the next table could read your inbox without meaning to."
         },
@@ -810,7 +810,7 @@
               "interactable": true,
               "active": true,
               "droppable": false,
-              "observations": "A pocket box that broadcasts a copy of a Wi-Fi network's name. Hide it in the big leafy plant in the east corner (not the fig by the door), then set it up from its console.",
+              "observations": "A pocket box that broadcasts a copy of a Wi-Fi network's name. Hide it in the big leafy plant in the corner, past the tables (not the fig by the door), then set it up from its console.",
               "hideable": {
                 "rooms": [
                   "cafe"
@@ -897,7 +897,7 @@
             {"eventPattern": "global_variable_changed:ca20_ordered", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
             {"eventPattern": "global_variable_changed:ca20_call_ended", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
             {"eventPattern": "global_variable_changed:ca20_cafe_done", "condition": "value === true && globalVars.ca20_cafe_open === true", "bark": "That's your day. Back to the kiosk when you're ready."},
-            {"eventPattern": "global_variable_changed:ca20_wifi_nudge", "condition": "value === true && !globalVars.ca20_cafe_done", "bark": "You still haven't got online. The laptop's on the window table."},
+            {"eventPattern": "global_variable_changed:ca20_wifi_nudge", "condition": "value === true && !globalVars.ca20_cafe_done", "bark": "You still haven't got online. Your laptop's on your table."},
             {"eventPattern": "global_variable_changed:ca20_cafe_warn", "condition": "value === true && !globalVars.ca20_cafe_done", "bark": "Time's nearly up. Finish what you're doing and head back."},
             {"eventPattern": "global_variable_changed:ca20_twin_guest", "condition": "value === true", "onceOnly": true, "completeTask": "plant_the_box"},
             {"eventPattern": "global_variable_changed:ca20_trap_done", "condition": "value === true && !globalVars.ca20_twin_guest", "onceOnly": true, "skipTask": "plant_the_box"},
@@ -909,7 +909,7 @@
             {"eventPattern": "global_variable_changed:ca20_cap_hit", "condition": "value === true && !globalVars.ca20_call_due", "setGlobal": {"ca20_cafe_done": true}},
             {"eventPattern": "global_variable_changed:ca20_cap_hit", "condition": "value === true && globalVars.ca20_call_ended === true", "setGlobal": {"ca20_cafe_done": true}},
             {"eventPattern": "global_variable_changed:ca20_call_ended", "condition": "value === true && globalVars.ca20_cap_hit === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
-            {"eventPattern": "global_variable_changed:ca20_cap_hit", "condition": "value === true && globalVars.ca20_call_due === true && !globalVars.ca20_call_ended", "bark": "Lorna's still waiting. Step out to the porch and ring her back, then we'll wrap up."}
+            {"eventPattern": "global_variable_changed:ca20_cap_hit", "condition": "value === true && globalVars.ca20_call_due === true && !globalVars.ca20_call_ended", "bark": "Lorna still needs that call finished. Answer if she's ringing, or ring her back, then finish up at the kiosk."}
           ]
         },
         {
@@ -1346,7 +1346,7 @@
               "eventPattern": "workstation_owner_left:player_laptop",
               "condition": "data.screenLocked === true && !globalVars.ca20_cafe_done",
               "onceOnly": true,
-              "bark": "Nice spot by the window, this.",
+              "bark": "Nice quiet spot, this.",
               "cooldown": 0
             },
             {
@@ -1553,14 +1553,14 @@
         {
           "type": "plant",
           "id": "cafe_window_plant",
-          "name": "Leafy plant in the east corner",
+          "name": "Leafy plant in the corner",
           "sprite": "plant-large12",
           "position": { "x": 7.6, "y": 6.6 },
           "takeable": false,
           "interactable": true,
           "active": true,
           "hidingSpot": true,
-          "observations": "A big leafy plant in the east corner of the café, thick enough to hide a small box."
+          "observations": "A big leafy plant in the corner of the café, past the tables, thick enough to hide a small box."
         },
         {
           "type": "pc",
@@ -1589,7 +1589,7 @@
             "submitGlobals": { "ca20_copy_signed_in": true },
             "closeGlobals": { "ca20_copy_closed": true }
           },
-          "observations": "A small box tucked into the leaves of the window plant, with a blue light on it."
+          "observations": "A small box tucked into the leaves of the plant in the corner, with a blue light on it."
         },
         {
           "type": "pc",
@@ -1601,7 +1601,7 @@
           "interactable": true,
           "active": true,
           "wifiTwin": true,
-          "observations": "Your pocket box, tucked into the plant in the east corner. Click the plant to open its console.",
+          "observations": "Your pocket box, tucked into the plant in the corner, past the tables. Click the plant to open its console.",
           "apScan": [
             { "ssid": "BeanBarrow Guest", "security": "Open", "signal": 3, "clients": 3, "inScope": true,
               "cloneGlobals": { "ca20_twin_guest": true },
@@ -1678,7 +1678,7 @@
             { "label": "Lock the screen", "do": [ { "type": "lock_screen", "objectId": "player_laptop" } ] },
             { "label": "Pick it up", "default": true }
           ],
-          "observations": "Your laptop, open on the window table."
+          "observations": "Your laptop, open on your table."
         }
       ]
     },

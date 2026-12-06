@@ -3,10 +3,12 @@
   "ca20_in_cafe": true
  },
  "steps": [
-  {"note": "R1205 M1: call comes in; player defers to ring back on their own number"},
+  {"note": "R1205 M1 regression (callback knot only). This route does NOT prove the cap->cafe_done mappings: those are host eventMappings, not ink, and are covered by the makeSim behaviour test in test/js/ca20-attacker-morning-routes.test.mjs. Here we only prove the branch declares the new ca20_cap_hit global and that Lorna's callback still settles the call."},
+  {"expect": {"ca20_cap_hit": false}},
+  {"note": "call comes in; player defers to ring back on their own number"},
   {"talk": "lorna", "knot": "incoming", "picks": ["call you back"]},
   {"expect": {"ca20_call_owed": true, "ca20_call_ended": false, "ca20_call_pick": "unfinished"}},
-  {"note": "the day cap fires while the call is still pending (sets ca20_cap_hit, not ca20_cafe_done)"},
+  {"note": "the day cap fires while the call is still pending; it sets ca20_cap_hit, not ca20_cafe_done, and the host eventMappings (not Lorna's ink) act on it"},
   {"set": {"ca20_cap_hit": true, "ca20_in_cafe": false}},
   {"note": "the call is still answerable: step to the porch and ring Lorna back"},
   {"talk": "lorna", "knot": "callback", "picks": ["Read out"]},

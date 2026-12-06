@@ -9,8 +9,8 @@
  "steps": [
   {"note": "R1205 M2: Zainab's closing matches the triage (join the posted name; the tell is the sign-in page), no 'named like the venue is a trap' contradiction"},
   {"talk": "zainab", "knot": "start"},
-  {"said": ["Join the exact name the venue's posted", "the tell is the sign-in page", "never give a Wi-Fi page your work password", "ring the moment a device goes missing"]},
-  {"notSaid": ["named like the venue's as a trap"]},
+  {"said": ["Join the exact name the venue's posted", "The payoff is a sign-in page", "never give a Wi-Fi page your work password", "use your phone's hotspot", "the moment a device goes missing", "Reported fast, it's locked in minutes"]},
+  {"notSaid": ["named like the venue's as a trap", "the tell is the sign-in page"]},
   {"expect": {"kit_ca20_host_said": true}},
   {"maxRun": 9}
  ]
