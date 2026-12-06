@@ -3,6 +3,7 @@
 //   node tools/playtest/collect-pickup-proof.mjs --port <port> --game <id> --mode <mode> [--out <file>] [--shots <dir>]
 // Modes (each needs its own FRESH game from tools/playtest/new-game.sh, with BE_SPRITE and PLAYTEST_PORT set):
 //   collect-add-fails        m01 (--start-room derek_office): the FIRST POST /inventory is aborted; three cabinet notes
+//   collect-add-fails-both   as above but the first TWO POSTs are aborted (the add and the retry on close): the note stays takeable
 //   collect-race             m01 (--start-room derek_office): nothing injected; the three notes taken quickly
 //   container-setvariable    m01 (--start-room derek_office): a cabinet note with onPickup.setVariable announces once
 //   note-opens-conversation  test_npc_walk_in_out (--start-room walk_ward): the notice maps item_picked_up:notes to the inspector
@@ -65,13 +66,13 @@ const invPath = `/break_escape/games/${game}/inventory`;
 const taskPathRe = new RegExp(`^/break_escape/games/${game}/objectives/tasks/([^/]+)$`);
 const invLog = []; // { t, status|'FAILED', ok, keys }
 const taskLog = []; // { t, taskId, status }
-const inject = { abortNext: false, aborted: 0 };
+const inject = { abortLeft: 0, aborted: 0 };
 async function installRoutes(page) {
   // Exact pathname and method only; every other request (tts-manager.js included) passes straight through.
   await page.route((url) => url.pathname === invPath, async (route) => {
-    if (route.request().method() === 'POST' && inject.abortNext) {
-      inject.abortNext = false; inject.aborted++;
-      log(`  ${ts()} ABORT POST /inventory (injected, first only)`);
+    if (route.request().method() === 'POST' && inject.abortLeft > 0) {
+      inject.abortLeft--; inject.aborted++;
+      log(`  ${ts()} ABORT POST /inventory (injected #${inject.aborted})`);
       return route.abort();
     }
     return route.continue();
@@ -159,7 +160,7 @@ async function m01Ready(page) {
 }
 
 // ---- mode 1: the first add fails ----
-async function modeAddFails(page) {
+async function modeAddFails(page, aborts = 1) {
   if (!await m01Ready(page)) return;
   const child = 'collect_operational_evidence';
   const sampler = startToastSampler(page);
@@ -172,16 +173,18 @@ async function modeAddFails(page) {
     await shot(page, 'cabinet');
 
     const first = 'Social Fabric Manifesto';
-    inject.abortNext = true;
+    const base = invLog.length; // earlier POSTs (notepad, phone) are not part of this proof
+    const notesEv = () => events(page, /^item_picked_up:notes/);
+    inject.abortLeft = aborts;
     await itemLoc(page, first).click();
     check(await until(async () => (await activeId(page)) !== 'container' && (await activeId(page)) !== null, 5000), `the reader opens at once for "${first}" (active=${await activeId(page)})`);
     const tOpen = Date.now();
     await sleep(1500);
     await shot(page, 'reader-while-failed');
-    check(inject.aborted === 1, `the first POST /inventory was aborted (aborted=${inject.aborted})`);
+    check(inject.aborted === 1, `the first POST /inventory of the take was aborted (aborted=${inject.aborted})`);
     check(await taskCount(page, child) === 0, `panel count has not moved while the reader is open (${await taskCount(page, child)}; "${await panelText(page, child)}")`);
     check(await sounds(page) === 0, `no pickup sound while the add is failed (item sounds=${await sounds(page)})`);
-    check((await events(page, /^item_picked_up/)).length === 0, `no item_picked_up event while the add is failed (${JSON.stringify(await events(page, /^item_picked_up/))})`);
+    check((await notesEv()).length === 0, `no item_picked_up:notes4 event while the add is failed (${JSON.stringify(await notesEv())})`);
     log(`  reader was open for ${((Date.now() - tOpen) / 1000).toFixed(1)}s so far; error toast seen so far: ${toastSeen(/Network error/i)}`);
 
     await closeReader(page);
@@ -193,12 +196,15 @@ async function modeAddFails(page) {
     const stillListed = await listed(page, first);
     const c1 = await taskCount(page, child);
     const s1 = await sounds(page);
-    const ev1 = await events(page, /^item_picked_up/);
+    const ev1 = await notesEv();
     log(`  after close: "${first}" listed=${stillListed} count=${c1} item sounds=${s1} events=${JSON.stringify(ev1)} POST /inventory so far=${invLog.length}`);
-    if (stillListed) {
+    if (aborts >= 2) {
+      check(inject.aborted === 2 && stillListed && c1 === 0 && s1 === 0 && ev1.length === 0, `both adds refused: the note is still takeable in the cabinet, count 0, no sound, no event (aborted=${inject.aborted} listed=${stillListed} count=${c1} sounds=${s1} events=${ev1.length})`);
+      check(toastSeen(/Network error/i), 'the error toast was shown');
+    } else if (stillListed) {
       check(c1 === 0 && s1 === 0 && ev1.length === 0, 'outcome A: the note is still takeable in the cabinet, and nothing was counted or played');
     } else {
-      check(c1 === 1 && s1 === 1 && ev1.length === 1 && invLog.filter((r) => r.ok).length === 1,
+      check(c1 === 1 && s1 === 1 && ev1.length === 1 && invLog.slice(base).filter((r) => r.ok).length === 1,
         `outcome B: the return on close retried the add and it succeeded: count 1, one sound, one event (${c1}, ${s1}, ${ev1.length}) and the retry's POST answered success`);
       log('  NOTE outcome B: the failed first add is retried by the return on close, so the note is taken at close; the brief expected it to stay in the cabinet');
     }
@@ -218,10 +224,11 @@ async function modeAddFails(page) {
     check(await until(async () => (await taskStatus(page, child)) === 'completed', 8000), `${child} completed (${await taskStatus(page, child)})`);
     const post = taskLog.filter((r) => r.taskId === child);
     check(post.length === 1 && post[0].status === 200, `the completion POST for ${child} answered 200, once (${JSON.stringify(post.map((p) => p.status))})`);
-    const sFinal = await sounds(page); const evFinal = await events(page, /^item_picked_up:notes/);
+    const sFinal = await sounds(page); const evFinal = await notesEv();
     check(sFinal === 3, `exactly three pickup sounds in all (${sFinal})`);
     check(evFinal.length === 3 && new Set(evFinal).size === 3, `exactly three item_picked_up events, one per note (${JSON.stringify(evFinal)})`);
-    check(invLog.filter((r) => r.ok).length === 3, `three POST /inventory answered success (${invLog.filter((r) => r.ok).length} of ${invLog.length}; ${JSON.stringify(invLog.map((r) => r.status))})`);
+    const mine = invLog.slice(base);
+    check(mine.filter((r) => r.ok && !/already/.test(r.keys || '')).length === 3 && mine.filter((r) => !r.ok).length === aborts, `three first-time adds accepted and ${aborts} refused (${JSON.stringify(mine.map((r) => `${r.status}${r.ok ? '' : '!'}${/already/.test(r.keys || '') ? 'a' : ''}`))}; "a" = already held, answered success)`);
     await shot(page, 'done');
   } finally { clearInterval(sampler); }
 }
@@ -266,7 +273,7 @@ async function modeSetVariable(page) {
   await closeReader(page);
   await waitContainer(page, 5000);
   await sleep(2000);
-  const ev = await events(page, /^item_picked_up/);
+  const ev = await events(page, /^item_picked_up:notes/);
   log(`  setVariable found_casualty_projections: before=${before} after=${await page.evaluate(() => window.gameState?.globalVariables?.found_casualty_projections ?? null)}`);
   check(ev.filter((e) => e.endsWith(`:${name}`)).length === 1, `exactly one item_picked_up event for "${name}" (${JSON.stringify(ev)})`);
   check(await sounds(page) === 1, `one pickup sound (${await sounds(page)})`);
@@ -307,7 +314,8 @@ async function modeConversation(page) {
 }
 
 const MODES = {
-  'collect-add-fails': modeAddFails,
+  'collect-add-fails': (p) => modeAddFails(p, 1),
+  'collect-add-fails-both': (p) => modeAddFails(p, 2),
   'collect-race': modeRace,
   'container-setvariable': modeSetVariable,
   'note-opens-conversation': modeConversation,
