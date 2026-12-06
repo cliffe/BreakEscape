@@ -1723,7 +1723,7 @@ ops_escrow_bed4 = [
             {
               "eventPattern": "objective_task_completed:submit_proftpd_flag",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 9000, "targetKnot": "on_proftpd_exploited", "skipIfGlobal": "ghost_proftpd_scene_seen", "message": "Interesting choice of exploit. Answer me when you're done at the drop-site." }
+              "sendTimedMessage": { "delay": 9000, "targetKnot": "on_proftpd_exploited", "skipIfGlobal": "ghost_proftpd_scene_seen", "message": "You're in my backup server. Answer me." }
             },
             {
               "eventPattern": "item_picked_up:pin-cracker",
@@ -1775,7 +1775,7 @@ ops_escrow_bed4 = [
               "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "ghost_keys_text_sent": true },
-              "sendTimedMessage": { "delay": 6000, "message": "You found the physical keys. Clever. 30 minutes to full recovery, against whatever your manual restore takes. The patients are waiting." }
+              "sendTimedMessage": { "delay": 6000, "message": "You found the offline keys. Eight hours to the wards with those. Thirty minutes if they pay me." }
             },
 <%# S7a, the strike on Ward 3 (PLAN_R5 2.3). Appended last: eventMappings are indexed.
     Ghost is a phone NPC in the start room, registered at game start and never knocked out,
@@ -1786,7 +1786,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "You read my log. Now you know I can reach the bedside too. One pump on Ward 3 is mine. So are the lights. Three minutes." }
+              "sendTimedMessage": { "delay": 1000, "message": "You read my log. One pump on Ward 3 is mine now. So are the lights. Three minutes." }
             },
             {
               "_comment": "Port 17 pulled before flag 4: no strike (bed2_hijack_arm's condition fails). A pull inside the 5 s arm window is too late for this text and is silent: accepted (2.3.6).",
@@ -1839,7 +1839,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:paid_ransom",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 12000, "targetKnot": "post_decision_contact", "message": "£150,000 received. Thank you. It pays for the next hospital's wards to go dark, and the one after. Nobody will follow it." }
+              "sendTimedMessage": { "delay": 12000, "targetKnot": "post_decision_contact", "message": "£150,000 received. Thank you. It pays for the next hospital's wards to go dark, and the one after." }
             },
 <%# Run 5: the offer is "made" (ghost_offer_made) only once its terms have been heard. A player who
     closes the first call early (the x, or a reflex click) used to lose the offer for good: the

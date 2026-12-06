@@ -40,6 +40,8 @@ VAR bed2_warning_seen = false
 VAR patient_bed2_deceased = false
 // S7a: set when the player pulled port 17 (the strike's source cut).
 VAR ghost_clinical_cut = false
+// Synced from the scenario global of the same name: true once Ghost's strike on Ward 3 has started.
+VAR bed2_pump_hijacked = false
 
 // External variables (set by game)
 EXTERNAL player_name()
@@ -54,6 +56,10 @@ EXTERNAL player_name()
     -> return_contact
 }
 
+{ransom_decision_made:
+    -> post_decision_contact
+}
+
 > DEVICE ACTIVE
 > NETWORK BRIDGE: ST. CATHERINE'S LAN -- [REDACTED]
 > CONTACT: GHOST
@@ -66,13 +72,13 @@ EXTERNAL player_name()
     You found it.
 }
 
-You call yourself an incident responder, but I know SAFETYNET, and I've been watching since you arrived.
+You call yourself a security consultant, but I know SAFETYNET, and I've been watching since you arrived.
 
 Took you rather longer than I'd allowed for. I'd pencilled in ninety minutes and you've had rather more than that.
 
 It went on this network six weeks ago, during a fire drill. It's been listening ever since.
 
-Through the budget meetings. Through the patch that never happened. Through a man in IT sending his seventh email.
+Through the budget meetings. Through the board saying no. Through a man in IT sending his seventh email.
 
 ~ ghost_contacted_player = true
 #set_global:ghost_contacted_player:true
@@ -98,12 +104,12 @@ Ask who authorised that drill.
 === ghost_introduction ===
 #speaker:ghost
 
-We're not here for profit. St. Catherine's ignored security warnings for six months.
+St. Catherine's was warned seven times in writing and did nothing. That makes them the example every other board reads about.
 
 * [That doesn't justify encrypting patient records. People could die.]
     -> ghost_justification
 
-* [You're teaching them a lesson? That's your justification?]
+* [So this hospital is your advert.]
     -> ghost_philosophy
 
 === player_threatens ===
@@ -111,11 +117,15 @@ We're not here for profit. St. Catherine's ignored security warnings for six mon
 
 Forty feet. That's a very precise number for someone who's telling me numbers are the problem.
 
-She was on that machine last night as well. And the night before. Nobody rang SAFETYNET about her then.
+She was on that machine last night as well. And the night before. Nobody sent for you then.
 
-I haven't touched her. I haven't been within two hundred miles of her.
+{bed2_pump_hijacked:
+    I reached her pump tonight from two hundred miles away.
+- else:
+    I haven't touched her yet. I'm two hundred miles away.
+}
 
-I switched off the screen that let this hospital pretend it was watching her. Now everybody can see how thin that watching always was.
+I switched off the screen that let this hospital pretend it was watching her.
 
 + [You've worked out how many of them die. Haven't you.]
     -> ghost_confirms_calculations
@@ -132,15 +142,14 @@ But yes. I sat down and I worked out what this would cost, in people, before I d
 
 The interesting part isn't that I did.
 
-It's that in March this board deferred eighty-five thousand pounds of server work for a three point two million pound scanner.
+It's that on Tuesday this board deferred an eighty-five thousand pound backup server for a three point two million pound scanner.
 
 None of them worked out what THAT would cost in people.
 
 I showed my working. They didn't.
 
 + [Showing your working doesn't make it not murder.]
-    No. It makes it accountable, which is a different thing and a rarer one.
-    You'll notice nobody is going to be asked to account for the scanner.
+    No. It's murder with the board's own paperwork attached, and that's what the other boards will read.
     -> ghost_philosophy
 
 + [What do you actually want?]
@@ -160,9 +169,10 @@ I'm not justifying anything. I'm invoicing.
 
 I surveyed two hundred and fourteen hospitals. A hundred and forty-seven are carrying something critical and unpatched.
 
+After tonight every one of them knows what arguing with me costs.
+
 + [Nobody elected you to decide which wards find out the hard way.]
     Nobody elected the board either. They were appointed, and they decided, and the ward found out the hard way regardless.
-    The only thing I've changed is the date.
     -> ransom_demand
 
 + [You've decided all this on your own. Nobody asked you.]
@@ -179,13 +189,20 @@ I surveyed two hundred and fourteen hospitals. A hundred and forty-seven are car
 
 A hundred and fifty thousand pounds, in Bitcoin, to the address on their own screens. They'll have their keys inside the hour.
 
-Less than five per cent of what they spent on the scanner. Sit with that.
+Less than five per cent of what they found for the scanner.
 
 They'll find it down the back of a sofa, and still tell the inquiry it was an impossible position.
 
-Or they don't pay, and you spend the night doing by hand what a key does in a minute.
+{
+- ghost_clinical_cut:
+    Or they don't pay, and these wards run on paper for eight more hours. You saw what happened to one patient tonight.
+- bed2_pump_hijacked:
+    Or they don't pay, and I go on. One pump, one patient at a time, until somebody in that boardroom changes their mind.
+- else:
+    Or they don't pay, and I start on the wards. One pump, one patient at a time, until somebody in that boardroom changes their mind.
+}
 
-I don't mind which. One outcome gets written up in the trade press. The other in a coroner's court.
+Either way this one is public. Every other hospital on my list reads about it, and pays the day my note arrives.
 
 + [We don't fund people like you. I'll get the keys myself.]
     -> ghost_warns_consequences
@@ -201,7 +218,7 @@ I don't mind which. One outcome gets written up in the trade press. The other in
 === ghost_warns_consequences ===
 #speaker:ghost
 
-Then you'll do it the long way, and the long way has a shape to it. I've watched three hospitals do the long way.
+Then you'll be eight hours at it. The wards won't wait that long.
 
 When it's over, somebody will ask why you didn't simply pay. You'll have a very good answer, and it will be a policy answer.
 
@@ -251,7 +268,7 @@ I've been reading their estates paperwork while you work. There's a five-year pl
     -> end_contact
 
 + [You'll be in a cell before that plan gets revised.]
-    Very possibly. It'll get revised either way, is my point.
+    Very possibly. They'll have paid long before.
     -> end_contact
 
 + {flag_proftpd_submitted and not on_proftpd_exploited} [You messaged me. About the exploit.]
@@ -276,24 +293,21 @@ You've found the case behind the rack.
 
 I'd assumed that would go in a skip with everything else they never inventory.
 
-+ [Your man left it. He didn't get to use it.]
-    No. He didn't.
++ [Your contact left it. They never got to use it.]
+    So they didn't.
     That's the first thing you've told me tonight that I didn't already know. #delivery: something shifts
     -> cracker_out
 
 + [It's a nice piece of kit. I'll be keeping it.]
-    It is, and you will, and I find I don't mind as much as I ought to.
+    Keep it. It was never meant for you.
     -> cracker_out
 
 + [You sent someone into a hospital to empty a safe.]
-    I sent someone to make sure the decision got made on the merits, not on a set of keys nobody had checked in eleven years.
-    You may call that the same thing. I'd only argue with you about the word, not the act.
+    I sent someone to make sure the board had no way out but paying me.
     -> cracker_out
 
 === cracker_out ===
-Go on, then. Take it round the building and see what opens.
-
-I'd rather you did, if you want the truth. It's the only part of tonight where you and I do the same job.
+It changes nothing.
 
 #exit_conversation
 -> END
@@ -314,7 +328,7 @@ I'd rather you did, if you want the truth. It's the only part of tonight where y
 
 You took them. Good. The wards are coming up and nobody paid me a penny for it.
 
-Now we find out what your word is worth. The terminal in the boardroom is still on.
+Now we find out what your word is worth. The relay in the boardroom is still on.
 
 And you'll have worked out the rest by now. My keys, my doors.
 I'll be in this network a good while after your people think they've swept it.
@@ -324,7 +338,7 @@ I'll be in this network a good while after your people think they've swept it.
     -> ghost_final_statement
 
 + [You'll find out when everyone else does.]
-    Fair. That's the most honest answer anybody's given me tonight.
+    Then I'll read it when they do.
     -> ghost_final_statement
 
 === ransom_paid_response ===
@@ -335,31 +349,24 @@ Paid. The keys are already on their way and I'd expect their monitoring up befor
     You said no. Then you paid.
 }
 
-They'll triple Gary Whitlock's budget by Friday. The eighty-five thousand, and a hundred and sixty more on top.
+I publish the payment myself this time. By morning every board on my list will have seen it. That's the part I came for.
 
-And not one person in that room will say out loud why.
-
-That is what it took. Six months of him asking politely, and one night of me.
-
-+ [People died tonight. Say that part.]
-    I know. I know which, I know their ages, and I'm not going to perform being sorry for you. #delivery: no change in tone
-    This hospital has had a mortality figure every week of its existence. This is the first week anyone outside it will read one.
++ [Paying costs a life tonight. Say that part.]
+    I know. I costed it before I started, and I'm not going to perform being sorry for you. #delivery: no change in tone
     -> ghost_final_statement
 
-+ [You've just taught forty other boards that paying works.]
-    Now that's the actual objection, and you're the first to make it. #delivery: the first real interest all night
-    You may even be right. I've a column for it.
++ [You've just taught every other board that paying works.]
+    Yes. That was the point. You're the first person tonight to say it back to me. #delivery: the first real interest all night
     -> ghost_final_statement
 
 === ransom_refused_response ===
 #speaker:ghost
 
 {ward_recovering:
-    You did it without me. My own key material and their escrow set, side by side.
+    You did it without me. My own key drive and their offline keys, side by side.
     I wrote down that nobody here would work that out in time, and I was wrong.
 - else:
-    You did it by hand. All of it.
-    I watched the restore counters go up for eight hours and I'll admit I did not think you'd finish.
+    You're doing it by hand. Eight hours. I'll be watching the counters.
 }
 {bed2_arrest_known_at_decision and bed2_warning_seen and not ward_recovering:
     {patient_bed2_deceased:
@@ -369,9 +376,7 @@ That is what it took. Six months of him asking politely, and one night of me.
     }
 }
 
-It cost them a night they'll be answering questions about for two years. It cost me a fee.
-
-I'd like to know whether you think that trade was worth what it was paid in, but I don't suppose you'll tell me.
+It costs them a night they'll answer questions about for two years. It costs me a fee.
 
 + [You encrypted a hospital. Don't hand me the bill for it.]
     -> ghost_rejects_responsibility
@@ -384,9 +389,7 @@ I'd like to know whether you think that trade was worth what it was paid in, but
 
 I'm not handing you a bill. I've never said I didn't do it.
 
-I'll say it to a court, at length, and I hope they let me.
-
-What I won't do is stand in the dock alone while nine people who deferred it in writing sit in the gallery, looking sad.
+What I won't do is carry it alone. Seven people voted it down in writing, and the papers will name every one.
 
 -> ghost_final_statement
 
@@ -395,11 +398,9 @@ What I won't do is stand in the dock alone while nine people who deferred it in 
 
 Not a penny. You're right, and I'd rather you'd paid, and I'd be lying if I said the difference was nothing.
 
-It's just not the number I'm judged on.
+The story still runs. A hospital that refused, and what refusing cost it. The next board reads that and pays.
 
-They'll sign off four hundred thousand of emergency security work inside a fortnight, out of pure fright. So will every board that reads about tonight.
-
-I couldn't have bought that for a hundred and fifty.
+That does me nearly as much good as the money would have.
 
 -> ghost_final_statement
 
@@ -413,15 +414,10 @@ I couldn't have bought that for a hundred and fifty.
 {ghost_clinical_cut:
     You cut me out of the ward devices. Nobody has done that before.
 }
-One last thing, and then I'll let you get on.
-
-I planned it, I costed it, and if you find me I won't run and I won't deny a word.
-
-I'd quite like the trial. It's the only room left where somebody has to sit and hear the whole thing.
+One last thing. You won't find me, and there are a hundred and forty-six hospitals left on my list.
 
 + [You're a fanatic with a spreadsheet. That's all this is.]
-    A fanatic is somebody who won't look at the results. I have looked at very little else for fourteen months.
-    You may still be right. It isn't the sort of thing you get to be sure about from the inside.
+    I've looked at the results for fourteen months. They pay.
     -> ghost_disconnects
 
 + [You're not the last of these I'll take apart.]
@@ -433,8 +429,6 @@ I'd quite like the trial. It's the only room left where somebody has to sit and 
 #speaker:ghost
 
 Go and see to your ward.
-
-And when a committee room asks what could have prevented this, the answer was eighty-five thousand pounds and a man asking seven times.
 
 > CHANNEL TERMINATED
 
@@ -468,11 +462,7 @@ Off you go.
 ~ ghost_proftpd_scene_seen = true
 #set_global:ghost_proftpd_scene_seen:true
 
-You just used my backdoor against me.
-
-The 1.3.3c backdoor. Fourteen years old and still listening. I wrote my own build of the exploit in 2021.
-
-Nobody patches what they don't understand.
+You came in the way I did. That backdoor has been there since 2010.
 
 I have had a listening post on this network for six weeks. Tonight I have had it on you. Every terminal, every room.
 
@@ -480,7 +470,6 @@ Gary Whitlock. Dr. Kim. The ward nurse with the paper charts.
 
 + [What do you want from me?]
     Nothing. You're not who this is addressed to.
-    Though while you're in there -- do it properly. Don't leave anything unfound. I'd hate for this to be reported as a mystery.
     -> act1_end
 
 + [Get off this network. This is a hospital.]
@@ -515,34 +504,26 @@ We can do that for four minutes. Four hours.
 
 + [Was that meant to frighten me?]
     No. If I'd wanted you frightened I'd have done it an hour ago, when it would have cost you something.
-    I wanted you accurate about where you're standing. There's a difference and it matters to me.
+    I wanted you accurate about where you're standing.
     -> act2_reveal
 
 + [What is it you actually want out of this?]
-    That board, in a room, being asked what they chose and why, by somebody they can't defer.
+    Every other hospital on my list watching this one, and paying the day my note arrives.
     The hundred and fifty thousand pays for the next one. It isn't the point of this one.
     -> act2_reveal
 
 === act2_reveal ===
 #speaker:ghost
 
-We've run 47 operations. St. Catherine's is the only one that called SAFETYNET.
+Thirty-one hospitals before this one. Every one of them paid, and told nobody.
 
-The other 46 paid quietly. Kept it private. Told no one.
-
-Six months later, two of them were hit again. Different attackers. Same vulnerabilities.
-
-Paying without publishing teaches nothing.
+So this board had never heard of me, and thinks it can argue. This one goes in the papers.
 
 One more thing.
 
 // Playtest loop round 1 (B4): the debrief only says "Ghost told you" if this was heard.
 #set_global:ghost_affiliate_heard:true
-Someone in this building confirmed our operational timing. An ENTROPY affiliate.
-
-I'll let you wonder who.
-
-It's relevant to what you decide when you reach that recovery console.
+Someone on the staff here works for me, and they know who you are.
 
 > CONTACT SUSPENDED
 
@@ -563,15 +544,9 @@ Before you touch that console. Look up.
 
 Narrator: The terminal text goes dark. A video window opens in its place. A hooded figure, backlit, the face held in deliberate shadow.
 
-There. I have been a cursor to you all night. That was the idea. It is easier to despise a cursor.
+You've had my voice all night. For this, you can look at me.
 
-But I won't make this particular offer from behind text. You can look at me while I make it.
-
-Don't waste the effort on the hood. No name tonight, no face. You get a person.
-
-That's the part they always leave out, and the only part that ever mattered.
-
-Everything tonight was arranged so that you would end up standing here, hearing this.
+Don't waste the effort on the hood. No name tonight, no face.
 
 Now. You're standing at the recovery console.
 
@@ -579,41 +554,37 @@ I'm going to make you an offer. Once. Listen carefully.
 
 The decryption keys, all of them, free. No payment, no ransom, no ENTROPY funding.
 
-Clean recovery. Under an hour. Those patients have their systems before the next manual obs check.
+Clean recovery. One hour. Those patients have their systems before the next manual obs check.
 
 + [Nothing from you is free. Name it.]
     No. Nothing is. I'd be insulted if you'd taken it at face value.
     -> ghost_states_terms
 
 + [Go on, then. I'm listening.]
-    You're the first person in this building tonight who's let me finish a sentence.
+    Good.
     -> ghost_states_terms
 
 === ghost_states_terms ===
 #speaker:ghost
 
-The board liability email in the conference room. The budget documents. Gary's six months of ignored warnings. All of it.
+The board liability email in the boardroom. The budget documents. Gary's six months of ignored warnings. All of it.
 
-Upload them. Unredacted. To the press terminal in the conference room.
+Send them. Unredacted. From the comms relay in the boardroom.
 
-Public record. Journalist distribution. Permanent.
+From me it's a criminal's smear. From their own relay, under your name, it's evidence.
 
-Not the money. The lesson. The money was only ever how I made them take the lesson seriously.
+It goes to forty-three other trusts and the press. Permanent.
+
+I'll waive the fee, because the story is worth more. Once it's published, every board on my list pays the day my note arrives.
 
 Fourteen months I've had this. I knew what the downtime would cost in people before I wrote a line.
-
-I ran it again and again, hoping the arithmetic would come out against me.
-
-It never did. Force this into daylight, and the people who don't die over the next five years outnumber the ones who die tonight. Badly.
-
-The board ran a calculation too. They chose the scanner.
 
 // Run 5: the offer counts as made only once its price has been heard.
 ~ ghost_offer_made = true
 #set_global:ghost_offer_made:true
-They simply never had to show their working.
+Put this in daylight and boards stop gambling with me. They pay, and nobody on their wards dies waiting.
 
-+ [I accept. I'll upload the evidence. Give me the keys.]
++ [I accept. I'll send the evidence. Give me the keys.]
     -> act3_accept
 
 + [No deal. We don't negotiate with ENTROPY.]
@@ -621,7 +592,7 @@ They simply never had to show their working.
     -> act3_deal_refused
 
 + [I need time to think.]
-    Take it. I've waited fourteen months; I can wait while you decide what sort of person you are.
+    Take it. I've waited fourteen months.
     -> act3_dismissed
 
 === act3_accept ===
@@ -629,7 +600,7 @@ They simply never had to show their working.
 ~ ghost_deal_accepted = true
 #set_global:ghost_deal_accepted:true
 Keys transmitted. They're on your console now, next to everything else it's offering you.
-Conference room. Press terminal. Don't forget what you agreed to.
+Boardroom. Comms relay. Don't forget what you agreed to.
 -> act3_deal_accepted
 
 === act3_deal_accepted ===
@@ -649,13 +620,9 @@ Narrator: The screen cuts to black. One line of text stays lit: Connection held 
 ~ ghost_deal_refused = true
 #set_global:ghost_deal_refused:true
 
-Then you'll do it the long way, and you already know what the long way costs, because you've been standing in it all night.
+Then you do it the slow way. The ward pays for every hour of it.
 
-When your agency comes for us, and I know they're coming, I hope it's you leading it.
-
-You'll understand why we did this. Even if you never agree.
-
-Narrator: The screen cuts to black. One line of text holds: Ghost protocol, closed.
+Narrator: The screen cuts to black.
 
 #exit_conversation
 -> DONE
@@ -681,7 +648,7 @@ Back at the console. So you've decided.
 // accept it from mid_mission_contact until a restore is chosen.
 + [I still don't know.]
     Then it stays open until you choose a restore. This device reaches me if you change your mind.
-    Narrator: The screen cuts to black. One line of text holds: Ghost protocol, closed.
+    Narrator: The screen cuts to black.
     #exit_conversation
     -> DONE
 
@@ -690,9 +657,9 @@ Back at the console. So you've decided.
 
 The offer stands until you touch that console again. I'm not running a sale.
 
-The evidence has been sat in the conference room since March. It can wait a few more minutes.
+The evidence isn't going anywhere. It can wait a few more minutes.
 
-Narrator: The screen cuts to black. One line of text holds: Ghost protocol, closed.
+Narrator: The screen cuts to black.
 
 #exit_conversation
 -> DONE
