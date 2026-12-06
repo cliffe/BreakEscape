@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "756d4a49d67717cd5f25e6c6ad7d20f53ae43f66e88fac9cb296cab0720c44e8",
+      "sourceHash": "d7a547233e0bccae6d93b2d20482fce06cdb7fc9fa832fa14a797958a1f608dc",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -6132,8 +6132,8 @@
             "optional": false
           },
           {
-            "id": "handwritten_note_taped_inside_the_rack",
-            "label": "Handwritten Note, Taped Inside the Rack",
+            "id": "printed_note_taped_inside_the_rack",
+            "label": "Printed Note, Taped Inside the Rack",
             "kind": "item",
             "optional": false
           },
@@ -6174,8 +6174,8 @@
             "optional": false
           },
           {
-            "id": "entropy_key_material",
-            "label": "ENTROPY Key Material",
+            "id": "ghost_s_key_drive",
+            "label": "Ghost's Key Drive",
             "kind": "key",
             "optional": false
           },
@@ -6199,13 +6199,13 @@
           },
           {
             "id": "emergency_equipment_storage",
-            "label": "Emergency Storage",
+            "label": "Emergency Store",
             "kind": "room",
             "optional": false
           },
           {
-            "id": "offline_backup_encryption_keys",
-            "label": "Offline Backup Encryption Keys",
+            "id": "offline_keys",
+            "label": "Offline Keys",
             "kind": "key",
             "optional": false
           },
@@ -6745,7 +6745,7 @@
           },
           {
             "from": "server_room",
-            "to": "handwritten_note_taped_inside_the_rack",
+            "to": "printed_note_taped_inside_the_rack",
             "soft": false
           },
           {
@@ -6790,11 +6790,11 @@
           },
           {
             "from": "lock_entropy_staging_cache",
-            "to": "entropy_key_material",
+            "to": "ghost_s_key_drive",
             "soft": false
           },
           {
-            "from": "entropy_key_material",
+            "from": "ghost_s_key_drive",
             "to": "lock_hospital_recovery_console",
             "soft": false
           },
@@ -6820,11 +6820,11 @@
           },
           {
             "from": "lock_emergency_storage_safe",
-            "to": "offline_backup_encryption_keys",
+            "to": "offline_keys",
             "soft": false
           },
           {
-            "from": "offline_backup_encryption_keys",
+            "from": "offline_keys",
             "to": "lock_hospital_recovery_console",
             "soft": false
           },
@@ -7145,8 +7145,8 @@
           }
         ]
       },
-      "graphMdHash": "e617307a1e627d61f646ca7b386e85982e5dfe2da15e3f60e2c295b7403b55ba",
-      "graphHtmlHash": "88f7f01c83860f76373454fc51d94fbcf30fc23fc608a7d1e94b1dd1757f2823"
+      "graphMdHash": "5c77702c896735121498c36559c6aa8a739a8ce1a1f12c0b5232ec7e65ea9582",
+      "graphHtmlHash": "201e6174a08f452a4d82c08a9cbcac0765b43b2618d882bbd5a75aee29bdf576"
     }
   },
   "description": "Validator lines and dungeon graph JSON for the scenarios of ops core plan section 10 part 2, recorded before any ops-core edit. Re-record only as test/js/ops-unchanged-validator.test.mjs says.",

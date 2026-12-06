@@ -291,8 +291,8 @@
       "optional": false
     },
     {
-      "id": "handwritten_note_taped_inside_the_rack",
-      "label": "Handwritten Note, Taped Inside the Rack",
+      "id": "printed_note_taped_inside_the_rack",
+      "label": "Printed Note, Taped Inside the Rack",
       "kind": "item",
       "optional": false
     },
@@ -333,8 +333,8 @@
       "optional": false
     },
     {
-      "id": "entropy_key_material",
-      "label": "ENTROPY Key Material",
+      "id": "ghost_s_key_drive",
+      "label": "Ghost's Key Drive",
       "kind": "key",
       "optional": false
     },
@@ -358,13 +358,13 @@
     },
     {
       "id": "emergency_equipment_storage",
-      "label": "Emergency Storage",
+      "label": "Emergency Store",
       "kind": "room",
       "optional": false
     },
     {
-      "id": "offline_backup_encryption_keys",
-      "label": "Offline Backup Encryption Keys",
+      "id": "offline_keys",
+      "label": "Offline Keys",
       "kind": "key",
       "optional": false
     },
@@ -904,7 +904,7 @@
     },
     {
       "from": "server_room",
-      "to": "handwritten_note_taped_inside_the_rack",
+      "to": "printed_note_taped_inside_the_rack",
       "soft": false
     },
     {
@@ -949,11 +949,11 @@
     },
     {
       "from": "lock_entropy_staging_cache",
-      "to": "entropy_key_material",
+      "to": "ghost_s_key_drive",
       "soft": false
     },
     {
-      "from": "entropy_key_material",
+      "from": "ghost_s_key_drive",
       "to": "lock_hospital_recovery_console",
       "soft": false
     },
@@ -979,11 +979,11 @@
     },
     {
       "from": "lock_emergency_storage_safe",
-      "to": "offline_backup_encryption_keys",
+      "to": "offline_keys",
       "soft": false
     },
     {
-      "from": "offline_backup_encryption_keys",
+      "from": "offline_keys",
       "to": "lock_hospital_recovery_console",
       "soft": false
     },

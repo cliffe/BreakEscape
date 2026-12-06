@@ -117,19 +117,19 @@ flowchart TD
   safetynet_field_console["SAFETYNET Field Console"]
   cyberchef_workstation{"CyberChef Workstation"}
   lock_hospital_recovery_console["Hospital Recovery Console"]
-  handwritten_note_taped_inside_the_rack{"Handwritten Note, Taped Inside the Rack"}
+  printed_note_taped_inside_the_rack{"Printed Note, Taped Inside the Rack"}
   lock_entropy_field_case["Sealed Equipment Case<br/>Key lock"]
   pin_cracker{"PIN Cracker"}
   lock_supervisor_wall_safe["Supervisor Wall Safe"]
   entropy_asset_tag{"ENTROPY Asset Tag"}
   sealed_equipment_case["Sealed Equipment Case"]
   lock_entropy_staging_cache["ENTROPY Staging Cache<br/>Flag lock"]
-  entropy_key_material{"ENTROPY Key Material"}
+  ghost_s_key_drive{"Ghost's Key Drive"}
   ghost_s_operational_manifesto{"Ghost's Operational Manifesto"}
   affiliate_handling_note{"Affiliate Handling Note"}
   entropy_staging_cache["ENTROPY Staging Cache"]
-  emergency_equipment_storage("Emergency Storage")
-  offline_backup_encryption_keys{"Offline Backup Encryption Keys"}
+  emergency_equipment_storage("Emergency Store")
+  offline_keys{"Offline Keys"}
   pin_locked_safe["PIN-Locked Safe"]
   dr_kim_office("CTO Office")
   lock_kim_office_terminal["CTO Workstation (Encrypted)<br/>Ransomware terminal"]
@@ -228,7 +228,7 @@ flowchart TD
   server_room --> safetynet_field_console
   server_room --> cyberchef_workstation
   server_room --> lock_hospital_recovery_console
-  server_room --> handwritten_note_taped_inside_the_rack
+  server_room --> printed_note_taped_inside_the_rack
   server_room --> lock_entropy_field_case
   lock_entropy_field_case -.-> pin_cracker
   pin_cracker -.-> lock_emergency_storage_safe
@@ -237,14 +237,14 @@ flowchart TD
   lock_entropy_field_case --> entropy_asset_tag
   server_room -.-> sealed_equipment_case
   server_room --> lock_entropy_staging_cache
-  lock_entropy_staging_cache --> entropy_key_material
-  entropy_key_material --> lock_hospital_recovery_console
+  lock_entropy_staging_cache --> ghost_s_key_drive
+  ghost_s_key_drive --> lock_hospital_recovery_console
   lock_entropy_staging_cache --> ghost_s_operational_manifesto
   lock_entropy_staging_cache --> affiliate_handling_note
   server_room --> entropy_staging_cache
   emergency_equipment_storage --> lock_emergency_storage_safe
-  lock_emergency_storage_safe --> offline_backup_encryption_keys
-  offline_backup_encryption_keys --> lock_hospital_recovery_console
+  lock_emergency_storage_safe --> offline_keys
+  offline_keys --> lock_hospital_recovery_console
   emergency_equipment_storage --> pin_locked_safe
   dr_kim_office --> lock_kim_office_terminal
   dr_kim_office --> cto_workstation_encrypted
@@ -311,8 +311,8 @@ flowchart TD
 
   class door_it_department,door_server_room,door_conference_room,door_security_office,lock_it_filing_cabinet,lock_emergency_storage_safe,lock_reception_terminal,reception_workstation_encrypted,lock_reception_kiosk_1,lock_reception_kiosk_2,lock_ehr_terminal_ward,ehr_terminal_offline,lock_infected_terminal,lock_gary_workstation,gary_s_workstation,lock_vm_launcher_rooting_for_a_win,lock_hospital_recovery_console,lock_entropy_field_case,lock_supervisor_wall_safe,sealed_equipment_case,lock_entropy_staging_cache,entropy_staging_cache,pin_locked_safe,lock_kim_office_terminal,cto_workstation_encrypted,lock_dr_kim_safe,lock_press_terminal,supervisor_s_wall_safe,lock_security_desk_terminal,security_desk_terminal_encrypted,lock_proftpd_exploitation_unlocked,lock_database_backup_accessible,lock_ghost_lore_unlocked lock
   class it_department,server_room,conference_room,security_office,reception_lobby,hospital_ward,emergency_equipment_storage,dr_kim_office,office_corridor,staff_room,ward_vestibule,ward_approach,ward_hall room
-  class lock_pick_kit,reception_desk_visitor_log,hospital_founding_plaque,crisis_protocol_notice,infected_terminal,backup_server_ssh_notes,printouts_on_gary_s_desk,gary_s_password_list,photo_frame_emma_s_birthday,gary_s_email_archive_warning_7_of_7,dr_kim_s_reply_12_november,network_diagram_whiteboard,planted_network_device,cyberchef_workstation,handwritten_note_taped_inside_the_rack,pin_cracker,entropy_asset_tag,ghost_s_operational_manifesto,affiliate_handling_note,dr_kim_s_desk_diary,zero_day_syndicate_invoice,dr_kim_s_signed_statement,ransomware_incorporated_proposal,night_security_post_log,drill_override_authorisation,key_cabinet_empty,night_rota,ward_board,val_s_pocket_notebook,night_handover_board,estates_audit_snag_list,staff_noticeboard,ward_clerk_s_laptop,appointment_card_on_the_chairs,nurse_s_handwritten_note item
-  class npc_bernie_nwosu,it_department_override_key,npc_sister_doyle,bank_staff_lanyard,npc_gary_whitlock,server_room_keycard,spare_contractor_lanyard,entropy_key_material,offline_backup_encryption_keys,npc_dr_sarah_kim,npc_val_okonkwo,security_office_key,wrapped_contractor_lanyard key
+  class lock_pick_kit,reception_desk_visitor_log,hospital_founding_plaque,crisis_protocol_notice,infected_terminal,backup_server_ssh_notes,printouts_on_gary_s_desk,gary_s_password_list,photo_frame_emma_s_birthday,gary_s_email_archive_warning_7_of_7,dr_kim_s_reply_12_november,network_diagram_whiteboard,planted_network_device,cyberchef_workstation,printed_note_taped_inside_the_rack,pin_cracker,entropy_asset_tag,ghost_s_operational_manifesto,affiliate_handling_note,dr_kim_s_desk_diary,zero_day_syndicate_invoice,dr_kim_s_signed_statement,ransomware_incorporated_proposal,night_security_post_log,drill_override_authorisation,key_cabinet_empty,night_rota,ward_board,val_s_pocket_notebook,night_handover_board,estates_audit_snag_list,staff_noticeboard,ward_clerk_s_laptop,appointment_card_on_the_chairs,nurse_s_handwritten_note item
+  class npc_bernie_nwosu,it_department_override_key,npc_sister_doyle,bank_staff_lanyard,npc_gary_whitlock,server_room_keycard,spare_contractor_lanyard,ghost_s_key_drive,offline_keys,npc_dr_sarah_kim,npc_val_okonkwo,security_office_key,wrapped_contractor_lanyard key
   class action_sign_in_at_reception,action_talk_to_ward_nurse,action_social_engineer_gary,action_meet_dr_kim,action_val_opens_office action
   class safetynet_field_console,vmch_submit_database_flag,vmch_submit_ssh_flag,vmch_submit_proftpd_flag,vmch_submit_ghost_log_flag vm
   class vmfl_submit_database_flag,vmfl_submit_ssh_flag,vmfl_submit_proftpd_flag,vmfl_submit_ghost_log_flag flag
@@ -438,19 +438,19 @@ flowchart TD
   safetynet_field_console["SAFETYNET Field Console"]
   cyberchef_workstation{"CyberChef Workstation"}
   lock_hospital_recovery_console["Hospital Recovery Console"]
-  handwritten_note_taped_inside_the_rack{"Handwritten Note, Taped Inside the Rack"}
+  printed_note_taped_inside_the_rack{"Printed Note, Taped Inside the Rack"}
   lock_entropy_field_case["Sealed Equipment Case<br/>Key lock"]
   pin_cracker{"PIN Cracker"}
   lock_supervisor_wall_safe["Supervisor Wall Safe"]
   entropy_asset_tag{"ENTROPY Asset Tag"}
   sealed_equipment_case["Sealed Equipment Case"]
   lock_entropy_staging_cache["ENTROPY Staging Cache<br/>Flag lock"]
-  entropy_key_material{"ENTROPY Key Material"}
+  ghost_s_key_drive{"Ghost's Key Drive"}
   ghost_s_operational_manifesto{"Ghost's Operational Manifesto"}
   affiliate_handling_note{"Affiliate Handling Note"}
   entropy_staging_cache["ENTROPY Staging Cache"]
-  emergency_equipment_storage("Emergency Storage")
-  offline_backup_encryption_keys{"Offline Backup Encryption Keys"}
+  emergency_equipment_storage("Emergency Store")
+  offline_keys{"Offline Keys"}
   pin_locked_safe["PIN-Locked Safe"]
   dr_kim_office("CTO Office")
   lock_kim_office_terminal["CTO Workstation (Encrypted)<br/>Ransomware terminal"]
@@ -557,7 +557,7 @@ flowchart TD
   server_room --> safetynet_field_console
   server_room --> cyberchef_workstation
   server_room --> lock_hospital_recovery_console
-  server_room --> handwritten_note_taped_inside_the_rack
+  server_room --> printed_note_taped_inside_the_rack
   server_room --> lock_entropy_field_case
   lock_entropy_field_case -.-> pin_cracker
   pin_cracker -.-> lock_emergency_storage_safe
@@ -566,14 +566,14 @@ flowchart TD
   lock_entropy_field_case --> entropy_asset_tag
   server_room -.-> sealed_equipment_case
   server_room --> lock_entropy_staging_cache
-  lock_entropy_staging_cache --> entropy_key_material
-  entropy_key_material --> lock_hospital_recovery_console
+  lock_entropy_staging_cache --> ghost_s_key_drive
+  ghost_s_key_drive --> lock_hospital_recovery_console
   lock_entropy_staging_cache --> ghost_s_operational_manifesto
   lock_entropy_staging_cache --> affiliate_handling_note
   server_room --> entropy_staging_cache
   emergency_equipment_storage --> lock_emergency_storage_safe
-  lock_emergency_storage_safe --> offline_backup_encryption_keys
-  offline_backup_encryption_keys --> lock_hospital_recovery_console
+  lock_emergency_storage_safe --> offline_keys
+  offline_keys --> lock_hospital_recovery_console
   emergency_equipment_storage --> pin_locked_safe
   dr_kim_office --> lock_kim_office_terminal
   dr_kim_office --> cto_workstation_encrypted
@@ -678,8 +678,8 @@ flowchart TD
 
   class door_it_department,door_server_room,door_conference_room,door_security_office,lock_it_filing_cabinet,lock_emergency_storage_safe,lock_reception_terminal,reception_workstation_encrypted,lock_reception_kiosk_1,lock_reception_kiosk_2,lock_ehr_terminal_ward,ehr_terminal_offline,lock_infected_terminal,lock_gary_workstation,gary_s_workstation,lock_vm_launcher_rooting_for_a_win,lock_hospital_recovery_console,lock_entropy_field_case,lock_supervisor_wall_safe,sealed_equipment_case,lock_entropy_staging_cache,entropy_staging_cache,pin_locked_safe,lock_kim_office_terminal,cto_workstation_encrypted,lock_dr_kim_safe,lock_press_terminal,supervisor_s_wall_safe,lock_security_desk_terminal,security_desk_terminal_encrypted,lock_proftpd_exploitation_unlocked,lock_database_backup_accessible,lock_ghost_lore_unlocked lock
   class it_department,server_room,conference_room,security_office,reception_lobby,hospital_ward,emergency_equipment_storage,dr_kim_office,office_corridor,staff_room,ward_vestibule,ward_approach,ward_hall room
-  class lock_pick_kit,reception_desk_visitor_log,hospital_founding_plaque,crisis_protocol_notice,infected_terminal,backup_server_ssh_notes,printouts_on_gary_s_desk,gary_s_password_list,photo_frame_emma_s_birthday,gary_s_email_archive_warning_7_of_7,dr_kim_s_reply_12_november,network_diagram_whiteboard,planted_network_device,cyberchef_workstation,handwritten_note_taped_inside_the_rack,pin_cracker,entropy_asset_tag,ghost_s_operational_manifesto,affiliate_handling_note,dr_kim_s_desk_diary,zero_day_syndicate_invoice,dr_kim_s_signed_statement,ransomware_incorporated_proposal,night_security_post_log,drill_override_authorisation,key_cabinet_empty,night_rota,ward_board,val_s_pocket_notebook,night_handover_board,estates_audit_snag_list,staff_noticeboard,ward_clerk_s_laptop,appointment_card_on_the_chairs,nurse_s_handwritten_note item
-  class npc_bernie_nwosu,it_department_override_key,npc_sister_doyle,bank_staff_lanyard,npc_gary_whitlock,server_room_keycard,spare_contractor_lanyard,entropy_key_material,offline_backup_encryption_keys,npc_dr_sarah_kim,npc_val_okonkwo,security_office_key,wrapped_contractor_lanyard key
+  class lock_pick_kit,reception_desk_visitor_log,hospital_founding_plaque,crisis_protocol_notice,infected_terminal,backup_server_ssh_notes,printouts_on_gary_s_desk,gary_s_password_list,photo_frame_emma_s_birthday,gary_s_email_archive_warning_7_of_7,dr_kim_s_reply_12_november,network_diagram_whiteboard,planted_network_device,cyberchef_workstation,printed_note_taped_inside_the_rack,pin_cracker,entropy_asset_tag,ghost_s_operational_manifesto,affiliate_handling_note,dr_kim_s_desk_diary,zero_day_syndicate_invoice,dr_kim_s_signed_statement,ransomware_incorporated_proposal,night_security_post_log,drill_override_authorisation,key_cabinet_empty,night_rota,ward_board,val_s_pocket_notebook,night_handover_board,estates_audit_snag_list,staff_noticeboard,ward_clerk_s_laptop,appointment_card_on_the_chairs,nurse_s_handwritten_note item
+  class npc_bernie_nwosu,it_department_override_key,npc_sister_doyle,bank_staff_lanyard,npc_gary_whitlock,server_room_keycard,spare_contractor_lanyard,ghost_s_key_drive,offline_keys,npc_dr_sarah_kim,npc_val_okonkwo,security_office_key,wrapped_contractor_lanyard key
   class action_sign_in_at_reception,action_talk_to_ward_nurse,action_social_engineer_gary,action_meet_dr_kim,action_val_opens_office action
   class safetynet_field_console,vmch_submit_database_flag,vmch_submit_ssh_flag,vmch_submit_proftpd_flag,vmch_submit_ghost_log_flag vm
   class vmfl_submit_database_flag,vmfl_submit_ssh_flag,vmfl_submit_proftpd_flag,vmfl_submit_ghost_log_flag flag
@@ -720,7 +720,7 @@ flowchart TD
   hospital_ward("Patient Ward")
   it_department["IT Department<br/>(locked)"]
   server_room["Server Room<br/>(locked)"]
-  emergency_equipment_storage("Emergency Storage")
+  emergency_equipment_storage("Emergency Store")
   dr_kim_office("CTO Office")
   conference_room["Boardroom<br/>(locked)"]
   security_office["Security Office<br/>(locked)"]
@@ -777,7 +777,7 @@ flowchart TD
   hospital_ward("Patient Ward")
   it_department["IT Department<br/>(locked)"]
   server_room["Server Room<br/>(locked)"]
-  emergency_equipment_storage("Emergency Storage")
+  emergency_equipment_storage("Emergency Store")
   dr_kim_office("CTO Office")
   conference_room["Boardroom<br/>(locked)"]
   security_office["Security Office<br/>(locked)"]
@@ -853,16 +853,16 @@ flowchart TD
   rc_cyberchef_workstation_65{"CyberChef Workstation"}
   rc_hospital_recovery_console_66{"Hospital Recovery Console"}
   rc_obj67_67{"Backup Power Indicator"}
-  rc_operator_site_note_68{"Handwritten Note, Taped Inside the Rack"}
+  rc_operator_site_note_68{"Printed Note, Taped Inside the Rack"}
   rc_entropy_field_case_69[["Sealed Equipment Case"]]
   rc_pin_cracker_70{"PIN Cracker"}
   rc_entropy_asset_tag_71{"ENTROPY Asset Tag"}
   rc_entropy_staging_cache_72[["ENTROPY Staging Cache"]]
-  rc_entropy_key_material_73{"ENTROPY Key Material"}
+  rc_entropy_key_material_73{"Ghost's Key Drive"}
   rc_ghost_manifesto_74{"Ghost's Operational Manifesto"}
   rc_obj75_75{"Affiliate Handling Note"}
   rc_emergency_storage_safe_76[["PIN-Locked Safe"]]
-  rc_offline_backup_encryption_keys_77{"Offline Backup Encryption Keys"}
+  rc_offline_backup_encryption_keys_77{"Offline Keys"}
   rc_emergency_supply_cabinet_78[["Emergency Supply Cabinet"]]
   rc_storage_first_aid_kit_79{"Emergency First Aid Kit"}
   rc_storage_nitrile_gloves_80{"Box of Nitrile Gloves"}

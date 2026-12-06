@@ -165,13 +165,13 @@ Gary Whitlock: Finally. Someone who wants the technical version. #delivery: swin
 
 Gary Whitlock: Backup server. ProFTPD. The poisoned one, one point three point three c.
 
-Gary Whitlock: Somebody trojaned the actual source release back in 2010 and it shipped with a backdoor built in. It's been public and patchable since. Fourteen years.
+Gary Whitlock: Somebody trojaned the source release back in 2010. Our backup unit was built from it, and the vendor stopped supporting it in 2019. I can't patch it.
 
-Gary Whitlock: Whoever did this didn't have to be clever. They had to be awake and have a scanner.
+Gary Whitlock: Whoever did this didn't have to be clever. They had to get one device onto our network.
 
 Gary Whitlock: That box holds every clinical backup we own. That's the whole disaster in one sentence, and I emailed that sentence in May.
 
-+ [Fourteen years unpatched on the backup box. Somebody chose not to fund that.]
++ [Five years past end of support. Somebody chose not to fund the replacement.]
     ~ gary_influence += 12
     # influence_increased
     ~ topic_warnings = true
@@ -196,7 +196,7 @@ Gary Whitlock: That box holds every clinical backup we own. That's the whole dis
 
 Gary Whitlock: My estate. #delivery: very still
 
-Gary Whitlock: I costed the fix in May. Eighty-five thousand pounds. I sent it seven times.
+Gary Whitlock: I costed the replacement in May. Eighty-five thousand pounds. I sent it seven times.
 
 Gary Whitlock: I was told to stop escalating it outside the department, in writing, by the Chief Technology Officer, and I have that email in my hand right now.
 
@@ -535,13 +535,13 @@ Gary Whitlock: If you can get into it, take the lot. Better your hands than the 
 === discuss_warnings ===
 ~ topic_warnings = true
 
-Gary Whitlock: Seventeenth of May. First formal one. "Critical severity, immediate patching required." I don't use "critical" lightly.
+Gary Whitlock: Seventeenth of May. First formal one. "Critical severity, replace the unit." I don't use "critical" lightly.
 
-Gary Whitlock: Reply on the twenty-first. Deferred to next financial year, and would I please stop escalating outside the department.
+Gary Whitlock: So I sent it six more times. Every one got a polite no.
 
-Gary Whitlock: So I did it six more times. What else are you going to do?
+Gary Whitlock: Last reply came on Tuesday. Deferred to next financial year, and would I please stop escalating outside the department.
 
-Gary Whitlock: Eighty-five thousand for the server work. Three point two million for the new scanner. Board voted seven to two.
+Gary Whitlock: Eighty-five thousand for a new backup server. Three point two million for the new scanner. Board voted seven to two.
 
 + [Seven to two. Somebody in that room agreed with you.]
     ~ gary_influence += 10
@@ -575,7 +575,7 @@ Gary Whitlock: Somebody put a backdoor in the actual source tree back in 2010 an
 
 Gary Whitlock: Unauthenticated remote code execution. You don't need a password, you need a port.
 
-Gary Whitlock: A clean version was out within days. We are still running the poisoned build, in 2024, on the box that holds every clinical backup in this hospital.
+Gary Whitlock: Our unit has the poisoned build in its firmware, and the vendor ended support in 2019. It still holds every clinical backup in this hospital.
 
 // Playtest loop round 1 (A4/R8): each follow-up offers the other, so the pointer at
 // the module isn't lost by asking "why reachable" first.
@@ -620,7 +620,7 @@ Gary Whitlock: Fourteen years that hole's been there. Might as well get one usef
 
 Narrator: He jerks a thumb at his worn password list by the monitor, embarrassed.
 
-Gary Whitlock: Shared admin credential on the backup box. Never rotated. Been on my to-do list since twenty twenty-one. It's all on there.
+Gary Whitlock: Vendor's admin account on the backup box. The firmware won't let me change the password, so it's written down. It's all on there.
 
 Gary Whitlock: Go on, say it. It's a disgrace.
 
@@ -860,7 +860,7 @@ Gary Whitlock: That's my filing cabinet.
 === accuse_gary ===
 Gary Whitlock: Say that again.
 
-Gary Whitlock: You think the affiliate is the bloke who sent seven emails begging them to close the hole.
+Gary Whitlock: You think the affiliate is the bloke who sent seven emails begging them to replace that box.
 
 Gary Whitlock: Have a think about that. Go on. I'll wait.
 

@@ -417,7 +417,7 @@ Dr Kim's office is north of the handover room if you need her backing.
 
 + [What about Gary Whitlock?]
     IT administrator. Off the night handover room, behind that override lock.
-    He warned them about this exact weakness seven times and got told to stop escalating.
+    He asked seven times for the money to replace the backup server and got told to stop escalating.
     He's furious, and he holds the only working credential in the building.
     Desk first, then Gary.
     -> support_hub

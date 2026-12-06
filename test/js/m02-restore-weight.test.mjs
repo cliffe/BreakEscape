@@ -220,7 +220,7 @@ test('ops board: before the aftermath it is unchanged; then one board per route,
     for (const [g, bed4, bed2] of cases) {
         const t = boardText({ ...E, ...g });
         const want = ['Bay B: 2 deteriorating, families called', 'Renal: one dialysis line failing, renal team called', bed4, bed2].filter(Boolean);
-        assert.equal(t, `EMERGENCY OPERATIONS -- RESTORE RUNNING\n\nEscrow keys: wards back ~14:30\n\nWARD STATUS\n${want.map(l => `  - ${l}`).join('\n')}`, JSON.stringify(g));
+        assert.equal(t, `EMERGENCY OPERATIONS -- RESTORE RUNNING\n\nOffline keys: wards back ~14:30\n\nWARD STATUS\n${want.map(l => `  - ${l}`).join('\n')}`, JSON.stringify(g));
     }
     // no condition uses || (the board's grammar is the timers' one)
     for (const v of BOARD.textVariants) assert.doesNotMatch(v.condition, /\|\|/);

@@ -94,7 +94,7 @@ Dr. Sarah Kim: You're the consultant. Good. The board call's at eight, and they 
 === explain_attack ===
 ~ topic_attack_vector = true
 
-Dr. Sarah Kim: The backup server. A flaw in its file transfer software. Old, public, patchable for years.
+Dr. Sarah Kim: The backup server. A known flaw in its file-transfer software, on a unit the vendor stopped supporting years ago.
 
 Dr. Sarah Kim: I won't pretend I understand the detail. That's Gary Whitlock's world, and he's been trying to explain it to me since May.
 
@@ -123,7 +123,7 @@ Dr. Sarah Kim: And yes, I can defend it. I did, to a commissioning board, with a
 
 Narrator: She looks at the dead screen on her desk.
 
-Dr. Sarah Kim: "Never once failed." That was the actual sentence. I said it out loud in March.
+Dr. Sarah Kim: "Never once failed." That was the actual sentence. I said it out loud on Tuesday.
 
 * [You made a clinical trade-off with the information you had. That's the job.]
     # influence_increased
@@ -204,14 +204,14 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
 
 // The escrow ask names the safe, so it waits until the player has learnt of it;
 // before that a neutral ask reaches the same PIN clue through escrow_lead_in.
-+ {escrow_safe_known and not topic_escrow and not offline_keys_recovered} [There's an offline key escrow in the emergency store. What's on that safe?]
++ {escrow_safe_known and not topic_escrow and not offline_keys_recovered} [There are offline keys in the emergency store. What's on that safe?]
     -> escrow_safe
 
 + {not escrow_safe_known and not topic_escrow and not offline_keys_recovered} [Is anything in this building still offline? Anything they couldn't reach?]
     -> escrow_lead_in
 
 // Blind-playtest fix: holding the escrow keys is a deliberate act, not only a console load.
-+ {offline_keys_recovered and not kim_has_escrow_keys} [(Hand her the escrow keys.)]
++ {offline_keys_recovered and not kim_has_escrow_keys} [(Show her the offline keys.)]
     -> hand_keys
 
 + {not ransom_decision_made and topic_ransom_vote and not advised_on_vote} [You asked what to tell the board. I'll answer properly now.]
@@ -330,7 +330,7 @@ Dr. Sarah Kim: You have my statement and his emails. If it comes to it, you have
 
 
 + [Good. Hold that when the room gets warm.]
-    Dr. Sarah Kim: I've held the wrong thing since March. I can manage one night of holding the right one.
+    Dr. Sarah Kim: I've held the wrong thing since May. I can manage one night of holding the right one.
     ~ hub_quiet = true
     -> hub
 
@@ -366,7 +366,7 @@ Dr. Sarah Kim: Estates put it on the audit snag list. Three times. Item nineteen
 === hand_keys ===
 ~ kim_has_escrow_keys = true
 #set_global:kim_has_escrow_keys:true
-Narrator: You put the drive in her hand. She turns it over twice, like someone checking it is real.
+Narrator: You show her the offline keys. She looks at them for a long moment.
 
 Dr. Sarah Kim: Then I've something to put in front of them besides a cheque.
 
@@ -476,7 +476,7 @@ Dr. Sarah Kim: If I were working with these people, I'd be the least competent t
 
 + [You're right. That doesn't add up. I'm sorry.]
     # influence_decreased
-    Dr. Sarah Kim: I made a catastrophic decision in March. Inviting them in wasn't part of it.
+    Dr. Sarah Kim: I made a catastrophic decision on Tuesday. Inviting them in wasn't part of it.
     Dr. Sarah Kim: Now stop spending time we don't have, and go and find who did.
     ~ hub_quiet = true
     -> hub
