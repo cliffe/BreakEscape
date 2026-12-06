@@ -74,6 +74,7 @@ test('C3 collect chain: pickups while locked count nothing; the recount at unloc
   const { st, answer } = gated('open_cab');
   const h = makeHarness(answer, { aims: [aimOf(collectChain())], delays: [] });
   t.after(h.stop);
+  h.emit('game_loaded'); // live play: an unlock at target completes once the game has loaded
   await h.m.completeTask('open_cab', { single: true });
   h.win.inventory.items.push(item('n1'), item('n2'));
   pickup(h, 'n1'); pickup(h, 'n2');
@@ -321,6 +322,7 @@ test('C13 notes-type collect task: pickups while locked (none in the inventory) 
   const { st, answer } = gated('open_cab');
   const h = makeHarness(answer, { aims: [aimOf(notesChain(3))], delays: [] });
   t.after(h.stop);
+  h.emit('game_loaded'); // live play: an unlock at target completes once the game has loaded
   await h.m.completeTask('open_cab', { single: true });
   notesPickup(h, 'n1'); notesPickup(h, 'n2'); notesPickup(h, 'n3');
   const child = h.m.taskIndex.collect_docs;

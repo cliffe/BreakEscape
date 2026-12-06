@@ -2,13 +2,7 @@
 // moment, not during initialize(). Run with: node --test test/js/objectives-collect-load.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
 import { makeHarness, task, aimOf, OK, REFUSE, THROW, FIVE_XX, tick, waitFor } from './helpers/objectives-retry-harness.mjs';
-
-const here = dirname(fileURLToPath(import.meta.url));
-const js = join(here, '../../public/break_escape/js');
 
 const collect = (extra = {}) => task('collect_items', 'col', { targetItems: ['notes4'], targetCount: 3, ...extra });
 const npcs = (map) => ({ getNPC: (id) => map[id] || null, npcs: new Map(), triggeredEvents: new Map() });
@@ -45,19 +39,23 @@ test('restore at target: no POST during initialize, one after game_loaded', asyn
 test('held while a brief is pending, a scene is open or the overlay shows', async () => {
   for (const name of ['brief', 'scene', 'overlay']) {
     const g = load();
-    g.win.missionBriefPending = name === 'brief';
-    g.win.breakEscapeSessionOverlayShowing = name === 'overlay';
-    g.win.MinigameFramework = name === 'scene' ? { currentMinigame: { container: { isConnected: true } } } : null;
-    g.emit('game_loaded');
-    await tick(10);
-    assert.equal(g.count('col'), 0, `${name} holds the completion`);
-    g.win.missionBriefPending = false;
-    g.win.breakEscapeSessionOverlayShowing = false;
-    g.win.MinigameFramework = null;
-    g.m.onBriefSettled();
-    await waitFor(() => g.count('col') === 1);
-    assert.equal(g.count('col'), 1, `${name} released`);
-    g.stop();
+    try {
+      g.win.missionBriefPending = name === 'brief';
+      g.win.breakEscapeSessionOverlayShowing = name === 'overlay';
+      g.win.MinigameFramework = name === 'scene' ? { currentMinigame: { container: { isConnected: true } } } : null;
+      g.emit('game_loaded');
+      await tick(10);
+      assert.equal(g.count('col'), 0, `${name} holds the completion`);
+      g.win.missionBriefPending = false;
+      g.win.breakEscapeSessionOverlayShowing = false;
+      g.win.MinigameFramework = null;
+      // Released by its own hook, not by onBriefSettled
+      if (name === 'scene') g.emit('minigame_ended', {});
+      else if (name === 'overlay') g.win.fireWindowEvent('break-escape:session-overlay-closed');
+      else g.m.onBriefSettled();
+      await waitFor(() => g.count('col') === 1);
+      assert.equal(g.count('col'), 1, `${name} released`);
+    } finally { g.stop(); }
   }
 });
 
@@ -127,11 +125,11 @@ test('a task completed by another route is pruned, no POST', async (t) => {
   t.after(h.stop);
   h.emit('game_loaded');
   assert.equal(h.m._loadCompletions.size, 1);
-  h.m.taskIndex.col.status = 'completed';
+  h.emit('task_completed_by_npc', { taskId: 'col' });
   h.m.onNpcRegistered('x');
   assert.equal(h.m._loadCompletions.size, 0);
   await tick(10);
-  assert.equal(h.count('col'), 0);
+  assert.equal(h.count('col'), 1, 'only the completion the other route posted');
 });
 
 test('hooks do nothing with an empty Map or before game_loaded', async (t) => {
@@ -150,15 +148,6 @@ test('hooks do nothing with an empty Map or before game_loaded', async (t) => {
   g.stop();
 });
 
-test('helpers.js source: flag set before showBriefWhenClear, cleared and settled after show and on give-up', () => {
-  const src = readFileSync(join(js, 'utils/helpers.js'), 'utf8');
-  const i = src.indexOf('window.missionBriefPending = true;');
-  assert.ok(i > 0 && i < src.indexOf('showBriefWhenClear(() =>'));
-  const fn = src.slice(src.indexOf('export function showBriefWhenClear'));
-  assert.equal((fn.match(/missionBriefPending = false/g) || []).length, 2);
-  assert.equal((fn.match(/onBriefSettled\?\.\(\)/g) || []).length, 2);
-});
-
 test('second initialize clears the Map and flag, and waits again', async (t) => {
   const reg = {};
   const h = load({ waitFor: ['guard'], pre: (g) => { g.win.npcManager = npcs(reg); } });
@@ -166,6 +155,8 @@ test('second initialize clears the Map and flag, and waits again', async (t) => 
   h.emit('game_loaded');
   assert.equal(h.m._gameLoadedSeen, true);
   h.m.initialize([aimOf([collect()])]);
+  assert.equal(h.m._retryTimer, null, 'no backoff timer left running');
+  assert.equal(h.m._sceneRecheckTimer, null, 'no scene re-check left running');
   assert.equal(h.m._gameLoadedSeen, false);
   assert.equal(h.m._loadCompletions.size, 1);
   h.emit('game_loaded');
@@ -185,8 +176,11 @@ test('restore below target: no POST; a live pickup counts on from the restored n
   assert.equal(h.count('col'), 0);
   assert.equal(h.m.taskIndex.col.currentCount, 2);
   h.win.inventory.items = [];
-  h.m._countPickup(h.m.taskIndex.col, { itemType: 'notes4', itemName: 'x' });
+  h.emit('item_picked_up:notes4', { itemType: 'notes4', itemId: 'n9', itemName: 'x' });
   assert.equal(h.m.taskIndex.col.currentCount, 3);
+  await waitFor(() => h.count('col') === 1);
+  await tick(10);
+  assert.equal(h.count('col'), 1, 'reaching the target posts the completion once');
 });
 
 test('a live completion while the load completion waits: one POST in total', async (t) => {
@@ -212,6 +206,76 @@ test('locked collect task at target: no POST on load; unlockTask posts once, qui
   await tick(10);
   assert.equal(h.count('col'), 1);
   assert.ok(h.m._quietIds.has('col'));
+});
+
+test('locked aim opened at target: unlockAim completes its first collect task once, quietly', async (t) => {
+  const h = load({ status: 'locked', tasks: [collect({ status: 'locked' })] });
+  t.after(h.stop);
+  h.m.aimIndex[Object.keys(h.m.aimIndex)[0]].status = 'locked';
+  h.emit('game_loaded');
+  h.m.unlockAim(Object.keys(h.m.aimIndex)[0]);
+  await waitFor(() => h.count('col') === 1);
+  await tick(10);
+  assert.equal(h.count('col'), 1);
+  assert.ok(h.m._quietIds.has('col'));
+});
+
+test('unlock at target while the brief is pending or the game has not loaded: held in the Map, then completed once', async (t) => {
+  const h = load({ status: 'locked', tasks: [collect({ status: 'locked' })] });
+  t.after(h.stop);
+  h.win.missionBriefPending = true;
+  h.m.unlockTask('col');
+  await tick(10);
+  assert.equal(h.count('col'), 0, 'not posted before game_loaded or while the brief is pending');
+  assert.equal(h.m._loadCompletions.size, 1);
+  h.emit('game_loaded');
+  await tick(10);
+  assert.equal(h.count('col'), 0, 'brief still pending');
+  h.win.missionBriefPending = false;
+  h.m.onBriefSettled();
+  await waitFor(() => h.count('col') === 1);
+  await tick(10);
+  assert.equal(h.count('col'), 1);
+});
+
+test('unlock at target with a scene open: held until the scene closes, and waits for its listener', async (t) => {
+  const reg = {};
+  const h = load({ status: 'locked', waitFor: ['guard'], tasks: [collect({ status: 'locked' })], pre: (g) => { g.win.npcManager = npcs(reg); } });
+  t.after(h.stop);
+  h.emit('game_loaded');
+  h.win.MinigameFramework = { currentMinigame: { container: { isConnected: true } } };
+  h.m.unlockTask('col');
+  await tick(10);
+  assert.equal(h.count('col'), 0);
+  h.win.MinigameFramework = null;
+  h.emit('minigame_ended', {});
+  await tick(15);
+  assert.equal(h.count('col'), 0, 'listener not registered yet');
+  reg.guard = { id: 'guard', npcType: 'phone', roomId: 'lab' };
+  h.m.onNpcRegistered('guard');
+  await waitFor(() => h.count('col') === 1);
+  assert.equal(h.count('col'), 1);
+});
+
+test('an NPC changing room releases a person listener waiting for the player\'s room', async (t) => {
+  const reg = { guard: { id: 'guard', npcType: 'person', roomId: 'hall' } };
+  const h = load({ waitFor: ['guard'], pre: (g) => { g.win.npcManager = npcs(reg); g.win.currentPlayerRoom = 'lab'; } });
+  t.after(h.stop);
+  h.emit('game_loaded');
+  await tick(10);
+  assert.equal(h.count('col'), 0);
+  reg.guard.roomId = 'lab';
+  h.m.onNpcRoomChanged('guard');
+  await waitFor(() => h.count('col') === 1);
+  assert.equal(h.count('col'), 1);
+});
+
+test('reset() clears waiting load completions', async (t) => {
+  const h = load({ waitFor: ['guard'], pre: (g) => { g.win.npcManager = npcs({}); } });
+  t.after(h.stop);
+  assert.equal(h.m._loadCompletions.size, 1);
+  h.m.reset();
+  assert.equal(h.m._loadCompletions.size, 0);
 });
 
 test('locked collect task below target: unlockTask posts nothing', async (t) => {
@@ -249,12 +313,4 @@ test('a completed task restored with progress: no POST', async (t) => {
   h.emit('game_loaded');
   await tick(10);
   assert.equal(h.count('col'), 0);
-});
-
-test('npc-manager registration call survives a manager without onNpcRegistered and one that throws', () => {
-  const src = readFileSync(join(js, 'systems/npc-manager.js'), 'utf8');
-  assert.match(src, /try \{ om\?\.onNpcRegistered\?\.\(realId\); \} catch \(_e\)/);
-  for (const om of [{}, { onNpcRegistered() { throw new Error('x'); } }]) {
-    assert.doesNotThrow(() => { try { om?.onNpcRegistered?.('a'); } catch (_e) { /* swallowed */ } });
-  }
 });

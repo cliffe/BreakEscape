@@ -424,6 +424,8 @@ export function installNpcWalk(manager, env = {}) {
         w.behavior.roomId = roomId;
         const npc = getNpc(w.id);
         if (npc) npc.roomId = roomId;
+        // A collect completion may be waiting for this NPC to reach the player's room
+        try { (typeof window !== 'undefined' ? window : null)?.objectivesManager?.onNpcRoomChanged?.(w.id); } catch (_e) { /* never block a walk */ }
     }
 
     // ── Moving, through a closed door if need be ───────────────────────────

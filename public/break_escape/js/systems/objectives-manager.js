@@ -718,7 +718,7 @@ export class ObjectivesManager {
     });
 
     // The resume overlay closing is one of the moments a waiting load completion can run.
-    // Guarded so a second initialize() or construction adds no second listener.
+    // The flag only records that this instance added it (setupEventListeners runs from the constructor).
     if (!this._overlayListenerAdded) {
       this._overlayListenerAdded = true;
       globalThis.window?.addEventListener?.('break-escape:session-overlay-closed', () => this._runLoadCompletions());
@@ -1365,6 +1365,11 @@ export class ObjectivesManager {
 
   /** An NPC registered: a load completion that waits for it may now run. */
   onNpcRegistered(_npcId) {
+    this._runLoadCompletions();
+  }
+
+  /** An NPC walked into another room: a waiting person listener may now be in the player's room. */
+  onNpcRoomChanged(_npcId) {
     this._runLoadCompletions();
   }
 
@@ -2084,6 +2089,14 @@ export class ObjectivesManager {
         if ((task.currentCount || 0) > before) this._announceProgress(task);
         return;
       }
+      // At target while the game has not loaded, a brief is pending or a scene is open: wait for the
+      // clear moment and the task's listeners, as a task restored at target does.
+      const w = globalThis.window;
+      if (!this._gameLoadedSeen || w?.missionBriefPending === true || w?.breakEscapeSessionOverlayShowing || this._sceneOpen()) {
+        const wf = w?.gameState?.objectives?.tasks?.[task.taskId]?.waitFor;
+        this._loadCompletions.set(task.taskId, Array.isArray(wf) ? wf.filter(id => typeof id === 'string') : []);
+        return;
+      }
     }
     // Quiet from the first POST and every re-post (and the held branch's scene-close drain): the
     // player pressed nothing for this task
@@ -2750,6 +2763,7 @@ export class ObjectivesManager {
    * Reset all objectives to initial state
    */
   reset() {
+    this._loadCompletions.clear();
     this._conclusionHandled = false;
     this._pendingConclusionTaskId = null;
     this.aims.forEach(aim => {
