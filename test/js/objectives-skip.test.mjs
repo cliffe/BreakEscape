@@ -53,6 +53,7 @@ function manager(saved = null, config = {}) {
     window.breakEscapeConfig = config;
     alerts.length = 0;
     const m = new ObjectivesManager(dispatcher());
+    m._retryDelaysMs = []; // no backoff or scene timer outlives a test (objective retry)
     m.initialize(scenario());
     return m;
 }
@@ -204,6 +205,7 @@ test('(b) opted-in scenario, only an OPTIONAL task skipped: "Objective Complete!
     window.breakEscapeConfig = {};
     alerts.length = 0;
     const m = new ObjectivesManager(dispatcher());
+    m._retryDelaysMs = []; // no backoff or scene timer outlives a test (objective retry)
     m.initialize([{ aimId: 'opt', title: 'Optional Console', status: 'active', order: 0,
                     tasks: [task('main_a'), task('side_b', { optional: true })] }]);
     await m.completeTask('main_a');
@@ -221,6 +223,7 @@ test('(b2) opted-in scenario, an aim whose tasks are ALL optional closes with a 
     window.breakEscapeConfig = {};
     alerts.length = 0;
     const m = new ObjectivesManager(dispatcher());
+    m._retryDelaysMs = []; // no backoff or scene timer outlives a test (objective retry)
     m.initialize([{ aimId: 'photo', title: 'Team photo', status: 'active', order: 0,
                     tasks: [task('look', { optional: true })] }]);
     await m.skipTask('look');
@@ -244,6 +247,7 @@ test('(c2) scenario without the opt-in, aim closed purely by skip: "Objective Cl
     window.breakEscapeConfig = {};
     alerts.length = 0;
     const m = new ObjectivesManager(dispatcher());
+    m._retryDelaysMs = []; // no backoff or scene timer outlives a test (objective retry)
     m.initialize([{ aimId: 'esd', title: 'Shut Down Hall 1', status: 'active', order: 0,
                     tasks: [task('press_esd')] }]);
     await m.skipTask('press_esd');

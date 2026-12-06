@@ -97,6 +97,7 @@ function harness(responses, { scn = scenario(), syncReject = false } = {}) {
         return { status: 200, ok: true, json: async () => r };
     };
     const m = new ObjectivesManager(disp);
+    m._retryDelaysMs = []; // no backoff or scene timer outlives a test (objective retry)
     m.initialize(scn);
     const fireOnline = () => Promise.all(onlineListeners.map(fn => fn()));
     return { m, order, alerts, disp, fireOnline };

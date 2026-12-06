@@ -19,6 +19,7 @@ assert.ok(scenario, error);
 
 function fresh() {
     const m = new ObjectivesManager({ on() {}, emit() {} });
+    m._retryDelaysMs = []; // no backoff or scene timer outlives a test (objective retry)
     m.initialize(JSON.parse(JSON.stringify(scenario.objectives)));
     m.flushUnlockToasts = () => {};
     return m;

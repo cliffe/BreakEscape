@@ -50,6 +50,7 @@ function manager() {
     window.gameState = { globalVariables: {} };
     window.breakEscapeConfig = {};
     const m = new ObjectivesManager(dispatcher());
+    m._retryDelaysMs = []; // no backoff or scene timer outlives a test (objective retry)
     m.initialize(lodgeLike());
     return m;
 }
