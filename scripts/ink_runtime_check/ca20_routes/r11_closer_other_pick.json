@@ -1,14 +1,30 @@
 {
  "globals": {
-  "ca20_wifi_pick": "venue_or_hotspot",
   "kit_defend_done": true,
   "kit_key_caught": true,
-  "kit_caught": false
+  "kit_caught": false,
+  "kit_hotel_caught": true,
+  "ca20_wifi_pick": "venue_or_hotspot"
  },
  "steps": [
-  { "talk": "zainab", "knot": "start" },
-  { "said": ["You stopped the one that counted"] },
-  { "notSaid": ["You picked out the page that wanted"] },
-  { "maxRun": 9 }
+  {
+   "talk": "zainab",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "You stopped the one that counted"
+   ]
+  },
+  {
+   "notSaid": [
+    "You picked out the page that wanted",
+    "signed in to one",
+    "At the hotel"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
  ]
 }

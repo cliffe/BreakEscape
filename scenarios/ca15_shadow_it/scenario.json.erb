@@ -39,7 +39,7 @@
       "conclusionScreen": {
         "type": "success",
         "title": "Shadow IT: finished",
-        "body": "You've seen where an ordinary Friday shortcut leads and worked through the inbox yourself. That's this episode finished. The debrief goes through each one."
+        "body": "You've seen where an ordinary Friday shortcut leads and worked through the inbox yourself. That's this episode finished."
       },
       "tasks": [
         {
@@ -59,14 +59,14 @@
       "tasks": [
         {
           "taskId": "drop_the_stick",
-          "title": "When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here)",
+          "title": "Leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here)",
           "type": "custom",
           "status": "active",
           "optional": true
         },
         {
           "taskId": "watch_who_finds_it",
-          "title": "When the kiosk sends you: watch who picks it up",
+          "title": "Watch who picks it up",
           "type": "custom",
           "status": "active",
           "optional": true
@@ -150,7 +150,7 @@
     {
       "id": "kit_ca15_t_tail",
       "startOnGlobal": "kit_ca15_asked",
-      "delayMs": 45000,
+      "delayMs": 90000,
       "condition": "globalVars.kit_ca15_stick_choice === ''",
       "setGlobal": {
         "kit_ca15_stick_choice": "leave"
@@ -177,7 +177,7 @@
     {
       "id": "kit_ca15_t_done",
       "startOnGlobal": "kit_ca15_asked",
-      "delayMs": 115000,
+      "delayMs": 160000,
       "condition": "!globalVars.kit_ca15_done",
       "setGlobal": {
         "kit_ca15_done": true
@@ -186,7 +186,7 @@
     {
       "id": "kit_ca15_t_done_out",
       "startOnGlobal": "kit_ca15_out",
-      "delayMs": 175000,
+      "delayMs": 220000,
       "condition": "!globalVars.kit_ca15_done && globalVars.kit_ca15_asked !== true",
       "setGlobal": {
         "kit_ca15_done": true
@@ -787,7 +787,7 @@
         "conceptPanel": [
           {
             "heading": "Shadow IT, and those USB sticks",
-            "text": "Shadow IT is staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually a shortcut under a deadline: a personal inbox, a free app or online service, or any device IT hasn't checked, down to a USB stick. An unknown stick can run code the moment it's plugged in, whether found, posted in, handed over or given away, so the kind move is to hand one to IT unplugged rather than plug it in to find the owner. To a real attacker both the shortcut and the kindness are openings: a dropped stick is a way onto a work machine, and files sent to a personal inbox or a free service are a copy they can steal."
+            "text": "Shadow IT is any device, app, account or service IT hasn't approved, usually a shortcut under a deadline: a personal inbox, a free app, or a USB stick nobody has checked. An unknown stick can run code the moment it's plugged in, so the kind move is to hand one to IT unplugged rather than plug it in to find the owner. To a real attacker both the shortcut and the kindness are openings: a dropped stick is a way onto a work machine, and files sent to a personal inbox or free service are a copy they can steal."
           },
           {
             "heading": "Nilesh's USB drop: it was plugged in",
@@ -932,7 +932,7 @@
           "after": "defend",
           "event": "episode_step_away",
           "readyGlobal": "kit_defend_done",
-          "doneGlobal": null,
+          "doneGlobal": "kit_ca15_done",
           "pickedKey": "stepAwayPicked",
           "strings": "stepAway"
         }
@@ -1368,7 +1368,7 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca15_stick_choice",
-              "askCueMs": 45000
+              "askCueMs": 90000
             },
             {
               "eventPattern": "conversation_closed:kit_fatima_begum",
@@ -1476,7 +1476,7 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca15_stick_choice",
-              "askCueMs": 45000
+              "askCueMs": 90000
             },
             {
               "eventPattern": "game_loaded",
@@ -1486,7 +1486,7 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca15_stick_choice",
-              "askCueMs": 45000,
+              "askCueMs": 90000,
               "askCueQuiet": true
             }
           ]

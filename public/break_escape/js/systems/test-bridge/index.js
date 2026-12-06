@@ -628,7 +628,9 @@ async function trackedClick(x, y) {
     bridgeClicks.push(c);
     if (bridgeClicks.length > 30) bridgeClicks.shift();
     await clickWorld(x, y);
-    const pending = typeof window.__pendingTapUse === 'function' ? window.__pendingTapUse() : null;
+    // A far tap on an object arms the use; a far tap on a person arms the talk
+    const pending = (typeof window.__pendingTapUse === 'function' ? window.__pendingTapUse() : null)
+        || (typeof window.__pendingNpcTalk === 'function' ? window.__pendingNpcTalk() : null);
     c.armedTapUse = !!pending;
     const o = pending?.obj;
     c.armedId = o ? (o.scenarioData?.id || o.objectId || null) : null;

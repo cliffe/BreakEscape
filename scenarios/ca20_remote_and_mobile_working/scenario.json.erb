@@ -43,7 +43,7 @@
       "tasks": [
         {
           "taskId": "plant_the_box",
-          "title": "When the kiosk sends you: plant the box in the café and copy its Wi-Fi",
+          "title": "When the kiosk sends you: plant the box in the big plant by the café window and copy its Wi-Fi",
           "type": "custom",
           "optional": true,
           "status": "active"
@@ -115,6 +115,7 @@
     "kit_ep": "ca20",
     "kit_ca20_host_said": false,
     "kit_key_caught": false,
+    "kit_hotel_caught": false,
     "ca20_twin_guest": false,
     "ca20_portal_signin": false,
     "ca20_trap_given": false,
@@ -149,6 +150,7 @@
     "cafe_copy_ap_planted": false,
     "ca20_wifi_pick": "",
     "ca20_laptop_pick": "",
+    "ca20_laptop_left_lit": false,
     "ca20_call_pick": ""
   },
   "chatter": {
@@ -242,7 +244,8 @@
           "setGlobalPrefix": "episode_e20_remote_and_mobile_working_defend_",
           "passPercent": 0,
           "messageGlobals": {
-            "e20_wifi_page_fake": "kit_key_caught"
+            "e20_wifi_page_fake": "kit_key_caught",
+            "e20_wifi_eviltwin": "kit_hotel_caught"
           }
         },
         "messages": [
@@ -587,6 +590,11 @@
                 "safe": false
               },
               {
+                "id": "sign_in_planted",
+                "label": "Signed in to the page that asked for your work email and password, on the copy you'd set up",
+                "safe": false
+              },
+              {
                 "id": "venue_or_hotspot",
                 "label": "Used your phone's hotspot, or got online without giving a Wi-Fi page your work password",
                 "safe": true,
@@ -631,7 +639,7 @@
         "worldBeatTrapWaiting": "Hide the box in the big leafy plant by the café window, then open its console to copy the network and wait for a laptop.",
         "worldBeatCafeHeading": "Day two",
         "worldBeatCafe": "You're working from BeanBarrow today. Lock the laptop before you leave the table, or anyone nearby can read what's open on the screen.",
-        "worldBeatCafeWaiting": "Get online, order, take your call. Lock the laptop before you step away from the table.",
+        "worldBeatCafeWaiting": "Get online on your laptop at the window table, order from Kofi at the counter, and answer if your phone rings. Lock the laptop before you step away from the table.",
         "worldBeatCafeGo": "Go to the café",
         "worldBeatCafeSkip": "Skip the café day",
         "worldBeatCafeBack": "I'm done in the café",
@@ -675,8 +683,9 @@
         ],
         "flipMontageByChoice": {
           "cafe_wifi": {
-            "sign_in_fake": "The stronger BeanBarrow Guest was the box in the plant, named letter for letter like the café's. Your work password went to whoever put it there, and by the afternoon someone had signed in as you from across town.",
-            "venue_or_hotspot": "You never typed your work password into a Wi-Fi page, so the box in the plant never got it."
+            "sign_in_fake": "The stronger BeanBarrow Guest was a copy, run from a box in the window plant and named letter for letter like the café's. You signed in on its page, so your work email and password would have gone to whoever runs that box, and by the afternoon someone could have signed in as you from across town.",
+            "sign_in_planted": "The stronger BeanBarrow Guest was the copy you set up in the window plant, named letter for letter like the café's. You signed in to your own trap. In an attacker's hands that page takes your work email and password, and by the afternoon someone could be signed in as you from across town.",
+            "venue_or_hotspot": "You never gave a Wi-Fi page your work password, so the copy in the window plant got nothing from you."
           },
           "train_screen": {
             "aisle_open": "The student in the row behind read three clients' names off your screen before you closed it. She wasn't being nosy; the screen was just there.",
@@ -698,7 +707,7 @@
         },
         "finished": "That's this part of Tarrowby's training done.",
         "flipMontageUnplayed": {
-          "cafe_wifi": "You didn't get to the café, so you never chose which Wi-Fi to join. Here's what the unsafe choice would have led to: the stronger BeanBarrow Guest was the box in the plant, named letter for letter like the café's. Typing your work password into its page would have sent it to whoever put the box there, and by the afternoon someone would have signed in as you from across town.",
+          "cafe_wifi": "You didn't get to the café, so you never chose which Wi-Fi to join. Here's what the unsafe choice would have led to: the stronger BeanBarrow Guest was a copy, run from a box in the window plant and named letter for letter like the café's. Signing in on its page would have sent your work email and password to whoever runs that box, and by the afternoon someone could have signed in as you from across town.",
           "cafe_call": "Lorna's call never got to you, so you never chose what to tell her. Here's what the unsafe choice would have led to: reading the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them, and Merrin & Sallow would have had to change the code.",
           "mind_laptop": "You didn't walk away from your laptop in the café, so you never chose whether to lock it. Here's what the unsafe choice would have led to: a screen left open on the table, where anyone at the next table could read your inbox without meaning to."
         },
@@ -800,7 +809,7 @@
               "interactable": true,
               "active": true,
               "droppable": false,
-              "observations": "A pocket box that broadcasts a copy of a Wi-Fi network's name. Hide it in the big plant by the café window, then set it up from its console.",
+              "observations": "A pocket box that broadcasts a copy of a Wi-Fi network's name. Hide it in the big plant by the café window (the tall leafy one on the east side, not the fig by the door), then set it up from its console.",
               "hideable": {
                 "rooms": [
                   "cafe"
@@ -873,11 +882,11 @@
             {"eventPattern": "global_variable_changed:ca20_trap_dud", "condition": "value === true && !globalVars.ca20_trap_caught && !globalVars.ca20_trap_done", "bark": "A page that asks for nothing gets nothing. What would they ask a work laptop for?"},
             {"eventPattern": "global_variable_changed:ca20_trap_caught", "condition": "value === true && !globalVars.ca20_trap_done", "delayMs": 2000, "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "trap_reasoning"},
             {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'cafe_day'", "onceOnly": true, "setGlobal": {"ca20_cafe_open": true}, "actions": [{"type": "remove_item", "item": "ca20_kit_rogue_ap"}], "conversationMode": "person-chat", "targetKnot": "cafe_day"},
-            {"eventPattern": "global_variable_changed:ca20_copy_signed_in", "condition": "value === true && globalVars.ca20_cafe_open === true", "setGlobal": {"ca20_wifi_pick": "sign_in_fake"}},
+            {"eventPattern": "global_variable_changed:ca20_copy_signed_in", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_twin_guest", "setGlobal": {"ca20_wifi_pick": "sign_in_fake"}},
             {"eventPattern": "global_variable_changed:ca20_venue_accepted", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "venue_or_hotspot"}},
             {"eventPattern": "global_variable_changed:ca20_hotspot_used", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "venue_or_hotspot"}},
             {"eventPattern": "global_variable_changed:ca20_copy_closed", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "venue_or_hotspot"}},
-            {"eventPattern": "workstation_owner_left:player_laptop", "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''", "setGlobal": {"ca20_laptop_pick": "leave_it"}, "cooldown": 0},
+            {"eventPattern": "workstation_owner_left:player_laptop", "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''", "setGlobal": {"ca20_laptop_left_lit": true}, "cooldown": 0},
             {"eventPattern": "workstation_owner_left:player_laptop", "condition": "data.screenLocked === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''", "setGlobal": {"ca20_laptop_pick": "take_it"}, "cooldown": 0},
             {"eventPattern": "item_picked_up:laptop", "condition": "data.itemId === 'player_laptop' && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''", "setGlobal": {"ca20_laptop_pick": "take_it"}, "cooldown": 0},
             {"eventPattern": "room_entered:cafe_porch", "setGlobal": {"ca20_outside": true, "ca20_in_cafe": false}, "cooldown": 0},
@@ -894,7 +903,8 @@
             {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'set_trap'", "onceOnly": true, "unlockTask": "plant_the_box"},
             {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'cafe_day'", "onceOnly": true, "unlockAim": "cafe_day_aim"},
             {"eventPattern": "global_variable_changed:ca20_cafe_done", "condition": "value === true && globalVars.ca20_cafe_open === true", "onceOnly": true, "completeTask": "work_cafe_day"},
-            {"eventPattern": "device_hidden:ca20_kit_rogue_ap", "onceOnly": true, "bark": "That's it tucked in. Tap the plant again to open its console."}
+            {"eventPattern": "device_hidden:ca20_kit_rogue_ap", "onceOnly": true, "bark": "That's it tucked in. Tap the plant again to open its console."},
+            {"eventPattern": "global_variable_changed:ca20_copy_signed_in", "condition": "value === true && globalVars.ca20_cafe_open === true && globalVars.ca20_twin_guest === true", "setGlobal": {"ca20_wifi_pick": "sign_in_planted"}}
           ]
         },
         {
@@ -1209,6 +1219,20 @@
               "eventPattern": "global_variable_changed:ca20_copy_closed",
               "condition": "value === true && globalVars.ca20_cafe_open === true",
               "bark": "Wi-Fi trouble? Ours never wants a password, love."
+            },
+            {
+              "eventPattern": "workstation_owner_left:player_laptop",
+              "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''",
+              "onceOnly": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "laptop_open",
+              "cooldown": 0
+            },
+            {
+              "eventPattern": "global_variable_changed:ca20_call_due",
+              "condition": "value === true && !globalVars.ca20_cafe_done",
+              "onceOnly": true,
+              "bark": "Is that your phone going, love?"
             }
           ]
         },

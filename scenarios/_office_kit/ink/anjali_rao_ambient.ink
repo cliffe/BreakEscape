@@ -76,7 +76,7 @@ Anjali Rao: There's a caller saying he's from IT. He wants me to read him the nu
     -> bye
 }
 { kit_key_caught:
-    Anjali Rao: Nicely done. Those fake security checks are built to look completely routine.
+    Anjali Rao: Those fake security checks are built to look completely routine, even to people who know what to look for.
 - else:
     Anjali Rao: Had a device pulled for a dodgy download today. The fake check looked genuine enough.
 }

@@ -129,7 +129,7 @@ test('timer actions of every action type give no unknown-key warning, and roomId
 const VALIDATOR_ONLY = ['fireOnlyWhenLoaded', 'mutuallyExclusiveGlobals',
   // E3 step-away strings: episode-runner-minigame.js reads them as `${prefix}Waiting`, `${prefix}ReadyWait`
   // and `${prefix}Heading` (the prefix is a beat's `strings`), so the literal key never appears.
-  'stepAwayWaiting', 'stepAwayReadyWait', 'worldBeat', 'worldBeatHeading', 'worldBeatWaiting', 'worldBeatReadyWait', 'worldBeatGo', 'worldBeatSkip', 'worldBeatBack', 'worldBeatTag', 'worldBeatTime',
+  'stepAwayWaiting', 'stepAwayWaitingOutcome', 'stepAwayReadyWait', 'worldBeat', 'worldBeatHeading', 'worldBeatWaiting', 'worldBeatReadyWait', 'worldBeatGo', 'worldBeatSkip', 'worldBeatBack', 'worldBeatTag', 'worldBeatTime',
   'worldBeatTrap', 'worldBeatTrapHeading', 'worldBeatTrapWaiting', 'worldBeatCafe', 'worldBeatCafeHeading', 'worldBeatCafeWaiting'];
 
 // Keys the schema declares that nothing reads (no engine, server or tools source names them).

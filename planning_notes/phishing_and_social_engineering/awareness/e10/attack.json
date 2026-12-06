@@ -110,7 +110,7 @@
       "pageType": "fakeCheck",
       "tellCounter": true,
       "targets": {
-        "order_colleague": { "linkThreshold": 70 }
+        "order_colleague": { "linkThreshold": 85 }
       },
       "check": {
         "host": "orders.fernside.example",
@@ -137,8 +137,10 @@
         ],
         "strings": {
           "verdictHigh": "Convincing enough that {firstName} would follow the steps.",
+          "verdictMid": "Not convincing enough yet: {firstName} would stop and think before following these steps.",
+          "hostRowLabel": "Where does the check sit? Think about how Leo gets to the Fernside portal each week.",
           "borrowedTrustGenuine": "✓ Host: the page sits on Fernside's own portal, the site {firstName} already trusts and has bookmarked. It needs no look-alike at all.",
-          "borrowedTrustLookalike": "~ Host: a look-alike address. Convincing, but it is not the portal {firstName} knows.",
+          "borrowedTrustLookalike": "~ Host: a look-alike address. It is not the portal {firstName} knows, and he opens that one from his own bookmark, so he would not see this one.",
           "borrowedTrustUnrelated": "✗ Host: an unrelated page {firstName} has no reason to open.",
           "stepWordingPass": "✓ Steps: worded as a smooth, routine check, so the demand to act on the computer does not stand out.",
           "defFakeCheckPaste": "However genuine the site, the page still has to tell {firstName} to paste and run something to continue. No real check ever does, and that is the one part you can never remove."

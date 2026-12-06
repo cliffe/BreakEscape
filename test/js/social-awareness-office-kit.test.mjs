@@ -301,7 +301,7 @@ test('kit conformance: pools, quiet gate, mappings and kiosk text in every shell
 // ---- plan 4.5 chain rules ----------------------------------------------------------------------
 // A chain shell is one with the step-away panel. Every kit mapping (host and kit staff) is walked.
 // _comment: engine-ignored note, used by retired-in-place slots that keep later once-only indices.
-const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'unlockTask', 'unlockAim', 'completeTask', 'skipTask'];
+const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'fireDuringMinigame', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'unlockTask', 'unlockAim', 'completeTask', 'skipTask'];
 // Bark gates. The ask bark (a targetKnot bark on there, and its game_loaded re-arm copy) does not read kit_quiet in a
 // shell with the done backstop: reopening and closing the debrief sets kit_quiet false, which would drop the ask.
 // It reads !done and an empty choice instead. A follow-through bark on the answer reads !done and may keep or drop
@@ -495,10 +495,12 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     //   whose everyday asks are the unsafe ones (the personal lookup and the shared login), which is the acceptable-use
     //   lesson, and Chidi's two o'clock run is the desk call the learner sets, so the episode names the people it is about)
     // ca14's step-away cue names Lorna, whose PC the learner is sent to, so the HUD task and the cue agree: CA engine Lane A, 5 Dec
+    // ca18's step-away card names Lorna, whom the learner is sent to at reception for the password-reset beat, so the card points to the right person: persona R1205 m2, 5 Dec
     // ca09's step-away cue names Chidi Okeke, whose screen the learner is sent to read, so the HUD task and the cue agree: CA0 R5 C7c, 5 Dec
     // ca12's step-away prompt and its screen-choice debrief panel name Thandiwe Moyo, whose unlocked screen the learner is sent to watch and then sees paid off: CA R5 C2 R2, 4 Dec;
+    // ca07's step-away sends the learner to hear the call at Graham Whitfield's desk, so its stepAway waiting card and its debrief (which narrate what happened at his desk) name him on purpose: ca07 R1205, 5 Dec
     // ca13's step-away sends the learner to Graham Whitfield's PC to read the summary and have a word with him, so its stepAway strings name him on purpose too: R1205 persona fix, 5 Dec
-    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_fatima_begum') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_chidi_okeke') && !(name === 'ca09_passwords' && x.id === 'kit_chidi_okeke') && !(name.startsWith('ca16_insider_risk') && x.id === 'kit_niamh_doherty') && !(name === 'ca10_downloads_and_fake_checks' && x.id === 'kit_darren_price') && !(name === 'ca12_visitor_tailgater' && x.id === 'kit_thandiwe_moyo') && !(name === 'ca14_social_media' && x.id === 'kit_lorna_easton') && !(name === 'ca13_ai_assistant' && x.id === 'kit_graham_whitfield'))) {
+    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_fatima_begum') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_chidi_okeke') && !(name === 'ca09_passwords' && x.id === 'kit_chidi_okeke') && !(name.startsWith('ca16_insider_risk') && x.id === 'kit_niamh_doherty') && !(name === 'ca10_downloads_and_fake_checks' && x.id === 'kit_darren_price') && !(name === 'ca12_visitor_tailgater' && x.id === 'kit_thandiwe_moyo') && !(name === 'ca14_social_media' && x.id === 'kit_lorna_easton') && !(name === 'ca13_ai_assistant' && x.id === 'kit_graham_whitfield') && !(name === 'ca07_voice_ceo' && x.id === 'kit_graham_whitfield') && !(name === 'ca18_credential_attacks_at_scale' && x.id === 'kit_lorna_easton'))) {
       assert.deepEqual(nameOffenders(sc.social, [n.displayName]), [], where(`${n.displayName} appears in social`));
     }
     // the shared stub diverts on kit_defend_done and kit_ep
@@ -1568,11 +1570,12 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     if (ep === 'ca09') assert.ok(!close.condition.includes('||') && close.condition.split(' && ').includes('globalVars.kit_ca09_note_seen === true'), `${name}: close-silent needs the note seen`);
     // ca09: an unseen close starts a short timer that settles "asked" to silent (no wait for the 60 s fallback),
     // from a mapping that is last in the colleague's list, onceOnly, && only; the knot re-offers while the choice is 'asked'
+    // R1205: ca09 timer raised 12000 -> 30000 ms so a slower reader of Chidi's screen is not auto-silenced (upper bound 30000).
     if (ep === 'ca09') {
       const last = cm.filter((m) => m.eventPattern !== 'game_loaded').slice(-1)[0];   // the three re-arm mappings are appended after it
       assert.ok(last.eventPattern === `conversation_closed:kit_${w.stub}` && last.onceOnly === true && !last.condition.includes('||') && last.condition.split(' && ').includes("globalVars.kit_ca09_note_seen !== true") && last.condition.includes(`${ch} === 'asked'`) && last.setGlobal && last.setGlobal.kit_ca09_closed_unseen === true, `${name}: last mapping marks an unseen close`);
       const tu = (sc.timers || []).find((t) => t.id === 'kit_ca09_t_unseen');
-      assert.ok(tu && tu.startOnGlobal === 'kit_ca09_closed_unseen' && tu.delayMs >= 6000 && tu.delayMs <= 20000 && tu.condition === `globalVars.${ch} === 'asked' && globalVars.kit_ca09_note_seen !== true` && tu.setGlobal[ch] === 'silent', `${name}: unseen-close timer settles asked to silent`);
+      assert.ok(tu && tu.startOnGlobal === 'kit_ca09_closed_unseen' && tu.delayMs >= 6000 && tu.delayMs <= 30000 && tu.condition === `globalVars.${ch} === 'asked' && globalVars.kit_ca09_note_seen !== true` && tu.setGlobal[ch] === 'silent', `${name}: unseen-close timer settles asked to silent`);
       assert.ok(sc.globalVariables.kit_ca09_closed_unseen === false, `${name}: kit_ca09_closed_unseen is a scenario global`);
       const ink = readFileSync(join(root, 'scenarios/_office_kit/ink', `${w.stub}_ambient.ink`), 'utf8');
       const g = ink.match(/=== ca09_note ===\n(\{[^\n]*:)\n/)[1];
@@ -1585,14 +1588,16 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     const tail = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_tail`);
     // ca06 (2026-12-05): the tail counts from the question being put (ink writes 'asked'), not from the notice read
     const tailStart = ep === 'ca06' ? ch : asked, tailCond = ep === 'ca06' ? `globalVars.${ch} === 'asked'` : `globalVars.${ch} === ''`;
-    assert.ok(tail && tail.startOnGlobal === tailStart && tail.delayMs === 45000 && tail.condition === tailCond && tail.setGlobal[ch] === w.silent, `${name}: tail timer`);
+    // ca15 R1205 (2026-12-05): ca15's reply window is 90 s (persona run: too short to answer Fatima), so its tail and ask cue
+    // are 90000 and its done fallback moves 45 s later to 160000
+    assert.ok(tail && tail.startOnGlobal === tailStart && tail.delayMs === (ep === 'ca15' ? 90000 : 45000) && tail.condition === tailCond && tail.setGlobal[ch] === w.silent, `${name}: tail timer`);
     const fb = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done`);
-    assert.ok(fb && fb.startOnGlobal === asked && fb.setGlobal[done] === true && fb.condition === `!globalVars.${done}` && fb.delayMs === (ep === 'ca15' ? 115000 : 85000), `${name}: done fallback`);
+    assert.ok(fb && fb.startOnGlobal === asked && fb.setGlobal[done] === true && fb.condition === `!globalVars.${done}` && fb.delayMs === (ep === 'ca15' ? 160000 : 85000), `${name}: done fallback`);
     // backstop: done is also set 60 s after the ask's own tail, started from out alone (reload / reopened-debrief cannot strand it)
     const fbo = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done_out`);
     assert.ok(fbo && fbo.startOnGlobal === `kit_${ep}_out` && fbo.setGlobal[done] === true && fbo.condition === `!globalVars.${done} && globalVars.${asked} !== true` && fbo.delayMs === fb.delayMs + 60000, `${name}: done backstop from out`);
     // the ask is gated on not answered and not done; the re-arm copies the same and add asked !== true / === true
-    assert.ok(ask.condition.includes(`!globalVars.${done}`) && ask.condition.includes(`globalVars.${ch} === ''`) && !/kit_quiet/.test(ask.condition) && ask.askCue === true && ask.askCueUntil === ch && ask.askCueMs === 45000, `${name}: ask gated on !done and empty choice, no kit_quiet, marker lasts the reply window`);
+    assert.ok(ask.condition.includes(`!globalVars.${done}`) && ask.condition.includes(`globalVars.${ch} === ''`) && !/kit_quiet/.test(ask.condition) && ask.askCue === true && ask.askCueUntil === ch && ask.askCueMs === (ep === 'ca15' ? 90000 : 45000), `${name}: ask gated on !done and empty choice, no kit_quiet, marker lasts the reply window`);
     const rearm = cm.filter((m) => m.eventPattern === 'game_loaded');
     assert.ok(rearm.length === 3 && rearm.every((m) => m.onceOnly === true && m.delayMs === ask.delayMs && m.condition.includes(`globalVars.${w.there} === true`) && (m.condition.includes(`!globalVars.${done}`) || (LEAD_IN_NO_DONE.has(ep) && m.bark && m.targetKnot))), `${name}: three onceOnly game_loaded re-arm mappings, same delay as the ask`);
     assert.deepEqual(cm.slice(-3), rearm, `${name}: re-arm mappings are appended last`);
@@ -1600,7 +1605,8 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
       // every walk has a fallback timer
       const walkTimers = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${ep}_t_`) && !['tail', 'done', 'done_out'].includes(t.id.split('_t_')[1]));
       assert.ok(walkTimers.length >= 1, `${name}: a walk fallback timer`);
-      assert.ok(walkTimers.every((t) => t.delayMs >= 6000 && t.delayMs <= 20000), `${name}: walk fallbacks 6-20 s`);
+      // R1205: ca09 kit_ca09_t_unseen is a settle timer (30 s), not a walk fallback; its own 6-30 s bound is asserted in the ca09 block above.
+      assert.ok(walkTimers.filter((t) => t.id !== 'kit_ca09_t_unseen').every((t) => t.delayMs >= 6000 && t.delayMs <= 20000), `${name}: walk fallbacks 6-20 s`);
       // the colleague's needs freeze
       const th = col.needs && col.needs.thirst;
       assert.ok(th && th.decayPerMin === 0.01 && th.urgentAt === 50 && th.initial > 50, `${name}: colleague thirst is frozen (full dict)`);
@@ -1867,10 +1873,13 @@ test('wave 5: knot guard: the request knot opens with the moved guard, then the 
     const body = w5Knot(ink, w.knot);
     assert.ok(body, `${name}: knot ${w.knot}`);
     const lines = w5Lines(body);
-    // lines 0-2: the first guard diverts to bye.
+    // lines 0-2: the first guard diverts to bye (or, for ca18, to its consequence knot).
     // ca13 (R1205 persona fix, 5 Dec): the kit_ca13_moved term was dropped from this guard so a silent/sent beat (which sets moved) falls through to the value guard and the room reaction, matching the debrief; what stays is only the ring-without-key goodbye. Every other W5 episode still opens on the plain moved guard.
+    // ca18's moved (wrong-reset) path diverts to a consequence knot, not straight to bye, so a second
+    // visit lands an outcome line (persona R1205 m3, 5 Dec); the other wave shells still go to bye.
+    const movedTarget = w.ep === 'ca18' ? '-> ca18_after_reset' : '-> bye';
     assert.ok(/^\{.*:\s*$/.test(lines[0]), `${name}: line 0 opens a guard`);
-    assert.equal(lines[1].trim(), '-> bye', `${name}: the first guard diverts to bye`);
+    assert.equal(lines[1].trim(), movedTarget, `${name}: the first guard diverts to ${movedTarget}`);
     assert.equal(lines[2].trim(), '}', `${name}: the first guard closes`);
     if (w.ep === 'ca13') {
       assert.ok(lines[0].includes(`${w.choice} == "${w.right}" && not kit_key_caught`), `${name}: the first guard sends "${w.right}" with the key message not caught to bye`);
@@ -2278,7 +2287,10 @@ test('wave 6: knot guard: the request knot opens with the moved guard, then the 
     assert.ok(body, `${name}: knot ${w.knot}`);
     const lines = w5Lines(body);
     assert.ok(/^\{.*:\s*$/.test(lines[0]) && lines[0].includes(`kit_${w.ep}_moved`), `${name}: line 0 is the moved guard`);
-    assert.equal(lines[1].trim(), '-> bye', `${name}: the moved guard diverts to bye`);
+    // ca18's moved (wrong-reset) path diverts to a consequence knot, not straight to bye, so a second
+    // visit lands an outcome line (persona R1205 m3, 5 Dec); the other wave shells still go to bye.
+    const movedTarget = w.ep === 'ca18' ? '-> ca18_after_reset' : '-> bye';
+    assert.equal(lines[1].trim(), movedTarget, `${name}: the moved guard diverts to ${movedTarget}`);
     assert.equal(lines[2].trim(), '}', `${name}: the moved guard closes`);
     const guard = lines[3];
     assert.ok(/^\{.*:\s*$/.test(guard) && lines[4].trim() === `-> ${w.ep}` && lines[5].trim() === '}', `${name}: lines 3-5 are a value guard that diverts to the stub knot`);

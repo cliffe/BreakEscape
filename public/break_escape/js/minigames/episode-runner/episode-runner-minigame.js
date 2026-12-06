@@ -172,6 +172,10 @@ const STEP_AWAY_COPY = Object.freeze({
 });
 // E3: copy for a beat that is not the post-defend one (strings.<prefix>, <prefix>Heading and <prefix>Waiting replace
 // it; <prefix>Go, <prefix>Skip (choose mode) and <prefix>Back (waiting mode) replace the labels).
+// The held-debrief card (a beat with holdDebrief: true) has its own default text: it names the I'm done button it shows.
+const HOLD_COPY = Object.freeze({
+    waiting: "The scene is still playing out in the room. The kiosk brings you back for the debrief when it is over. Press I'm done out there to leave now, which ends the scene."
+});
 const BEAT_COPY = Object.freeze({
     heading: 'Out in the room',
     text: "There's something to do out in the room. Go there to play it, or skip this part. Your place on the kiosk is saved.",
@@ -538,6 +542,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         else if (this._beatPanel && stage) this._renderBeat();
         else if (this.pauseAfter && stage) this._renderPause();
         else if (this.stepAwayPanel && stage === 'debrief') this._renderStepAway();
+        else if (stage === 'debrief' && this._debriefHeld()) this._renderDebriefHold();
         else if (stage === 'brief') this._renderBrief();
         else if (stage === 'flip') this._renderFlip();
         else if (stage === 'debrief') this._renderDebrief();
@@ -594,6 +599,58 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this._lookUpButton(panel, beat);
         const skip = s[`${beat ? beat.strings : 'stepAway'}Skip`];
         this._button(panel, isStr(skip) ? skip : STEP_AWAY_COPY.carryOn, () => this._carryOn(beat), 'epr-carry-on aw-button-secondary');
+    }
+
+    /**
+     * EC1/E3: whether the debrief must stay held behind the post-defend scene. Opt-in per beat
+     * (holdDebrief: true; ca07 only). True when that beat is resumeOnDone with a done global, Look up was picked (via is not "carry", so not skipped), and the
+     * done global is not yet true: the outcome is still playing out in the room, so a manual reopen of
+     * the kiosk lands on the waiting card, never the debrief, until the scene finishes (and the watcher
+     * brings the learner back). The scenario's backstop timers guarantee the done global eventually, so
+     * the hold can never be permanent.
+     */
+    _debriefHeld() {
+        if (this.facilitated || this.alreadySeen) return false;
+        const beat = this._defendBeat();
+        if (!beat || !beat.holdDebrief || !beat.resumeOnDone || !beat.doneGlobal) return false;
+        const s = this.state;
+        if (s[beat.pickedKey] !== true || s[`${beat.pickedKey}Via`] === 'carry') return false;
+        return this.globals?.[beat.doneGlobal] !== true;
+    }
+
+    /** The held debrief's waiting card. It re-renders to the debrief once the beat's done global lands. */
+    _renderDebriefHold() {
+        const beat = this._defendBeat();
+        const s = this.strings;
+        const p = beat.strings;
+        const heading = isStr(s[`${p}WaitingHeading`]) ? s[`${p}WaitingHeading`]
+            : (isStr(s.stepAwayHeading) ? s.stepAwayHeading : STEP_AWAY_COPY.heading);
+        // Opt-in (beat.outcomeGlobal + strings.<prefix>WaitingOutcome): once the outcome has happened in
+        // the world but the scene is not over, the card says what happened, so a learner camping at the
+        // kiosk (the modal hides the room's barks) still hears the result before the debrief.
+        const outcomeText = s[`${p}WaitingOutcome`];
+        const outcomeSeen = !!beat.outcomeGlobal && isStr(outcomeText) && this.globals?.[beat.outcomeGlobal] === true;
+        const text = outcomeSeen ? outcomeText
+            : (isStr(s[`${p}Waiting`]) ? s[`${p}Waiting`] : HOLD_COPY.waiting);
+        const panel = this._panel(heading, text);
+        panel.classList.add('epr-step-away', 'epr-world-beat', 'epr-debrief-hold');
+        if (outcomeSeen) panel.classList.add('epr-hold-outcome');
+        this._beatTagAndTime(panel, beat, false);
+        const rerender = () => {
+            this._render();
+            this._focus();
+        };
+        // One watcher over the done global and (when opted in and not yet seen) the outcome global.
+        const watched = [beat.doneGlobal];
+        if (beat.outcomeGlobal && isStr(outcomeText) && !outcomeSeen) watched.push(beat.outcomeGlobal);
+        this._watchReady(() => {
+            if (this.globals?.[beat.doneGlobal] === true
+                || (beat.outcomeGlobal && this.globals?.[beat.outcomeGlobal] === true)) rerender();
+        }, watched);
+        // The way out, so a learner who stays at the kiosk is never stuck: the same "I'm done out there" as the
+        // normal waiting card. It stores the beat as carried on (which lifts the hold) and writes the done global.
+        const own = s[`${p}Back`];
+        this._button(panel, isStr(own) ? own : BEAT_COPY.back, () => this._carryOn(beat), 'epr-carry-on aw-button-secondary');
     }
 
     /**
@@ -738,14 +795,16 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         return btn;
     }
 
+    /** Calls fn when the named global (or any of an array of them) changes; one watch at a time. */
     _watchReady(fn, global = STEP_AWAY_READY_GLOBAL) {
         this._unwatchReady();
         const events = win().eventDispatcher;
-        if (!global || typeof events?.on !== 'function') return;
-        const name = `global_variable_changed:${global}`;
+        const names = (Array.isArray(global) ? global : [global]).filter(Boolean);
+        if (!names.length || typeof events?.on !== 'function') return;
         const handler = () => { try { fn(); } catch (e) { /* the panel may be gone */ } };
-        events.on(name, handler);
-        this._readyOff = () => { try { events.off?.(name, handler); } catch (e) { /* no dispatcher */ } };
+        const events_ = names.map(g => `global_variable_changed:${g}`);
+        events_.forEach(name => events.on(name, handler));
+        this._readyOff = () => { try { events_.forEach(name => events.off?.(name, handler)); } catch (e) { /* no dispatcher */ } };
     }
 
     _unwatchReady() {
@@ -1431,6 +1490,16 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 this._render();
                 this._focus();
             }, 'epr-reread aw-button-secondary');
+        }
+        // Femi R1205 finding 5: in a Cyber Aware world run the player can answer "Keep looking around"
+        // and reopen the kiosk to this finished panel. While the episode ending is still held, offer
+        // the same "End the episode" the objectives panel carries, so the way to the conclusion screen is never
+        // lost. Uses the window.endingCheck global (no new import), so the test harness copy lists are
+        // unchanged.
+        const ec = win().endingCheck;
+        if (ec?.isCa?.() && ec?.caHeld?.() && ec?.hasHeld?.()) {
+            const label = isStr(ec.heldLabel?.()) ? ec.heldLabel() : 'End the episode';
+            this._button(panel, label, () => { ec.endHeld(); this.close(); }, 'epr-end-episode');
         }
     }
 

@@ -802,11 +802,11 @@ EPISODES = {
             'keep_stages': ['play'],
             'drop_strings': ['defendOnly'],
             'episode_keys': ['play', 'stepLabels'],
-            'globals': {'e17_landed': False, 'e17_pick_protection': '', 'e17_pick_converter': '', 'e17_pick_signin': '', 'e17_pick_file': '', 'e17_pick_screen': ''},
+            'globals': {'episode_e17_acceptable_use_defend_defend_drill_done': False, 'e17_landed': False, 'e17_pick_protection': '', 'e17_pick_converter': '', 'e17_pick_signin': '', 'e17_pick_file': '', 'e17_pick_screen': ''},
         },
         'defend': {
             'name': 'Acceptable use: can I?',
-            'brief': "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first against the firm's own rules, and handle a short inbox.",
+            'brief': "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.",
             'endGoal': "Look round the dispatch desk, set your week there, then sort the 'can I?' cards and handle the inbox at the training kiosk.",
             'aim': ('acceptable_use_aim', 'Sort the everyday moments', 'Sort the "can I?" cards and handle the inbox at the training kiosk.'),
             'task': ('sort_can_i', 'Sort the everyday moments'),
@@ -815,8 +815,8 @@ EPISODES = {
             'display': 'Acceptable use',
             'desc': "An awareness episode of about 16 minutes for all staff. Start as an outsider with a free file converter on a shared dispatch PC and one file to take, then sit at that desk: sort everyday 'can I?' moments against Tarrowby Logistics' own rules, and handle a short inbox. Each answer has its reason on screen, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 16,
-            'defendIntro': "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen, then handle the short inbox. Ask first is for when the rules really leave it open. There's no clock on you here.",
-            'conclusion': ('Acceptable use done', "That's the dispatch desk, the 'can I?' moments and the inbox finished. If you haven't asked yet, Nilesh has time for one question: close this and talk to him."),
+            'defendIntro': [{'condition': 'globalVars.episode_e17_acceptable_use_defend_defend_drill_done === true', 'text': "The cards are sorted. Now handle the short inbox, one message at a time, and report anything that breaks the firm's rules. There's no clock on you here."}, {'text': "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen, then handle the short inbox. Ask first is for when the rules really leave it open. There's no clock on you here."}],
+            'conclusion': ('Acceptable use done', "That's the dispatch desk, the 'can I?' moments and the inbox finished. If you still have a question, Nilesh has time for one: close this and talk to him."),
         },
     },
     'e19': {
@@ -952,7 +952,7 @@ EPISODES = {
             'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Insider risk is harm that comes from people who already have access, mostly by accident, sometimes on purpose. Sort a short set of messages from a leaver's last week at Quayholt Insurance, and learn to raise a concern as facts, not a verdict. Each answer is explained, reporting when you're unsure is always fine, though a real message does take a colleague's time to check, and you are never asked to investigate anyone.",
             'minutes': 8,
             'defendIntro': "Raise a concern as facts, not a verdict on anyone, then go through the messages and decide what to do with each one. Keep your login to yourself, report what gets offered to you, and deny any sign-in prompt you didn't start. There's no clock on you here, and you are not being asked to investigate anyone.",
-            'conclusion': ('Leaver week done', "You've worked through the concern step and the messages. That's this episode finished. The debrief goes through each one."),
+            'conclusion': ('Leaver week done', "You've worked through the concern step, the messages and the debrief. That's this episode finished."),
         },
     },
     'e14': {

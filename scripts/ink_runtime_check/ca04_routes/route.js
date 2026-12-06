@@ -19,9 +19,12 @@
 const path = require('path'); const fs = require('fs'); const { execFileSync } = require('child_process');
 const REPO = path.resolve(__dirname, '../../..');
 const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'));
-const MISSION = 'scenarios/ca04_exec_whaling';
+// A route file may name "mission": "scenarios/ca04_exec_whaling_defend" to run the defend twin.
+const MISSION = (JSON.parse(fs.readFileSync(process.argv[2], 'utf8')).mission) || 'scenarios/ca04_exec_whaling';
 const DIR = path.join(REPO, MISSION, 'ink');
-const FILES = { thandiwe: 'thandiwe_moyo' };
+// The kit NPCs (Julian, Lorna) read the same globals from the shared office kit.
+//
+const FILES = { thandiwe: 'thandiwe_moyo', julian: '../../_office_kit/ink/julian_sallow_ambient', lorna: '../../_office_kit/ink/lorna_easton_ambient' };
 
 // Plan step 5: one binding for every renderer. Renders through the server's BreakEscape::ScenarioBinding.
 // Globals come from the rendered scenario's globalVariables (chunk C declared all of them).

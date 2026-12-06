@@ -363,7 +363,13 @@ test('every step-away shell: backstop from out, ask free of kit_quiet and gated 
             const rearm = maps.filter(m => m.eventPattern === 'game_loaded');
             assert.ok(rearm.length >= 2, `${name}: re-arm mappings`);
             assert.ok(rearm.filter(m => m.askCue && m.askCueQuiet === true).length === 1 && rearm.every(m => !m.askCue || m.askCueQuiet === true || m.setGlobal), `${name}: only the marker-only copy is quiet`);
-            assert.ok(maps.slice(maps.length - rearm.length).every(m => m.eventPattern === 'game_loaded'), `${name}: re-arm mappings are last`);
+            // A game_loaded re-arm re-issues an ask that the reload lost, so it must sit after the ask mappings it
+            // re-arms (otherwise it would fire before the ask was set up). Other mappings appended after the re-arm
+            // (a follow-through bark, an objective complete/skip) are fine: new eventMappings stay appended last
+            // because the server keys them by index, so we check order against the asks, not that re-arm is last.
+            const askIdx = maps.map((m, i) => [m, i]).filter(([m]) => m.setGlobal && askGlobal in m.setGlobal && m.eventPattern !== 'game_loaded').map(([, i]) => i);
+            const lastAsk = Math.max(...askIdx);
+            maps.forEach((m, i) => { if (m.eventPattern === 'game_loaded') assert.ok(i > lastAsk, `${name}: a game_loaded re-arm at index ${i} must come after the ask mappings it re-arms (last ask at ${lastAsk})`); });
         }
     }
     assert.equal(n, 14, `checked ${n} shells`);

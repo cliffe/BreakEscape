@@ -179,6 +179,23 @@ test('send shows the summary with the footer and locks the desk; the finish butt
     assert.equal(results[0][0], true);
     assert.equal(results[0][1].finished, true);
 });
+test('ca17 R1205 Major 1: a look line and the send summary scroll into view; the opening intro does not', async () => {
+    const { scene } = await open();
+    const calls = [];
+    window.HTMLElement.prototype.scrollIntoView = function (opts) { calls.push([this.className, opts]); };
+    try {
+        assert.equal(calls.length, 0, 'the opening intro is left where it is');
+        click('[data-item-id="note"]');                    // a look line
+        assert.equal(calls.length, 1);
+        assert.match(calls[0][0], /shd-panel/);
+        assert.equal(calls[0][1].block, 'nearest');        // ca17 R1205 minor 4: 'nearest' keeps the desk icons in view
+
+        click('.shd-send');                                // the summary
+        assert.equal(calls.length, 2);
+        assert.match(calls[1][0], /shd-summary/);
+    } finally { delete window.HTMLElement.prototype.scrollIntoView; }
+    scene.cleanup?.();
+});
 test('a send that does not land finishes without writing', async () => {
     const { results } = await open();
     click('[data-item-id="inv"]'); click('.shd-send'); click('.shd-finish');

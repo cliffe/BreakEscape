@@ -1,0 +1,12 @@
+{
+  "mission": "ca15_shadow_it",
+  "globals": { "kit_ca15_out": true, "kit_ca15_there": true, "kit_ca15_asked": true, "kit_defend_done": true, "kit_ep": "ca15" },
+  "steps": [
+    { "note": "Answered path: Leave it where it is sets leave; a later chat gives the plain account." },
+    { "talk": "fatima", "knot": "start", "picks": ["Leave it where it is"] },
+    { "expect": { "kit_ca15_stick_choice": "leave" } },
+    { "set": { "kit_ca15_done": true } },
+    { "talk": "fatima", "knot": "start" },
+    { "said": ["Chidi ended up taking it to Nilesh"], "notSaid": ["Good call"] }
+  ]
+}

@@ -8,12 +8,18 @@
     align-items: flex-start;
     width: 100%;
     height: 100%;
-    overflow: auto;
+    /* The window frame does not scroll: the header (with the X) stays put and only .ac-body
+       scrolls, so the close control is always in view and clickable. */
+    overflow: hidden;
     padding: 16px;
     box-sizing: border-box;
 }
 
 .ac-root {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 100%;
     width: 100%;
     max-width: 720px;
     outline: none;
@@ -28,6 +34,7 @@
     border-bottom: 2px solid #2f6f5e;
     padding-bottom: 8px;
     margin-bottom: 12px;
+    flex: 0 0 auto;
 }
 
 .ac-title {
@@ -41,6 +48,9 @@
 .ac-body {
     display: flex;
     flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
     gap: 16px;
 }
 

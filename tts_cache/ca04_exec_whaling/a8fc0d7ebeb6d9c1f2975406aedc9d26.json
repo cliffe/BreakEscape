@@ -1,0 +1,13 @@
+{
+  "key": "a8fc0d7ebeb6d9c1f2975406aedc9d26",
+  "npc": "kit_julian_sallow",
+  "text": "You held the payment itself, and that's what counts. Something else in that inbox still got through, so give the debrief another look.",
+  "voice": "Rasalgethi",
+  "style": "Merrin & Sallow's co-founding partner, in his mid 60s, calm, measured and a little wry; sits on planning panels. Speak with a consistent southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca04_exec_whaling",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T14:13:40Z"
+}

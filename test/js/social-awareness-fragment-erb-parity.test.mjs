@@ -81,14 +81,15 @@ const STRINGS_VALUE_EXEMPT = new Set(['defendIntro', 'conceptPanel']);
 //   - flipHaulHeading (CA R5 C7b O2): the heading over the flip haul; only the full ca02 episode has a second-step haul, the defend twin has no flip.
 //   - allRight (ca14, Lane A): the full episode's inbox-only 'handled every message' line replaces the engine default. The line now also
 //     lives in e14/defend.json (shared, so the twin shows it too); it stays on this list because other fragments carry it in the erb only.
-//   - stepAwayHeading, stepAway (ca12 fix 1A): the step-away panel copy lives only in the hand-written full shell,
-//     which has the panel; the defend-only fragment has none.
+//   - stepAwayHeading, stepAway, stepAwayGo, stepAwayWaiting, stepAwayWaitingOutcome (ca12 fix 1A; ca07 R1205; the Outcome line is the opt-in outcomeGlobal card): the step-away panel copy
+//     (prompt, go verb, and the waiting card while the beat plays out) lives only in the hand-written full shell,
+//     which has the panel; the defend-only fragment has none. stepAwayWaiting is the step-away's analogue of worldBeatWaiting.
 //   - worldBeatHeading, worldBeat, worldBeatWaiting (ca15, plan E3): the copy for a mid-episode world beat in a `stepAways`
 //     list; only the full shell has the beat, the defend-only fragment has none.
 //   - worldBeatCorner, worldBeatCornerHeading, worldBeatCornerWaiting, flipMontageWorld (ca16): the second world beat (the corner, W2) and the
 //     montage lines gated on what the learner did in the room; the defend twin has no world and no beat.
 const STRINGS_ERB_ONLY_OK = new Set(['conceptPanel', 'flipCallIntro', 'flipPageIntro', 'flipPageHeading', 'voicePanel', 'defendIntro', 'flipDefenderLineByChoice', 'flipMontageByChoice', 'flipMontageIntro', 'flipMontageUnplayed', 'finished', 'replayLine', 'sandbox', 'stages',
-    'sandboxRecapHeading', 'sandboxRecapMove', 'sandboxTallyLine', 'assistantRecapHeading', 'assistantRecapMove', 'stepAwayHeading', 'stepAway', 'stepAwayGo', 'worldBeat', 'worldBeatGo', 'worldBeatHeading', 'worldBeatWaiting', 'worldBeatCorner', 'worldBeatCornerGo', 'worldBeatCornerHeading', 'worldBeatCornerWaiting', 'flipMontageWorld',
+    'sandboxRecapHeading', 'sandboxRecapMove', 'sandboxTallyLine', 'assistantRecapHeading', 'assistantRecapMove', 'stepAwayHeading', 'stepAway', 'stepAwayGo', 'stepAwayWaiting', 'stepAwayWaitingOutcome', 'worldBeat', 'worldBeatGo', 'worldBeatHeading', 'worldBeatWaiting', 'worldBeatCorner', 'worldBeatCornerGo', 'worldBeatCornerHeading', 'worldBeatCornerWaiting', 'flipMontageWorld',
     'worldBeatTrap', 'worldBeatTrapHeading', 'worldBeatTrapWaiting', 'worldBeatCafe', 'worldBeatCafeHeading', 'worldBeatCafeWaiting',
     'worldBeatSkip', 'worldBeatBack', 'worldBeatTime', 'worldBeatTag', 'worldBeatCornerSkip', 'worldBeatCornerTime', 'worldBeatTrapGo', 'worldBeatTrapSkip', 'worldBeatTrapBack', 'worldBeatTrapTime', 'worldBeatCafeGo', 'worldBeatCafeSkip', 'worldBeatCafeBack', 'worldBeatCafeTime',
     'flipGuessIntroNoSpray', 'flipDefenderLineNoSpray', 'flipPageIntroByHost', 'flipDefenderLineByHost', 'flipDefenderLineByGlobal', 'debriefHostLineByHost',
