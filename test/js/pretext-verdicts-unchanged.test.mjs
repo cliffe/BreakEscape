@@ -14,12 +14,13 @@
 // and reason, the lock flag, the resulting influence, and each entry as reason:delta (the authored tell
 // prose is not recorded, so a wording edit does not matter). Because the specs are inside the fixture, an
 // edit to a scenario's pretext lines does not break this test; only a change to pretext-judge.js
-// does. (Part 2's validator lines for the same six scenarios show a scenario-side change.)
+// does. The last test renders the scenarios and deep-equals each merged spec against the recorded one,
+// so a scenario-side change fails there and the snapshot must be re-recorded deliberately.
 //
 // RE-RECORDING (only when pretext-judge.js is changed on purpose, e.g. by the MFA plan, or a pretext line
 // is added or edited and should join the snapshot; never from a tree whose judge edit it would hide):
 //   OPS_UNCHANGED_RECORD=1 node test/js/pretext-verdicts-unchanged.test.mjs
-// It reads the scenarios through ruby (ScenarioBinding) and rewrites the fixture.
+// It reads the scenarios through ruby (ScenarioBinding, no database) and rewrites the fixture.
 //
 // Run with: PATH=<node 22>:$PATH bin/test-js test/js/pretext-verdicts-unchanged.test.mjs
 import test from 'node:test';
@@ -120,8 +121,8 @@ function rowsFor(spec) {
     return rows;
 }
 
-// ---- record mode: read the six scenarios through ruby and rewrite the fixture ----
-if (process.env.OPS_UNCHANGED_RECORD === '1') {
+// ---- the merged specs, read from the scenarios through ruby (ScenarioBinding: plain Ruby, no Rails, no database) ----
+function renderSpecs() {
     const script = `require 'json'
       $LOAD_PATH.unshift ${JSON.stringify(join(root, 'lib'))}
       require ${JSON.stringify(join(root, 'lib/break_escape/scenario_binding'))}
@@ -140,7 +141,12 @@ if (process.env.OPS_UNCHANGED_RECORD === '1') {
       puts JSON.generate(out)`;
     const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
     assert.equal(r.status, 0, r.stderr);
-    const specs = JSON.parse(r.stdout.trim().split('\n').pop());
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+}
+
+// ---- record mode: rewrite the fixture from the scenarios ----
+if (process.env.OPS_UNCHANGED_RECORD === '1') {
+    const specs = renderSpecs();
     const out = {
         description: 'Merged pretext call specs and the pretext-judge.js verdict rows over them, recorded before any ops-core edit. Re-record only as test/js/pretext-verdicts-unchanged.test.mjs says.',
         scenarios: {}
@@ -174,3 +180,17 @@ for (const name of SCENARIOS) {
         });
     }
 }
+
+// The rows above replay the judge over the RECORDED specs, so they cannot see a scenario edit. This
+// test renders each scenario's pretext specs the way the record path does (ruby ScenarioBinding, no
+// database, as the validator tests do) and requires them to equal the recorded ones.
+const rubyMissing = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+test('the recorded pretext specs match the scenarios as they are now', { skip: rubyMissing }, () => {
+    const specs = renderSpecs();
+    for (const name of SCENARIOS) {
+        const recorded = {};
+        for (const [callId, rec] of Object.entries(fixture.scenarios[name] || {})) recorded[callId] = rec.spec;
+        assert.deepEqual(specs[name], recorded,
+            `${name}: the pretext block no longer matches test/js/fixtures/ops_unchanged/pretext_verdicts.json. If the scenario edit is intended, re-record the snapshot: OPS_UNCHANGED_RECORD=1 node test/js/pretext-verdicts-unchanged.test.mjs (pretext-judge.js must be unchanged).`);
+    }
+});
