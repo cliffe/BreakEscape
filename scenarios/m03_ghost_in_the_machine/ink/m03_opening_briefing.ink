@@ -195,9 +195,9 @@ Agent HaX: Ask me whatever you need before you go in.
 Agent HaX: Victoria Sterling. Founded WhiteHat in 2010, former conference speaker, respected researcher on the record.
 // Pass 5 blind (B-11): the player has now heard the name.
 #set_global:sable_named:true
-Agent HaX: On our side of the record she runs the front and answers to 0day and the Architect. Her sign-off name is Sable.
-* [So she runs the whole cell?]
-    Agent HaX: No. She runs the shop floor. 0day leads the cell, the Architect coordinates the network.
+Agent HaX: In our files she runs the front for Zero Day, under their leader, 0day. Her sign-off name is Sable.
+* [And the Architect?]
+    Agent HaX: Above the cell. The Architect coordinates the network; 0day leads Zero Day. She runs the shop floor.
     Agent HaX: Her name's on the invoices. That's why she's the one you can reach.
     ~ handler_trust = handler_trust + 5
     # influence_increased
@@ -216,9 +216,9 @@ Agent HaX: On our side of the record she runs the front and answers to 0day and 
 // Pass 5 (P2-16): asking about cloning opens the receptionist's clone choice.
 #set_global:cloner_explained:true
 Agent HaX: Two stages, reception first. The receptionist's badge opens the conference area. Weak defaults, so it cracks in seconds. Talk to her and lean in by her lanyard.
-Agent HaX: Then Sterling's executive card in the meeting. Custom keys, so it's Darkside -- about half a minute.
-Agent HaX: Your moment's at the whiteboard. Stand close and keep her talking while it reads.
-Agent 0x47 'Nightshade': Capture and replay. Her card broadcasts, we copy it, we wear it. Same trick they use on us.
+Agent HaX: Then Sterling's executive card in the meeting. Custom keys: keep her talking while the cloner reads it, then run Darkside. About thirty seconds.
+Agent HaX: Your moment's at the whiteboard. Stay close to her.
+Agent 0x47 'Nightshade': Get close and the cloner talks to her card. It cracks the keys, copies the data, and you wear the copy. Same trick they use on us.
 Agent HaX: Picks for anything keyed, the cloner for anything carded. No PIN cracker this time. Nightshade still has ours in pieces from St. Catherine's.
 * [What if she notices?]
     Agent HaX: Play the curious recruit. She loves talking about the work. The cloner is passive until you trigger it.

@@ -54,7 +54,7 @@ test('flag-3 mapping is conditioned on draft_seen and keeps its setter', () => {
     assert.equal(flag3.length, 2);
     const [guarded, twin] = flag3;
     assert.equal(guarded.condition, 'globalVars.draft_seen === true');
-    assert.match(guarded.sendTimedMessage.message, /Sterling's own shift/);
+    assert.match(guarded.sendTimedMessage.message, /shift Sterling mails out/);
     assert.equal(guarded.setGlobal.flag_http_submitted, true);
     assert.ok(words(guarded.sendTimedMessage.message) <= 25);
     assert.ok(twin);

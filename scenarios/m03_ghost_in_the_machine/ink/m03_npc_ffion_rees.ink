@@ -260,7 +260,7 @@ Ffion Rees: Says so on the plaque, there, look. "Security Through Economics."
     ~ receptionist_influence = receptionist_influence + 5
     # influence_increased
     -> hub
-* [2010. I'll remember that.]
+* [Bold motto for a security firm.]
     ~ receptionist_influence = receptionist_influence + 5
     # influence_increased
     -> hub
@@ -295,7 +295,7 @@ Ffion Rees: And Ms. Sterling's office is in the executive wing, east off the mai
 
 === clone_badge_opportunity ===
 #speaker:ffion_rees
-Narrator: The cloner's antenna lights up -- it detects a MIFARE signal from her staff badge. Read it, then crack the keys.
+Narrator: The cloner picks up her staff badge: a MIFARE card on default keys.
 // The tag sits on a throwaway line: starting the RFID minigame ends this chat.
 // The task completes on Save (card_cloned mapping), never on the tag.
 #clone_keycard:receptionist_badge
@@ -351,6 +351,7 @@ Ffion Rees: Is Ms. Sterling expecting you this late?
     ~ ffion_night_story = "sterling"
     #set_global:ffion_night_story:sterling
     Ffion Rees: Sounds like her. She does her best talking after hours. Night, then.
+    Narrator: She pulls her coat on and starts packing up.
     ~ hub_quiet = true
     #exit_conversation
     -> hub
@@ -358,6 +359,7 @@ Ffion Rees: Is Ms. Sterling expecting you this late?
     ~ ffion_night_story = "notebook"
     #set_global:ffion_night_story:notebook
     Ffion Rees: Go on, then. I'll tell the guard you're about, so he doesn't jump on you.
+    Narrator: She pulls her coat on and starts packing up.
     ~ hub_quiet = true
     #exit_conversation
     -> hub
@@ -365,6 +367,7 @@ Ffion Rees: Is Ms. Sterling expecting you this late?
     ~ ffion_night_story = "brushoff"
     #set_global:ffion_night_story:brushoff
     Ffion Rees: Right. Well. Suit yourself.
+    Narrator: She pulls her coat on and starts packing up.
     ~ hub_quiet = true
     #exit_conversation
     -> hub

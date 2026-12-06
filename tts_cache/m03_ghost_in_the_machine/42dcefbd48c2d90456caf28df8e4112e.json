@@ -1,0 +1,13 @@
+{
+  "key": "42dcefbd48c2d90456caf28df8e4112e",
+  "npc": "yusuf_demir",
+  "text": "Ffion? Ffion! Zainab, get the first-aid kit.",
+  "voice": "Alnilam",
+  "style": "Senior security consultant, mid-forties, British Turkish. Steady and careful, a deadpan line in understatement; never hurried.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T21:01:08Z"
+}

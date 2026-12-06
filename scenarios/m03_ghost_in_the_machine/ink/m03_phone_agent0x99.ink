@@ -136,7 +136,7 @@ VAR hint_guard_hostile_given = false
     -> on_victoria_computer_accessed
 + {night_confrontation_ready and victoria_fate == "" and not hint_confrontation_given} [Sterling's still in the conference room. How do I play this?]
     -> hint_confrontation
-+ {(usb_seen or lore_directive_found) and not directive_decoded} [About the drive from her desk. I've decoded it.]
++ {(usb_seen or lore_directive_found) and not directive_decoded} [About the drive from her desk.]
     -> directive_ask
 + {sterling_on_call_seen and not night_confrontation_ready and not hint_sterling_night_given} [Sterling's here tonight but she won't engage. What now?]
     -> hint_sterling_night
@@ -148,13 +148,13 @@ VAR hint_guard_hostile_given = false
     -> hint_guard
 + {clone_call_done and whiteboard_seen and not catalogue_seen and not hint_safe_given} [I can't get the server room wall safe open.]
     -> hint_safe
-+ {clone_read_dropped and not victoria_card_cloned and not clone_call_done and not hint_clone_given} [I can't get a clean read on Sterling's card. She keeps stepping away.]
++ {clone_read_dropped and not victoria_card_cloned and not clone_call_done and not hint_clone_given} [Sterling stepped away and the read dropped.]
     -> hint_clone
 + {(briefing_played and not rfid_guide_given) or (cyberchef_guide_offered and not cyberchef_guide_given) or (netexploit_guide_offered and not recon_guide_given) or (flag_scan_submitted and not netexploit_guide_given) or (flag_scan_submitted and not proftpd_guide_given) or (lockpicking_guide_offered and not lockpicking_guide_given)} [Send me a field guide.]
     -> field_guides
 + {briefing_played and not victoria_card_cloned and not clone_call_done and not hint_rfid_given} [How do I clone these keycards?]
     -> hint_rfid
-+ {exec_wing_entered and not exec_office_entered and not hint_lockpicking_given} [How do I get past the locked doors?]
++ {clone_call_done and exec_wing_entered and not exec_office_entered and not hint_lockpicking_given} [How do I get past the locked doors?]
     -> hint_lockpicking
 + {exec_office_entered and not (draft_seen or roster_seen) and not hint_password_given} [How do I get into Sterling's computer?]
     -> hint_password
@@ -190,12 +190,12 @@ VAR hint_guard_hostile_given = false
 #speaker:agent_0x99
 ~ hint_confrontation_given = true
 {player_name()}. You've got the logs, and she's still in the conference room. The case stands whether or not she's in cuffs.
-Want the Architect? Offer her a deal, and a cold one. She flips to save herself, not because she's sorry -- don't mistake the two.
+Want the Architect? Offer her a deal, and a cold one. She'll deal to save herself, nothing more.
 Want her off the board? Arrest her. But she came ready to run, so corner her or she walks.
 And if the evidence is enough for you, let her go and secure it.
 // D3-23: the lever the revelation call handed over.
 { revelation_heard:
-    And if you want to see her stop and think, ask her about the ten thousand.
+    Put the ten thousand for target selection to her. She can't call that a buyer's problem.
 }
 { victoria_fate == "" and not (usb_seen or lore_directive_found):
     If it's the deal you want, bring her something she can't shrug off. The drive in her desk.
@@ -210,7 +210,7 @@ And if the evidence is enough for you, let her go and secure it.
 #give_item:lab-workstation:m03_rfid_field_guide
 RFID cloning guide sent.
 Read, crack, emulate. Reception's card is weak defaults -- a dictionary attack is near instant.
-Sterling's is custom keys. Read it, then run Darkside. About half a minute.
+Sterling's is custom keys. Keep her talking while it reads, then run Darkside. About thirty seconds.
 + [Received]
     -> hub
 
@@ -268,14 +268,15 @@ The legacy distcc daemon on 3632 runs jobs for anyone who asks -- CVE-2004-2687.
 #speaker:agent_0x99
 ~ hint_sterling_night_given = true
 She's on a call, back to the door, and she won't deal with you until you put something in front of her.
-Finish the network first: recon, the services, the distcc box. Once the case is made she'll turn round.
+Finish the network first: recon, the services, the distcc box. Once all four flags are in, go back and face her.
 + [Understood]
     -> hub
 
 === hint_danny ===
 #speaker:agent_0x99
 ~ hint_danny_given = true
-One. Danny Foster, a consultant, in the south office off the executive wing. He drew the recon that made the hospital job possible.
+Besides the guard and the receptionist, one: Danny Foster, in the south office off the executive wing.
+He drew the recon that made the hospital job possible.
 Whether he answers for that or gets a way out is partly your call. See him before you settle with Sterling.
 + [Got it]
     -> hub
@@ -310,8 +311,12 @@ So it's on her office machine, an unsent message saved as raw source. Decode it 
 === hint_clone ===
 #speaker:agent_0x99
 ~ hint_clone_given = true
-Her card's custom keys. It takes about half a minute to read, and she steps away when she's wary.
-Stand at the whiteboard, keep her talking about the lab, and don't ask the question that makes her suspicious.
+Her card's custom keys. The cloner needs her close for the whole read, and she steps away when she's wary.
+{ receptionist_ko:
+    She's wary after reception. Walk that back with her first, then try the board again.
+- else:
+    Stand at the whiteboard and keep her talking about the lab. Don't push her on ethics or who buys. That's when she walks off.
+}
 If the read drops, take her back to the board and start again.
 + [Got it]
     -> hub
@@ -323,8 +328,8 @@ If the read drops, take her back to the board and start again.
 #set_global:cloner_explained:true
 Two stages. Reception first. Talk to her and lean in by her lanyard, and the cloner reads her badge.
 Weak defaults: read it, crack it, save it. That opens the conference door.
-Then Sterling's executive card in the meeting. Custom keys -- read it, then Darkside, half a minute.
-Best moment's at the whiteboard. Keep her talking.
+Then Sterling's executive card in the meeting. Custom keys: keep her talking while it reads, then run Darkside. About thirty seconds.
+Best moment's at the whiteboard.
 + [Read, crack, emulate. Got it.]
     That order every time. The server room won't open until you emulate her cracked card at the door.
     -> hub
@@ -363,7 +368,7 @@ And if it's still scrambled after one pass, it's layered. Decode again.
 ~ hint_network_given = true
 The VM terminal in the server room is the only way onto their training network. Scan it first, then work whatever the scan finds.
 The FTP box is the ProFTPD backdoor from St. Catherine's.
-The web host has the price list, on Sterling's own letter shift now. She mails the number out; check her machine.
+The web host has the price list, encoded with a shift Sterling picked. The shift's in her mail; check her machine.
 distcc is the one that matters -- that's where the operational logs sit. Submit all four at the drop-site terminal.
 + [Got it]
     -> hub
@@ -391,7 +396,7 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
     { reception_badge_cloned or receptionist_ko:
         You've got the staff badge. Conference room next: Sterling's card, at the whiteboard.
     - else:
-        Day one still. Get through the conference reader to reach Sterling. Stuck on the reader? Ask me how to clone a card.
+        Still the afternoon. Get through the conference reader to reach Sterling. Stuck on the reader? Ask me how to clone a card.
     }
     -> report_end
 }
@@ -670,7 +675,7 @@ Sending the copy again. Check your kit.
     #complete_task:call_in_after_sweep
     -> extract_confirm
 + [Not yet. I'm still looking.]
-    Go on, then. She's not leaving her desk tonight.
+    Go on, then. She's not going anywhere.
     #exit_conversation
     -> DONE
 

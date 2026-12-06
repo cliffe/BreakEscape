@@ -1,0 +1,13 @@
+{
+  "key": "3e4f8dc22d734ee253f60d3b03e1bcae",
+  "npc": "narrator",
+  "text": "He hasn't picked up the phone.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T21:01:04Z"
+}

@@ -4,7 +4,7 @@ EXTERNAL player_name()
 // where the credits and the debrief read it back. No unbound EXTERNAL getters.
 VAR danny_fate = ""
 VAR danny_scene_opened = false // Synced scenario global: set in each opening choice, so a reload mid-scene resumes at the_question instead of replaying the opener
-VAR danny_evidence_seen = false // Synced scenario global: the player has seen Danny's hospital files; also set by the GHOST folder's onRead
+VAR danny_evidence_seen = false // Synced scenario global: the player has seen Danny's hospital files; also set by the Infrastructure Assessment folder's onRead
 // Story pass (flag 2): synced scenario globals. The FTP note says Zero Day rehearses
 // St. Catherine's "before every healthcare job"; with it in hand the player can ask
 // Danny which survey sites run the same build. danny_named_sites is read by the
@@ -32,7 +32,7 @@ VAR rest_quiet = false
 { danny_scene_opened:
     -> the_question
 }
-Narrator: The office is small and lived-in. A framed photo faces the chair. On the screen, a folder is still open: "GHOST -- Hospital Infrastructure Assessment".
+Narrator: The office is small and lived-in. A framed photo faces the chair. On the screen, a folder is still open: "St. Catherine's Regional -- Infrastructure Assessment".
 Narrator: A man is sitting in the dark with his coat on, as if he has been about to leave for hours and hasn't managed it. He doesn't startle.
 Danny Foster: You're not one of ours. I'd know you.
 // Pass 4 (fix 9): only assume the player has read his files if they have.
@@ -64,22 +64,22 @@ Danny Foster: And then I saw the news, and I knew exactly what I'd handed her.
 === guilt ===
 #speaker:danny_foster
 Danny Foster: I know. I know what my map was for.
-Danny Foster: I read every article. I could tell you the ward layout from memory because I drew it. I keep thinking if I'd asked one more question --
+Danny Foster: I read every article. I could tell you which ward each box served. I mapped it. I keep thinking if I'd asked one more question --
 Danny Foster: But I didn't. I did good, thorough work, and I gave it to her, and she sold it.
 -> the_question
 
 === sympathy ===
 #speaker:danny_foster
 Danny Foster: Security-awareness training at a healthcare client. Her exact words. I even believed the invoice.
-Danny Foster: I did the work. Careful work. And then the ransomware ran on the exact FTP box I'd flagged, and I understood what careful had bought.
+Danny Foster: I did the work. Careful work. And then the ransomware came in through the exact FTP box I'd flagged, and I understood what careful had bought.
 -> the_question
 
 === the_question ===
 #speaker:danny_foster
 ~ danny_evidence_seen = true
 Danny Foster: When I worked it out, I went to her. She told me I was paranoid. Then she gave me a raise and called me essential.
-Danny Foster: She was buying my silence and I was letting her. The alternative is this.
-Danny Foster: And now there's a stranger in my office at night, and I'm trying to explain the map.
+Danny Foster: She was buying my silence and I was letting her. Look what it bought.
+Danny Foster: Now there's a stranger in my office at night, and I'm trying to explain the map.
 Danny Foster: So. What happens now?
 + [Come in and testify. You were deceived. I'll put that in the report myself.]
     -> protect
@@ -149,7 +149,7 @@ Narrator: He reaches for his phone with a hand that isn't quite steady, and for 
 
 === expose_done ===
 #speaker:danny_foster
-Narrator: He doesn't argue. Somewhere in the last few months he stopped believing he'd get to.
+Narrator: He doesn't argue.
 ~ danny_fate = "exposed"
 #set_global:danny_fate:exposed
 #complete_task:danny_choice_made
@@ -159,7 +159,7 @@ Narrator: He doesn't argue. Somewhere in the last few months he stopped believin
 
 === left_done ===
 #speaker:danny_foster
-Narrator: You leave him with the photo, the open folder, and the phone. Whatever he does with the three of them, he does alone.
+Narrator: You leave him with the photo, the open folder and the phone.
 ~ danny_fate = "left"
 #set_global:danny_fate:left
 #complete_task:danny_choice_made
@@ -178,10 +178,10 @@ Narrator: You leave him with the photo, the open folder, and the phone. Whatever
         Danny Foster: I've made the call.
     }
     { danny_fate == "exposed":
-        Danny Foster: I'm still here. I said I would be.
+        Danny Foster: Still here. Was there something else?
     }
     { danny_fate == "left":
-        Danny Foster: Still deciding.
+        Narrator: He hasn't picked up the phone.
     }
     { danny_fate == "" or danny_fate == "ko":
         Narrator: He hasn't moved.
@@ -189,7 +189,7 @@ Narrator: You leave him with the photo, the open folder, and the phone. Whatever
 }
 + {flag_ftp_submitted and not danny_named_sites and danny_fate != "ko"} [Zero Day rehearses St. Catherine's before every healthcare job. Which of your sites run that build?]
     -> next_job
-+ {danny_fate == "protected"} [Danny's on the phone to SAFETYNET. Leave him to it.]
++ {danny_fate == "protected"} [Danny's waiting for SAFETYNET's car. Leave him to it.]
     Danny Foster: They're sending someone for me. Thank you. I mean it.
     ~ rest_quiet = true
     #exit_conversation

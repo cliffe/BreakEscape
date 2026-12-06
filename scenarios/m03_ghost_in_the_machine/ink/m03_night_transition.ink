@@ -4,6 +4,8 @@
 // saved (or she is knocked out). Synced globals only; no EXTERNAL getters.
 VAR receptionist_ko = false
 VAR victoria_ko = false
+// Seeded from the scenario global of the same name (set when Ffion's badge was cloned).
+VAR reception_badge_cloned = false
 // Pass 5 (P1-21): quiet flag so a reopen of this one-shot scene lands on a
 // re-entry line, not a blank [Continue]. Set after the narration and on exit.
 VAR scene_quiet = false
@@ -23,8 +25,12 @@ VAR scene_quiet = false
         Narrator: Sterling's card is saved in the cloner. You sign out at the front desk and walk out into the afternoon with the last of the visitors.
     }
 }
-Narrator: Eleven o'clock that night, you're back. The staff entrance takes the receptionist's badge without a murmur.
-Narrator: The main hallway is on its night lights. Somewhere off to the east, a guard's footsteps go round, and round again.
+{ reception_badge_cloned:
+    Narrator: Eleven o'clock that night, you're back. The receptionist's cloned badge opens the staff entrance.
+- else:
+    Narrator: Eleven o'clock that night, you're back, in through the staff entrance.
+}
+Narrator: The main hallway is on its night lights. Somewhere to the east, a guard is doing his rounds.
 { not victoria_ko:
     Narrator: Sterling has moved her laptop into the conference room tonight. The window there looks over the car park.
 }
