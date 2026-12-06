@@ -141,10 +141,21 @@ async function waitBrief(page, ms = 12000) {
   return until(async () => { const id = await activeId(page); return id !== null && id !== 'title-screen'; }, ms, 150);
 }
 async function closeMinigame(page) { await page.locator('#minigame-close').first().click(); await sleep(500); }
+// The first-run tutorial prompt can follow the brief; it is answered with a real click on "NO".
+async function clearPrompts(page) {
+  for (let i = 0; i < 4; i++) {
+    const no = page.locator('#tutorial-no');
+    if (await no.count() === 0 || !(await no.first().isVisible().catch(() => false))) break;
+    await no.first().click();
+    log(`  ${ts()} tutorial prompt answered NO`);
+    await sleep(600);
+  }
+}
 async function closeBrief(page) {
   await closeMinigame(page);
   await until(async () => (await activeId(page)) === null, 4000);
   await sleep(300);
+  await clearPrompts(page);
 }
 async function reload(page) {
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -185,7 +196,8 @@ async function takeFromCabinet(page, name) {
   await until(async () => { const id = await activeId(page); return id === 'container' || id === null; }, 5000);
   await sleep(700);
 }
-const completionToasts = async (page) => (await toasts(page)).filter((t) => /complete/i.test(t) && !/mission brief/i.test(t));
+// The task toast only ('Objective Complete!' is the aim's own toast and is counted apart)
+const completionToasts = async (page) => (await toasts(page)).filter((t) => /^Task Complete/i.test(t));
 
 async function modeReloadDebounce(page) {
   if (!await m01Ready(page)) return;
@@ -294,8 +306,14 @@ async function enterRoom(page, room) {
   await until(async () => (await page.evaluate(() => window.currentPlayerRoom)) === room, 8000);
   await sleep(600);
 }
+const trail = []; let lastId = '<unset>';
 async function modeWait(page) {
   if (await taskStatus(page, WAIT_TASK) === null) { skipped = 'not a test_collect_wait game'; return; }
+  const poller = setInterval(() => { void activeId(page).then((id) => { if (id !== lastId) { trail.push({ t: Date.now(), id }); lastId = id; } }).catch(() => {}); }, 60);
+  try { await modeWaitBody(page); } finally { clearInterval(poller); }
+}
+const chatOpenings = () => trail.filter((x) => x.id === 'person-chat').length;
+async function modeWaitBody(page) {
   await passTitle(page);
   const brief0 = await waitBrief(page, 6000);
   log(`  first load: brief shown=${brief0}`);
@@ -310,7 +328,7 @@ async function modeWait(page) {
   check(await taskCount(page, WAIT_TASK) === 2, `both notes counted on the client (${await taskCount(page, WAIT_TASK)})`);
   check(abortRule.hits >= 1, `the completion POST was attempted and aborted (hits ${abortRule.hits})`);
   check(await taskStatus(page, WAIT_TASK) !== 'completed', 'the task is not completed: the locksmith has not heard');
-  check((await events(page, /^conversation_/)).length === 0, 'no conversation opened while the POST was lost');
+  check(chatOpenings() === 0, 'no conversation opened while the POST was lost');
   check(invAnswers.filter((r) => r.ok).length >= 2, 'the server accepted both adds');
   await shot(page, 'lost');
 
@@ -335,7 +353,7 @@ async function modeWait(page) {
   check(await taskStatus(page, WAIT_TASK) === 'active', 'the task is still open in the archive');
   check(!!row && /task-waiting/.test(row.cls) && row.text.includes(WAIT_LINE), `the panel shows the task ticked-pending with the line "${WAIT_LINE}" (class "${row?.cls}")`);
   check(/2\/2/.test(row?.text || ''), `the panel reads 2 of 2 (${row?.text})`);
-  check((await events(page, /^conversation_/)).length === 0, 'no conversation opened in the archive');
+  check(chatOpenings() === 0, 'no conversation opened in the archive');
   await shot(page, 'waiting');
 
   await enterRoom(page, 'wait_workshop');
@@ -348,9 +366,8 @@ async function modeWait(page) {
   check(sent.length === 1 && got.length === 1 && got[0].status === 200, `exactly one completion POST, answered 200 (sent ${sent.length}, ${JSON.stringify(got.map((g) => g.status))})`);
   const ev = (await events(page, /^objective_task_completed:/)).filter((e) => e.startsWith(`objective_task_completed:${WAIT_TASK}`));
   check(ev.length === 1, `the completion event fired once (${JSON.stringify(ev)})`);
-  check((await activeId(page)) === 'person-chat', `the locksmith's conversation is open (${await activeId(page)})`);
-  const convEv = await events(page, /^conversation_/);
-  log(`  conversation events: ${JSON.stringify(convEv)}`);
+  check((await activeId(page)) === 'person-chat' && chatOpenings() === 1, `the locksmith's conversation is open, opened once (${await activeId(page)}, openings ${chatOpenings()})`);
+  log('  minigame trail: ' + trail.map((x) => `${new Date(x.t).toISOString().slice(11, 23)} ${x.id}`).join(' > '));
   log(`  toasts after reload: ${JSON.stringify(await toasts(page))}`);
   check((await completionToasts(page)).length === 1, `exactly one completion toast (${JSON.stringify(await completionToasts(page))})`);
   const rowDone = await panelRow(page, WAIT_TASK);
@@ -358,12 +375,11 @@ async function modeWait(page) {
   // Leave the chat, step out and back in: no second delivery.
   await closeMinigame(page);
   await until(async () => (await activeId(page)) === null, 5000);
-  const convBefore = (await events(page, /^conversation_started/)).length;
   await enterRoom(page, 'wait_archive');
   await enterRoom(page, 'wait_workshop');
   await sleep(2500);
   check(postsFor(WAIT_TASK, reloadAt).length === 1, 'leaving and re-entering sends no second completion POST');
-  check((await events(page, /^conversation_started/)).length === convBefore && (await activeId(page)) === null, 'leaving and re-entering opens no second conversation');
+  check(chatOpenings() === 1 && (await activeId(page)) === null, `leaving and re-entering opens no second conversation (openings ${chatOpenings()})`);
 }
 
 const MODES = { 'reload-debounce': modeReloadDebounce, 'lost-post': modeLostPost, wait: modeWait };
