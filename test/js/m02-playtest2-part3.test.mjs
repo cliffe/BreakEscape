@@ -143,7 +143,7 @@ const HAS = [
     ["S63 intro", "H", "Ward 3, Bed 4, Mr Pryce. His ventilator's out of sync and nothing carries the alarm to the desk."],
     ["S63 general", "H", "Bed 4 is alarming and nobody's coming for him. Ward 3, now. Talk to Mr Pryce and bag him by hand."],
     ["S63 safe", "H", "And the safe in the emergency store has the offline keys. You want both to recover on your own."],
-    ["S64", "H", "There's a hand bag clipped to the bed frame."],
+    ["S64", "H", "There's a breathing bag clipped to the bed frame."],
     ["S65 tonight", "H", "That's the last decision tonight."],
     ["D3", "H", "Send, and the other trusts and the press have it tonight. Don't, and it stays inside the hospital."],
     ["S65 honour", "H", "Then the only question is whether you honour it."],
