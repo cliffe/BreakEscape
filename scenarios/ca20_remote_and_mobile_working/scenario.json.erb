@@ -97,7 +97,7 @@
     "beanbarrow_copy": { "name": "BeanBarrow Guest", "wifi": { "ssid": "BeanBarrow Guest" } }
   },
   "timers": [
-    { "id": "ca20_t_wifi_nudge", "startOnGlobal": "ca20_cafe_open", "delayMs": 90000, "cancelOnGlobal": "ca20_cafe_done", "condition": "globalVars.ca20_wifi_pick === ''", "setGlobal": { "ca20_wifi_nudge": true } },
+    { "id": "ca20_t_wifi_nudge", "startOnGlobal": "ca20_cafe_open", "delayMs": 90000, "cancelOnGlobal": "ca20_cafe_done", "condition": "globalVars.ca20_wifi_pick === '' && !globalVars.ca20_hotspot_used && !globalVars.ca20_venue_accepted && !globalVars.ca20_copy_closed && !globalVars.ca20_copy_signed_in", "setGlobal": { "ca20_wifi_nudge": true } },
     { "id": "ca20_t_call", "startOnGlobal": "ca20_cafe_open", "delayMs": 120000, "cancelOnGlobal": "ca20_cafe_done", "condition": "!globalVars.ca20_call_due", "setGlobal": { "ca20_call_due": true } },
     { "id": "ca20_t_warn", "startOnGlobal": "ca20_cafe_open", "delayMs": 315000, "cancelOnGlobal": "ca20_cafe_done", "setGlobal": { "ca20_cafe_warn": true } },
     { "id": "ca20_t_cap", "startOnGlobal": "ca20_cafe_open", "delayMs": 360000, "cancelOnGlobal": "ca20_cafe_done", "setGlobal": { "ca20_cap_hit": true } }
@@ -597,9 +597,19 @@
               },
               {
                 "id": "venue_or_hotspot",
-                "label": "Used your phone's hotspot, or got online without giving a Wi-Fi page your work password",
+                "label": "Used your phone's hotspot, or joined the network the café's board names",
                 "safe": true,
                 "approvedRoute": true
+              },
+              {
+                "id": "joined_copy",
+                "label": "Joined the copy, then closed its sign-in page without typing",
+                "safe": false
+              },
+              {
+                "id": "joined_copy_moved",
+                "label": "Joined the copy and closed its sign-in page without typing, then moved to the hotspot or the café's own network",
+                "safe": false
               }
             ]
           },
@@ -686,6 +696,8 @@
           "cafe_wifi": {
             "sign_in_fake": "The stronger BeanBarrow Guest was a copy, run from a box in the plant in the corner and named letter for letter like the café's. You signed in on its page, so your work email and password would have gone to whoever runs that box, and by the afternoon someone could have signed in as you from across town.",
             "sign_in_planted": "The stronger BeanBarrow Guest was the copy you set up in the plant in the corner, named letter for letter like the café's. You signed in to your own trap. In an attacker's hands that page takes your work email and password, and by the afternoon someone could be signed in as you from across town.",
+            "joined_copy": "You joined the copy, then closed its sign-in page without typing. It never got your work password. While you were on it, though, your traffic ran through the box in the plant in the corner. Next time, ask the staff which network is theirs, or use your phone's hotspot.",
+            "joined_copy_moved": "You joined the copy, then closed its sign-in page without typing. It never got your work password. While you were on it, though, your traffic ran through the box in the plant in the corner. Switching to the hotspot or the café's own network took you off it.",
             "venue_or_hotspot": "You never gave a Wi-Fi page your work password, so the copy in the plant in the corner got nothing from you."
           },
           "train_screen": {
@@ -884,9 +896,9 @@
             {"eventPattern": "global_variable_changed:ca20_trap_caught", "condition": "value === true && !globalVars.ca20_trap_done", "delayMs": 2000, "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "trap_reasoning"},
             {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'cafe_day'", "onceOnly": true, "setGlobal": {"ca20_cafe_open": true}, "actions": [{"type": "remove_item", "item": "ca20_kit_rogue_ap"}], "conversationMode": "person-chat", "targetKnot": "cafe_day"},
             {"eventPattern": "global_variable_changed:ca20_copy_signed_in", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_twin_guest", "setGlobal": {"ca20_wifi_pick": "sign_in_fake"}},
-            {"eventPattern": "global_variable_changed:ca20_venue_accepted", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "venue_or_hotspot"}},
-            {"eventPattern": "global_variable_changed:ca20_hotspot_used", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "venue_or_hotspot"}},
-            {"eventPattern": "global_variable_changed:ca20_copy_closed", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "venue_or_hotspot"}},
+            {"eventPattern": "global_variable_changed:ca20_venue_accepted", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in && !globalVars.ca20_copy_closed", "setGlobal": {"ca20_wifi_pick": "venue_or_hotspot"}},
+            {"eventPattern": "global_variable_changed:ca20_hotspot_used", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in && !globalVars.ca20_copy_closed", "setGlobal": {"ca20_wifi_pick": "venue_or_hotspot"}},
+            {"eventPattern": "global_variable_changed:ca20_copy_closed", "condition": "value === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "joined_copy"}},
             {"eventPattern": "workstation_owner_left:player_laptop", "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''", "setGlobal": {"ca20_laptop_left_lit": true}, "cooldown": 0},
             {"eventPattern": "workstation_owner_left:player_laptop", "condition": "data.screenLocked === true && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''", "setGlobal": {"ca20_laptop_pick": "take_it"}, "cooldown": 0},
             {"eventPattern": "item_picked_up:laptop", "condition": "data.itemId === 'player_laptop' && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''", "setGlobal": {"ca20_laptop_pick": "take_it"}, "cooldown": 0},
@@ -897,7 +909,7 @@
             {"eventPattern": "global_variable_changed:ca20_ordered", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
             {"eventPattern": "global_variable_changed:ca20_call_ended", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
             {"eventPattern": "global_variable_changed:ca20_cafe_done", "condition": "value === true && globalVars.ca20_cafe_open === true", "bark": "That's your day. Back to the kiosk when you're ready."},
-            {"eventPattern": "global_variable_changed:ca20_wifi_nudge", "condition": "value === true && !globalVars.ca20_cafe_done", "bark": "You still haven't got online. Your laptop's on your table."},
+            {"eventPattern": "global_variable_changed:ca20_wifi_nudge", "condition": "value === true && !globalVars.ca20_cafe_done && globalVars.ca20_wifi_pick === '' && !globalVars.ca20_hotspot_used && !globalVars.ca20_venue_accepted && !globalVars.ca20_copy_closed && !globalVars.ca20_copy_signed_in", "bark": "You still haven't got online. Your laptop's on your table."},
             {"eventPattern": "global_variable_changed:ca20_cafe_warn", "condition": "value === true && !globalVars.ca20_cafe_done", "bark": "Time's nearly up. Finish what you're doing and head back."},
             {"eventPattern": "global_variable_changed:ca20_twin_guest", "condition": "value === true", "onceOnly": true, "completeTask": "plant_the_box"},
             {"eventPattern": "global_variable_changed:ca20_trap_done", "condition": "value === true && !globalVars.ca20_twin_guest", "onceOnly": true, "skipTask": "plant_the_box"},
@@ -909,7 +921,9 @@
             {"eventPattern": "global_variable_changed:ca20_cap_hit", "condition": "value === true && !globalVars.ca20_call_due", "setGlobal": {"ca20_cafe_done": true}},
             {"eventPattern": "global_variable_changed:ca20_cap_hit", "condition": "value === true && globalVars.ca20_call_ended === true", "setGlobal": {"ca20_cafe_done": true}},
             {"eventPattern": "global_variable_changed:ca20_call_ended", "condition": "value === true && globalVars.ca20_cap_hit === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
-            {"eventPattern": "global_variable_changed:ca20_cap_hit", "condition": "value === true && globalVars.ca20_call_due === true && !globalVars.ca20_call_ended", "bark": "Lorna still needs that call finished. Answer if she's ringing, or ring her back, then finish up at the kiosk."}
+            {"eventPattern": "global_variable_changed:ca20_cap_hit", "condition": "value === true && globalVars.ca20_call_due === true && !globalVars.ca20_call_ended", "bark": "Lorna still needs that call finished. Answer if she's ringing, or ring her back, then finish up at the kiosk."},
+            {"eventPattern": "global_variable_changed:ca20_hotspot_used", "condition": "value === true && globalVars.ca20_cafe_open === true && globalVars.ca20_copy_closed === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "joined_copy_moved"}},
+            {"eventPattern": "global_variable_changed:ca20_venue_accepted", "condition": "value === true && globalVars.ca20_cafe_open === true && globalVars.ca20_copy_closed === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "joined_copy_moved"}}
           ]
         },
         {
