@@ -1166,7 +1166,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const top = feedbackScrollTop({
             scrollTop: pane.scrollTop, paneTop: pr.top, paneHeight: pane.clientHeight,
             startTop: card.getBoundingClientRect().top, endBottom: end.getBoundingClientRect().bottom,
-            verdictTop: target.getBoundingClientRect().top
+            verdictTop: target.getBoundingClientRect().top,
+            // an open question inside the card (call callback block) must stay in reach
+            actionBottom: pane.querySelector('.tri-callback')?.getBoundingClientRect?.().bottom
         });
         if (top === pane.scrollTop) return;
         if (typeof pane.scrollTo === 'function') pane.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });

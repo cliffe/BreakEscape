@@ -54,10 +54,12 @@ export function awarenessWeakestLineFor(kinds, it = 'it') {
  * it does not fit, put the verdict line (verdictTop) at the top, as before, unless Next would
  * then sit only a few pixels (NEXT_SLACK, under half a text line) below the pane edge: then scroll
  * those few pixels further, so the button is not left clipped (ca03 Fix 4b, 1000px viewport,
- * where verdict-to-Next was 8px taller than the pane). A taller card still keeps the verdict on top.
+ * where verdict-to-Next was 8px taller than the pane). A taller card still keeps the verdict on top,
+ * except that an open question in the card (actionBottom: the call callback block) is never left below
+ * the pane: scroll until its bottom shows, even if that cuts off the verdict line (ca03 R1205).
  */
 export const NEXT_SLACK = 12;
-export function feedbackScrollTop({ scrollTop, paneTop, paneHeight, startTop, endBottom, verdictTop }) {
+export function feedbackScrollTop({ scrollTop, paneTop, paneHeight, startTop, endBottom, verdictTop, actionBottom }) {
     const off = (v) => scrollTop + (v - paneTop);
     const start = off(startTop), end = off(endBottom);
     if (end - start <= paneHeight) {
@@ -66,6 +68,13 @@ export function feedbackScrollTop({ scrollTop, paneTop, paneHeight, startTop, en
         return scrollTop;
     }
     const verdict = off(verdictTop);
+    // A card that is taller than the pane and still holds a question to answer (the call's "which
+    // number do you ring" block): that question must stay reachable, so when it would fall below the
+    // pane with the verdict line at the top, scroll until its bottom is in view (verdict cut off).
+    if (Number.isFinite(actionBottom)) {
+        const act = off(actionBottom);
+        if (act - verdict > paneHeight) return Math.max(0, act - paneHeight);
+    }
     const over = end - verdict - paneHeight;
     if (over > 0 && over <= NEXT_SLACK) return Math.max(0, end - paneHeight);
     return Math.max(0, verdict);
