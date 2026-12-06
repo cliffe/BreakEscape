@@ -340,6 +340,53 @@
     .aw-debrief > .aw-band { margin-bottom: 8px; }
     .aw-debrief > .aw-heading { margin-bottom: 4px; }
 }
+/* Short landscape: the kiosk's first screen (the brief and its Start) is taller than the scroll area
+   (393px of panel in 282px at 844x390), so Start sat below the fold. Pin the brief's buttons to the
+   bottom of the scroll area. Behind each button a solid band in the screen colour with a 2px top line
+   (the look of the sticky Continue and Finish rows) runs edge to edge, so scrolled text never shows
+   around it. A sticky button is its own stacking context, so a ::before band at z-index -1 would paint
+   over the button's own fill: the button's fill and border move onto ::after (also at -1, later in
+   order, so on top of the band) and the button itself is transparent. The band overflows sideways, so
+   the short-height scroll area clips x. */
+@media (max-height: 500px) {
+    .epr-body { overflow-x: hidden; }
+    .epr-panel > .epr-start,
+    .epr-brief-card > .epr-next,
+    .epr-brief-card > .epr-back {
+        --epr-pin-fill: var(--aw-accent);
+        --epr-pin-line: var(--aw-accent);
+        position: sticky;
+        bottom: -2px;   /* the scroll area's 8px bottom padding counts, so the button rests 6px above its edge */
+        z-index: 2;
+        background: none;
+        border-color: transparent;
+    }
+    .epr-brief-card > .epr-back { --epr-pin-fill: #fff; --epr-pin-line: var(--aw-line); }
+    .epr-panel > .epr-start::before,
+    .epr-brief-card > .epr-next::before,
+    .epr-brief-card > .epr-back::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        left: -100vw;
+        right: -100vw;
+        top: -8px;
+        bottom: -8px;
+        background: var(--aw-surface, #f6f8f7);
+        border-top: 2px solid var(--aw-line, #cfd8d4);
+    }
+    .epr-panel > .epr-start::after,
+    .epr-brief-card > .epr-next::after,
+    .epr-brief-card > .epr-back::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: -2px;
+        box-sizing: border-box;
+        background: var(--epr-pin-fill);
+        border: 2px solid var(--epr-pin-line);
+    }
+}
 /* the runner focuses the debrief band by script (tabindex -1): no browser focus ring on it, the
    same convention as .epr-heading:focus (CSL R3 m3) */
 .aw-debrief > .aw-band:focus { outline: none; }
