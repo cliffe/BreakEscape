@@ -147,8 +147,12 @@ Method (do these; reading the diff alone is not a review):
    impossible combinations and say which. Record any state with no line, a line that is false
    in that state, a line that repeats on each talk, and any line that follows another badly.
 3. Reopen path: write a small node script in scratch that calls the engine's real
-   reopenWithCurrentGlobals with engine files and compiled ink from the export
-   (test/js/phone-reopen-stitch.test.mjs shows how to load it outside a browser). Run it on
+   reopenWithCurrentGlobals (a method of PhoneChatConversation in
+   public/break_escape/js/minigames/phone-chat/phone-chat-conversation.js) with engine files
+   and compiled ink from the export. test/js/phone-reopen-stitch.test.mjs is a working
+   pattern: it copies that file, ink-engine.js, npc-los.js and phone-chat-speaker.js into a
+   temp folder as .mjs, sets a stub window.gameState and loads inkjs from
+   public/break_escape/assets/vendor/ink.js. Run it on
    saved-state cases where a global changes while the conversation is parked in each knot
    that offers choices. A resumed conversation re-enters that knot, not start.
 4. Read each new or edited eventMapping: appended last, condition syntax, onceOnly, whether

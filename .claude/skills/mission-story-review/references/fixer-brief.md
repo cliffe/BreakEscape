@@ -82,8 +82,9 @@ Tests: each change gets a test that pins behaviour by text, not by line number o
 position. For each one, remove your change, run the test, confirm it fails, restore, and
 say so in the report.
 
-Commit by explicit paths after reading `git diff --cached --stat`. Commit before the checks
-if another agent shares the tree.
+Commit with `git commit -m "..." -- <path> <path>` (explicit paths; no attribution lines)
+after reading `git diff --cached --stat`. Commit before the checks if another agent shares
+the tree.
 
 Report file <path>: create it early and append as you go (if the Write is refused by file
 name, return it as your final message). It holds: commits; each check with its count; each

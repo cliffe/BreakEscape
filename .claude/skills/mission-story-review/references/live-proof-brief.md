@@ -4,7 +4,7 @@ Six variants: the transcript recorder, a blind route run, a targeted proof, the 
 
 Order of work for the proof matrix: **driver first, then rows.** An agent sent to prove a late-game state with no driver spends its context finding out how to get there (on m02 a Haiku agent managed about three rows that way). So a Sonnet agent first builds a driver that reaches each story state through real play (Variant D); matrix batches then start from a named state and only do the last step (Variant E).
 
-Models: recorder and matrix batches on Haiku; the driver, blind runs, the sync comparison and the diagnosis of any Haiku FAIL or STUCK on Sonnet. A Haiku failure is not a finding until Sonnet has reproduced it: on m02 five of five were script misreads. The usual causes, to rule out first:
+Models are as in SKILL.md "Model routing" (Haiku for the recorder and matrix batches, Sonnet for the rest and for diagnosis). A Haiku failure is not a finding until Sonnet has reproduced it: on m02 five of five were script misreads. The usual causes, to rule out first:
 
 - the script read the bridge's hint or minigame text and never the toast DOM;
 - the step that sets the state was never run (a note not opened, a container's contents not taken);
@@ -69,8 +69,9 @@ play or by new-game.sh shortcuts. (A targeted proof of one mapping may emit; it 
 Record every game id you create in your results file as you create it.
 
 Results file <path>: create it first and append each row's result as soon as you have it
-(row id, PASS / FAIL / STUCK / NOT RUN, game id, the quoted evidence). No flag values,
-passwords or codes in it.
+(row id, PASS / FAIL / STUCK / NOT RUN, game id, the quoted evidence). End it with a "Not run"
+list (rows, parts or routes you did not reach, and why). No flag values, passwords or codes
+in it.
 
 Do not run bin/test-js while a browser is open.
 

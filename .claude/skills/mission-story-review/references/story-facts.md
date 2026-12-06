@@ -8,7 +8,7 @@ It is used three ways:
 - every new or changed line is checked against section 4 (would this character know this yet?) and section 5 (is this number, name or time the one everybody else uses?);
 - a change to a fact in the game changes the file in the same commit.
 
-Worked example: `scenarios/m02_ransomed_trust/STORY_FACTS.md` (373 lines; if it is not on main yet, `git log --all -- scenarios/m02_ransomed_trust/STORY_FACTS.md` finds the commit).
+Worked example: `scenarios/m02_ransomed_trust/STORY_FACTS.md` (it lands on main after this skill; until then `git log --all -- scenarios/m02_ransomed_trust/STORY_FACTS.md` finds the commit).
 
 ## The nine sections
 
@@ -36,7 +36,7 @@ Rules for the content:
 
 ## Writing it
 
-Write the first full version in Phase 0, after the transcript and before the coherence read's findings are planned against. It takes one writer on the Opus-routed model, working from digests, not from the ink.
+Write the first full version in Phase 0 (SKILL.md), after the transcript and the digests and before any plan is written against the coherence read's findings. It takes one writer on the Opus-routed model, working from digests, not from the ink.
 
 1. **Digests by topic, not by file.** Task `haiku-reader` agents in parallel, one per topic: (1) clock and dates, (2) who knows what, with the gate for each line, (3) outcomes, read across credits, debrief, consoles and boards together, (4) numbers and names. Splitting the scenario file in halves instead separates an object from the lines that mention it, and the writer then infers wrongly from the gap.
 2. **Ask for tables keyed the way the file is**: per character, `line | gate condition | knot`. Ask for knot names always and line numbers second.

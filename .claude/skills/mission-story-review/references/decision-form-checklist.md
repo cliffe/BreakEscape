@@ -1,6 +1,6 @@
 # Decision form checklist
 
-The owner answers story calls on an artifact page, not in chat. A side session builds the page and sends its link to the main orchestrator, which adds it to its decisions list. m02's form: `tmp/handover/m02_dialogue/artifacts/decisions_r2/index.html` (15 decisions; listed in `artifacts/INDEX.md`).
+The owner answers story calls on an artifact page, not in chat (SKILL.md rule 10 says who publishes and who asks). m02's form was `tmp/handover/m02_dialogue/artifacts/decisions_r2/index.html` in the main checkout (15 decisions; listed in `artifacts/INDEX.md`; gitignored, so it may be absent).
 
 ## Before building
 
@@ -22,14 +22,13 @@ The owner answers story calls on an artifact page, not in chat. A side session b
 ## The page
 
 - [ ] One calm column of cards; a short intro saying what the playtester found and that the recommendation is pre-selected.
-- [ ] Inputs saved to localStorage under a key named for the mission and round (m02: `m02-decisions-r2`) and restored on load. A republish reloads the page, and answers kept only in the DOM are lost.
+- [ ] Every input saved to localStorage as it changes, under a key named for the mission and round (m02: `m02-decisions-r2`), and restored on load. A republish reloads the open page and wipes anything held only in the DOM.
 - [ ] A version value (`_ver`). When a republish redesigns decisions, bump it and reset only those decisions' answers.
 - [ ] A sticky footer with a count of answered decisions, "Reset to recommendations" and "Copy picks".
 - [ ] Copy picks follows AGENTS.md: one line per decision, `key (question title): choice - note`, so the pasted text makes sense alone. Add `[rec]` or `[CHANGED]` after the choice and put a long note on the next line. Fall back to a selectable textarea if the clipboard is refused.
 - [ ] Escape every string inserted into the page.
 - [ ] Pixel-art UI rules apply if the page imitates game UI; a plain document style is fine otherwise.
 
-- [ ] Every input is saved to localStorage as it changes and restored on load. A republish reloads the open page and wipes anything held only in the DOM.
 - [ ] Batch republishes; each one interrupts an owner who is part-way through.
 
 ## Calls the orchestrator made

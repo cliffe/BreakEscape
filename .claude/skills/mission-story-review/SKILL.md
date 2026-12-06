@@ -7,21 +7,21 @@ description: Story and dialogue rework of a finished Break Escape mission, read 
 
 Read a mission as one story, start to credits, and fix what a player would find confusing, flat or pointless. The other review skills judge a conversation at a time (`npc-dialog-review`) or a lock at a time (`mission-puzzle-chains`). This one asks whether the whole playthrough is a good story and a fun game, then reworks story structure, opposition, puzzles and lines together.
 
-m02 Ransomed Trust is the worked example; `references/m02-worked-example.md` says what was changed there, in which slices, and what each stage cost. This file and the references are enough to run the process on another mission. Where m02 is named below it is an example, not a rule: in m02 a remote attacker called Ghost tampers with a hospital ward's drug pump, and the player's choice of recovery route decides which patients die.
+m02 Ransomed Trust (`scenarios/m02_ransomed_trust`) is the first mission reworked this way and the worked example; `references/m02-worked-example.md` says what was changed there, in which slices, and what each stage cost. This file and the references are enough to run the process on another mission without having seen that work. Where m02 is named below it is an example, not a rule. For orientation: in m02 a remote attacker called Ghost tampers with a hospital ward's drug pump, and the player's choice of recovery route decides which patients die.
 
 Names used throughout: `<m>` is the short mission id (`m05`), used in output file names and test names; `<scenario>` is the scenario directory (`m05_insider_trading`), used in every command that takes a path or scenario name.
 
 The review rules are `docs/agents/STORY_COHERENCE_REVIEW_RULES.md` (S1 to S9, A1 to A4, P1 to P4, D1 to D6, and the feature menu) for structure, and `references/line-patterns.md` (L1 to L14) for single lines and objects. Every finding cites one of them and quotes the text.
 
-Read `AGENTS.md` before starting. Its sections "Iterating", "Choosing a model", "Writing a subagent prompt", "Asking the user for input", "Verifying work" and "Housekeeping" apply throughout and are not repeated here.
+Read `AGENTS.md` before starting. Its sections "Iterating", "Choosing a model", "Writing a subagent prompt", "Making judgements without asking", "Asking the user for input", "Verifying work" and "Housekeeping" apply throughout and are not repeated here. Where this skill and AGENTS.md disagree, AGENTS.md wins. "Phase" below always means a phase of this skill, not of the five-phase loop in AGENTS.md.
 
 References (this file is the procedure; they hold the detail):
 
 - `references/story-facts.md`: the nine-section shape of `STORY_FACTS.md`, how to write it from digests, how to keep it current.
 - `references/line-patterns.md`: the fourteen line and object patterns, applied to the whole mission.
-- `references/reviewer-brief.md`: paste-ready briefs for the coherence read, the pattern pass, plan reviews, build reviews and the new-lines dialogue review.
+- `references/reviewer-brief.md`: paste-ready briefs (Variants A to E) for the coherence read, the pattern pass, plan reviews, build reviews and the new-lines dialogue review.
 - `references/fixer-brief.md`: paste-ready brief for a slice builder or a review fixer, and how to check its claims.
-- `references/live-proof-brief.md`: briefs for the transcript recorder, blind route runs, targeted proofs, the proof driver, matrix batches and the sync comparison, with the safety block.
+- `references/live-proof-brief.md`: briefs (its own Variants A to F) for the transcript recorder, blind route runs, targeted proofs, the proof driver, matrix batches and the sync comparison, with the safety block. Below, "Variant" always comes with the file it belongs to.
 - `references/gotchas.md`: engine, story, harness and process traps.
 - `references/decision-form-checklist.md`: building the owner's decision form.
 - `references/m02-worked-example.md`: the finished m02 rework as an example.
@@ -31,10 +31,10 @@ References (this file is the procedure; they hold the detail):
 | Skill | Relation |
 |---|---|
 | `mission-alignment-plan`, `mission-puzzle-chains`, `scenario-design-review` | Earlier phases of the five-phase loop (AGENTS.md). Run them first on a draft mission; this skill assumes the mission already plays to the credits. P1 to P4 overlap with puzzle chains: when the plan changes lock order, hand the lock table to `mission-puzzle-chains` for its bug sweep. |
-| `npc-dialog-review` | Runs inside Phase 3 on every batch of new or changed lines, before voicing. It owns P14 (no riddle-speak) and the concision check 2l. |
+| `npc-dialog-review` | Runs inside this skill's Phase 3 on every batch of new or changed lines, before voicing. It owns P14 (no riddle-speak) and the concision check 2l. |
 | `playtest-scenario` | The driver for every live run here (the `window.__test` bridge). Its "Small things that have each cost a run" applies to every live brief. Where it differs from this skill on servers, see `references/live-proof-brief.md`, "Where this differs from playtest-scenario". |
-| `tts-audio` | Phase 3 voicing and every top-up after a fix batch. It needs a Gemini key, so voicing is not run from the keyless servers used for live proofs. |
-| `walkthrough-scenario`, `mission-lab-sheet` | Phase 5, last. |
+| `tts-audio` | Voicing in Phase 3 and every top-up after a fix batch. It needs a Gemini key, so voicing is not run from the keyless servers used for live proofs. |
+| `walkthrough-scenario`, `mission-lab-sheet` | This skill's Phase 5, last. |
 | `mission-office-life` | Separate. Office life never gates the story, and a story rework does not move office-life NPCs. |
 
 ## The loop
@@ -80,12 +80,12 @@ Build reviews work from the code and start before the live proofs, because a liv
    - A false condition stops the whole mapping, its `setGlobal` included. So never add a story condition to a mapping that also sets state other logic needs: append a new mapping for the conditional part.
    - A mapping must not test the flag it sets, because its delayed bark is re-checked and drops itself.
    - Run `tools/check_mapping_index_drift.rb main scenarios/<scenario>/scenario.json.erb` before every hash (against the merge base until main is merged in).
-   - Keep a fingerprint test of the mission's append order, with a mutation check that a swapped twin pair fails. m02's is in `test/js/m02-ghost-strike.test.mjs` (if it is not on main yet, `git log --all -- test/js/m02-ghost-strike.test.mjs` finds it).
+   - Keep a fingerprint test of the mission's append order, with a mutation check that a swapped twin pair fails. m02's is in `test/js/m02-ghost-strike.test.mjs`.
 6. **One settled-fate rule per life-or-death outcome.** Write it once as a condition and use the same rule in the credits, terminals, the debrief, the antagonist's lines and every ops board. Example, for one m02 patient: `patient_bed2_deceased || (arrest_known_at_decision && warning_seen && !ward_recovering)`. A screen that reads a different global for the same fate is a finding.
 7. **VM flags stay required and diegetic.** Agents never open SecGen XML, `scenarios/*/secgen/` or the four exploit field guides. Device addresses and similar details stay in the game layer. VM questions go to the user.
 8. **Shared tree.**
    - Work in a worktree on a branch, never on main.
-   - Stage explicit paths only, read `git diff --cached --stat`, and commit before any test or live run.
+   - Stage explicit paths only, read `git diff --cached --stat`, and commit with `git commit -m "..." -- <path> <path>` so another agent's staged files are not swept in. Commit before any test or live run. No attribution lines in commit messages.
    - Delete by moving to `tmp/delete/`.
    - Merge main into the branch after every train that lands, then re-run the drift check and the mission's tests.
 9. **Every new mechanic gets full tests:** unit tests, a demo in an existing test scenario, and a live headless proof. A new Mission row needs the owner, through the main orchestrator; fold demos into an existing non-fixture test scenario instead (grep Hacktivity's `test/` first).
@@ -104,7 +104,7 @@ Build reviews work from the code and start before the live proofs, because a liv
 - `EXISTING_INVENTORY.md`, `FEATURE_PROBE.md`, `OPEN_CHECKS.md`, `story_facts/digest_<topic>.md` (Phase 0 digests).
 - `patterns/PATTERN_PASS_<act>.md` (the whole-mission pattern pass).
 - `OWNER_PICKS.md`; `artifacts/INDEX.md` and each form's source.
-- `PLAN/` (`00_shared.md`, one file per slice, `90_proofs.md`) and `PLAN_REVIEW_R<n><part>.md`; for a redesign sub-loop, `DESIGN_<topic>_R<n>.md` with its reviews.
+- `PLAN_R<n>.md` (the whole plan, rounds 1 to 4 until it is split), then `PLAN/` (`00_shared.md`, one file per slice, `90_proofs.md`) and `PLAN_REVIEW_R<n><part>.md`; for a redesign sub-loop, `DESIGN_<topic>_R<n>.md` with its reviews.
 - `engine/` (engine slice reports), `slices/` (slice reports, handovers, blind runs, shots), `reviews/` (build reviews and fix logs).
 - `proofs/lib/` (the proof driver and its README), `proofs/PROOFS_BATCH<n>.md`, `proofs/SYNC_COMPARE_MAIN.md`.
 - `RESUME.md`: the orchestrator's resume log. A timestamped line per event, what is running and what comes next, a numbered handoff block before any compaction, every game id used (never reuse one), calls made on the owner's behalf, and open owner asks.
@@ -116,7 +116,7 @@ Build reviews work from the code and start before the live proofs, because a liv
   - every choice menu with all options shown and the one taken marked;
   - notes, terminals, toasts, objectives, barks and phone messages;
   - a one-line door log saying how each door opened.
-- [ ] Split the run into parts of about 80 tool calls, one fresh game per part (m02 needed three parts at first and five on the re-capture). Brief from `references/live-proof-brief.md`, recorder variant. The recorder appends to the file as it goes.
+- [ ] Split the run into parts of about 80 tool calls, one fresh game per part (m02 needed three parts at first and five on the re-capture). Brief from `references/live-proof-brief.md`, Variant A (recorder). The recorder appends to the file as it goes.
 - [ ] Recorder model: Haiku first. If Haiku stalls on a harness step (m02 part 1 stuck at a key-mode picker), re-run that part on Sonnet.
 - [ ] **Digest before planning.** Planners and reviewers work from digests, because the scenario and ink together do not fit beside a plan in one context.
   - A `haiku-reader` writes `EXISTING_INVENTORY.md`: aims, tasks, globals, mappings, timers, NPCs and items, with file:line.
@@ -136,7 +136,7 @@ Build reviews work from the code and start before the live proofs, because a liv
 
 ## Phase 1: owner decisions
 
-Decisions come in two waves, and both go through a form (`references/decision-form-checklist.md`).
+Decisions come in two waves, and both go through a form (`references/decision-form-checklist.md`). The first wave comes before the plan is written; the second comes during Phase 2, after plan round 4.
 
 - [ ] **Direction, before the plan.** From the coherence notes, list the calls that set the shape of the rework. m02's: no riddles, drop the up-front badge premise in favour of `lockedHint`, rework the cover and the antagonists, write review rules for later missions. The plan is written against these answers.
 - [ ] **Picks, after plan round 4.** The plan's "Settled decisions" section lists each remaining call with options. They go on one form:
@@ -173,7 +173,7 @@ Decisions come in two waves, and both go through a form (`references/decision-fo
 - [ ] **Adjacent text.** For each fact the plan changes, it lists every other place that states it: objective titles, choice text, credits, ops boards, barks, timed texts, hints, notes.
 - [ ] **Review rounds** (`references/reviewer-brief.md`, Variant C).
   - Round 1 on the Opus-routed model. Later rounds follow AGENTS.md "Cheaper later rounds": Sonnet deltas from round 4, or after a round with no blockers or majors; back to the Opus-routed model after a Sonnet major or a new design decision.
-  - After each round the planner **rewrites the plan as a standalone document**: no "changed in R2", no finding numbers, no "was" or "previously", nothing that needs the reviews to make sense. Builders read the plan cold, and a plan that argues with its reviews gets built wrongly.
+  - After each round a planner (Sonnet from the findings file, as AGENTS.md "Brief for small contexts" has it; the Opus-routed model only when the rewrite needs a new design decision) **rewrites the plan as a standalone document**: no "changed in R2", no finding numbers, no "was" or "previously", nothing that needs the reviews to make sense. Builders read the plan cold, and a plan that argues with its reviews gets built wrongly.
   - Split reviewers and rewriters by plan file from round 2, and tell each what has already landed.
   - Every finding gets an outcome in the review file: fixed, withdrawn with the reason, or deferred with the reason.
   - **Five rounds at least, five at most** unless a blocker is open. AGENTS.md "Iterating" says two to five; the owner's full-rounds rule (15 Nov 2026, also stated in `mission-office-life`) makes five the minimum for phases like this one, with minors only after round 5. Leftover majors and minors go in the plan as open, with the reason.
@@ -204,7 +204,7 @@ For each content slice:
 - [ ] Commit the slice by explicit paths. Write `slices/S<n>_REPORT.md`: commits, checks with counts, new and changed voiced lines (old → new), facts changed that `STORY_FACTS.md` must follow, a skipped list with reasons, carry-overs for later slices, and what was not checked.
 - [ ] **Dialogue review, then voicing**, once the line-writing slices are done:
   - Run `npc-dialog-review` on the inventory of new and changed voiced lines only (`references/reviewer-brief.md`, Variant E), and fix them. It reads each line in its knot, so it also finds faults in the logic around the lines: m02's found a guard that let one character say a patient had been brought back after another had said she died.
-  - Voice with `tts-audio`. Voicing is accepted without asking (owner, 22 Nov); ask only about lines whose reading is uncertain. Baked-FX voices (Ghost, the Architect) need `tools/voice_fx/bake.py bake` then `bake.py check --spectral` before the commit (tts-audio rule 11).
+  - Voice with `tts-audio`, once the dialogue review is clean (AGENTS.md: generate a mission's audio only after its dialogue is signed off). Voicing is accepted without asking (owner, 22 Nov); ask only about lines whose reading is uncertain. Baked-FX voices (Ghost, the Architect) need `tools/voice_fx/bake.py bake` then `bake.py check --spectral` before the commit (tts-audio rule 11).
   - Text messages and terminal text are not voiced. Check the terminal-voice behaviour before counting a phone character's lines (m02's estimate of 47 clips became 294 once the briefing, debrief and video-call lines were counted).
   - After every later fix batch that changes a voiced line, top up the clips in the same batch.
 
@@ -217,30 +217,30 @@ For each content slice:
 - [ ] One reviewer per round builds the **outcome × route × voice table**: for each death or other outcome, per route, what every character, board, console, debrief and credits line says about it. Two voices that disagree is a major.
 - [ ] The reviewer checks the previous round's claims: each fix's test fails with the fix removed, each "skipped" reason holds, and the full list of the mission's test files passes.
 - [ ] A Sonnet fixer closes the findings the orchestrator has decided. When a server is running from the story worktree, the fixer works in a side worktree on its own branch; fast-forward the story branch to it (`merge --ff-only`) when the live run ends.
-- [ ] Later rounds are deltas on a fresh export: Sonnet from round 4 or after a clean round. A round that found a major sends the next one back to the Opus-routed model; a Sonnet round's major may stay on Sonnet when the fix is text or tests only (say why in the log).
-- [ ] At least five rounds (owner's full-rounds rule). After round 5, minors only; a round past 5 runs only while a major or blocker is open.
+- [ ] Later rounds are deltas on a fresh export, routed as in Phase 2. A Sonnet round's major sends the next round back to the Opus-routed model, except where the fix is text or tests only (say why in the log).
+- [ ] At least five rounds (owner's full-rounds rule, Phase 2). After round 5, minors only; a round past 5 runs only while a major or blocker is open.
 
 ## Phase 4: live proofs
 
 All live work follows `references/live-proof-brief.md`: fresh games only, a mission check before any write, never a global written or a game row edited, every game id recorded, one headless browser at a time, a keyless server started from the worktree on :3002 (another free port if it is taken; never :3000, :3001, :3085 or :3086), stopped with the stop script.
 
-- [ ] **Proof driver first** (Sonnet; Variant D). A node module with `reachState` to each story state through real play, each state proven twice and once across a reload, and a README of timings and pitfalls. Without it every proof agent spends its context finding the way to the state it was sent to check.
-- [ ] **Proof matrix in batches** (Haiku; Variant E). Rows come from the plan's `90_proofs.md` and from reviewers' "needs live check" lists. About six rows a batch, one batch at a time, results written row by row. Every matrix has reload rows and lost-sync rows.
+- [ ] **Proof driver first** (Sonnet; `live-proof-brief.md` Variant D). A node module with `reachState` to each story state through real play, each state proven twice and once across a reload, and a README of timings and pitfalls. Without it every proof agent spends its context finding the way to the state it was sent to check.
+- [ ] **Proof matrix in batches** (Haiku; `live-proof-brief.md` Variant E). Rows come from the plan's `90_proofs.md` and from reviewers' "needs live check" lists. About six rows a batch, one batch at a time, results written row by row. Every matrix has reload rows and lost-sync rows.
 - [ ] **A Haiku FAIL or STUCK goes to Sonnet for diagnosis** before it counts (all five on m02 were script misreads). Read `references/gotchas.md`, "Harness artefacts", before filing anything about toasts, credits or missing lines.
 - [ ] **After any merge that touches sync, objectives or reload code**, main included, re-run the lost-sync and reload rows.
-- [ ] **Blind route runs** (Sonnet, one route per agent, one after another).
+- [ ] **Blind route runs** (Sonnet, one route per agent, one after another; `live-proof-brief.md` Variant B).
   - The tester has the student materials only, plays as a first-time player, and reports drag, confusion, meaningful choices and what they learned, with exact quotes.
   - Shortcut to near the part under test with `new-game.sh` (`--complete-task`, `--set`, `--unlock`, `--submit-flag`, `--start-room`, `--give`, `--carry-npc`) and log every shortcut. Things set by a shortcut are "exercised, not earned" in the earned-secrets table (`playtest-scenario`), and the run is not a pass until `tools/playtest/verify-run.rb` shows progress on the server (AGENTS.md "Verifying work").
   - One agent covers one route to the credits. m02 needed six runs to see the strike, each restore route, the endings and the credits.
   - Each run's findings go to one fix batch before the next run starts.
-- [ ] **Targeted proofs** for anything a reviewer marks "needs live proof". Write the question as yes or no, with the evidence that settles it. Two from m02:
+- [ ] **Targeted proofs** (`live-proof-brief.md` Variant C) for anything a reviewer marks "needs live proof". Write the question as yes or no, with the evidence that settles it. Two from m02:
   - "Do the antagonist's texts reach a player who never picks up the device they arrive on?" Partly: three texts were gated on first contact, and a post-decision scene had no mapping that reached it.
   - "Do the credits roll?" Yes, for about 55 s, one banner at a time; the recorder had started watching after the roll ended.
 - [ ] **Re-capture the transcript** after the build, with the same recorder rules, into `<m>_playthrough_transcript_r2.md`. Cover the routes the first transcript missed and the credits banners per route.
 - [ ] **Second coherence read** (Opus-routed) of the new transcript into `coherence_notes_r2.md`. m02's found a good story with four majors still open: an unsignposted channel, stale routing on the other visit order, one route that beat another on every axis, and a strike not tied to the choice.
   - Fix the majors in one batch, delta-review it on Sonnet, and prove any channel claim live.
   - A finding that is really an owner call (in m02, one recovery route being better than another in every respect) goes to the main orchestrator's list; don't decide it.
-- [ ] **Sync comparison with main** (Sonnet; Variant F): the same route on main and on the branch, counting and sizing `/sync_state` bodies and naming any key that grows. The rework must add no synced state that grows and is re-sent; growth present on both sides goes to the main orchestrator as an engine issue.
+- [ ] **Sync comparison with main** (Sonnet; `live-proof-brief.md` Variant F): the same route on main and on the branch, counting and sizing `/sync_state` bodies and naming any key that grows. The rework must add no synced state that grows and is re-sent; growth present on both sides goes to the main orchestrator as an engine issue.
 
 **Done when** every route reaches the credits in a blind run or the re-capture, every matrix row and "needs live proof" question has a result with evidence, the sync comparison shows no new growing key, and the second coherence read has no open majors except those handed to the owner.
 
@@ -270,11 +270,11 @@ All live work follows `references/live-proof-brief.md`: fresh games only, a miss
 |---|---|
 | Digests of ink, plans, review piles and logs | `haiku-reader` |
 | Transcript recorder, proof-matrix batches, lookups | Haiku; Sonnet diagnoses any FAIL, STUCK or stall |
-| Coherence reads, pattern pass, facts-file writer, planners, designers, round-1 to round-3 and post-major reviews, new-lines dialogue review, design-heavy slices, engine design | The Opus-routed agent type (AGENTS.md "Choosing a model": `opus55`, unless the owner has a swap in force) |
+| Coherence reads, pattern pass, facts-file writer, planners, designers, round-1 to round-3 and post-major reviews, new-lines dialogue review, design-heavy slices, engine design | The Opus-routed agent type. AGENTS.md "Choosing a model" names the current one (an owner swap can change it), so look it up rather than copying a name from here |
 | Delta reviews from round 4 or after a clean round, plan merges, consistency checks, builders, fixers, the proof driver, sync comparison, blind route runs, docs, voicing | Sonnet |
-| Social-engineering text (pretexting, phishing) | `opus48` on a CVP account |
+| Social-engineering text (pretexting, phishing) | The agent type AGENTS.md "Which work goes to `opus48`" names for it |
 
-Name the model on every Agent call. Every multi-step brief carries the handover rule: at about 150k tokens or 80 tool calls, commit, append a handover section to the report file, report back in 15 lines or fewer and stop. Agents write their report file from the first few calls, so a stop loses nothing. Reviewers on the Opus-routed model keep "review" in the launch description so the context guard gives them more room. The orchestrator keeps `RESUME.md` current after every launch and every result, because its own context is compacted too.
+Name the model on every Agent call. Every multi-step brief carries the handover rule (AGENTS.md "Writing a subagent prompt"): at about 150k tokens or 80 tool calls, commit, append a handover section to the report file, report back in 15 lines or fewer without scenario text, and stop. Agents write their report file from the first few calls, so a stop loses nothing. The orchestrator gives the next agent the note's path and does not open the note itself. Reviewers on the Opus-routed model keep "review" in the launch description so the context guard gives them more room (200k soft, 300k firm). The orchestrator keeps `RESUME.md` current after every launch and every result, because its own context is compacted too.
 
 ## Gotchas
 

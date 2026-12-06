@@ -59,7 +59,7 @@ The new-lines dialogue review between rounds 3 and 4 kept all 32 lines and found
 
 Live proofs: a first Haiku batch without a driver managed about three rows. A Sonnet-built driver (`reachState` to the credits on four routes, about five minutes a route) then fed batches of six. Five Haiku failures were diagnosed on Sonnet as script misreads. The sync comparison showed the same growth on main and on the branch (a phone state re-sent whole), which went to the main orchestrator as an engine issue.
 
-`STORY_FACTS.md` was written late in this pass from four topic digests, and writing it turned up inconsistencies in the source (its section 9) that then needed their own fix pass. Written in Phase 0, the same file would have briefed every reviewer; that is why the skill now puts it there.
+`STORY_FACTS.md` was written late in this pass from four topic digests, and writing it turned up inconsistencies in the source (its section 9) that then needed their own fix pass. Written in Phase 0, the same file would have briefed every reviewer; that is why this skill puts it there.
 
 ## What it cost, in rounds
 
