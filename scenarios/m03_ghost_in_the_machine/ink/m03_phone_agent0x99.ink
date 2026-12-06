@@ -590,11 +590,11 @@ Go on. What does it say?
 -> directive_answer_choices
 
 === directive_answer_choices ===
-+ {not directive_decoded} [Hospitals on generator first, then grid storage and substations. Zero Day supplies, Critical Mass executes. Winter.]
++ {not directive_decoded} [It starts next year, once the money's in.]
     -> directive_wrong
-+ {not directive_decoded} [Grid storage and substations first. Then hospitals, once they're running on generator. Zero Day supplies, Critical Mass executes. Winter.]
++ {not directive_decoded} [It starts within weeks, this winter.]
     -> directive_right
-+ {not directive_decoded} [Grid storage and substations first. Then hospitals, once they're running on generator. Critical Mass supplies, Zero Day executes. Winter.]
++ {not directive_decoded} [It's on hold until the Architect names a date.]
     -> directive_wrong
 + [I haven't got it to read yet. I'll come back to you.]
     -> directive_later

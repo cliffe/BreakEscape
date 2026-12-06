@@ -304,13 +304,24 @@ test('A13: the KO line says the card came off, and does not say she is wearing i
     assert.ok(!/wearing|clone it while/.test(t));
     assert.ok(t.includes('There\'s a spare in your kit'));
 });
-test('M2: every directive answer names hospitals on generator, so the right one is not given away', () => {
+test('R3 m1: the directive labels test the timing only the decoded text gives', () => {
     const s = run('m03_phone_agent0x99.json', {}, 'directive_answer_choices');
-    assert.equal(s.choices.filter(c => /hospitals/i.test(c) && /generator/i.test(c)).length, 3);
-    // m1: the wrong answers differ from the right one only in what a reader of the decoded text has (order, who supplies); season is shared
-    assert.equal(s.choices.filter(c => /Winter/.test(c)).length, 3);
-    assert.equal(s.choices.filter(c => /Zero Day supplies, Critical Mass executes/.test(c)).length, 2);
-    assert.equal(s.choices.filter(c => /Critical Mass supplies, Zero Day executes/.test(c)).length, 1);
+    const labels = s.choices.filter(c => !/read yet/.test(c));
+    assert.equal(labels.length, 3);
+    assert.equal(labels.filter(c => /within weeks/.test(c)).length, 1, 'exactly one label says within weeks');
+    assert.ok(!labels.some(c => /hospital|generator|Zero Day|Critical Mass/i.test(c)), 'no label names hospitals or the roles');
+    // the right label sets directive_decoded, the others set the guess flag
+    const pick = (needle) => {
+        const st = story('m03_phone_agent0x99.json');
+        st.ChoosePathString('directive_answer_choices');
+        while (st.canContinue) st.Continue();
+        st.ChooseChoiceIndex(st.currentChoices.findIndex(c => c.text.includes(needle)));
+        while (st.canContinue) st.Continue();
+        return st.variablesState;
+    };
+    assert.equal(pick('within weeks').directive_decoded, true);
+    assert.equal(pick('next year').directive_guessed, true);
+    assert.equal(pick('on hold').directive_guessed, true);
 });
 
 // ---- A14 / M6: the name Zero Day is offered only after Ffion has said it.
@@ -361,23 +372,82 @@ test('M1: signing in no longer puts her on the phone before her directions', () 
     const o = out.join('\n');
     assert.ok(o.indexOf('Go on, then') < o.indexOf('desk phone starts ringing'), 'the call comes as the player leaves');
 });
-test('M1: back at a locked reader, she owns up to the call once', () => {
-    const vars = { badge_received: true, conference_reader_tried: true, reception_badge_cloned: false };
-    // A reopen re-enters the hub (the engine restores the story at the hub choices, never start), so the test runs the hub.
-    const LINE = "I can't get you through";
-    const a = run('m03_npc_ffion_rees.json', { ...vars, ffion_phone_rang: true }, 'hub');
-    assert.ok(a.text.includes(LINE));
-    assert.ok(a.choices.some(c => c.startsWith('Lean in and let the cloner')));
-    const b = run('m03_npc_ffion_rees.json', { ...vars, ffion_phone_rang: true, buzzer_line_said: true }, 'hub');
+// Drives the real path: sign in, leave, save the story state, restore it into a fresh story, and re-enter the hub as a reopen does.
+function reopenAfterSignIn(route) {
+    const s = story('m03_npc_ffion_rees.json');
+    s.variablesState.mission_phase = '';
+    s.ChoosePathString('badge_process');
+    while (s.canContinue) s.Continue();
+    for (const label of route) {
+        const i = s.currentChoices.findIndex(c => c.text.startsWith(label));
+        assert.ok(i >= 0, label);
+        s.ChooseChoiceIndex(i);
+        while (s.canContinue) s.Continue();
+    }
+    const saved = s.state.toJson();
+    return { s, saved };
+}
+function visit(saved, globals) {
+    // returns the lines of one reopen (hub entry) and the new saved state
+    const r = story('m03_npc_ffion_rees.json');
+    r.state.LoadJson(saved);
+    for (const [k, v] of Object.entries(globals)) r.variablesState[k] = v;
+    r.ChoosePathString('hub');
+    const lines = [];
+    while (r.canContinue) lines.push(r.Continue().trim());
+    return { text: lines.join('\n'), choices: r.currentChoices.map(c => c.text), saved: r.state.toJson(), r };
+}
+const LINE = "I can't get you through";
+const ROUTES = [
+    ['Where do I sign?', 'I should head to the conference room'],
+    ['I\'ll just sign and go through'],
+];
+test('M1/R3 m4: back at a locked reader, she owns up to the call once (sign in, leave, save, restore, re-enter)', () => {
+    for (const route of ROUTES) {
+        const { s, saved } = reopenAfterSignIn(route);
+        // the leave choice must have cleared hub_quiet by the time the hub ran
+        assert.equal(s.variablesState.badge_received, true, route.join('>'));
+        const globals = { conference_reader_tried: true, reception_badge_cloned: false };
+        const first = visit(saved, globals);
+        assert.ok(first.text.includes(LINE), `${route.join('>')}: line on first return`);
+        assert.ok(first.choices.some(c => c.startsWith('Lean in and let the cloner')));
+        // leave again and come back: once only
+        const second = visit(first.saved, globals);
+        assert.ok(!second.text.includes(LINE), `${route.join('>')}: not repeated`);
+    }
+});
+test('R3 m2: after a reload (start) the pending buzzer line is not swallowed by the greeting', () => {
+    const vars = { badge_received: true, conference_reader_tried: true, reception_badge_cloned: false, ffion_phone_rang: true };
+    const a = run('m03_npc_ffion_rees.json', vars, 'start');
+    assert.ok(a.text.includes(LINE), 'line plays at the first return after a reload');
+    assert.ok(!/Back again|Hiya again|regular/.test(a.text));
+    const b = run('m03_npc_ffion_rees.json', { ...vars, buzzer_line_said: true }, 'start');
     assert.ok(!b.text.includes(LINE));
-    const c = run('m03_npc_ffion_rees.json', { ...vars, ffion_phone_rang: true, reception_badge_cloned: true }, 'hub');
-    assert.ok(!c.text.includes(LINE));
-    // closed with X before the ring played: no "that call ran on"
-    const d = run('m03_npc_ffion_rees.json', { ...vars, ffion_phone_rang: false }, 'hub');
-    assert.ok(!d.text.includes(LINE));
-    // the line is not left in start, which a reopen never runs
-    const e = run('m03_npc_ffion_rees.json', { ...vars, ffion_phone_rang: true }, 'start');
-    assert.ok(!e.text.includes(LINE));
+    assert.ok(/Back again|Hiya again|regular/.test(b.text), 'greeting once the line is said');
+});
+test('R3 m3: closed before the ring, then tried the reader: the not-ringing variant, once, never both', () => {
+    const VARIANT = "Sorry, love. The buzzer's playing up";
+    const vars = { badge_received: true, conference_reader_tried: true, reception_badge_cloned: false };
+    const a = run('m03_npc_ffion_rees.json', { ...vars, ffion_phone_rang: false }, 'hub');
+    assert.ok(a.text.includes(VARIANT));
+    assert.ok(!a.text.includes('that call ran on'));
+    // via the real flag: said once, and the ring variant never follows
+    const s = story('m03_npc_ffion_rees.json');
+    for (const [k, v] of Object.entries({ ...vars, ffion_phone_rang: false })) s.variablesState[k] = v;
+    s.ChoosePathString('hub');
+    while (s.canContinue) s.Continue();
+    assert.equal(s.variablesState.buzzer_line_said, true);
+    s.variablesState.ffion_phone_rang = true;
+    s.ChoosePathString('hub');
+    const l = [];
+    while (s.canContinue) l.push(s.Continue().trim());
+    assert.ok(!l.join('\n').includes(LINE) && !l.join('\n').includes(VARIANT), 'never both, never twice');
+    // not after the badge is cloned
+    const c = run('m03_npc_ffion_rees.json', { ...vars, ffion_phone_rang: false, reception_badge_cloned: true }, 'hub');
+    assert.ok(!c.text.includes(VARIANT));
+    // not before the reader was tried
+    const d = run('m03_npc_ffion_rees.json', { ...vars, conference_reader_tried: false, ffion_phone_rang: false }, 'hub');
+    assert.ok(!d.text.includes(VARIANT));
 });
 
 // ---- M5: Sterling says only what she can infer.

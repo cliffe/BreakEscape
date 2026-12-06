@@ -48,8 +48,11 @@ VAR buzzer_line_said = false
 { badge_received:
     #display:receptionist-friendly
     // D3-20: varied re-entry.
-    Ffion Rees: {&Back again? Forgotten something?|Hiya again.|You're getting to be a regular.}
-    ~ hub_quiet = true
+    // R3 m2: a reload restarts her story here, so a pending buzzer line is left to the hub instead of being swallowed by this greeting.
+    { not (conference_reader_tried and not reception_badge_cloned and not buzzer_line_said):
+        Ffion Rees: {&Back again? Forgotten something?|Hiya again.|You're getting to be a regular.}
+        ~ hub_quiet = true
+    }
     -> hub
 }
 
@@ -171,9 +174,14 @@ Ffion Rees: First time at a place like this, is it?
     - else:
         // R2 fix (M1): a reopen lands here, never in start. The buzz she promised never came; the reader is still locked.
         // Gated on the ring having played, so a player who closed with X (no call heard) never gets "that call ran on".
-        { badge_received and ffion_phone_rang and conference_reader_tried and not reception_badge_cloned and not buzzer_line_said:
+        { badge_received and conference_reader_tried and not reception_badge_cloned and not buzzer_line_said:
             ~ buzzer_line_said = true
-            Ffion Rees: Sorry, that call ran on. The buzzer's playing up, I can't get you through.
+            { ffion_phone_rang:
+                Ffion Rees: Sorry, that call ran on. The buzzer's playing up, I can't get you through.
+            - else:
+                // R3 m3: the player closed before the ring, then tried the reader. One buzzer line a game, never both.
+                Ffion Rees: Sorry, love. The buzzer's playing up, I can't get you through.
+            }
         - else:
             Ffion Rees: {&Anything else, love?|What else can I do for you?|Still here? I don't mind.}
         }
