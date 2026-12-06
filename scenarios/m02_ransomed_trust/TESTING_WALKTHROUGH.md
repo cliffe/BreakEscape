@@ -334,7 +334,7 @@ Holds only the two **discovery** tasks. The naming payoff lives in the next aim 
 | `flag_ssh_submitted` … `flag_ghost_log_submitted`            | Handler `setGlobal` on each flag task                                                           |
 | `backdoor_fully_exploited`, `insider_badge_id_found`         | Handler, on `submit_ghost_log_flag`                                                             |
 | `unmask_db_window` (task)                                    | Handler, on `submit_proftpd_flag` (round 1)                                                      |
-| `lore_ghosts_manifesto_found` / `insider_method_confirmed`   | ENTROPY Staging Cache contents                                                                  |
+| `lore_ghosts_manifesto_found` / `insider_method_confirmed`   | ENTROPY Lockbox contents                                                                        |
 | `pin_cracker_found`                                          | PIN Cracker `onPickup`                                                                          |
 | `insider_evidence_partial`                                   | Proposal, Night Rota, Val's notebook, Val's drill question, Kim's `fire_drill`, ENTROPY Asset Tag, Night Handover Board |
 | `inspected_asset_post`                                       | Night Security Post Log `onRead`                                                                |
@@ -346,13 +346,13 @@ Holds only the two **discovery** tasks. The naming payoff lives in the next aim 
 | `player_was_ko`                                              | Handler, on the engine's `player_ko` event                                                      |
 | `insider_identified`                                         | The player naming him: HaX `badge_named_reeves` or Reeves `name_him`                            |
 | `insider_confronted` + `insider_asset_arrested` / `_escaped` | Reeves confrontation or ambush (`insider_ambushed`, walk-out)                                   |
-| `awaiting_ambush`                                            | Press terminal `close_decision` when the insider was never named                                |
+| `awaiting_ambush`                                            | Comms relay `close_decision` when the insider was never named                                |
 | `ghost_offer_made` / `ghost_deal_accepted` / `ghost_deal_refused` / `ghost_keys_used` | Ghost's console video call / the console's Ghost source              |
 | `raval_ko`, `patient_bed{2,4,5}_ko`, `patient_assaulted`     | `globalVarOnKO`; HaX on the first `npc_attacked:patient_bed*`                                   |
 | `advised_board_pay` / `advised_board_refuse`                 | Kim `ransom_decision_input` (mutually exclusive)                                                |
 | `offline_keys_recovered`                                     | Offline keys `onRead`                                                                           |
 | `backup_recovery_source` → `paid_ransom`, `ransom_decision_made` | Recovery console                                                                            |
-| `exposed_hospital`, `mission_complete`                       | Press terminal (or the ambush / its backstops)                                                  |
+| `exposed_hospital`, `mission_complete`                       | Comms relay (or the ambush / its backstops)                                                  |
 | `ghost_strike_go`                                            | Handler, on `submit_ghost_log_flag` (flag 4 typed into the ENTROPY Lockbox; with `flag_ghost_log_submitted`, `backdoor_fully_exploited`, `network_isolated`) |
 | `bed2_crisis_live`, `bed2_ward_busy`, `bed2_pump_hijacked`   | Timer `bed2_hijack_arm` (5 s idle after flag 4), unless nurse/Bed 2 KO'd, `ghost_clinical_cut`, `awaiting_ambush`, `mission_complete` |
 | `bed2_pump_isolated`                                         | Bed 2 Pump Dock (confirm), also "Point Doyle at this pump?" after Port 17                       |
@@ -386,7 +386,7 @@ Holds only the two **discovery** tasks. The naming payoff lives in the next aim 
 - [ ] Kim declines the Boardroom code; her diary gives it and points at the snag list, and nothing else
 - [ ] IT door (east off the handover room) opens with the key **and** with picks
 - [ ] Gary hands over the keycard on every card route, including the blame opener (tags run now)
-- [ ] Leverage route (`show_the_email`) recovers Gary from `gary_defensive`
+- [ ] Leverage route (`show_the_email`) recovers Gary from `gary_defensive` and completes `talk_to_gary` only; `obtain_password_hints` waits for the password list (or a Gary KO)
 - [ ] Cover burn fires about 4 s after `talk_to_gary` completes; the follow-up waits for `room_entered:staff_room` (no 11 s timer). Gary's radio beat plays once if the player stays in his conversation after the card
 - [ ] Val's behaviour visibly changes: faster patrol, shorter dwell; entering the Main Corridor burned opens `cover_challenge` without clicking her
 - [ ] Security Office door is locked; Val opens it on every talk route; picking it in front of her opens `on_lockpick_used` (key-holders: needs the engine fix); picking it from the east end goes unseen; her key drops on a KO
@@ -397,22 +397,24 @@ Holds only the two **discovery** tasks. The naming payoff lives in the next aim 
 - [ ] Gary refuses the lanyard below influence 15 and sends you to Doyle
 - [ ] Optional: Supervisor's Wall Safe (security office, PIN `5829`, cracker only). Five wrong codes lock the pad out without the cracker; with it, solve from the lights. Contents: Drill Override Authorisation (`reeves_safe_opened`) and a stack of blank contractor passes. HaX hint option, Val's question, Reeves' cover_hub option and the debrief Nightshade line all key off it
 - [ ] Server room door will **not** open without the RFID card (no pick, no badge, no talking past it)
-- [ ] All four flags submit and complete their tasks with progress counters
-- [ ] ENTROPY Staging Cache stays shut until flag 4, then opens **and** yields both notes
+- [ ] The Kali console and the drop-site are hidden until the field kit is plugged into the Spare Network Port; the port says "Your field kit is already connected here." afterwards
+- [ ] All four flags complete their tasks with progress counters: flags 1 to 3 at the drop-site (each pays out its item), flag 4 at the ENTROPY Lockbox (the drop-site refuses it and says so)
+- [ ] ENTROPY Lockbox stays shut until flag 4 is typed in, then opens **and** yields Ghost's Key Drive plus both notes
 - [ ] Recovery console greys out **every** option before flag 3, and says it needs a restore manifest
 - [ ] Console shows each route's cost before confirm ("Pick a route to see what it costs." until one is chosen); offline is **8 hours** (~14:30) and combined **4 hours** (~10:30); with Bed 2 arrested the offline route adds the Bed 2 bullet and confirming sets `bed2_warning_seen`
-- [ ] **Ghost strike:** flag 4 starts it after about 6 s; the 180 s "WARD 3 PUMP" clock shows; Ward 3 and the Ward Link go to emergency lighting; Bed 2's dock (10.20.3.41, noradrenaline) is the right pump; Bed 3's (heparin) is the decoy; Port 17 in IT cuts Ghost off (before the strike: no hijack; during: nurses find it after 90 s); doing nothing arrests Bed 2 at 180 s and she is back 15 s later
-- [ ] While `bed2_ward_busy`: console confirm is blocked ("Ward 3 first…"), Ghost's console offer does not fire, the press terminal reports `relay_locked_ward`; all three clear when the ward is settled
-- [ ] Skipped strike: KO Doyle (or Bed 2) before flag 4 or pull Port 17 first and no hijack fires; the mission is still completable
+- [ ] **Ghost strike:** flag 4 starts it after about 6 s; the 180 s "WARD 3 PUMP" clock shows; Ward 3 and the Ward Link go to emergency lighting; Bed 2's dock (10.20.3.41, noradrenaline) is the right pump; Bed 3's (heparin) is the decoy; Port 17 in IT cuts Ghost off (before the strike it only reads as an unlogged lead and cannot be pulled; during the strike the nurses find the pump after 90 s); doing nothing arrests Bed 2 at 180 s and she is back 15 s later
+- [ ] While `bed2_ward_busy`: console confirm is blocked ("Ward 3 first…"), Ghost's console offer does not fire, the Emergency Comms Relay reports `relay_locked_ward`; all three clear when the ward is settled
+- [ ] Skipped strike: KO Doyle (or Bed 2) before flag 4 and no hijack fires; the mission is still completable. Port 17 cannot be pulled first: the cabinet and lead text only set `port17_lead_seen`
 - [ ] Flag 3 puts the Verified Restore Manifest in the inventory; the console's manifest slot then shows `[x]` and ransom opens (offline too, if the keys are read)
-- [ ] Combined stays greyed until the ENTROPY Key Material is taken from the staging cache after flag 4
-- [ ] Press terminal refuses to transmit before flag 4, before the recovery decision, and while Ward 3 is busy
+- [ ] Combined stays greyed until Ghost's Key Drive is taken from the ENTROPY Lockbox after flag 4
+- [ ] Comms relay refuses to send before flag 4, while Ward 3 is busy, before the recovery decision, and for about a minute after it (`relay_locked_aftermath`)
+- [ ] On the paid and free-keys routes Doyle's Bay B death bark plays 60 s after the decision (caught up on entering the ward if missed; HaX texts it if Doyle is KO'd); the relay's ward status line says one died, one stable
 - [ ] Debrief reflects: ransom choice (including Ghost's keys), exposure choice, `gary_protected`, Reeves outcome, `bernie_vouched`, `guard_knocked_out`, `val_caught_picking`, Raval / patient KOs, `advised_board_*` vs `paid_ransom`
-- [ ] Credits: PATIENT DEATHS 1 on Ghost's keys, 1 on ransom, 2 on combined, 3 to 5 on offline-only (Bed 4 saved/lost, Bed 2 dead or not); WARD 3 PUMP line matching the outcome; GHOST'S FOOTHOLD on Ghost's keys; Gary "Sacked, then rehired" when exposed and unprotected; WRONG SUSPECT; a credit for a named-but-not-arrested Reeves. KO lines for Bernie, Kim, Gary, nurses, patients
+- [ ] Credits: PATIENT DEATHS 1 on Ghost's keys, 1 on ransom, 2 on combined, 3 to 5 on offline-only (Bed 4 saved/lost, Bed 2 dead or not); WARD 3 PUMP line matching the outcome (no "cut before they used it" line); a DECISION line for the restore route and one for sent or not sent; GHOST'S FOOTHOLD on Ghost's keys; Gary "Sacked, then rehired" when exposed and unprotected; WRONG SUSPECT; a credit for a named-but-not-arrested Reeves. KO lines for Bernie, Kim, Gary, nurses, patients
 - [ ] Credits play after the debrief closes and the game records as concluded
-- [ ] Credits do **not** open right after the terminal confirm; the debrief plays in full first, and `hear_debrief` ("Report back to Agent HaX") is the last task ticked
-- [ ] Press terminal: choose "I'll step away", close, reopen: the decision menu is offered again (no empty terminal, no reload needed)
-- [ ] Press terminal after deciding: reopening shows only "Review the transmission record" / "Close the terminal"; the decision cannot be changed and does not re-trigger the debrief
+- [ ] Credits do **not** open right after the relay confirm; the debrief plays in full first, and `hear_debrief` ("Report back to Agent HaX") is the last task ticked
+- [ ] Comms relay: choose "Not yet. I've people to see first." or step away from a confirm ("I'll step away from the relay for now."), close, reopen: the decision menu is offered again (no empty relay, no reload needed)
+- [ ] Comms relay after deciding: reopening shows only "Read the send record." / "Close the relay."; the decision cannot be changed and does not re-trigger the debrief
 - [ ] Reload mid-debrief, then walk into any room: `hear_debrief` completes and the mission concludes
 
 ### Optional Path
@@ -426,21 +428,22 @@ Holds only the two **discovery** tasks. The naming payoff lives in the next aim 
 - [ ] Kim's Safe (PIN 1987) → Zero Day Syndicate Invoice (`lore_zds_invoice_found`)
 - [ ] IT Filing Cabinet → Kim's Reply of 21 May, CryptoSecure document
 - [ ] Sealed Equipment Case → PIN Cracker (three tries, Mastermind-style feedback) + ENTROPY Asset Tag
-- [ ] Ghost's contacts: device pickup (HaX points to it 14 s after flag 2 if untaken; late pickup greeting), ProFTPD, pin-cracker taken, database, recovery console video call (before the choice), offline-keys text. Flags 2 and 3 and the offline-keys Ghost texts arrive whether or not the device was taken
+- [ ] Ghost's contacts: device pickup (HaX points to it 14 s after flag 2 if untaken; late pickup greeting), ProFTPD (a text at 9 s, not a bark), pin-cracker taken, database, recovery console video call (before the choice), offline-keys text. Flags 2 and 3 and the offline-keys Ghost texts arrive whether or not the device was taken
 - [ ] Ghost's deal (`ghost_deal_accepted`) unlocks the console's Ghost source; using it sets `ghost_keys_used` and the debrief's `ghost_keys_outcomes`
 - [ ] Naming the insider: wrong names to HaX get pushed back; Reeves' name (to HaX or to his face) completes `unmask_identify`
 - [ ] All eight HaX field guides deliverable on request (the info-leak note only after the pin-cracker)
 
 ### Edge Cases
 
-- [ ] **KO every NPC in turn** and confirm the mission still completes: Bernie (`sign_in_at_reception`), Kim (`meet_dr_kim`), Gary (`talk_to_gary` + handler completes `obtain_password_hints`), Doyle (`gather_pin_clues`), Val (her key drops; the door also picks), Raval (`raval_ko`, Doyle still barks), a patient (HaX reacts; debrief line)
+- [ ] **KO every NPC in turn** and confirm the mission still completes: Bernie (`sign_in_at_reception`), Kim (`meet_dr_kim`), Gary (`talk_to_gary` + handler completes `obtain_password_hints`), Doyle (`gather_pin_clues`; `talk_to_ward_nurse` also completes on her first hub line after the strike), Val (her key drops; the door also picks), Raval (`raval_ko`, Doyle still barks), a patient (HaX reacts; debrief line)
 - [ ] Reach Gary by picking the IT door **without ever speaking to Bernie**, then return to her after the burn: her `first_meeting` opens on the cover-burn branch and still completes `sign_in_at_reception`
 - [ ] Leave Gary via "Nothing yet. I'll come back.": `talk_to_gary` stays open, no burn, no card; coming back plays his return line from `gary_waiting` (not on the way out), and "I need into the server room." still hands over the card (checked in game 1154)
 - [ ] Accuse Gary and push (`accuse_gary_push`): only offered once `gave_keycard` is true, so the server room is never stranded
 - [ ] Accuse Kim and push: she goes hostile after `meet_dr_kim` has already completed
-- [ ] Reach the Boardroom before the VM work is done: press terminal shows `relay_locked_investigation`
-- [ ] Complete the VM work but not the recovery decision: press terminal shows `relay_locked_incident`
-- [ ] Never name Reeves: the terminal sets `awaiting_ambush`, the ambush plays (no fight), then the debrief; the credits show him walked out. Reload between the terminal and the ambush: the next room entry ends the mission
+- [ ] Reach the Boardroom before the VM work is done: the comms relay shows `relay_locked_investigation`
+- [ ] Complete the VM work but not the recovery decision: the relay shows `relay_locked_incident`
+- [ ] Make the restore choice and open the relay at once: it shows `relay_locked_aftermath` until `restore_aftermath_shown` (about 60 s)
+- [ ] Never name Reeves: the relay sets `awaiting_ambush`, the ambush plays (no fight), then the debrief; the credits show him walked out. Reload between the relay and the ambush: the next room entry ends the mission
 - [ ] Solve the safe from the plaque alone: `crack_safe_pin` and `gather_pin_clues` both complete and "The Emergency Store Safe" finishes (checked in game 1153)
 - [ ] Read the handover board before any other evidence: `unmask_gather_evidence` completes and only the board's HaX text arrives (checked in game 1153)
 - [ ] Read the ward EHR terminal before any other screen: `decode_ransomware_note` completes (checked in game 1154)
@@ -460,25 +463,25 @@ Enacted-consequence layer on the ward and the endgame. To QA:
   - [ ] The countdown must NOT appear before the offline path is chosen, and must count from that moment.
 - [ ] **Debrief reconciliation:** ransom = 1 fatality (one of Bay B's two); combined = 2 (no funding); Ghost's keys = 1 (plus the foothold); offline = 3 to 5 (Bay B's two and one Renal patient, plus Mr Pryce unless bagged, plus Mrs Hargreaves once her fate is settled), with a named Bed 4 line for save vs death (and a separate line if the player struck him). The credits match (`slow_deaths()` in the debrief and the credits conditions use the same Bed 2 test).
 - [ ] **Kim word-kept live text:** ~9 s after the ransom decision, a handler text reflects what the player advised Kim vs what happened (four combinations; none if Kim was never advised; suppressed if `dr_kim_ko`). Must land after Ghost's recovery-console call starts, not interrupt it.
-- [ ] **Evidence scales:** transmitting sends extra [SENT] lines and a stronger closing line if the ZDS invoice, the manifesto or an exposed Reeves were found; the base package and `#complete_task:decide_hospital_exposure` always fire.
-- [ ] **Reeves ambush:** never naming Reeves → he confronts the player at the press terminal and walks out; the debrief waits for it.
+- [ ] **Evidence scales:** sending sends extra [SENT] lines and a stronger closing line if the ZDS invoice, the manifesto or an exposed Reeves were found; the base package and `#complete_task:decide_hospital_exposure` always fire.
+- [ ] **Reeves ambush:** never naming Reeves → he confronts the player at the comms relay and walks out; the debrief waits for it.
 
 ## Regression invariants (must survive further changes)
 
 - [ ] **Critical path stays 4 hops** and `concludeRequires` stays the four flag tasks. Mission completion is never gated on a timer, patient global or story task.
-- [ ] **Press-terminal gates intact:** transmit refused before `backdoor_fully_exploited` (`relay_locked_investigation`) and before `ransom_decision_made` (`relay_locked_incident`).
-- [ ] **`#complete_task:decide_hospital_exposure` still fires on both terminal choices**, and `mission_complete` is set either by the terminal or by the ambush (or a backstop) -- never both in one pass.
+- [ ] **Comms-relay gates intact:** send refused before `backdoor_fully_exploited` (`relay_locked_investigation`), while `bed2_ward_busy` (`relay_locked_ward`), before `ransom_decision_made` (`relay_locked_incident`) and before `restore_aftermath_shown` (`relay_locked_aftermath`).
+- [ ] **`#complete_task:decide_hospital_exposure` still fires on both relay choices**, and `mission_complete` is set either by the relay or by the ambush (or a backstop) -- never both in one pass.
 - [ ] **Reeves `setVisible:false`** on the non-hostile arrest path and on `insider_asset_escaped` (the ambush is a walk-out now, so there is no fight to delete).
 - [ ] **Every route past Val** (talk, vouch, pick, KO) completes `regain_freedom_of_movement` on entering the Security Office, and only Bernie's vouch and Val's clearance set `cover_restored`.
 - [ ] **Ghost's `on_recovery_console` fires before any restore is chosen** (console use after the manifest), and the Ghost source stays greyed until the deal is accepted.
 - [ ] **All NPC KO fallbacks** still complete their tasks; nurse/patient/Kim/Gary reactions are guarded on the relevant `*_ko` so a downed NPC never speaks.
-- [ ] **No path ends the mission while `bed2_ward_busy`:** the press relay is held and the console cannot confirm, so no restore or ending lands mid-strike.
+- [ ] **No path ends the mission while `bed2_ward_busy`:** the comms relay is held and the console cannot confirm, so no restore or ending lands mid-strike.
 - [ ] **The strike never blocks the VM chain:** it sets no task, locks no aim, and `concludeRequires` is unchanged.
 - [ ] **Trailing Ink tags** (Gary's blame route, Kim's statement) keep firing: if a tag moves below the last line of a knot, check it still runs.
 
 ## Reconciliation: walkthrough step to source (and to the dungeon graph)
 
-Graph checked: `dungeon_graph.md` Puzzle Graph and `dungeon_graph.json` at `32e072ac16` (108 nodes). Pump, Port 17 and console-hold objects are timer and global driven, so they have **no graph node by design** (the graph shows lock-and-key dependencies only). Those rows are marked "no node".
+Graph checked: `dungeon_graph.md` Puzzle Graph and `dungeon_graph.json` at `32e072ac16` (108 nodes). The 6 December rework changed the field kit, lockbox and relay wiring and the graph was not regenerated, so node names for the lockbox, the Spare Network Port and the relay below are the old ones until the next validator run. Pump, Port 17 and console-hold objects are timer and global driven, so they have **no graph node by design** (the graph shows lock-and-key dependencies only). Those rows are marked "no node".
 
 | Doc step | Scenario / ink source | Graph node | Status |
 | --- | --- | --- | --- |
@@ -487,7 +490,7 @@ Graph checked: `dungeon_graph.md` Puzzle Graph and `dungeon_graph.json` at `32e0
 | 7–8 Ward, Doyle | `enter_room hospital_ward`; `m02_npc_ward_nurse.ink` `ward_tour`, `stakes`, `timeline` | `hospital_ward`, `npc_sister_doyle`, `action_talk_to_ward_nurse` | covered |
 | 9 Val patrol | `m02_npc_security_guard.ink` `first_encounter` | `npc_val_okonkwo` | covered |
 | 10 Handover board, snag list, lanyard, night staff | board and list `onRead`; `m02_npc_ernesto_bautista.ink`, `m02_npc_hodan_warsame.ink` | `night_handover_board`, `estates_audit_snag_list`, `spare_contractor_lanyard`; staff NPCs have no node | covered / night staff: no node (ambient) |
-| 11 Kim | `m02_npc_sarah_kim.ink` `access_problem` | `npc_dr_sarah_kim`, `action_meet_dr_kim`, `dr_kim_s_desk_diary` | covered |
+| 11 Kim | `m02_npc_sarah_kim.ink` `first_meeting` (task at the top, `#unlock_aim`); `access_problem` (badge) | `npc_dr_sarah_kim`, `action_meet_dr_kim`, `dr_kim_s_desk_diary` | covered |
 | 12 IT door | `unlock_room it_department` | `door_it_department`, `it_department_override_key`, `lock_pick_kit` | covered |
 | 13 Ransom screens | five `onRead` terminals, `decoded_ransomware_note` | `reception_workstation_encrypted`, `infected_terminal`, `cto_workstation_encrypted`, `security_desk_terminal_encrypted`, `ehr_terminal_offline` | covered |
 | 14 Planted Network Device | `ghost_terminal_device` pickup, `ghost_device_taken`; HaX idx 113 | `planted_network_device` | covered |
@@ -496,19 +499,19 @@ Graph checked: `dungeon_graph.md` Puzzle Graph and `dungeon_graph.json` at `32e0
 | 20 Cover burn | handler on `objective_task_completed:talk_to_gary` (`cover_burned`, `unlockAim cover_compromised`); `room_entered:staff_room` | none (event mapping) | no node (deliberate) |
 | 21 Past Val | `val_opens_office`, `bernie_vouches`, `on_lockpick_used`, KO key | `door_security_office`, `action_val_opens_office`, `key_cabinet_empty` | covered |
 | 22 Server room | `rfid` lock, `enter_room server_room` | `door_server_room`, `server_room` | covered |
-| 23–27 VM flags 1–4 | `flag_station_dropsite` rewards; handler `setGlobal` per flag | `vmch_submit_*`, `vmfl_submit_ssh_flag`, `vmfl_submit_proftpd_flag`, `vmfl_submit_database_flag`, `vmfl_submit_ghost_log_flag` | covered |
-| 28 Staging cache | `unlock_object entropy_staging_cache` | `lock_entropy_staging_cache`, `entropy_staging_cache`, `entropy_key_material` | covered |
+| 23a–27 Spare Network Port, VM flags 1–4 | `server_network_port` (`field_kit_connected`, `revealOnGlobal` on the console and drop-site); `flag_station_dropsite` rewards for flags 1–3 (crib sheet, deployment log, manifest); flag 4 via the ENTROPY Lockbox; handler `setGlobal` per flag | `vmch_submit_*`, `vmfl_submit_ssh_flag`, `vmfl_submit_proftpd_flag`, `vmfl_submit_database_flag`, `vmfl_submit_ghost_log_flag` | covered |
+| 28 ENTROPY Lockbox | flag lock `entropy_staging_cache` (`hospital_backup_server:flag_4`); no longer `unlock_object` from the drop-site | `lock_entropy_staging_cache`, `entropy_staging_cache`, `entropy_key_material` | covered |
 | 29 Rack note, case, cracker | `onRead`, pick the case, `pin_cracker_found` | `handwritten_note_taped_inside_the_rack`, `sealed_equipment_case`, `lock_entropy_field_case`, `pin_cracker`, `entropy_asset_tag` | covered |
 | S1–S3 Strike set-up | timer `bed2_hijack_arm` (`startOnGlobal ghost_strike_go`), Ghost/HaX mappings | none | no node (global driven) |
 | S4–S6 Register, monitor, charts, pump docks | objects in `hospital_ward` (`bed2_pump_dock`, `bed3_pump_dock`, `bed2_monitor`, charts, register) | none | no node (global driven) |
-| S7 Port 17 | `it_department` Comms Cabinet, `ghost_clinical_cut` | none | no node (global driven) |
+| S7 Port 17 | `it_department` Comms Cabinet, `port17_lead_seen` (before the strike), `ghost_clinical_cut` (during it) | none | no node (global driven) |
 | S8 Arrest | timers `bed2_pump_window`, `bed2_revive` | none | no node |
-| S10–S11 Holds | console `confirmBlockedWhen`; press ink `relay_locked_ward` | `lock_hospital_recovery_console`, `lock_press_terminal` | covered (the hold itself is a runtime condition, no extra node) |
+| S10–S11 Holds | console `confirmBlockedWhen`; relay ink `relay_locked_ward` | `lock_hospital_recovery_console`, `lock_press_terminal` | covered (the hold itself is a runtime condition, no extra node) |
 | 30–32 Safe | `gather_pin_clues` mappings; `locate_safe`; `crack_safe_pin` | `emergency_equipment_storage`, `lock_emergency_storage_safe`, `pin_locked_safe`, `offline_backup_encryption_keys`, `hospital_founding_plaque` | covered |
 | 33–34 Insider evidence | `insider_evidence_partial` sources | `night_rota`, `val_s_pocket_notebook`, `night_handover_board`, `ransomware_incorporated_proposal` | covered |
 | 35–37 Badge, naming, Reeves | `name_the_badge`, `name_him`, `insider_identified`; `m02_npc_asset.ink` | `night_security_post_log`, `drill_override_authorisation`, `supervisor_s_wall_safe` | covered; Reeves NPC/confrontation: no node |
-| 38 Recovery console, Ghost's offer | `backup_recovery` minigame (`needs`, `variants`); `m02_phone_ghost.ink` `on_recovery_console`, `on_console_again`, `mid_mission_contact`, `post_decision_contact`; timer `restore_aftermath` | `lock_hospital_recovery_console` | covered; Ghost scenes and aftermath: no node |
-| 39–40 Boardroom door and press terminal | `pin 0417`; `m02_object_press_terminal.ink` | `door_conference_room`, `lock_press_terminal` | covered |
+| 38 Recovery console, Ghost's offer, Bay B aftermath | `backup_recovery` minigame (`needs`, `variants`; routes Tell Dr Kim to pay / Offline Keys (Store Safe) / Combined Recovery / Attacker's Free Keys); `m02_phone_ghost.ink` `on_recovery_console`, `on_console_again`, `mid_mission_contact`, `post_decision_contact`; timer `restore_aftermath` | `lock_hospital_recovery_console` | covered; Ghost scenes and aftermath: no node |
+| 39–40 Boardroom door and Emergency Comms Relay | `pin 0417`; `m02_object_press_terminal.ink` (gates incl. `relay_locked_aftermath`) | `door_conference_room`, `lock_press_terminal` | covered |
 | 41 Debrief and credits | `m02_closing_debrief.ink`; scenario `credits` block | none | no node (end state) |
 
 Graph nodes with no walkthrough step: the kiosks (`lock_reception_kiosk_1`, `lock_reception_kiosk_2`) and optional flavour containers, all marked optional in the graph. No dependency on the critical path is missing. Open items, not blockers: the credits DECISION entries have no unconditional fallback (validator suggestion 26, left for review), and the strike texts are only verified against source here, not by a fresh browser run.
@@ -520,16 +523,20 @@ Graph nodes with no walkthrough step: the kiosks (`lock_reception_kiosk_1`, `loc
 | Component                     | Status                                             |
 | ----------------------------- | -------------------------------------------------- |
 | Ink (17 files)                | Recompile after edits; 0 failures expected         |
-| Scenario schema               | ✅ Passes (validator 2026-12-05, head `32e072ac16`) |
+| Scenario schema               | ✅ Passes (validator 2026-12-05, head `32e072ac16`; after the 6 Dec dialogue fixes, commit `8066be46f6`: 0 errors, 35 warnings) |
 | Room layout geometry          | ✅ No world-space overlaps                          |
 | Dungeon graph                 | ✅ 4-hop critical path                              |
 | VM (`hospital_backup_server`) | ⚠️ Flag order must match the `flags` block exactly |
 
 ### Console commands for manual testing
 
-Strike globals worth watching: `ghost_strike_go`, `bed2_crisis_live`, `bed2_ward_busy`, `bed2_pump_isolated`, `bed3_pump_isolated`, `ghost_clinical_cut`, `bed2_saved_at_bed`, `bed2_arrested`, `bed2_back`, `bed2_arrest_known_at_decision`, `bed2_warning_seen`, `patient_bed2_deceased`. Pass 4 globals worth watching: `val_opened_office`, `val_caught_picking`, `reached_security_office`, `ghost_offer_made`, `ghost_deal_accepted`, `ghost_keys_used`, `awaiting_ambush`, `insider_ambushed`, `patient_assaulted`.
+Field kit and relay globals worth watching: `field_kit_connected`, `port17_lead_seen`, `bay_b_death_told`, `restore_aftermath_shown`. Strike globals worth watching: `ghost_strike_go`, `bed2_crisis_live`, `bed2_ward_busy`, `bed2_pump_isolated`, `bed3_pump_isolated`, `ghost_clinical_cut`, `bed2_saved_at_bed`, `bed2_arrested`, `bed2_back`, `bed2_arrest_known_at_decision`, `bed2_warning_seen`, `patient_bed2_deceased`. Pass 4 globals worth watching: `val_opened_office`, `val_caught_picking`, `reached_security_office`, `ghost_offer_made`, `ghost_deal_accepted`, `ghost_keys_used`, `awaiting_ambush`, `insider_ambushed`, `patient_assaulted`.
 
 ```javascript
+// Skip the field kit step (shows the Kali console and drop-site)
+window.gameState.globalVariables.field_kit_connected = true;
+window.eventDispatcher.emit('global_variable_changed:field_kit_connected', { name: 'field_kit_connected', value: true });
+
 // Jump the cover burn
 window.gameState.globalVariables.cover_burned = true;
 window.eventDispatcher.emit('global_variable_changed:cover_burned', { name: 'cover_burned', value: true });
