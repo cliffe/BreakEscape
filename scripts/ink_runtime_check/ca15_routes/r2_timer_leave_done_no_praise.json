@@ -1,0 +1,9 @@
+{
+  "mission": "ca15_shadow_it",
+  "globals": { "kit_ca15_out": true, "kit_ca15_asked": true, "kit_ca15_stick_choice": "leave", "kit_ca15_done": true, "kit_defend_done": true, "kit_ep": "ca15", "kit_key_caught": true },
+  "steps": [
+    { "note": "Beat over, stick left (even with the posted-stick message caught): still the plain account, no praise." },
+    { "talk": "fatima", "knot": "start" },
+    { "said": ["Chidi ended up taking it to Nilesh"], "notSaid": ["Good call"] }
+  ]
+}

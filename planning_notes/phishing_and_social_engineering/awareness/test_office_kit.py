@@ -2085,5 +2085,20 @@ class KeyedMergeThroughBothPaths(unittest.TestCase):
                           ok.is_kit_member, ok.member_ident, 'x', unique=True)
 
 
+class Ca15ReplyWindow(unittest.TestCase):
+    """R1205 (game 17824): the found-stick ask gives the learner 90 s, the timer, the ask cue and the done timers agree."""
+
+    def test_ca15_reply_window_is_90s(self):
+        kit = ok.load_kit('tarrowby_logistics')
+        piece = ok.piece_for(kit, 'ca15_found_stick') if hasattr(ok, 'piece_for') else ok.step_away_defaults(kit['setPieces']['ca15_found_stick'])
+        tail = next(t for t in piece['timers'] if t['id'] == 'kit_ca15_t_tail')
+        self.assertEqual(tail['delayMs'], 90000)
+        cues = [m for rec in piece['staff'].values() for m in rec.get('eventMappings', []) if m.get('askCue')]
+        self.assertTrue(cues)
+        self.assertTrue(all(m['askCueMs'] == 90000 for m in cues))
+        done = next(t for t in piece['timers'] if t['id'] == 'kit_ca15_t_done')
+        self.assertGreater(done['delayMs'], 90000)
+
+
 if __name__ == '__main__':
     unittest.main()
