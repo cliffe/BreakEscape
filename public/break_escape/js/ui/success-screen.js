@@ -125,7 +125,7 @@ export function closeSuccessScreen() {
     const el = doc?.getElementById(SUCCESS_SCREEN_ID);
     if (el) el.remove();
     const w = win();
-    if (el && panelHiddenHere) { panelHiddenHere = false; try { w?.objectivesPanel?.show?.(); } catch (e) { /* panel not up */ } }
+    if (el && panelHiddenHere) { panelHiddenHere = false; try { if (w) w.__objectivesPanelHideWanted = false; w?.objectivesPanel?.show?.(); } catch (e) { /* panel not up */ } }
     if (keyHandler && w) {
         w.removeEventListener('keydown', keyHandler, true);
         keyHandler = null;
@@ -268,7 +268,14 @@ function openNow(opts, deps) {
     overlay.appendChild(row);
     doc.body.appendChild(overlay);
     // The objectives panel (a HUD layer under this overlay) would show through the dim: hide it while open
-    try { win()?.objectivesPanel?.hide?.(); panelHiddenHere = true; } catch (e) { /* panel not up */ }
+    // On a reload the panel is built by a dynamic import that may not have resolved yet: leave a note that
+    // game.js applies when it builds the panel, or the panel would show over the replayed screen.
+    try {
+        const hw = win();
+        if (hw?.objectivesPanel?.hide) hw.objectivesPanel.hide();
+        else if (hw) hw.__objectivesPanelHideWanted = true;
+        panelHiddenHere = true;
+    } catch (e) { /* panel not up */ }
 
     const w = win();
     if (w?.player) {

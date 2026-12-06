@@ -2135,7 +2135,13 @@ function _open_overlay(opts = {}) {
     // The objectives panel must not show through the credits (including the credits hold) or the
     // mission-over screen; a non-final close brings it back (_close_overlay)
     if (opts.credits?.length || opts.missionOver) {
-        try { window.objectivesPanel?.hide?.(); _panelHiddenHere = true; } catch (e) { /* panel not up */ }
+        // A reload builds the panel by a dynamic import that may resolve after this: the note is applied by
+        // game.js when it builds the panel.
+        try {
+            if (window.objectivesPanel?.hide) window.objectivesPanel.hide();
+            else window.__objectivesPanelHideWanted = true;
+            _panelHiddenHere = true;
+        } catch (e) { /* panel not up */ }
     }
 
     // Credits — can be set on initial open or injected into an already-open visualiser
@@ -2200,7 +2206,7 @@ function _close_overlay() {
     _overlay?.classList.remove('bv-open');
     if (_panelHiddenHere) {
         _panelHiddenHere = false;
-        try { window.objectivesPanel?.show?.(); } catch (e) { /* panel not up */ }
+        try { window.__objectivesPanelHideWanted = false; window.objectivesPanel?.show?.(); } catch (e) { /* panel not up */ }
     }
 
     cancelAnimationFrame(_animId);
