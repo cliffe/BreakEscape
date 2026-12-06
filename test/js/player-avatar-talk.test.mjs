@@ -1,4 +1,4 @@
-// Console noise: female_office_worker_v2_talk.png (and eight more) 404ed on every page load because
+// Console noise: female_office_worker_v2_talk.png (and eleven more) 404ed on every page load because
 // the player's talk path was derived as <sprite>_talk.png for a redrawn sprite with no sheet of its own.
 import test from 'node:test';
 import assert from 'node:assert/strict';

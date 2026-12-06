@@ -963,13 +963,20 @@ async function loadRoom(roomId, opts = {}) {
         return;
     }
     const pending = roomLoadsInFlight.get(roomId);
-    if (pending) return pending;
+    if (pending) {
+        if (opts.speculative || !pending.speculative) return pending.load;
+        // The player's load joined a speculative one, which may end quietly (a 403 it was
+        // allowed to swallow, a skip). Wait for it, then make the player's own request.
+        try { await pending.load; } catch (e) { /* the player's own load reports its own */ }
+        if (window.rooms && window.rooms[roomId]) return;
+        return loadRoom(roomId, opts);
+    }
     const load = loadRoomOnce(roomId, opts);
-    roomLoadsInFlight.set(roomId, load);
+    roomLoadsInFlight.set(roomId, { load, speculative: !!opts.speculative });
     try {
         return await load;
     } finally {
-        if (roomLoadsInFlight.get(roomId) === load) roomLoadsInFlight.delete(roomId);
+        if (roomLoadsInFlight.get(roomId)?.load === load) roomLoadsInFlight.delete(roomId);
     }
 }
 
@@ -1001,7 +1008,6 @@ async function loadRoomOnce(roomId, { speculative = false } = {}) {
         if (speculative) {
             const known = isKnownLocked(roomId, {
                 scenario: window.gameScenario,
-                unlockedRooms: window.gameState?.unlockedRooms,
                 rooms: window.rooms
             });
             if (known || roomRefusals.has(roomId)) {
@@ -1010,6 +1016,8 @@ async function loadRoomOnce(roomId, { speculative = false } = {}) {
             }
         }
         console.log(`Lazy loading room from API: ${roomId}`);
+        // Read before the request: an unlock that lands while it is in flight makes a 403 stale
+        const refusalGen = roomRefusals.generation(roomId);
 
         try {
             // Fetch room data from server endpoint
@@ -1023,9 +1031,9 @@ async function loadRoomOnce(roomId, { speculative = false } = {}) {
 
             if (!response.ok) {
                 if (speculative && response.status === 403) {
-                    // "Not yet": the server's answer for a room not open to him. Asked for again
+                    // "Not yet": the server's answer for a room not open to the player. Asked for again
                     // after it is unlocked (the unlock answer carries the room data).
-                    if (roomRefusals.note(roomId)) console.log(`Room ${roomId} is not open yet (403); not asking again until it is unlocked`);
+                    if (roomRefusals.note(roomId, refusalGen)) console.log(`Room ${roomId} is not open yet (403); not asking again until it is unlocked`);
                     return;
                 }
                 console.error(`Failed to load room ${roomId}: ${response.status} ${response.statusText}`);

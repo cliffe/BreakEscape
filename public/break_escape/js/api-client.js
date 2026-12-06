@@ -125,6 +125,7 @@ export class ApiClient {
       if (lockStep && typeof lockStep.run === 'function') {
         const finalAnswer = await lockStep.run(answer, body, opts);
         this._drainRetriesAfterUnlock(finalAnswer);
+        this._clearRoomRefusalAfterUnlock(finalAnswer, targetType, targetId);
         return finalAnswer;
       }
       const cancel = new Error('Second step cancelled');
@@ -152,10 +153,14 @@ export class ApiClient {
     this._drainRetriesAfterUnlock(answer);
     // A door unlock that succeeded opens its room: a speculative load the server refused earlier
     // may ask again (core/rooms.js, systems/room-load-refusals.js)
+    this._clearRoomRefusalAfterUnlock(answer, targetType, targetId);
+    return answer;
+  }
+
+  static _clearRoomRefusalAfterUnlock(answer, targetType, targetId) {
     if (answer && answer.success && targetType === 'door' && typeof window !== 'undefined') {
       try { window.clearRoomRefusal?.(targetId); } catch (e) { /* no rooms module (tests) */ }
     }
-    return answer;
   }
 
   // Server trust S7: an unlock the server accepted can be the evidence a queued, refused task

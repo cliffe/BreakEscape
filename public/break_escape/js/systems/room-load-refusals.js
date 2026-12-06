@@ -1,18 +1,18 @@
 /**
  * Speculative room loads and the server's 403.
  *
- * The server serves a room only once it is open to the player (start room, unlockedRooms, a
+ * The server serves a room only once it is open to the player (start room, unlocked, a
  * world room, a route room). A load nobody asked for out loud (an NPC walking in from a room, a
  * route pre-load) can therefore be refused, and that is the server doing its job, not an error:
  * "not yet". This module holds what the client needs to treat it so:
  *
- *  - isKnownLocked: the client already knows the room is shut (the scenario says locked, it is not
- *    in unlockedRooms, and no door to it has been opened), so the request is not sent at all.
+ *  - isKnownLocked: the client already knows the room is shut (the scenario says locked and no
+ *    door to it has been opened), so the request is not sent at all.
  *  - the refusal memo: a 403 for a speculative load is remembered, and the same room is not
  *    requested again until it is unlocked (clear) or REFUSAL_TTL_MS passes (the server can open a
  *    room to an NPC route without telling the client).
  *
- * A load the player is making (a door he opened, after the server's handshake) never uses this:
+ * A load the player is making (a door the player opened, after the server's handshake) never uses this:
  * a 403 there is a real failure and is reported as one (core/rooms.js loadRoomOnce).
  * Pure: state is passed in.
  */
@@ -32,22 +32,30 @@ function doorsTo(roomId, rooms) {
 
 /**
  * True when the client already knows `roomId` is locked to the player. Conservative: any sign it
- * is open (listed in unlockedRooms, a door to it with locked === false, no `locked` in the
- * scenario) returns false and the request goes ahead, for the server to decide.
+ * is open (a door to it with locked === false, no `locked` in the scenario) returns false and the
+ * request goes ahead, for the server to decide. The scenario's `locked` flag is cleared by the
+ * bootstrap (earned rooms) and by the unlock paths, so it is the client's record of opened rooms.
  */
-export function isKnownLocked(roomId, { scenario, unlockedRooms, rooms } = {}) {
+export function isKnownLocked(roomId, { scenario, rooms } = {}) {
     if (!roomId) return false;
     if (scenario?.rooms?.[roomId]?.locked !== true) return false;
-    if (Array.isArray(unlockedRooms) && unlockedRooms.includes(roomId)) return false;
     return !doorsTo(roomId, rooms).some(p => p.locked === false);
 }
 
 /** A memo of rooms the server has refused a speculative load for. */
 export function createRefusalMemo(now = () => Date.now(), ttlMs = REFUSAL_TTL_MS) {
     const refused = new Map();
+    const generations = new Map();
     return {
-        /** Remember a refusal; returns true the first time (so the caller can log once). */
-        note(roomId) {
+        /** How many times the room has been unlocked (cleared). Read before a request starts. */
+        generation(roomId) { return generations.get(roomId) || 0; },
+        /**
+         * Remember a refusal; returns true the first time (so the caller can log once). Pass the
+         * generation read before the request: if the room was unlocked meanwhile the refusal is
+         * stale and is not recorded (returns false).
+         */
+        note(roomId, generation) {
+            if (generation !== undefined && generation !== this.generation(roomId)) return false;
             const fresh = !this.has(roomId);
             refused.set(roomId, now());
             return fresh;
@@ -59,7 +67,7 @@ export function createRefusalMemo(now = () => Date.now(), ttlMs = REFUSAL_TTL_MS
             return true;
         },
         /** The room was unlocked: ask again next time. */
-        clear(roomId) { refused.delete(roomId); },
+        clear(roomId) { refused.delete(roomId); generations.set(roomId, this.generation(roomId) + 1); },
         get size() { return refused.size; }
     };
 }

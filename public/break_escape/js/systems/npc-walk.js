@@ -534,7 +534,7 @@ export function installNpcWalk(manager, env = {}) {
             if (!pass) { log(`${w.id}: door to ${d.far} not usable (locked, or a gate without the NPC)`); continue; }
             const ok = await ensureLoaded(d.far);
             if (w.done) return null;
-            if (!ok) { log(`${w.id}: ${d.far} did not load in ${WALK_LOAD_WAIT_MS} ms`); continue; }
+            if (!ok) { log(`${w.id}: ${d.far} did not load (refused, or not there in ${WALK_LOAD_WAIT_MS} ms)`); continue; }
             if (pass === 'hook') openByHook(w, d);
             const p2 = E.pfm();
             const cell = pick({ grid: p2?.worldGrid, gridBounds: p2?.worldGridBounds, start: d.mouth, roomBounds: roomBounds(d.far), ...vo });
