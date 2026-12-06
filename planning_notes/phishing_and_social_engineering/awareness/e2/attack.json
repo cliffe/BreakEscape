@@ -105,7 +105,7 @@
         "from": { "name": "Training lead", "address": "lead@training.example", "avatar": "npc_neutral" },
         "to": "a.rendell.jobs@mailgrove.example", "subject": "Training day: Tarrowby Logistics",
         "body": "Hello,\n\nThis is the Tarrowby Logistics training day. In scope: this inbox and the recruitment team on it. Research the open vacancy and the recruiter, then send one candidate email with a CV attached. Their Office blocks macros in files from outside by default, so whatever you send has to get her to take one more step herself. Nothing leaves this account.\n\nTraining lead",
-        "time": "09:04", "unread": true, "folder": "inbox" }
+        "time": "08:55", "unread": true, "folder": "inbox" }
     ],
     "checklistTiming": "onSend",
     "bodyMode": "templates",
