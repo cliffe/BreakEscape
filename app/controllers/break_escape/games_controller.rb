@@ -4185,13 +4185,18 @@ module BreakEscape
         return nil
       end
 
-      # A room-map cup picked up as decor has no scenario entry to check. A scenario with
-      # ambientConsumables false has no such cups: the add falls through to the checks below
-      # and is refused as any item the scenario does not hold.
-      if item['decor'] == true && DECOR_CUP_TYPES.include?(item_type) && item['id'].present? &&
-         !BreakEscape::Dispensers.ambient_consumables_off?(@game.scenario_data)
-        Rails.logger.info "[BreakEscape] Item is a room-map decor cup: #{item_type} / #{item['id']}"
-        return nil
+      # A room-map cup picked up as decor has no scenario entry to check, so the map is the check:
+      # the id must be a cup the client draws in a scenario room (Dispensers.decor_cup_room), and
+      # that room must be reached as the dispense endpoint reads it (player_reached_room?). An id
+      # naming an authored object, an invented id, or a cup in an unreached room falls through to
+      # the checks below and is refused as an item the scenario does not hold. A scenario with
+      # ambientConsumables false has no such cups either.
+      if item['decor'] == true
+        cup_room = BreakEscape::Dispensers.decor_cup_room(@game.scenario_data, item['id'], item_type, DECOR_CUP_TYPES)
+        if cup_room && @game.player_reached_room?(cup_room)
+          Rails.logger.info "[BreakEscape] Item is a room-map decor cup: #{item_type} / #{item['id']}"
+          return nil
+        end
       end
 
       # Check if this is a starting item first (if so, skip all other checks)

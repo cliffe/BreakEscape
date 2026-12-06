@@ -64,7 +64,7 @@ module BreakEscape
       add(game, { 'type' => 'notepad', 'id' => 'vault_lock', 'name' => 'Notepad' })
       assert_response :success, response.body
       add(game, { 'type' => 'office-misc-cup', 'id' => 'vault_lock', 'decor' => true, 'opens_lock' => 'vault_lock' })
-      assert_response :success, response.body
+      assert_response :success, response.body # already held under that id (the notepad), nothing new stored
 
       door_unlock(game, 'key')
       assert_response :unprocessable_entity
@@ -84,27 +84,135 @@ module BreakEscape
       assert_response :unprocessable_entity
     end
 
-    # ambientConsumables is server-enforced for map decor cups: only boolean false refuses
-    # (Dispensers.ambient_consumables_off?, the client's `=== false`).
-    DECOR_CUP = { 'type' => 'office-misc-cup', 'id' => 'lobby_cup_7', 'name' => 'Coffee', 'decor' => true }.freeze
+    # Map decor cups are checked against the real room maps (public/break_escape/assets/rooms):
+    # the id is "<room id>_<image>_<Tiled object id>", exactly as core/rooms.js builds it, and the
+    # server resolves it with HidingSpots.drawn_decor. Each entry: room type, room id, id, image.
+    DECOR_CUP = { 'type' => 'office-misc-cup', 'id' => 'hq_break_office-misc-cup_21', 'name' => 'Coffee', 'decor' => true }.freeze
+    REAL_CUPS = [
+      ['room_hq_break', 'hq_break', 'hq_break_office-misc-cup_21', 'office-misc-cup'],
+      ['room_hq_break', 'hq_break', 'hq_break_office-misc-cup2_16', 'office-misc-cup2'],
+      ['room_hq_break', 'hq_break', 'hq_break_mugs_tray1_3', 'mugs_tray1'],
+      ['room_hce_trading', 'hce_trading', 'hce_trading_coffee_cups1_8', 'coffee_cups1'],
+      ['room_hospital_staff', 'hospital_staff', 'hospital_staff_office-misc-cup3_23', 'office-misc-cup3'],
+      ['room_lab', 'lab', 'lab_office-misc-cup5_32', 'office-misc-cup5']
+    ].freeze
 
-    test 'ambientConsumables false refuses a decor cup add and leaves the inventory unchanged' do
-      game = create_game(extra: { 'ambientConsumables' => false })
-      add(game, DECOR_CUP)
+    def decor_game(room_type, room_id, reached: true, extra: {})
+      game = create_game(extra: extra)
+      game.scenario_data['rooms'][room_id] = { 'type' => room_type, 'locked' => !reached, 'lockType' => 'key',
+                                               'requires' => 'x', 'connections' => {}, 'objects' => [] }
+      game.player_state['unlockedRooms'] << room_id if reached
+      game.save!
+      game
+    end
+
+    def cup(id, type)
+      { 'type' => type, 'id' => id, 'name' => 'Coffee', 'decor' => true }
+    end
+
+    test 'ambientConsumables false refuses every decor cup type and leaves the inventory unchanged' do
+      GamesController::DECOR_CUP_TYPES.each do |type|
+        game = decor_game('room_hq_break', 'hq_break', extra: { 'ambientConsumables' => false })
+        add(game, cup('hq_break_office-misc-cup_21', type))
+        assert_response :unprocessable_entity, type
+        refute response.parsed_body['success']
+        assert_equal "Item not found in scenario: #{type}", response.parsed_body['message']
+        assert_empty game.reload.player_state['inventory'], type
+      end
+      game = decor_game('room_hq_break', 'hq_break', extra: { 'ambientConsumables' => false })
+      add(game, cup('hq_break_office-misc-cup_21', 'office-misc-cup'))
       assert_response :unprocessable_entity
-      refute response.parsed_body['success']
-      assert_equal 'Item not found in scenario: office-misc-cup', response.parsed_body['message']
-      assert_empty game.reload.player_state['inventory']
     end
 
     test 'a decor cup add is allowed when ambientConsumables is absent, true or not boolean false' do
       [{}, { 'ambientConsumables' => true }, { 'ambientConsumables' => nil },
        { 'ambientConsumables' => 'false' }, { 'ambientConsumables' => 0 }].each do |extra|
-        game = create_game(extra: extra)
+        game = decor_game('room_hq_break', 'hq_break', extra: extra)
         add(game, DECOR_CUP)
         assert_response :success, "#{extra}: #{response.body}"
-        assert_equal ['lobby_cup_7'], game.reload.player_state['inventory'].map { |i| i['id'] }, extra.to_s
+        assert_equal ['hq_break_office-misc-cup_21'], game.reload.player_state['inventory'].map { |i| i['id'] }, extra.to_s
       end
+    end
+
+    test 'a real decor cup on each real map is accepted in a reached room' do
+      REAL_CUPS.each do |room_type, room_id, id, image|
+        game = decor_game(room_type, room_id)
+        add(game, cup(id, image))
+        assert_response :success, "#{id}: #{response.body}"
+        assert_equal [id], game.reload.player_state['inventory'].map { |i| i['id'] }, id
+      end
+    end
+
+    test 'a real decor cup in a room the player has not reached is refused' do
+      REAL_CUPS.each do |room_type, room_id, id, image|
+        game = decor_game(room_type, room_id, reached: false)
+        add(game, cup(id, image))
+        assert_response :unprocessable_entity, id
+        assert_equal "Item not found in scenario: #{image}", response.parsed_body['message']
+        assert_empty game.reload.player_state['inventory'], id
+      end
+    end
+
+    test 'a decor cup is refused when its id is invented, names no map object, or has the wrong image' do
+      [cup('lobby_cup_7', 'office-misc-cup'),
+       cup('hq_break_office-misc-cup_99999', 'office-misc-cup'),
+       cup('hq_break_office-misc-cup_21', 'mugs_tray1'),
+       cup('hq_break_mugs_tray1_3', 'office-misc-cup'),
+       cup('hq_break_office-misc-cup_21', 'office-misc-cup').merge('id' => 'hq_break_office-misc-cup_21 '),
+       cup('hq_break_fridge_1', 'office-misc-cup')].each do |forged|
+        game = decor_game('room_hq_break', 'hq_break')
+        add(game, forged)
+        assert_response :unprocessable_entity, forged.to_s
+        assert_empty game.reload.player_state['inventory'], forged.to_s
+      end
+    end
+
+    test 'a decor cup type is refused for every cup type when the id is invented' do
+      GamesController::DECOR_CUP_TYPES.each do |type|
+        game = create_game
+        add(game, cup('lobby_cup_7', type))
+        assert_response :unprocessable_entity, type
+        assert_empty game.reload.player_state['inventory'], type
+      end
+    end
+
+    test 'a decor cup naming an authored object id takes the normal checks, not the decor branch' do
+      GamesController::DECOR_CUP_TYPES.each do |type|
+        # takeable, in a reached room: found as authored, stored as the server copy, no decor flag
+        mug = { 'type' => type, 'id' => 'hq_break_office-misc-cup_21', 'name' => 'Fingerprinted mug', 'takeable' => true }
+        game = decor_game('room_hq_break', 'hq_break')
+        game.scenario_data['rooms']['lobby']['objects'] << mug
+        game.save!
+        add(game, cup('hq_break_office-misc-cup_21', type))
+        assert_response :success, "#{type}: #{response.body}"
+        stored = game.reload.player_state['inventory'].find { |i| i['id'] == mug['id'] }
+        assert_equal 'Fingerprinted mug', stored['name'], type
+        refute stored.key?('decor'), type
+
+        # not takeable: refused
+        game = decor_game('room_hq_break', 'hq_break')
+        game.scenario_data['rooms']['lobby']['objects'] << mug.merge('takeable' => false)
+        game.save!
+        add(game, cup('hq_break_office-misc-cup_21', type))
+        assert_response :unprocessable_entity, type
+        assert_empty game.reload.player_state['inventory'], type
+
+        # takeable but in an unreached room: refused
+        game = decor_game('room_hq_break', 'hq_break')
+        game.scenario_data['rooms']['vault']['objects'] << mug
+        game.save!
+        add(game, cup('hq_break_office-misc-cup_21', type))
+        assert_response :unprocessable_entity, type
+      end
+    end
+
+    test 'an authored cup-type object with an invented id and decor true is refused when not takeable' do
+      game = create_game
+      game.scenario_data['rooms']['lobby']['objects'] << { 'type' => 'office-misc-cup', 'id' => 'mug', 'name' => 'Mug', 'takeable' => false }
+      game.save!
+      add(game, cup('mug', 'office-misc-cup'))
+      assert_response :unprocessable_entity
+      assert_empty game.reload.player_state['inventory']
     end
 
     test 'ambientConsumables false does not stop an authored item being added' do
