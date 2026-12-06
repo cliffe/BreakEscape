@@ -442,7 +442,7 @@
     },
     {
       "id": "lock_press_terminal",
-      "label": "Hospital Communications Terminal",
+      "label": "Emergency Comms Relay",
       "kind": "lock",
       "optional": false
     },

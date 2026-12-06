@@ -134,9 +134,9 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 
 #speaker:agent_0x99
 {paid_ransom:
-    Agent HaX: Sit down, Agent. Ghost took the money, and it was never the point. They wanted a lesson taught in bodies.
+    Agent HaX: Sit down, Agent. Ghost took the money, and the money was half of it. They wanted St. Catherine's as the example that makes the next hospital pay.
 - else:
-    Agent HaX: Sit down, Agent. Ghost never needed the money. They wanted a lesson taught in bodies.
+    Agent HaX: Sit down, Agent. Ghost didn't get paid. The money was only half of it. They wanted St. Catherine's as the example that makes the next hospital pay.
 }
 
 -> ward3_pump
@@ -227,16 +227,16 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 === ransom_paid_outcomes ===
 #speaker:agent_0x99
 
-Agent HaX: You paid. Monitoring was back inside the hour.
+Agent HaX: Dr Kim paid, on your word. Monitoring was back inside the hour.
 
-Agent HaX: Two people died in the night. Both were critical before any of this started, and the coroner will say so.
+Agent HaX: One patient died in the night. She was critical before any of this started, and the coroner will say so.
 
-Agent HaX: Forty-five didn't. I'm not going to dress either of those numbers up for you.
+Agent HaX: Forty-six didn't. I'm not going to dress either of those numbers up for you.
 
-+ [Forty-five people got their morning because we moved fast.]
++ [Forty-six people got their morning because we moved fast.]
     Agent HaX: They did. That's the job.
-+ [Two people died. Say their part properly.]
-    Agent HaX: They were alive when you walked in. Both of them. #delivery: plainly, from memory
++ [One person died. Say her part properly.]
+    Agent HaX: She was alive when you walked in. #delivery: plainly, from memory
     Agent HaX: The review will say the attack only brought forward what was coming. I've read that sentence many times, and it's never once done what it's meant to.
 + [What does a hundred and fifty thousand actually buy them?]
 - -> entropy_funding_discussion
@@ -246,11 +246,11 @@ Agent HaX: Forty-five didn't. I'm not going to dress either of those numbers up 
 
 Agent HaX: Ghost's keys. The wards were back inside the hour, and St. Catherine's didn't pay a penny for it.
 
-Agent HaX: One patient died in the night, and she was critical before any of this started. It's the best number any route had.
+Agent HaX: One patient died in the night, and she was critical before any of this started. No route lost fewer.
 
 Agent HaX: Ghost is still in that network. The trust's incident team has found three ways back in so far, and they don't think that's all of them.
 
-+ [One death. That was the best result on the table.]
++ [One death. Nothing on the table did better.]
     Agent HaX: It was. And every host Ghost decrypted is still a host Ghost can reach.
 + [So I let Ghost back in.]
     Agent HaX: You traded that for the hour. Be ready to defend it, because you'll be asked.
@@ -259,7 +259,7 @@ Agent HaX: Ghost is still in that network. The trust's incident team has found t
 === combined_recovery_outcomes ===
 #speaker:agent_0x99
 
-Agent HaX: You ran the combined restore. Ghost's own key material from the staging cache and the physical set from the safe, together.
+Agent HaX: You ran the combined restore. Ghost's key drive and the offline keys from the safe, together.
 
 Agent HaX: Four hours. Systems back well inside the window. Two died, both of them critical long before ENTROPY got anywhere near that building.
 
@@ -427,12 +427,12 @@ Agent HaX: SAFETYNET moved on your identification and picked Reeves up before he
 
 {insider_ambushed:
     {exposed_hospital:
-        Agent HaX: He was standing at that terminal the whole time. When you transmitted, he told you who he was and walked out.
+        Agent HaX: He was standing at that relay the whole time. When you sent it, he told you who he was and walked out.
     - else:
-        Agent HaX: He was standing at that terminal the whole time. When you closed the terminal, he told you who he was and walked out.
+        Agent HaX: He was standing at that relay the whole time. When you sent nothing, he told you who he was and walked out.
     }
 - else:
-    Agent HaX: He was standing at that terminal the whole time. His post was empty by the time anybody thought to look.
+    Agent HaX: He was standing at that relay the whole time. His post was empty by the time anybody thought to look.
 }
 {accused_wrong_suspect:
     Agent HaX: And you spent your suspicion on the wrong person first. The evidence pointed where he wanted it to.
@@ -557,7 +557,7 @@ Agent HaX: Honestly? We don't know. "Ghost" is a handle, not a name.
 
 Agent HaX: Fourteen months of preparation, and comms discipline so clean we've got nothing. No face, no voice print, no trail out.
 
-Agent HaX: A true believer, Ransomware Incorporated's field operative. To Ghost, the patients were the argument.
+Agent HaX: Ransomware Incorporated's field operative. To Ghost, the patients were leverage, and St. Catherine's was the warning to the rest.
 
 {q_entropy_link > 0:
     Agent HaX: And that discipline? It's trained. Nobody's that careful by accident. Same school as Derek.
@@ -603,7 +603,7 @@ Agent HaX: Somebody taught both of them to do the sums and sleep at night. That'
 
 Agent HaX: The Architect. Derek's letter named them. Ghost's logs point the same way, without ever saying it.
 
-Agent HaX: One person, or one mind, coordinating every cell. Social Fabric. Ransomware Incorporated. The two you haven't met yet.
+Agent HaX: One person, or one mind, coordinating every cell. Social Fabric. Ransomware Incorporated. And the cells you haven't met yet.
 
 Agent HaX: We don't have a name. We have a philosophy, a signature, and now two operations built the same way.
 
@@ -617,7 +617,7 @@ Agent HaX: We don't have a name. We have a philosophy, a signature, and now two 
     Agent HaX: The CryptoSecure intelligence you recovered. That's their financial front. We're building a picture of the network.
 }
 {lore_ghosts_manifesto_found:
-    Agent HaX: Analysts have had Ghost's manifesto two weeks and nobody's slept. We expected ravings. It's a costed argument with an error bar on it.
+    Agent HaX: Analysts have had Ghost's statement two weeks and nobody's slept. We expected ravings. It's a costed plan: make an example of one hospital, and the rest pay.
     Agent HaX: That document is the best thing you brought out of that building. It tells us what we're actually fighting.
 }
 
@@ -641,10 +641,10 @@ Agent HaX: You published the evidence.
 
 Agent HaX: "Hospital Ignored IT Warnings for Six Months Before Ransomware Attack." The story ran within the hour.
 
-Agent HaX: A Health and Social Care Committee inquiry. Forty-plus hospitals implementing emergency security audits within a fortnight.
+Agent HaX: Forty-three trusts had the incident record that morning. Six found the same backup unit and pulled it off their networks the same day.
 
 {ghost_deal_accepted:
-    Agent HaX: Ghost got exactly what they wanted, the public lesson. Without spending a penny.
+    Agent HaX: Ghost got exactly what they wanted, the public example. Without spending a penny.
 }
 {ghost_deal_refused:
     Agent HaX: Ghost offered you the keys to publish this. You refused, then published it anyway. The story ran on your terms, not theirs.
@@ -671,7 +671,7 @@ Agent HaX: I don't know if it was right. I know it mattered.
 
 Agent HaX: You kept the evidence internal. St. Catherine's board has privately committed to a security overhaul.
 
-Agent HaX: Cyber Security budget tripled. Two hundred and fifty thousand a year.
+Agent HaX: The backup appliance is being replaced. Eighty-five thousand, approved in one meeting.
 
 Agent HaX: Reputation intact. Public unaware.
 
@@ -679,7 +679,7 @@ Agent HaX: Reputation intact. Public unaware.
     Agent HaX: Ghost considers the deal broken. They'll remember that.
 }
 {ghost_deal_refused:
-    Agent HaX: Ghost offered you the keys if you published this. You said no and kept it internal. They'll call that a lesson refused.
+    Agent HaX: Ghost offered you the keys if you published this. You said no and kept it internal. Ghost didn't get their example.
 }
 
 * [Should I have exposed them?]
@@ -692,7 +692,7 @@ Agent HaX: Reputation intact. Public unaware.
 
 Agent HaX: 214 hospitals scanned. 147 with critical vulnerabilities. None of them know what happened here.
 
-Agent HaX: Some of them will be hit before someone publishes the lesson. I don't know how many.
+Agent HaX: Some of them run the same backup unit, and nobody told them. Some will be hit. I don't know how many.
 
 Agent HaX: St. Catherine's is safer. The rest of the sector, unchanged.
 
@@ -748,7 +748,7 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
     Agent HaX: Gary Whitlock was fired quietly. No public scapegoat narrative, but the career's gone.
     Agent HaX: Blacklisted in healthcare IT. He did everything right. Warned them. Documented the risk. Seven times.
     Agent HaX: Last I heard, he's working help desk at a further education college. £26,000 a year.
-    Agent HaX: That's the injustice that radicalises people. Ghost isn't wrong about the problem. #delivery: after a pause
+    Agent HaX: That's the injustice Ghost was counting on. They picked a board that would do exactly this. #delivery: after a pause
 }
 
 -> debrief_hub
@@ -888,7 +888,7 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 
 * [I'm still not sure it was the right call.]
     {paid_ransom:
-        Agent HaX: Forty-five people are alive today, and ENTROPY has funding. Both of those are true at once.
+        Agent HaX: Forty-six people are alive today, and ENTROPY has funding. Both of those are true at once.
     - else:
         {ghost_keys_used:
             {exposed_hospital:
@@ -924,7 +924,7 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
     Agent HaX: Zero Day Syndicate. Our analysts traced Ghost's exploit back to them after you left. They picked St. Catherine's out of 214 hospitals.
 }
 
-Agent HaX: Shut down their exploit marketplace and ENTROPY loses its technical supply chain across all cells. Operation Cyber Arsenal.
+Agent HaX: Shut down their marketplace and ENTROPY loses its target lists and its tooling across all cells. Operation Cyber Arsenal.
 
 * [Let's take them down.]
     -> debrief_close

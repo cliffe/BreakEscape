@@ -29,7 +29,7 @@ const CREDITS = findAll(SC, n => Array.isArray(n.credits))[0].credits;
 // The terminal's text at these globals (start knot, then the first choices).
 function press(globals, knot = 'start') {
     const s = new inkjs.Story(readFileSync(INK + '.json', 'utf8').replace(/^﻿/, ''));
-    const base = { backdoor_fully_exploited: true, ransom_decision_made: true };
+    const base = { backdoor_fully_exploited: true, ransom_decision_made: true, restore_aftermath_shown: true };
     for (const [k, v] of Object.entries({ ...base, ...globals })) if (s.variablesState.GlobalVariableExistsWithName(k)) s.variablesState[k] = v;
     s.ChoosePathString(knot);
     const lines = []; while (s.canContinue) { const t = s.Continue().trim(); if (t) lines.push(t); }
@@ -43,18 +43,18 @@ const ROUTE = {
 };
 const ARRESTED_KNOWN = { bed2_arrested: true, bed2_arrest_known_at_decision: true, bed2_warning_seen: true };
 
-test('the bundle does not name SAFETYNET, and the forensic item reads "Forensic record of the attack"', () => {
+test('the bundle names neither SAFETYNET nor ENTROPY', () => {
     const p = press(ROUTE.escrow);
     assert.ok(!/SAFETYNET/i.test(p.text), 'no SAFETYNET in the opening screen');
-    assert.match(p.text, /Forensic record of the attack \(ENTROPY backdoor, recovery\)/);
+    assert.match(p.text, /Incident record: how the attackers got in and how the wards are being recovered/);
     const src = readFileSync(INK + '.ink', 'utf8').split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
     assert.ok(!/SAFETYNET/i.test(src), 'no SAFETYNET in any player-visible line');
 });
 
 test('ward-status block per route', () => {
-    assert.match(press(ROUTE.ransom).text, /WARD STATUS · Bay B: 2 deteriorating, families called$/m);
+    assert.match(press(ROUTE.ransom).text, /WARD STATUS · Bay B: 1 died before monitoring returned, family present · 1 stable on returned monitoring/);
     assert.match(press(ROUTE.combined).text, /WARD STATUS · Bay B: 2 deteriorating, families called$/m);
-    assert.match(press(ROUTE.ghost).text, /WARD STATUS · Bay B: 1 deteriorating, family called · 1 stable on returned monitoring/);
+    assert.match(press(ROUTE.ghost).text, /WARD STATUS · Bay B: 1 died before monitoring returned, family present · 1 stable on returned monitoring/);
     assert.match(press(ROUTE.escrow).text, /WARD STATUS · Bay B: 2 deteriorating, families called · Renal: one dialysis line failing, renal team called/);
     for (const k of ['ransom', 'ghost', 'combined']) assert.ok(!/Renal|Bed 4/.test(press(ROUTE[k]).text), `${k}: no Renal or Bed 4 line`);
 });
@@ -85,13 +85,13 @@ test('settled-fate rule: Bed 2 died once arrested before the choice, warning see
 
 test('no gate on Reeves: the terminal opens with the decision menu once the two gates clear', () => {
     const p = press({ ...ROUTE.escrow, insider_identified: false, insider_confronted: false });
-    assert.ok(p.choices.some(c => /transmitting everything/.test(c)));
-    assert.ok(press({ ...ROUTE.escrow, ransom_decision_made: false }).choices.every(c => !/transmitting/.test(c)));
+    assert.ok(p.choices.some(c => /Send it\. The trusts/.test(c)));
+    assert.ok(press({ ...ROUTE.escrow, ransom_decision_made: false }).choices.every(c => !/Send it/.test(c)));
     assert.ok(!/WARD STATUS/.test(press({ ...ROUTE.escrow, ransom_decision_made: false }).text));
 });
 
 test('both confirms offer "Not yet. I\'ve people to see first." and no "reconsider"; it closes and returns to the menu', () => {
-    for (const choice of [/transmitting everything/, /leaving this undisclosed/]) {
+    for (const choice of [/Send it\. The trusts/, /Send nothing\. It stays/]) {
         const p = press(ROUTE.escrow);
         p.s.ChooseChoiceIndex(p.choices.findIndex(c => choice.test(c)));
         const tags = []; const lines = [];
@@ -102,7 +102,7 @@ test('both confirms offer "Not yet. I\'ve people to see first." and no "reconsid
         p.s.ChooseChoiceIndex(ch.indexOf("Not yet. I've people to see first."));
         const t2 = []; while (p.s.canContinue) { p.s.Continue(); t2.push(...(p.s.currentTags || [])); }
         assert.ok(t2.includes('exit_conversation'), 'closes the chat');
-        assert.ok(p.s.currentChoices.some(c => /transmitting everything/.test(c.text)), 'the decision menu is waiting');
+        assert.ok(p.s.currentChoices.some(c => /Send it\. The trusts/.test(c.text)), 'the decision menu is waiting');
         assert.equal(p.s.variablesState['awaiting_ambush'], false, 'does not start Reeves\'s ambush');
         assert.equal(p.s.variablesState['mission_complete'], false);
     }
@@ -120,7 +120,7 @@ const shown = globals => {
 const deaths = g => { const d = shown(g).filter(t => t.startsWith('PATIENT DEATHS')); assert.equal(d.length, 1, `exactly one death line at ${JSON.stringify(g)}: ${d}`); return +d[0].match(/DEATHS: (\d)/)[1]; };
 
 test('credits death counts per route', () => {
-    assert.equal(deaths({ paid_ransom: true, ward_recovering: true }), 2);
+    assert.equal(deaths({ paid_ransom: true, ward_recovering: true }), 1);
     assert.equal(deaths({ ward_recovering: true }), 2, 'combined');
     assert.equal(deaths({ ghost_keys_used: true, ward_recovering: true }), 1);
     assert.equal(deaths({ slow_path_window_open: true }), 4, 'escrow, Pryce not bagged');
@@ -132,7 +132,7 @@ test('credits death counts per route', () => {
     assert.equal(deaths({ slow_path_window_open: true, bed2_arrest_known_at_decision: true, bed2_warning_seen: true, patient_bed2_deceased: true }), 5);
     // reading the escrow tile and then choosing a faster route does not add a death
     assert.equal(deaths({ ward_recovering: true, ...ARRESTED_KNOWN }), 2);
-    assert.equal(deaths({ paid_ransom: true, ward_recovering: true, ...ARRESTED_KNOWN }), 2);
+    assert.equal(deaths({ paid_ransom: true, ward_recovering: true, ...ARRESTED_KNOWN }), 1);
 });
 
 test('credits WARD 3 PUMP lines per strike outcome', () => {
@@ -160,9 +160,9 @@ test('S10c: a reopen at decision_menu reprints the ward status as it is now; lea
 
 test('reopen: the confirm warning is part of decision_menu, owns no choices of its own, and every pass repeats it', () => {
     const p = press({ ...ROUTE.escrow });
-    p.s.ChooseChoiceIndex(p.choices.findIndex(c => /transmitting everything/.test(c)));
+    p.s.ChooseChoiceIndex(p.choices.findIndex(c => /Send it\. The trusts/.test(c)));
     const first = []; while (p.s.canContinue) first.push(p.s.Continue().trim());
-    assert.ok(first.includes('CONFIRM UPLOAD?'));
+    assert.ok(first.includes('CONFIRM SEND?'));
     assert.ok(!first.some(l => /WARD STATUS/.test(l)), 'no status typed again on the way to the confirm');
     // every choice on screen is owned by decision_menu, so a reopen re-runs it and keeps the confirm
     const owners = p.s.currentChoices.map(c => String(c.sourcePath).split('.')[0]);
@@ -170,14 +170,15 @@ test('reopen: the confirm warning is part of decision_menu, owns no choices of i
     p.s.variablesState['patient_bed2_deceased'] = true;
     p.s.ChoosePathString('decision_menu');
     const re = []; while (p.s.canContinue) re.push(p.s.Continue().trim());
-    assert.ok(re.includes('CONFIRM UPLOAD?'), 'the warning shows on every pass');
+    assert.ok(re.includes('CONFIRM SEND?'), 'the warning shows on every pass');
     assert.ok(p.s.currentChoices.some(c => /Confirmed\. Send it all/.test(c.text)));
 });
 
 test('reopen: decision_menu applies the same gates as start', () => {
     const p = press({ ...ROUTE.escrow, mission_complete: true }, 'decision_menu');
-    assert.match(p.text, /Outgoing relay: CLOSED/);
+    assert.match(p.text, /Incident statement: DECIDED/);
     const q = press({ ...ROUTE.escrow, ransom_decision_made: false }, 'decision_menu');
-    assert.match(q.text, /OUTGOING RELAY ON HOLD/);
-    assert.ok(!/HOSPITAL COMMUNICATIONS TERMINAL/.test(q.text));
+    assert.match(q.text, /INCIDENT STATEMENT ON HOLD/);
+    assert.match(q.text, /incident desk has logged no restore/);
+    assert.ok(!/ST\. CATHERINE'S EMERGENCY COMMS RELAY/.test(q.text));
 });

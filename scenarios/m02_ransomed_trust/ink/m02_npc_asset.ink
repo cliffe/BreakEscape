@@ -83,7 +83,7 @@ Narrator: He stands beside the comms relay, hands loosely clasped, like a man wh
 
 Graham Reeves: Graham Reeves, night security supervisor. I've the comms watch while the systems are down.
 
-Graham Reeves: Anything you want to send from that terminal comes through me first. Just process. It's a bad night for half a story getting out.
+Graham Reeves: Anything going out on that relay, I log it first. Just process.
 
 -> cover_hub
 
@@ -129,9 +129,9 @@ Graham Reeves: Anything you want to send from that terminal comes through me fir
 === cover_guarding ===
 ~ asked_guarding = true
 
-Graham Reeves: The relay, principally. It's the only line out of this building that still works.
+Graham Reeves: The relay, principally. It's the only line to the region that still works.
 
-Graham Reeves: The danger tonight is the press getting half of it. People fill the gaps with whatever frightens them most.
+Graham Reeves: Ambulance diverts, transfers, the other trusts, the press office. It all goes through that box tonight, so somebody stands by it.
 
 Graham Reeves: So what leaves this room is the whole picture, or nothing at all.
 
@@ -225,7 +225,7 @@ Graham Reeves: Someone with no standing spends the night explaining themselves i
 * [Six months on this post and you sold it. What did they pay you?]
     -> monologue_1
 
-* [I don't need why. I need you away from that terminal.]
+* [I don't need why. I need you away from that relay.]
     Graham Reeves: You'll get the why anyway. It's the only part of this I'm here for.
     -> monologue_1
 
@@ -337,7 +337,7 @@ Narrator: You signal SAFETYNET. Reeves sits at the boardroom table, folds his ha
 
 === choice_hostile ===
 ~ insider_confronted = true
-Narrator: He steps back from the terminal.
+Narrator: He steps back from the relay.
 
 Graham Reeves: Then we're past talking.
 
@@ -361,9 +361,9 @@ Graham Reeves: Everyone always is. Right up until the lights go out.
 #set_global:insider_confronted:true
 #set_global:insider_ambushed:true
 {exposed_hospital:
-    Narrator: Your transmission clears the relay. Behind you, unhurried, the courteous supervisor steps between you and the door.
+    Narrator: The relay confirms the send. Behind you, unhurried, the courteous supervisor steps between you and the door.
 - else:
-    Narrator: You close the terminal without sending anything. Behind you, unhurried, the courteous supervisor steps between you and the door.
+    Narrator: You close the relay without sending anything. Behind you, unhurried, the courteous supervisor steps between you and the door.
 }
 
 Graham Reeves: I'm sorry. I can't let you leave believing that was only careless budgeting.

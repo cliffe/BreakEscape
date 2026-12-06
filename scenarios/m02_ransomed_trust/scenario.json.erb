@@ -119,10 +119,9 @@ console_ward3 = {
 # The escrow route's outcome list. The Bed 2 variant (arrest seen before the choice)
 # reuses it with Doyle's warning before the Bed 4 line.
 escrow_outcome_head = [
-  "Air-gapped keys accepted. The restore is clean -- nothing from the attacker touches this.",
+  "Offline keys accepted. Nothing supplied by the attacker is used.",
   "Eight hours of manual clinical operations before the wards are back, on generators, with the ward running on paper.",
-  "ENTROPY is paid nothing and learns nothing.",
-  "The long way round. Everyone in this building will feel every hour of it."
+  "Nothing paid."
 ]
 escrow_outcome_bed4 = "Bed 4's countdown has started. Close this window with the X and get to the ward now."
 escrow_outcome_bed2 = "Sister Doyle's warning stands: Bed 2 won't last eight hours on paper."
@@ -133,6 +132,7 @@ ops_board_after = lambda do |route_line, ward_lines|
   "EMERGENCY OPERATIONS -- RESTORE RUNNING\n\n#{route_line}\n\nWARD STATUS\n" + ward_lines.map { |l| "  - #{l}" }.join("\n")
 end
 ops_bay_b_two = "Bay B: 2 deteriorating, families called"
+ops_bay_b_one = ["Bay B: 1 died before monitoring returned, family present", "Bay B: 1 stable on returned monitoring"]
 ops_fast_bed2 = "Ward 3 Bed 2: post-arrest, holding"
 ops_escrow_bed2 = [
   ["globalVars.patient_bed2_deceased", "Ward 3 Bed 2: died"],
@@ -239,8 +239,8 @@ ops_escrow_bed4 = [
           { "text": "RANSOMED TRUST",                                      "style": "subtitle" },
           { "text": "" },
           { "text": "ST. CATHERINE'S REGIONAL: CLINICAL SYSTEMS RESTORED", "style": "entry" },
-          { "text": "PATIENT DEATHS: 1 (cardiac event before ward monitoring returned)", "style": "entry", "condition": "globalVars.ghost_keys_used" },
-          { "text": "PATIENT DEATHS: 2 (cardiac events during system transition)", "style": "entry", "condition": "(globalVars.paid_ransom || globalVars.ward_recovering) && !globalVars.ghost_keys_used" },
+          { "text": "PATIENT DEATHS: 1 (cardiac event before ward monitoring returned)", "style": "entry", "condition": "globalVars.ghost_keys_used || globalVars.paid_ransom" },
+          { "text": "PATIENT DEATHS: 2 (cardiac events during system transition)", "style": "entry", "condition": "globalVars.ward_recovering && !globalVars.paid_ransom && !globalVars.ghost_keys_used" },
           <%# S10b: escrow alone. Bay B 2 + one Renal dialysis failure, plus Mr Pryce unless he was bagged: 4, or 3. Mrs Hargreaves adds one when her fate was settled (the same test as the press terminal and the debrief; ward_recovering excludes a player who read the escrow tile and then chose a faster route). %>
           { "text": "PATIENT DEATHS: 4 (Bay B, a dialysis failure on paper obs, and Mr Pryce on the ventilator; extended downtime)", "style": "entry", "condition": "!globalVars.paid_ransom && !globalVars.ward_recovering && !globalVars.bed4_manually_stabilised && !(globalVars.patient_bed2_deceased || (globalVars.bed2_arrest_known_at_decision && globalVars.bed2_warning_seen && !globalVars.ward_recovering))" },
           { "text": "PATIENT DEATHS: 3 (Bay B and a dialysis failure on paper obs; Mr Pryce saved by hand)", "style": "entry", "condition": "!globalVars.paid_ransom && !globalVars.ward_recovering && globalVars.bed4_manually_stabilised && !(globalVars.patient_bed2_deceased || (globalVars.bed2_arrest_known_at_decision && globalVars.bed2_warning_seen && !globalVars.ward_recovering))" },
@@ -253,12 +253,12 @@ ops_escrow_bed4 = [
           { "text": "" },
           { "text": "── DECISION ──",                                      "style": "section-header" },
           { "text": "RANSOM PAID: £150,000 to Ransomware Incorporated; ENTROPY funded",   "style": "entry", "condition": "globalVars.paid_ransom" },
-          { "text": "RANSOM REFUSED: Offline backup keys used; ENTROPY denied funding",  "style": "entry", "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering" },
+          { "text": "RANSOM REFUSED: Offline keys used; ENTROPY denied funding",  "style": "entry", "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering" },
           { "text": "RANSOM REFUSED: Combined restore; offline keys plus Ghost's key drive, ENTROPY denied funding", "style": "entry", "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && globalVars.ward_recovering" },
           { "text": "GHOST'S KEYS: Wards restored on the attacker's terms; no money paid, the evidence promised in return", "style": "warning", "condition": "globalVars.ghost_keys_used" },
           { "text": "GHOST'S FOOTHOLD: Attacker access survives the restore inside St. Catherine's network", "style": "warning", "condition": "globalVars.ghost_keys_used" },
-          { "text": "HOSPITAL EXPOSED: Negligence on public record; Health and Social Care Committee to take evidence", "style": "entry", "condition": "globalVars.exposed_hospital" },
-          { "text": "QUIET RESOLUTION: Negligence kept confidential; St. Catherine's reputation intact",  "style": "entry", "condition": "!globalVars.exposed_hospital" },
+          { "text": "EVIDENCE SENT: 43 trusts warned; the board's negligence on public record", "style": "entry", "condition": "globalVars.exposed_hospital" },
+          { "text": "NOTHING SENT: 43 trusts given no cause; the evidence stays inside St. Catherine's",  "style": "entry", "condition": "!globalVars.exposed_hospital" },
           { "text": "" },
           { "text": "── PERSONNEL ──",                                     "style": "section-header" },
           { "text": "OFFLINE BACKUP KEYS RECOVERED: Independent recovery pathway available", "style": "entry", "condition": "globalVars.offline_keys_recovered" },
@@ -627,7 +627,7 @@ ops_escrow_bed4 = [
             the handler). The terminal still completes it if the player gets there first. %>
         {
           "taskId": "decide_hospital_exposure",
-          "title": "Decide what goes public at the comms terminal",
+          "title": "Decide what goes out on the comms relay",
           "type": "manual",
           "status": "locked"
         },
@@ -1013,14 +1013,14 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ransom_decision_made",
               "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && !globalVars.inspected_asset_post && !globalVars.read_night_rota",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 30000, "message": "Before the press terminal: whoever carries SC-4471 is still in the building. Read the boardroom post log and name them first." }
+              "sendTimedMessage": { "delay": 30000, "message": "Before the comms relay: whoever carries SC-4471 is still in the building. Read the boardroom post log and name them first." }
             },
             {
               "_comment": "Round 2 confirmation (F4): the post log's already read, so don't send the player back to it. The night-rota-only case is the twin appended last on this list (S9).",
               "eventPattern": "global_variable_changed:ransom_decision_made",
               "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && globalVars.inspected_asset_post === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 30000, "message": "Before the press terminal: whoever carries SC-4471 is still in the building. You've read their post's log. Name them first." }
+              "sendTimedMessage": { "delay": 30000, "message": "Before the comms relay: whoever carries SC-4471 is still in the building. You've read their post's log. Name them first." }
             },
             {
               "_comment": "Playtest loop round 1 (B11): retires Kim's 'get into IT' escape hatch once the IT door is open.",
@@ -1366,7 +1366,7 @@ ops_escrow_bed4 = [
               "condition": "value === 'ransom_payment'",
               "onceOnly": true,
               "setGlobal": { "paid_ransom": true, "ransom_decision_made": true, "ward_recovering": true },
-              "sendTimedMessage": { "delay": 20000, "message": "Ransom's paid. Wards back by seven. Bay B's monitors come back last." },
+              "sendTimedMessage": { "delay": 20000, "message": "Ransom's paid. Wards back by seven. Bay B's monitors come back last, and one of the two might not hold on till then." },
               "completeTask": "make_ransom_decision"
             },
 <%# Slow recovery (offline keys, 8 h): NOT fast enough for Bed 4. Do NOT set
@@ -1408,7 +1408,7 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:make_ransom_decision",
               "condition": "!globalVars.slow_path_window_open",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 26000, "message": "Restore's running. One more thing before this is over -- the boardroom has the hospital communications terminal, and you're carrying tonight's evidence. What goes out on it is your call." }
+              "sendTimedMessage": { "delay": 26000, "message": "Restore's running. The boardroom's comms relay is the last thing you do here, so see anyone you need first. What goes out is your call." }
             },
 <%# decide_hospital_exposure is hidden until the press terminal is the next thing to do:
     with HaX's pointer above, or on the slow path once Bed 4 is stabilised or lost
@@ -1454,13 +1454,13 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed4_manually_stabilised",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "The ward says he's breathing and a nurse has the bag. That was you. When you're ready, the boardroom terminal is the last call, and it's yours." }
+              "sendTimedMessage": { "delay": 4000, "message": "Ward says he's breathing and a nurse has the bag. That was you. The boardroom comms relay is the last thing you do here." }
             },
             {
               "eventPattern": "global_variable_changed:patient_bed4_deceased",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "The ward's just told me about Bed 4. I'm sorry. There's one thing left tonight, when you can face it: the communications terminal in the boardroom." }
+              "sendTimedMessage": { "delay": 6000, "message": "The ward's told me about Bed 4. I'm sorry. The boardroom comms relay is the last thing you do here, when you can face it." }
             },
 <%# Pass 4: patients can be punched (player-combat.js has no non-combatant flag; logged
     for the engine). The story owns it: HaX reacts on the first blow, and the debrief
@@ -1629,7 +1629,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ransom_decision_made",
               "condition": "value === true && globalVars.insider_badge_id_found === true && !globalVars.insider_identified && globalVars.read_night_rota === true && !globalVars.inspected_asset_post",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 30000, "message": "Before the press terminal: whoever carries SC-4471 is still in the building. The rota shows who stands that post. Name them first." }
+              "sendTimedMessage": { "delay": 30000, "message": "Before the comms relay: whoever carries SC-4471 is still in the building. The rota shows who stands that post. Name them first." }
             },
             {
               "_comment": "Blind-run fix: the strike fired with Ghost's text only, and a blind tester had no direction. HaX points at Ward 3 without naming the Device Register or the monitor. Appended last (indexed). Ghost's text lands 1 s after the strike, this 4 s after. Silent after a port-17 cut (no strike then).",
@@ -1643,7 +1643,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:paid_ransom",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 40000, "message": "That £150,000 now funds their next two or three operations. It's already moving through swap services, so there's no trail back to Ghost." }
+              "sendTimedMessage": { "delay": 40000, "message": "The money's already moving through swap services. There'll be no trail back to Ghost." }
             },
             {
               "_comment": "R3 fix 5: a knocked-out receptionist used to get no IT route (the sign-in mapping skips her). HaX gives it, like Gary, Ernesto and Hodan. Appended last (indexed).",
@@ -1667,6 +1667,22 @@ ops_escrow_bed4 = [
               "condition": "value === true && !globalVars.ghost_device_taken",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 14000, "message": "There's a device in the IT room that isn't hospital kit. Ghost is using it to talk to you. Go and pick it up." }
+            },
+            {
+              "_comment": "Bay B's death when Sister Doyle cannot say it (ward_nurse_ko guards her bark). Paid route. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:restore_aftermath_shown",
+              "condition": "value === true && globalVars.paid_ransom === true && globalVars.ward_nurse_ko === true",
+              "onceOnly": true,
+              "setGlobal": { "bay_b_death_told": true },
+              "sendTimedMessage": { "delay": 2000, "message": "Ward 3's desk isn't answering. Word from Bay B: one of their two has died. The monitors came back too late for her." }
+            },
+            {
+              "_comment": "The same, free-keys route. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:restore_aftermath_shown",
+              "condition": "value === true && globalVars.ghost_keys_used === true && globalVars.ward_nurse_ko === true",
+              "onceOnly": true,
+              "setGlobal": { "bay_b_death_told": true },
+              "sendTimedMessage": { "delay": 2000, "message": "Ward 3's desk isn't answering. Word from Bay B: one of their two has died. The monitors came back too late for her." }
             }
           ]
         },
@@ -2195,14 +2211,16 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:restore_aftermath_shown",
               "condition": "value === true && globalVars.paid_ransom === true && !globalVars.ward_nurse_ko",
               "onceOnly": true,
-              "bark": "Monitors are coming back. Not soon enough for Bay B. We're calling their families.",
+              "setGlobal": { "bay_b_death_told": true },
+              "bark": "Monitors are coming back. Too late for one of the two in Bay B. She died with her family beside her.",
               "barkDelay": 300
             },
             {
               "eventPattern": "global_variable_changed:restore_aftermath_shown",
               "condition": "value === true && globalVars.ghost_keys_used === true && !globalVars.ward_nurse_ko",
               "onceOnly": true,
-              "bark": "Monitors are back. One of the two in Bay B is holding. We've called the other one's family.",
+              "setGlobal": { "bay_b_death_told": true },
+              "bark": "Monitors are coming back. Too late for one of the two in Bay B. She died with her family beside her.",
               "barkDelay": 300
             },
             {
@@ -2217,6 +2235,22 @@ ops_escrow_bed4 = [
               "condition": "value === true && !globalVars.ward_nurse_ko",
               "onceOnly": true,
               "bark": "Mrs Hargreaves has died. After the arrest we couldn't keep her pressure up without the monitors.",
+              "barkDelay": 300
+            },
+            {
+              "_comment": "Bay B's death, catch-up: the timer fired while Doyle was not registered (a reload). Paid route. Appended last (indexed).",
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.restore_aftermath_shown === true && globalVars.paid_ransom === true && !globalVars.bay_b_death_told && !globalVars.ward_nurse_ko",
+              "onceOnly": true,
+              "bark": "Monitors are coming back. Too late for one of the two in Bay B. She died with her family beside her.",
+              "barkDelay": 300
+            },
+            {
+              "_comment": "The same, free-keys route. Appended last (indexed).",
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.restore_aftermath_shown === true && globalVars.ghost_keys_used === true && !globalVars.bay_b_death_told && !globalVars.ward_nurse_ko",
+              "onceOnly": true,
+              "bark": "Monitors are coming back. Too late for one of the two in Bay B. She died with her family beside her.",
               "barkDelay": 300
             }
           ]
@@ -2606,19 +2640,19 @@ ops_escrow_bed4 = [
     press terminal's ward status ("post-arrest, holding"), so the two screens agree. %>
             {
               "condition": "globalVars.restore_aftermath_shown && globalVars.ghost_keys_used && globalVars.bed2_arrested",
-              "value": <%= ops_board_after.call("Ghost's keys: wards back ~07:30", ["Bay B: 1 deteriorating, family called", "Bay B: 1 stable on returned monitoring", ops_fast_bed2]).to_json %>
+              "value": <%= ops_board_after.call("Attacker's free keys: wards back ~07:30", ops_bay_b_one + [ops_fast_bed2]).to_json %>
             },
             {
               "condition": "globalVars.restore_aftermath_shown && globalVars.ghost_keys_used",
-              "value": <%= ops_board_after.call("Ghost's keys: wards back ~07:30", ["Bay B: 1 deteriorating, family called", "Bay B: 1 stable on returned monitoring"]).to_json %>
+              "value": <%= ops_board_after.call("Attacker's free keys: wards back ~07:30", ops_bay_b_one).to_json %>
             },
             {
               "condition": "globalVars.restore_aftermath_shown && globalVars.paid_ransom && globalVars.bed2_arrested",
-              "value": <%= ops_board_after.call("Ransom paid: wards back ~07:00", [ops_bay_b_two, ops_fast_bed2]).to_json %>
+              "value": <%= ops_board_after.call("Ransom paid: wards back ~07:00", ops_bay_b_one + [ops_fast_bed2]).to_json %>
             },
             {
               "condition": "globalVars.restore_aftermath_shown && globalVars.paid_ransom",
-              "value": <%= ops_board_after.call("Ransom paid: wards back ~07:00", [ops_bay_b_two]).to_json %>
+              "value": <%= ops_board_after.call("Ransom paid: wards back ~07:00", ops_bay_b_one).to_json %>
             },
 <% ops_escrow_bed2.each do |b2_cond, b2_line|
      ops_escrow_bed4.each do |b4_cond, b4_line|
@@ -3303,10 +3337,9 @@ ops_escrow_bed4 = [
                 "outcomeHeader": "RESTORE INITIATED -- KEY SUPPLIED BY THE ATTACKER",
                 "outcomeStatus": "CLINICAL SYSTEMS DECRYPTING -- ETA 30 MINUTES",
                 "outcomeBullets": [
-                  "The key works. It was always going to work -- selling working keys is the business model.",
-                  "Monitoring is back on the ward before the generators are tested.",
-                  "£150,000 has left St. Catherine's and will not be recovered.",
-                  "Ransomware Incorporated records this site as a payer. So will everyone they sell the list to."
+                  "Attacker-supplied key accepted.",
+                  "£150,000 paid. Not recoverable.",
+                  "Decrypting host by host. Bay B's monitors are last on the list."
                 ],
                 "needs": ["manifest"],
                 "status": "WARDS BACK ~07:00 · ½ HOUR MORE ON PAPER",
@@ -3314,13 +3347,12 @@ ops_escrow_bed4 = [
                 "marker": "!",
                 "statusTone": "warning",
                 "bannerTone": "warning",
-                "bannerText": "WARNING: FUNDING ENTROPY DIRECTLY",
+                "bannerText": "WARNING: PAYS THE ATTACKER · BAY B RESTORED LAST",
                 "icon": "[BTC]",
-                "confirmNote": "You pay ENTROPY. Bay B's monitors are near the end of the decryption list. The £150,000 pays for their next attack on another hospital.",
+                "confirmNote": "Dr Kim pays on emergency authority. £150,000, not recoverable. Bay B's monitors come back last. Expected deaths: 1.",
                 "bullets": [
-                  "At risk -- Bay B: 2 critical since before the attack. Decryption runs host by host; their monitors come back late.",
-                  "Cost: £150,000 to Ransomware Incorporated funds future attacks.",
-                  "Intelligence value: Ghost escapes -- no trail, no arrest, no deterrent.",
+                  "At risk -- Bay B: 2 critical since before the attack. Decryption runs host by host and their monitors come back last. Expected deaths: 1.",
+                  "Cost: £150,000 to the attacker. Not recoverable.",
                   "Prerequisite: a verified restore manifest -- the key decrypts, the manifest stops their dropper coming back with it."
                 ]
               },
@@ -3341,10 +3373,10 @@ ops_escrow_bed4 = [
                 "bannerTone": "danger",
                 "bannerText": "CAUTION: EIGHT MORE HOURS ON PAPER OBS",
                 "icon": "[KEY]",
-                "confirmNote": "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4 needs someone on the bag.",
+                "confirmNote": "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4 needs someone on the bag. Expected deaths: 3 to 5.",
                 "bullets": [
-                  "At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, needs someone bagging him by hand.",
-                  "Cost: £0 to ENTROPY -- denies ransom funding for future operations.",
+                  "At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, needs someone bagging him by hand. Expected deaths: 3 to 5.",
+                  "Cost: nothing paid.",
                   "Prerequisite: the verified restore manifest, and the offline keys from the emergency store safe."
                 ],
 <%# Bed 2 arrested (S8): Doyle's warning. Showing it sets bed2_warning_seen, which the Bed 2
@@ -3352,8 +3384,9 @@ ops_escrow_bed4 = [
                 "variants": [
                   {
                     "condition": "globalVars.bed2_arrested",
+                    "bullets": ["At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, needs someone bagging him by hand. Expected deaths: 4 to 5.", "Cost: nothing paid.", "Prerequisite: the verified restore manifest, and the offline keys from the emergency store safe."],
                     "addBullets": ["Ward 3 (Sister Doyle): Bed 2 won't last eight hours on paper."],
-                    "confirmNote": "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4 needs someone on the bag, and Bed 2 won't last eight hours on paper.",
+                    "confirmNote": "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4 needs someone on the bag, and Bed 2 won't last eight hours on paper. Expected deaths: 4 to 5.",
                     "outcomeBullets": <%= (escrow_outcome_head + [escrow_outcome_bed2, escrow_outcome_bed4]).to_json %>,
                     "setsGlobal": { "bed2_warning_seen": true }
                   }
@@ -3370,9 +3403,7 @@ ops_escrow_bed4 = [
                 "outcomeStatus": "CLINICAL SYSTEMS DECRYPTING -- ETA 4 HOURS",
                 "outcomeBullets": [
                   "Both key sets accepted. The offline keys are checked against the attacker's keys host by host, and files decrypt in place.",
-                  "Four hours, inside the generator window, with no payment and no attacker key.",
-                  "ENTROPY is paid nothing, and the keys they meant to sell back to you did the work.",
-                  "The upgrade the board deferred would have prevented this."
+                  "Four hours, inside the generator window. Nothing paid."
                 ],
                 "status": "WARDS BACK ~10:30 · 4 HOURS MORE ON PAPER",
                 "etaLabel": "",
@@ -3381,10 +3412,10 @@ ops_escrow_bed4 = [
                 "bannerTone": "warning",
                 "bannerText": "BOTH KEY SETS: FOUR-HOUR RESTORE, NOTHING PAID",
                 "icon": "[+]",
-                "confirmNote": "Four more hours on paper obs.",
+                "confirmNote": "Four more hours on paper obs. Bay B's two patients are not expected to last that long. Expected deaths: 2.",
                 "bullets": [
-                  "At risk -- Bay B: 2 critical since before the attack.",
-                  "Cost: £0 to ENTROPY -- no ransom payment required.",
+                  "At risk -- Bay B: 2 critical since before the attack. Every host's key is checked against the offline keys before it decrypts: four more hours on paper, longer than either is expected to last. Expected deaths: 2.",
+                  "Cost: nothing paid.",
                   "Prerequisite: the verified restore manifest, the offline keys, and the attacker's key drive."
                 ],
                 "variants": [
@@ -3401,36 +3432,34 @@ ops_escrow_bed4 = [
                 "etaHours": 1,
                 "needs": ["manifest"],
                 "requiresGlobal": "ghost_deal_accepted",
-                "requiresGlobalLabel": "Nobody is offering these keys for free. Not yet.",
+                "requiresGlobalLabel": "No free keys have been received from the attacker.",
                 "outcomeTone": "warning",
                 "outcomeHeader": "RESTORE INITIATED -- KEYS SUPPLIED BY THE ATTACKER, UNPAID",
                 "outcomeStatus": "CLINICAL SYSTEMS DECRYPTING -- ETA UNDER AN HOUR",
                 "outcomeBullets": [
-                  "The keys Ghost transmitted work. Ghost wanted you to know they would.",
-                  "Ghost's restore brings ward monitoring up first -- inside the hour.",
-                  "Not a penny reaches Ransomware Incorporated.",
-                  "Every host these keys decrypt is a host Ghost can reach again. The attacker stays in your network.",
-                  "Ghost has your word that tonight's evidence goes public. The press terminal will find out whether you keep it."
+                  "Attacker-supplied keys accepted, unpaid.",
+                  "Ward monitoring is restored first, inside the hour.",
+                  "Nothing paid.",
+                  "Every host restored with these keys must be treated as still open to the attacker."
                 ],
                 "status": "WARDS BACK ~07:30 · 1 HOUR MORE ON PAPER",
                 "etaLabel": "",
                 "marker": "?",
                 "statusTone": "warning",
                 "bannerTone": "warning",
-                "bannerText": "CAUTION: FASTEST -- AND GHOST KEEPS A WAY IN",
+                "bannerText": "CAUTION: ATTACKER'S KEYS, CANNOT BE CHECKED",
                 "icon": "[G]",
-                "confirmNote": "Ghost keeps a way in.",
+                "confirmNote": "These keys come from the attacker and cannot be checked. Treat every system they unlock as still open to the attacker. Expected deaths: 1.",
                 "bullets": [
-                  "At risk -- Ghost restores ward monitoring first. Bay B: 2 critical.",
-                  "Cost: £0 -- but the keys are Ghost's. Whatever they unlock, Ghost can reach again: the attacker keeps a foothold in this network.",
-                  "Only if Ghost offers them -- and Ghost will want something for them.",
-                  "Prerequisite: the verified restore manifest, and Ghost's offer, accepted."
+                  "At risk -- the attacker's keys are used as sent and cannot be checked against the offline keys, so ward monitoring is back inside the hour. Bay B: 2 critical; one is not expected to last the hour. Expected deaths: 1.",
+                  "Cost: nothing paid. The keys are the attacker's: treat whatever they unlock as still open to the attacker.",
+                  "Not available until the attacker's free keys are received.",
+                  "Prerequisite: the verified restore manifest, and the attacker's free keys."
                 ],
                 "whenAvailable": {
                   "bullets": [
-                    "At risk -- Ghost restores ward monitoring first. Bay B: 2 critical.",
-                    "Cost: £0 -- but the keys are Ghost's. Whatever they unlock, Ghost can reach again: the attacker keeps a foothold in this network.",
-                    "You gave Ghost your word: tonight's evidence goes public."
+                    "At risk -- the attacker's keys are used as sent and cannot be checked against the offline keys, so ward monitoring is back inside the hour. Bay B: 2 critical; one is not expected to last the hour. Expected deaths: 1.",
+                    "Cost: nothing paid. The keys are the attacker's: treat whatever they unlock as still open to the attacker."
                   ]
                 }
               }
@@ -3827,7 +3856,7 @@ ops_escrow_bed4 = [
       "npcs": [
         {
           "id": "press_terminal_system",
-          "displayName": "Hospital Comms Terminal",
+          "displayName": "Emergency Comms Relay",
           "npcType": "phone",
           "phoneTheme": "terminal",
           "phoneId": "press_terminal",
@@ -3854,7 +3883,7 @@ ops_escrow_bed4 = [
             "language": "en-GB"
           },
           "globalVarOnKO": "night_security_supervisor_ko",
-          "observations": "A composed man in a plain suit beside the comms terminal. Hospital lanyard, no uniform, no scrubs. He nods at you the way staff nod at other staff -- and he has been on the phone recently.",
+          "observations": "A composed man in a plain suit beside the comms relay. Hospital lanyard, no uniform, no scrubs. He nods at you the way staff nod at other staff -- and he has been on the phone recently.",
 <%# Pass 4: the ambush used to fire on decide_hospital_exposure in the same pass that
     the terminal set mission_complete, so the debrief cutscene and the ambush raced.
     Now the terminal holds mission_complete back when the insider was never named and
@@ -3904,7 +3933,7 @@ ops_escrow_bed4 = [
       "objects": [
         {
           "type": "notes",
-          "name": "Conference Table Budget Papers",
+          "name": "Boardroom Table Budget Papers",
           "takeable": false,
           "readable": true,
           "text": "BOARD MEETING MINUTES - 12 NOVEMBER 2024\n\nBackup appliance replacement (G. Whitlock, seventh request): £85,000.\nBoard decision: DEFER to next financial year. Unit is not internet-facing; risk regarded as managed.\n\nRationale: 'Cyber Security is important, but patient care technology takes priority. The MRI will save lives today.'",
@@ -3912,7 +3941,7 @@ ops_escrow_bed4 = [
         },
         {
           "type": "notes",
-          "name": "Conference Whiteboard",
+          "name": "Boardroom Whiteboard",
           "position": "as-type:whiteboard",
           "readDisplay": "gameDisplay",
           "addToNotes": false,
@@ -3947,7 +3976,7 @@ ops_escrow_bed4 = [
           "name": "Night Security Post Log",
           "takeable": false,
           "readable": true,
-          "text": "ST. CATHERINE'S -- NIGHT SECURITY POST ASSIGNMENT\n\nPOST: Conference Room / Communications Relay\nDETAIL: Plainclothes, sensitive-comms watch (crisis protocol)\nSUPERVISOR ON POST: badge #SC-4471\nSHIFT: 22:00 -- 06:00\n\nACCESS HISTORY (this badge):\n- Comms relay room, recurring after-hours access",
+          "text": "ST. CATHERINE'S -- NIGHT SECURITY POST ASSIGNMENT\n\nPOST: Boardroom / Emergency Comms Relay\nDETAIL: Plainclothes, sensitive-comms watch (crisis protocol)\nSUPERVISOR ON POST: badge #SC-4471\nSHIFT: 22:00 -- 06:00\n\nACCESS HISTORY (this badge):\n- Boardroom comms relay, recurring after-hours access",
           "observations": "The post log for whoever stands this post. One badge number against it, every night.",
           "onRead": { "setVariable": { "inspected_asset_post": true } },
           "puzzle_graph_role": "clue",
@@ -3957,10 +3986,10 @@ ops_escrow_bed4 = [
         {
           "type": "phone",
           "id": "press_terminal",
-          "name": "Hospital Communications Terminal",
+          "name": "Emergency Comms Relay",
           "takeable": false,
           "sprite": "entropy_comms_terminal1",
-          "observations": "Secure outgoing relay connected to regional press networks. A system for transmitting official hospital communications to media contacts. The indicator light is green -- it's active.",
+          "observations": "A standalone relay on its own line and its own power, for when the hospital network is down. Tonight it has carried the ambulance diverts and the transfer requests to the region's other trusts, and the incident desk keys ward and recovery status into it by hand. It also holds the press office list. The light is green.",
           "phoneId": "press_terminal",
           "npcIds": ["press_terminal_system"],
           "puzzle_graph_role": "lock",
@@ -4798,6 +4827,7 @@ ops_escrow_bed4 = [
     "bed2_arrest_known_at_decision": false,
     "bed2_warning_seen": false,
     "restore_aftermath_shown": false,
+    "bay_b_death_told": false,
     "bed4_window_closed": false,
     "ghost_offer_made": false,
     "ghost_offer_started": false,

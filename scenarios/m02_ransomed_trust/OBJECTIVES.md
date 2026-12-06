@@ -194,4 +194,4 @@ Pulling Bed 2's lead is not the end on its own: Doyle resets it by hand after 8 
 
 ## Ending summary
 
-PATIENT DEATHS in the credits, by route: Ghost's keys 1; ransom or combined 2; offline-only 3 (Bed 4 saved) or 4 (Bed 4 lost), plus 1 if Bed 2 dies (4 or 5). Other credit lines: GHOST'S FOOTHOLD (Ghost's keys), COVER BURNED, WRONG SUSPECT, the WARD 3 PUMP line and per-NPC KO lines. Debrief variants are listed in `TESTING_WALKTHROUGH.md`.
+PATIENT DEATHS in the credits, by route: Ghost's keys 1; ransom 1; combined 2; offline-only 3 (Bed 4 saved) or 4 (Bed 4 lost), plus 1 if Bed 2 dies (4 or 5). Other credit lines: GHOST'S FOOTHOLD (Ghost's keys), COVER BURNED, WRONG SUSPECT, the WARD 3 PUMP line and per-NPC KO lines. Debrief variants are listed in `TESTING_WALKTHROUGH.md`.

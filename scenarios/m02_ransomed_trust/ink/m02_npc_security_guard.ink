@@ -786,7 +786,7 @@ Val Okonkwo: I'll not be dramatic. But when they ask afterwards who knew, and th
     # influence_increased
     Val Okonkwo: Then that'll do me.
     {not insider_asset_arrested and not insider_asset_escaped and not night_security_supervisor_ko:
-        Val Okonkwo: Go and get him. And be careful. He's stood next to the only phone line out of this building that still works.
+        Val Okonkwo: Go and get him. And be careful. He's stood next to the only line to the region that still works.
     }
     ~ hub_quiet = true
     #exit_conversation

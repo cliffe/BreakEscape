@@ -367,11 +367,11 @@ Narrator: A pause.
 #speaker:agent_0x99
 Ghost gets exactly what they wanted without spending £150,000.
 
-You still make the final choice at that terminal.
+You still make the final choice at that relay.
 
 + [Is it wrong to have taken it?]
     I don't know. You took a terrorist's keys to save lives, and kept the money off them.
-    The ethics depend entirely on what you do at the press terminal. Don't let Ghost own that decision.
+    The ethics depend entirely on what you do at the comms relay. Don't let Ghost own that decision.
     -> support_hub
 
 + [I'm going to honour it]
@@ -388,7 +388,7 @@ You still make the final choice at that terminal.
 
 So the board meant to sack Gary and bury his warnings. That's a cover-up.
 
-That email will matter at the press terminal.
+That email will matter at the comms relay.
 
 + [This changes how I see the exposure decision]
     It should. Publishing just the budget decisions is one thing. Publishing the cover-up is another.
@@ -397,7 +397,7 @@ That email will matter at the press terminal.
 
 + [Gary had no idea the board was planning this]
     Probably not. He warned them in good faith.
-    If you want his vindication to be public, the press terminal is the mechanism.
+    If you want him cleared in public, the comms relay is how.
     -> support_hub
 
 + [Noted]
@@ -603,7 +603,7 @@ Go on. Whose is it?
 #complete_task:unmask_identify
 That's how I read it.
 Badge SC-4471, the boardroom comms post, a man on nobody's rota. And the call that pulled your booking came from the phone on his post.
-He's still standing next to that terminal. Your call how you handle him.
+He's still standing next to that relay. Your call how you handle him.
 -> support_hub
 
 === request_ssh_guide ===
@@ -807,7 +807,7 @@ Everything past that is a guess wearing a decimal point.
 
 If Ghost's keys are legitimate, that's your fastest path: no ransom, no ENTROPY funding, recovery inside the hour.
 
-The cost is twofold. You publish the evidence at the press terminal.
+The cost is twofold. You publish the evidence at the comms relay.
 And the keys are Ghost's, so whatever they unlock, Ghost can reach again. We'd be weeks getting them out of that network.
 
 -> ghost_deal_recovery_advice_choices
@@ -817,7 +817,7 @@ And the keys are Ghost's, so whatever they unlock, Ghost can reach again. We'd b
     -> support_hub
 }
 + [The keys are real  --  Ghost transmitted them]
-    Then use them. And follow through at the press terminal.
+    Then use them. And follow through at the comms relay.
     Or don't. You're the one who has to decide what that means.
     -> support_hub
 
@@ -851,11 +851,11 @@ This is what ENTROPY looks like across every cell we've uncovered. True believer
 === hint_press_terminal ===
 #speaker:agent_0x99
 
-Conference room. Hospital communications terminal.
+Boardroom. The emergency comms relay.
 
 The board liability email. Gary's six months of warnings. The full budget record.
 
-Transmit and it's public record within the hour. Don't transmit and it stays internal.
+Send and the trusts are warned and the press has it within the hour. Send nothing and it stays inside the hospital.
 
 That's the last decision of this mission.
 -> hint_press_terminal_choices
@@ -865,8 +865,7 @@ That's the last decision of this mission.
     -> support_hub
 }
 + [What's the right choice here?]
-    Public exposure forces sector-wide change. Forty-three other hospitals on ENTROPY's reconnaissance list might patch before someone teaches them the same lesson.
-    Quiet resolution protects St. Catherine's. Gary's vindication stays an internal matter.
+    Publishing clears Gary and warns the other trusts. It's also the headline Ghost wants. Staying quiet denies Ghost that, and the board buries it.
     I'm not going to tell you which is right.
     -> support_hub
 
@@ -874,7 +873,7 @@ That's the last decision of this mission.
     Then you know what you need to do. The question is whether you're honouring it.
     -> support_hub
 
-+ [Got it. Conference room.]
++ [Got it. Boardroom.]
     -> support_hub
 
 // ===========================================
@@ -986,7 +985,7 @@ That's the last decision of this mission.
     -> support_hub
 }
 {ransom_decision_made:
-    Conference room. Press terminal. That's the last step.
+    Boardroom. The comms relay. That's the last step.
     {not found_boardroom_code: Keypad code's in Kim's desk diary.{pin_cracker_found: Or clamp the cracker on it.}}
     -> support_hub
 }
