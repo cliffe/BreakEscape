@@ -218,6 +218,7 @@ export class HealthUI {
 
   destroy() {
     clearTimeout(this.gainTimer);
+    this.gainTimer = null;
     if (this.container && this.container.parentNode) {
       this.container.parentNode.removeChild(this.container);
     }

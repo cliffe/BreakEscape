@@ -36,12 +36,16 @@ test('a staticSprite NPC is not moved even if its body is not flagged immovable'
     assert.equal(isFixedInPlace(prop), true);
 });
 
-test('a seated NPC (body immovable while sitting) is not knocked back either', () => {
-    // seating.js sets body.immovable while an NPC sits; the first punch then does not push it
-    // (better than sliding off the chair). Deliberate: do not "fix" this.
-    const seated = sprite({ npcId: 'sitter' }, { immovable: true });
-    applyKnockback(seated, 50, 110);
-    assert.deepEqual(seated.body.velocity, { x: 0, y: 0 });
+test('an immovable NPC schedules no knockback timer and no physics watcher', () => {
+    // Not just zero velocity: nothing is armed that could later move or slow the body.
+    let timers = 0;
+    const walker = sprite({ npcId: 'yasmin' }, { immovable: true });
+    walker.scene = { time: { now: 0, delayedCall: () => { timers++; return { remove() {} }; } },
+        physics: { world: { on() { timers++; }, off() {} } } };
+    applyKnockback(walker, 50, 110);
+    assert.equal(timers, 0);
+    assert.equal(walker.knockbackTimer, undefined);
+    assert.equal(walker.knockbackStep, undefined);
 });
 
 test('a normal NPC is still knocked back, away from the attacker', () => {

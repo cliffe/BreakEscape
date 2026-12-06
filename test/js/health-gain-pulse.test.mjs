@@ -105,6 +105,7 @@ test('destroy() clears a pending pulse timer', () => {
     ui.destroy();
     assert.doesNotThrow(() => mock.timers.tick(HealthUI.GAIN_PULSE_MS));
     assert.ok(ui.container.classList.contains(cls), 'the cleared timer never ran, so the class stays');
+    assert.equal(ui.gainTimer, null, 'the handle is dropped');
     done();
 });
 

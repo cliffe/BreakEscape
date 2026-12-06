@@ -1,6 +1,7 @@
-// m02 playtest 2 F19 (review R1 B1): a fixed NPC (sprite._staticNpc or behavior.immovable) that a
-// punch made hostile must not chase, path toward the player, swing at them or be walked home.
-// Rule: a fixed NPC never enters the chase state (chase is also where it would attack); a punch
+// m02 playtest 2 F19 (review R1 B1, R2 M1): a static-sprite NPC (sprite._staticNpc, a patient in a
+// bed) that is hostile must not chase, path toward the player, swing at them or be walked home.
+// `immovable` alone only means 'cannot be shoved': an immovable NPC that walks chases like any other.
+// Rule: a static NPC never enters the chase state (chase is also where it would attack); a punch
 // still hurts it, plays its hit reaction and can knock it out, because that is player-combat.js.
 // Run with: bin/test-js test/js/npc-fixed-hostile.test.mjs
 import test from 'node:test';
@@ -90,24 +91,55 @@ test('a static hostile NPC never chases: velocity stays zero with the player in 
     assert.equal(window.npcCombat.attacks, 0, 'never reaches the attack call');
 });
 
-test('an immovable-config hostile NPC never chases either', () => {
+test('an immovable-config hostile NPC that walks DOES chase (immovable only blocks shoves)', () => {
     const b = fixed({ immovable: true });
-    ticks(b, nearThenAway);
-    assert.ok(b.sprite.body.vel.every(([x, y]) => x === 0 && y === 0));
-    assert.equal(window.npcCombat.attacks, 0);
+    window.currentPlayerRoom = 'ward';
+    assert.equal(b.config.immovable, true);
+    assert.equal(b.determineState({ x: 100, y: 0 }), 'chase');
 });
 
-test('a fixed hostile NPC stays idle when facePlayer is off', () => {
-    const b = fixed({ immovable: true, facePlayer: false });
+test('a static hostile NPC stays idle when facePlayer is off', () => {
+    const b = fixed({ facePlayer: false }, { staticSprite: true });
     window.currentPlayerRoom = 'ward';
     assert.equal(b.determineState({ x: 40, y: 0 }), 'idle');
 });
 
-test('checkAndHandleHomePush never walks a fixed NPC home', () => {
+test('checkAndHandleHomePush never walks a static NPC home, but does an immovable walker', () => {
     const b = fixed({ immovable: true }, { staticSprite: true, at: { x: 200, y: 200 } });
     assert.equal(b.checkAndHandleHomePush(), false);
     assert.equal(b.returningHome, false);
     assert.equal(b.config.patrol.enabled, false, 'no temporary patrol switched on');
+    const w = fixed({ immovable: true }, { at: { x: 200, y: 200 } });
+    w.homeReturnThreshold = 50;
+    silently(() => w.checkAndHandleHomePush());
+    assert.equal(w.returningHome, true, 'a walking immovable NPC pushed from home still returns');
+});
+
+test('personal space never backs a static NPC away', () => {
+    const b = fixed({ personalSpace: { enabled: true, distance: 80 } }, { staticSprite: true });
+    window.currentPlayerRoom = 'ward';
+    assert.notEqual(b.determineState({ x: 20, y: 0 }), 'maintain_space');
+});
+
+test('goToAndStay is refused for a static NPC and its position and patrol stay put', () => {
+    const b = fixed({}, { staticSprite: true });
+    const w = console.warn; console.warn = () => {};
+    try { b.goToAndStay(300, 300, 80); } finally { console.warn = w; }
+    assert.equal(b.config.patrol.enabled, false);
+    assert.equal(b.sprite.x, 0);
+});
+
+test('update() on a static NPC next to a wall writes no velocity (checkAndEscapeWall guarded)', () => {
+    const b = fixed({}, { staticSprite: true });
+    b.updateCurrentRoom = () => {};
+    b.updateDepth = () => {};
+    b.lastUnstuckCheck = -1e9;
+    b.unstuckCheckInterval = 0;
+    b.stuckInWall = true;   // would otherwise keep retrying an escape push
+    b.checkAndEscapeWall = NPCBehavior.prototype.checkAndEscapeWall;
+    window.currentPlayerRoom = 'ward';
+    b.update(1000, 16, { x: 40, y: 0 });
+    assert.ok(b.sprite.body.vel.every(([x, y]) => x === 0 && y === 0), 'only zero velocities');
 });
 
 test('control: a normal hostile NPC still chases', () => {
