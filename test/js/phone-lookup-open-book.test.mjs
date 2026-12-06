@@ -239,6 +239,18 @@ test('answer mode: a fact for another slot says so, stays open, writes nothing',
     assert.equal(s._last.answer, 'wrong');
 });
 
+test('answer mode: the wrong-answer line carries the cross marker, not the green tick', async () => {
+    const s = open({ answer: { blank: 'team', question: 'Which team?', callId: 'c1' }, returnTo: ret() });
+    await settle();
+    s.selectBlock({ id: 'row_baker', fact: 'hampshire_careers' });
+    await settle();
+    const fb = s.container.querySelector('.ob-feedback[data-for="row_baker"]');
+    assert.ok(fb, 'the feedback line is drawn under the block');
+    assert.match(fb.textContent, /doesn't answer her question/);
+    assert.ok(fb.classList.contains('is-wrong'));
+    assert.match(fb.querySelector('img.ob-icon').getAttribute('src'), /mark-cross\.png$/);
+});
+
 test('answer mode: a block with no fact, or Close with nothing picked, writes nothing', async () => {
     const returnTo = ret();
     const s = open({ answer: { blank: 'team', question: 'Which team?', callId: 'c1' }, returnTo });

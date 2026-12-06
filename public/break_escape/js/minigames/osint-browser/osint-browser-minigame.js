@@ -892,8 +892,8 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         });
         item.appendChild(btn);
         if (fb) {
-            const mark = fb.outcome === 'nothing' ? 'mark-question' : 'mark-tick';
-            item.appendChild(h('div', { class: `ob-feedback is-${fb.outcome}`, 'data-for': id },
+            const mark = fb.wrongAnswer ? 'mark-cross' : (fb.outcome === 'nothing' ? 'mark-question' : 'mark-tick');
+            item.appendChild(h('div', { class: `ob-feedback is-${fb.outcome}${fb.wrongAnswer ? ' is-wrong' : ''}`, 'data-for': id },
                 icon(mark), h('span', { class: 'ob-feedback-text' }, addressify(fb.text))));
         }
         return item;
@@ -982,7 +982,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             const options = slot ? lib.optionsForSlot({ type: slot.type, about: slot.about }, { entries: held, people: social.people }) : [];
             if (!options.length) {
                 const text = 'That doesn\'t answer her question.';
-                this._feedback.set(block.id, { outcome: 'info', text });
+                this._feedback.set(block.id, { outcome: 'info', text, wrongAnswer: true });
                 this._last = { ...this._last, answer: 'wrong' };
                 this._liveText = text;
                 if (this.live) this.live.textContent = text;
