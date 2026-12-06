@@ -17,8 +17,8 @@
 // does. The last test renders the scenarios and deep-equals each merged spec against the recorded one,
 // so a scenario-side change fails there and the snapshot must be re-recorded deliberately.
 //
-// RE-RECORDING (only when pretext-judge.js is changed on purpose, e.g. by the MFA plan, or a pretext line
-// is added or edited and should join the snapshot; never from a tree whose judge edit it would hide):
+// RE-RECORDING (when pretext-judge.js is changed on purpose, e.g. by the MFA plan, or when a scenario's
+// pretext block is edited on purpose and the last test fails; never from a tree whose judge edit it would hide):
 //   OPS_UNCHANGED_RECORD=1 node test/js/pretext-verdicts-unchanged.test.mjs
 // It reads the scenarios through ruby (ScenarioBinding, no database) and rewrites the fixture.
 //
@@ -184,7 +184,8 @@ for (const name of SCENARIOS) {
 // The rows above replay the judge over the RECORDED specs, so they cannot see a scenario edit. This
 // test renders each scenario's pretext specs the way the record path does (ruby ScenarioBinding, no
 // database, as the validator tests do) and requires them to equal the recorded ones.
-const rubyMissing = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+// Skipped only on a developer machine with no ruby. CI never skips: a missing ruby there fails the test.
+const rubyMissing = !process.env.CI && spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
 test('the recorded pretext specs match the scenarios as they are now', { skip: rubyMissing }, () => {
     const specs = renderSpecs();
     for (const name of SCENARIOS) {
