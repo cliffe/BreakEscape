@@ -100,8 +100,10 @@ module BreakEscape
     # space; the key is still made from the line as written, which normalising
     # already strips the hyphen from. Digits keep theirs (dates, ranges).
     # "802.1X" is respelt because the voice says "eight oh two point one X".
+    # m03's survey job id "ZD-S-214" is read letter by letter, then digit by digit.
     def self.spoken_text(text)
-      text.to_s.gsub(/(?<=\p{L})-(?=\p{L})/, " ")
+      text.to_s.gsub(/\bZD-S-214\b/, "Z D S two one four")
+          .gsub(/(?<=\p{L})-(?=\p{L})/, " ")
           .gsub(/\b802\.1X\b/i, "eight oh two dot one X")
     end
 
