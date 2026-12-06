@@ -284,9 +284,9 @@ Narrator: He takes it off over his head and puts it in your hand.
 
 Gary Whitlock: There. It's got my name on it, so don't make me look daft.
 
-Narrator: {password_hints_found: He glances at the bare patch on the bezel where the list was.|He taps the password list on the monitor bezel without peeling it off.}
+Narrator: {password_hints_found: He glances at the bare patch by the monitor where the list was.|He taps the password list by the monitor.}
 
-Gary Whitlock: Shared admin credential on the backup box. Never rotated. Three candidates on that note. Don't make me read them out.
+Gary Whitlock: Shared admin credential on the backup box. Never rotated. Three candidates on that list. Don't make me read them out.
 
 Gary Whitlock: It's on my list. That list is four years long.
 
@@ -429,9 +429,9 @@ Gary Whitlock: And now you've walked in with one of them in your hand.
     Gary Whitlock: Server room. Isolated reader. Only card in the building that still works.
 }
 
-Narrator: {password_hints_found: He glances at the bare patch on the bezel where the list was.|He nods at the password list on the monitor bezel.}
+Narrator: {password_hints_found: He glances at the bare patch by the monitor where the list was.|He nods at the password list by the monitor.}
 
-Gary Whitlock: The backup box login's on that note. Never rotated. I know how that looks. Put it in the report. Put all of it in.
+Gary Whitlock: The backup box login's on that list. Never rotated. I know how that looks. Put it in the report. Put all of it in.
 
 -> offer_cabinet
 
@@ -618,9 +618,9 @@ Gary Whitlock: Fourteen years that hole's been there. Might as well get one usef
 === discuss_passwords ===
 ~ topic_passwords = true
 
-Narrator: He jerks a thumb at his curling password list on the monitor bezel, embarrassed.
+Narrator: He jerks a thumb at his worn password list by the monitor, embarrassed.
 
-Gary Whitlock: Shared admin credential on the backup box. Never rotated. Been on my list since twenty twenty-one. It's all on there.
+Gary Whitlock: Shared admin credential on the backup box. Never rotated. Been on my to-do list since twenty twenty-one. It's all on there.
 
 Gary Whitlock: Go on, say it. It's a disgrace.
 

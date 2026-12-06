@@ -150,7 +150,7 @@ vm_ip_for = lambda do |title, fallback|
   end
   (vm_context && vm_context['vm_ips'] && vm_context['vm_ips'][title]) || fallback
 end
-backup_server_ip = vm_ip_for.call('hospital_backup_server', 'the backup server on your VM list')
+backup_server_ip = vm_ip_for.call('hospital_backup_server', 'backup01.stcatherines.local')
 ops_escrow_bed4 = [
   ["globalVars.patient_bed4_deceased", "Ward 3 Bed 4: died"],
   ["globalVars.bed4_manually_stabilised", "Ward 3 Bed 4: on manual ventilation"],
@@ -2912,7 +2912,7 @@ ops_escrow_bed4 = [
           "locked": true,
           "lockType": "password",
           "requires": "Hospital1987",
-          "observations": "Gary's admin workstation -- password locked. Gary's own password list is taped to the monitor bezel.",
+          "observations": "Gary's admin workstation -- password locked. Gary's own password list is kept next to the monitor.",
           "puzzle_graph_role": "lock",
           "puzzle_graph_note": "Password reuse -- same weak credentials Gary wrote on his password list also unlock his workstation",
           "contents": [
@@ -2947,8 +2947,8 @@ ops_escrow_bed4 = [
           "takeable": true,
           "readable": true,
           "onRead": { "setVariable": { "password_hints_found": true } },
-          "text": "My passwords, so I stop forgetting them:\nEmma2018\nHospital1987\nStCatherines\n\nSame ones on everything. I know. I know.",
-          "observations": "Gary's own passwords, in his own handwriting. He uses the same few everywhere.",
+          "text": "Passwords, so I stop forgetting them:\nEmma2018\nHospital1987\nStCatherines\n\nSame ones on everything. I know. I know.",
+          "observations": "Gary's own passwords, in his own handwriting.",
           "puzzle_graph_role": "clue",
           "puzzle_graph_unlocks": "vm_launcher_rooting_for_a_win",
           "puzzle_graph_reveals": "ssh_password_candidates_for_backup_server",

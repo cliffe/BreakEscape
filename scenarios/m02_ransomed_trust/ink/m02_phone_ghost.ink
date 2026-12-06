@@ -165,7 +165,7 @@ I surveyed two hundred and fourteen hospitals. A hundred and forty-seven are car
     The only thing I've changed is the date.
     -> ransom_demand
 
-+ [You've built a whole philosophy out of being underpaid and ignored.]
++ [You've decided all this on your own. Nobody asked you.]
     That's the first thing you've said that was beneath you. #delivery: cooler now
     Go and read what I've left on that server. Then say it again, if you still want to.
     -> ransom_demand

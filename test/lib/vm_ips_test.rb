@@ -126,7 +126,8 @@ module BreakEscape
       texts = m02_backup_texts({})
       assert_equal 3, texts.size
       texts.each do |t|
-        assert_includes t, 'the backup server on your VM list'
+        assert_includes t, 'backup01.stcatherines.local'
+        assert_not_includes t, 'VM list'
         assert_not_includes t, '172.16.0.3'
       end
     end

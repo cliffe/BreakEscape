@@ -103,7 +103,7 @@ test('Gary cost_check: Esc then a fresh talk asks again; a wrong answer drops th
     assert.equal(v(wrong, 'gary_influence'), 20, 'a wrong figure drops him to the conditional tier');
     assert.equal(v(wrong, 'cost_failed'), true);
     assert.ok(r.tags.some(t => t.startsWith('give_item:keycard')), 'still gets the card, on conditions');
-    assert.ok(!r.text.some(l => /sticky note/.test(l)), 'no password pointer in the conditional card scene');
+    assert.ok(!r.text.some(l => /password list|sticky note|on that note/.test(l)), 'no password pointer in the conditional card scene');
 });
 
 test('Gary cost_check: once answered, it is not asked again on the same story', () => {

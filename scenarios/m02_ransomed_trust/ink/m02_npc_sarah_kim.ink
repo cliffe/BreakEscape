@@ -374,7 +374,7 @@ Dr. Sarah Kim: Then I've something to put in front of them besides a cheque.
 -> hub
 
 === escrow_safe_out ===
-Dr. Sarah Kim: If those keys are still in there, they're the only thing in this building whoever did this hasn't got a copy of.
+Dr. Sarah Kim: If those keys are still in there, they're the one thing in this building the attackers haven't copied.
 
 ~ hub_quiet = true
 -> hub
@@ -446,7 +446,7 @@ Dr. Sarah Kim: Careful. I'll say it on that call as though I thought of it mysel
 === cover_reaction ===
 Dr. Sarah Kim: Rung security from where? #delivery: sharply
 
-Dr. Sarah Kim: I signed your badge myself. I never told security control you weren't booked.
+Dr. Sarah Kim: I signed your badge myself. Whoever rang security control, it wasn't this office.
 
 Narrator: She reaches for a phone, stops, and puts it down again.
 
