@@ -6261,6 +6261,9 @@ module BreakEscape
             response[:warning] = 'Complete required objectives first to conclude the mission.'
           end
         end
+        stored_skips = stored_skips_on_complete(task)
+        response[:skippedTasks] = stored_skips if stored_skips.any?
+        response[:missionConcludedAt] = mission_concluded_at.iso8601 if mission_concluded_at.present?
         return response
       end
 
@@ -8269,6 +8272,15 @@ module BreakEscape
         skipped << id if result[:success] && result[:status] == 'skipped' && !result.key?(:message)
       end
       skipped
+    end
+
+    # The tasks this task's skipsOnComplete names that the stored state holds as skipped. Read-only:
+    # the idempotent "Already completed" answer reports them so a client whose first answer was lost
+    # can mirror them. Never skips anything.
+    def stored_skips_on_complete(task)
+      Array(task['skipsOnComplete']).map(&:to_s).uniq
+                                    .reject { |id| id == task['taskId'].to_s }
+                                    .select { |id| task_status(id) == 'skipped' }
     end
 
     # conclusionCredit: false on a completed task of the aim: the aim's completion adds nothing to

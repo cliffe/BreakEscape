@@ -54,7 +54,8 @@ test('beat data: trap is attack, cafe is scene, labels and the skip label are se
 
 test('conclusion body is true on every route', { skip }, () => {
     const aim = scenario.objectives.find((a) => a.missionConclusion);
-    assert.equal(aim.conclusionScreen.body, "That's this episode finished. The debrief goes through each choice and each network.");
+    // R1205 n3: the "debrief goes through each choice" sentence was dropped (CA success screen, no credits)
+    assert.equal(aim.conclusionScreen.body, "That's this episode finished.");
 });
 
 test('mappings: set_trap sets ca20_trap_on in place; new mappings are last on Zainab', { skip }, () => {
@@ -78,7 +79,17 @@ test('mappings: set_trap sets ca20_trap_on in place; new mappings are last on Za
     // regate2: the planted-copy wifi pick mapping is appended last
     assert.equal(z[37].setGlobal.ca20_wifi_pick, 'sign_in_planted');
     assert.match(z[37].condition, /ca20_twin_guest/);
-    assert.equal(z.length, 38, 'five C7 mappings, the C12 plant-hide bark, then the regate2 planted-pick mapping last');
+    // R1205 M1: four cap-with-call-pending mappings appended last (end the day only once the call is settled)
+    assert.equal(z[38].setGlobal.ca20_cafe_done, true);
+    assert.equal(z[38].eventPattern, 'global_variable_changed:ca20_cap_hit');
+    assert.match(z[38].condition, /!globalVars\.ca20_call_due/);
+    assert.equal(z[39].setGlobal.ca20_cafe_done, true);
+    assert.equal(z[39].eventPattern, 'global_variable_changed:ca20_cap_hit');
+    assert.match(z[39].condition, /ca20_call_ended/);
+    assert.equal(z[40].setGlobal.ca20_cafe_done, true);
+    assert.equal(z[40].eventPattern, 'global_variable_changed:ca20_call_ended');
+    assert.match(z[41].bark, /ring her back/);
+    assert.equal(z.length, 42, 'five C7 mappings, the C12 plant-hide bark, the regate2 planted-pick mapping, then the four R1205 cap mappings last');
 });
 
 async function go(s) { await s.fire('episode_world_beat', { beatId: 'set_trap' }); }
@@ -97,3 +108,35 @@ for (const [name, [run, want]] of Object.entries(routes)) {
         assert.deepEqual(sim.open(), [], 'nothing open before defend completes');
     });
 }
+
+// R1205 M1 behaviour: the cafe-day cap (ca20_cap_hit) ends the day only once Lorna's call is
+// settled, and never strands the player. Drives the real Zainab host eventMappings (909-912)
+// through makeSim. These would fail on main, where ca20_t_cap set ca20_cafe_done directly and
+// there was no ca20_cap_hit global.
+test('M1 cap: call pending when the cap fires keeps the day open until the call is settled', { skip }, async () => {
+    const sim = await makeSim(scenario);
+    await sim.set('ca20_cafe_open', true);
+    await sim.set('ca20_call_due', true);     // Lorna rings; the player defers and owes a call back
+    await sim.set('ca20_cap_hit', true);      // the day cap fires with the call still pending
+    assert.equal(sim.globals.ca20_cafe_done, false, 'the cap alone must not end the day while the call is pending');
+    await sim.set('ca20_call_ended', true);   // the player rings back and reads the code out
+    assert.equal(sim.globals.ca20_cafe_done, true, 'settling the call then ends the day');
+});
+
+test('M1 cap: a call already settled before the cap ends the day at once', { skip }, async () => {
+    const sim = await makeSim(scenario);
+    await sim.set('ca20_cafe_open', true);
+    await sim.set('ca20_call_due', true);
+    await sim.set('ca20_call_ended', true);
+    assert.equal(sim.globals.ca20_cafe_done, false, 'settling the call before the cap does not end the day on its own');
+    await sim.set('ca20_cap_hit', true);
+    assert.equal(sim.globals.ca20_cafe_done, true, 'the cap then ends the day');
+});
+
+test('M1 cap: a call that never became due lets the cap end the day', { skip }, async () => {
+    const sim = await makeSim(scenario);
+    await sim.set('ca20_cafe_open', true);
+    assert.equal(sim.globals.ca20_call_due, false);
+    await sim.set('ca20_cap_hit', true);
+    assert.equal(sim.globals.ca20_cafe_done, true, 'no call owed, so the cap ends the day');
+});

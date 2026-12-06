@@ -1448,7 +1448,7 @@
               "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_quiet === true && globalVars.kit_ca02_cv_choice === ''",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Microsoft's blocked it. He's sent steps to get round it. Do I?",
+              "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
               "targetKnot": "ca02_cv"
             },
             {

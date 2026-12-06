@@ -54,7 +54,7 @@ test('removeCostume restores the chosen avatar, never the scenario player.sprite
   assert.equal(w.calls.at(-1), 'female_scientist_v2');
   assert.notEqual(w.calls.at(-1), 'female_office_worker_v2');
   assert.equal(w.scenario.player.spriteSheet, 'female_scientist_v2');
-  assert.equal(w.scenario.player.spriteTalk, 'assets/characters/female_scientist_v2_talk.png', 'the costume portrait is gone, the avatar portrait is derived');
+  assert.equal(w.scenario.player.spriteTalk, 'assets/characters/female_scientist_talk.png', 'the costume portrait is gone, the avatar portrait is derived');
   assert.equal(w.registry.player.spriteSheet, 'female_scientist_v2');
   assert.equal(costumeActive(), false);
   assert.equal(avatar.chosenPlayerSprite(w.config, w.scenario), 'female_scientist_v2');

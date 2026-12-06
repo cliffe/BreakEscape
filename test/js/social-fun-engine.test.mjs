@@ -412,7 +412,7 @@ test('aw9: the chosen avatar wins over the scenario sprite, and the scenario tal
     assert.equal(A.chosenPlayerSprite(undefined, {}), A.FALLBACK_PLAYER_SPRITE);
     const p = A.syncScenarioPlayer(scenario, 'male_spy_v2');
     assert.equal(p.spriteSheet, 'male_spy_v2');
-    assert.equal(p.spriteTalk, 'assets/characters/male_spy_v2_talk.png', 'derived; the renderer falls back to male_spy_talk.png');
+    assert.equal(p.spriteTalk, 'assets/characters/male_spy_talk.png', 'derived: male_spy_v2 has no sheet of its own, so the original is named');
     assert.deepEqual(p.spriteConfig, { idleFrameRate: 6 }, 'other fields kept');
     // the scenario's own character keeps its authored portrait
     const same = A.syncScenarioPlayer({ player: { spriteTalk: 'assets/characters/female_office_worker_talk.png' } }, 'female_office_worker_v2');

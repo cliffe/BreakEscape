@@ -1011,8 +1011,9 @@ Whatever you choose to do with Derek, choose carefully. The way this ends sets a
     Walk out the way you came in. As far as Viral Dynamics knows, you were never here.
     #exit_conversation
     -> END
-// "Keep going" on the choice above leaves the call on these choices, so there is a way to carry on.
-// The hub's "ready for debrief" choice rings this call again later.
+// "Keep going" on the choice above hangs up the call (the phone must not stay open over the
+// player), which resets it to the home knot. The hub's "ready for debrief" choice (sticky) rings
+// this call again later, so the player can still get the debrief once they have finished up.
 + [Not yet. I want to finish up first.]
     Good. Off you go.
     #exit_conversation

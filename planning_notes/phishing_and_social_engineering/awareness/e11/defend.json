@@ -149,7 +149,7 @@
             "perFlagNote": {
               "lookalike_domain": "Carrholme is carrholme.example. This came from carrholme-payroll.example, with an added word, which is a separate domain anyone can register.",
               "senderTrust": "The name says Carrholme Payroll, but the address is on carrholme-payroll.example, which isn't Carrholme's. Payroll does not collect bank details by email like this.",
-              "urgencyCalibrated": "'Reply today or the payment may be held' is pressure to act before you can check. Real payroll gives you time and does not threaten your pay over an email."
+              "urgencyCalibrated": "'If we do not hear back today, the payment may be held' is pressure to act before you can check. Real payroll gives you time and does not threaten your pay over an email."
             },
             "whyFine": {
               "addressedTo": "The payroll number and start date are real, which is what makes this one feel genuine. They are columns from Monday's file, so anyone holding it could write this line. Real details do not make a sender real. What gives this one away is the look-alike address and the ask for bank details."

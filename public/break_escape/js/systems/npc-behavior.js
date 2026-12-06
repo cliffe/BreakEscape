@@ -1034,7 +1034,7 @@ export class NPCBehavior {
                         continue;
                     }
                     // Pre-load the room if not already loaded
-                    window.loadRoom(roomId).catch(err => {
+                    window.loadRoom(roomId, { speculative: true }).catch(err => {
                         console.warn(`⚠️ Failed to pre-load room ${roomId}:`, err);
                     });
                 }
