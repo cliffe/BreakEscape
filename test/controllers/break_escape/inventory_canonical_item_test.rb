@@ -368,26 +368,78 @@ module BreakEscape
       assert_equal [GamesController::NOTEPAD_ITEM], notepads(game)
     end
 
-    test 'a second notepad add, however named, is a quiet success and leaves one notepad' do
+    test 'a second notepad add, however named, answers already and changes nothing stored' do
       game = create_game
       add(game, { 'type' => 'notepad', 'name' => 'Notepad' })
-      add(game, { 'type' => 'notepad', 'name' => 'Other', 'id' => 'second' })
       assert_response :success, response.body
-      assert_equal true, response.parsed_body['success']
-      add(game, { 'type' => 'notepad', 'name' => 'Notepad' })
-      assert_response :success, response.body
-      assert_equal 1, notepads(game).size
-      assert_equal GamesController::NOTEPAD_ITEM, notepads(game).first
+      assert_nil response.parsed_body['already']
+      before = game.reload
+      stored = before.player_state.to_json
+      stamp = before.updated_at
+      [{ 'type' => 'notepad', 'name' => 'Other', 'id' => 'second' }, { 'type' => 'notepad', 'name' => 'Notepad' }].each do |again|
+        add(game, again)
+        assert_response :success, response.body
+        assert_equal true, response.parsed_body['success']
+        assert_equal true, response.parsed_body['already']
+      end
+      after = game.reload
+      assert_equal stored, after.player_state.to_json, 'stored state is byte-for-byte unchanged'
+      assert_equal stamp, after.updated_at
+      assert_equal [GamesController::NOTEPAD_ITEM], notepads(game)
     end
 
-    test 'an old client-built notepad in the stored state stays and is not duplicated or rewritten' do
+    test 'an old client-built notepad with its own name and id stays and is not duplicated or rewritten' do
       game = create_game
-      old = { 'type' => 'notepad', 'name' => 'Notepad', 'sprite' => 'notes5', 'extra' => 'old' }
+      old = { 'type' => 'notepad', 'id' => 'np1', 'name' => 'My pad', 'sprite' => 'notes5', 'extra' => 'old' }
       game.player_state['inventory'] << old
       game.save!
       add(game, { 'type' => 'notepad', 'name' => 'Notepad' })
       assert_response :success, response.body
+      assert_equal true, response.parsed_body['already']
       assert_equal [old], notepads(game)
+    end
+
+    test 'a notepad add naming a source PC, NPC or share is accepted, the source is ignored and nothing else is granted' do
+      [{ source_pc_id: 'pc1' }, { source_npc_id: 'npc1' }, { source_resource_id: 'share1' }].each do |source|
+        game = create_game
+        rest = game.player_state.except('inventory').to_json
+        post inventory_game_url(game), params: { action_type: 'add', item: { 'type' => 'notepad', 'id' => 'x' } }.merge(source), as: :json
+        assert_response :success, response.body
+        assert_equal [GamesController::NOTEPAD_ITEM], game.reload.player_state['inventory'], source.inspect
+        assert_equal rest, game.player_state.except('inventory').to_json, 'no gift, copy or other record is written'
+      end
+    end
+
+    test 'a type that is an array or a hash is not a notepad and stores nothing' do
+      game = create_game
+      [['notepad'], { 'a' => 'notepad' }, 7, nil].each do |bad|
+        add(game, { 'type' => bad, 'name' => 'Notepad' })
+        assert_includes [422, 200], response.status, bad.inspect
+        assert_not_equal 500, response.status
+      end
+      assert_empty notepads(game)
+      assert_empty game.reload.player_state['inventory']
+    end
+
+    test 'after the notepad is removed a new add stores exactly one fixed copy' do
+      game = create_game
+      add(game, { 'type' => 'notepad' })
+      game.reload.player_state['inventory'].reject! { |i| i['type'] == 'notepad' }
+      game.save!
+      assert_empty notepads(game)
+      add(game, { 'type' => 'notepad', 'name' => 'Whatever' })
+      add(game, { 'type' => 'notepad' })
+      assert_equal [GamesController::NOTEPAD_ITEM], notepads(game)
+    end
+
+    test 'the stored notepad definition matches the client notepadItemData()' do
+      js = File.read(Engine.root.join('public/break_escape/js/systems/inventory.js'))
+      body = js[/export function notepadItemData\(\) \{\s*return \{(.*?)\};/m, 1]
+      assert body, 'notepadItemData() not found in inventory.js'
+      client = body.scan(/^\s*(\w+):\s*('(?:[^'\\]|\\.)*'|true|false)\s*,?\s*$/).to_h do |key, raw|
+        [key, raw.start_with?("'") ? raw[1..-2].gsub("\\'", "'") : raw == 'true']
+      end
+      assert_equal GamesController::NOTEPAD_ITEM.sort.to_h, client.sort.to_h
     end
 
     test 'one game adding a notepad does not touch another player\'s game' do
@@ -399,6 +451,7 @@ module BreakEscape
       assert_empty notepads(other)
       # the signed-in player cannot write into the other player's game either
       add(other, { 'type' => 'notepad' })
+      assert_response :forbidden
       assert_empty notepads(other)
       assert_equal [GamesController::NOTEPAD_ITEM], notepads(a)
     end
