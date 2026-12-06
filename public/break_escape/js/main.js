@@ -61,7 +61,7 @@ import { initVmContextPause } from './systems/vm-context-pause.js';
 import { getDisplaySettings, applyTheme } from './ui/display-settings.js';
 import { createGameMenu } from './ui/game-menu.js';
 import { respawnMayAutoContinue } from './core/respawn-checkpoint.js';
-import { shouldShowTitleScreen, concludedReplayAim } from './ui/load-gates.js';
+import { shouldShowTitleScreen, concludedReplayAim, willReplayCredits, removeCreditsLoadingCover } from './ui/load-gates.js';
 
 // Global game variables
 window.game = null;
@@ -241,9 +241,20 @@ function initializeGame() {
     if (window.breakEscapeConfig?.missionConcludedAt) {
         window.eventDispatcher.once('game_loaded', () => {
             const conclusionAim = concludedReplayAim(window.breakEscapeConfig, window.gameScenario);
-            if (!conclusionAim || !window.objectivesManager) return;
-            console.log('🔁 Replaying mission conclusion screen on reload');
-            window.objectivesManager.handleMissionConcluded(conclusionAim, { replay: true });
+            try {
+                if (!conclusionAim || !window.objectivesManager) {
+                    // The gates stood aside for credits that cannot open: say so, and drop the loading cover.
+                    if (willReplayCredits(window.breakEscapeConfig, window.gameScenario)) {
+                        console.warn('[BreakEscape] credits replay skipped: no conclusion aim or objectives manager');
+                    }
+                    return;
+                }
+                console.log('🔁 Replaying mission conclusion screen on reload');
+                window.objectivesManager.handleMissionConcluded(conclusionAim, { replay: true });
+            } finally {
+                // The credits have opened (or will not): the "Loading credits" cover (games/show.html.erb) goes either way.
+                removeCreditsLoadingCover();
+            }
         });
     }
     

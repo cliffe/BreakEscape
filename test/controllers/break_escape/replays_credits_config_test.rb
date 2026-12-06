@@ -1,4 +1,5 @@
 require 'test_helper'
+require 'minitest/mock'
 
 module BreakEscape
   # window.breakEscapeConfig.replaysCredits: true only for a concluded game whose conclusion aim ends on the
@@ -51,6 +52,23 @@ module BreakEscape
 
     test 'a game that is not concluded does not, even with a credits screen' do
       assert_equal 'false', replays_credits_for(game_with('bond_visualiser', concluded: false))
+    end
+
+    test 'hacktivity mode emits it too' do
+      game = game_with('bond_visualiser', concluded: true)
+      Mission.stub(:hacktivity_mode?, true) do
+        assert_equal 'true', replays_credits_for(game)
+      end
+    end
+
+    test 'the loading cover renders only for a credits reload' do
+      get game_url(game_with('bond_visualiser', concluded: true))
+      assert_includes response.body, 'id="credits-loading-cover"'
+      assert_includes response.body, 'Loading credits'
+      [game_with('bond_visualiser', concluded: false), game_with('success', concluded: true), game_with(nil, concluded: true)].each do |g|
+        get game_url(g)
+        assert_not_includes response.body, 'id="credits-loading-cover"'
+      end
     end
   end
 end

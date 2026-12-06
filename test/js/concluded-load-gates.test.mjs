@@ -184,3 +184,54 @@ test('a concluded credits reload of a "once" brief does not record it as shown',
   assert.deepEqual(briefs, []);
   assert.equal(window.gameState.scenarioBriefShown, undefined);
 });
+
+// The "Loading credits" cover (games/show.html.erb markup, main.css look, load-gates.js removal).
+test('removeCreditsLoadingCover takes the cover down once and is a no-op without one', () => {
+  const d = new JSDOM('<!doctype html><body><div id="credits-loading-cover">Loading credits</div><div id="other"></div></body>').window.document;
+  assert.equal(G.CREDITS_COVER_ID, 'credits-loading-cover');
+  assert.equal(G.removeCreditsLoadingCover(d), true);
+  assert.equal(d.getElementById('credits-loading-cover'), null);
+  assert.ok(d.getElementById('other'), 'nothing else touched');
+  assert.equal(G.removeCreditsLoadingCover(d), false, 'second call: nothing there');
+  assert.equal(G.removeCreditsLoadingCover(null), false, 'no document');
+  assert.equal(typeof window.BreakEscapeLoadGates.removeCreditsLoadingCover, 'function');
+});
+
+test('the view renders the cover only under the server gate, with static text, and a 45 s backstop that removes it', () => {
+  const erb = readFileSync(join(here, '../../app/views/break_escape/games/show.html.erb'), 'utf8');
+  const block = erb.match(/<% if @game\.replays_credits\? %>\s*(<div id="credits-loading-cover"[^\n]*<\/div>)\s*<script nonce="[^"]*">([\s\S]*?)<\/script>\s*<% end %>/);
+  assert.ok(block, 'cover sits inside the replays_credits? gate');
+  assert.ok(erb.indexOf('credits-loading-cover') < erb.indexOf('<div id="game-container">'), 'before the game container, so first paint');
+  assert.ok(!/<%/.test(block[1]), 'static text: no interpolation in the markup');
+  assert.match(block[1], /Loading credits&hellip;/);
+  // run the backstop in jsdom with a fake clock
+  const d = new JSDOM(`<!doctype html><body>${block[1]}</body>`, { runScripts: 'outside-only' });
+  let delay; let fn;
+  d.window.setTimeout = (f, ms) => { fn = f; delay = ms; };
+  d.window.eval(block[2]);
+  assert.equal(delay, 45000);
+  assert.ok(d.window.document.getElementById('credits-loading-cover'));
+  fn();
+  assert.equal(d.window.document.getElementById('credits-loading-cover'), null);
+  fn(); // already gone: must not throw
+});
+
+test('main.js removes the cover on every replay path and warns at the silent early return', () => {
+  const main = readFileSync(join(js, 'main.js'), 'utf8');
+  const i = main.indexOf("concludedReplayAim(window.breakEscapeConfig, window.gameScenario)");
+  const seg = main.slice(i, i + 1200);
+  assert.match(seg, /try \{[\s\S]*console\.warn\([^)]*credits replay skipped[\s\S]*return;[\s\S]*handleMissionConcluded[\s\S]*\} finally \{[\s\S]*removeCreditsLoadingCover\(\)/);
+  assert.match(seg, /willReplayCredits\(window\.breakEscapeConfig, window\.gameScenario\)/);
+});
+
+test('main.css styles the cover in the pixel font, above the HUD, with square edges and reduced-motion respected', () => {
+  const css = readFileSync(join(js, '../css/main.css'), 'utf8');
+  const rule = css.match(/#credits-loading-cover \{([^}]*)\}/);
+  assert.ok(rule, 'rule present');
+  assert.match(rule[1], /Press Start 2P/);
+  assert.match(rule[1], /position: fixed/);
+  const z = Number(rule[1].match(/z-index: (\d+)/)[1]);
+  assert.ok(z >= 20000, 'above the HUD (game-menu.css uses 2500)');
+  assert.ok(!/border-radius|gradient/.test(rule[1]));
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*#credits-loading-cover::after \{ animation: none; \}/);
+});

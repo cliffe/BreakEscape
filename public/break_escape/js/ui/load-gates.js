@@ -64,6 +64,20 @@ export function shouldShowTutorialPrompt(config, scenario = null) {
     return !willReplayCredits(config, scenario);
 }
 
+/** Id of the "Loading credits" cover that games/show.html.erb renders for a credits reload. */
+export const CREDITS_COVER_ID = 'credits-loading-cover';
+
+/**
+ * Take the cover down (no-op when it is not there). main.js calls it once the credits have opened and on every
+ * path where the replay does not happen; the view's own 45 s timer is the backstop. Returns true if it removed one.
+ */
+export function removeCreditsLoadingCover(doc = typeof document !== 'undefined' ? document : null) {
+    const el = doc && doc.getElementById(CREDITS_COVER_ID);
+    if (!el) return false;
+    el.remove();
+    return true;
+}
+
 if (typeof window !== 'undefined') {
-    window.BreakEscapeLoadGates = { isConcludedLoad, concludedReplayAim, willReplayCredits, shouldShowResumeOverlay, shouldShowTitleScreen, shouldShowTutorialPrompt };
+    window.BreakEscapeLoadGates = { isConcludedLoad, concludedReplayAim, willReplayCredits, shouldShowResumeOverlay, shouldShowTitleScreen, shouldShowTutorialPrompt, removeCreditsLoadingCover };
 }
