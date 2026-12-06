@@ -1,13 +1,13 @@
 {
-  "key": "91ce6a2707872d2bebf78baf987415cc",
+  "key": "8872826f7089d6a687af3ef9a5bece1f",
   "npc": "darren_price",
-  "text": "One tap on Approve and a stranger is in Leila's account, with her service desk access, from a computer she's never used.",
+  "text": "Someone's password got out, and whoever had it wanted to walk in as a name we'd all trust. That's why IT is signing everyone out.",
   "voice": "Orus",
   "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
-  "scenario": "ca03_helpdesk_reset_defend",
+  "scenario": "ca03_helpdesk_reset",
   "source": "generate",
-  "generated": "2026-11-21",
-  "recorded_at": "2026-11-21T20:48:30Z"
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T08:33:34Z"
 }

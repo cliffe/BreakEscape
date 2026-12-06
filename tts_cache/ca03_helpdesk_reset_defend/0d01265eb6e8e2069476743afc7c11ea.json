@@ -1,0 +1,13 @@
+{
+  "key": "0d01265eb6e8e2069476743afc7c11ea",
+  "npc": "darren_price",
+  "text": "One tap on Approve and a stranger could be in Leila's account, from a PC outside the UK.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset_defend",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T08:33:49Z"
+}
