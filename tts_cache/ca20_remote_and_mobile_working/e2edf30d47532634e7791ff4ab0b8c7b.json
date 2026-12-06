@@ -1,0 +1,14 @@
+{
+  "key": "e2edf30d47532634e7791ff4ab0b8c7b",
+  "npc": "zainab_hussain",
+  "text": "The big leafy plant in the corner, past the tables. Nobody looks at it till lunch.",
+  "delivery": "a quick reminder, amused",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T01:04:29Z"
+}

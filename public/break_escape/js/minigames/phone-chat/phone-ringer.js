@@ -720,14 +720,14 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // report, or one for another phone-chat of the contact, is ignored.
         if (!info || !connecting || info.id !== connecting.id) return false;
         if (o.direction === 'outgoing') o.noAnswer = !!info.noAnswer;
-        return finishCall(o, !!(info.endedByCall || info.callFinished));
+        return finishCall(o, !!(info.endedByCall || info.callFinished), info.noReopen === true);
     }
 
     /**
      * The connected call is over (an end report, or the M2 backstop with own = false).
      * Own-path: row 25. Not own: row 26 for a forced call, row 32 otherwise.
      */
-    function finishCall(o, own) {
+    function finishCall(o, own, noReopen = false) {
         connecting = null;
         o.goneSince = 0;
         let reopenWhat = null;
@@ -735,7 +735,10 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         if (o.direction === 'outgoing') {
             // The player's own call (rows 25, 32 and A5): its row says how it went; no event, no callback
             const connectedFor = o.connectedAt ? Math.max(0, Math.floor((now() - o.connectedAt) / 1000)) : 0;
-            if (own) { reopenWhat = o.displaced; } else { dropWhat = o.displaced; }
+            // noReopen: the call closed the phone on purpose ("Keep going" on an ending question), so the
+            // thread it was placed from does not come back and the player can walk at once. The hub's
+            // choice is still there the next time they open the phone.
+            if (own && !noReopen) { reopenWhat = o.displaced; } else { dropWhat = o.displaced; }
             o.displaced = null;
             finishOffer(o);
             // A callback that connected and was then cut off by something else is left again (A6)

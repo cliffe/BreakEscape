@@ -1,4 +1,5 @@
 {
+ "_comment": "R1205 m6/n2: plant named 'leafy plant in the corner, past the tables' (no window in the cafe art; 'east corner' was ambiguous beside the Tall plant)",
  "steps": [
   {
    "talk": "zainab",
@@ -13,7 +14,7 @@
     "Before we're you",
     "copies a Wi-Fi name",
     "Scan first",
-    "leafy plant by the window"
+    "leafy plant in the corner, past the tables"
    ],
    "notSaid": [
     "Welcome to Tarrowby"
@@ -35,7 +36,7 @@
   },
   {
    "said": [
-    "leafy plant by the window"
+    "leafy plant in the corner, past the tables"
    ],
    "notSaid": [
     "Welcome to Tarrowby"
