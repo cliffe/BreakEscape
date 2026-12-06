@@ -1,0 +1,9 @@
+{
+  "mission": "ca15_shadow_it",
+  "globals": { "kit_defend_done": true, "kit_ep": "ca15", "kit_key_caught": true, "kit_ca15_out": false },
+  "steps": [
+    { "note": "Inbox round caught, stick not out yet: no praise for a stick the player has not been given; the neutral line." },
+    { "talk": "fatima", "knot": "start" },
+    { "said": ["found a USB stick by the desks"], "notSaid": ["Good call", "Chidi ended up"] }
+  ]
+}
