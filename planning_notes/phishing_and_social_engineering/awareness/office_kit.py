@@ -240,7 +240,7 @@ def step_away_defaults(piece):
     `whenPerceivable` (it waits until no minigame is open and the colleague is on camera or in the
     player's room, so the clock starts when the ask can be noticed); the colleague's ask bark
     mapping on the same event waits with it. Both need a delayMs to wait on, so at least 1 ms.
-    Optional piece keys: `leadInNoDone`, `tailFromChoice`, and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
+    Optional piece keys: `tailKeys` (keys of mappings kept after the re-arms), `leadInNoDone`, `tailFromChoice`, and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
     stop re-asking after the debrief). It must be one `&&`-safe term: the engine's condition evaluator rejects
     parentheses and `||`, so the guard is appended bare."""
     piece = copy.deepcopy(piece)
@@ -326,7 +326,14 @@ def step_away_defaults(piece):
                 if str(m.get('eventPattern', '')).endswith(f':{choice_key}'):
                     m['condition'] = _strip_quiet(m.get('condition'))
         # appended last: the server keys a mapping by its index
+        # `tailKeys` (ca07 Trust bark): a mapping added after the re-arms were already in a shipped scenario
+        # stays after them, so no earlier mapping's index moves
+        tail_keys = set(piece.get('tailKeys') or [])
+        tail = [m for m in maps if m.get(KEY) in tail_keys]
+        if tail:
+            maps[:] = [m for m in maps if m.get(KEY) not in tail_keys]
         maps.extend(rearm)
+        maps.extend(tail)
     if done_key and choice_key:
         # a follow-through spoken by the host (ca02, ca07, ca18: the piece's own `mappings`) gets the same treatment
         for m in piece.get('mappings', []):

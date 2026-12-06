@@ -472,6 +472,7 @@
       }
     },
     "ca07_call_on_hold": {
+      "tailKeys": ["chg_out_trusted"],
       "_note": "ca07 colleague request (WAVE6_BUILD.md s5). Graham has Ravinder on hold: the phone app shows Ravinder's saved mobile, and Ashcarr Haulage have changed bank and must be paid today. The room teaches that the number on an incoming call can be faked. Wrong or no answer: Agnieszka (host, row 8) says Ravinder has rung her too, knew about Ashcarr and wants his salary paid somewhere new, and the PC shows the payment sent (moved). Right answer (ringback): done after 4 s. Graham is frozen on needs and never suspended; Gwen is suspended and walked to her post (3, 3). No mapping reads her arrival.",
       "globals": {
         "kit_ca07_there": false,

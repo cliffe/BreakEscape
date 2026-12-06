@@ -218,11 +218,11 @@
       "conceptPanel": [
         {
           "heading": "When the voice wins",
-          "text": "To an attacker, a payment released on a familiar voice is money moved on the same day, and 'keep it quiet' buys the time to move it. Ringing back on a number you already hold breaks the chain, because the payment is checked before it leaves."
+          "text": "A voice that sounds like the boss, backed by an email that agrees, can release a large payment that is moved on before anyone looks, and every recent payment may then need re-checking by hand to be sure nothing else slipped through."
         },
         {
           "heading": "The Leeds deposit",
-          "text": "You released the £18,400 on the voicemail alone, then caught the email that backed it up. The report came after the money. Once one payment has gone, the caller uses it to ask for the next.",
+          "text": "You released the £18,400 on the voicemail alone, then caught the email that backed it up. The catch came after the money. Once one payment has gone, the caller uses it to ask for the next.",
           "condition": "globalVars.kit_ca07_vm_trusted === true && globalVars.kit_key_caught === true && globalVars.kit_ca07_vm_caught !== true"
         },
         {
