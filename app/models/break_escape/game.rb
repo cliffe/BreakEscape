@@ -7385,25 +7385,57 @@ module BreakEscape
     MAX_PHONE_DEFERRED_TAGS = 100
     MAX_PHONE_SCALAR_KEY_CHARS = 100
 
-    # Merge the client's phone threads, one entry per phone contact, each replacing
-    # the saved one: the texts (with read state), the ink story position, and a
-    # preload's deferred tags/globals. Held only in memory before, so a reload
-    # emptied every thread, dropped contacts listed only by their thread, and
-    # replayed intros. Does not save!; the caller does.
+    MAX_PHONE_CONTACTS = 64
+    MAX_PHONE_SEQ = 1_000_000
+    PHONE_FIELD_KEYS = %w[storyState storyPath currentKnot lastEnteredKnot preloadedKnot
+                          deferredTags deferredGlobals deferredGlobalsBase pendingCall].freeze
+
+    # Merge the client's phone threads, one entry per phone contact. An entry with a
+    # `history` key is the whole form and replaces the saved one: the texts (with read
+    # state), the ink story position, and a preload's deferred tags/globals. An entry with
+    # an Integer `seq` and no `history` is a delta: the rows appended since the cursor the
+    # server last stated, read marks and the fields that changed (PHONE_STATE_DELTA_SYNC
+    # plan 3.4). A delta that does not fit changes nothing for its contact and is listed
+    # for a resync. Held only in memory before, so a reload emptied every thread, dropped
+    # contacts listed only by their thread, and replayed intros. Does not save!; the
+    # caller does.
+    #
+    # Returns true (saved), false (over the size cap; the caller reports notSaved) or nil
+    # (not a Hash). The cursors to state and the contacts to resync are left in
+    # phone_sync_result.
     def merge_phone_state!(incoming)
+      @phone_sync_result = { seq: {}, resync: [] }
       return unless incoming.is_a?(Hash)
 
       merged = (player_state['phoneState'] || {}).dup
-      incoming.each do |npc_id, entry|
+      cursors = {}
+      resync = []
+      incoming.first(MAX_PHONE_CONTACTS).each do |npc_id, entry|
         next unless npc_id.is_a?(String) && npc_id.length <= 100 && entry.is_a?(Hash)
 
-        clean = sanitize_phone_state_entry(entry)
-        if clean
-          merged[npc_id] = clean
-        elsif entry.key?('pendingCall') && entry['pendingCall'].nil?
-          # A contact with no thread or story whose call slot was cleared: the client has
-          # no entry left to send, so it sends this marker and the saved slot goes (A4 R1 m2)
-          merged.delete(npc_id)
+        room = merged.key?(npc_id) || merged.size < MAX_PHONE_CONTACTS
+        if entry.key?('history')
+          clean = sanitize_phone_state_entry(entry)
+          if clean
+            next unless room
+
+            merged[npc_id] = clean
+            cursors[npc_id] = clean['history'].length
+          elsif entry.key?('pendingCall') && entry['pendingCall'].nil?
+            # A contact with no thread or story whose call slot was cleared: the client has
+            # no entry left to send, so it sends this marker and the saved slot goes (A4 R1 m2)
+            merged.delete(npc_id)
+          end
+        elsif entry['seq'].is_a?(Integer)
+          outcome = merge_phone_delta_entry(npc_id, merged[npc_id], entry, room)
+          if outcome.nil?
+            resync << npc_id
+          elsif outcome[0]
+            merged[npc_id] = outcome[0]
+            cursors[npc_id] = outcome[1]
+          else
+            merged.delete(npc_id)
+          end
         end
       end
 
@@ -7412,9 +7444,124 @@ module BreakEscape
         return false # the caller reports it as notSaved, so the client resends
       end
 
+      # The server-only cursor map: written only where it differs from what phone_seq_for gives
+      # for the stored entry, and cut to the stored contacts, so it never grows past one integer
+      # per contact and a pure duplicate never dirties player_state.
+      old_map = player_state['phoneSeq'].is_a?(Hash) ? player_state['phoneSeq'] : {}
+      new_map = old_map.select { |id, value| merged.key?(id) && value.is_a?(Integer) }
+      cursors.each do |id, cursor|
+        new_map[id] = cursor if cursor != phone_seq_for(id, merged[id])
+      end
       player_state['phoneState'] = merged
+      player_state['phoneSeq'] = new_map if new_map != old_map
+      @phone_sync_result = { seq: cursors, resync: resync }
       true
     end
+
+    # What the last merge_phone_state! call accepted and refused: { seq: { id => cursor }, resync: [id] }.
+    # Empty when the method was not called in this request, was given a non-Hash or went over the cap.
+    def phone_sync_result
+      @phone_sync_result || { seq: {}, resync: [] }
+    end
+
+    # The cursor of one stored phone contact: rows the server has consumed for it. The stored
+    # value when it is an Integer no smaller than the stored history length, otherwise the history
+    # length (so every save made before cursors existed, and a value an older build left behind,
+    # read as "the whole stored thread").
+    def phone_seq_for(id, entry)
+      length = entry.is_a?(Hash) && entry['history'].is_a?(Array) ? entry['history'].length : 0
+      map = player_state['phoneSeq']
+      value = map.is_a?(Hash) ? map[id] : nil
+      value.is_a?(Integer) && value >= length ? value : length
+    end
+
+    # { contactId => cursor } for every stored phone contact, as the bootstrap states it.
+    def phone_seq_map
+      phone = player_state['phoneState']
+      return {} unless phone.is_a?(Hash)
+
+      phone.each_with_object({}) do |(id, entry), out|
+        out[id] = phone_seq_for(id, entry) if entry.is_a?(Hash)
+      end
+    end
+
+    # One delta entry applied to a stored thread (nil when the contact is not stored).
+    # Returns nil to refuse (nothing changes for the contact), otherwise [clean_entry_or_nil,
+    # cursor]; a nil entry means the rebuilt thread is empty and the contact goes.
+    def merge_phone_delta_entry(npc_id, stored, delta, room)
+      seq = delta['seq']
+      return nil if seq.negative? || seq > MAX_PHONE_SEQ
+
+      add = delta.key?('add') ? delta['add'] : []
+      return nil unless add.is_a?(Array) && add.length <= MAX_PHONE_HISTORY_MESSAGES
+      return nil if stored.nil? && !room
+
+      history = stored && stored['history'].is_a?(Array) ? stored['history'] : []
+      cursor = stored ? phone_seq_for(npc_id, stored) : 0
+      return nil if seq > cursor # a gap: the server is missing rows the page believes it has
+
+      skip = cursor - seq
+      return nil if skip > add.length # the server holds rows this page never sent
+
+      first_pos = cursor - history.length # position of history[0] (tail alignment)
+      if seq.positive? && seq - 1 >= first_pos
+        return nil unless phone_fingerprint_matches?(delta['after'], history[seq - 1 - first_pos])
+      end
+
+      read_overlap = []
+      skip.times do |i|
+        idx = seq + i - first_pos
+        next if idx.negative?
+
+        row = add[i]
+        return nil unless row.is_a?(Hash) && phone_overlap_row_matches?(row, history[idx])
+
+        read_overlap << idx if row['read'] == true
+      end
+
+      rebuilt = stored ? stored.deep_dup : {}
+      rows = rebuilt['history'] = history.deep_dup
+      read_overlap.each { |idx| rows[idx]['read'] = true }
+      if delta['read'].is_a?(Array)
+        delta['read'].first(MAX_PHONE_HISTORY_MESSAGES).each do |pos|
+          next unless pos.is_a?(Integer)
+
+          idx = pos - first_pos
+          rows[idx]['read'] = true if pos < cursor && idx >= 0 && idx < rows.length
+        end
+      end
+      rows.concat(add.drop(skip))
+      PHONE_FIELD_KEYS.each do |key|
+        next unless delta.key?(key)
+
+        if delta[key].nil?
+          rebuilt.delete(key)
+        else
+          rebuilt[key] = delta[key]
+        end
+      end
+
+      [sanitize_phone_state_entry(rebuilt), seq + add.length]
+    end
+    private :merge_phone_delta_entry
+
+    # `after` is [type, timestamp or null, text length] of the stored row just before the cursor.
+    def phone_fingerprint_matches?(after, row)
+      return false unless row.is_a?(Hash) && after.is_a?(Array) && after.length == 3
+      return false unless after[0].is_a?(String) && (after[1].nil? || after[1].is_a?(Numeric)) && after[2].is_a?(Integer)
+
+      row['type'] == after[0] && row['timestamp'] == after[1] && row['text'].to_s.length == after[2]
+    end
+    private :phone_fingerprint_matches?
+
+    # An overlap row the page resends must be the row the server holds at that position.
+    def phone_overlap_row_matches?(incoming, row)
+      return false unless row.is_a?(Hash) && incoming['text'].is_a?(String)
+
+      stamp = incoming['timestamp'].is_a?(Numeric) ? incoming['timestamp'] : nil
+      incoming['type'] == row['type'] && incoming['text'][0, MAX_PHONE_MESSAGE_TEXT] == row['text'] && stamp == row['timestamp']
+    end
+    private :phone_overlap_row_matches?
 
     # A preloaded call opening's #delivery: tags, kept so the first open speaks the
     # line with its note after a reload. Untrusted text: plain strings only, capped,
