@@ -1,0 +1,9 @@
+{
+  "mission": "ca03_helpdesk_reset",
+  "globals": { "kit_ep": "ca03", "kit_defend_done": true, "kit_ca03_choice": "stop" },
+  "steps": [
+    { "talk": "anjali", "knot": "ca03_ask" },
+    { "said": ["second look"], "notSaid": ["Should I?"] },
+    { "maxRun": 9 }
+  ]
+}

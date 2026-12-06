@@ -153,8 +153,8 @@ test('every shell with a step-away reply timer: 45 s default window, and the ask
             assert.ok(ask.length && ask.every(m => m.askCue === true && m.whenPerceivable === true && m.delayMs >= 1), `${name}: ask mapping has the cue`);
         }
     }
-    // 13 shells: ca06 counts its tail from the question being put (tailFromChoice), so it is found by id.
-    assert.equal(n, 13, `found ${n} step-away reply timers`);
+    // 14 shells (R1205: ca03 joined with the spare-desk ask): ca06 counts its tail from the question being put (tailFromChoice), so it is found by id.
+    assert.equal(n, 14, `found ${n} step-away reply timers`);
 });
 
 test('the success overlay counts as a panel for bubbles (so a bark under it is handed on and held, not played unseen)', () => {
@@ -372,7 +372,7 @@ test('every step-away shell: backstop from out, ask free of kit_quiet and gated 
             maps.forEach((m, i) => { if (m.eventPattern === 'game_loaded') assert.ok(i > lastAsk, `${name}: a game_loaded re-arm at index ${i} must come after the ask mappings it re-arms (last ask at ${lastAsk})`); });
         }
     }
-    assert.equal(n, 13, `checked ${n} shells`);
+    assert.equal(n, 14, `checked ${n} shells`);
 });
 
 test('AskCue.fire quiet: the marker is drawn again but the toast is not shown twice (reload while asked)', () => {
@@ -440,7 +440,7 @@ test('backstop: an ask held for 100+ s after `out` still gets its whole window a
         assert.ok(at(never.log, done, true) > 0, `${name}: never asked still reaches done`);
         assert.equal(at(never.log, choice, tail.setGlobal[choice]), undefined);
     }
-    assert.equal(n, 13);
+    assert.equal(n, 14);
 });
 
 test('marker hangs just above the top of the asker\'s frame, not half a frame higher', () => {

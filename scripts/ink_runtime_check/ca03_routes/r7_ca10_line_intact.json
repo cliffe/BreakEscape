@@ -1,0 +1,9 @@
+{
+  "mission": "ca10_downloads_and_fake_checks",
+  "globals": { "kit_ep": "ca10", "kit_defend_done": true },
+  "steps": [
+    { "talk": "anjali", "knot": "start" },
+    { "said": ["dodgy download"] },
+    { "maxRun": 9 }
+  ]
+}

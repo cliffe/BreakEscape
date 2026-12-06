@@ -17,7 +17,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'social-lab-dev-call-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['minigames/pretext-prep/pretext-card.js', 'minigames/mail-client/mail-composer.js',
+for (const rel of ['minigames/pretext-prep/pretext-card.js', 'minigames/pretext-prep/pretext-hint.js', 'minigames/mail-client/mail-composer.js',
     'systems/phish-rules.js', 'systems/pretext-judge.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));

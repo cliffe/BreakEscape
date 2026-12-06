@@ -74,6 +74,7 @@ import { evaluateActionCondition } from '../../utils/global-condition.js';
 import { resolvePlayerSent, plainSentMessage, buildTriageMessages, withResolvedTruth } from '../inbox-triage/triage-messages.js';
 import { scoreTriage, bandFor } from '../inbox-triage/triage-scoring.js';
 import { awarenessWeakestLineFor } from '../inbox-triage/triage-kinds.js';
+import { hintLine } from '../pretext-prep/pretext-hint.js';
 import { renderStepStrip, applyBrand } from './step-strip.js';
 import { renderFlipView } from './flip-view.js';
 import { renderDebrief } from './debrief-view.js';
@@ -1079,6 +1080,14 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this.notice = el('p', 'epr-notice');
         this.notice.setAttribute('aria-live', 'polite');
         panel.appendChild(this.notice);
+        // The authored hint ladder for this many failed calls (no prep card shows it in open-book mode).
+        const spec = (Array.isArray(this.social.pretextNpcs) ? this.social.pretextNpcs : []).find((n) => isObj(n) && n.callId === this._callId);
+        const hint = hintLine(spec, this.globals);
+        if (hint) {
+            const p = el('p', 'pretext-hint epr-call-hint');
+            p.textContent = hint;
+            panel.insertBefore(p, this.notice);
+        }
         this._button(panel, isStr(c.again) ? c.again : CALL_AGAIN_COPY.again, () => this._launch('write'), 'epr-launch epr-ring-again');
         this._button(panel, isStr(c.carryOn) ? c.carryOn : CALL_AGAIN_COPY.carryOn, () => this._carryOnFromCall(), 'epr-carry-on aw-button-secondary');
         return true;

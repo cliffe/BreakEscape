@@ -1,0 +1,10 @@
+{
+  "mission": "ca03_helpdesk_reset",
+  "globals": { "kit_ep": "ca03", "kit_defend_done": true, "kit_ca03_choice": "" },
+  "steps": [
+    { "talk": "anjali", "knot": "ca03_ask", "picks": ["What's the risk", "Say nothing"] },
+    { "expect": { "kit_ca03_choice": "silent" } },
+    { "said": ["lets him straight into the account"] },
+    { "maxRun": 9 }
+  ]
+}

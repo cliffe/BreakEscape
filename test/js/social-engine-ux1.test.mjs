@@ -296,10 +296,10 @@ test('the verdict row is marked sticky until answered; Confirm scrolls the least
         assert.ok(calls.length === before, 'no scroll when it already fits in view');
         assert.ok(pane.scrollTop === 0, 'scrollTop untouched on the early return');
 
-        // A card taller than the pane puts the verdict line at the top.
+        // A card taller than the pane puts the verdict line at the top with 4px of clear space above it.
         box.card = 100; box.verdict = 140; box.next = 600;
         s._scrollToFeedback();
-        assert.ok(calls[calls.length - 1].top === 140, `verdict line to the top, got ${calls[calls.length - 1].top}`);
+        assert.ok(calls[calls.length - 1].top === 136, `verdict line to the top, got ${calls[calls.length - 1].top}`);
 
         // No scrollTo available: falls back to setting scrollTop.
         delete pane.scrollTo;
@@ -307,6 +307,79 @@ test('the verdict row is marked sticky until answered; Confirm scrolls the least
         box.card = 300; box.verdict = 310; box.next = 400;
         s._scrollToFeedback();
         assert.ok(pane.scrollTop === 200, `scrollTop fallback, got ${pane.scrollTop}`);
+    } finally {
+        proto.getBoundingClientRect = oldRect;
+        delete window.matchMedia;
+    }
+});
+
+test('R1205: the feedback scroll reads the .tri-callback block (verify verdict only) and a ring end scrolls to its bottom', () => {
+    const s = open(makeSet([real(), phish()]));
+    click($(s, '.tri-start'));
+    pick(s, 'm_phish');
+    const pane = s.reader.readPane;
+    const proto = window.HTMLElement.prototype;
+    const oldRect = proto.getBoundingClientRect;
+    const box = { cbTop: 500, cbBottom: 900 };
+    proto.getBoundingClientRect = function () {
+        const c = String(this.className || '');
+        let top = 0, bottom = 0;
+        if (this === pane) { top = 0; bottom = 300; }
+        else if (/tri-review-card/.test(c)) { top = 50; bottom = 950; }
+        else if (/tri-card-verdict|tri-locked/.test(c)) { top = 100; bottom = 120; }
+        else if (/tri-next/.test(c)) { top = 920; bottom = 960; }
+        else if (/tri-callback/.test(c) && !/-btn|-lead|-ring|-options/.test(c)) { top = box.cbTop; bottom = box.cbBottom; }
+        return { top, bottom, left: 0, right: 0, width: 0, height: bottom - top };
+    };
+    Object.defineProperty(pane, 'clientHeight', { configurable: true, get: () => 300 });
+    const calls = [];
+    pane.scrollTo = (o) => { calls.push(o); };
+    try {
+        window.matchMedia = () => ({ matches: false });
+        click($(s, '.tri-verdict[data-verdict="verify"]'));
+        click($(s, '.tri-confirm'));
+        const cb = document.createElement('div');
+        cb.className = 'tri-callback';
+        cb.dataset.callback = 'm_phish';
+        pane.appendChild(cb);
+        // verify verdict: the question (500..900) is below the pane with the verdict on top (100), so
+        // scroll to its bottom, 900 - 300 = 600, but never past its own top (500).
+        calls.length = 0;
+        pane.scrollTop = 0;
+        s._scrollToFeedback();
+        assert.equal(calls.length, 1);
+        assert.equal(calls[0].top, 500, 'bottom wins only up to the question top');
+        // another verdict: the block is optional, so the verdict line goes on top as before
+        s.answers.get('m_phish').verdict = 'report';
+        calls.length = 0;
+        s._scrollToFeedback();
+        assert.equal(calls[0].top, 96, 'optional block ignored');
+        s.answers.get('m_phish').verdict = 'verify';
+        // ring end, options remain: block bottom 900 shown with the least scroll (600), capped at the block top 500
+        const btn = document.createElement('button');
+        btn.className = 'tri-callback-btn';
+        cb.appendChild(btn);
+        box.cbTop = 400; box.cbBottom = 500;
+        calls.length = 0;
+        pane.scrollTop = 0;
+        s._scrollToCallbackEnd('m_phish');
+        assert.equal(calls.length, 1);
+        assert.equal(calls[0].top, 200, 'block bottom reaches the pane bottom');
+        assert.equal(calls[0].behavior, 'smooth');
+        // no options remain: Next (bottom 960) is shown; capped at the block top 400
+        cb.removeChild(btn);
+        calls.length = 0;
+        s._scrollToCallbackEnd('m_phish');
+        assert.equal(calls[0].top, 400, 'capped at the block top (no rung row in this fixture)');
+        // reduced motion is instant
+        window.matchMedia = (q) => ({ matches: /reduce/.test(q) });
+        calls.length = 0;
+        s._scrollToCallbackEnd('m_phish');
+        assert.equal(calls[0].behavior, 'auto');
+        // wrong id: nothing
+        calls.length = 0;
+        s._scrollToCallbackEnd('nope');
+        assert.equal(calls.length, 0);
     } finally {
         proto.getBoundingClientRect = oldRect;
         delete window.matchMedia;
