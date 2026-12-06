@@ -88,7 +88,7 @@ export function applyKnockback(target, sourceX, sourceY, strength = null, durati
   const isPlayer = target === window.player;
   // Fixed NPCs (ward patients: staticSprite + immovable) never move. `immovable`
   // only stops collisions pushing a body, a direct velocity would still carry it
-  // out of its bed and, with no behaviour room known, out of the room (m02 F19).
+  // out of its bed (m02 F19).
   if (!isPlayer && isFixedInPlace(target)) return;
 
   // Determine default strength and duration based on target type

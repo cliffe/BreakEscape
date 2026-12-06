@@ -162,15 +162,15 @@ export class HealthUI {
 
   /**
    * A short grow-then-shrink pulse of the hearts or bar when a consumable is used, so the
-   * player sees that food and drink add health. Plays at full health too. In a no-combat
-   * scenario the HUD is hidden at full health: it is shown for the pulse, then hides again.
+   * player sees that food and drink add health. Plays at full health too. Where the HUD is
+   * hidden (a no-combat scenario at full health) there is nothing on screen, so it does nothing.
    * Calling it while a pulse plays restarts it. Skipped under reduced motion.
    */
   pulseGain() {
     if (!this.container) return;
+    if (this.hiddenForNoCombat()) return; // no hearts on screen: nothing to pulse (P3 N21)
     const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (reduced) return;
-    this.show(true); // a no-combat HUD is display:none at full health
     const cls = 'health-gain';
     clearTimeout(this.gainTimer);
     this.container.classList.remove(cls);
@@ -179,7 +179,6 @@ export class HealthUI {
     this.gainTimer = setTimeout(() => {
       this.gainTimer = null;
       this.container.classList.remove(cls);
-      this.show(); // hides again in a no-combat scenario at full health
     }, HealthUI.GAIN_PULSE_MS);
   }
 
@@ -218,6 +217,7 @@ export class HealthUI {
   }
 
   destroy() {
+    clearTimeout(this.gainTimer);
     if (this.container && this.container.parentNode) {
       this.container.parentNode.removeChild(this.container);
     }

@@ -716,6 +716,8 @@ export class NPCBehavior {
     parseConfig(config) {
         // Parse and apply defaults to config
         const merged = {
+            // never moves, chases or attacks (see _fixedInPlace)
+            immovable: config.immovable === true,
             facePlayer: config.facePlayer !== undefined ? config.facePlayer : true,
             facePlayerDistance: config.facePlayerDistance || 96,
             // false: this NPC never squeezes past the player's body (_mayPassPlayer)
@@ -1159,6 +1161,11 @@ export class NPCBehavior {
         }
     }
 
+    /** A static prop NPC or one the scenario marks immovable (ward patients): never walks, chases or goes home. */
+    _fixedInPlace() {
+        return this.sprite?._staticNpc === true || this.config?.immovable === true;
+    }
+
     determineState(playerPos) {
         if (!playerPos) {
             return 'idle';
@@ -1183,7 +1190,9 @@ export class NPCBehavior {
         // behavior.hostile.leash) gives up past chaseRange from its post, or
         // once the player leaves its room, and falls through to going home or
         // its patrol; an unleashed one follows the player anywhere
-        if (isHostile && distanceSq < this.config.hostile.aggroDistanceSq) {
+        // A fixed NPC (a patient in a bed) never enters chase, so it neither walks nor swings
+        // at the player; a punch still damages it, plays its hit reaction and can knock it out.
+        if (isHostile && !this._fixedInPlace() && distanceSq < this.config.hostile.aggroDistanceSq) {
             if (!this._chaseAnchor) this._chaseAnchor = this._chasePost();
             if (!this.config.hostile.leash || hostileMayChase({
                 playerPos,
@@ -3576,6 +3585,8 @@ export class NPCBehavior {
      * Returns true if NPC should be in return-home mode
      */
     checkAndHandleHomePush() {
+        // A fixed NPC is never walked anywhere, home included
+        if (this._fixedInPlace()) return false;
         // Only apply to stationary NPCs (no patrol configured originally)
         if (this.config.patrol.enabled && !this.returningHome) {
             return false; // Already has patrol behavior

@@ -76,14 +76,35 @@ test('reduced motion: no pulse, no class', () => {
     done();
 });
 
-test('no-combat HUD is hidden at full health: shown for the pulse, hidden again after', () => {
+test('no-combat HUD at full health stays hidden: no pulse, no class, no timer', () => {
     const ui = fresh({ disableAttacks: true });
     assert.equal(ui.container.style.display, 'none');
     ui.pulseGain();
-    assert.equal(ui.container.style.display, 'flex');
-    mock.timers.tick(HealthUI.GAIN_PULSE_MS);
     assert.equal(ui.container.style.display, 'none');
     assert.ok(!ui.container.classList.contains(cls));
+    mock.timers.tick(HealthUI.GAIN_PULSE_MS);
+    assert.equal(ui.container.style.display, 'none');
+    done();
+});
+
+test('no-combat but hurt: the HUD is visible and does pulse', () => {
+    const ui = fresh({ disableAttacks: true });
+    ui.updateHP(40, 100);
+    assert.notEqual(ui.container.style.display, 'none');
+    ui.pulseGain();
+    assert.ok(ui.container.classList.contains(cls));
+    mock.timers.tick(HealthUI.GAIN_PULSE_MS);
+    assert.ok(!ui.container.classList.contains(cls));
+    assert.notEqual(ui.container.style.display, 'none');
+    done();
+});
+
+test('destroy() clears a pending pulse timer', () => {
+    const ui = fresh();
+    ui.pulseGain();
+    ui.destroy();
+    assert.doesNotThrow(() => mock.timers.tick(HealthUI.GAIN_PULSE_MS));
+    assert.ok(ui.container.classList.contains(cls), 'the cleared timer never ran, so the class stays');
     done();
 });
 

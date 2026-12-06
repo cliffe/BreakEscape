@@ -657,18 +657,29 @@
   50% { filter: drop-shadow(0 0 4px var(--ui-danger)); }
 }
 
-/* Using a consumable: the hearts or bar grow by a quarter and back, in four hard steps
-   (no blur, no glow; the pixel art stays crisp). Played by HealthUI.pulseGain(). It scales the
-   children, so it never fights the container's low-health glow. */
-[data-ui-theme] #health-ui-container.health-gain .health-ui-display,
+/* Using a consumable: each heart grows by a quarter about its own centre, or the bar grows
+   taller by a quarter, and back. Hard steps (no blur, no glow; the pixel art stays crisp):
+   steps(2, end) over each half gives two sizes per half, so the 32 px hearts are only ever
+   32, 36 or 40 px. Nothing grows sideways out of the group, so it never overlaps the
+   inventory slots. Played by HealthUI.pulseGain(). It scales the children, so it never fights
+   the container's low-health glow. */
+[data-ui-theme] #health-ui-container.health-gain .health-heart {
+  animation: health-gain-pulse 0.4s steps(2, end);
+  transform-origin: center;
+}
 [data-ui-theme] #health-ui-container.health-gain .health-bar {
-  animation: health-gain-pulse 0.4s steps(4, end);
+  animation: health-gain-pulse-bar 0.4s steps(2, end);
   transform-origin: left center;
 }
 
 @keyframes health-gain-pulse {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.25); }
+}
+
+@keyframes health-gain-pulse-bar {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.25); }
 }
 
 /* Phone width (UX slice 4 R1 M3): the group shrinks to the avatar ring, so
