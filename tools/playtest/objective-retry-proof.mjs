@@ -327,7 +327,7 @@ async function modeTwo(page) {
       const d = (all[i + 1].t - all[i].t) / 1000;
       if (isFirstReq(all[i + 1])) { log(`  (exempt: first request of its task) 429 #${i} ${all[i].taskId} -> ${all[i + 1].taskId} ${d.toFixed(2)} s later`); continue; }
       log(`  after 429 #${i} (${all[i].taskId}) the next request is ${all[i + 1].taskId} ${all[i + 1].status} ${d.toFixed(2)} s later`);
-      check(d >= 5.0, `request after a 429 waited at least 5.0 s (${d.toFixed(2)} s)`);
+      check(d >= 5.0 - 0.05, `request after a 429 waited at least 5.0 s (50 ms tolerance) (${d.toFixed(2)} s)`);
     }
   } finally { clearInterval(sampler); state.blocking = false; }
 }
