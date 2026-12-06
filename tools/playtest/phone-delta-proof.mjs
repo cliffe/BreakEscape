@@ -314,6 +314,11 @@ async function baseGame(grow = 2, mission = 'test_phone_calls') {
 }
 const storedTexts = (st, id) => storedRows(st, id).map((r) => `${r.type}|${r.text}`);
 const sameList = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+// Where a stored thread and the page's differ (first differing index, both rows), for the failure line.
+const diffInfo = (st, pg, id) => {
+  const a = storedTexts(st, id), b = pg[id].texts; let i = 0; while (i < Math.max(a.length, b.length) && a[i] === b[i]) i++;
+  return `stored ${a.length} rows, page ${b.length}, duplicates ${dupCount(storedRows(st, id))}, first difference at ${i < Math.max(a.length, b.length) ? i + ': stored ' + JSON.stringify(a[i]) + ' vs page ' + JSON.stringify(b[i]) : 'none'}`;
+};
 
 MODES['reload-first-put'] = async () => {
   const s = await baseGame(6);
@@ -793,6 +798,7 @@ MODES['old-save'] = async () => {
   log(`  on the branch server: ${ps.map((p) => kindOf(p.phone[TX]) + (p.answer?.phoneResync ? ' ->resync' : ' ->ok')).join(' | ') || 'none'}`);
   check(ps.length >= 1 && isDelta(ps[0].phone[TX]), 'the next text goes as a delta');
   const st2 = await readStored(s); page = await readPhone(s);
+  log('  '+diffInfo(st2, page, TX));
   check(sameList(storedTexts(st2, TX), page[TX].texts) && dupCount(storedRows(st2, TX)) === 0, `stored thread equals the page, no duplicate (${page[TX].rows} rows)`);
   check(Number.isInteger(st2.seq?.[TX]) && st2.seq[TX] > 0, `savedPhoneSeq gained the contact (${JSON.stringify(st2.seq?.[TX] ?? null)})`);
   // back: the pre-change server again
@@ -805,6 +811,7 @@ MODES['old-save'] = async () => {
   log(`  on the pre-change server: ${ps2.map((p) => kindOf(p.phone[TX])).join(' | ') || 'none'}`);
   check(ps2.length >= 1 && ps2.every((p) => isWhole(p.phone[TX])), 'the old page sends a whole form');
   const st3 = await readStored(s); page = await readPhone(s);
+  log('  '+diffInfo(st3, page, TX));
   check(sameList(storedTexts(st3, TX), page[TX].texts) && dupCount(storedRows(st3, TX)) === 0, `the thread is intact (${page[TX].rows} rows, no duplicate)`);
   // and forward once more: a cursor the old server left behind must not corrupt the thread
   m = s.mark();
@@ -813,6 +820,7 @@ MODES['old-save'] = async () => {
   const ps3 = puts4(s, m, TX);
   log(`  branch again after the old server wrote: ${ps3.map((p) => kindOf(p.phone[TX]) + (p.answer?.phoneResync ? ' ->resync' : ' ->ok')).join(' | ') || 'none'}`);
   const st4 = await readStored(s); page = await readPhone(s);
+  log('  '+diffInfo(st4, page, TX));
   check(sameList(storedTexts(st4, TX), page[TX].texts) && dupCount(storedRows(st4, TX)) === 0, `after the round trip the stored thread equals the page, no duplicate (${page[TX].rows} rows)`);
   await s.close();
 };
