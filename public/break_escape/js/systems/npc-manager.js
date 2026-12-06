@@ -3495,7 +3495,8 @@ export default class NPCManager {
     const last = acked - 1 - base;
     if (acked > 0 && last >= 0 && last < rows.length) {
       const row = rows[last];
-      wire.after = [row.type, typeof row.timestamp === 'number' ? row.timestamp : null, [...row.text].length];
+      // An undated row carries 0, never null (Rails strips nulls from JSON arrays); the server compares (timestamp or 0)
+      wire.after = [row.type, Number.isFinite(row.timestamp) ? row.timestamp : 0, [...row.text].length];
     }
     if (add.length > 0) wire.add = add;
     if (read.length > 0) wire.read = read;
@@ -3621,7 +3622,8 @@ export default class NPCManager {
               break;
             case 'timestamp':
             case 'gameTime':
-              if (typeof value === 'number') copy[field] = value;
+              // Finite only: NaN and Infinity would reach the wire as null
+              if (typeof value === 'number' && Number.isFinite(value)) copy[field] = value;
               break;
             case 'callEvent':
               if (typeof value === 'string' && C.PHONE_CALL_EVENTS.includes(value)) copy.callEvent = value;

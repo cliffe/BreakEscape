@@ -515,3 +515,20 @@ test('answer keys are used as map keys only: a hostile phoneSeq does not arm or 
   assert.equal(nm.npcs.size, 1);
   assert.equal(({}).polluted, undefined);
 });
+
+test('after for an undated row carries 0, and add has no null members', async () => {
+  for (const stamp of [undefined, NaN, Infinity]) {
+    const { nm, sync } = setup({ contacts: ['hax'] });
+    const undated = { type: 'npc', text: 'no date', read: true };
+    if (stamp !== undefined) undated.timestamp = stamp;
+    nm.conversationHistory.set('hax', [undated]);
+    await sync.sync();
+    nm.conversationHistory.get('hax').push({ ...row(5), gameTime: NaN });
+    await sync.sync();
+    const e = last().phoneState.hax;
+    assert.deepEqual(e.after, ['npc', 0, 7], `after for timestamp ${stamp}`);
+    assert.ok(e.after.every(v => v !== null));
+    assert.ok(e.add.every(r => Object.values(r).every(v => v !== null)), 'no null members in add');
+    assert.equal(srv.cursor('hax'), 2, 'accepted by the stand-in server');
+  }
+});
