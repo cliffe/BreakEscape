@@ -1,7 +1,7 @@
 {
-  "key": "dab74289fbadb179e1c675a3185f0b97",
+  "key": "e7abd6377cf8371bbf27828008ccf842",
   "npc": "patient_bed5",
-  "text": "The screens are back all down the row. I can stop watching them for the nurses.",
+  "text": "The screens are coming back all down the row. I can stop watching them for the nurses.",
   "voice": "Autonoe",
   "style": "Retired schoolteacher, seventy-one, post-operative and fully alert. British-Chinese, raised in Edinburgh -- a clear, precise Scottish accent. Calm, observant, quietly furious on behalf of the sicker patients around her. Speaks in complete sentences because she has always spoken in complete sentences.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "m02_ransomed_trust",
   "source": "generate",
   "generated": "2026-12-06",
-  "recorded_at": "2026-12-06T09:00:44Z"
+  "recorded_at": "2026-12-06T22:56:52Z"
 }
