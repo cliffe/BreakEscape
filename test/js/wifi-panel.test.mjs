@@ -40,6 +40,13 @@ put('systems/inventory-menu.mjs', readFileSync(join(js, 'systems/inventory-menu.
     .split("'../utils/conditional-text.js'").join(`'${stub('export const resolveObjectField = (o, f) => o?.[f];')}'`)
     .split("'./consumables.js'").join(`'${stub('export const consumableHealAmount = () => 0; export const consumableKind = () => null;')}'`));
 
+// The panel scene with its framework imports stubbed: only renderList is exercised.
+put('minigames/wifi-panel/wifi-panel-minigame.mjs', readFileSync(join(js, 'minigames/wifi-panel/wifi-panel-minigame.js'), 'utf8')
+    .split("'../framework/base-minigame.js'").join(`'${stub('export class MinigameScene {}')}'`)
+    .split("'../framework/minigame-manager.js'").join(`'${stub('export const MinigameFramework = { registerScene() {} };')}'`)
+    .split("'../inbox-triage/triage-kinds.js'").join(`'${stub('export function wifiRow(o){ const li = document.createElement("li"); li.textContent = (o.ssid || "") + "|" + (o.note || ""); return li; }')}'`)
+    .split("'../landing-page-builder/landing-page-render.js'").join(`'${stub('export const renderLandingPage = () => ({ root: document.createElement("div") });')}'`));
+
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
@@ -47,6 +54,7 @@ window.gameState = { globalVariables: {} };
 const { wifiPanel } = await import(pathToFileURL(join(dir, 'systems/wifi-panel.js')));
 const { NetworkLinks } = await import(pathToFileURL(join(dir, 'systems/network-links.js')));
 const { PasswordMinigame } = await import(pathToFileURL(join(dir, 'minigames/password/password-minigame.js')));
+const { WifiPanelMinigame } = await import(pathToFileURL(join(dir, 'minigames/wifi-panel/wifi-panel-minigame.mjs')));
 const { applyActions } = await import(pathToFileURL(join(dir, 'systems/apply-actions.mjs')));
 const { inventoryMenuFor } = await import(pathToFileURL(join(dir, 'systems/inventory-menu.mjs')));
 
@@ -219,4 +227,25 @@ test('the keyed path: the real password minigame joins through the real network-
     assert.deepEqual(opened, [], 'no network view for a wifiLinkItem:false access point');
     assert.equal(pw.gameResult.success, true);
     assert.equal(pw.gameResult.join.action, 'joined');
+});
+
+test('the hotspot row keeps its Joined text and class when the panel is reopened', () => {
+    world({ a: ap({ id: 'guest', ssid: 'G', wifiSignal: 2 }) });
+    const extra = [{ id: 'hotspot', ssid: 'Work phone hotspot', signal: 3, setGlobal: 'ca20_hotspot_used' }];
+    wifiPanel._resetCurrent();
+    wifiPanel._config = { extraRows: extra };
+    window.wifiPanel = wifiPanel;
+    const render = () => {
+        const fake = { extraRows: extra, pane: document.createElement('div'), addEventListener() {}, choose() {} };
+        WifiPanelMinigame.prototype.renderList.call(fake);
+        return [...fake.pane.querySelectorAll('li.wifi-panel-row')];
+    };
+    const hot = (rows) => rows.find((li) => li.dataset.extraId === 'hotspot');
+    assert.equal(hot(render()).classList.contains('wifi-panel-row-joined'), false, 'not joined yet');
+    wifiPanel.pickExtra('hotspot');
+    // a brand new instance, as when the panel is closed and opened again
+    const li = hot(render());
+    assert.match(li.textContent, /\|Joined$/);
+    assert.equal(li.classList.contains('wifi-panel-row-joined'), true);
+    wifiPanel._resetCurrent();
 });
