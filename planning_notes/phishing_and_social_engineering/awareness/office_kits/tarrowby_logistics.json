@@ -799,6 +799,7 @@
     },
     "ca15_found_stick": {
       "leadInNoDone": true,
+      "replyMs": 90000,
       "globals": {
         "kit_ca15_there": false,
         "kit_ca15_asked": false,
