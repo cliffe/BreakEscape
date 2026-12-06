@@ -483,7 +483,7 @@ flowchart TD
   rc_obj45_45{"Performance Review"}
   rc_obj46_46{"Family Photo"}
   rc_obj47_47[["Danny's Workstation"]]
-  rc_obj48_48{"Folder: GHOST -- Hospital Infrastructure Assessment"}
+  rc_obj48_48{"Folder: St. Catherine's Regional -- Infrastructure Assessment"}
   rc_obj49_49{"Personal notes (unsent)"}
   rc_npc_danny_foster_50("Danny Foster")
 

@@ -58,7 +58,7 @@ whiteboard_message_encoded = rot13("NIGHT TEAM: CATALOGUE STAYS IN THE WALL SAFE
 client_roster_content = "ZERO DAY: ACTIVE CLIENT ROSTER (export)\n- GHOST / Ransomware Incorporated: healthcare package, DELIVERED. Target selected for client: St. Catherine's, from the 214-site survey\n- OBSIDIAN: ransomware deployment, Q4 pricing sent\n- VORTEX: credential harvesting\n- CRITICAL MASS: grid storage / BMS access, Phase 2 priority\n- ECLIPSE: industrial espionage"
 client_roster_hex = hex_encode(client_roster_content)
 
-architect_directive = "PHASE 2 -- INFRASTRUCTURE.\nZero Day supplies. Critical Mass executes.\nPriority one: grid storage and substation control (BMS, SCADA). Priority two: hospitals on generator when the grid drops.\nThe window opens within weeks. Winter.\nSt. Catherine's was the proof of concept. Either they paid, or they buried people. Both fund us; both teach the next client.\n-- The Architect"
+architect_directive = "PHASE 2 -- INFRASTRUCTURE.\nZero Day supplies. Critical Mass executes.\nPriority one: grid storage and substation control (BMS, SCADA). Priority two: hospitals on generator when the grid drops.\nThe window opens within weeks. Winter.\nSt. Catherine's was the proof of concept. The next buyers have seen it work.\n-- The Architect"
 architect_directive_double = base64_encode(rot13(architect_directive))
 
 lore_fragment_1 = "ZERO DAY: A BRIEF HISTORY (internal -- not for day staff)\n\nWhiteHat Security Services: founded 2010 by Victoria Sterling. Legitimate pentest firm. Still is, on the ground floor.\n\nThe research division is the other thing. It stopped reporting what it found to vendors and started selling it -- first quietly, then as a marketplace. Cell name: Zero Day Syndicate. Cell lead: 0day (identity held).\n\nSterling runs the front and the sales floor under the sign-off name SABLE. She answers to 0day and, above him, the Architect.\n\nHouse line: 'Every vulnerability we sell proves security was already broken. We just got paid for the honesty.'"
@@ -209,11 +209,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           { "text": "STERLING'S NHS QUESTION: REPORT IT, THEN INVOICE, a conscience keeping its options open", "style": "entry", "condition": "globalVars.victoria_test_answer === 'hedged'" },
           { "text": "STERLING'S NHS QUESTION: ASKED WHAT THE BUYER WANTED IT FOR, she should have ended the interview there", "style": "entry", "condition": "globalVars.victoria_test_answer === 'asked'" },
           { "text": "VICTORIA STERLING: TURNED, a cold asset now, not a convert", "style": "entry", "condition": "globalVars.victoria_fate === 'recruited'" },
-          { "text": "VICTORIA STERLING: ARRESTED, marketplace seized, the name kept from The Architect", "style": "entry", "condition": "globalVars.victoria_fate === 'arrested'" },
+          { "text": "VICTORIA STERLING: ARRESTED, marketplace seized; the trail stops short of the Architect", "style": "entry", "condition": "globalVars.victoria_fate === 'arrested'" },
           { "text": "VICTORIA STERLING: ESCAPED, the evidence stayed, she didn't", "style": "entry", "condition": "globalVars.victoria_fate === 'escaped'" },
           { "text": "VICTORIA STERLING: NEUTRALISED, taken down on site", "style": "entry", "condition": "globalVars.victoria_fate === 'ko'" },
-          { "text": "DANNY FOSTER: PROTECTED, came in on his own, not charged", "style": "entry", "condition": "globalVars.danny_fate === 'protected' && globalVars.danny_ko !== true" },
-          { "text": "DANNY FOSTER: EXPOSED, named in full, charged alongside Zero Day", "style": "entry", "condition": "globalVars.danny_fate === 'exposed' && globalVars.danny_ko !== true" },
+          { "text": "DANNY FOSTER: PROTECTED, rang us himself, not charged", "style": "entry", "condition": "globalVars.danny_fate === 'protected' && globalVars.danny_ko !== true" },
+          { "text": "DANNY FOSTER: EXPOSED, charged alongside Sterling", "style": "entry", "condition": "globalVars.danny_fate === 'exposed' && globalVars.danny_ko !== true && globalVars.victoria_fate !== 'recruited' && globalVars.victoria_fate !== 'escaped'" },
+          { "text": "DANNY FOSTER: EXPOSED, charged; Sterling wasn't", "style": "entry", "condition": "globalVars.danny_fate === 'exposed' && globalVars.danny_ko !== true && globalVars.victoria_fate === 'recruited'" },
+          { "text": "DANNY FOSTER: EXPOSED, charged; alone in the dock", "style": "entry", "condition": "globalVars.danny_fate === 'exposed' && globalVars.danny_ko !== true && globalVars.victoria_fate === 'escaped'" },
           { "text": "DANNY FOSTER: LEFT TO CHOOSE, phone off, whereabouts unknown", "style": "warning", "condition": "globalVars.danny_fate === 'left' && globalVars.danny_ko !== true" },
           { "text": "DANNY FOSTER: TAKEN DOWN IN HIS OWN OFFICE", "style": "warning", "condition": "globalVars.danny_fate === 'ko'" },
           { "text": "DANNY FOSTER: KNOCKED OUT AFTER YOU'D SPOKEN, picked up in his office", "style": "warning", "condition": "globalVars.danny_ko === true && globalVars.danny_fate !== 'ko' && !!globalVars.danny_fate" },
@@ -228,7 +230,10 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           { "text": "ZAINAB HUSSAIN AND YUSUF DEMIR, WHITEHAT STAFF: KNOCKED OUT BY DAY", "style": "warning", "condition": "globalVars.zainab_ko === true && globalVars.yusuf_ko === true" },
           { "text": "ZAINAB HUSSAIN, WHITEHAT STAFF: KNOCKED OUT BY DAY", "style": "warning", "condition": "globalVars.zainab_ko === true && globalVars.yusuf_ko !== true" },
           { "text": "YUSUF DEMIR, WHITEHAT STAFF: KNOCKED OUT BY DAY", "style": "warning", "condition": "globalVars.yusuf_ko === true && globalVars.zainab_ko !== true" },
-          { "text": "THE GUARD: LIED TO, AND BELIEVED", "style": "warning", "condition": "globalVars.guard_lie_believed === true && globalVars.guard_told_safetynet !== true && globalVars.guard_bribed !== true" },
+          { "text": "THE GUARD: LIED TO, AND BELIEVED", "style": "warning", "condition": "globalVars.guard_lie_believed === true && globalVars.guard_told_safetynet !== true && globalVars.guard_bribed !== true && globalVars.guard_knocked_out !== true" },
+          { "text": "THE GUARD: PAID OFF, five hundred of ours in his pocket", "style": "warning", "condition": "globalVars.guard_bribed === true && globalVars.guard_knocked_out !== true" },
+          { "text": "THE GUARD: TOLD WHO YOU WERE, AND RANG STERLING", "style": "warning", "condition": "globalVars.guard_told_safetynet === true && globalVars.guard_bribed !== true && globalVars.guard_knocked_out !== true" },
+          { "text": "THE GUARD: CAUGHT YOU, AND LET YOU GO", "style": "warning", "condition": "globalVars.guard_detection_count !== 0 && globalVars.guard_lie_believed !== true && globalVars.guard_told_safetynet !== true && globalVars.guard_bribed !== true && globalVars.guard_knocked_out !== true" },
           { "text": "PERFECT STEALTH: past the night guard unseen, with no excuses and no bribes", "style": "entry", "condition": "globalVars.guard_detection_count === 0 && globalVars.exec_office_entered === true && globalVars.guard_knocked_out !== true && globalVars.guard_told_safetynet !== true && globalVars.guard_bribed !== true && globalVars.guard_challenged !== true" },
           { "text": "" },
           { "text": "THE ARCHITECT: identity still unknown. Phase 2 looms.", "style": "warning" },
@@ -285,7 +290,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
         {
           "taskId": "clone_rfid_card",
           "title": "Clone Victoria's keycard at her whiteboard",
-          "description": "Ask Victoria about the training lab on her whiteboard and keep her talking while the cloner reads her custom-key executive keycard. It's your route into the server room.",
+          "description": "Ask Sterling about the training lab at her whiteboard and keep her talking while the cloner reads her card. Then run Darkside on the dump: about thirty seconds. It's your route into the server room.",
           "type": "custom",
           "status": "active"
         },
@@ -822,7 +827,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "rfid_protocol": "MIFARE_Classic_Weak_Defaults",
               "name": "Staff Access Badge",
               "takeable": true,
-              "observations": "The receptionist's physical staff badge: opens the conference area. If you took it the hard way, you skipped cloning it.",
+              "observations": "Ffion's staff badge. It opens the conference room.",
               "puzzle_graph_note": "Cloned from her lanyard with the RFID cloner (or dropped on a KO)",
               "puzzle_graph_unlocks": ["conference_room_01"],
               "puzzle_graph_and_with": "rfid_cloner"
@@ -1720,7 +1725,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "rfid_protocol": "MIFARE_Classic_Custom_Keys",
               "name": "Executive Keycard",
               "takeable": true,
-              "observations": "Victoria's physical executive keycard: opens the server room. Taking it off her means you never needed to clone it.",
+              "observations": "Sterling's executive card. It opens the server room.",
               "puzzle_graph_note": "Cloned at the whiteboard during the interview with the RFID cloner (or dropped on a KO)",
               "puzzle_graph_unlocks": ["server_room"],
               "puzzle_graph_and_with": "rfid_cloner"
@@ -1766,14 +1771,14 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "Training Lab Runbook",
               "takeable": true,
               "readable": true,
-              "text": "STUDENT RUNBOOK -- TRAINING LAB\n\n1. nmap the lab network from the server room terminal. Everything you need answers a scan.\n2. The FTP box runs ProFTPD 1.3.3c, the trojaned 2010 build. Anonymous login works; nothing that matters lives in the anonymous folder.\n3. The web host serves the price list. It used to be plain ROT13; Sable has put it on her own shift and mails the number to clients. Still only a letter shift, not real encryption: twenty-five possible keys, so ROT13 Brute Force on the CyberChef laptop will list them all.\n4. The legacy build runs distcc. Do not run exploits against it without sign-off.\n\nInstructor note: the legacy box is not a toy. Leave it alone."
+              "text": "NIGHT TEAM RUNBOOK -- TRAINING LAB\n\n1. nmap the lab network from the server room terminal. A scan shows you what's on it.\n2. The FTP box runs ProFTPD 1.3.3c, the trojaned 2010 build. Anonymous login works; nothing that matters lives in the anonymous folder.\n3. The web host serves the price list. It used to be plain ROT13; Sable has put it on her own shift and mails the number to clients. There are twenty-five possible keys, so ROT13 Brute Force on the CyberChef laptop will list them all.\n4. The legacy build runs distcc. Nobody touches it without Sable's sign-off."
             },
             {
               "type": "notes",
               "name": "Night Team Rota",
               "takeable": true,
               "readable": true,
-              "text": "NIGHT TEAM ROTA -- WHITEHAT SECURITY\n\nSecurity: T. Mott, nightly, executive wing.\nD. Foster: evenings, own office. Not on the client-site rota.\nV. Sterling (Sable): mails the shift number for the price list from her office, to clients and the night team, whenever she cuts a new one.\n\nAnything for the night team goes through Sable. Do not leave this rota out."
+              "text": "NIGHT TEAM ROTA -- WHITEHAT SECURITY\n\nSecurity: T. Mott, nightly, executive wing.\nD. Foster: evenings, own office. Not on the client-site rota.\nV. Sterling (Sable): mails the shift number for the price list from her office, to clients and the night team, whenever she cuts a new one.\n\nAnything for the night team goes through Sable."
             }
           ]
         },
@@ -1787,7 +1792,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "lockType": "pin",
           "requires": "<%= catalogue_safe_code %>",
           "difficulty": "medium",
-          "observations": "A wall safe with a four-digit keypad. Whoever set it didn't write the code anywhere obvious.",
+          "observations": "A wall safe with a four-digit keypad.",
           "contents": [
             {
               "type": "text_file",
@@ -1866,7 +1871,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               ending. %>
           "flagRewards": [
             { "type": "give_item", "item_name": "Training Network Map", "label": "Training network mapped: their service list is in hand.", "description": "network-scan flag submitted - the drop-site prints the scan's service map" },
-            { "type": "give_item", "item_name": "FTP Rehearsal Note", "label": "FTP box rooted. Its operator note says there's a next hospital.", "description": "FTP flag submitted - the drop-site prints the operator note off the FTP box" },
+            { "type": "give_item", "item_name": "FTP Rehearsal Note", "label": "FTP box rooted: the operator's note prints out.", "description": "FTP flag submitted - the drop-site prints the operator note off the FTP box" },
             { "type": "give_item", "item_name": "Zero Day Price List", "label": "Pricing intelligence decoded.", "description": "pricing flag submitted - the drop-site prints the decoded price list" },
             { "type": "give_item", "item_name": "Zero Day Transaction Log", "label": "distcc box compromised: the transaction log prints out.", "description": "distcc flag submitted - the drop-site prints the recovered transaction log" }
           ],
@@ -1877,8 +1882,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "Training Network Map",
               "takeable": true,
               "readable": true,
-              "text": "TRAINING NETWORK // SERVICE MAP\nReturned by your scan of Zero Day's isolated lab: one target host, three services.\n\nSERVICE       WHAT IT IS\nftp           file transfer -- the exact build that opened St. Catherine's\nweb           internal price board\ndistcc        a compile service on a high port, long past end of life\n\nThey rehearse on a copy of what they sell.",
-              "observations": "The map your scan returned: the one host on Zero Day's training lab and every service it runs. The file-transfer service is the one that should look familiar.",
+              "text": "TRAINING NETWORK // SERVICE MAP\nReturned by your scan of Zero Day's isolated lab: one target host, three services.\n\nSERVICE       WHAT IT IS\nftp           file transfer -- the exact build that opened St. Catherine's\nweb           internal price board\ndistcc        a compile service on a high port, long past end of life",
+              "observations": "The map your scan returned: one host on Zero Day's training lab and every service it runs.",
               "puzzle_graph_role": "reward"
             },
             {
@@ -1887,8 +1892,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "FTP Rehearsal Note",
               "takeable": true,
               "readable": true,
-              "text": "FTP BOX // OPERATOR NOTE (restricted)\nPulled off the training lab's file-transfer box.\n\n\"This is the exact build we shipped to GHOST. We rehearse the St. Catherine's delivery on this box before every healthcare job. Do not patch it -- the rehearsal has to match what the buyer gets.\"\n\nEvery healthcare job. St. Catherine's came off a survey of 214 hospitals, and it was only the first.",
-              "observations": "An operator's own note off the FTP box: they rehearse the St. Catherine's attack before every healthcare job. There is a next hospital, and it is somewhere on the same survey.",
+              "text": "FTP BOX // OPERATOR NOTE (restricted)\nPulled off the training lab's file-transfer box.\n\n\"This is the exact build we shipped to GHOST. We rehearse the St. Catherine's delivery on this box before every healthcare job. Do not patch it -- the rehearsal has to match what the buyer gets.\"",
+              "observations": "An operator's note off the FTP box.",
               "puzzle_graph_role": "reward"
             },
             {
@@ -1897,8 +1902,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "Zero Day Price List",
               "takeable": true,
               "readable": true,
-              "text": "ZERO DAY SYNDICATE // Q4 PRICE LIST\nDecoded from the lab's web box. Sable moved it off ROT13 onto her own shift. A shift is not real encryption.\n\nLINE ITEM                          PRICE\nFile-transfer source backdoor      25,000\n  + healthcare sector premium      +40%\nTarget selection consultation      on request\n\nNote the premium: they charge more to aim it at a hospital.",
-              "observations": "The price board off the web box, decoded. The healthcare premium is why we are here -- they charge extra to point it at a hospital.",
+              "text": "ZERO DAY SYNDICATE // Q4 PRICE LIST\nDecoded from the lab's web box. Sable moved it off ROT13 onto her own shift.\n\nLINE ITEM                          PRICE\nFile-transfer source backdoor (healthcare, 40% premium included)   25,000\nTarget selection consultation      on request",
+              "observations": "The price board off the web box, decoded.",
               "puzzle_graph_role": "reward"
             },
             {
@@ -2082,7 +2087,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "Unsent email to the night team (raw source)",
               "takeable": true,
               "readable": true,
-              "text": "<%= base64_encode("To: night team. From: Sable.\nCatalogue safe re-coded to #{catalogue_safe_code} -- memorise it, do not write it on the board again.\nObsidian Q4 pricing goes out Friday: ProFTPD-class $25k, Struts $18k, healthcare +40% as ever.\nThe web price board is off ROT13 -- any student could read it. Every letter now moves on #{price_board_shift} places. Clients get the number from me, nobody else.\nArchitect wants the Phase 2 list same day. -V") %>",
+              "text": "<%= base64_encode("To: night team. From: Sable.\nCatalogue safe re-coded to #{catalogue_safe_code} -- memorise it, do not write it on the board again.\nObsidian Q4 pricing goes out Friday: ProFTPD-class $25k with the healthcare premium in, Struts $18k.\nThe web price board is off ROT13 -- any student could read it. Every letter now moves on #{price_board_shift} places. Clients get the number from me, nobody else.\nArchitect wants the Phase 2 list same day. -V") %>",
               "observations": "An unsent email to the night team, shown as raw message source. Her mail client saved it before it was ever sent: one unbroken block of upper and lower case letters, digits, + and /. Not a word of English in it.",
               "onRead": { "setVariable": { "draft_seen": true } },
               "puzzle_graph_role": "clue",
@@ -2168,10 +2173,10 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "contents": [
             {
               "type": "text_file",
-              "name": "Folder: GHOST -- Hospital Infrastructure Assessment",
+              "name": "Folder: St. Catherine's Regional -- Infrastructure Assessment",
               "takeable": true,
               "readable": true,
-              "text": "GHOST -- HOSPITAL INFRASTRUCTURE ASSESSMENT (D. Foster)\n\nNetwork map of St. Catherine's Regional. Patient monitoring and critical care topology. FTP server flagged: ProFTPD, unpatched source build. Exploitation feasibility: HIGH.\n\nEmail, D. Foster to V. Sterling: \"Assessment complete. FTP vulnerability confirmed exploitable, architecture documented. Ready for the client. -DF\"\n\nSterling's reply, one line: \"Perfect. Security-awareness client, as discussed. Bill it to research.\"",
+              "text": "ST. CATHERINE'S REGIONAL -- INFRASTRUCTURE ASSESSMENT (D. Foster)\n\nNetwork map of St. Catherine's Regional. Patient monitoring and critical care topology. FTP server flagged: ProFTPD built from the backdoored source release. Exploitation feasibility: HIGH.\n\nEmail, D. Foster to V. Sterling: \"Assessment complete. FTP vulnerability confirmed exploitable, architecture documented. Ready for the client. -DF\"\n\nSterling's reply, one line: \"Perfect. Security-awareness client, as discussed. Bill it to research.\"",
               "observations": "Danny's hospital assessment, the email he sent with it, and Sterling's one-line reply.",
               "onRead": { "setVariable": { "danny_evidence_seen": true } }
             },
@@ -2180,7 +2185,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "Personal notes (unsent)",
               "takeable": true,
               "readable": true,
-              "text": "It was my map. My vulnerability notes. She said it was a security-awareness client.\n\nThen I saw the news. The ward. The topology matched exactly what I documented.\n\nI asked her. She said I was being paranoid, that hospitals get attacked all the time. Then she offered me a raise and called me 'essential'. She knows that I know.\n\nI should go to someone. But if I do, I'm the man who drew the map. What happens to them? To me?",
+              "text": "It was my map. My vulnerability notes. She said it was a security-awareness client.\n\nThen I saw the news. The ward. They got in through the FTP box I flagged.\n\nI asked her. She said I was being paranoid, that hospitals get attacked all the time. Then she offered me a raise and called me 'essential'. She knows that I know.\n\nI should go to someone. But if I do, I'm the man who drew the map. What happens to them? To me?",
               "observations": "Danny's own notes to himself. Not sent to anyone."
             }
           ]
