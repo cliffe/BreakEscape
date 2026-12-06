@@ -90,6 +90,30 @@ test('extra rows follow the access points and write one global', () => {
     assert.deepEqual(window.clicked, []);
 });
 
+test('only the latest joined network reads Joined, a hotspot row included', () => {
+    world({ a: ap({ id: 'guest', ssid: 'G', wifiSignal: 2 }), b: ap({ id: 'copy', ssid: 'G', wifiSignal: 4 }) });
+    window.networkLinks.heldAt = (id) => ({ guest: {}, copy: {} })[id] || null;
+    const extra = [{ id: 'hotspot', ssid: 'Work phone hotspot', signal: 3, setGlobal: 'ca20_hotspot_used' }];
+    const joined = () => wifiPanel.rows(extra).filter(r => r.joined).map(r => r.apId || r.extraId);
+    wifiPanel._resetCurrent();
+    assert.deepEqual(joined().sort(), ['copy', 'guest'], 'after a reload nothing is current, so held ones read Joined as before');
+    const handlers = {};
+    const before = window.eventDispatcher;
+    window.eventDispatcher = { on: (n, f) => { handlers[n] = f; }, emit() {} };
+    wifiPanel._attached = false;
+    wifiPanel.attach();
+    handlers.network_joined({ apId: 'copy' });
+    assert.deepEqual(joined(), ['copy']);
+    handlers.network_joined({ apId: 'guest' });
+    assert.deepEqual(joined(), ['guest'], 'a later join moves the mark');
+    wifiPanel._config = { extraRows: extra };
+    wifiPanel.pickExtra('hotspot');
+    assert.deepEqual(joined(), ['hotspot'], 'the hotspot takes it, and keeps it when the panel reopens');
+    wifiPanel._resetCurrent();
+    window.eventDispatcher = before;
+    wifiPanel._attached = false;
+});
+
 test('pick closes the panel, then makes the access point click', async () => {
     world({ a: ap({ id: 'guest', ssid: 'G' }) });
     const order = [];
