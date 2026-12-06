@@ -48,7 +48,7 @@ function open(knot, vars = {}) {
 
 test('fix 1: HaX points at the device once after flag 2, only while it is not taken', () => {
     const idx = HAX.findLastIndex(m => m.eventPattern === 'global_variable_changed:flag_proftpd_submitted');
-    assert.equal(idx, HAX.length - 3, 'appended last, bar the two Bay B twins (slice 3)');
+    assert.equal(idx, 113, 'the M1 device pointer keeps its index; later appends (slices 3 and 5) go after it');
     const m = HAX[idx];
     assert.equal(m.onceOnly, true);
     assert.ok(words(m.sendTimedMessage.message) <= 30, 'plain instruction, 30 words or fewer');

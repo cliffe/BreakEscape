@@ -90,19 +90,20 @@ test('Gary: every copy of the beat gate carries "not cover_restored"', () => {
 });
 
 // ---- 2: flag-4 text
-test('flag 4 text names the staging cache, at most 30 words', () => {
+test('flag 4 text names the key drive, at most 25 words', () => {
     const m = npc('agent_0x99').eventMappings.find(x => x.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && x.sendTimedMessage);
     assert.ok(!/key cache/.test(m.sendTimedMessage.message));
-    assert.match(m.sendTimedMessage.message, /The staging cache is open, with Ghost's keys inside\./);
-    assert.ok(words(m.sendTimedMessage.message) <= 30);
+    assert.match(m.sendTimedMessage.message, /Take the key drive\./);
+    assert.ok(words(m.sendTimedMessage.message) <= 25);
 });
 
 // ---- 3: Ghost is they/them in this branch's texts
 test('Ghost takes they/them in HaX ink, the debrief and the scenario texts', () => {
     const bad = /\b(?:he|his|him|he's|himself)\b/i;
     const ink = inkSrc('m02_phone_agent0x99.ink').split('\n');
-    for (const n of [148, 244, 248, 774, 973]) assert.ok(!bad.test(ink[n - 1]), `HaX ink line ${n}: ${ink[n - 1]}`);
-    assert.match(ink[243], /which pump is still on the network/);
+    // slice 5 added `VAR field_kit_connected` (line 47) and a four-line H block (after 950), so these sit one line lower, and the last one five
+    for (const n of [149, 245, 249, 775, 978]) assert.ok(!bad.test(ink[n - 1]), `HaX ink line ${n}: ${ink[n - 1]}`);
+    assert.match(ink[244], /which pump is still on the network/);
     const deb = inkSrc('m02_closing_debrief.ink').split('\n').filter(l => /Ghost turned Bed 2's noradrenaline/.test(l));
     assert.ok(deb.length >= 6);
     for (const l of deb) assert.ok(!bad.test(l), l);
@@ -116,8 +117,10 @@ test('Ghost takes they/them in HaX ink, the debrief and the scenario texts', () 
 // ---- 5: Bernie knock-out, last on HaX's list
 test('HaX reacts to Bernie being knocked out with the IT route, appended last', () => {
     const ms = npc('agent_0x99').eventMappings;
-    // the M2 Kim twin (coherence R2), the M1 device pointer and the two Bay B twins (slice 3) were appended after it
-    const m = ms[ms.length - 5];
+    // the M2 Kim twin (coherence R2), the M1 device pointer and the two Bay B twins (slice 3) were appended after it, then slice 5's kit and port 17 texts
+    const m = ms.find(x => x.eventPattern === 'global_variable_changed:receptionist_ko' && x.sendTimedMessage && /IT is off the handover room/.test(x.sendTimedMessage.message));
+    assert.ok(m, 'the Bernie text exists');
+    assert.ok(ms.indexOf(m) >= ms.length - 7, 'still near the end of the list');
     assert.equal(m.eventPattern, 'global_variable_changed:receptionist_ko');
     assert.equal(m.condition, 'value === true');
     assert.equal(m.onceOnly, true);

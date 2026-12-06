@@ -140,7 +140,10 @@ test('credits WARD 3 PUMP lines per strike outcome', () => {
     assert.deepEqual(pump({ bed2_pump_hijacked: true, bed2_saved_at_bed: true }), ['WARD 3 PUMP: found and isolated']);
     assert.deepEqual(pump({ bed2_pump_hijacked: true, bed2_found_by_doyle: true, ghost_clinical_cut: true }), ['WARD 3 PUMP: cut at the source']);
     assert.deepEqual(pump({ bed2_pump_hijacked: true, bed2_arrested: true, bed2_back: true }), ['WARD 3 PUMP: patient arrested']);
-    assert.deepEqual(pump({ ghost_clinical_cut: true }), ['WARD 3 PUMP: cut before they used it']);
+    // slice 5: the lead cannot be pulled before the strike, so there is no "cut before they used it" line
+    assert.deepEqual(pump({ ghost_clinical_cut: true }), []);
+    assert.ok(!CREDITS.some(c => /before they used it/.test(c.text || '')), 'no credits entry says cut before they used it');
+    assert.ok(!shown({ bed2_pump_hijacked: true, bed2_saved_at_bed: true, ghost_clinical_cut: true }).some(t => /before they used it/.test(t)));
     assert.deepEqual(pump({}), [], 'no strike, no line');
     // r8a: saved at the bed, then port 17 pulled: "found and isolated" only (the cut is the debrief's line)
     assert.deepEqual(pump({ bed2_pump_hijacked: true, bed2_saved_at_bed: true, ghost_clinical_cut: true }), ['WARD 3 PUMP: found and isolated']);
