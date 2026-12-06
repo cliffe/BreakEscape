@@ -334,7 +334,7 @@ module BreakEscape
     # ---- the Notepad is the server's fixed copy ---------------------------------
 
     def notepads(game)
-      game.reload.player_state['inventory'].select { |i| i['type'] == 'notepad' }
+      game.reload.player_state['inventory'].select { |i| i.is_a?(Hash) && i['type'] == 'notepad' }
     end
 
     HOSTILE_NOTEPAD = {
@@ -402,11 +402,11 @@ module BreakEscape
     test 'a notepad add naming a source PC, NPC or share is accepted, the source is ignored and nothing else is granted' do
       [{ source_pc_id: 'pc1' }, { source_npc_id: 'npc1' }, { source_resource_id: 'share1' }].each do |source|
         game = create_game
-        rest = game.player_state.except('inventory').to_json
+        rest = game.player_state.except('inventory')
         post inventory_game_url(game), params: { action_type: 'add', item: { 'type' => 'notepad', 'id' => 'x' } }.merge(source), as: :json
         assert_response :success, response.body
         assert_equal [GamesController::NOTEPAD_ITEM], game.reload.player_state['inventory'], source.inspect
-        assert_equal rest, game.player_state.except('inventory').to_json, 'no gift, copy or other record is written'
+        assert_equal rest, game.player_state.except('inventory'), 'no gift, copy or other record is written'
       end
     end
 
