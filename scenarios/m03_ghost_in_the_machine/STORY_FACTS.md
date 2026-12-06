@@ -1,0 +1,249 @@
+# m03 Ghost in the Machine: story facts
+
+Status (6 Dec, first version): sections 1 to 9 written from four topic digests. Facts marked † were taken from a digest and not grepped in the source; "(not found)" means the source has no such line. Everything unmarked was found in the source.
+
+## 1. How to use and maintain this file
+
+- Before changing or adding a line, look up the character in section 4 and any number in section 5. A line must not have a character know something before its gating event.
+- Change a fact in the game, change it here in the same commit.
+- Pointers are `file:knot` plus a quoted phrase to grep. Line numbers are hints only; they drift.
+- Files: `sc` = scenario.json.erb. Ink (`ink/m03_*.ink`): `brief` opening_briefing, `hax` phone_agent0x99, `closing` closing_debrief, `night` night_transition, `ffion` npc_ffion_rees, `vic` npc_victoria, `terry` npc_terry_mott, `danny` danny_choice, `zainab` npc_zainab_hussain, `yusuf` npc_yusuf_demir.
+- Ink `//` lines and `sc` `_comment` / `#` / `<%# %>` lines are comments, not dialogue.
+- No passwords, PINs, flags, safe or door codes, cipher shifts, CVE numbers or VM details belong here. Write "(code: see scenario)".
+- This file is not served to players: the engine serves static files only from `public/break_escape/` (`static_files_controller.rb`) and ink only as compiled JSON resolved from an NPC's storyPath (`games_controller.rb#ink`).
+
+## 2. The timeline
+
+Last month Ghost of Ransomware Incorporated took down St. Catherine's Regional Medical Centre (m02) with a ProFTPD source-backdoor exploit bought from the Zero Day Syndicate. Zero Day runs as the back rooms of WhiteHat Security Services, a real pentest firm in Callaghan Square, Cardiff, founded in 2010 by its CEO Victoria Sterling, who signs Zero Day's approvals as "Sable". The player (Agent 0x00) goes in on a Thursday afternoon as a freelance pentester Sterling is looking at as a recruit, clones her executive card in the interview, comes back at eleven that night, works the training network for four flags, finds the paper trail, decides what happens to Danny Foster (the consultant whose hospital survey picked the target) and then to Sterling herself. Debrief at HQ the next morning.
+
+### Before the mission
+
+| When | Event | Pointer |
+|---|---|---|
+| 2010 | WhiteHat founded by Victoria Sterling; Danny there "since the beginning" | `sc` lore_fragment_1 "founded 2010 by Victoria Sterling"; `ffion:ask_danny` "since the beginning, 2010, I think" |
+| last spring / "since the spring" | Ffion turned away a lad off the telly; Zainab joined from Leeds | `ffion:company_overview` "Turned away a lad"†; `zainab:hub` "Since the spring"† |
+| Mon 21 Oct 2024, 14:32 | Invoice ZDS-2024-0847 to Ghost verified | `sc` operational_log_content "[2024-10-21 14:32] Invoice ZDS-2024-0847" |
+| Fri 15 Nov 2024, 02:47 | Deployment at St. Catherine's; ransom GBP 150,000 | `sc` "[2024-11-15 02:47] Deployment confirmed" (in-game); comment "Friday 15 November 2024, 02:47" |
+| "for months" | Danny has known what his survey was for; went to Sterling, got a raise | `danny:protect` "I've carried it round for months"; `danny:the_question` "she gave me a raise" |
+| "in weeks" | Danny off doughnuts; back only in the evenings | `ffion:ask_danny` "Hasn't touched a doughnut in weeks"; `zainab` exchange "Evenings only, these days, I hear."† |
+| Tuesday | Sterling's packed bag under her desk | `terry:safetynet_cooperation` "a packed bag under her desk since Tuesday" |
+
+Set date: early December 2024 (`sc` comment "m03 is set in early December 2024"). The year is never spoken; documents carry 2024.
+
+### The mission day (clock times)
+
+| Time | Event | Pointer |
+|---|---|---|
+| Thu 14:55 | Game clock starts | `sc` gameClock "Thu 14:55"† |
+| 15:00 | The player's appointment ("the three o'clock") | `ffion:start` "You'll be the three o'clock, is it?"; `terry:start` "The three o'clock" |
+| afternoon | Interview with Sterling in the conference room; card cloned | `brief:topic_cover` "conference-room meeting this afternoon"†; `brief:deployment` "Meet Sterling, clone her card, then come back after dark" |
+| 18:00 | Ffion's shift ends ("you'll be here till six") | `ffion:ask_company_history`† |
+| 23:00 | Player back; night scene | `night:start` "Eleven o'clock that night, you're back."; `sc` anchor "23:00"† |
+| night | Ffion back for her charger; Terry on a double shift to 06:00 | `ffion:closing_up` "I only came back for my charger"†; `terry:daytime` "Not till six tomorrow morning. Double shift."† |
+| just after midnight / 02:00 | Protected route: Danny rings SAFETYNET; collected at two | `closing:danny_discussion` "He rang us just after midnight, and our people collected him at two." |
+| 06:00 | Netherton signs off the recruitment (recruited route) | `closing:victoria_recruited_path` "Netherton signed off at six this morning." |
+| Fri 08:30 | Debrief at HQ, "The morning after" | `sc` anchor "Fri 08:30"†; `closing:start` "The morning after WhiteHat Security."† |
+| "Winter, within weeks" | Phase 2 window | `closing:directive_substance` "Winter, within weeks."†; `sc` directive "The window opens within weeks. Winter." |
+
+### Order of play and triggers
+
+1. Briefing (Netherton, HaX, Nightshade) on game load; sets `briefing_played`†. HaX text 3 s after it closes: the interview is with Sterling in the conference room†.
+2. Reception: Ffion signs the player in (visitor badge). Optional: clone her staff badge (`reception_badge_cloned`). Day staff Zainab and Yusuf in the lobby.
+3. Conference room: Sterling's interview and NHS question; clone her card (`victoria_card_cloned`). Task `clone_rfid_card` sets `mission_phase` to `act2_infiltration`†.
+4. Entering the main hallway in act 2 plays the night transition; on close `clone_call_done` is set and the clock jumps to 23:00†. Sterling is on a call in the conference room (`vic:night_on_call`, sets `sterling_on_call_seen`).
+5. Night: Ffion at reception, Terry patrolling the executive wing. Server room via Sterling's card; four flags on the training network. Flag text timers 2-4 s†.
+6. Two minutes after the distcc flag, HaX rings with the revelation (invoice, Sable, the Architect); sets `revelation_heard` at the end†.
+7. Executive wing: Sterling's office (PC, drawer drive, roster), Danny's office (south). Danny's scene sets `danny_fate`.
+8. All four flags set `night_confrontation_ready`†; Sterling confronts the player at night. Her fate sets `victoria_choice_made` on close (or the HaX "Bring me in." extract route, if she is knocked out)†.
+9. `victoria_choice_made` opens the debrief; `debrief_played` set on its first line; credits after it closes†.
+
+## 3. Cast
+
+Pronouns: "field" = `sc` gender field or voice style only; "text" = in-game text.
+
+| Addressed as | Role | Pronouns | Where | Channel | Voice |
+|---|---|---|---|---|---|
+| Agent 0x00 (player) | SAFETYNET; cover "a freelance pentester Sterling's looking at as a recruit" | none used | all rooms | n/a | n/a |
+| Agent HaX | handler | none in text or field | briefing and debrief in person; phone at the mission | in person, phone | Aoede |
+| Director Magnus Netherton | SAFETYNET director | he (field; text `closing` "He had me write") | briefing only | in person | Charon |
+| Agent 0x47 "Nightshade" | technical analyst | they/them: no field. Narration "a man in a lab coat ... he built himself" (`brief:start`) is not tied to him by name | briefing | in person | Enceladus |
+| Victoria Sterling ("Ms. Sterling", "Sterling", sign-off "Sable") | CEO of WhiteHat, Sable of Zero Day | she (field, text) | conference room by day; night call in the conference room | in person | Despina |
+| Danny Foster ("Mr Foster", "D. Foster") | consultant; drew the 214-site survey | he (field, text) | his office, south side of the executive wing | in person | Iapetus |
+| Ffion Rees | receptionist, mid-twenties, Cardiff | she (field, text) | reception desk | in person | Kore |
+| Terry Mott | contract night guard, in his fifties, South London | he (field) | executive wing patrol | in person | Algieba |
+| Zainab Hussain | field engineer, mid-thirties, from Leeds | she (laptop text "she tips the screen away"†) | lobby sofa, day only | in person | Achernar |
+| Yusuf Demir | senior security consultant, mid-forties | they/them (no field; voice style only) | lobby chair, day only | in person | Alnilam |
+| Narrator | scene directions | n/a | n/a | n/a | Algenib |
+
+Unseen: the Architect; "0day" (cell lead, identity held); Ghost; the after-hours team (`zainab:hub` "pizza boxes")†; Danny's daughter ("maybe four", `sc`†).
+
+## 4. What each character knows, and when
+
+### Agent HaX
+- Start (briefing): Zero Day sold Ghost the exploit; an invoice "with Zero Day's name on the sale" turned up at St. Catherine's (`brief:st_catherines_connection`); "Twenty-five thousand on the invoice, healthcare premium already built into the price" (`brief:mission_stakes`); Sable is Sterling's sign-off (`brief:topic_victoria`†); Danny "did the hospital recon. Complicit, or lied to -- I can't tell you which" (`brief:last_advice`). There's a Phase 2 (`brief:start`).
+- Speaks the player's m02 outcome only if m02 was finished (imported `m02_*` globals); "You worked St. Catherine's last month." is said to everyone.
+- At the revelation call (after the distcc flag): reads the invoice lines, the target "St. Catherine's Regional", Sable's sign-off and the Architect's (`hax:m2_revelation_call`†).
+- Learns the rest from what the player finds and the fates set. Debrief knows every outcome, including overnight facts: Ffion "Concussed" (`closing:start`), Danny's call and pickup, Sterling's statements in custody ("Sterling swears she's never met them", only on recruited or arrested).
+- Does not know the Architect's identity.
+
+### Victoria Sterling
+- Day: takes the player as a recruit ("Let's see if you match your file", `vic:start`). Lies about the lab: "My students break real things" (`vic:clone_rfid_distraction`).
+- Learns in the day only what the player shows her: their NHS answer (`victoria_test_answer`), whether the cloner light was glimpsed (`cloner_glimpsed`, `cloner_deflection`), a dropped read (`read_dropped`), "keen" goodbye.
+- Night: knows the player came back after hours. Knows SAFETYNET only if Terry was told (`guard_told_safetynet`: "my night guard rang me earlier ... SAFETYNET, he said."); otherwise asks "Who are you with?"†. Knows Ffion was knocked out if `receptionist_ko`.
+- Hears "Sable" from the player only if `sable_named or transaction_log_read or revelation_heard`.
+- Says she "read what that ward cost, down to the number" (`vic:the_reckoning`; see section 9).
+- Does not have the Architect's name ("Nobody does", `vic:confrontation_recruit`†).
+
+### Danny Foster
+- Knows his survey picked St. Catherine's; was told it was "a security-awareness client" (`danny:reveal`); worked it out, went to Sterling, got a raise (`danny:the_question`). Knows nine more sites on the same FTP build (`danny:next_job`, only after the FTP flag).
+- Knows the player is a stranger: "You're not one of ours. I'd know you." Assumes they read his files only if `danny_evidence_seen`.
+- Knows SAFETYNET only if the player says so.
+
+### Ffion Rees
+- Day: expects "the three o'clock" for "a consultation" with Ms. Sterling (`ffion:start`). Thinks Zero Day is Sterling's name for the back-room training programme (`ffion:company_overview` "Ms. Sterling calls it Zero Day.", at influence 10+). Knows Danny's office and hours, the floor plan, who is in after hours.
+- Night: learns only what the player tells her (`ffion_night_story`: sterling / notebook / brushoff). Only the notebook answer has her say "I'll tell the guard you're about".
+- Never knows SAFETYNET.
+
+### Terry Mott
+- Day: executive wing staff only; Sterling has not told him to expect anyone (`terry:daytime`†).
+- Night: what Ffion told him, keyed on `ffion_night_story` (`terry:start`); the afternoon face if `day_greeted`. Learns SAFETYNET only if told (`terry:safetynet_reveal`) and then rings Sterling. Knows the packed bag "since Tuesday".
+
+### Zainab Hussain and Yusuf Demir
+- Take the player as a visitor (Zainab) or a possible late client (Yusuf†). Know nothing of Zero Day beyond the after-hours team nobody names. Know Danny is "out on client sites" and in "evenings only".
+
+### Netherton and Nightshade
+- Netherton: briefing; frames the operation. In the debrief only as reported by HaX.
+- Nightshade: builds the relayed card copy if Sterling is knocked out before the clone (`hax:on_victoria_ko_card` "Nightshade lifted its keys from the reader logs": "its" is the card).
+
+## 5. World facts
+
+### Places
+| Fact | Pointer |
+|---|---|
+| WhiteHat Security, Callaghan Square, Cardiff | `brief:deployment`† |
+| Reception, then main hallway north; conference room first left (card); server room end of the hallway (executive cards only); executive wing east | `sc` Building Directory†; `ffion:ask_building_layout` "Server room at the far end of the main hallway -- executive cards only." |
+| Sterling's office ("CEO's office") in the executive wing; Danny's is "the door on the south side" | `ffion:ask_danny` "His is the door on the south side." |
+| Training network reachable only from the server room terminal | `vic:clone_rfid_distraction` "Only from the server room terminal"† |
+
+### Organisations
+SAFETYNET. ENTROPY. Zero Day Syndicate (cell lead "0day"; Sterling is Sable). Ransomware Incorporated (Ghost). Critical Mass (Phase 2: grid). Obsidian, Vortex, Eclipse (roster names). WhiteHat Security Services (the front). The Architect.
+
+### Numbers
+| Number | Meaning | Pointer |
+|---|---|---|
+| GBP 150,000 | St. Catherine's ransom | `sc` "Ransom demand: GBP 150,000 (BTC)"† |
+| $55,000 | invoice ZDS-2024-0847 total | `sc` operational_log_content "TOTAL" |
+| $25,000 | ProFTPD exploit line ("Twenty-five thousand") | `sc`; `brief:mission_stakes`; `vic:the_reckoning` |
+| $15,000 / $10,000 / $5,000 | recon (214 hospitals) / target selection / deployment guide | `sc` operational_log_content; `vic:the_reckoning` "Ten thousand for target selection." |
+| 15% | ENTROPY affiliate discount; line items are net | `sc` "all prices net of the 15% ENTROPY affiliate discount" |
+| 40% | healthcare premium | `sc` lore_fragment_2 "healthcare premium +40% applied" |
+| forty thousand | the buyer's offer in Sterling's NHS question | `vic:the_question` "A buyer offers forty thousand." |
+| $18,000 / $45,000 | Struts2 / SMBv3 catalogue prices | `sc` lore_fragment_2 |
+| GBP 500 | Terry's bribe ("A hundred quid" is the low offer) | `terry:offer_bribe`†; `closing` "Five hundred pounds of ours"† |
+| 214 | hospitals in Danny's survey | `sc`; `danny:next_job`; `vic:the_reckoning` |
+| 9 | more sites on the same FTP build | `danny:next_job` "I flagged it at nine more sites." |
+| 4 | flags | `hax:hint_network` "Submit all four"† |
+| 2010 | WhiteHat founded | `sc` lore_fragment_1 |
+| 3 pm / 11 pm / 6 am | appointment / night return / Terry's shift end | section 2 |
+| about thirty seconds | cloner read | `vic` "about thirty seconds"† |
+
+## 6. Outcomes
+
+### Sterling (`victoria_fate`)
+| Route | What happens | Cost | Stated in |
+|---|---|---|---|
+| `recruited` (needs the drive: `usb_seen or lore_directive_found`) | turned; stays at Zero Day | Danny's statement sealed; "Danny thinks Sterling's going down. She isn't." | `closing:victoria_recruited_path` "Counter-intelligence is running her now."; credits "VICTORIA STERLING: TURNED, a cold asset now, not a convert"; "ZERO DAY SYNDICATE: COMPROMISED, from the inside" |
+| `arrested` | in custody | "none of it reaches the Architect"† | `closing` "In custody. Conspiracy, computer misuse"†; credits "ARRESTED, marketplace seized, the name kept from The Architect" |
+| `escaped` | gone; "St. Catherine's was a proof of concept." | "She had a bag packed before you ever crossed the threshold." | `closing:victoria_escaped` "Sterling's in the wind."; credits "ESCAPED, the evidence stayed, she didn't" |
+| `ko` | knocked out | no confession | `closing:victoria_ko` "She's in a guarded bed, not a boardroom."†; credits "NEUTRALISED, taken down on site" |
+
+### Danny (`danny_fate`, `danny_ko`)
+| Route | What happens | Stated in |
+|---|---|---|
+| `protected` | rings in after midnight, collected at two, not charged | `closing:danny_discussion`; credits "PROTECTED, came in on his own, not charged" |
+| `exposed` | arrested; "years, not a life sentence" | `closing` "Danny Foster's been arrested."; credits "EXPOSED, named in full, charged alongside Zero Day" |
+| `left` | phone off, house watched | `closing` "I've got someone watching his house."; credits "LEFT TO CHOOSE, phone off, whereabouts unknown" |
+| `ko` (before a choice) | found unconscious, protective custody | `closing` "We've got him in protective custody."; credits "TAKEN DOWN IN HIS OWN OFFICE" |
+| KO after a choice | picked up, hospital bed | `closing:danny_ko_after_choice` "We picked him up this morning."; credits "KNOCKED OUT AFTER YOU'D SPOKEN" |
+| none (seen / not seen) | name still in the recon files | `closing`; credits "SEEN, NO DECISION" / "NOT SEEN" |
+
+Nine sites named or not: credits "NINE MORE HOSPITALS ON THE SAME FTP BUILD: named by Foster, patched before the next job" / "THE NEXT HOSPITAL: somewhere on the 214-site survey".
+
+### Paper trail and night handling
+- Drive: decoded by the player, recovered and decoded at HQ, or "FOUND IN STERLING'S DESK BY THE SEARCH TEAM" (credits).
+- Catalogue: in SAFETYNET hands, or not recovered / seized without its ledger (credits, by `victoria_fate`).
+- Guard: unseen (Perfect Stealth), lied to and believed, told SAFETYNET, bribed, caught, knocked out (`closing:start`†; credits).
+- Staff KOs: Ffion, Zainab, Yusuf each have a credits line.
+- Always: "THE ARCHITECT: identity still unknown. Phase 2 looms."; "ENTROPY: Still operational. The hunt continues."
+
+## 7. Choices and consequences
+
+| Choice | Sets | Read later by |
+|---|---|---|
+| Briefing stance (thorough / fast / flexible) | `player_approach` cautious / aggressive / diplomatic | `closing:final_assessment`, Danny lines, credits |
+| "So they knew it was a hospital, and put a price on that." | `called_it_murder`† | `closing:mission_impact`† |
+| Asked "Who is Victoria Sterling?" | `sable_named`† | Sterling's night "Sable" option |
+| NHS question: take the forty / report then invoice / ask the buyer's purpose | `victoria_test_answer` sold / hedged / asked | Sterling at night; credits |
+| Night answer to Ffion | `ffion_night_story` | Terry's opener and excuses |
+| Terry: lie, bribe, SAFETYNET, force | `guard_lie_believed`, `guard_bribed`, `guard_told_safetynet`, `guard_detection_count`, `guard_knocked_out` | Sterling (SAFETYNET), debrief, credits |
+| Danny: protect / expose / leave (each reversible once) | `danny_fate` | debrief, credits |
+| Put target selection or Danny's survey to Sterling | `named_target_selection`, `defended_danny` | Sterling's reply, debrief Danny lines |
+| Sterling's fate | `victoria_fate` | debrief, credits, Danny lines |
+
+## 8. Story-state globals
+
+| Global | Meaning | Setter | Main readers |
+|---|---|---|---|
+| `mission_phase` | `act2_infiltration` after the clone | task mapping† | Terry, Ffion, night trigger |
+| `clone_call_done` | night has begun | night transition close† | Ffion, Terry, HaX |
+| `victoria_card_cloned`, `reception_badge_cloned` | cards in the cloner | card_cloned mappings† | HaX, debrief |
+| `revelation_heard` | HaX revelation call heard | `hax:m2_revelation_end`† | Sterling, HaX |
+| `night_confrontation_ready` | all four flags in | flag mappings† | Sterling, Danny prompts |
+| `victoria_fate`, `victoria_ko`, `victoria_choice_made` | Sterling's end | `vic`; KO mapping; `hax:extract_go` | debrief, credits |
+| `danny_fate`, `danny_ko`, `danny_scene_opened`, `danny_named_sites` | Danny's end | `danny`; KO mapping | debrief, credits |
+| `usb_seen`, `lore_directive_found`, `directive_decoded`, `directive_guessed` | Phase 2 drive | onRead; objective; `hax:directive_*` | Sterling's recruit option, debrief, credits |
+| `catalogue_seen`, `roster_seen`, `transaction_log_read` | paper trail | onRead† | Sterling, debrief, credits |
+| `ffion_night_story`, `guard_*`, `receptionist_ko` | night handling | `ffion`, `terry`, KO mappings | Terry, Sterling, debrief, credits |
+| `wh_staff_upset`, `zainab_ko`, `yusuf_ko`, `wh_staff_witnessed` | day staff harmed | `sc` mappings† | day staff, credits |
+| `m02_paid_ransom`, `m02_ghost_keys_used`, `m02_ward_recovering`, `m02_bed4_manually_stabilised`, `m02_completed` | imported m02 outcome | importGlobals from m02 | `brief:st_catherines_connection` |
+
+## 9. Open inconsistencies
+
+Real = the source disagrees with itself. No game file was changed.
+
+| # | Item | Real? | Quotes | Suggested resolution |
+|---|---|---|---|---|
+| 1 | m02 carry-over counts and durations are stale against the reworked m02 | Real | `brief:st_catherines_connection` paid "Two died."; bagged "Five died in those eleven hours."; offline "Eleven and a half hours, and six people died in that window." vs m02 STORY_FACTS: paid 1 death, free keys 1, combined 2, offline 3 to 5 (bagged 3 or 4, not bagged 4 or 5), offline wards back ~14:30 (about 11¾ h after 02:47) | Fix in progress on `fix/m02-carryover-counts`; do not edit here. The ghost-keys ("One died.") and combined ("Two died, both critical before it started.") lines match |
+| 2 | Stale continuity comment | Real (comment only) | `sc` comment "m02 always ends with at least one dead (1, 2, 5 or 6 ...) so m03 never states a count" vs the briefing lines above, which do state counts, and m02's 1 to 5 | Update with fix 1: correct the list and drop "never states a count" or the counts |
+| 3 | Where the 40% premium sits | Real | `sc` lore_fragment_2 "$25,000 (healthcare premium +40% applied)" and `brief` "healthcare premium already built into the price" vs price list "+ healthcare sector premium +40%" added after "25,000"† | Make the public price list show the premium as included, or quote a pre-premium base there |
+| 4 | Target selection: $10,000 vs "on request" | Only apparent | `sc` invoice "Target Selection Consultation $10,000"; `vic` "Ten thousand for target selection." vs price list "Target selection consultation on request"† | Deliberate per `sc` comment (public list omits buyers and ledger). Keep |
+| 5 | "forty" used two ways | Only apparent | `vic:the_question` "A buyer offers forty thousand." / credits "TAKE THE FORTY" vs `vic` "Forty per cent extra for a hospital"† and `sc` "40% premium" | No contradiction; if it confuses players, change the NHS offer to another figure |
+| 6 | "I did walk away. With twenty-five thousand." | Only apparent | `vic:the_reckoning` vs invoice total $55,000 | She names the exploit line, the part she sold as her own. Keep, or say "fifty-five" if the point is the whole package |
+| 7 | "You worked St. Catherine's last month." is unconditional | Only apparent | `brief:st_catherines_connection` (no gate) vs carry-over lines gated on `m02_*` | Canon: Agent 0x00 worked m02. Fine for a player who skipped m02 |
+| 8 | HaX quotes the invoice at the briefing | Only apparent | `brief` "An invoice turned up at St. Catherine's with Zero Day's name on the sale."; "Twenty-five thousand on the invoice" vs first in-mission sight at the revelation call and the transaction log | SAFETYNET intel from m02 (`sc` zdlink comment: the boardroom-safe invoice). Keep |
+| 9 | HaX names Danny as the recon author at the briefing | Only apparent | `brief:last_advice` "He did the hospital recon." vs evidence found later (`sc` "Danny Foster drew their survey"†) | Briefing intel; she hedges "Complicit, or lied to". Keep |
+| 10 | Terry's "Ffion reckons" / "Ffion rang" | Real, minor | `terry:start` "Ffion reckons Ms. Sterling's expecting you." and "Ffion rang. Said someone come in at eleven" vs `ffion:night_answer`: only the notebook answer has "I'll tell the guard you're about" | Add a short line to Ffion's sterling and brushoff answers ("I'll let Terry know" / she reaches for the desk phone) |
+| 11 | Danny's title | Real, minor | `ffion:ask_danny` "one of our senior consultants" vs `sc` "Danny Foster, a WhiteHat consultant."†, `hax:hint_danny` "a consultant", and Yusuf's style "Senior security consultant" | Pick one; "consultant" in Ffion's line is simplest |
+| 12 | "Ms. Sterling had them fitted herself." | Only apparent | `ffion:ask_building_layout`; no other source | Flavour; nothing contradicts it |
+| 13 | Sterling: "the oldest FTP box on the list" | Only apparent | `vic:the_reckoning` vs no text gives the survey's age order; Danny "Newer boxes, same build" for the nine others | Consistent with Danny's line. Keep |
+| 14 | Sterling: Danny "paid a great deal of money ... agreed the price" | Contested by design | `vic:target_followup` vs `danny:reveal` "She told me it was a security-awareness client" and `danny:the_question` "a raise" | Her spin. `closing` "He'd worked out what the raise was for before he took it" sides with neither. Keep |
+| 15 | Sterling: "My associates offered to deal with you." | Only apparent | `vic:the_reckoning_close` (gate `sterling_on_call_seen`) vs `vic:night_on_call` "I said I'd deal with it myself." | The overheard call is the source. Keep |
+| 16 | Sterling: "I read what that ward cost, down to the number." | Only apparent | `vic:the_reckoning` vs no figure in m03 | She would have read the news. Keep; never give the number (see 1) |
+| 17 | Sterling: "match your file" | Only apparent | `vic:start` vs no file object | Recruit vetting file; cover. Keep |
+| 18 | Danny: "I'd know you." | Not real | `danny:start` | He knows the staff. Keep |
+| 19 | Debrief: Danny "halfway to us before you got there" (KO before a choice) | Real, minor | `closing:danny_discussion` vs no in-game sign beyond his unsent notes ("I should go to someone."†) | Soften to "His notes say he was about to come to us", or keep as HaX's read of the PC |
+| 20 | Debrief overnight facts | Not real | `closing` "Concussed"; "contacts at the other cells"; "she priced a hospital"; "Sterling swears she's never met them" (recruited or arrested only) | HaX learned them overnight; gates fit |
+| 21 | Debrief "St. Catherine's was a trial run" vs "proof of concept" | Not real | `closing:directive_substance` escape branch quotes Sterling; other branches "a trial run" | Branch-matched |
+| 22 | Danny's KO custody vs hospital bed | Not real | `closing` "protective custody" (KO before a choice) vs `closing:danny_ko_after_choice` "hospital bed" (KO after) | Separate branches; both can hold |
+| 23 | Lab as student training | Not real (lie) | `vic` "My students break real things." vs `sc` ftp note "We rehearse the St. Catherine's delivery on this box before every healthcare job."† | Cover story; see "not real" list |
+| 24 | Guard loop comment | Real (comment only) | `sc` Terry comment "a 13 s loop" and "a loop of about 12 s"† | Fix the comment |
+| 25 | Title punctuation | Real, minor | "Ms. Sterling" vs "Mr Foster" | Pick one house style |
+
+### Not real (said in game, not true in the story)
+- The player's cover: freelance pentester and recruit (`brief:topic_cover`, `vic:first_impression`, `ffion`).
+- Sterling's training programme "starts next month" and "enrolment details" (`vic:clone_debrief`).
+- The training lab as a student lab (`vic:clone_rfid_distraction`).
+- The "security-awareness client" Sterling gave Danny (`sc` Sterling's reply "Security-awareness client, as discussed."†).
+- "I sold a vulnerability. What a buyer builds with it is a buyer's problem." (`vic`): the invoice bills target selection.
+- Terry's "I'm calling the police.": a threat; no police event exists†.
+- "As far as Zero Day knows, he's off sick with stress." (`closing`, recruited route): SAFETYNET's cover for Danny.
