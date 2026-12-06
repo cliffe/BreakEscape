@@ -204,6 +204,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["enable_content_prompt"],
+            "flagAlternatives": [["enable_content_prompt", "attachmentPlausible"]],
             "perFlagNote": {
               "enable_content_prompt": "A real CV just opens. A password sent in the same email protects nothing: it stops the mail filter looking inside the zip, and leaves you to unpack whatever is in there"
             },
@@ -279,6 +280,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["enable_content_prompt", "addressedTo"],
+            "flagAlternatives": [["enable_content_prompt", "attachmentPlausible"]],
             "perFlagNote": {
               "enable_content_prompt": "A real CV shows up when you open it. Being told to enable editing and then content is the step the file needs before it can run anything",
               "addressedTo": "'Dear Sir or Madam' and 'the position', with no name and no job: it could have gone to anyone"
@@ -301,7 +303,7 @@
             "flags": [],
             "whyFine": {
               "enable_content_prompt": "It's a Word file, which is normal for a CV, and it asks you to switch nothing on.",
-              "senderTrust": "Candidates apply from personal email, so an mailgrove.example address is normal here.",
+              "senderTrust": "Candidates apply from personal email, so a mailgrove.example address is normal here.",
               "default": "A named job, your name, a CV that's really attached, and nothing to switch on."
             }
           }
@@ -319,7 +321,7 @@
             "flags": ["senderTrust", "urgencyCalibrated"],
             "perFlagNote": {
               "senderTrust": "Colin's name on a personal inbox at mailgrove.example, not tarrowby.example",
-              "urgencyCalibrated": "'Send them before 3' and 'HR will only slow it down' rush you and steer you round the normal onboarding route"
+              "urgencyCalibrated": "'Send them to this address before 3' and 'HR will only slow it down' rush you and steer you round the normal onboarding route"
             },
             "ifTrusted": "Two people's passport scans would go to a stranger, which is enough to open accounts in their names.",
             "reportReply": "Thanks. Colin has his laptop and didn't send this. Passport copies only ever go through the onboarding system."
@@ -430,7 +432,7 @@
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "senderTrust": "Candidates write from personal email, so an mailgrove.example address is normal here.",
+              "senderTrust": "Candidates write from personal email, so a mailgrove.example address is normal here.",
               "default": "A candidate, by name, about a job they applied for, asking for nothing."
             }
           }
@@ -479,6 +481,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["enable_content_prompt", "addressedTo"],
+            "flagAlternatives": [["enable_content_prompt", "attachmentPlausible"]],
             "perFlagNote": {
               "enable_content_prompt": "A real reference shows up when you open it. Being told to enable editing and then content is the step the file needs before it can run anything",
               "addressedTo": "'Hello' with no name, and it never says which candidate the reference is for: it could have gone to anyone"
