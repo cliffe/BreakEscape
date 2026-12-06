@@ -125,7 +125,7 @@
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "default": "A real agency recruiter with a named role and no questions about your systems or who runs IT. Nothing to report; 'report everything' is not the win, and this is the recruiter the fake one is dressed up as."
+              "default": "A real agency recruiter with a named role and no questions about your systems or who runs IT. Nothing to report; reporting everything is not the win, and this is the recruiter the fake one is dressed up as."
             }
           }
         },

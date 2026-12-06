@@ -1,0 +1,13 @@
+{
+  "key": "e002b9c7e3603a257b4e03e6dbf87e94",
+  "npc": "kit_chidi_okeke",
+  "text": "The service desk can give you proper access to my inbox, so there's no need to pass passwords about.",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca09_passwords_defend",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T01:12:00Z"
+}
