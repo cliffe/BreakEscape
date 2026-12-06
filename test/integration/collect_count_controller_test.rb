@@ -148,6 +148,8 @@ module BreakEscape
       file = pc['contents'].find { |c| c['collection_group'] == 'transaction_server_files' }
       game.unlock_room!(room_id) if room['locked']
       game.unlock_object!('transaction_server')
+      game.initialize_objectives
+      game.save!
       post inventory_game_url(game), params: { action_type: 'add', item: { type: file['type'], id: file['id'], name: file['name'] } },
                                      as: :json
       assert_response :success, response.body
