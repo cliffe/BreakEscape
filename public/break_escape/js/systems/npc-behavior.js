@@ -716,6 +716,9 @@ export class NPCBehavior {
     parseConfig(config) {
         // Parse and apply defaults to config
         const merged = {
+            // cannot be shoved by knockback or pushes; it says nothing about walking or
+            // chasing (a static sprite does that: see _isStaticSprite)
+            immovable: config.immovable === true,
             facePlayer: config.facePlayer !== undefined ? config.facePlayer : true,
             facePlayerDistance: config.facePlayerDistance || 96,
             // false: this NPC never squeezes past the player's body (_mayPassPlayer)
@@ -1031,7 +1034,7 @@ export class NPCBehavior {
                         continue;
                     }
                     // Pre-load the room if not already loaded
-                    window.loadRoom(roomId).catch(err => {
+                    window.loadRoom(roomId, { speculative: true }).catch(err => {
                         console.warn(`⚠️ Failed to pre-load room ${roomId}:`, err);
                     });
                 }
@@ -1159,6 +1162,16 @@ export class NPCBehavior {
         }
     }
 
+    /**
+     * A static prop sprite (staticSprite: ward patients in beds) has no walk frames, so it never
+     * walks, chases, swings or goes home. `config.immovable` alone does not count: an immovable
+     * NPC that walks is an ordinary NPC that only ignores knockback and pushes, and it fights
+     * back like any other.
+     */
+    _isStaticSprite() {
+        return this.sprite?._staticNpc === true;
+    }
+
     determineState(playerPos) {
         if (!playerPos) {
             return 'idle';
@@ -1183,7 +1196,9 @@ export class NPCBehavior {
         // behavior.hostile.leash) gives up past chaseRange from its post, or
         // once the player leaves its room, and falls through to going home or
         // its patrol; an unleashed one follows the player anywhere
-        if (isHostile && distanceSq < this.config.hostile.aggroDistanceSq) {
+        // A static NPC (a patient in a bed) never enters chase, so it neither walks nor swings
+        // at the player; a punch still damages it, plays its hit reaction and can knock it out.
+        if (isHostile && !this._isStaticSprite() && distanceSq < this.config.hostile.aggroDistanceSq) {
             if (!this._chaseAnchor) this._chaseAnchor = this._chasePost();
             if (!this.config.hostile.leash || hostileMayChase({
                 playerPos,
@@ -1214,7 +1229,7 @@ export class NPCBehavior {
 
         // Priority 3: Maintain Personal Space
         // (none of the turn-to-player states fire through a wall: canSeePlayerToFace)
-        if (this.config.personalSpace.enabled && distanceSq < this.config.personalSpace.distanceSq && this.canSeePlayerToFace(playerPos)) {
+        if (this.config.personalSpace.enabled && !this._isStaticSprite() && distanceSq < this.config.personalSpace.distanceSq && this.canSeePlayerToFace(playerPos)) {
             return 'maintain_space';
         }
 
@@ -3465,6 +3480,7 @@ export class NPCBehavior {
      * and gradually pushes the NPC back out to freedom
      */
     checkAndEscapeWall(time) {
+        if (this._isStaticSprite()) return; // a bed is never walked out of a wall
         // Only check periodically to avoid performance issues
         if (time - this.lastUnstuckCheck < this.unstuckCheckInterval) {
             if (!this.stuckInWall) {
@@ -3576,6 +3592,8 @@ export class NPCBehavior {
      * Returns true if NPC should be in return-home mode
      */
     checkAndHandleHomePush() {
+        // A static NPC is never walked anywhere, home included
+        if (this._isStaticSprite()) return false;
         // Only apply to stationary NPCs (no patrol configured originally)
         if (this.config.patrol.enabled && !this.returningHome) {
             return false; // Already has patrol behavior
@@ -3660,6 +3678,10 @@ export class NPCBehavior {
      * @param {number} [speed] - Override patrol speed for this move (optional)
      */
     goToAndStay(worldX, worldY, speed, opts = {}) {
+        if (this._isStaticSprite()) {
+            console.warn(`goToAndStay ignored: ${this.npcId} is a static sprite and cannot walk`);
+            return;
+        }
         window.seating?.unseatNPC?.(this); // a seated NPC gets up first
         if (!opts?.fromSeating) window.seating?.cancelFetch?.(this, `move:${opts?.owner || 'script'}`); // and drops a chair it was fetching
         // Who asked for the move (npc-needs.js passes owner 'needs'); a move by

@@ -41,6 +41,7 @@ const POLL_MS = 250;
 
 let shownThisLoad = false;
 let pending = false;    // true while waiting for the game to go idle
+let panelHiddenHere = false;   // this screen hid the objectives panel, so its close restores it
 let keyHandler = null;
 let movementBefore = null;
 
@@ -124,6 +125,7 @@ export function closeSuccessScreen() {
     const el = doc?.getElementById(SUCCESS_SCREEN_ID);
     if (el) el.remove();
     const w = win();
+    if (el && panelHiddenHere) { panelHiddenHere = false; try { if (w) w.__objectivesPanelHideWanted = false; w?.objectivesPanel?.show?.(); } catch (e) { /* panel not up */ } }
     if (keyHandler && w) {
         w.removeEventListener('keydown', keyHandler, true);
         keyHandler = null;
@@ -197,7 +199,9 @@ function openNow(opts, deps) {
     const doc = document;
     if (doc.getElementById(SUCCESS_SCREEN_ID)) return;
     shownThisLoad = true;
-    // A CA episode ends on the shared conclusion screen, never on this one.
+    // A CA episode ends on the shared conclusion screen, never on this one. That screen does NOT hide the
+    // objectives panel on purpose: its X hands the way out to the panel's "End the episode" button, and a
+    // failed leave falls back to it, so the panel must stay up (ending-check.js showCaConclusion).
     if (win()?.breakEscapeConfig?.missionTitleStyle === 'ca' && typeof win()?.endingCheck?.showCaEnd === 'function') {
         win().endingCheck.showCaEnd(opts, deps);
         return;
@@ -263,6 +267,15 @@ function openNow(opts, deps) {
     button('success-screen-close', 'Close', false, () => closeSuccessScreen());
     overlay.appendChild(row);
     doc.body.appendChild(overlay);
+    // The objectives panel (a HUD layer under this overlay) would show through the dim: hide it while open
+    // On a reload the panel is built by a dynamic import that may not have resolved yet: leave a note that
+    // game.js applies when it builds the panel, or the panel would show over the replayed screen.
+    try {
+        const hw = win();
+        if (hw?.objectivesPanel?.hide) hw.objectivesPanel.hide();
+        else if (hw) hw.__objectivesPanelHideWanted = true;
+        panelHiddenHere = true;
+    } catch (e) { /* panel not up */ }
 
     const w = win();
     if (w?.player) {

@@ -1297,16 +1297,19 @@ function updateKeyRingDisplay() {
         return;
     }
     
-    // Remove existing key ring slot if it exists
-    if (keyRing.slot) {
-        if (keyRing.slot.matches(':hover')) clearHudLabel();
-        keyRing.slot.remove();
-    }
-    
-    // Create new slot for key ring
+    // Rebuild the ring's slot where the old one sat, so the ring keeps its place in
+    // the bar as keys are added (a reload replays the keys and lands it there too)
+    const oldSlot = keyRing.slot;
+    if (oldSlot && oldSlot.matches(':hover')) clearHudLabel();
+
     const slot = document.createElement('div');
     slot.className = 'inventory-slot';
-    inventoryContainer.appendChild(slot);
+    if (oldSlot && oldSlot.parentNode === inventoryContainer) {
+        inventoryContainer.insertBefore(slot, oldSlot);
+    } else {
+        inventoryContainer.appendChild(slot);
+    }
+    if (oldSlot) oldSlot.remove();
     
     // Create key ring item
     const itemImg = document.createElement('img');
@@ -1402,6 +1405,33 @@ export function notepadItemData() {
     };
 }
 
+// The server's own copy of the notepad: sent once, not awaited, and only when the
+// inventory the server sent lacks it (a new game). A failure leaves the slot as it is;
+// the next load sends it again. The server builds the entry itself (ALWAYS_ALLOWED_ITEMS).
+function sendNotepadAddIfMissing(notepadData) {
+    const gameId = window.breakEscapeConfig?.gameId;
+    if (!gameId || typeof fetch !== 'function') return;
+    const held = window.gameScenario?.playerInventory;
+    if (Array.isArray(held) && held.some(i => i?.type === 'notepad')) return;
+    try {
+        Promise.resolve(fetch(`/break_escape/games/${gameId}/inventory`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            keepalive: true,
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-Token': CSRF_TOKEN
+            },
+            body: JSON.stringify({ action_type: 'add', item: notepadData })
+        })).then(r => r?.json?.()).then(result => {
+            if (result && result.success === false) console.warn('Server did not record the notepad:', result.message);
+        }).catch(error => console.warn('Notepad server add failed:', error));
+    } catch (error) {
+        console.warn('Notepad server add failed:', error);
+    }
+}
+
 // Add notepad to inventory
 function addNotepadToInventory() {
     // Check if notepad is already in inventory
@@ -1428,8 +1458,12 @@ function addNotepadToInventory() {
         }
     };
     
-    // Add to inventory
+    // The slot is made at once, before any restored item, so the Notepad is first in
+    // a fresh game and after a reload. _restoredFromSave skips addToInventory's
+    // awaited server add (the cause of the Notepad landing after items on reload).
+    notepadSprite._restoredFromSave = true;
     addToInventory(notepadSprite);
+    sendNotepadAddIfMissing(notepadData);
     
     // Also add the notepad as a note at the beginning of the notes collection
     if (window.addNote) {

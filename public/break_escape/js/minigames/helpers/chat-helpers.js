@@ -22,8 +22,9 @@ export function choiceAsksEnding(tags) {
  * phone chat handleChoice). A choice tagged inside its brackets,
  * `+ [Walk me through it. #ending_check]`, asks when optional objectives are open: "End the
  * mission now" resolves true and the caller takes the choice as normal; "Keep going" resolves
- * false and the caller takes nothing, so ink does not move and the same choices stay on
- * screen. Resolves true at once when the choice has no such tag, nothing is open or the
+ * 'kept' and the caller takes nothing, so ink does not move. A text thread keeps the same
+ * choices on screen; a phone ringer call hangs up and closes the phone (phone-chat handleChoice),
+ * and the hub's choice rings it again. Resolves true at once when the choice has no such tag, nothing is open or the
  * module is not loaded. Resolves false at once, asking nothing, while the question is already
  * up for another trigger. A tag after the brackets keeps its old meaning (processGameActionTags).
  */

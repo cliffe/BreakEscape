@@ -144,18 +144,56 @@ module BreakEscape
       resolve_decor(scenario, dispenser_id, map_loader)
     end
 
+    # True only when the scenario sets ambientConsumables to boolean false (nil, absent, true,
+    # "false" and 0 all leave map decor on, as the client's `=== false` does). Also read by the
+    # inventory add, which refuses a decor cup under the same switch.
+    def ambient_consumables_off?(scenario)
+      scenario.is_a?(Hash) && scenario['ambientConsumables'] == false
+    end
+
     # A decor id: some room's prefix, then the id of a Tiled object the client draws in that
     # room (HidingSpots.drawn_decor: the takeover and start-item skips, never a conditional
-    # layer), whose image is a dispenser.
+    # layer; the tables layer counts, a fridge there is drawn and clicked), whose image is a
+    # dispenser.
+    #
+    # A scenario that sets ambientConsumables: false (a mystery whose map props are not leads)
+    # has no decor dispensers: the client already offers none (dispensers.js kindOf), and the
+    # server refuses a crafted POST for one the same way (not_a_dispenser). A scenario-object
+    # dispenser is resolved before this and is unaffected.
     def resolve_decor(scenario, dispenser_id, map_loader)
-      scenario['rooms'].each do |room_id, room|
-        next unless room.is_a?(Hash) && dispenser_id.start_with?("#{room_id}_")
+      return nil if ambient_consumables_off?(scenario)
 
-        spot = HidingSpots.drawn_decor(map_loader.call(room['type']), room_id, scenario).find { |d| d[:id] == dispenser_id }
-        kind = spot && kind_for_name(spot[:image])
-        return { kind: kind, room_id: room_id } if kind
+      spot = decor_spot(scenario, dispenser_id, map_loader, with_tables: true)
+      kind = spot && kind_for_name(spot[:image])
+      kind ? { kind: kind, room_id: spot[:room_id] } : nil
+    end
+
+    # { room_id:, image: } for a decor id: the Tiled object the client draws in the room whose id
+    # prefixes it (HidingSpots.drawn_decor), or nil. Shared by resolve_decor and decor_cup_room.
+    def decor_spot(scenario, decor_id, map_loader, with_tables: false)
+      return nil unless valid_id?(decor_id) && scenario.is_a?(Hash) && scenario['rooms'].is_a?(Hash)
+
+      scenario['rooms'].each do |room_id, room|
+        next unless room.is_a?(Hash) && decor_id.start_with?("#{room_id}_")
+
+        spot = HidingSpots.drawn_decor(map_loader.call(room['type']), room_id, scenario, with_tables: with_tables).find { |d| d[:id] == decor_id }
+        return { room_id: room_id, image: spot[:image] } if spot
       end
       nil
+    end
+
+    # The room a picked-up map decor cup stands in, or nil when the add is no honest decor cup:
+    # the switch is off, the id names an authored room object (that item takes the normal checks),
+    # or the id is not a Tiled item the client draws in a scenario room with this cup image (the
+    # client's id is "<room>_<image>_<tiled id>" and its type the image, core/rooms.js). Only the
+    # items and table_items layers hold cups, so the tables layer is not read. The caller checks
+    # the room is reached.
+    def decor_cup_room(scenario, decor_id, cup_type, cup_types, map_loader: method(:load_map))
+      return nil if ambient_consumables_off?(scenario) || !cup_types.include?(cup_type)
+      return nil if HidingSpots.find_object(scenario, decor_id)
+
+      spot = decor_spot(scenario, decor_id, map_loader)
+      spot && spot[:image] == cup_type ? spot[:room_id] : nil
     end
 
     # A room map by room type, parsed once per file and mtime.

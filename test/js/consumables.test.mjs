@@ -203,6 +203,9 @@ test('wiring: rooms.js makes map cups drinkable and hides ones drunk before', ()
     const rb = readFileSync(join(here, '../../app/controllers/break_escape/games_controller.rb'), 'utf8');
     const list = rb.match(/DECOR_CUP_TYPES = %w\[([^\]]+)\]/)[1].trim().split(/\s+/).sort();
     assert.deepEqual(list, Object.keys(DRINKABLE_CUPS).sort());
+    // and stores each cup under the same hover name the client gives it (DECOR_CUP_NAMES)
+    const names = Object.fromEntries([...rb.match(/DECOR_CUP_NAMES = \{([^}]+)\}/)[1].matchAll(/'([^']+)' => '([^']+)'/g)].map(m => [m[1], m[2]]));
+    assert.deepEqual(names, DRINKABLE_CUPS);
 });
 
 test('coffee is always drunk with a gulp: full health, combat mission', () => {

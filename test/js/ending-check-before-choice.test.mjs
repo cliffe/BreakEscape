@@ -170,7 +170,7 @@ test('phone chat: asks before showing the player line or calling makeChoice', as
     let p = gate.call(phone, 0);
     await tick();
     clickButton('ending-check-keep');
-    assert.equal(await p, false, 'Keep going: not taken');
+    assert.equal(await p, 'kept', 'Keep going: not taken, reported as kept (a ringer call hangs up)');
     p = gate.call(phone, 0);
     await tick();
     clickButton('ending-check-end');
@@ -275,4 +275,48 @@ test('dialoguelint: #ending_check after the bracket with a divert on is reported
     assert.equal(rule('=== hub ===\n+ [Debrief me.] #ending_check\n    #set_global:start_debrief:true\n    -> debrief\n=== debrief ===\nOk.\n-> END\n').length, 0);
     // Nothing after it: fine
     assert.equal(rule('=== hub ===\n+ [Done.] #ending_check\n    -> END\n').length, 0);
+});
+
+// M01_ENDING_R2 m4: the line form of #ending_check in a call knot (warning); not in a text knot, not in the brackets.
+test('dialoguelint: a line-level #ending_check in a call knot warns; text knots and the in-brackets form do not', () => {
+    const rule = (src, channel = 'phone') => structureFindings(src, { channel }).filter((f) => f.rule === 'ending-check-line-in-call');
+    const call = '=== extract_line_call ===\n// lint: call-knot\nReady?\n+ [On my way]\n    #ending_check\n    #set_global:end_go:true\n    Walk out.\n    #exit_conversation\n    -> END\n';
+    const found = rule(call);
+    assert.equal(found.length, 1);
+    assert.equal(found[0].level, 'warn');
+    assert.equal(found[0].line, 5);
+    // reached through a divert from a marked knot: also a call knot
+    assert.equal(rule('=== a ===\n// lint: call-knot\nHi.\n-> b\n=== b ===\n#ending_check\nBye.\n-> END\n').length, 1);
+    // a text knot (no marker): fine
+    assert.equal(rule(call.replace('// lint: call-knot\n', '')).length, 0);
+    // person channel: not checked
+    assert.equal(rule(call, 'person').length, 0);
+    // a per-line `// lint: ignore <rule>` silences it, for a deliberate fixture; another rule's ignore does not
+    assert.equal(rule(call.replace('    #ending_check\n', '    #ending_check // lint: ignore ending-check-line-in-call\n')).length, 0);
+    assert.equal(rule(call.replace('    #ending_check\n', '    #ending_check // lint: ignore voiced-variable\n')).length, 1);
+    // the in-brackets form in a call knot: fine
+    assert.equal(rule('=== x ===\n// lint: call-knot\nReady?\n+ [On my way. #ending_check]\n    Go.\n    #exit_conversation\n    -> END\n').length, 0);
+});
+
+// M01_ENDING_FU R1 m1: m09's "Bring me in." carries the check on the choice, so Keep going returns before the
+// choice is taken and the thread keeps its buttons (a line-level tag left a dead end).
+test('m09 bring_in_confirm: #ending_check sits on the Bring me in choice, not on a line', () => {
+    const src = readFileSync(join(root, 'scenarios/m09_digital_archaeology/ink/m09_phone_agent0x99.json'), 'utf8').replace(/^﻿/, '');
+    const story = new globalThis.inkjs.Story(src);
+    story.allowExternalFunctionFallbacks = true;
+    try { story.BindExternalFunction('player_name', () => 'Agent'); } catch (e) { /* not declared */ }
+    story.ChoosePathString('bring_in_confirm');
+    const lineTags = [];
+    while (story.canContinue) { story.Continue(); lineTags.push(...(story.currentTags || [])); }
+    assert.ok(!lineTags.some((t) => /^ending_check\b/.test(t)), 'no line-level #ending_check before the choices');
+    const bring = story.currentChoices.find((c) => /^Bring me in\./.test(c.text));
+    assert.ok(bring, 'the Bring me in. choice is offered');
+    assert.ok((bring.tags || []).includes('ending_check'), 'the choice carries #ending_check');
+    // picking it still reaches the debrief tags and Bringing you in
+    story.ChooseChoiceIndex(bring.index);
+    const said = []; const tags = [];
+    while (story.canContinue) { said.push(story.Continue()); tags.push(...(story.currentTags || [])); }
+    assert.ok(said.some((l) => /Bringing you in/.test(l)));
+    assert.ok(tags.includes('exit_conversation'));
+    assert.ok(!tags.includes('ending_check'), 'the check is not repeated after the choice');
 });

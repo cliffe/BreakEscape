@@ -121,7 +121,7 @@
     },
     "ambientConsumables": {
       "type": "boolean",
-      "description": "When false the map's decor cups cannot be picked up and the decor kettle, coffee machine and the like are plain scenery (no pour). Default true. For a mystery whose props must not look like leads."
+      "description": "When false the map's decor cups cannot be picked up and the decor kettle, coffee machine and the like are plain scenery (no pour). The server enforces the same switch: a decor cup add is refused, and so is a scripted give_item of a decor cup (`decor: true` with a cup type). Default true. For a mystery whose props must not look like leads."
     },
     "disableAttacks": {
       "type": "boolean",

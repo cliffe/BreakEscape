@@ -429,22 +429,25 @@ module BreakEscape
     end
 
     test 'inventory endpoint accepts a room-map decor cup, keeps it, and removes it by id' do
+      # room_hq_break is a real map with decor cups (ids "<room>_<image>_<Tiled id>")
+      @game.scenario_data['rooms']['hq_break'] = { 'type' => 'room_hq_break', 'locked' => false, 'connections' => {}, 'objects' => [] }
+      @game.player_state['unlockedRooms'] = Array(@game.player_state['unlockedRooms']) | ['hq_break']
       @game.player_state['inventory'] = []
       @game.save!
 
-      cup = { type: 'office-misc-cup', name: 'Cup of coffee', id: 'reception_office-misc-cup_7', decor: true, takeable: true }
+      cup = { type: 'office-misc-cup', name: 'Cup of coffee', id: 'hq_break_office-misc-cup_21', decor: true, takeable: true }
       post inventory_game_url(@game), params: { action_type: 'add', item: cup }, as: :json
       assert_response :success
       assert_equal 1, @game.reload.player_state['inventory'].length
 
       # A second cup of the same sprite elsewhere is a separate item
-      post inventory_game_url(@game), params: { action_type: 'add', item: cup.merge(id: 'office_office-misc-cup_9') }, as: :json
+      post inventory_game_url(@game), params: { action_type: 'add', item: cup.merge(type: 'office-misc-cup2', id: 'hq_break_office-misc-cup2_16') }, as: :json
       assert_response :success
       assert_equal 2, @game.reload.player_state['inventory'].length
 
-      post inventory_game_url(@game), params: { action_type: 'remove', item: { id: 'reception_office-misc-cup_7' } }
+      post inventory_game_url(@game), params: { action_type: 'remove', item: { id: 'hq_break_office-misc-cup_21' } }
       assert_response :success
-      assert_equal ['office_office-misc-cup_9'], @game.reload.player_state['inventory'].map { |i| i['id'] }
+      assert_equal ['hq_break_office-misc-cup2_16'], @game.reload.player_state['inventory'].map { |i| i['id'] }
     end
 
     test 'inventory endpoint refuses decor on anything that is not a cup' do

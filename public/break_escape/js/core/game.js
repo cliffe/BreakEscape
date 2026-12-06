@@ -75,6 +75,7 @@ import { networkLinks } from '../systems/network-links.js';  // Footholds and th
 import { wifiPanel } from '../systems/wifi-panel.js';  // Wi-Fi panel rows and portal (ca20 E1; sets window.wifiPanel)
 import { plantHiding } from '../systems/plant-hiding.js';  // Hide a device in any plant (plant-hiding plan; sets window.plantHiding)
 import '../systems/dispensers.js';  // Coffee, water and fridge dispensers (no imports; sets window.dispensers)
+import { applyPanelHideNote } from '../ui/objectives-panel-hide-note.js';  // Hide a panel built while an ending overlay is up
 import { installPostitMarks } from '../systems/postit-marks.js';  // Sticky note picture on sign-in PCs (slice 9.1, 5.3)
 
 // Global variables that will be set by main.js
@@ -2048,6 +2049,9 @@ export async function create() {
         // Create UI panel (dynamically import to avoid circular dependencies)
         import('../ui/objectives-panel.js').then(module => {
             window.objectivesPanel = new module.ObjectivesPanel(window.objectivesManager);
+            // An ending overlay (credits, mission over, success screen) opened before this import resolved,
+            // as on a reload of a finished mission, and asked for the panel to be hidden: do it now.
+            applyPanelHideNote(window.objectivesPanel);
             console.log('✅ Objectives panel created');
         }).catch(err => {
             console.error('Failed to load objectives panel:', err);
