@@ -225,7 +225,7 @@ test('A11 one POST per drain for an id that fails again, timed and untimed', asy
   t1ok = true;
   assert.ok(await waitFor(() => h.m.taskIndex.t1.status === 'completed', { timeout: 2000 }));
   await tick(10);
-  assert.equal(h.count('t2'), 2, 'timed drain: one POST for t2 although a second pass ran');
+  assert.equal(h.count('t2'), 2, `timed drain: one POST for t2 although a second pass ran; posts=${h.posts} attempts=${JSON.stringify([...h.m._retryAttempts])} due-in=${JSON.stringify([...h.m._retryDueAt].map(([k, v]) => [k, v - Date.now()]))}`);
 
   const g = makeHarness((id) => (id === 'u1' && g1ok ? OK : FIVE_XX), { tasks: plainTasks('u1', 'u2'), delays: [5000] });
   let g1ok = false;
