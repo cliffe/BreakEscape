@@ -2564,6 +2564,7 @@ export class ContainerMinigame extends MinigameScene {
         // Apply onRead.setVariable (or legacy onPickup.setVariable) when item is read/used.
         // onRead is preferred for non-takeable readable items; onPickup is kept as fallback.
         const readAction = item.onRead || item.onPickup;
+        let deferredNoteEmit = false;
         if (readAction?.setVariable && window.gameState?.globalVariables) {
             Object.entries(readAction.setVariable).forEach(([varName, value]) => {
                 const oldValue = window.gameState.globalVariables[varName];
@@ -2580,8 +2581,23 @@ export class ContainerMinigame extends MinigameScene {
                 }
             });
 
-            // Emit item_picked_up so collect_items tasks can track reads of non-takeable files
-            if (window.eventDispatcher) {
+            // Emit item_picked_up so collect_items tasks can track reads of non-takeable files.
+            // A note is announced only once the server has stored it, so who emits depends on the route:
+            //  - viewer route (readable note with text) that the return on close adds: the world
+            //    handler (takeable) or the return (takeNoteAndAnnounce) emits, once, after the add;
+            //  - a takeable note with no readable text goes through takeItem: emitted below, after
+            //    its add answers ok (addToInventory emits nothing for notes);
+            //  - a takeable item of another type: addToInventory emits when it is stored;
+            //  - anything else (a note read in place) is not added, so it emits here.
+            const isNote = /^notes\d*$/.test(item.type);
+            const viewerRoute = isNote && item.readable && item.text;
+            if (viewerRoute && item.takeable !== false) {
+                // announced after the add, by interactions.js or the return on close
+            } else if (item.takeable && !isNote) {
+                // announced by addToInventory when it is stored
+            } else if (item.takeable && isNote) {
+                deferredNoteEmit = true;
+            } else if (window.eventDispatcher) {
                 window.eventDispatcher.emit(`item_picked_up:${item.type}`, {
                     itemType: item.type,
                     itemName: item.name,
@@ -2661,7 +2677,22 @@ export class ContainerMinigame extends MinigameScene {
         // For other takeable items, use takeItem to properly remove from container
         if (item.takeable) {
             console.log('Item is takeable, using takeItem method');
-            this.takeItem(item, itemElement);
+            const noteRoomId = window.currentPlayerRoom;
+            const taking = this.takeItem(item, itemElement);
+            if (deferredNoteEmit) {
+                // A note's add emits nothing: announce it here, once, when the add answered ok
+                Promise.resolve(taking).then((took) => {
+                    if (took && window.eventDispatcher) {
+                        window.eventDispatcher.emit(`item_picked_up:${item.type}`, {
+                            itemType: item.type,
+                            itemName: item.name,
+                            itemId: item.id || item.name,
+                            collectionGroup: item.collection_group || null,
+                            roomId: noteRoomId
+                        });
+                    }
+                }).catch(() => {});
+            }
             return;
         }
         
@@ -3101,7 +3132,10 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
             // Notes-family items: register with server so the container filters them on next load.
             // inventory.js skips the UI slot for notes types — they live in the notepad.
             // (takeable was set to false by interactions.js before opening the minigame.)
-            if (window.addToInventory && containerState.noteWasTakeable !== false) {
+            // The second add is the retry for a failed first one, and announces the note (once:
+            // takeNoteAndAnnounce keeps track) when it is the add that succeeds.
+            const stored = (async () => {
+                if (!window.addToInventory || containerState.noteWasTakeable === false) return null;
                 const tempSprite = {
                     scenarioData: containerState.itemToTake,
                     name: containerState.itemToTake.type,
@@ -3109,8 +3143,8 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
                     ...(containerState.sourceExtras || {}),
                     setVisible: function() {}
                 };
-                window.addToInventory(tempSprite);
-            }
+                return (window.takeNoteAndAnnounce || window.addToInventory)(tempSprite);
+            })();
             
             // Remove from container display
             if (containerState.itemElement && containerState.itemElement.parentElement) {
@@ -3122,6 +3156,16 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
             if (itemIndex !== -1) {
                 containerState.contents.splice(itemIndex, 1);
             }
+
+            // Neither add stored it: the note stays on the server, so the next open lists it
+            // again (the contents are reloaded from the server); the array is put back too
+            Promise.resolve(stored).then((result) => {
+                if (result && result.ok === false && itemIndex !== -1
+                    && !containerState.contents.includes(containerState.itemToTake)
+                    && containerState.itemToTake.takeable === true) {
+                    containerState.contents.splice(Math.min(itemIndex, containerState.contents.length), 0, containerState.itemToTake);
+                }
+            }).catch(() => {});
             
             // Said where the player is looking. The container reopens with the message in
             // its window (a toast would be held until it closed: m09 "no confirmation").
