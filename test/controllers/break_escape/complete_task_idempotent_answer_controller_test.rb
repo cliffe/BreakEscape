@@ -62,7 +62,7 @@ module BreakEscape
       post complete_task_game_url(game, task_id: task_id), **SHAPES.fetch(shape).merge(shape == :json ? { as: :json } : {})
     end
 
-    # Run the block with the request's current player replaced (nil is signed out).
+    # Run the block with the request's current player replaced (nil is no current player).
     def acting_as(player)
       GamesController.define_method(:current_player) { player }
       yield
@@ -126,8 +126,10 @@ module BreakEscape
       end
     end
 
-    # R10 (c)
-    test 'signed out is refused on both shapes with neither key' do
+    # R10 (c). This is a nil current player in the standalone host (which has no signed-out state), so it
+    # pins that the policy refuses a nil user and the keys are absent. On Hacktivity the host's own sign-in
+    # check answers first with a redirect, so a signed-out browser never sees this 403 body.
+    test 'no current player is refused on both shapes with neither key' do
       game = create_game(@owner)
       acting_as(nil) do
         SHAPES.each_key do |shape|
@@ -141,11 +143,10 @@ module BreakEscape
     test 'an admin gets the answer with the keys on both shapes' do
       game = create_game(@other)
       @owner.update!(role: 'admin')
-      acting_as(@owner) do
-        SHAPES.each_key do |shape|
-          post_task(game, 'final', shape)
-          assert_answers_with_keys
-        end
+      # No stub: the standalone current_player is DemoUser.first, the test_user row updated above.
+      SHAPES.each_key do |shape|
+        post_task(game, 'final', shape)
+        assert_answers_with_keys
       end
     end
 
@@ -155,15 +156,16 @@ module BreakEscape
       @owner.update!(role: 'account_manager')
       # This host has no organisations (DemoUser has no org_id), so every account manager manages.
       assert GamePolicy.new(@owner, game).complete_task?
-      acting_as(@owner) do
-        SHAPES.each_key do |shape|
-          post_task(game, 'final', shape)
-          assert_answers_with_keys
-        end
+      SHAPES.each_key do |shape|
+        post_task(game, 'final', shape)
+        assert_answers_with_keys
       end
 
       # A manager from an organisation, over a player who has none: not the player's manager.
-      outsider = break_escape_demo_users(:test_user)
+      # DemoUser cannot carry organisations, so a singleton org_id stands in; the policy line that refuses
+      # is `record.player.respond_to?(:org_id)`. The two-organisation cases (same org allowed, different
+      # org refused) are in test/unit/break_escape/policy_test.rb.
+      outsider = @owner
       outsider.define_singleton_method(:org_id) { 7 }
       assert_not GamePolicy.new(outsider, game).complete_task?
       acting_as(outsider) do
@@ -185,11 +187,12 @@ module BreakEscape
         assert_not_equal 'Already completed', json['message']
         assert_not json.key?('skippedTasks'), 'skippedTasks present for a task the server refused'
         assert_not json.key?('missionConcludedAt'), 'missionConcludedAt present for a task the server refused'
+        assert_response :unprocessable_entity
         assert_no_new_keys
       end
     end
 
-    # R10 (g), the owner's own completed task, for contrast
+    # The owner's own completed task, for contrast
     test 'the owner gets the keys on both shapes' do
       game = create_game(@owner)
       SHAPES.each_key do |shape|

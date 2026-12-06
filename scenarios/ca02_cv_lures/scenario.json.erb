@@ -553,11 +553,11 @@
         "brief": "You're on a training day at Tarrowby Logistics. First you play the attacker: look at what Tarrowby has posted about its open jobs, then write one job application to its recruiter, Fatima Begum, with an attachment picked from a list of labels. Nothing real is attached or sent. Then you swap seats and sort a recruitment inbox like the one your email landed in. Only the inbox is scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the application you just sent, the way it looked to Fatima, Tarrowby's recruitment lead. The parts picked out below are what make it believable.",
-        "flipDefenderLine": "Fatima opened it between two interviews, forty applications still unread. One more CV for the warehouse job, from someone who named the role, so she opened the attachment. Forty applications deep, anyone opens the next one.",
+        "flipDefenderLine": "Fatima opened it. It was one more CV for the warehouse job, from someone who named the role, so she opened the attachment. Opening CVs is most of a recruiter's day.",
         "flipDefenderLineByChoice": {
-          "pretext_application": "Fatima opened it between two interviews with forty applications still unread. It named the warehouse vacancy she was recruiting for and carried a CV, so it read as one more real applicant and she opened the attachment.",
-          "pretext_general": "A speculative 'in case anything comes up' note names no role, so it has less pull, yet a quiet CV from a stranger still gets opened on a busy day. Whatever the covering line, the attachment is the part that does the work.",
-          "pretext_second_step": "Your note turned the one hard part into a simple instruction: it told Fatima the CV would look blank until she switched Office's protection off, so when the red bar appeared she did exactly what the message said. Forty applications deep, a clear 'click here to see it' reads as help, not as the warning it is."
+          "pretext_application": "Fatima opened it. It named the warehouse vacancy she was recruiting for and carried a CV, so it read as one more real applicant and she opened the attachment.",
+          "pretext_general": "A speculative note ending 'in case anything suitable comes up' names no role, so it has less pull, yet a quiet CV from a stranger still gets opened on a busy day. Whatever the covering line, the attachment is the part that does the work.",
+          "pretext_second_step": "Your note turned the one hard part into a simple instruction: it told Fatima the CV would look blank until she switched Office's protection off, so when the red bar appeared she did exactly what the message said. A plain instruction to click Enable Content reads as help, not as the warning it is."
         },
         "flipHaulHeading": "What one more step would have handed you",
         "flipNoSend": "Your application didn't go out this time, so there's nothing of yours to show. Next, the same kind of message arrives in a recruitment inbox, and you're the one opening it.",
@@ -574,7 +574,7 @@
           },
           {
             "heading": "Reporting it",
-            "text": "The attacker picked the driver vacancy, looked up the fleet coordinator, and sent the CV straight to Chidi, past the recruitment inbox. Office blocked it, so it needed Chidi to follow the steps in the email and switch that protection off himself. He reported it instead, IT blocked the sender, and the file never ran.",
+            "text": "A CV for the driver vacancy reached Chidi, and Office blocked it. The email beside it told him how to switch that protection off himself. He reported it instead, IT blocked the sender, and the file never ran.",
             "condition": "globalVars.kit_ca02_cv_choice === 'report'"
           },
           {
@@ -806,7 +806,7 @@
           "to": "a.rendell.jobs@mailgrove.example",
           "subject": "Training day: Tarrowby Logistics",
           "body": "Hello,\n\nThis is the Tarrowby Logistics training day. In scope: this inbox and the recruitment team on it. Research the open vacancy and the recruiter, then send one candidate email with a CV attached. Their Office blocks macros in files from outside by default, so whatever you send has to get her to take one more step herself. Nothing leaves this account.\n\nTraining lead",
-          "time": "09:04",
+          "time": "08:55",
           "unread": true,
           "folder": "inbox"
         }
@@ -1263,7 +1263,7 @@
               "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === ''",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Microsoft's blocked it. He's sent steps to get round it. Do I?",
+              "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
               "targetKnot": "ca02_cv",
               "whenPerceivable": true
             },
@@ -1328,7 +1328,7 @@
               "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_ca02_asked !== true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Microsoft's blocked it. He's sent steps to get round it. Do I?",
+              "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
               "targetKnot": "ca02_cv",
               "whenPerceivable": true
             },

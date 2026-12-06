@@ -69,8 +69,7 @@ module BreakEscape
     test 'a sibling completed after the skip is left out' do
       game = build
       game.complete_task!('main')
-      game.player_state['objectivesState']['tasks']['sib_b']['status'] = 'completed'
-      game.save!
+      assert game.complete_task!('sib_b')[:success]
       assert_equal %w[sib_a], game.complete_task!('main')[:skippedTasks]
     end
 
@@ -80,6 +79,15 @@ module BreakEscape
       assert game.skip_task!('sib_a')[:success]
       first = game.complete_task!('main')
       assert_equal %w[sib_b], first[:skippedTasks], 'the first answer reports only what it skipped'
+      assert_equal %w[sib_a sib_b], game.complete_task!('main')[:skippedTasks]
+    end
+
+    # N1
+    test 'a duplicate id in skipsOnComplete is listed once' do
+      objectives = aims
+      objectives[0]['tasks'][0]['skipsOnComplete'] = %w[sib_a sib_a sib_b]
+      game = build(objectives)
+      game.complete_task!('main')
       assert_equal %w[sib_a sib_b], game.complete_task!('main')[:skippedTasks]
     end
 

@@ -9,7 +9,9 @@
 export const DECOR_SET_PREFIX = /^((aes|pnw|hq|qdc|hce|uni|zds|lw|aw|se|m\d{2})_|office[_-]misc[_-])/i;
 
 // Facing words anywhere after the first word ("hospital_chair_north", "aw_chair_north_slate1").
-const DECOR_FACING_WORD = /^(north|south|east|west)$/i;
+// Left/right/side mirror one prop ("torch_left", "chair_waiting_right"); one-to-ten and alpha/beta/gamma
+// are variant numbers spelled out ("genplate_two", "crate_alpha"). All go the way facing words go.
+const DECOR_FACING_WORD = /^(north|south|east|west|left|right|side|one|two|three|four|five|six|seven|eight|nine|ten|alpha|beta|gamma)$/i;
 
 // File-naming fragments after the first word (chair-white-2-rotate6, plant-large11-top-ani3,
 // "shelves flip"). A bare number token is dropped by stripDigits (it leaves nothing). They only
@@ -22,11 +24,20 @@ const DECOR_FILE_FRAGMENT = /^(rotate|ani|top|flip|sheet|displacement)$/i;
 const DECOR_DESCRIBER = {
     white: 'white', black: 'black', grey: 'grey', gray: 'grey', red: 'red', blue: 'blue',
     green: 'green', brown: 'brown', charcoal: 'charcoal', slate: 'slate', cream: 'cream',
-    large: 'large', small: 'small', tall: 'tall', exec: 'executive', open: 'open'
+    large: 'large', small: 'small', tall: 'tall', exec: 'executive', open: 'open',
+    orange: 'orange', teal: 'teal', purple: 'purple', yellow: 'yellow', pink: 'pink', dark: 'dark',
+    darkgray: 'dark grey', darkgrey: 'dark grey', darkgreen: 'dark green', slim: 'slim', round: 'round'
 };
 
+// Describers that also move to the front from the END of a longer key ("pin_cracker_large" ->
+// "Large pin cracker", "exec_chair_black1" -> "Black executive chair"). Open and the sizes stay
+// second-position only, and "room_*" floor keys never move: a trailing "open" is a state ("room_qdc_open"), not an adjective.
+const DECOR_TRAILING_DESCRIBER = new Set(['white', 'black', 'grey', 'gray', 'red', 'blue', 'green', 'brown',
+    'charcoal', 'slate', 'cream', 'large', 'small', 'tall', 'orange', 'teal', 'purple', 'yellow', 'pink',
+    'dark', 'darkgray', 'darkgrey', 'darkgreen', 'slim', 'round']);
+
 // Words shown differently: a joined word and the one acronym that is spelled out.
-const DECOR_WORD_SHOWN = { smallplant: 'small plant', hdd: 'hard drive' };
+const DECOR_WORD_SHOWN = { smallplant: 'small plant', hdd: 'hard drive', smalldesk: 'small desk' };
 
 // The words of an asset key: set prefix, variant number, separators, facing words and
 // single-letter variant or facing tokens (lw_chair_e1, pnw_office_chair_m1, hq_locker_a1)
@@ -36,7 +47,8 @@ const DECOR_WORD_SHOWN = { smallplant: 'small plant', hdd: 'hard drive' };
 // digits ("aes_h2_detector1" -> "H2 detector", not "H detector"): there the digit is part of the name.
 function stripDigits(word, isFirst) {
     if (isFirst && /^[a-z]\d+$/i.test(word)) return word;
-    return word.replace(/\d+$/, '');
+    // "icon_deviceA": a capital variant letter stuck to a lower-case word
+    return word.replace(/\d+$/, '').replace(/(?<=[a-z]{3})[A-Z]$/, '');
 }
 
 function decorWords(key) {
@@ -48,10 +60,15 @@ function decorWords(key) {
     if (!kept.length) return '';
     const first = kept[0].toLowerCase();
     const next = kept.length > 1 ? kept[1].toLowerCase() : '';
+    const last = kept.length > 2 && first !== 'room' ? kept[kept.length - 1].toLowerCase() : '';
     if (!Object.hasOwn(DECOR_DESCRIBER, first) && Object.hasOwn(DECOR_DESCRIBER, next)) {
         kept.splice(0, 2, DECOR_DESCRIBER[next], kept[0]);
+    } else if (DECOR_TRAILING_DESCRIBER.has(last)) {
+        kept.pop();
+        kept.unshift(DECOR_DESCRIBER[last]);
     }
-    return kept.join(' ');
+    // "exec" is the one describer spelled out wherever it stands ("exec_desk1" -> "Executive desk")
+    return kept.map(w => (w.toLowerCase() === 'exec' ? 'executive' : w)).join(' ');
 }
 
 // The `type` kept on undressed decor: the image name cut at its first dash, trailing digits
@@ -67,7 +84,30 @@ export function decorTypeKey(imageName) {
 // A trailing facing or variant letter is dropped too: "hospital_chair_north" -> "A hospital chair."
 export function describeDecor(name) {
     const words = decorWords(name) || 'object';
-    return `${/^[aeiou]/i.test(words) ? 'An' : 'A'} ${words}.`;
+    return `${decorArticle(words)} ${words}.`;
+}
+
+// Singular -s words, and abbreviations that end in s ("ups cabinet" is one cabinet).
+const SINGULAR_S = /^(ups|ats|bms|hvs|pcs|gas|glass|canvas|class|bus|news|chassis|mattress|dress|press|cross|hss|ms|mrs|ss|us|iris|lens|oasis|virus)$/i;
+// Mass nouns and pair nouns that have no "a"/"an".
+const MASS_WORD = /^(bunting|stationery|equipment|rubbish|litter|hardware|furniture|luggage|paperwork|cutlery|glassware|foliage|scissors|pliers|tongs|binoculars|spectacles|sunglasses|trousers|jeans)$/i;
+const LABELLED_FIRST_WORD = /^(sign|poster|whiteboard|console|lab|room|notice|banner|plaque|label)$/i;
+function isPluralWord(w) {
+    return /[a-z]{2}s$/i.test(w) && !/(ss|us|is)$/i.test(w) && !SINGULAR_S.test(w);
+}
+
+// "A"/"An" for one thing, "Some" for plurals and mass nouns ("Some pens.", "Some scissors.").
+// The head noun is the last word ("coat hooks", "pegboard tools"), or the first when the last
+// is only a state or shape ("chairs stacked", "shelves half"). Authored text never goes
+// through here, so a scenario that wants another article writes its own observation.
+export function decorArticle(words) {
+    const list = String(words).trim().split(/\s+/);
+    const last = list[list.length - 1];
+    // "sign accounts", "poster ears", "room hq servers": the first word is the one thing, the rest labels it
+    if (list.length > 1 && LABELLED_FIRST_WORD.test(list[0])) return /^[aeiou]/i.test(list[0]) ? 'An' : 'A';
+    const head = list.length > 1 && /(ed|half)$/i.test(last) ? list.find(w => !Object.hasOwn(DECOR_DESCRIBER, w.toLowerCase())) : last;
+    if (MASS_WORD.test(head) || isPluralWord(head)) return 'Some';
+    return /^[aeiou]/i.test(list[0]) ? 'An' : 'A';
 }
 
 // Title for the toast: "hospital_chair_north" -> "Hospital chair". Same words as

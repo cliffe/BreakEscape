@@ -985,7 +985,7 @@ EPISODES = {
             },
             'df_leave': {
                 'text': "A leave countdown says you're away all next week.",
-                'reduceNote': "Keep leave private: 'away all week' tells an attacker when to strike and who's covering.",
+                'reduceNote': "Keep leave private: saying you are away all next week tells an attacker when to strike and who's covering.",
             },
             'df_pet': {
                 'text': "A dog photo, captioned as a 'name a pet' answer, gives your pet's name, a common security-question answer.",
