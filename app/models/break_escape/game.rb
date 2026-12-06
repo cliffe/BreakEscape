@@ -9284,6 +9284,18 @@ module BreakEscape
       spec.nil? ? {} : spec
     end
 
+    # Will a reload of this game replay the credits? True only for a concluded game whose conclusion aim (the
+    # first aim with a truthy missionConclusion) has a conclusionScreen of type bond_visualiser. The client twin
+    # is willReplayCredits (public/break_escape/js/ui/load-gates.js). Safe on any scenario shape.
+    def replays_credits?
+      return false unless mission_concluded_at.present? && scenario_data.is_a?(Hash)
+
+      objectives = scenario_data['objectives']
+      aim = objectives.is_a?(Array) ? objectives.find { |a| a.is_a?(Hash) && a['missionConclusion'] } : nil
+      screen = aim.is_a?(Hash) ? aim['conclusionScreen'] : nil
+      screen.is_a?(Hash) && screen['type'] == 'bond_visualiser'
+    end
+
     # Server trust S2: true while the scenario declares concludeRequires.evidence and the server
     # has not accepted the conclusion. The score is then held at ScoreBreakdown::PRE_CONCLUSION_CAP.
     # Runs inside complete_task!, which the viaPass credit reaches from sync_state's narrow row
