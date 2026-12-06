@@ -140,3 +140,43 @@ test('9: ghost_states_terms makes the offer before the choices', () => {
     assert.ok(o.tags.includes('set_global:ghost_offer_made:true'), o.tags.join(','));
     assert.ok(o.choices.length >= 2);
 });
+
+test('10: M1 lead pulled with no strike falls to the start-on-the-wards line', () => {
+    const t = run('ransom_demand', { ghost_clinical_cut: true, bed2_pump_hijacked: false }).text;
+    assert.ok(t.includes('I start on the wards'), t);
+    assert.ok(!t.includes('You saw what happened to one patient'));
+});
+
+test('11: M2 a first call reopened after the decision lands in the post-decision call', () => {
+    for (const knot of ['ransom_demand', 'player_threatens']) {
+        for (const vars of [{ ransom_decision_made: true, paid_ransom: true }, { ransom_decision_made: true }]) {
+            const o = run(knot, vars);
+            assert.ok(!o.text.includes("Or they don't pay") && !o.text.includes("I haven't touched her yet"), `${knot}: ${o.text}`);
+            assert.ok(o.text.length > 0);
+        }
+    }
+    const paid = run('ghost_philosophy', { ransom_decision_made: true, paid_ransom: true }, { picks: ['Nobody elected you'] });
+    assert.ok(paid.text.includes('I publish the payment myself'), paid.text);
+    assert.ok(!paid.text.includes("Or they don't pay"));
+    const paid2 = run('ghost_philosophy', { ransom_decision_made: true, paid_ransom: true }, { picks: ['decided all this'] });
+    assert.ok(paid2.text.includes('I publish the payment myself') && !paid2.text.includes("Or they don't pay"));
+    // the guard is a plain divert in ink source
+    assert.match(INK, /=== ransom_demand ===\n\{ransom_decision_made:\n\s+-> post_decision_contact\n\}/);
+    assert.match(INK, /=== player_threatens ===\n\{ransom_decision_made:\n\s+-> post_decision_contact\n\}/);
+});
+
+test('12: m2 the ECMO choice is not offered once Mrs Hargreaves has died', () => {
+    const alive = run('start', { ghost_contacted_player: false });
+    assert.ok(alive.choices.some(c => c.includes('ECMO')), alive.choices.join('|'));
+    const dead = run('start', { patient_bed2_deceased: true });
+    assert.ok(!dead.choices.some(c => c.includes('ECMO')), dead.choices.join('|'));
+    assert.equal(dead.choices.length, 2);
+});
+
+test('13: m5 "You\'ve had my voice all night" only when the player has heard Ghost', () => {
+    const heard = run('on_recovery_console', { ghost_contacted_player: true }).text;
+    assert.ok(heard.includes("You've had my voice all night. For this, you can look at me."));
+    const unheard = run('on_recovery_console', {}).text;
+    assert.ok(!unheard.includes('had my voice all night'));
+    assert.ok(unheard.includes('For this, you can look at me.'));
+});

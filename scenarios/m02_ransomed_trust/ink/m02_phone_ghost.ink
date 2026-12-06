@@ -92,7 +92,7 @@ Ask who authorised that drill.
     Somebody agreed with me. That's not the same thing, and I'd thank you to keep the distinction. #delivery: unhurried
     -> ghost_introduction
 
-* [There is a woman on ECMO forty feet from where I'm stood.]
+* {not patient_bed2_deceased} [There is a woman on ECMO forty feet from where I'm stood.]
     -> player_threatens
 
 * [Say nothing. Let them fill the silence.]
@@ -113,6 +113,9 @@ St. Catherine's was warned seven times in writing and did nothing. That makes th
     -> ghost_philosophy
 
 === player_threatens ===
+{ransom_decision_made:
+    -> post_decision_contact
+}
 #speaker:ghost
 
 Forty feet. That's a very precise number for someone who's telling me numbers are the problem.
@@ -185,6 +188,9 @@ After tonight every one of them knows what arguing with me costs.
 // ===========================================
 
 === ransom_demand ===
+{ransom_decision_made:
+    -> post_decision_contact
+}
 #speaker:ghost
 
 A hundred and fifty thousand pounds, in Bitcoin, to the address on their own screens. They'll have their keys inside the hour.
@@ -194,7 +200,7 @@ Less than five per cent of what they found for the scanner.
 They'll find it down the back of a sofa, and still tell the inquiry it was an impossible position.
 
 {
-- ghost_clinical_cut:
+- ghost_clinical_cut and bed2_pump_hijacked:
     Or they don't pay, and these wards run on paper for eight more hours. You saw what happened to one patient tonight.
 - bed2_pump_hijacked:
     Or they don't pay, and I go on. One pump, one patient at a time, until somebody in that boardroom changes their mind.
@@ -544,7 +550,11 @@ Before you touch that console. Look up.
 
 Narrator: The terminal text goes dark. A video window opens in its place. A hooded figure, backlit, the face held in deliberate shadow.
 
-You've had my voice all night. For this, you can look at me.
+{ghost_contacted_player or ghost_proftpd_scene_seen or ghost_backup_scene_seen:
+    You've had my voice all night. For this, you can look at me.
+- else:
+    For this, you can look at me.
+}
 
 Don't waste the effort on the hood. No name tonight, no face.
 
