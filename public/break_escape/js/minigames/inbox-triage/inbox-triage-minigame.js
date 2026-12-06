@@ -1140,8 +1140,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // for the just-answered item is on screen to read.
         if (this.teamEl) this._renderTeamTally(this.teamProtectedCount() > teamBefore);
         const focus = this.reader.readPane.querySelector?.('.tri-card-title') || this.reader.readPane.querySelector?.('.tri-next');
-        if (focus) { focus.tabIndex = focus.tabIndex < 0 ? -1 : focus.tabIndex; focus.focus?.(); }
-        else this.reader.readPane.querySelector?.('.tri-next')?.focus?.();
+        if (focus) { focus.tabIndex = focus.tabIndex < 0 ? -1 : focus.tabIndex; focus.focus?.({ preventScroll: true }); }
+        else this.reader.readPane.querySelector?.('.tri-next')?.focus?.({ preventScroll: true });
         this._scrollToFeedback();
     }
 
@@ -1156,8 +1156,6 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // verdict line, which is now the single confirmation.
         const target = pane?.querySelector?.('.tri-locked') || pane?.querySelector?.('.tri-card-verdict');
         if (!target || typeof target.getBoundingClientRect !== 'function') return;
-        let reduce = false;
-        try { reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* default */ }
         // CA-4: scroll the least that shows the whole card and Next; only a card taller than the
         // pane puts its verdict line at the top.
         const card = pane.querySelector('.tri-review-card') || target;
@@ -1172,7 +1170,14 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // line is worth more than it
             ...this._openQuestionRect(pane)
         });
+        this._scrollPaneTo(pane, top);
+    }
+
+    /** Scroll the reading pane to `top`; instant when the player prefers reduced motion. */
+    _scrollPaneTo(pane, top) {
         if (top === pane.scrollTop) return;
+        let reduce = false;
+        try { reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* default */ }
         if (typeof pane.scrollTo === 'function') pane.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
         else pane.scrollTop = top;
     }
@@ -1189,9 +1194,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     /**
      * After a ring ends the callback block has grown downward (ring-out line, answer, note, summary,
      * maybe a second button). Scroll the least that shows its bottom, or Next when no options remain,
-     * without passing the block's own top. Instant under reduced motion.
+     * without passing the top of the row just rung (`optId`), else the block's own top, so the new
+     * answer is read from its first line. Instant under reduced motion.
      */
-    _scrollToCallbackEnd(recId) {
+    _scrollToCallbackEnd(recId, optId) {
         const pane = this.reader?.readPane;
         const cb = pane?.querySelector?.(`.tri-callback[data-callback="${recId}"]`);
         if (!pane || !cb || typeof cb.getBoundingClientRect !== 'function') return;
@@ -1199,15 +1205,13 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const next = more ? null : pane.querySelector('.tri-next');
         const pr = pane.getBoundingClientRect();
         const cr = cb.getBoundingClientRect();
+        const row = optId == null ? null : [...(cb.querySelectorAll?.('.tri-callback-ring') || [])].find((el) => el.dataset?.option === String(optId));
+        const rowTop = row && typeof row.getBoundingClientRect === 'function' ? row.getBoundingClientRect().top : cr.top;
         const top = revealScrollTop({
             scrollTop: pane.scrollTop, paneTop: pr.top, paneHeight: pane.clientHeight,
-            bottom: next ? next.getBoundingClientRect().bottom : cr.bottom, top: cr.top
+            bottom: next ? next.getBoundingClientRect().bottom : cr.bottom, top: rowTop
         });
-        if (top === pane.scrollTop) return;
-        let reduce = false;
-        try { reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* default */ }
-        if (typeof pane.scrollTo === 'function') pane.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
-        else pane.scrollTop = top;
+        this._scrollPaneTo(pane, top);
     }
 
     // ── review cards ───────────────────────────────────────────────────────────
@@ -1596,7 +1600,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             this._cbStopTone();
             this._cbState.set(rec.id, {});
             this._redrawCallback(rec.id);
-            this._scrollToCallbackEnd(rec.id);
+            this._scrollToCallbackEnd(rec.id, opt.id);
             if (opt.answer?.speaker) this._cbSpeak(opt.answer.speaker, opt.answer.text);
         };
         const schedule = this._cbDeps().schedule || ((fn, ms) => setTimeout(fn, ms));

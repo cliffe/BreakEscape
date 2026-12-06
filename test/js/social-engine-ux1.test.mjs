@@ -370,7 +370,7 @@ test('R1205: the feedback scroll reads the .tri-callback block (verify verdict o
         cb.removeChild(btn);
         calls.length = 0;
         s._scrollToCallbackEnd('m_phish');
-        assert.equal(calls[0].top, 400, 'Next in reach, block top still visible');
+        assert.equal(calls[0].top, 400, 'capped at the block top (no rung row in this fixture)');
         // reduced motion is instant
         window.matchMedia = (q) => ({ matches: /reduce/.test(q) });
         calls.length = 0;
