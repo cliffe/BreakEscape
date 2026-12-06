@@ -909,6 +909,8 @@ module BreakEscape
 
       unless item_exists
         player_state['inventory'] << item
+        # Collect tasks: remember the take in the server-only list, before the save below (no extra write)
+        record_collected_item!(item)
         # S7: facts the stored copy reveals (a take or a server-given item), before the save below
         stamp_item_facts!(item) if fact_source
         # q35: an NPC's Friendface phone reaching the inventory is taken for good (review R1 m2)
@@ -6343,9 +6345,8 @@ module BreakEscape
       # Validate based on task type
       case task['type']
       when 'collect_items'
-        unless validate_collection(task, validation_data)
-          return { success: false, error: 'Insufficient items collected' }
-        end
+        refusal = collect_refusal(task, validation_data)
+        return refusal if refusal
       when 'unlock_room'
         unless room_unlocked?(task['targetRoom'])
           return { success: false, error: 'Room not unlocked' }
@@ -6514,6 +6515,7 @@ module BreakEscape
       entry = player_state['objectivesState']['tasks'][task_id] ||= {}
       entry['status'] = 'skipped'
       entry['skippedAt'] = Time.current.iso8601
+      entry.delete('collected')
 
       conclusion_result = check_aim_completion(task['aimId'])
       recheck_pending_mission_conclusions!
@@ -6626,10 +6628,20 @@ module BreakEscape
     #    keeps the aim hidden (m03 perfect_stealth until the debrief).
     def objectives_state_for_client
       state = (player_state['objectivesState'] || {}).deep_dup
+      # The server-only list of taken items never leaves the server. Everything derived below reads
+      # the stored state on player_state, not this copy.
+      state['tasks'].each_value { |entry| entry.delete('collected') if entry.is_a?(Hash) } if state['tasks'].is_a?(Hash)
       return state unless scenario_data['objectives'].is_a?(Array)
 
       aims  = state['aims']  ||= {}
-      tasks = state['tasks'] || {}
+      tasks = state['tasks'] = {} unless state['tasks'].is_a?(Hash)
+      tasks = state['tasks']
+
+      # Collect progress is the server's own count (plan 3.6). A task open to the player is derived
+      # before the aim loop (so its progress reveals an aim as stored progress did); a task still
+      # locked is derived after it, so holding one of its items early reveals nothing.
+      collect = collect_tasks_with_state(tasks)
+      collect.each { |task, open| derive_collect_progress!(task, tasks) if open }
 
       scenario_data['objectives'].each do |aim|
         aim_id = aim['aimId']
@@ -6650,6 +6662,14 @@ module BreakEscape
         elsif revealed_by_task
           aims[aim_id] = { 'status' => 'active', 'revealedEarly' => true }
         end
+      end
+
+      collect.each { |task, open| derive_collect_progress!(task, tasks) unless open }
+      collect.each do |task, open|
+        next unless open
+
+        wait_for = collect_wait_for(task, tasks)
+        (tasks[task['taskId']] ||= {})['waitFor'] = wait_for if wait_for.any?
       end
 
       state
@@ -8372,55 +8392,215 @@ module BreakEscape
       nil
     end
 
-    # Validate collection tasks
-    # Supports both type-based matching (targetItems) and ID-based matching (targetItemIds)
-    # validation_data may include currentCount from the client to handle async inventory race conditions
+    # Validate collection tasks: a boolean, kept for callers that only need yes or no.
     def validate_collection(task, validation_data = {})
-      target_count = task['targetCount'] || 1
+      collect_refusal(task, validation_data).nil?
+    end
 
-      # Trust client-provided currentCount for collect_items tasks.
-      # Notes-type items are registered via addToInventory but skip the inventory UI,
-      # so the inventory array may not reflect them yet when the completion request arrives.
-      if validation_data[:currentCount].present? && validation_data[:currentCount].to_i >= target_count
-        return true
+    # The server counts a collect task for itself (plan 3.3 to 3.5). nil when the task may complete,
+    # else the refusal answer. A client's currentCount is a claim, never a count: it can only move
+    # a task that counts reads in place (items the server never sees added), and elsewhere it earns
+    # the evidence refusal, which the client retries once its pickup's add has landed.
+    def collect_refusal(task, validation_data = {})
+      target = collect_target_count(task)
+      return nil if server_collect_count(task) >= target
+
+      claimed = collect_claimed_count(validation_data)
+      if claimed >= target
+        return nil if collect_task_counts_reads?(task)
+
+        return evidence_refusal(task['taskId'])
       end
 
-      inventory = player_state['inventory'] || []
-      target_items = Array(task['targetItems'] || [])
-      target_item_ids = Array(task['targetItemIds'] || [])
+      { success: false, error: 'Insufficient items collected' }
+    end
 
-      count = inventory.count do |item|
-        next false unless item.is_a?(Hash)
+    def collect_target_count(task)
+      n = task['targetCount']
+      n.is_a?(Integer) && n.positive? ? n : 1
+    end
 
-        item_type = item['type'] || item.dig('scenarioData', 'type')
-        # Code review R5 M2: a listed target names the item by its id, its lock ref or its name.
-        # Ids are stamped at game creation, so a task authored against a name or lock ref still
-        # matches (m01 find_derek_access); the client's objectives-manager matches the same way.
-        identifiers = [item, item['scenarioData']].flat_map do |h|
-          h.is_a?(Hash) ? [h['id'], h['opens_lock'], h['key_id'], h['name']] : []
-        end.select { |v| v.is_a?(String) && !v.empty? }
+    # The claim in validation_data, read under either key form, counted only when an Integer
+    def collect_claimed_count(validation_data)
+      return 0 unless validation_data.is_a?(Hash)
 
-        matches = false
+      claimed = validation_data[:currentCount]
+      claimed = validation_data['currentCount'] if claimed.nil?
+      claimed.is_a?(Integer) ? claimed : 0
+    end
 
-        # Type-based matching
-        if target_items.any?
-          matches = target_items.include?(item_type)
-        end
+    # Does this inventory entry count towards the task? One rule for the count and the recorder.
+    # Type-based (targetItems), id-based (targetItemIds: id, opens_lock, key_id or name, since ids
+    # are stamped at creation and a task may name a lock ref or name) or, with targetGroup, the
+    # item's collection_group. A notepad, a decor cup, a dispensed item and a client-forged item
+    # never match (the same exclusions as the key check).
+    def collect_item_match?(task, item)
+      return false unless item.is_a?(Hash)
+      return false if item['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE || item['decor'] == true
+      return false if item['dispensed'] == true || BreakEscape::ItemIdentity.client_forged?(item)
 
-        # ID-based matching (more specific)
-        if target_item_ids.any?
-          matches = (identifiers & target_item_ids).any?
-        end
-
-        # If both specified, match either
-        if target_items.any? && target_item_ids.any?
-          matches = target_items.include?(item_type) || (identifiers & target_item_ids).any?
-        end
-
-        matches
+      data = item['scenarioData'].is_a?(Hash) ? item['scenarioData'] : nil
+      group = task['targetGroup']
+      if group.is_a?(String) && !group.empty?
+        return [item['collection_group'], data && data['collection_group']].include?(group)
       end
 
-      count >= target_count
+      item_type = item['type'] || data&.dig('type')
+      identifiers = [item, data].flat_map do |h|
+        h.is_a?(Hash) ? [h['id'], h['opens_lock'], h['key_id'], h['name']] : []
+      end.select { |v| v.is_a?(String) && !v.empty? }
+      target_items = Array(task['targetItems'])
+      target_ids = Array(task['targetItemIds'])
+
+      matches = false
+      matches = target_items.include?(item_type) if target_items.any?
+      matches = (identifiers & target_ids).any? if target_ids.any?
+      matches = target_items.include?(item_type) || (identifiers & target_ids).any? if target_items.any? && target_ids.any?
+      matches
+    end
+
+    # The item's id (item or scenarioData), else its name, as a string cut to 80 characters; nil if neither
+    def collect_item_key(item)
+      return nil unless item.is_a?(Hash)
+
+      data = item['scenarioData'].is_a?(Hash) ? item['scenarioData'] : {}
+      [item['id'], data['id'], item['name'], data['name']].each do |v|
+        return v.to_s[0, 80] if v.is_a?(String) && !v.empty?
+      end
+      nil
+    end
+
+    # Keys recorded when matching items were taken (so an item used up still counts), plus the keys
+    # of matching items held now; a matching item with no key counts once by itself.
+    def server_collect_count(task)
+      entry = player_state.dig('objectivesState', 'tasks', task['taskId'])
+      keys = entry.is_a?(Hash) && entry['collected'].is_a?(Array) ? entry['collected'].grep(String) : []
+      keys = keys.to_set
+      keyless = 0
+      Array(player_state['inventory']).each do |item|
+        next unless collect_item_match?(task, item)
+
+        key = collect_item_key(item)
+        key ? keys << key : keyless += 1
+      end
+      keys.size + keyless
+    end
+
+    # A task counts reads when some matching scenario item is non-takeable, sits inside an object's
+    # contents and carries an onRead or onPickup setVariable: the client counts those with no add,
+    # so the server has no record and trusts the claim (plan 3.4). Memoised per task for this load.
+    def collect_task_counts_reads?(task)
+      @collect_reads_cache ||= {}
+      id = task['taskId']
+      return @collect_reads_cache[id] if @collect_reads_cache.key?(id)
+
+      found = false
+      walk = lambda do |objects|
+        Array(objects).each do |obj|
+          next unless obj.is_a?(Hash)
+
+          Array(obj['contents']).each do |child|
+            next unless child.is_a?(Hash)
+
+            found ||= child['takeable'] != true && collect_item_match?(task, child) &&
+                      %w[onRead onPickup].any? { |k| child[k].is_a?(Hash) && child[k]['setVariable'].present? }
+            walk.call([child])
+          end
+        end
+      end
+      rooms = scenario_data['rooms']
+      rooms.each_value { |room| walk.call(room['objects']) if room.is_a?(Hash) } if rooms.is_a?(Hash)
+      @collect_reads_cache[id] = found
+    end
+
+    # Called as an item is stored: append its key to every unfinished matching collect task's
+    # server-only list (at most targetCount keys of 80 characters per task). objectivesState is
+    # created only once a task matches, so an unrelated pickup leaves has_progress? alone.
+    def record_collected_item!(item)
+      key = collect_item_key(item)
+      return unless key
+
+      each_collect_task do |task|
+        next unless collect_item_match?(task, item)
+
+        status = player_state.dig('objectivesState', 'tasks', task['taskId'], 'status')
+        next if %w[completed skipped].include?(status)
+
+        initialize_objectives
+        return unless player_state['objectivesState'].is_a?(Hash)
+
+        entry = (player_state['objectivesState']['tasks'] ||= {})[task['taskId']] ||= {}
+        list = entry['collected'].is_a?(Array) ? entry['collected'] : (entry['collected'] = [])
+        list << key unless list.include?(key) || list.size >= collect_target_count(task)
+      end
+    end
+
+    def each_collect_task
+      Array(scenario_data['objectives']).each do |aim|
+        next unless aim.is_a?(Hash)
+
+        Array(aim['tasks']).each { |t| yield t if t.is_a?(Hash) && t['type'] == 'collect_items' && t['taskId'].present? }
+      end
+    end
+
+    # [[task, open]] for each unfinished collect task. open: not authored locked, or recorded active.
+    def collect_tasks_with_state(tasks)
+      out = []
+      each_collect_task do |task|
+        entry = tasks[task['taskId']]
+        next if entry.is_a?(Hash) && %w[completed skipped].include?(entry['status'])
+
+        open = task['status'] != 'locked' || (entry.is_a?(Hash) && entry['status'] == 'active')
+        out << [task, open]
+      end
+      out
+    end
+
+    # Writes the server's own progress into the client copy (never the stored state). A task that
+    # counts reads keeps the larger of the stored and counted numbers, since reads are unseen.
+    def derive_collect_progress!(task, tasks)
+      id = task['taskId']
+      target = collect_target_count(task)
+      n = [server_collect_count(task), target].min
+      entry = tasks[id]
+      stored = entry.is_a?(Hash) ? entry['progress'].to_i : 0
+      n = [stored, n].max if stored > n && collect_task_counts_reads?(task)
+      n = [n, target].min
+      return if n.zero? && !entry.is_a?(Hash)
+
+      (tasks[id] = entry.is_a?(Hash) ? entry : {})['progress'] = n
+    end
+
+    # Ids of NPCs the client must wait for before completing an open task at target: an NPC declared
+    # in a room, in a room the player has durably reached, not defeated, with an eventMapping whose
+    # pattern is exactly objective_task_completed:<taskId>. Headless records are never listed.
+    def collect_wait_for(task, tasks)
+      id = task['taskId']
+      return [] unless tasks.dig(id, 'progress').to_i >= collect_target_count(task)
+
+      pattern = "objective_task_completed:#{id}"
+      BreakEscape::NpcRecords.entries(scenario_data).filter_map do |entry|
+        npc = entry[:npc]
+        next unless entry[:room] && npc['id'].is_a?(String)
+        next unless collect_mapping_patterns(npc).include?(pattern)
+        next unless room_reached_durably?(entry[:room]) && !npc_defeated?(npc['id'])
+
+        npc['id']
+      end.uniq
+    end
+
+    # Event patterns an NPC listens for: eventMappings (or the singular eventMapping) as an array of
+    # { eventPattern } or as a { pattern => config } hash
+    def collect_mapping_patterns(npc)
+      mappings = npc['eventMappings'] || npc['eventMapping']
+      case mappings
+      when Array
+        mappings.flat_map { |m| m.is_a?(Hash) ? Array(m['eventPattern']) : [] }.grep(String)
+      when Hash
+        mappings.keys.map(&:to_s)
+      else
+        []
+      end
     end
 
     # Validate submit_flags tasks from the server's own record only. The request body is

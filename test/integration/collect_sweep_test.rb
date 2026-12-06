@@ -11,11 +11,13 @@ module BreakEscape
   #   A1  every takeable target's add answers success
   #   A2  the stored copy keeps the scenario item's type, id, name and collection_group, and still
   #       matches its task by the same rules the client and the server's validate_collection use
-  #   A3  POST complete with no currentCount answers 200 (the four group tasks are in
-  #       PENDING_SERVER_COUNT: today's refusal is asserted instead)
+  #   A3  POST complete with no currentCount answers 200 (slice 1a-ii: the server counts for itself,
+  #       group tasks included)
   #   A4  search_derek_computer reads in place: nothing is held, it completes with the client's
   #       count and is refused without one
   #   A5  at least 10 scenarios and 29 collect tasks were swept
+  #   A6  server_collect_count(task) reaches targetCount from the real adds
+  #   A7  collect_item_match?(task, copy) holds for every stored copy of a target
   #
   # Sources (set up with the model's own methods, never by writing the inventory): a room object
   # (its room unlocked), a container child (its room and every locked container above it
@@ -29,22 +31,11 @@ module BreakEscape
 
     SCENARIO_ROOT = Engine.root.join('scenarios')
 
-    # Group tasks: the server has no targetGroup branch, so it counts 0 for them and completes them
-    # only on the client's currentCount (plan 2.2). Until slice 1a-ii adds the server's own count,
-    # this list asserts today's refusal for each. Slice 1a-ii empties it (and deletes the inverted
-    # branch in sweep_complete); a listed task that starts answering 200 fails with "remove it".
-    PENDING_SERVER_COUNT = {
-      'm01_first_contact' => { 'search_derek_computer' => 'group task; reads in place (non-takeable files)' },
-      'm06_follow_the_money' => { 'read_transaction_server_files' => 'group task (transaction_server_files)' },
-      'sis01_healthcare' => { 'collect_mar_charts' => 'group task (mar_charts)' },
-      'sis02_energy' => { 'find_workshop_key' => 'group task (workshop_key_group)' }
-    }.freeze
-
     # A real defect the sweep finds goes here with today's behaviour, never fixed in this slice.
     # Task id => the failure the sweep sees today. Empty: the sweep found none.
     KNOWN_DEFECTS = {}.freeze
 
-    TODAY_REFUSAL = 'Insufficient items collected'.freeze
+    REFUSAL = 'Insufficient items collected'.freeze
 
     COLLECT_TYPE_RE = /"type"\s*:\s*"collect_items"/.freeze
 
@@ -57,14 +48,6 @@ module BreakEscape
     test 'A5 the scan found at least 10 scenarios and 29 collect tasks' do
       assert_operator SCENARIOS.size, :>=, 10, "scenarios with collect tasks: #{SCENARIOS.keys.inspect}"
       assert_operator SCENARIOS.values.sum, :>=, 29, 'collect tasks declared in the templates'
-    end
-
-    test 'pending and known lists name real tasks' do
-      PENDING_SERVER_COUNT.each do |scenario, tasks|
-        assert SCENARIOS.key?(scenario), "PENDING_SERVER_COUNT names #{scenario}, which has no collect task"
-        assert_operator tasks.size, :>, 0
-      end
-      assert_equal 4, PENDING_SERVER_COUNT.values.sum(&:size), 'the plan lists four group tasks'
     end
 
     SCENARIOS.each do |scenario, declared|
@@ -270,6 +253,7 @@ module BreakEscape
           end
         end
         assert matches?(task, copy), "A2 #{label}: the stored copy no longer matches #{task['taskId']}"
+        assert @game.send(:collect_item_match?, task, copy), "A7 #{label}: the server's matcher rejects the stored copy"
         note_row(task, cand, 'added, copy intact')
       end
     end
@@ -279,7 +263,6 @@ module BreakEscape
       @game.unlock_objective!('aim', aim['aimId'])
       @game.unlock_objective!('task', id)
       held = Array(@game.reload.player_state['inventory']).count { |i| matches?(task, i) }
-      pending = PENDING_SERVER_COUNT.dig(scenario, id)
       reads = cands.any? { |c| c[:item]['takeable'] != true && %w[onRead onPickup].any? { |k| c[:item].dig(k, 'setVariable').present? } }
       target = task['targetCount'] || 1
 
@@ -288,7 +271,7 @@ module BreakEscape
         assert_equal 0, held, 'A4: nothing is held for a task that reads in place'
         post complete_task_game_url(@game, task_id: id), as: :json
         assert_response :unprocessable_entity, 'A4: refused without the client count'
-        assert_equal TODAY_REFUSAL, response.parsed_body['error']
+        assert_equal REFUSAL, response.parsed_body['error']
         post complete_task_game_url(@game, task_id: id), params: { currentCount: target }, as: :json
         assert_response :success, "A4: completes with the client's count: #{response.body}"
         mark(id, 'A4 refused without a count, completes with the client count')
@@ -296,18 +279,10 @@ module BreakEscape
       end
 
       assert_operator held, :>=, target, "#{scenario}/#{id}: held #{held} matching copies, the task wants #{target}"
+      assert_operator @game.send(:server_collect_count, task), :>=, target, "A6 #{scenario}/#{id}: the server's own count is short"
       post complete_task_game_url(@game, task_id: id), as: :json
-      if pending
-        assert_response :unprocessable_entity, "#{scenario}/#{id} now completes with no client count: remove it from PENDING_SERVER_COUNT"
-        assert_equal TODAY_REFUSAL, response.parsed_body['error']
-        # The shortcut still completes it, so the rest of the game can move on
-        post complete_task_game_url(@game, task_id: id), params: { currentCount: target }, as: :json
-        assert_response :success, "#{scenario}/#{id}: #{response.body}"
-        mark(id, 'PENDING: refused without a count today (group task), completes with the client count')
-      else
-        assert_response :success, "A3 #{scenario}/#{id}: #{response.body}"
-        mark(id, 'A3 completes with no client count')
-      end
+      assert_response :success, "A3 #{scenario}/#{id}: #{response.body}"
+      mark(id, 'A3 completes with no client count')
     end
 
     # ---- table for the hand-over (SWEEP_TABLE=/path writes it; the suite prints nothing) ----
