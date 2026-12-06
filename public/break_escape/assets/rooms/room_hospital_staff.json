@@ -119,6 +119,18 @@
                  "y":110
                 }, 
                 {
+                 "gid":842,
+                 "height":29,
+                 "id":5,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":22,
+                 "x":197,
+                 "y":110
+                }, 
+                {
                  "gid":898,
                  "height":29,
                  "id":6,
@@ -333,18 +345,6 @@
                  "width":21,
                  "x":272,
                  "y":182
-                }, 
-                {
-                 "gid":842,
-                 "height":29,
-                 "id":5,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":22,
-                 "x":197,
-                 "y":110
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -521,18 +521,7 @@
          "draworder":"topdown",
          "id":13,
          "name":"Object Layer 1",
-         "objects":[
-                {
-                 "height":14,
-                 "id":34,
-                 "name":"collision fridge",
-                 "rotation":0,
-                 "type":"collision",
-                 "visible":true,
-                 "width":22,
-                 "x":197,
-                 "y":96
-                }],
+         "objects":[],
          "opacity":1,
          "type":"objectgroup",
          "visible":true,
@@ -540,7 +529,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":35,
+ "nextobjectid":34,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",

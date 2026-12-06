@@ -71,8 +71,8 @@ module BreakEscape
     end
 
     test 'resolve: the m02 staff-room fridge, drawn from the real map file, is accepted' do
-      # room_hospital_staff.json keeps undercounter_fridge1 (Tiled object 5) on the items layer,
-      # beside the boiler and cooler that already work; on the tables layer the server refused it
+      # undercounter_fridge1 (Tiled object 5) in room_hospital_staff.json must resolve wherever
+      # the map keeps it, alongside the boiler and cooler
       sc = { 'rooms' => { 'staff_room' => { 'type' => 'room_hospital_staff', 'objects' => [] } } }
       assert_equal({ kind: 'fridge', room_id: 'staff_room' },
                    Dispensers.resolve(sc, 'staff_room_undercounter_fridge1_5'))
