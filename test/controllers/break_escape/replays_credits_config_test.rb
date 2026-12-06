@@ -58,6 +58,7 @@ module BreakEscape
       game = game_with('bond_visualiser', concluded: true)
       Mission.stub(:hacktivity_mode?, true) do
         assert_equal 'true', replays_credits_for(game)
+        assert_includes response.body, 'id="credits-loading-cover"'
       end
     end
 

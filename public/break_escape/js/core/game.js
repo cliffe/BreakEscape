@@ -11,7 +11,7 @@ import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet } from '..
 import { aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
-import { shouldShowTutorialPrompt } from '../ui/load-gates.js';
+import { shouldShowTutorialPrompt, removeCreditsLoadingCover } from '../ui/load-gates.js';
 import { preloadPixelFont } from '../utils/pixel-text.js';
 import { tickReceptacleLabels, resetReceptacleLabels } from '../systems/receptacle-labels.js';
 import { showInteractionMenu, isInteractionMenuOpen, closeInteractionMenu, tickInteractionMenu, openHandIcon, jabHandIcon, talkIcon } from '../ui/interaction-menu.js';
@@ -1761,6 +1761,8 @@ export function preload() {
     // the boot. Any other failure keeps today's behaviour (Phaser shows nothing).
     this.load.once('loaderror', (file) => {
         if (!file || file.key !== 'gameScenarioJSON') return;
+        // Any scenario bootstrap failure: take the credits cover down so the message below is seen.
+        try { removeCreditsLoadingCover(); } catch (e) { /* best-effort */ }
         if (!window.breakEscapeConfig?.apiBasePath) return;
         const url = `${window.location.origin}${window.breakEscapeConfig.apiBasePath}/scenario`;
         try { showBootstrapRefusal(url); } catch (e) { /* refusal display is best-effort */ }

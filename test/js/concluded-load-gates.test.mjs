@@ -197,7 +197,7 @@ test('removeCreditsLoadingCover takes the cover down once and is a no-op without
   assert.equal(typeof window.BreakEscapeLoadGates.removeCreditsLoadingCover, 'function');
 });
 
-test('the view renders the cover only under the server gate, with static text, and a 45 s backstop that removes it', () => {
+test('the view renders the cover only under the server gate, with static text, and a 30 s backstop that removes it', () => {
   const erb = readFileSync(join(here, '../../app/views/break_escape/games/show.html.erb'), 'utf8');
   const block = erb.match(/<% if @game\.replays_credits\? %>\s*(<div id="credits-loading-cover"[^\n]*<\/div>)\s*<script nonce="[^"]*">([\s\S]*?)<\/script>\s*<% end %>/);
   assert.ok(block, 'cover sits inside the replays_credits? gate');
@@ -209,11 +209,39 @@ test('the view renders the cover only under the server gate, with static text, a
   let delay; let fn;
   d.window.setTimeout = (f, ms) => { fn = f; delay = ms; };
   d.window.eval(block[2]);
-  assert.equal(delay, 45000);
+  assert.equal(delay, 30000);
   assert.ok(d.window.document.getElementById('credits-loading-cover'));
   fn();
   assert.equal(d.window.document.getElementById('credits-loading-cover'), null);
   fn(); // already gone: must not throw
+  assert.ok(!/aria-live/.test(block[1]), 'no aria-live on the cover');
+  assert.match(block[1], /role="status"/);
+});
+
+for (const evName of ['error', 'unhandledrejection']) {
+  test(`the inline script removes the cover on a window ${evName} event, once`, () => {
+    const erb = readFileSync(join(here, '../../app/views/break_escape/games/show.html.erb'), 'utf8');
+    const block = erb.match(/<% if @game\.replays_credits\? %>\s*(<div id="credits-loading-cover"[^\n]*<\/div>)\s*<script nonce="[^"]*">([\s\S]*?)<\/script>\s*<% end %>/);
+    const d = new JSDOM(`<!doctype html><body>${block[1]}</body>`, { runScripts: 'outside-only' });
+    d.window.setTimeout = () => {};
+    d.window.eval(block[2]);
+    assert.ok(d.window.document.getElementById('credits-loading-cover'));
+    d.window.dispatchEvent(new d.window.Event(evName));
+    assert.equal(d.window.document.getElementById('credits-loading-cover'), null);
+    d.window.dispatchEvent(new d.window.Event(evName)); // listener gone or harmless
+  });
+}
+
+test('game.js loaderror for the scenario bootstrap removes the cover before the refusal', () => {
+  const game = readFileSync(join(js, 'core/game.js'), 'utf8');
+  assert.match(game, /import \{[^}]*removeCreditsLoadingCover[^}]*\} from '\.\.\/ui\/load-gates\.js'/);
+  const h = game.indexOf("this.load.once('loaderror'");
+  assert.ok(h > 0);
+  const seg = game.slice(h, h + 900);
+  const rm = seg.indexOf('removeCreditsLoadingCover()');
+  const apiGuard = seg.indexOf('apiBasePath');
+  const refusal = seg.indexOf('showBootstrapRefusal(url)');
+  assert.ok(rm > 0 && rm < apiGuard && apiGuard < refusal, 'remove first, for any scenario load error, then the refusal');
 });
 
 test('main.js removes the cover on every replay path and warns at the silent early return', () => {
