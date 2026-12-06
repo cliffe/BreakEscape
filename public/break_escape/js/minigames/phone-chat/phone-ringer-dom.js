@@ -734,6 +734,7 @@ export function installPhoneRinger(win = window) {
                     endedByCall: ending._endedByCall === true,
                     callFinished: ending._callFinished === true,
                     noAnswer: ending._noAnswer === true,
+                    noReopen: ending._noReopen === true,
                 });
             }
             ringer.onMinigameEnded();
