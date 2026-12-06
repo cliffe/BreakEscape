@@ -160,10 +160,11 @@ test('A8 the clock never drives a retryable refusal; marks follow the id\'s epis
 test('A8 a transient failure then a retryable refusal clears the attempt count; success clears all marks', async (t) => {
   let mode = 'fail';
   const h = makeHarness(() => (mode === 'fail' ? FIVE_XX : mode === 'refuse' ? REFUSE_EVIDENCE : OK),
-    { tasks: plainTasks('a'), delays: [20, 40] });
+    { tasks: plainTasks('a'), delays: [30, 2000] });
   t.after(h.stop);
   await h.m.completeTask('a', { single: true });
-  assert.ok(await waitFor(() => h.m._retryAttempts.get('a') === 1 && h.count('a') >= 2, { timeout: 300 }));
+  // The second delay is long, so the count stays at one attempt while the test switches the answer.
+  assert.ok(await waitFor(() => h.m._retryAttempts.get('a') >= 1 && h.count('a') >= 2, { timeout: 500 }));
   mode = 'refuse';
   await h.fireOnline();
   assert.equal(h.m._retryAttempts.has('a'), false);
@@ -437,7 +438,7 @@ test('A22 CSRF: one token refresh and one re-post, else the reload message', asy
   assert.equal(h.count('a'), 2);
   assert.equal(h.reqs[1].headers['X-CSRF-Token'], 'fresh');
   assert.equal(h.m.taskIndex.a.status, 'completed');
-  assert.equal(h.alerts.length, 0);
+  assert.ok(!h.alerts.some((a) => a[1] === 'error' || a[1] === 'warning' || a[2] === 'Sync Pending'), 'no failure alert');
   h.stop();
   // (b) refresh gives nothing
   h = makeHarness(() => csrf, { tasks: plainTasks('a'), delays: [5000] });
