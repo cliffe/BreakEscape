@@ -1490,7 +1490,7 @@ module BreakEscape
       action_type = params[:action_type] || params[:actionType]
       item = params[:item]
 
-      Rails.logger.info "[BreakEscape] inventory endpoint: action=#{action_type}, #{loggable_item_summary(item)}"
+      Rails.logger.info "[BreakEscape] inventory endpoint: action=#{log_safe(action_type)}, #{loggable_item_summary(item)}"
 
       begin
         # An add or a remove names an item as an object; a missing item, a string or an array
@@ -1531,7 +1531,7 @@ module BreakEscape
           # nightshade_lock"). A give that names its NPC still validates, so the
           # gift record for that NPC is kept.
           if source_npc_id.blank? && source_pc_id.blank? && source_resource_id.blank? && @game.inventory_includes?(item.to_unsafe_h)
-            Rails.logger.info "[BreakEscape] Item already in inventory, accepted without revalidation: #{item['type']} / #{item['name']}"
+            Rails.logger.info "[BreakEscape] Item already in inventory, accepted without revalidation: #{log_safe(item['type'])} / #{log_safe(item['name'])}"
             # R1-S1: a fact earned by a give_item reward arrives here as a held item; its entry is
             # served for the ids the player has earned (the ids come from the client's item; earned_fact_entries answers only earned ones)
             # P10-S1: in a deduction case the client's copy carries no unearned cell id, so the ids
@@ -1555,7 +1555,7 @@ module BreakEscape
             validation_error = "Item not found in scenario: #{item['type']}"
           end
           if validation_error
-            Rails.logger.warn "[BreakEscape] inventory validation failed: #{validation_error}"
+            Rails.logger.warn "[BreakEscape] inventory validation failed: #{log_safe(validation_error, 160)}"
             return render json: { success: false, message: validation_error },
                          status: :unprocessable_entity
           end
@@ -1564,7 +1564,7 @@ module BreakEscape
                          status: :unprocessable_entity
           end
 
-          Rails.logger.info "[BreakEscape] Adding item to inventory: #{item['type']} / #{item['name']}"
+          Rails.logger.info "[BreakEscape] Adding item to inventory: #{log_safe(item['type'])} / #{log_safe(item['name'])}"
           # Store the server's copy, never the client's fields (M6): the key and
           # lockpick checks read opens_lock, scenarioData and type from it.
           # S7: a take or an NPC give stamps the facts the stored copy reveals; a declared grant does not
@@ -4108,6 +4108,19 @@ module BreakEscape
       end || item
     end
 
+    # A client-supplied value as the log may show it: cut to 40 characters and inspected, so a
+    # newline cannot start a forged log line and a long value cannot flood the log.
+    def log_safe(value, limit = 40)
+      value.to_s[0, limit].inspect
+    end
+
+    # What the log may say about a client's item: type and name, cut short. Never the whole item.
+    def loggable_item_summary(item)
+      return 'item=none' unless item.is_a?(ActionController::Parameters)
+
+      "item type=#{log_safe(item['type'])} name=#{log_safe(item['name'])}"
+    end
+
     def stored_item_fact_ids(item)
       return [] unless item.is_a?(Hash)
 
@@ -4120,13 +4133,6 @@ module BreakEscape
     # client received it, so nothing in the client's hash can add a lock
     # reference, a lockpick type or a flag list. A held container the player
     # has unlocked is stored unlocked, as the client would have sent it.
-    # What the log may say about a client's item: type and name, cut short. Never the whole item.
-    def loggable_item_summary(item)
-      return 'item=none' unless item.is_a?(ActionController::Parameters)
-
-      "item type=#{item['type'].to_s[0, 40].inspect} name=#{item['name'].to_s[0, 40].inspect}"
-    end
-
     def canonical_inventory_item(client_item)
       return decor_cup_item(client_item) if @decor_cup
 
@@ -4207,7 +4213,7 @@ module BreakEscape
       item_id = BreakEscape::ItemIdentity.identity_candidates(item).first
       item_name = item['name']
 
-      Rails.logger.info "[BreakEscape] validate_item_collectible: type=#{item_type}, id=#{item_id}, name=#{item_name}"
+      Rails.logger.info "[BreakEscape] validate_item_collectible: type=#{log_safe(item_type)}, id=#{log_safe(item_id)}, name=#{log_safe(item_name)}"
 
       # From a sign-in desktop: only that PC's session decides (access model, section 6)
       return validate_login_item_collectible(item_type, item_id, item_name, source_pc_id, transfer) if source_pc_id.present?
@@ -4235,7 +4241,7 @@ module BreakEscape
       if item['decor'] == true
         cup_room = BreakEscape::Dispensers.decor_cup_room(@game.scenario_data, item['id'], item_type, DECOR_CUP_TYPES)
         if cup_room && @game.player_reached_room?(cup_room)
-          Rails.logger.info "[BreakEscape] Item is a room-map decor cup: #{item_type} / #{item['id']}"
+          Rails.logger.info "[BreakEscape] Item is a room-map decor cup: #{log_safe(item_type)} / #{log_safe(item['id'])}"
           @decor_cup = true
           return nil
         end
@@ -4265,7 +4271,7 @@ module BreakEscape
         if grant
           @collectible_location = { type: 'grant', path: grant['path'] }
           @collectible_item = grant['item']
-          Rails.logger.info "[BreakEscape] Item is a declared grant: #{item_type} at #{grant['path']}"
+          Rails.logger.info "[BreakEscape] Item is a declared grant: #{log_safe(item_type)} at #{grant['path']}"
           return nil
         end
       end
@@ -4275,7 +4281,7 @@ module BreakEscape
 
       unless found_item_info
         error_msg = "Item not found in scenario: #{item_type}"
-        Rails.logger.warn "[BreakEscape] #{error_msg}"
+        Rails.logger.warn "[BreakEscape] #{log_safe(error_msg, 160)}"
         return error_msg
       end
 
@@ -4378,7 +4384,7 @@ module BreakEscape
         end
       end
 
-      Rails.logger.info "[BreakEscape] Item collection valid: #{item_type}"
+      Rails.logger.info "[BreakEscape] Item collection valid: #{log_safe(item_type)}"
       nil # No error
     end
 
