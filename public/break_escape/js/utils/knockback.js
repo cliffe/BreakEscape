@@ -66,6 +66,11 @@ function roomRectFor(target, isPlayer) {
   return roomId ? knockbackSafeRect(window.rooms?.[roomId]) : null;
 }
 
+/** True for an NPC that must not be moved: a static prop sprite or an immovable body. */
+export function isFixedInPlace(target) {
+  return !!(target && (target._staticNpc === true || target.body?.immovable === true));
+}
+
 /**
  * Apply knockback to a sprite
  * @param {Phaser.GameObjects.Sprite} target - The sprite to knockback
@@ -80,8 +85,13 @@ export function applyKnockback(target, sourceX, sourceY, strength = null, durati
     return;
   }
 
-  // Determine default strength and duration based on target type
   const isPlayer = target === window.player;
+  // Fixed NPCs (ward patients: staticSprite + immovable) never move. `immovable`
+  // only stops collisions pushing a body, a direct velocity would still carry it
+  // out of its bed (m02 F19).
+  if (!isPlayer && isFixedInPlace(target)) return;
+
+  // Determine default strength and duration based on target type
   const config = isPlayer ? KNOCKBACK_CONFIG.player : KNOCKBACK_CONFIG.npc;
   
   if (strength === null) strength = config.strength;
