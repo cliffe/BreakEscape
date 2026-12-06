@@ -216,32 +216,86 @@ test('CA-4: feedbackScrollTop shows the card and Next with the least scroll', ()
     eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 300, verdictTop: 160 }), 0, 'visible stays put');
     eq(feedbackScrollTop({ scrollTop: 40, paneTop: 100, paneHeight: 300, startTop: 150, endBottom: 300, verdictTop: 160 }), 40, 'visible stays put when scrolled');
     // does not fit (400 high in a 300 pane): verdict line at the top
-    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 550, verdictTop: 230 }), 130, 'verdict at top when it does not fit');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 550, verdictTop: 230 }), 126, 'verdict at top when it does not fit');
     // card above the view scrolls up, never negative
     eq(feedbackScrollTop({ scrollTop: 200, paneTop: 100, paneHeight: 300, startTop: 40, endBottom: 160, verdictTop: 50 }), 140, 'scrolls up to the card');
     eq(feedbackScrollTop({ scrollTop: 10, paneTop: 100, paneHeight: 300, startTop: 40, endBottom: 160, verdictTop: 20 }), 0, 'never negative');
     eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 600, verdictTop: 20 }), 0, 'verdict above start clamps to 0');
     // R1205: a tall card with an open question (call callback block) keeps the question in reach
     eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: 560 }), 160, 'question below the pane: scroll to its bottom');
-    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: 500 }), 130, 'question fits under the verdict: verdict stays on top');
-    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: undefined }), 130, 'no question: unchanged');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: 500 }), 126, 'question fits under the verdict: verdict stays on top');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: undefined }), 126, 'no question: unchanged');
     // R1205 review B-m3: boundaries of the question rule (pane 300, verdict at offset 130)
-    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: 530 }), 130, 'question ends exactly a pane below the verdict: verdict stays');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: 530 }), 126, 'question ends exactly a pane below the verdict: verdict stays');
     eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: 531 }), 131, 'one over: scroll one pixel');
-    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: null }), 130, 'null: ignored');
-    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: NaN }), 130, 'NaN: ignored');
-    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: 0 }), 130, 'zero (hidden block): ignored');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: null }), 126, 'null: ignored');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: NaN }), 126, 'NaN: ignored');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: 0 }), 126, 'zero (hidden block): ignored');
     eq(feedbackScrollTop({ scrollTop: 0, paneTop: 100, paneHeight: 300, startTop: -300, endBottom: 500, verdictTop: -250, actionBottom: 0 }), 0, 'zero with the verdict far above: no wrong target');
     // B-m1: a question taller than the pane keeps its top (the prompt) in view
     eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionTop: 300, actionBottom: 700 }), 200, 'tall question: stop at its top');
     eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionTop: 400, actionBottom: 560 }), 160, 'question top below the target: bottom wins');
     // non-zero scrollTop: offsets are relative to the pane
     eq(feedbackScrollTop({ scrollTop: 50, paneTop: 100, paneHeight: 300, startTop: 100, endBottom: 650, verdictTop: 180, actionBottom: 610 }), 260, 'non-zero scrollTop');
-    // Fix 4b: verdict (offset 130) to Next bottom must exceed the 300 pane by at most 12px to show Next
-    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 520, verdictTop: 230 }), 130, 'verdict..Next fits in the pane: verdict stays on top, Next still shown');
-    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 538, verdictTop: 230 }), 138, 'verdict..Next 8px too tall: Next shown, verdict 8px clipped');
-    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 542, verdictTop: 230 }), 142, 'verdict..Next exactly 12px too tall: Next shown');
-    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 543, verdictTop: 230 }), 130, 'more than 12px too tall: verdict stays on top as before');
+    // verdict (offset 130) to Next bottom (offset 420): the verdict stays on top with the clear space
+    // above it (126) and Next is shown whenever the span plus the clear space fits the pane
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 520, verdictTop: 230 }), 126, 'verdict..Next fits in the pane: verdict on top with clear space, Next shown');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 526, verdictTop: 230 }), 126, 'span plus clear space exactly the pane: Next still shown');
+    // too tall by a few pixels: the verdict is never clipped (the old slack rule pushed it up 12px)
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 538, verdictTop: 230 }), 126, 'verdict..Next 8px too tall: verdict stays whole, Next reached by scrolling');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 542, verdictTop: 230 }), 126, '12px too tall: same');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 900, verdictTop: 230 }), 126, 'far too tall: verdict on top');
+});
+
+test('ca03 R1205: feedbackScrollTop keeps the whole verdict line in the pane, with clear space above it', () => {
+    const CLEAR = kinds.FEEDBACK_CLEAR;
+    assert.ok(CLEAR >= 2 && CLEAR <= 8, 'a few px of clear space');
+    // build the call from content offsets so the scroll position is explicit
+    const call = (o) => feedbackScrollTop({
+        scrollTop: o.scrollTop || 0, paneTop: 170, paneHeight: o.pane,
+        startTop: 170 + o.start - (o.scrollTop || 0), verdictTop: 170 + o.verdict - (o.scrollTop || 0),
+        endBottom: 170 + o.end - (o.scrollTop || 0)
+    });
+    // ca07 at 1280x720: pane 170..628 (clientHeight 454), card 570 high, verdict at content offset 526,
+    // Next bottom at 989. The old rule landed on 536 (verdict 10px above the pane, first line cut off).
+    const ca07 = { pane: 454, start: 360, verdict: 526, end: 989 };
+    eq(call(ca07), 522, 'ca07: verdict 4px below the pane top');
+    assert.ok(170 + ca07.verdict - call(ca07) >= 170 + CLEAR, 'ca07: verdict box top is at least the clear space below the pane top');
+    eq(call({ ...ca07, scrollTop: 300 }), 522, 'ca07: same target from a scrolled start');
+    // ca20 (card 524, max scrollTop 428) and ca10 (card exactly fits): the browser clamps to the
+    // maximum scroll, so what the player sees is unchanged: 428 and 288
+    const ca20 = call({ pane: 454, start: 300, verdict: 480, end: 882 });
+    eq(Math.min(ca20, 428), 428, 'ca20 still lands on 428');
+    const ca10 = call({ pane: 454, start: 288, verdict: 376, end: 742 });
+    eq(ca10, 288, 'ca10: card exactly fits, least scroll');
+    // verdict to Next taller than the pane: the verdict wins, on top with the clear space
+    eq(call({ pane: 300, start: 0, verdict: 100, end: 600 }), 100 - CLEAR, 'feedback beats Next');
+    eq(call({ pane: 300, start: 0, verdict: 100, end: 100 + 300 - CLEAR }), 100 - CLEAR, 'span plus clear space exactly the pane: Next fits');
+    // everything fits: no scroll
+    eq(call({ pane: 454, start: 0, verdict: 40, end: 400 }), 0, 'fits at the top: no scroll');
+    eq(call({ pane: 454, start: 200, verdict: 240, end: 600, scrollTop: 190 }), 190, 'fits and visible: no scroll');
+    // a verdict hard against the card top and the pane top is still given its clear space
+    eq(call({ pane: 454, start: 20, verdict: 20, end: 300, scrollTop: 20 }), 16, 'flush verdict gets clear space');
+    // sweep: card 300..900, pane 250..700, three starting scroll positions
+    let checked = 0, possible = 0;
+    for (let card = 300; card <= 900; card += 7) {
+        for (let pane = 250; pane <= 700; pane += 9) {
+            const verdict = 40, vh = 36, end = card + 64;
+            for (const scrollTop of [0, 150, 500]) {
+                const t = call({ pane, start: 0, verdict, end, scrollTop });
+                const top = verdict - t, bottom = verdict + vh - t;
+                assert.ok(top >= CLEAR, `card ${card} pane ${pane} from ${scrollTop}: verdict top ${top} below clear space`);
+                assert.ok(bottom <= pane, `card ${card} pane ${pane}: verdict bottom ${bottom} inside pane`);
+                if (end - (verdict - CLEAR) <= pane) {
+                    possible++;
+                    assert.ok(end - t <= pane, `card ${card} pane ${pane} from ${scrollTop}: Next bottom ${end - t} inside pane`);
+                    assert.ok(end - 54 - t >= 0, `card ${card} pane ${pane}: Next top inside pane`);
+                }
+                checked++;
+            }
+        }
+    }
+    assert.ok(checked > 3000 && possible > 300, `sweep covered ${checked} cases, ${possible} with Next reachable`);
 });
 
 test('CSL R2: result summary rows are 44px targets, the short Result chrome is tighter, montage is full width', () => {
