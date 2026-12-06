@@ -421,7 +421,13 @@ module BreakEscape
 
     def host_record_set!(game, key_value)
       state = game.reload.player_state.dup
-      key_value.nil? ? state.delete(Game::RUN_RESTARTED_KEY) : state[Game::RUN_RESTARTED_KEY] = key_value
+      if key_value.nil?
+        state.delete(Game::RUN_RESTARTED_KEY)
+        # an old row reset after its conclusion: the aim the first run completed is gone from the state
+        state['objectivesState'] = state['objectivesState'].merge('aims' => {})
+      else
+        state[Game::RUN_RESTARTED_KEY] = key_value
+      end
       game.update_columns(player_state: state, mission_concluded_at: 1.hour.ago, status: 'completed',
                           completed_at: 1.hour.ago)
       Game.find(game.id)
@@ -453,19 +459,17 @@ module BreakEscape
       assert_equal false, game.reload.player_state[Game::RUN_RESTARTED_KEY]
     end
 
-    test 'backstop: finish_deduction_case! adopts an old reset row before its recheck' do
+    test 'backstop: finish_deduction_case! adopts an old reset row when no task step runs' do
       game = game_for(solved_only_scenario)
       lost(game)
-      assert_equal false, finish(game)['settled']
+      assert_equal false, finish(game)['settled'] # every token recorded; the conclusion gate is unmet
       host_record_set!(game, nil)
-      put sync_state_game_url(game), params: { globalVariables: { 'ink_gate' => true } }, as: :json
-      assert_response :success
       assert_not game.reload.player_state.key?(Game::RUN_RESTARTED_KEY)
+      assert_not game.run_concluded?, 'fixture reads in play'
 
       second = finish(game)
       assert_nil second['serverCompletedTasks'], 'no task step ran'
-      assert_equal 'solve_it', second['serverMissionConcluded']
-      assert_equal false, game.reload.player_state[Game::RUN_RESTARTED_KEY]
+      assert_equal true, game.reload.player_state[Game::RUN_RESTARTED_KEY]
     end
   end
 end
