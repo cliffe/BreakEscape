@@ -1,0 +1,14 @@
+{
+  "key": "385264c318b706a15705eaba564101a7",
+  "npc": "graham_whitfield",
+  "text": "That reply's gone out, and the customer list with it. The assistant sounded so sure. We're ringing round every customer now to warn them.",
+  "delivery": "rueful, matter-of-fact",
+  "voice": "Umbriel",
+  "style": "A regular at the café, a neighbour from the next street, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T01:13:40Z"
+}
