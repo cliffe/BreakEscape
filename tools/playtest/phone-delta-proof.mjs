@@ -77,6 +77,20 @@ function newGame(mission, extra = [], srvPort = port) {
 let browser = null;
 async function launch() { browser = await chromium.launch({ headless: true }); }
 
+// ---- a session of its own on the other server (cookies and CSRF tokens differ between the two servers) ----
+const preAuthCache = new Map();
+async function preAuthFor(gameId, p) {
+  const key = `${gameId}:${p}`;
+  if (preAuthCache.has(key)) return preAuthCache.get(key);
+  const r = await fetch(`http://127.0.0.1:${p}/break_escape/games/${gameId}`, { redirect: 'follow' });
+  const html = await r.text();
+  const csrf = /name="csrf-token"\s+content="([^"]+)"/.exec(html)?.[1] || /content="([^"]+)"\s+name="csrf-token"/.exec(html)?.[1] || '';
+  const cookie = (r.headers.getSetCookie ? r.headers.getSetCookie() : []).map((c) => c.split(';')[0]).join('; ');
+  log(`  session on :${p}: status ${r.status}, csrf ${csrf ? 'found' : 'MISSING'}, cookie ${cookie ? 'set' : 'none'}`);
+  const v = { csrf, cookie };
+  preAuthCache.set(key, v);
+  return v;
+}
 // ---- the request log and the route that can force an answer ----
 // A Session wraps one page. `rules` is a list of one-shot rules matched against each PUT /sync_state in order.
 // rule: { name, when(put) -> bool, act: 'abort' | 'lost-answer' | 'fulfil' | 'repoint' | 'hold' | 'hold-before' | 'pass',
@@ -157,7 +171,10 @@ class Session {
       }
       if (rule.act === 'repoint') {
         const u = new URL(req.url()); u.port = String(rule.port);
-        const r = await route.fetch({ url: u.toString() });
+        // The two servers have their own session secrets, so the page's cookie and CSRF token mean nothing to the other one: the
+        // request takes a session of the target's own (the body, method and path are untouched).
+        const auth = await preAuthFor(this.gameId, rule.port);
+        const r = await route.fetch({ url: u.toString(), headers: { ...req.headers(), cookie: auth.cookie, 'x-csrf-token': auth.csrf } });
         const txt = await r.text();
         put.answer = safeJson(txt); put.status = r.status(); put.repointed = rule.port;
         log(`  ${sum()} -> re-pointed to :${rule.port} (${r.status()} ${txt.slice(0, 160)})`);
@@ -725,7 +742,7 @@ MODES.rollback = async () => {
       prep: async () => {}, act: async () => { await helloOnce(s); } },
     { name: 'a delta carrying pendingCall: null', id: FCALL, when: (p) => !!p.phone && isDelta(p.phone[FCALL]) && 'pendingCall' in p.phone[FCALL] && p.phone[FCALL].pendingCall === null,
       whole: (p) => !!p.phone && isWhole(p.phone[FCALL]) && p.phone[FCALL].history.length > 0,
-      prep: async () => { await lever(s, 'lever_forced'); check(await bannerUp(s), 'the forced call rings'); await syncNow(s); await quiet(s); },
+      prep: async () => { await lever(s, 'lever_forced'); await checkBanner(s, 15000, 'the forced call rings'); await syncNow(s); await quiet(s); },
       act: async () => { await answerAndGoodbye(s); } }
   ];
   for (const r of rounds) {
