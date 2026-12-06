@@ -58,6 +58,9 @@ export class ObjectivesPanel {
     };
     window.addEventListener?.('keydown', this._escCue, true);
     this._onAims = (aims) => this.render(aims);
+    // The beats that move the pill are in the scenario, which may load after the panel is built
+    this._onGameLoaded = () => { this._ensureBeatSub(); this.updatePill(); };
+    window.eventDispatcher?.on?.('game_loaded', this._onGameLoaded);
     this.manager.addListener(this._onAims);
 
     // Desktop: the open list covered a third of the view at mission start (m08 and m09 blind
@@ -289,8 +292,8 @@ export class ObjectivesPanel {
    * The pill's line: the first active aim and how many of its visible tasks are done, as
    * { title, done, total }, or null with no active aim. Pure; tested.
    */
-  static pillSummary(aims) {
-    const aim = (aims || []).find(a => a && a.status !== 'completed' && a.status !== 'locked') || null;
+  static pillSummary(aims, ctx = null) {
+    const aim = ObjectivesPanel.pillAim(aims, ctx);
     if (!aim) return null;
     const visible = (aim.tasks || []).filter(t => t.status !== 'locked');
     const done = visible.filter(t => t.status === 'completed' || t.status === 'skipped').length;
@@ -306,9 +309,28 @@ export class ObjectivesPanel {
     return aimClosedBySkip(aim);
   }
 
+  /**
+   * The aim the pill names. The first active aim, always, except while a CA episode's step-away or
+   * world beat is live (ctx.ca && ctx.beatLive): then the last active aim that is not the
+   * missionConclusion aim and has an open task (an optional one counts), so the pill names the place the
+   * player was sent to and not the kiosk task. Falls back to the first-active rule. Pure; tested.
+   */
+  static pillAim(aims, ctx = null) {
+    const list = aims || [];
+    const active = (a) => a && a.status !== 'completed' && a.status !== 'locked';
+    if (ctx && ctx.ca && ctx.beatLive) {
+      const openTask = (a) => (a.tasks || []).some(t => t.status !== 'locked' && t.status !== 'completed' && t.status !== 'skipped');
+      for (let i = list.length - 1; i >= 0; i--) {
+        const a = list[i];
+        if (active(a) && !a.missionConclusion && openTask(a)) return a;
+      }
+    }
+    return list.find(active) || null;
+  }
+
   /** Title of the first open task of the pill's aim, or ''. Pure; tested. */
-  static nextTaskTitle(aims) {
-    const aim = (aims || []).find(a => a && a.status !== 'completed' && a.status !== 'locked');
+  static nextTaskTitle(aims, ctx = null) {
+    const aim = ObjectivesPanel.pillAim(aims, ctx);
     const open = (aim?.tasks || []).filter(x => x.status !== 'locked' && x.status !== 'completed' && x.status !== 'skipped');
     // A required task first; an optional one only when nothing required is open (review R2 m3)
     const t = open.find(x => x.optional !== true) || open[0];
@@ -322,7 +344,9 @@ export class ObjectivesPanel {
   updatePill(aims = this._lastAims) {
     const el = this.container?.querySelector('.objectives-pill-summary');
     if (!el) return;
-    const sum = ObjectivesPanel.pillSummary(aims);
+    this._ensureBeatSub();
+    const ctx = { ca: !!window.endingCheck?.isCa?.(), beatLive: !!window.episodeBeatLive?.() };
+    const sum = ObjectivesPanel.pillSummary(aims, ctx);
     const count = sum && sum.total ? `${sum.done}/${sum.total}` : '';
     const countEl = el.querySelector('.objectives-pill-count');
     const textEl = el.querySelector('.objectives-pill-text');
@@ -330,16 +354,36 @@ export class ObjectivesPanel {
     // A held ending says so; a desktop folded line names the next task (the aim title is too long to
     // finish a sentence in it); a phone pill shows the aim
     const held = !!window.endingCheck?.hasHeld?.();
+    const heldWords = ObjectivesPanel.heldWords(held ? window.endingCheck?.heldReason?.() : null);
     const compact = ObjectivesPanel.compactNow();
-    const next = compact ? '' : ObjectivesPanel.nextTaskTitle(aims);
-    if (textEl) textEl.textContent = held ? 'Open to end the mission' : (sum ? (next || sum.title) : ObjectivesPanel.NO_ACTIVE_TEXT);
+    const next = compact ? '' : ObjectivesPanel.nextTaskTitle(aims, ctx);
+    if (textEl) textEl.textContent = held ? heldWords.pill : (sum ? (next || sum.title) : ObjectivesPanel.NO_ACTIVE_TEXT);
     // The desktop toast carries the news aloud; only the phone pill announces itself
     el.setAttribute('aria-live', compact ? 'polite' : 'off');
     const header = this.container.querySelector('.objectives-header');
     let full = sum ? (count ? `${sum.title} (${count})` : sum.title) : 'Objectives';
     if (sum && next && next !== sum.title) full += `: ${next}`;
-    if (held) full += ' (the mission can be ended)';
+    if (held) full += ` (${heldWords.header})`;
     if (header) header.title = full;
+  }
+
+  /** The pill and header words for a held ending: CA says "episode"; a finished CA episode offers the way out. */
+  static heldWords(reason) {
+    if (reason === 'ca-episode-done') return { pill: 'Open to return', header: 'the episode has ended', tip: 'The episode has ended' };
+    if (reason === 'ca-episode') return { pill: 'Open to end the episode', header: 'the episode can be ended', tip: 'You can keep looking around first' };
+    return { pill: 'Open to end the mission', header: 'the mission can be ended', tip: 'Some optional objectives are still open' };
+  }
+
+  /**
+   * Refresh the pill when a step-away or world beat starts or ends (systems/episode-starter.js). The
+   * beats come from the loaded scenario, so this waits for it: once, on the first update that sees
+   * a CA episode (or on game_loaded).
+   */
+  _ensureBeatSub() {
+    if (this._beatSubbed || !window.gameScenario?.social?.awarenessEpisode || typeof window.onEpisodeBeatChange !== 'function') return;
+    this._beatSubbed = true;
+    this._beatFn = this._beatFn || (() => this.updatePill());
+    this._beatOff = window.onEpisodeBeatChange(this._beatFn);
   }
 
   /** Blink the folded panel's outline (restarts a running pulse). */
@@ -498,10 +542,19 @@ export class ObjectivesPanel {
     
     const heldNow = !!window.endingCheck?.hasHeld?.();
     if (this.footer) {   // (a test's stand-in panel has none)
-      this.footer.innerHTML = heldNow
-        ? '<div class="objectives-end-held"><button type="button" class="objectives-end-button" '
-          + `title="${window.endingCheck?.isCa?.() ? 'You can keep looking around first' : 'Some optional objectives are still open'}">${window.endingCheck?.heldLabel?.() || 'End the mission'}</button></div>`
-        : '';
+      this.footer.textContent = '';
+      if (heldNow) {
+        // Built as elements: the label can come from the host (a shell's return label), so it is text only
+        const wrap = document.createElement('div');
+        wrap.className = 'objectives-end-held';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'objectives-end-button';
+        btn.title = ObjectivesPanel.heldWords(window.endingCheck?.heldReason?.() ?? (window.endingCheck?.isCa?.() ? 'ca-episode' : null)).tip;
+        btn.textContent = window.endingCheck?.heldLabel?.() || 'End the mission';
+        wrap.appendChild(btn);
+        this.footer.appendChild(wrap);
+      }
       this.footer.hidden = !heldNow;
     }
     this.container?.classList?.toggle?.('has-end-footer', heldNow);
@@ -649,6 +702,9 @@ export class ObjectivesPanel {
     this._moreBelowObserver?.disconnect();
     this._moreBelowObserver = null;
     this.manager.removeListener(this._onAims);
+    if (this._onGameLoaded) window.eventDispatcher?.off?.('game_loaded', this._onGameLoaded);
+    if (typeof this._beatOff === 'function') this._beatOff();
+    this._beatOff = null;
   }
 }
 
