@@ -169,7 +169,7 @@ Victoria Sterling: Competent is cheap. That's not why you're here.
     ~ victoria_influence = victoria_influence + 5
     # influence_increased
     ~ victoria_suspicious = victoria_suspicious + 5
-    Victoria Sterling: Unconventional. That's the polite word. Sit down and I'll tell you the other one.
+    Victoria Sterling: Unconventional. That's the polite word for it.
     -> philosophy_intro
 
 === philosophy_intro ===
@@ -426,7 +426,7 @@ Narrator: You get up and go to the board, close to Victoria.
         Victoria Sterling: The training lab. Have a look.
     }
 }
-Narrator: The cloner in your pocket starts reading her card. Custom keys: you'll need Darkside afterwards, and that takes about thirty seconds. Keep her talking while it reads.
+Narrator: The cloner in your pocket reads her card. Custom keys, so you'll run Darkside next, about thirty seconds. Stay close to her and keep her talking.
 ~ rfid_clone_started = true
 -> clone_rfid_distraction
 
@@ -649,7 +649,7 @@ Victoria Sterling: You came back after hours. Recruits don't do that.
 // the end of the afternoon, a rude one, then the player's own answer to her test.
 // The goodbye stance adds one line only where it sharpens the "sold" line.
 { receptionist_ko:
-    Victoria Sterling: Nor do they leave my receptionist on her own floor. She can't remember your face. I can.
+    Victoria Sterling: Nor do they leave my receptionist on her own floor.
 - else:
   {
   - read_dropped:
@@ -700,14 +700,14 @@ Victoria Sterling: You came back after hours. Recruits don't do that.
     -> the_reckoning
 * {not (sable_named or transaction_log_read or revelation_heard)} [SAFETYNET. And I've read your approvals.]
     ~ victoria_night_opened = true
-    Victoria Sterling: Then you've read more than my accountant. He'll be disappointed.
+    Victoria Sterling: Then you know what I sell. Go on.
     -> the_reckoning
 * [St. Catherine's Hospital. Your ProFTPD exploit. People died on that ward.]
     ~ victoria_night_opened = true
     ~ came_via_hospital = true
     Victoria Sterling: I sold a vulnerability. What a buyer builds with it is a buyer's problem.
     Victoria Sterling: Your Ghost liked to tell people they wrote that exploit themselves. They bought it from me, hospital premium and all.
-    ++ [Forty per cent extra for a hospital. You priced the bodies in.]
+    ++ [A premium for a hospital. You priced the bodies in.]
         Victoria Sterling: I priced the urgency in. Hospitals pay fast, and they pay quietly. That isn't cruelty. It's arithmetic.
         -> the_reckoning
 * {usb_seen or lore_directive_found or roster_seen} [I've been through your office{sable_named or transaction_log_read or revelation_heard:, Sable}. Your desk. Your files.]
@@ -722,7 +722,7 @@ Victoria Sterling: You came back after hours. Recruits don't do that.
 #speaker:victoria_sterling
 #display:victoria-neutral
 Victoria Sterling: You want the confession. The tears for the ward.
-Victoria Sterling: I read what that ward cost, down to the number. It changed nothing I believe.
+Victoria Sterling: I read what that ward cost, down to the number. It didn't change my mind.
 // D4-14: on the St. Catherine's route she has just made this defence.
 { not came_via_hospital:
     Victoria Sterling: Vulnerabilities are facts. Someone will always sell the facts. Better a professional who logs the sale than a criminal who doesn't.
