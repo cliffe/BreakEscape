@@ -1055,6 +1055,9 @@ async function loadRoomOnce(roomId, { speculative = false } = {}) {
         }
     }
 
+    // An object the server serves unlocked meets its unlock_object task (reload heal)
+    try { window.objectivesManager?.reconcileRoomObjects?.(roomData); } catch (error) { console.warn('Objects reconcile failed:', error); }
+
     // Load NPCs BEFORE creating room visuals
     // This ensures NPCs are registered before room objects/sprites are created
     if (window.npcLazyLoader && roomData) {

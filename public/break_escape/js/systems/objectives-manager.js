@@ -69,6 +69,11 @@ export class ObjectivesManager {
     // Gated tasks the registration/init reconcile already posted and the server refused for good:
     // not re-posted (or re-toasted) on every later NPC registration. Client-only, per page load.
     this._reconcileRefused = new Set();
+    // Reload heal for unlock_object (reconcileRoomObjects): ids and names of lockable objects a room
+    // payload served with locked:false, kept so a room that arrived before initialize() is read then;
+    // and the task ids that path has already posted once this page load. Client-only, never synced.
+    this._servedOpenObjects = new Set();
+    this._roomReconcilePosted = new Set();
 
     // Retry bookkeeping (in memory only, bounded by the task count; never synced).
     this._transientQueued = new Set();   // queued ids whose last failure was transient or thrown
@@ -87,6 +92,7 @@ export class ObjectivesManager {
     this._retryNotBefore = 0;            // epoch ms before which the timer must not fire (Retry-After)
     this._retryStopped = false;          // the mission concluded: no more clock-driven retries
     this._lastThrottled = false;         // set after each failed answer; a timed drain stops on a 429
+    this._throttledIds = new Set();      // queued ids whose last answer was a 429: event-triggered drains leave them to the clock
     this._reloadAlerted = new Set();     // ids whose reload message showed this page load
     this._refreshCsrf = null;            // test seam for the CSRF token refresh
 
@@ -200,6 +206,43 @@ export class ObjectivesManager {
     if (typeof window !== 'undefined' && typeof window.currentPlayerRoom === 'string'
         && window.currentPlayerRoom !== '') {
       this.handleRoomEntered(window.currentPlayerRoom);
+    }
+
+    // Rooms whose payload arrived before this manager was ready (reconcileRoomObjects kept what they served open).
+    this.reconcileRoomObjects();
+  }
+
+  /**
+   * Reload heal for unlock_object tasks. After a reload gameState.unlockedObjects is empty, so an
+   * opened safe or cabinet whose completion POST was lost never meets its task again: the object is
+   * served `locked: false` and opens with no minigame, so item_unlocked never fires.
+   * The room payload tells a lockable object that was opened from one that was never locked: the
+   * server keeps `lockType` on a lock (and strips only the solution), and sets `locked: false` on an
+   * opened one. So only an object with a lockType and `locked === false` counts. (An object authored
+   * with a lockType and `locked: false` looks the same; the server then answers 422 "Object not
+   * unlocked", which is dropped quietly.) Matches the task target by id or name.
+   * Client-only and cheap: at most one POST per task per page load from here (a failed one is the
+   * retry queue's), never for a task that is not active, queued or completing, nothing synced.
+   * @param {Object} [roomData] a room payload; omitted: re-read what earlier payloads served
+   */
+  reconcileRoomObjects(roomData) {
+    const walk = (objs) => (Array.isArray(objs) ? objs : []).forEach((o) => {
+      if (!o || typeof o !== 'object') return;
+      if (o.locked === false && o.lockType) {
+        if (o.id) this._servedOpenObjects.add(o.id);
+        if (o.name) this._servedOpenObjects.add(o.name);
+      }
+      walk(o.contents);
+    });
+    walk(roomData?.objects);
+    if (!this.initialized || !this._servedOpenObjects.size) return;
+    for (const task of Object.values(this.taskIndex)) {
+      if (task.type !== 'unlock_object' || task.status !== 'active') continue;
+      if (!this._servedOpenObjects.has(task.targetObject)) continue;
+      if (this.retryQueue.has(task.taskId) || this._roomReconcilePosted.has(task.taskId)) continue;
+      this._roomReconcilePosted.add(task.taskId);
+      console.log(`📋 Reconciled ${task.taskId}: the server serves the object unlocked`);
+      void Promise.resolve(this.completeTask(task.taskId, { quiet: true })).catch(() => {});
     }
   }
   
