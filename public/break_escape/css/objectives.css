@@ -301,6 +301,16 @@
   color: #4ade80;
 }
 
+/* Waiting: done, not yet delivered to its listener. Ticked-pending with the scenario's line */
+.task-waiting .task-icon {
+  color: #facc15;
+}
+.task-waiting-line {
+  display: block;
+  font-size: 12px;
+  color: #facc15;
+}
+
 /* Skipped: closed off by the story, not done. Grey, struck, labelled */
 .task-skipped {
   color: #888;

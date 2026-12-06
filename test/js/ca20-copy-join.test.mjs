@@ -72,7 +72,7 @@ test('a game with no record of the join (copy_closed never set) reads today\'s s
     assert.match(wifiBeat({ ca20_wifi_pick: 'venue_or_hotspot', ca20_copy_closed: true }).line, /^You never gave/);
 });
 
-test('the three options carry the right tags', { skip }, () => {
+test('the five options carry the right tags', { skip }, () => {
     const beat = ep.mistake.beats.find((b) => b.id === 'cafe_wifi');
     const by = Object.fromEntries(beat.options.map((o) => [o.id, o.safe]));
     assert.deepEqual(by, { sign_in_fake: false, sign_in_planted: false, venue_or_hotspot: true, joined_copy: false, joined_copy_moved: false });
@@ -95,9 +95,31 @@ test('nudge: the timer and the bark are quiet once any network is joined', { ski
 
 test('new pick mappings are appended last on Zainab, after the cap mappings', { skip }, () => {
     const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
-    assert.equal(z.length, 44);
+    assert.equal(z.length, 45);
     assert.equal(z[42].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
     assert.match(z[42].eventPattern, /ca20_hotspot_used$/);
     assert.equal(z[43].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
     assert.match(z[43].eventPattern, /ca20_venue_accepted$/);
+    assert.equal(z[44].eventPattern, 'network_joined');
+    assert.equal(z[44].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
+});
+
+test('venue, then the copy, then the venue again: still counts as moving off the copy', { skip }, async () => {
+    const sim = await run([['ca20_venue_accepted', true], ['ca20_copy_closed', true]]);
+    assert.equal(sim.globals.ca20_wifi_pick, 'joined_copy');
+    // the venue portal is answered, so joining again only emits network_joined
+    await sim.fire('network_joined', { apId: 'cafe_guest_ap' });
+    assert.equal(sim.globals.ca20_wifi_pick, 'joined_copy_moved');
+    const b = wifiBeat(sim.globals);
+    assert.equal(b.safe, false);
+    assert.match(b.line, /took you off it/);
+});
+
+test('joining the copy itself, or the venue before the copy, does not mark a move', { skip }, async () => {
+    const early = await run([['ca20_venue_accepted', true]]);
+    await early.fire('network_joined', { apId: 'cafe_guest_ap' });
+    assert.equal(early.globals.ca20_wifi_pick, 'venue_or_hotspot');
+    const onCopy = await run([['ca20_copy_closed', true]]);
+    await onCopy.fire('network_joined', { apId: 'cafe_copy_ap' });
+    assert.equal(onCopy.globals.ca20_wifi_pick, 'joined_copy');
 });

@@ -551,7 +551,12 @@ export function debriefLabels(spec, theme) {
 }
 
 /** Technique/fact label from a log reason, kept plain (the panel is text). */
-const reasonLabel = (reason) => (typeof reason === 'string' && reason ? reason.replace(/_/g, ' ') : 'line');
+const reasonLabel = (reason, own) => {
+    // spec.reasonLabels (optional, per pretext) names a debrief row in plain words; any id it does not
+    // list falls back to the id with underscores as spaces, so other episodes are unchanged.
+    if (isObject(own) && typeof reason === 'string' && typeof own[reason] === 'string' && own[reason]) return own[reason];
+    return (typeof reason === 'string' && reason ? reason.replace(/_/g, ' ') : 'line');
+};
 
 /**
  * Render the end-of-call debrief into the minigame's container. Reads the session
@@ -606,7 +611,7 @@ export function renderDebrief(container, { session, spec, onDone, theme = null }
         const total = (row.entries || []).reduce((n, e) => n + (Number(e.delta) || 0), 0);
         const sign = total > 0 ? '+' : '';
         const band = BANDS[row.band] || '';
-        const factor = (row.entries || []).map(e => reasonLabel(e.reason)).join(', ') || reasonLabel(row.id);
+        const factor = (row.entries || []).map(e => reasonLabel(e.reason, spec?.reasonLabels)).join(', ') || reasonLabel(row.id, spec?.reasonLabels);
         li.textContent = `${sign}${total}  ${band}  ${factor}`;
         list.appendChild(li);
     }

@@ -8600,6 +8600,7 @@ module BreakEscape
         next unless entry[:room] && npc['id'].is_a?(String)
         next unless collect_mapping_patterns(npc).include?(pattern)
         next unless room_reached_durably?(entry[:room]) && !npc_defeated?(npc['id'])
+        next if player_state.dig('room_states', entry[:room], 'npcs_removed')&.include?(npc['id'])
 
         npc['id']
       end.uniq

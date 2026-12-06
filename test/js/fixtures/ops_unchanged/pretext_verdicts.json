@@ -176,6 +176,17 @@
       "Team: the company's Our people page, not the old post on his profile. Manager: the company pages, not the old news item. Staff reference: the conference programme, on the line with Gordon's name, not another speaker's.",
       "A wrong answer can be put right: look again and answer again. Wrong answers, and brushing off the ring-back, add up, and a few of them end the call."
      ],
+     "reasonLabels": {
+      "who": "Gave your name",
+      "team": "Gave your team",
+      "manager": "Named your manager",
+      "staffId": "Gave a staff reference",
+      "ringback_stage": "Avoided the ring-back",
+      "ringback_empty_office": "Avoided the ring-back",
+      "ringback_rather_not": "Brushed off the ring-back",
+      "deflect": "Brushed off the ring-back",
+      "reset_password": "Asked for the password reset"
+     },
      "defenderNotes": {
       "manager": "A helpdesk that calls back on the number already on file does not need to guess whether a manager's name is proof.",
       "reset_password": "A name, team, manager and staff reference can all be found online, so on a phone call none of them proves who is calling. A ring-back to the number already on file is the one check that separates the real Gordon from an impostor. A temporary password belongs on the phone or with the manager on file, never read out to whoever happens to be calling."

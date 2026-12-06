@@ -2,7 +2,7 @@
  "scenario": "ca03_helpdesk_reset",
  "lists": {
   "host": [
-   {"k": null, "h": "e0764431"},
+   {"k": null, "h": "55349e8f"},
    {"k": null, "h": "a5c826aa"},
    {"k": "quiet_on", "h": "623f4363"},
    {"k": "attack_done", "h": "b7aac925"},

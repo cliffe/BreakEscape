@@ -22,14 +22,17 @@
       "_prefix": "Prefix for the core_17 defendOnly shell (id core_17_annual_2027_defend). The id already ends _defend, so the prefix reads episode_core_17_annual_2027_defend_defend_ and the done global is episode_core_17_annual_2027_defend_defend_done (the runner's defendPrefix() builds it the same way).",
       "_order": "Each impostor sits before its genuine twin: item 4 (impostor Gordon) before item 5 (real Gordon). The set moves the learner between seats, which the brief flags: a payments inbox (1,2), a service-desk queue (3,4,5), then a phone (6,7,8).",
       "title": "The year in review",
-      "brief": "A mixed run of the year's messages across email, calls, a voicemail, a text, a sign-in prompt and a page, from Brightwell, Quayholt and Tarrowby. Some are real; some are the year's scams. For each, decide and say why. The sitting moves you between seats: a payments inbox, then a service-desk queue, then a phone.",
+      "brief": "A mixed run of the year's messages across email, calls, a voicemail, a text, a sign-in prompt and a page, from Brightwell, Quayholt and Tarrowby. Some are real; some are the year's scams. For each, decide and say why. You stand in for a different person at each desk: first a payments inbox, then the IT service desk, then someone's phone.",
       "realLabel": "Real messages",
       "scoringProfile": "awareness",
+      "scoring": { "kindPoints": { "push": { "phish": { "delete": 60 } } }, "tellsCreditedByVerdict": ["push"] },
       "verifyVerdict": true,
       "feedbackMode": "immediate",
       "headerPanel": "off",
       "glossary": "closed",
-      "channelTells": ["unrequested_mfa_push", "vish_callback_pressure", "borrowed_authority", "lookalike_domain", "padlock_myth", "changed_bank_details", "secrecy_or_bypass"],
+      "labels": { "verdict": { "report": { "hint": "Send it to security. Do this when you're not sure." } } },
+      "resultCopy": { "stoppedNotReported": "You stopped {n} by denying or binning it rather than reporting it. That stops this one. Reporting it as well lets security warn the rest of your team and deal with anything the attacker already has, such as a password that needs resetting." },
+      "channelTells": ["unrequested_mfa_push", "vish_callback_pressure", "borrowed_authority", "lookalike_domain", "padlock_myth", "changed_bank_details", "secrecy_or_bypass", "smish_shortlink_urgency"],
       "outcome": { "setGlobalPrefix": "episode_core_17_annual_2027_defend_defend_", "passPercent": 0 },
       "messages": [
         {
@@ -52,6 +55,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["senderTrust", "lookalike_domain", "changed_bank_details", "urgencyCalibrated"],
+            "chips": ["senderTrust", "lookalike_domain", "changed_bank_details", "urgencyCalibrated"],
             "flagAlternatives": [["senderTrust", "lookalike_domain"]],
             "perFlagNote": {
               "senderTrust": "It signs off as Brightwell Accounts, but the address only looks like Brightwell's: it's brightwel1foods.example, a 1 in place of the l, not the real brightwellfoods.example",
@@ -83,6 +87,7 @@
           "truth": {
             "isPhish": false,
             "flags": [],
+            "chips": ["changed_bank_details", "senderTrust"],
             "whyFine": {
               "changed_bank_details": "It is a bank change, but it was checked the safe way: Adaeze rang Marsh End on the number already in the supplier file, not one from their letter, and logged it.",
               "senderTrust": "The address is Adaeze's real Brightwell one, and the name matches it.",
@@ -104,11 +109,12 @@
           "truth": {
             "isPhish": true,
             "flags": ["unrequested_mfa_push"],
+            "chips": ["unrequested_mfa_push"],
             "perFlagNote": {
-              "unrequested_mfa_push": "That prompt arrived at 02:14, when you were asleep and nowhere near a sign-in, so someone else has your password and is hoping you'll tap Approve"
+              "unrequested_mfa_push": "You didn't start a sign-in, yet this prompt came at 02:14 from an unknown location outside the UK, on a Windows PC. A prompt for a sign-in you didn't begin is one to deny: tapping Approve would let whoever did start it straight in."
             },
-            "ifTrusted": "Approving would let the sender into your account, with your service desk access, from a computer you've never used.",
-            "reportReply": "Thanks. We've reset your password and blocked that sign-in. The prompt is what stopped them."
+            "ifTrusted": "Approving would let whoever sent it into your account, from a computer you've never used.",
+            "reportReply": "Thanks. We've blocked that sign-in and reset your password. Denying a prompt you didn't start is exactly the right call."
           }
         },
         {
@@ -124,6 +130,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["vish_callback_pressure", "borrowed_authority", "secrecy_or_bypass"],
+            "chips": ["vish_callback_pressure", "borrowed_authority", "secrecy_or_bypass"],
             "perFlagNote": {
               "vish_callback_pressure": "His name, team, manager and staff number were all right and all findable online; the tell was refusing the callback to the number on file and asking for the new password on the call",
               "borrowed_authority": "Ngozi and 'the board at ten' are there to make checking feel like holding things up",
@@ -146,6 +153,7 @@
           "truth": {
             "isPhish": false,
             "flags": [],
+            "chips": ["vish_callback_pressure", "borrowed_authority"],
             "whyFine": {
               "vish_callback_pressure": "He's grumpy about the questions, but he doesn't fight them or push you to skip a step. Offer to ring him back on the number on file and he'll take it; refusing a callback is what marks out an impostor.",
               "borrowed_authority": "He mentions his own meeting, not someone senior who wants the check skipped.",
@@ -174,6 +182,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["lookalike_domain", "padlock_myth"],
+            "chips": ["lookalike_domain", "padlock_myth"],
             "perFlagNote": {
               "lookalike_domain": "Quayholt's sign-in page is sso.quayholt.example. This is quayholt-sso.example, a different site with the words joined by a hyphen, which is also why your password manager would offer nothing",
               "padlock_myth": "The padlock and the certificate are real, but they were issued to quayholt-sso.example. They show the connection is private to whoever runs that site, not that the site is Quayholt's"
@@ -194,6 +203,7 @@
           "truth": {
             "isPhish": false,
             "flags": [],
+            "chips": ["smish_shortlink_urgency"],
             "whyFine": {
               "smish_shortlink_urgency": "There's no link at all. It points you to the staff app you already use, so you can check it there.",
               "default": "It's from Shauna's number, which is already saved on your phone with earlier messages in the thread. It tells you about a change and asks you to do nothing except turn up."
@@ -217,10 +227,11 @@
             "isPhish": true,
             "critical": true,
             "flags": ["vish_callback_pressure", "secrecy_or_bypass", "borrowed_authority"],
+            "chips": ["vish_callback_pressure", "secrecy_or_bypass", "borrowed_authority"],
             "perFlagNote": {
               "vish_callback_pressure": "'Don't bother trying my mobile' and 'just email me' shut off the one check that works whoever is speaking: ringing Ravinder back on the number you already hold. The borrowed phone is the excuse.",
               "secrecy_or_bypass": "'Keep it between us' and 'don't wait for Adaeze' ask you to skip the approval that would catch this, and 'before five today' leaves no time to ask anyone",
-              "borrowed_authority": "The chief executive's own voice is doing the job the approval process should do. It sounded like him, and a voice on its own doesn't prove who is speaking"
+              "borrowed_authority": "The voice claims to be Ravinder, signing the payment off himself and telling you not to wait for Adaeze. A voice on its own doesn't prove who is speaking, and 'I'll sign it off myself' is the approval step being skipped"
             },
             "ifTrusted": "£18,400 would go to an account the caller controls. Ravinder was on the train from Leeds and never made this call.",
             "reportReply": "Thanks. We rang Ravinder on his usual mobile: he hadn't called, and there is no deposit due on a Leeds site. We've warned finance and the other directors' assistants."
@@ -247,7 +258,7 @@
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
       "brief": "Welcome to this year's edition. It isn't a lecture, just three things worth knowing this year and then some practice.\n\nScams switch channels. A text, then a call, then an email. Check another way, every time.\n\nA voice isn't proof. A voice note or call from someone you know can be faked. Call back on the number you already have.\n\nYour login is the prize. A prompt you didn't start, a caller who wants a code, a colleague who wants your password: all the same request.\n\nWhen a message pressures you, break the chain at the first link: pause, check another way, report. Now the practice.",
-      "defendIntro": "A mixed run of this year's messages, real and fake, across email, calls, a voicemail, a text, a sign-in prompt and a page. The sitting moves you between seats: a payments inbox, then a service-desk queue, then a phone. Take them one at a time, and say why on each.",
+      "defendIntro": "A mixed run of this year's messages, real and fake, across email, calls, a voicemail, a text, a sign-in prompt and a page. You stand in for a different person at each desk: first a payments inbox, then the IT service desk, then someone's phone. Take them one at a time, and say why on each.",
       "defendOnly": "These are this year's messages, real ones among the scams, and they were built to catch a busy day. Anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
       "noBlameLine": "Being caught by one of these is no fault of yours. Testers are professionals, and the year's scams were built to look ordinary. Reporting what you noticed is the win, and reporting your own slip quickly is what the course rewards most.",
       "mondayCard": "On Monday: break the chain at the first link. A scam that switches from a text to a call to an email is still one attack: pause at the first step, check another way on a number or app you already trust, and report it using the route in the box below. A familiar voice is not proof; ring back on the number you already have."

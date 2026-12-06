@@ -350,6 +350,12 @@ module BreakEscape
       assert_nil client_task(game, 't_wait')['waitFor']
     end
 
+    test 'waitFor leaves out an NPC removed from the scene, so a reload is not stalled for good' do
+      game = build('inventory' => [item('r1', type: 'ring')])
+      game.remove_npc_from_scene!('lobby', 'greeter')
+      assert_equal ['caller'], client_task(game, 't_wait')['waitFor']
+    end
+
     test 'waitFor ignores a wildcard, an aim event and another task id' do
       game = build('inventory' => [item('g1', type: 'x', group: 'grp'), item('g2', type: 'x', group: 'grp')])
       assert_nil client_task(game, 't_group')['waitFor']

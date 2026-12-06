@@ -102,7 +102,8 @@ export const wifiPanel = {
         const x = (this._config?.extraRows || []).find((r) => r?.id === extraId);
         if (!x) return { action: 'none' };
         current = { extraId };
-        if (typeof x.setGlobal === 'string' && x.setGlobal) writeGlobal(x.setGlobal, true);
+        // emitAlways: choosing the hotspot again still tells the scenario the player moved onto it
+        if (typeof x.setGlobal === 'string' && x.setGlobal) writeGlobal(x.setGlobal, true, { emitAlways: true });
         return { action: 'extra', id: extraId };
     },
 
@@ -146,6 +147,7 @@ export const wifiPanel = {
         const d = win().eventDispatcher;
         if (!d?.on) return;
         this._attached = true;
+        current = null; // a new game or re-attach starts with no joined network
         d.on('network_joined', (data) => {
             if (data?.apId) current = { apId: data.apId };
             this.maybeOpenPortal(data);

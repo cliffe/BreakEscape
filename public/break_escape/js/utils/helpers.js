@@ -60,6 +60,7 @@ export function introduceScenario() {
         // opening cutscene and anything else on screen (title screen, briefing):
         // starting a minigame ends the current one, and a briefing ended that way
         // never replays because its guard global is set when it starts.
+        window.missionBriefPending = true;
         showBriefWhenClear(() => {
             window.showMissionBrief();
             if (mode === 'once') recordScenarioBriefShown();
@@ -93,12 +94,21 @@ export function showBriefWhenClear(show, { firstDelay = BRIEF_FIRST_DELAY_MS, po
         if (briefPopupBlocked()) {
             if (Date.now() - started >= maxWait) {
                 console.log('📋 Mission Brief popup skipped: the screen never cleared (it is in the notepad)');
+                window.missionBriefPending = false;
+                window.objectivesManager?.onBriefSettled?.();
                 return;
             }
             setTimeout(attempt, poll);
             return;
         }
-        show();
+        try {
+            show();
+        } finally {
+            // Once show() has run the open brief is a minigame, so the manager's scene check holds
+            // a load completion until it closes.
+            window.missionBriefPending = false;
+            window.objectivesManager?.onBriefSettled?.();
+        }
     };
     window.holdRecentNotifications?.();
     expectBrief();

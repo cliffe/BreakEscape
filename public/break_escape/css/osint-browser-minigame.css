@@ -283,7 +283,8 @@
 
 .ob-feedback.is-noted,
 .ob-feedback.is-already { border-left-color: #1d6a35; }
-.ob-feedback.is-nothing { border-left-color: #8a2b1f; }
+.ob-feedback.is-nothing,
+.ob-feedback.is-wrong { border-left-color: #8a2b1f; }
 .ob-feedback-text { overflow-wrap: anywhere; }
 /* Inline address span inside sentences (addressify): the address font only, no box. It must not
    reuse .ob-address, which is the dark address-bar container (E18 F-E18-3: dark-on-dark). */

@@ -3109,7 +3109,7 @@
       "graphHtmlHash": "de715f00a2bfcb71533e240d359f2f47dbf7e7cb6e96da0aeeec42cdbd0a2ff9"
     },
     "ca03_helpdesk_reset": {
-      "sourceHash": "d41d6306d0044f903720a8ce0041857072b190a0daeb28cf13e37eb22e0cf477",
+      "sourceHash": "d3db54dff9d249b82d98eedfd0217442923b4ea3df19056e53289af9d7ae3a0a",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca03_helpdesk_reset/scenario.json.erb",
@@ -3219,7 +3219,7 @@
         "nodes": [],
         "edges": []
       },
-      "graphMdHash": "89bab16eb8cf0ae36c111162f246014f1cebe63578d5762fe9b861023dbad592",
+      "graphMdHash": "ebe370a1ca3e65c27e5773fd46dfa3336ebe675102752d8609495e65987a2d60",
       "graphHtmlHash": "651a960a79a052f66b24188b7dca91baa70f5625b8d23b66739d843b6ab389b2"
     },
     "ca12_visitor_tailgater": {
