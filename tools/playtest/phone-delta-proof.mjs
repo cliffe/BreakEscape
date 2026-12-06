@@ -451,6 +451,26 @@ MODES['not-saved'] = async () => {
 // ---- calls helpers ----
 const banner = (s) => s.page.evaluate(() => Array.from(document.querySelectorAll('.incoming-call')).map((e) => e.innerText.replace(/\n/g, ' / ')));
 const bannerUp = async (s, ms = 15000) => until(async () => (await banner(s)).length > 0, ms, 250);
+// What the page holds about rings when a banner check fails (evidence for script fault versus product fault).
+const ringDiag = (s) => s.page.evaluate(() => {
+  const l = document.querySelector('#phone-ring-layer');
+  const r = window.phoneRinger;
+  const nm = window.npcManager;
+  return { layer: l ? l.innerHTML.slice(0, 300) : 'no #phone-ring-layer', layerDisplay: l ? getComputedStyle(l).display : null,
+    ringerState: r ? { forced: r.stateOf?.('caller_forced'), voicemail: r.stateOf?.('caller_voicemail'), blocked: r.ringBlocked?.(), closed: r.isClosed?.(), suspended: r.isSuspended?.(), active: r.callActive?.() } : null,
+    blocking: (() => { try { const st = window.__test.getState(); return { mg: st.activeMinigame ? JSON.stringify(st.activeMinigame).slice(0, 200) : null, blk: st.player?.blocking || false }; } catch (e) { return String(e); } })(),
+    pending: Array.from(nm.npcs.values()).filter((n) => n.npcType === 'phone' && n.pendingCall).map((n) => `${n.id}:${JSON.stringify(n.pendingCall).slice(0, 120)}`),
+    bodyBanners: document.querySelectorAll('.incoming-call').length, phoneOpen: !!document.querySelector('.phone-messages-container') };
+});
+// A reload can leave a conversation window open over the world (a ring waits for it by design); a player closes it, so the proof does too, and says so.
+const checkBanner = async (s, ms, msg) => {
+  let ok = await bannerUp(s, 6000);
+  if (!ok) {
+    const d = await ringDiag(s); log('  DIAG ' + JSON.stringify(d));
+    if (d.blocking?.mg) { log('  a conversation window is open over the world, so the ringer is holding the ring; closing it as a player would'); await s.settle(); ok = await bannerUp(s, ms); }
+  }
+  check(ok, msg); return ok;
+};
 async function answerAndGoodbye(s) {
   await s.page.click('.incoming-call-answer');
   await s.page.waitForSelector('.phone-messages-container', { timeout: 10000 });
@@ -479,7 +499,7 @@ MODES.calls = async () => {
   const beforeRows = (await readPhone(s))[FC].rows;
   m = s.mark();
   await s.reload();
-  check(await bannerUp(s, 20000), 'after the reload the forced call rings again');
+  await checkBanner(s, 20000, 'after the reload the forced call rings again');
   await syncNow(s); await quiet(s);
   const afterPuts = puts4(s, m, FC);
   log(`  after the reload: ${afterPuts.map((p) => kindOf(p.phone[FC]) + ' ' + p.phoneBytes + ' B').join(' | ') || 'no PUT carried the contact'}`);
@@ -489,13 +509,13 @@ MODES.calls = async () => {
   check(!!stored.state[FC]?.pendingCall?.forced?.length, 'the stored slot still holds the forced call');
   // a second reload with the call still ringing
   await s.reload();
-  check(await bannerUp(s, 20000), 'a second reload: it rings again');
+  await checkBanner(s, 20000, 'a second reload: it rings again');
   // 3. voicemail: ring the withheld caller, let it go unanswered, reload while it is held
   await answerAndGoodbye(s).catch((e) => log('  note: ' + String(e).slice(0, 120)));
   await syncNow(s); await quiet(s);
   m = s.mark();
   await s.page.evaluate(() => window.eventDispatcher.emit('ring_voicemail', {})); // no lever exists for it; a game event, as a lever's emit_event is
-  check(await bannerUp(s, 8000), 'the withheld caller rings');
+  await checkBanner(s, 8000, 'the withheld caller rings');
   await sleep(1500);
   await syncNow(s); await quiet(s);
   const slotPut = puts4(s, m, VM).find((p) => isDelta(p.phone[VM]) && p.phone[VM].pendingCall);
