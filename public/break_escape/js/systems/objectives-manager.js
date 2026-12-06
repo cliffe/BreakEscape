@@ -1368,6 +1368,11 @@ export class ObjectivesManager {
     this._runLoadCompletions();
   }
 
+  /** True while a collect task restored at its target waits for its listener (the panel's waitingLine). */
+  isWaitingForListener(taskId) {
+    return this._loadCompletions.has(taskId);
+  }
+
   /** An NPC walked into another room: a waiting person listener may now be in the player's room. */
   onNpcRoomChanged(_npcId) {
     this._runLoadCompletions();
