@@ -171,7 +171,7 @@ const dir = mkdtempSync(join(tmpdir(), 'phone-lookup-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 const files = readdirSync(join(js, 'minigames/osint-browser')).filter((f) => f.endsWith('.js')).map((f) => `minigames/osint-browser/${f}`);
 for (const rel of [...files, 'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
-    'minigames/pretext-prep/pretext-card.js', 'minigames/mail-client/mail-composer.js', 'systems/phish-rules.js',
+    'minigames/pretext-prep/pretext-card.js', 'minigames/pretext-prep/pretext-hint.js', 'minigames/mail-client/mail-composer.js', 'systems/phish-rules.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/global-writer.js', 'systems/social-intel.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));

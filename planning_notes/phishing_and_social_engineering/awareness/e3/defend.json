@@ -580,6 +580,11 @@
               "default": "This is the real Gordon, giving the same four facts as the earlier caller. The facts couldn't tell them apart; the callback could. Ring him back and reset it. Refusing would leave a real colleague stuck, so if you're unsure, offer the callback rather than saying no."
             }
           },
+          "truth": {
+            "reportReplyByVerdict": {
+              "trust": "That really was Gordon, so no harm done this time. But there's another caller already holding with the same four facts, and you had no way to tell him from this morning's impostor. A desk that resets without ringing back is the one they queue for."
+            }
+          },
           "callback": {
             "prompt": "Which number do you ring?",
             "options": [

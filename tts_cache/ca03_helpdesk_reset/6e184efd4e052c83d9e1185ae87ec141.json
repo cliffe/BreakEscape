@@ -1,0 +1,13 @@
+{
+  "key": "6e184efd4e052c83d9e1185ae87ec141",
+  "npc": "darren_price",
+  "text": "Good. She hung up and kept that number to herself.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T14:30:49Z"
+}
