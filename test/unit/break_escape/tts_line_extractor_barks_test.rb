@@ -69,7 +69,7 @@ module BreakEscape
       barks = ex.entries.select { |e| e.path == 'npc.bark' }.map { |b| [b.npc_id, b.text] }
       assert_equal [['ffion_rees', 'Charger, charger... I know I left it here somewhere.'],
                     ['zainab_hussain', "That's my laptop. Can I help you?"],
-                    ['yusuf_demir', 'Ffion? Ffion! Zainab, get the first-aid kit.']].sort, barks.sort
+                    ['yusuf_demir', 'Ffion? Ffion! Can you hear me?']].sort, barks.sort
     end
 
     # M1: the client strips the NPC's own "Name:" prefix (phoneBarkText) before /tts,

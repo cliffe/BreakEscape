@@ -28,6 +28,7 @@ VAR victoria_fate = "" // Synced scenario global: Sterling's fate (recruited/arr
 VAR usb_seen = false
 VAR lore_directive_found = false
 VAR roster_seen = false
+VAR ffion_said_zero_day = false // Synced scenario global (A14): set when Ffion has used the name Zero Day, so the training-programmes choice only appears once the player has heard it
 // Pass 4 synced globals. receptionist_ko: she noticed the empty front desk (fix 2).
 // clone_call_done: set when the night-transition scene plays, so from then on it
 // is night (fix 3); mission_phase flips while the player is still in her room.
@@ -165,7 +166,7 @@ Victoria Sterling: Competent is cheap. That's not why you're here.
     # influence_increased
     Victoria Sterling: "Real impact." Good. Let's talk about what that means.
     -> philosophy_intro
-* [I've heard Zero Day's training programmes are... unconventional.]
+* {ffion_said_zero_day} [I've heard Zero Day's training programmes are... unconventional.]
     ~ victoria_influence = victoria_influence + 5
     # influence_increased
     ~ victoria_suspicious = victoria_suspicious + 5
@@ -189,7 +190,7 @@ Victoria Sterling: You find a hole and do the decent thing. The vendor sits on i
 * [Researchers deserve fair pay for what they find.]
     ~ victoria_influence = victoria_influence + 15
     # influence_increased
-    Victoria Sterling: Good. You'd be amazed how many people choke on that sentence.
+    Victoria Sterling: Good. Most candidates choke on that sentence.
     -> market_efficiency_pitch
 * [This sounds like you're advocating selling vulnerabilities.]
     ~ victoria_influence = victoria_influence - 5
@@ -278,13 +279,13 @@ Victoria Sterling: We find it, we price it, and we find the somebody.
 * [And what do the buyers do with these exploits?]
     ~ victoria_influence = victoria_influence + 5
     # influence_increased
-    Victoria Sterling: Everyone asks that in their first week. Nobody asks it in their second.
+    Victoria Sterling: That's up to them. I sell the vulnerability. I don't follow it home.
     -> moral_rationalization
 * [And you don't care what the buyers do? That's wilful ignorance.]
     ~ victoria_influence = victoria_influence - 10
     # influence_decreased
     ~ victoria_suspicious = victoria_suspicious + 10
-    Victoria Sterling: Wilful. Yes. It's the only kind of ignorance worth paying for.
+    Victoria Sterling: Wilful, yes. I'd rather not know what they do with it.
     { victoria_suspicious >= 10 and not suspicion_warned:
         ~ suspicion_warned = true
         Narrator: Her smile stays exactly where it was. Her eyes don't. A recruit wouldn't have said that.
@@ -347,12 +348,12 @@ Narrator: She waits. When you don't fill the silence, she does.
 ~ victoria_influence = victoria_influence + 10
 # influence_increased
 Victoria Sterling: Most people draw it wherever they stop understanding the work.
-Victoria Sterling: I don't make holes. I find them, and I'm honest about the invoice.
+Victoria Sterling: I don't make the holes. I find them and put a price on them.
 -> hub
 
 === ethics_response_pragmatic ===
 #speaker:victoria_sterling
-Victoria Sterling: Good. Indignation is cheap, and it pays nobody's rent.
+Victoria Sterling: Good. Then we'll get on.
 ~ victoria_influence = victoria_influence + 10
 # influence_increased
 ~ victoria_trusts_player = true
@@ -479,7 +480,7 @@ Narrator: Back at the board. The cloner finds her card again and starts a fresh 
 // asked_lab_* flags survive a reload). This sticky fallback keeps the knot from ever
 // running dry, however many reloads land mid-read.
 + [What do the students find hardest?]
-    Victoria Sterling: Patience. They want root in the first minute. The good ones wait.
+    Victoria Sterling: Patience. They want root in the first minute. The ones who last learn to wait.
     -> clone_check_1
 
 === clone_check_1 ===
@@ -543,14 +544,14 @@ Victoria Sterling: You ask questions like someone taking notes. I like that in s
 }
 // Pass 2 blind fixes: "Nearly there. Keep her talking." read as a game prompt.
 Narrator: Against your leg, the cloner is still working. A few seconds more.
-* [Skills are cheap. Knowing where to sell them isn't.]
+* [Anyone can find a hole. Knowing who'll pay for it is rarer.]
     ~ cloner_deflection = "flattery"
     #set_global:cloner_deflection:flattery
     ~ victoria_influence = victoria_influence + 10
     # influence_increased
     Victoria Sterling: Exactly. Which is why my researchers are paid like surgeons.
     -> clone_complete
-* [This lab can't have been cheap to build.]
+* [This lab must have cost a fortune to build.]
     ~ cloner_deflection = "diagram"
     #set_global:cloner_deflection:diagram
     Narrator: Your eyes stay on the network diagram.
@@ -612,12 +613,12 @@ Victoria Sterling: That's enough philosophy for one afternoon. The programme sta
     Victoria Sterling: Good. I'll have the enrolment details sent over.
     -> meeting_end
 * [Let me think it over.]
-    Victoria Sterling: Do. The good ones always want a night on it.
+    Victoria Sterling: Do. Sleep on it.
     -> meeting_end
 * [Thanks for being straight with me.]
     ~ victoria_influence = victoria_influence + 5
     # influence_increased
-    Victoria Sterling: I'm always straight with people. It's the cheapest way to be believed.
+    Victoria Sterling: I'm always straight with people. It saves time.
     -> meeting_end
 
 === meeting_end ===
@@ -667,7 +668,7 @@ Victoria Sterling: You came back after hours. Recruits don't do that.
         Victoria Sterling: And you told me this was exactly the work you'd been looking for. I believed you. That's the part I mind.
     }
   - victoria_test_answer == "hedged":
-    Victoria Sterling: Report it and bill them anyway, you said. I took that for greed. It was a conscience keeping its options open.
+    Victoria Sterling: Report it and bill them anyway, you said. I took that for greed. I was wrong.
   - else:
     // Only after a reload or a chat closed before the test.
     Victoria Sterling: You were very easy to like this afternoon. That should have worried me sooner.
@@ -708,7 +709,7 @@ Victoria Sterling: You came back after hours. Recruits don't do that.
     Victoria Sterling: I sold a vulnerability. What a buyer builds with it is a buyer's problem.
     Victoria Sterling: Your Ghost liked to tell people they wrote that exploit themselves. They bought it from me, hospital premium and all.
     ++ [A premium for a hospital. You priced the bodies in.]
-        Victoria Sterling: I priced the urgency in. Hospitals pay fast, and they pay quietly. That isn't cruelty. It's arithmetic.
+        Victoria Sterling: I priced the urgency in. Hospitals pay fast, and they pay quietly. I didn't do it to be cruel.
         -> the_reckoning
 * {usb_seen or lore_directive_found or roster_seen} [I've been through your office{sable_named or transaction_log_read or revelation_heard:, Sable}. Your desk. Your files.]
     ~ victoria_night_opened = true
@@ -725,7 +726,7 @@ Victoria Sterling: You want the confession. The tears for the ward.
 Victoria Sterling: I read what that ward cost, down to the number. It didn't change my mind.
 // D4-14: on the St. Catherine's route she has just made this defence.
 { not came_via_hospital:
-    Victoria Sterling: Vulnerabilities are facts. Someone will always sell the facts. Better a professional who logs the sale than a criminal who doesn't.
+    Victoria Sterling: Someone was always going to sell it. I keep better records.
 }
 + [That's the story you tell yourself so you can sleep.]
     Victoria Sterling: I sleep perfectly. That's the part people like you can never forgive.
@@ -773,7 +774,7 @@ Victoria Sterling: So decide what you actually want from the next thirty seconds
 === confrontation_decision ===
 ~ victoria_decision_reached = true
 // P1: the deal needs the drive from her desk. Without it she declines once.
-+ {usb_seen or lore_directive_found} [I have your Phase 2 directive. Give me the Architect and I'll fight for a deal. Not immunity. #ending_check]
++ {usb_seen or lore_directive_found} [Work for us from inside. Feed us Phase 2, stay out of a cell. #ending_check]
     -> confrontation_recruit
 + {not (usb_seen or lore_directive_found) and not recruit_refused} [Work for us.]
     -> recruit_declined
@@ -782,7 +783,7 @@ Victoria Sterling: So decide what you actually want from the next thirty seconds
 + [Go. I've got what I need off your servers. You're just the signature now. #ending_check]
     -> confrontation_escape
 // Only while something optional is still open (whiteboard, roster, the drive once found, Danny).
-+ {(night_explored and not whiteboard_decoded) or (exec_wing_night and (not roster_decoded or danny_fate == "")) or ((usb_seen or lore_directive_found) and not directive_decoded)} [Not yet. There's something I want to finish first.]
++ {(night_explored and not whiteboard_decoded) or (exec_wing_night and not roster_decoded) or danny_fate == "" or ((usb_seen or lore_directive_found) and not directive_decoded)} [Not yet. There's something I want to finish first.]
     ~ confront_held = true
     Narrator: Sterling hasn't left.
     ~ idle_quiet = true
@@ -798,7 +799,10 @@ Victoria Sterling: Still one move. Choose it.
 
 === confrontation_recruit ===
 #speaker:victoria_sterling
-Victoria Sterling: Not immunity. At least you're honest.
+Victoria Sterling: A desk instead of a cell. Fine.
+{ danny_fate == "protected":
+    Victoria Sterling: And Foster's statement stays sealed, I assume. He won't enjoy that.
+}
 Victoria Sterling: Then you already have the what. I'm the when.
 Narrator: She lets the bag slide off her shoulder onto the desk.
 Victoria Sterling: I don't have the Architect's name. Nobody does. But I have the comms protocol, the rails the money moves on, and the Phase 2 window.
@@ -816,6 +820,7 @@ Victoria Sterling: You didn't move me. You're simply a better bet than a shallow
 Narrator: You put yourself between Victoria and the door. She measures the distance, the odds, and lets the bag drop.
 Victoria Sterling: You understand this stops nothing. I'm a desk. They'll have it filled by Monday. #delivery: quietly
 Victoria Sterling: The evidence is real. The name is real. And none of it reaches the Architect. Enjoy the paperwork.
+Narrator: Two of ours come up the stairs for her.
 ~ victoria_fate = "arrested"
 #set_global:victoria_fate:arrested
 #complete_task:victoria_choice_made

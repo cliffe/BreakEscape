@@ -118,7 +118,7 @@ Pronoun check (6 Dec, grep of ink dialogue, `sc` text, observations and phone te
 
 ### Netherton and Nightshade
 - Netherton: briefing; frames the operation. In the debrief only as reported by HaX.
-- Nightshade: builds the relayed card copy if Sterling is knocked out before the clone (`hax:on_victoria_ko_card` "Nightshade lifted its keys from the reader logs": "its" is the card).
+- Nightshade: builds the relayed card copy if Sterling is knocked out before the clone (`hax:on_victoria_ko_card` "Nightshade had a sniffer on the conference reader and caught her keys (A13, 6 Dec; was "lifted its keys from the reader logs"); the relay copy is the fallback, HaX now says take or clone her own card first. Old quote: "Nightshade lifted its keys from the reader logs": "its" is the card).
 
 ## 5. World facts
 
@@ -259,7 +259,7 @@ Real = the source disagrees with itself. No game file was changed.
 | 18 | Danny: "I'd know you." | Not real | `danny:start` | He knows the staff. Keep |
 | 19 | Debrief: Danny "halfway to us before you got there" (KO before a choice) | Real, minor. FIXED 2026-12-06 (ND-14: "His notes say he'd thought about coming to us. You took the choice out of his hands.") | `closing:danny_discussion` vs no in-game sign beyond his unsent notes ("I should go to someone." in his unsent notes, `sc`) | Soften to "His notes say he was about to come to us", or keep as HaX's read of the PC |
 | 20 | Debrief overnight facts | Not real | `closing` "Concussed"; "contacts at the other cells"; "she priced a hospital"; "Sterling swears she's never met them" (recruited or arrested only) | HaX learned them overnight; gates fit |
-| 21 | Debrief "St. Catherine's was a trial run" vs "proof of concept" | Not real | `closing:directive_substance` escape branch quotes Sterling; other branches "a trial run" | Branch-matched |
+| 21 | Debrief "St. Catherine's was a trial run" vs "proof of concept" | CLOSED 2026-12-06 (A9: the directive speech with "a trial run" is cut; only Sterling's own "proof of concept" remains in her escape line) |  `closing:directive_substance` escape branch quotes Sterling; other branches "a trial run" | Branch-matched |
 | 22 | Danny's KO custody vs hospital bed | Not real | `closing` "protective custody" (KO before a choice) vs `closing:danny_ko_after_choice` "hospital bed" (KO after) | Separate branches; both can hold |
 | 23 | Lab as student training | Not real (lie) | `vic` "My students break real things." vs `sc` ftp note "We rehearse the St. Catherine's delivery on this box before every healthcare job." (FTP box note) | Cover story; see "not real" list |
 | 24 | Guard loop comment | Real (comment only) | `sc` Terry comment "a 13 s loop" and "a loop of about 12 s" (same comment, guard patrol timing) | Fix the comment |
@@ -273,3 +273,20 @@ Real = the source disagrees with itself. No game file was changed.
 - "I sold a vulnerability. What a buyer builds with it is a buyer's problem." (`vic`): the invoice bills target selection.
 - Terry's "I'm calling the police.": a threat; no police event exists (`terry:hostile_confrontation` goes to "The guard reaches for his radio" and a hostile fight; `sc` mentions police only in a comment).
 - "As far as Zero Day knows, he's off sick with stress." (`closing`, recruited route): SAFETYNET's cover for Danny.
+
+
+## 10. Direct-build changes, 6 Dec (A4, A6, A7, A9, A10, A11, A13, A14, A15, A16, A19, ND-11, LDO-5, LDO-7)
+
+- A4: Ffion's desk phone rings as she signs the player in; she says she will buzz them through the conference reader, "give me a minute", and does not. `ffion:start` sign-in branches. The day clone is still the way through. LDO-5: aim `act1_gain_access`, task `clone_reception_badge` and the Building Directory no longer say a visitor stops at reception (the executive wing is staff only; the conference reader wants a staff badge).
+- A6: `hax:on_architect_directive_found` now says the plan "goes after hospitals running on generator" when the drive is found. Dates (winter) and names stay for the decode.
+- A7/N25: `sc` lore_fragment_1 is now "ZERO DAY: NIGHT TEAM INDUCTION" and ends with "survey job ZD-S-214" (healthcare site list) and that surveys are drawn up in the office across the corridor from Sterling's. NEW FACT: the job id is `ZD-S-214`; the briefing/FTP-note rewrite (A1) must use the same id, not Danny's name. The aphorism house line is cut.
+- A16: `sc` lore_fragment_2 is the "ACCESS KIT CATALOGUE": old public bugs, the product is the working kit plus the live target list. Prices and invoice id unchanged. The Friday release date (A2) is NOT added yet.
+- A9: debrief cut. Gone: network recap, Netherton lines, the directive speech and its menu, the Architect revelation menu, the next-assignment menus. Kept: stealth/guard lines, per-fate Victoria menus (trust gains kept), Danny lines and reply menu, one decoder line (ND-15), the sites line (ND-2 recruited: patched over a month as routine; ND-10 others: "rung before breakfast"; ND-13 no-sites: "Danny Foster's survey"), paper-trail line, approach line, trust line, aftermath, optional security recap (one question) and a closing line. `handler_trust` bands moved from 70 to 60 because the cut revelation menu gave +10.
+- ND-7: missing history/catalogue lines now say "was in the cabinet/safe, and you didn't open it". The arrested credits line "SEIZED WITH THE MARKETPLACE ... ledger isn't in our hands" and the "still in the safe" line are unchanged (owner if the credit is wanted).
+- ND-11: security recap says a reader in a bag, a few seconds close up, copies a MIFARE Classic badge (no arm's-length claim). Badge-reader room data not checked.
+- A10: a mapping on the night_transition NPC (last in its list) sets `exec_wing_night` and unlocks aim `search_executive_office` when `night_confrontation_ready` flips; "Not yet" now shows whenever `danny_fate == ""`.
+- A11: Sterling's aphorisms trimmed (about one per exchange). A15: the recruit choice reads "Work for us from inside. Feed us Phase 2, stay out of a cell."; her reply is "A desk instead of a cell. Fine." plus, if Danny is protected, "And Foster's statement stays sealed, I assume. He won't enjoy that."
+- A14: new synced global `ffion_said_zero_day` (set when Ffion says the name Zero Day, influence >= 10); Sterling's "training programmes" choice needs it.
+- A19: `vic:confrontation_arrest` ends with the narrator line "Two of ours come up the stairs for her."
+- LDO-7: Yusuf's bark on Ffion's knock-out is "Ffion? Ffion! Can you hear me?"
+- Section 9 rows settled: 21 (above). Rows tied to A1/A2/A3/A8 stay open.
