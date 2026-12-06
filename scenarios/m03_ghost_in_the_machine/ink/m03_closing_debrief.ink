@@ -245,7 +245,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
     }
 - else:
     // Pass 5 (R1-3): neutral, so it reads true for a player who never saw the drive.
-    Agent HaX: The search team found a drive in Sterling's desk this morning. It's the Architect's directive, and Command has it.
+    Agent HaX: The search team found a drive in Sterling's desk this morning. Phase 2 is the grid this winter, then hospitals on generator.
 }
 -> architect_investigation
 
@@ -431,7 +431,7 @@ Agent HaX: We picked him up this morning. He'll be explaining himself from a hos
 === security_recap ===
 #speaker:agent_0x99
 { reception_badge_cloned or victoria_card_cloned:
-    Agent HaX: Their badges were MIFARE Classic. A reader in a bag, a few seconds close up, and you have a copy.
+    Agent HaX: Their badges were MIFARE Classic. A reader in a pocket, a few seconds close up, and you have a copy.
 }
 { draft_seen or roster_seen:
     Agent HaX: The CEO's password was the house reset default, printed on a slip on her own monitor.
@@ -455,7 +455,7 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
         Agent HaX: The drive wasn't the only paper you left behind.
     }
     { not lore_history_found:
-        Agent HaX: Their own history of the firm was in Sterling's filing cabinet, and you didn't open it.
+        Agent HaX: Their night-team induction sheet was in Sterling's filing cabinet, and you didn't open it.
     }
     { not (catalogue_seen or lore_catalogue_found):
         Agent HaX: The exploit catalogue was in the wall safe, and you didn't open it.
@@ -544,7 +544,7 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
 
 === closing ===
 #speaker:agent_0x99
-Agent HaX: We see where ENTROPY surfaces next. Go home and get some sleep.
+Agent HaX: Next, we find where ENTROPY turns up. Go home and get some sleep.
 // The conclusion aim's last task completes HERE, so bond_visualiser and the
 // credits come after the debrief, not over it.
 #complete_task:hear_debrief

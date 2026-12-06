@@ -230,7 +230,10 @@ Victoria Sterling: What matters is who knows first, and who pays them for knowin
     // Pass 2 blind fixes: the old "Go on." / "What else?" / "Ask." read as filler.
     Victoria Sterling: {&What else would you like to know?|There's a board behind me, if you've run out of questions.|Ask. I'll tell you if it's above your pay grade.}
 }
-+ {not topic_zero_day_philosophy} [What is Zero Day actually for?]
+// R1 fix (M6): the name Zero Day is only offered once Ffion has said it; otherwise the same topic is asked without it.
++ {not topic_zero_day_philosophy && ffion_said_zero_day} [What is Zero Day actually for?]
+    -> zero_day_philosophy
++ {not topic_zero_day_philosophy && not ffion_said_zero_day} [What's the training side actually for?]
     -> zero_day_philosophy
 + {not topic_ethics} [Can I ask about the ethics of it?]
     -> ethics_discussion
@@ -801,9 +804,10 @@ Victoria Sterling: Still one move. Choose it.
 #speaker:victoria_sterling
 Victoria Sterling: A desk instead of a cell. Fine.
 { danny_fate == "protected":
-    Victoria Sterling: And Foster's statement stays sealed, I assume. He won't enjoy that.
+    // R1 fix (M5): she only knows the player has met him, not what he said to SAFETYNET.
+    Victoria Sterling: And Foster. Whatever he's told you, he keeps quiet now, or I'm no use to you.
 }
-Victoria Sterling: Then you already have the what. I'm the when.
+Victoria Sterling: You've seen the directive, so you have the what. I'm the when.
 Narrator: She lets the bag slide off her shoulder onto the desk.
 Victoria Sterling: I don't have the Architect's name. Nobody does. But I have the comms protocol, the rails the money moves on, and the Phase 2 window.
 Victoria Sterling: The window opens in weeks. Some of what they bought from me is already installed.

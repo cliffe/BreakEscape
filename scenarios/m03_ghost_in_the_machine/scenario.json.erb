@@ -286,7 +286,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
         {
           "taskId": "clone_rfid_card",
           "title": "Clone Sterling's executive keycard",
-          "description": "Her card opens the server room. It has custom keys: the cloner needs to stay close to it for the whole read, then runs Darkside for about thirty seconds.",
+          "description": "Her card opens the server room. It has custom keys: stay close for the whole read, then run Darkside in the cloner. It takes about thirty seconds.",
           "type": "custom",
           "status": "active"
         },
@@ -373,7 +373,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     {
       "aimId": "search_executive_office",
       "title": "Search Sterling's Office",
-      "description": "Sterling's private office holds the client roster and the paper trail. Get through the door and crack her machine. The consultant who mapped the hospital works across the corridor.",
+      "description": "Sterling's private office holds the client roster and the paper trail. Get through the door and crack her machine.",
       "status": "locked",
       "order": 2,
       <%# P1-30: opens on the first night-time entry to the executive wing, not with
@@ -401,8 +401,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
         {
           "_comment": "P1-29: Danny's optional task sits with the executive wing he works in (round 1 put it under the server room aim). Settle Accounts is story-gated, so this can't reveal it early.",
           "taskId": "danny_choice_made",
-          "title": "Talk to the consultant, Danny Foster",
-          "description": "He works in the office across the corridor from Sterling's. He drew the hospital survey. What happens to him may come down to you.",
+          "title": "Find who drew survey ZD-S-214",
+          "description": "Target surveys are drawn up in this wing. Whoever drew it knows which hospital is next. What happens to them may come down to you.",
           "type": "custom",
           "status": "active",
           "optional": true
@@ -786,7 +786,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "A4 fix pass (S7): at night she has come back for her charger. One bark the first time the player walks into reception after the night turn, before she has spoken to them at night, so her being at the desk at eleven reads as on purpose. Her chat opens on different words.",
               "eventPattern": "room_entered:reception_lobby",
-              "condition": "globalVars.clone_call_done === true && globalVars.receptionist_ko !== true && !globalVars.ffion_night_story",
+              "condition": "globalVars.clone_call_done === true && globalVars.receptionist_ko !== true && globalVars.receptionist_ko_day !== true && !globalVars.ffion_night_story",
               "onceOnly": true,
               "bark": "Charger, charger... I know I left it here somewhere.",
               "barkDelay": 400
@@ -806,14 +806,21 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "A18 (m03 story rework), appended last (index rule): a day-knocked-out Ffion no longer lies at reception at night. The night-transition line already says 'before anyone wonders why the front desk is empty'. Hides when the night turn lands.",
               "eventPattern": "global_variable_changed:clone_call_done",
-              "condition": "value === true && globalVars.receptionist_ko === true",
+              "condition": "value === true && globalVars.receptionist_ko_day === true",
               "setVisible": false
             },
             {
               "_comment": "A18 reload twin (same pattern as the NO-21 twin above: setVisible is idempotent, not onceOnly): a reload in reception at night keeps her gone.",
               "eventPattern": "room_entered:reception_lobby",
-              "condition": "globalVars.clone_call_done === true && globalVars.receptionist_ko === true",
+              "condition": "globalVars.clone_call_done === true && globalVars.receptionist_ko_day === true",
               "setVisible": false
+            },
+            {
+              "_comment": "R1 fix (m10), appended last (index 7; the two A18 conditions above were edited in place, indexes unchanged): records that she was knocked out by DAY, so the A18 hides do not also catch a Ffion knocked out at night. The condition tests clone_call_done, not the flag it sets.",
+              "eventPattern": "npc_ko:ffion_rees",
+              "condition": "globalVars.clone_call_done !== true",
+              "onceOnly": true,
+              "setGlobal": { "receptionist_ko_day": true }
             }
           ],
           "rfidCard": {
@@ -1039,7 +1046,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "setGlobal": { "conference_reader_tried": true, "staff_badge_task_shown": true },
               "unlockTask": "copy_staff_badge",
-              "sendTimedMessage": { "delay": 1500, "message": "That reader wants a staff badge. The receptionist wears one." }
+              "sendTimedMessage": { "delay": 1500, "message": "That reader won't take a visitor pass." }
             },
             {
               "_comment": "Pass 4 round 2: delay 0 so the warning lands as the player walks in, before they reach the guard or the door. exec_wing_entered lets the debrief tell 'never went near him' from 'went near him and never got caught'. P1-21: condition makes this disjoint from the hear_debrief backstop on the same pattern.",
@@ -1047,7 +1054,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done === true",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true },
-              "sendTimedMessage": { "delay": 0, "message": "Sterling's office is keyed. A guard works this corridor. If he sees you, he stops you. If he sees you picking, he won't stop at talking." }
+              "sendTimedMessage": { "delay": 0, "message": "Sterling's office is keyed, and a guard works this corridor. If he sees you, he stops you. Seen picking, he won't stop at talking." }
             },
             {
               "eventPattern": "room_entered:server_room",
@@ -2075,7 +2082,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "contents": [
             {
               "type": "text_file",
-              "name": "Zero Day: A Brief History",
+              "name": "Night Team Induction Sheet",
               "takeable": true,
               "readable": true,
               "text": "<%= json_escape(lore_fragment_1) %>",
@@ -2096,7 +2103,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "postitNote": "IT reset: Surname plus the year the firm was founded. Change it!",
           "showPostit": true,
           "difficulty": "medium",
-          "observations": "Victoria Sterling's executive computer, password protected. IT reset it on Tuesday, and she hasn't been back to change it.",
+          "observations": "Victoria Sterling's executive computer, password protected. IT reset it on Tuesday, and the reset slip is still on the monitor.",
           "contents": [
             {
               "type": "text_file",
@@ -2128,7 +2135,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "position": "as-type:exec_desk_drawer",
           "takeable": false,
           "locked": false,
-          "observations": "A shallow compartment under the top drawer, not locked. Whatever she packed on Tuesday, she left this.",
+          "observations": "A shallow compartment under the top drawer, not locked.",
           "contents": [
             {
               "type": "text_file",
@@ -2270,6 +2277,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "guard_detection_count": 0,
     "guard_knocked_out": false,
     "receptionist_ko": false,
+    "receptionist_ko_day": false,
     "victoria_ko": false,
     "victoria_fate": "",
     "player_approach": "",

@@ -171,7 +171,7 @@ Agent HaX: Twenty-five thousand for the exploit, with a healthcare premium built
 // A1 opt 1: the night's open question. ZD-S-214 is the same job id as the night team
 // induction sheet (lore_fragment_1) and HaX's FTP text. Danny is not named here: the
 // player finds who drew the survey (Ffion, the induction sheet, the FTP text).
-Agent HaX: What we don't know is who's next. Ghost's invoice bills for survey job ZD-S-214, two hundred and fourteen hospitals. St. Catherine's was the pick.
+Agent HaX: What we don't know is who's next. Ghost paid for a survey of two hundred and fourteen hospitals, Zero Day job ZD-S-214.
 Agent HaX: Three things. One: clone Victoria Sterling's executive keycard. She's WhiteHat's CEO, and her card opens their server room.
 Agent HaX: Two: get onto their training network and pull the flags. Their records sit on a legacy distcc box.
 Agent HaX: Three: the paper trail. Client roster, the catalogue, the next hospital, and anything on what they call Phase 2.
@@ -207,7 +207,7 @@ Agent HaX: Victoria Sterling. WhiteHat's founder, a former conference speaker, a
 Agent HaX: In our files she runs the front for Zero Day, under their leader, 0day. Her sign-off name is Sable.
 * [And the Architect?]
     Agent HaX: Above 0day. The Architect coordinates the whole network.
-    Agent HaX: Her name's on the invoices. That's why she's the one you can reach.
+    Agent HaX: Sterling's name is on the invoices. That's why she's the one you can reach.
     ~ handler_trust = handler_trust + 5
     # influence_increased
     -> briefing_hub
@@ -228,7 +228,7 @@ Agent HaX: In our files she runs the front for Zero Day, under their leader, 0da
 // The method stays in HaX's phone hints (hint_rfid, hint_clone) and the lab sheet.
 Agent HaX: Two cards. The receptionist's staff badge opens the conference room. Sterling's executive card opens the server room.
 Agent 0x47 'Nightshade': The cloner reads a card from a few centimetres. A staff badge on factory keys copies in seconds.
-Agent 0x47 'Nightshade': Sterling's will have custom keys. Stay close while it reads, then it runs Darkside to crack them. About thirty seconds, and you wear the copy.
+Agent 0x47 'Nightshade': Sterling's will have custom keys. Stay close while it reads, then run Darkside to crack them. About thirty seconds, and you wear the copy.
 Agent HaX: Picks for anything keyed, the cloner for anything carded. No PIN cracker this time. Nightshade still has ours in pieces from St. Catherine's.
 * [What if she notices?]
     Agent HaX: Play the curious recruit. She loves talking about the work. The cloner is passive until you trigger it.

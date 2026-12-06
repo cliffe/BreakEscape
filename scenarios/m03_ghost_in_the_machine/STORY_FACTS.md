@@ -304,3 +304,16 @@ Real = the source disagrees with itself. No game file was changed.
 - A5: the briefing says what the cloner does and which two cards (Nightshade carries the tool lines); the whiteboard and the lanyard are no longer named there, nor in task `copy_staff_badge`, task `clone_rfid_card` (now "Clone Sterling's executive keycard"), HaX's conference-reader text ("That reader wants a staff badge. The receptionist wears one.") or Ffion's choice ("Lean in and let the cloner read her badge."). The exec-wing text drops "that's your pick kit". Methods stay in `hax:hint_rfid`, `hax:hint_clone` and the CyberChef observation (kept for A22).
 - Mission Brief (`scenario_brief`) now leads with the proven sale and "One of the others is next".
 
+
+## 12. Direct-build review round 1 fixes, 6 Dec
+- Phone call (M1): Ffion no longer turns to the phone before giving directions. The ring comes as the player leaves her hub (once, `ffion_phone_rang`). If the player is back with the reader tried and no badge clone, she says once that the call ran on and the buzzer is playing up (`buzzer_line_said`), and her hub offers the cloner choice.
+- Zero Day name (M6): Sterling's hub offers "What is Zero Day actually for?" only when `ffion_said_zero_day` is true; otherwise the same topic is asked as "What's the training side actually for?". Ffion's "What kind of training does Zero Day offer?" needs influence 10 or more.
+- Directive check (M2): all three answers say hospitals on generator; they differ in order and season. The right one is unchanged (grid storage and substations first, hospitals on generator, winter).
+- Phase 2 in the debrief (M3): a player who never found the drive hears "Phase 2 is the grid this winter, then hospitals on generator." A drive-finder hears it only in HaX's phone gist.
+- KO card (M4): a knocked-out Sterling drops her executive card; HaX says "Her card came off when she went down. Pick it up." The sniffer line is unchanged.
+- Sterling's knowledge (M5): if Danny is protected she says only that he keeps quiet now; the recruit reply "You've seen the directive, so you have the what" fits the drive-gated choice.
+- Darkside (M7): the player picks Darkside from the cloner menu after the read (about thirty seconds; closing the cloner cancels it). The whiteboard chat with Sterling is the card read. Briefing and task now say "run Darkside".
+- Night task (M8): aim and task no longer name Danny. Task `danny_choice_made` is "Find who drew survey ZD-S-214". Paths to Danny without optional talk: HaX's all-flags texts and `hint_danny`, Terry, Ffion's "who else works here", the induction sheet ("the office across the corridor from hers").
+- Induction sheet item renamed "Night Team Induction Sheet" (id `exec_filing_cabinet_content_0` unchanged). Debrief says "night-team induction sheet".
+- A18: `receptionist_ko_day` (declared, false) is set by an `npc_ko:ffion_rees` mapping appended last on Ffion's list (index 6) only before the night turn. The two A18 hides and the charger bark read it, so a Ffion knocked out at night is not hidden.
+- Reader text is "That reader won't take a visitor pass." The executive-wing text is 24 words. The executive computer says the reset slip is still on the monitor. The desk drawer says only "A shallow compartment under the top drawer, not locked."

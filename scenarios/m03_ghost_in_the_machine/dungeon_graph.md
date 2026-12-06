@@ -474,7 +474,7 @@ flowchart TD
   rc_flag_station_dropsite_36{"Drop-Site Terminal"}
   rc_npc_terry_mott_37("Terry Mott")
   rc_exec_filing_cabinet_38[["Filing Cabinet"]]
-  rc_obj39_39{"Zero Day: A Brief History"}
+  rc_obj39_39{"Night Team Induction Sheet"}
   rc_victoria_computer_40[["Executive Computer"]]
   rc_obj41_41{"Unsent email to the night team (raw source)"}
   rc_obj42_42{"Client Roster"}

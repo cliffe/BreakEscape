@@ -590,11 +590,11 @@ Go on. What does it say?
 -> directive_answer_choices
 
 === directive_answer_choices ===
-+ {not directive_decoded} [Substations first. Then hospital records, once the grid drops. Spring.]
++ {not directive_decoded} [Hospitals on generator first, then the substations while they're stretched. Winter.]
     -> directive_wrong
 + {not directive_decoded} [Grid storage and substations first. Then hospitals, once they're running on generator. Winter.]
     -> directive_right
-+ {not directive_decoded} [Grid storage first. Then water treatment, while hospitals run on generator. Before Christmas.]
++ {not directive_decoded} [Grid storage and substations first. Then hospitals, once they're running on generator. Next summer.]
     -> directive_wrong
 + [I haven't got it to read yet. I'll come back to you.]
     -> directive_later
@@ -630,7 +630,7 @@ Base64 first, then whatever's under it. Message me when it reads.
 #give_item:keycard:relayed_executive_keycard
 ~ relay_card_sent = true
 Well. That's one way to end a job interview.
-She's still wearing her card. Take it, or clone it while she's out.
+Her card came off when she went down. Pick it up.
 There's a spare in your kit anyway. Nightshade had a sniffer on the conference reader and caught her keys when she badged in.
 Either card opens the server room tonight.
 // Pass 5 (R1-1): say what to do next, not only what's in the kit.
