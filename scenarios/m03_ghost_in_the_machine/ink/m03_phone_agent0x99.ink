@@ -154,7 +154,7 @@ VAR hint_guard_hostile_given = false
     -> field_guides
 + {briefing_played and not victoria_card_cloned and not clone_call_done and not hint_rfid_given} [How do I clone these keycards?]
     -> hint_rfid
-+ {exec_wing_entered and not exec_office_entered and not hint_lockpicking_given} [How do I get past the locked doors?]
++ {clone_call_done and exec_wing_entered and not exec_office_entered and not hint_lockpicking_given} [How do I get past the locked doors?]
     -> hint_lockpicking
 + {exec_office_entered and not (draft_seen or roster_seen) and not hint_password_given} [How do I get into Sterling's computer?]
     -> hint_password
@@ -329,7 +329,7 @@ If the read drops, take her back to the board and start again.
 Two stages. Reception first. Talk to her and lean in by her lanyard, and the cloner reads her badge.
 Weak defaults: read it, crack it, save it. That opens the conference door.
 Then Sterling's executive card in the meeting. Custom keys: keep her talking while it reads, then run Darkside. About thirty seconds.
-Best moment's at the whiteboard. Keep her talking.
+Best moment's at the whiteboard.
 + [Read, crack, emulate. Got it.]
     That order every time. The server room won't open until you emulate her cracked card at the door.
     -> hub

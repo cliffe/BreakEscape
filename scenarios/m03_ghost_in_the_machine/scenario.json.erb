@@ -230,7 +230,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           { "text": "THE GUARD: LIED TO, AND BELIEVED", "style": "warning", "condition": "globalVars.guard_lie_believed === true && globalVars.guard_told_safetynet !== true && globalVars.guard_bribed !== true && globalVars.guard_knocked_out !== true" },
           { "text": "THE GUARD: PAID OFF, five hundred of ours in his pocket", "style": "warning", "condition": "globalVars.guard_bribed === true && globalVars.guard_knocked_out !== true" },
           { "text": "THE GUARD: TOLD WHO YOU WERE, AND RANG STERLING", "style": "warning", "condition": "globalVars.guard_told_safetynet === true && globalVars.guard_bribed !== true && globalVars.guard_knocked_out !== true" },
-          { "text": "THE GUARD: CAUGHT YOU, AND LET YOU GO", "style": "warning", "condition": "globalVars.guard_detection_count !== 0 && globalVars.guard_lie_believed !== true && globalVars.guard_told_safetynet !== true && globalVars.guard_bribed !== true && globalVars.guard_knocked_out !== true" },
+          { "text": "THE GUARD: CAUGHT YOU, AND KNOWS YOUR FACE", "style": "warning", "condition": "globalVars.guard_detection_count !== 0 && globalVars.guard_lie_believed !== true && globalVars.guard_told_safetynet !== true && globalVars.guard_bribed !== true && globalVars.guard_knocked_out !== true" },
           { "text": "PERFECT STEALTH: past the night guard unseen, with no excuses and no bribes", "style": "entry", "condition": "globalVars.guard_detection_count === 0 && globalVars.exec_office_entered === true && globalVars.guard_knocked_out !== true && globalVars.guard_told_safetynet !== true && globalVars.guard_bribed !== true && globalVars.guard_challenged !== true" },
           { "text": "" },
           { "text": "THE ARCHITECT: identity still unknown. Phase 2 looms.", "style": "warning" },
@@ -286,8 +286,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
         },
         {
           "taskId": "clone_rfid_card",
-          "title": "Clone Victoria's keycard at her whiteboard",
-          "description": "Ask Sterling about the training lab at her whiteboard and keep her talking while the cloner reads her card. Then run Darkside on the dump: about thirty seconds. It's your route into the server room.",
+          "title": "Clone Sterling's keycard at her whiteboard",
+          "description": "Ask Sterling about the training lab at her whiteboard and keep her talking while the cloner reads her card. Then run Darkside on the cloner: about thirty seconds. It's your route into the server room.",
           "type": "custom",
           "status": "active"
         },
@@ -1207,7 +1207,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.draft_seen === true",
               "onceOnly": true,
               "setGlobal": { "flag_http_submitted": true },
-              "sendTimedMessage": { "delay": 2000, "message": "Price list's in, decoded with the shift from Sterling's mail. Read the healthcare line." }
+              "sendTimedMessage": { "delay": 2000, "message": "Price list's in. That's the shift Sterling mails out. Read the healthcare line." }
             },
             {
               "_comment": "P3-3: a text that opens the revelation call when clicked (m02 A7 pattern), so the drop-site isn't closed under the player. revelation_heard is still set at the end of the call, so the all-flags text still waits for it.",
@@ -1277,7 +1277,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:night_confrontation_ready",
               "condition": "value === true && globalVars.victoria_ko !== true && globalVars.revelation_heard === true && globalVars.danny_fate === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Everything's off their network. Sterling's still in the conference room. Want a say in Danny Foster's fate? His office is in the executive wing -- go there first, then her." }
+              "sendTimedMessage": { "delay": 4000, "message": "Network's done. Sterling's still in the conference room. Want a say in Danny Foster's fate? Go to his office in the executive wing first." }
             },
             {
               "eventPattern": "global_variable_changed:night_confrontation_ready",
@@ -1340,7 +1340,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:revelation_heard",
               "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. Sterling's still in the conference room. Want a say in Danny Foster's fate? His office is in the executive wing -- go there first, then her." }
+              "sendTimedMessage": { "delay": 2000, "message": "Network's done. Sterling's still in the conference room. Want a say in Danny Foster's fate? Go to his office in the executive wing first." }
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
@@ -1407,10 +1407,10 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration'", "onceOnly": true, "setGlobal": { "wh_staff_upset": true } },
             { "_comment": "R2: witnessed only when a staffer is on their feet to see it (both KO'd means nobody saw). HaX's text (plan section 2) goes with the same test; wording as approved in DIALOGUE_SAMPLE.md.",
               "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && !globalVars.zainab_ko", "onceOnly": true, "setGlobal": { "wh_staff_witnessed": true },
-              "sendTimedMessage": { "delay": 6500, "message": "Her colleagues saw that. Get the badge and get through that door before anyone rings Sterling." } },
+              "sendTimedMessage": { "delay": 6500, "message": "Someone saw that. Get through that door before anyone rings Sterling." } },
             { "_comment": "R2: the other branch of the same test (the validator's condition grammar has no ||): Zainab down, Yusuf still up.",
               "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && globalVars.zainab_ko && !globalVars.yusuf_ko", "onceOnly": true, "setGlobal": { "wh_staff_witnessed": true },
-              "sendTimedMessage": { "delay": 6500, "message": "Her colleagues saw that. Get the badge and get through that door before anyone rings Sterling." } },
+              "sendTimedMessage": { "delay": 6500, "message": "Someone saw that. Get through that door before anyone rings Sterling." } },
             { "eventPattern": "global_variable_changed:wh_staff_attacked", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Leave the staff alone. You're here to clone cards, not start fights." } },
               { "_comment": "Server trust S9 (review m1): a pickup-set latch for the relayed item, so the re-offer does not rest on the has_* sync alone. Appended last (index rule).", "eventPattern": "item_picked_up:keycard", "condition": "data.itemId === 'relayed_executive_keycard'", "onceOnly": true, "setGlobal": { "relay_card_received": true } },
@@ -1899,7 +1899,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "Zero Day Price List",
               "takeable": true,
               "readable": true,
-              "text": "ZERO DAY SYNDICATE // Q4 PRICE LIST\nDecoded from the lab's web box. Sable moved it off ROT13 onto her own shift.\n\nLINE ITEM                          PRICE\nFile-transfer source backdoor (healthcare, 40% premium included)   25,000\nTarget selection consultation      on request",
+              "text": "ZERO DAY SYNDICATE // Q4 PRICE LIST\nDecoded from the lab's web box. Sable moved it off ROT13 onto her own shift.\n\nLINE ITEM                          PRICE\nFile-transfer source backdoor      25,000\n  (healthcare: 40% premium included)\nTarget selection consultation      on request",
               "observations": "The price board off the web box, decoded.",
               "puzzle_graph_role": "reward"
             },

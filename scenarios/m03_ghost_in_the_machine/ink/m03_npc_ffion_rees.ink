@@ -351,6 +351,7 @@ Ffion Rees: Is Ms. Sterling expecting you this late?
     ~ ffion_night_story = "sterling"
     #set_global:ffion_night_story:sterling
     Ffion Rees: Sounds like her. She does her best talking after hours. Night, then.
+    Narrator: She pulls her coat on and starts packing up.
     ~ hub_quiet = true
     #exit_conversation
     -> hub
@@ -358,6 +359,7 @@ Ffion Rees: Is Ms. Sterling expecting you this late?
     ~ ffion_night_story = "notebook"
     #set_global:ffion_night_story:notebook
     Ffion Rees: Go on, then. I'll tell the guard you're about, so he doesn't jump on you.
+    Narrator: She pulls her coat on and starts packing up.
     ~ hub_quiet = true
     #exit_conversation
     -> hub
@@ -365,6 +367,7 @@ Ffion Rees: Is Ms. Sterling expecting you this late?
     ~ ffion_night_story = "brushoff"
     #set_global:ffion_night_story:brushoff
     Ffion Rees: Right. Well. Suit yourself.
+    Narrator: She pulls her coat on and starts packing up.
     ~ hub_quiet = true
     #exit_conversation
     -> hub

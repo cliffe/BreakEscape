@@ -111,7 +111,7 @@ Agent HaX: There you are. Sit down before you fall down.
     Agent HaX: The guard clocked you {guard_detection_count == 2:twice|more than twice}. You got it done. Nobody's going to call it quiet.
 }
 { guard_told_safetynet:
-    Agent HaX: You told Sterling's own guard who you work for. He rang her the minute you'd walked off.
+    Agent HaX: You told Sterling's own guard who you work for. He had the phone out before you'd turned the corner.
 }
 // D187 (owner-approved): only a player who lied to Terry and was believed.
 { guard_lie_believed and not guard_told_safetynet and not guard_bribed:
