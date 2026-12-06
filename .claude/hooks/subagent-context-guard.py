@@ -13,6 +13,8 @@ each tool call and takes the context size of its latest API call.
   Opus reviewers (agent description says "review", model Opus) get 200k soft
   and 300k hard: about half their 150k goes on the starting context and their
   own reasoning, and a split review loses the understanding it had built.
+  Sonnet agents get a 170k soft note (hard stays 200k): the 150k note used to
+  land while a builder was running its own tests, so it stopped short of done.
 
 Main sessions (no agent_id in the payload) are left alone: they auto-compact.
 
@@ -21,6 +23,7 @@ Overrides:
   BE_HANDOVER_HARD_TOKENS   hard limit in tokens (default 200000)
   BE_REVIEW_SOFT_TOKENS, BE_REVIEW_HARD_TOKENS
                             limits for Opus reviewers (default 200000, 300000)
+  BE_SONNET_SOFT_TOKENS     soft limit for Sonnet agents (default 170000)
   $TMPDIR/claude-context-guard/threshold-<session_id>
                             "soft" or "soft,hard" for one session's subagents
                             (for testing the hook live; hard defaults to soft+50k)
@@ -36,6 +39,7 @@ DEFAULT_SOFT = 150_000
 DEFAULT_HARD = 200_000
 REVIEW_SOFT = 200_000
 REVIEW_HARD = 300_000
+SONNET_SOFT = 170_000
 STEP = 25_000
 TAIL_BYTES = 400_000
 STATE_DIR = os.path.join(tempfile.gettempdir(), "claude-context-guard")
@@ -91,17 +95,31 @@ def limits_for(session_id):
     return soft, max(env_int("BE_HANDOVER_HARD_TOKENS", DEFAULT_HARD), soft)
 
 
-def is_opus_review(transcript):
-    """Opus reviewer: the launch metadata names a review and the agent runs on Opus."""
+def read_meta(transcript):
     try:
         with open(transcript[:-len(".jsonl")] + ".meta.json") as f:
-            meta = json.load(f)
+            return json.load(f)
     except (OSError, ValueError):
-        return False
+        return {}
+
+
+def agent_model(meta):
+    """The model the agent runs on. The launch's "model" wins; pickedEffortModel
+    is the parent's model and says Opus even for a Sonnet launch."""
+    model = (meta.get("model") or "").lower()
+    if model:
+        return model
+    agent_type = (meta.get("agentType") or "").lower()
+    if agent_type.startswith(("opus", "fable", "sonnet", "haiku")):
+        return agent_type
+    return (meta.get("pickedEffortModel") or "").lower()
+
+
+def is_opus_review(meta):
+    """Opus reviewer: the launch metadata names a review and the agent runs on Opus."""
     if "review" not in (meta.get("description") or "").lower():
         return False
-    model = (meta.get("pickedEffortModel") or meta.get("agentType") or "").lower()
-    return "opus" in model
+    return "opus" in agent_model(meta)
 
 
 def read_state(path):
@@ -134,9 +152,13 @@ def main():
         return
     tokens = context_tokens(path)
     soft, hard = limits_for(payload.get("session_id", ""))
-    if is_opus_review(path) and soft == DEFAULT_SOFT and hard == DEFAULT_HARD:
-        soft = env_int("BE_REVIEW_SOFT_TOKENS", REVIEW_SOFT)
-        hard = max(env_int("BE_REVIEW_HARD_TOKENS", REVIEW_HARD), soft)
+    meta = read_meta(path)
+    if soft == DEFAULT_SOFT and hard == DEFAULT_HARD:
+        if is_opus_review(meta):
+            soft = env_int("BE_REVIEW_SOFT_TOKENS", REVIEW_SOFT)
+            hard = max(env_int("BE_REVIEW_HARD_TOKENS", REVIEW_HARD), soft)
+        elif "sonnet" in agent_model(meta):
+            soft = min(env_int("BE_SONNET_SOFT_TOKENS", SONNET_SOFT), hard)
     if tokens < soft:
         return
 
