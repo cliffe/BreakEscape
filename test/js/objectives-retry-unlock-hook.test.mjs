@@ -218,6 +218,20 @@ test('C9b forgotten after a first attempt too: a slow parent refused for good le
   assert.equal(status(h, 'enter_office'), 'active');
 });
 
+test('C9c the kept pickups go with the record when the window closes', async (t) => {
+  const { st, answer } = gated('open_cab');
+  const h = makeHarness(answer, { aims: [aimOf(notesChain(3))], delays: [] });
+  t.after(h.stop);
+  await h.m.completeTask('open_cab', { single: true });
+  notesPickup(h, 'n1');
+  assert.equal(h.m._missedPickups.size, 1, 'kept while the completion is pending');
+  st.reply = PLAIN_REFUSAL;
+  await h.m.drainRetryQueue();
+  assert.equal(h.m.retryQueue.size, 0);
+  assert.equal(h.m._missedWhileLocked.size, 0);
+  assert.equal(h.m._missedPickups.size, 0, 'forgotten with the record');
+});
+
 test('C10a quiet: a refused hook completion raises no Objective Blocked alert', async (t) => {
   const { st, answer } = gated('unlock_office', { other: { enter_office: PLAIN_REFUSAL } });
   const h = makeHarness(answer, { aims: [aimOf(roomChain())], delays: [] });
@@ -323,6 +337,11 @@ test('C13b notes-type collect task: short of the target at unlock keeps the coun
   t.after(h.stop);
   await h.m.completeTask('open_cab', { single: true });
   notesPickup(h, 'n1'); notesPickup(h, 'n2');
+  const progressPuts = [];
+  const realSync = h.m.syncTaskProgress.bind(h.m);
+  h.m.syncTaskProgress = (taskId, progress) => { progressPuts.push({ taskId, progress }); return realSync(taskId, progress); };
+  let notified = 0;
+  h.m.addListener(() => { notified += 1; });
   st.bad = false;
   await h.m.drainRetryQueue();
   await tick(30);
@@ -330,6 +349,9 @@ test('C13b notes-type collect task: short of the target at unlock keeps the coun
   assert.equal(child.status, 'active');
   assert.equal(child.currentCount, 2);
   assert.equal(h.count('collect_docs'), 0);
+  assert.equal(h.m._missedPickups.size, 0, 'the replayed record was dropped');
+  assert.deepEqual(progressPuts.filter((p) => p.taskId === 'collect_docs'), [{ taskId: 'collect_docs', progress: 2 }], 'one progress PUT carries the partial count');
+  assert.ok(notified > 0, 'a listener was told of the partial count');
   notesPickup(h, 'n3');
   assert.ok(await waitFor(() => child.status === 'completed'));
   assert.equal(h.reqs.find((r) => r.taskId === 'collect_docs').body.currentCount, 3);
@@ -349,6 +371,16 @@ test('C14 no double count: items both in the inventory and in the record count o
   assert.equal(child.currentCount, 2, 'two items, not four');
   assert.equal(child.status, 'active');
   assert.equal(h.count('collect_docs'), 0);
+});
+
+test('C14b the same pickup emitted many times keeps one entry', async (t) => {
+  const { answer } = gated('open_cab');
+  const h = makeHarness(answer, { aims: [aimOf(notesChain(3))], delays: [] });
+  t.after(h.stop);
+  await h.m.completeTask('open_cab', { single: true });
+  for (let i = 0; i < 50; i += 1) notesPickup(h, 'n1');
+  notesPickup(h, 'n2');
+  assert.equal(h.m._missedPickups.get('collect_docs').length, 2, 'one entry per item');
 });
 
 test('C15 a pickup that does not match the task is not kept', async (t) => {

@@ -1935,7 +1935,10 @@ export class ObjectivesManager {
   _recordMissedPickup(taskId, data) {
     this._missedWhileLocked.add(taskId);
     if (!this._missedPickups.has(taskId)) this._missedPickups.set(taskId, []);
-    this._missedPickups.get(taskId).push(data);
+    const held = this._missedPickups.get(taskId);
+    const key = data?.itemId || data?.itemName;
+    if (key && held.some(d => (d.itemId || d.itemName) === key)) return;
+    held.push(data);
   }
 
   /**
@@ -1947,7 +1950,9 @@ export class ObjectivesManager {
     if (!task || !this._missedWhileLocked.delete(task.taskId)) return;
     if (task.type === 'collect_items') {
       // Count what was picked up while locked the way the live handler does (a note goes to the
-      // Notepad and is never in the inventory), then raise the count to the inventory's if higher.
+      // Notepad and is never in the inventory), then take the inventory's count if it is higher. The
+      // two are a max, not a sum: items held from before the window and not in the record count only
+      // when they alone outnumber the replayed ones.
       const seen = this._missedPickups.get(task.taskId) || [];
       this._missedPickups.delete(task.taskId);
       const before = task.currentCount || 0;
