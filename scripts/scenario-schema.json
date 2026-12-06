@@ -5186,7 +5186,8 @@
           
           "additionalProperties": {"type": "string"}
         },
-        "outcomeLabels": {"type": "object", "properties": {"got_it": {"type": "string"}, "reported": {"type": "string"}, "walked_away": {"type": "string"}}, "additionalProperties": false, "description": "batch-11: pretext debrief outcome labels; defaults are phone wording (You rang off.)"}
+        "outcomeLabels": {"type": "object", "properties": {"got_it": {"type": "string"}, "reported": {"type": "string"}, "walked_away": {"type": "string"}}, "additionalProperties": false, "description": "batch-11: pretext debrief outcome labels; defaults are phone wording (You rang off.)"},
+        "reasonLabels": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Plain-English names for debrief rows (fact id, technique, ask id or line id: label). An id not listed keeps its id with underscores as spaces."}
       },
       "patternProperties": {"^_": {}},
       "additionalProperties": false
