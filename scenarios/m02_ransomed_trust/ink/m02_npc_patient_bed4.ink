@@ -47,7 +47,7 @@ Mr Pryce: Fixing it.
 
 * [I am. We'll have the systems back tonight.]
     Mr Pryce: Good.
-    Mr Pryce: Nurse's been. Every twenty minutes... all night.
+    Mr Pryce: Nurse's been. Every fifteen minutes... all night.
     Mr Pryce: She's tired. Tell someone.
     ~ hub_quiet = true
     -> hub
