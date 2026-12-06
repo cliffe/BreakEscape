@@ -139,7 +139,14 @@ test('credits WARD 3 PUMP lines per strike outcome', () => {
     const pump = g => shown(g).filter(t => t.startsWith('WARD 3 PUMP'));
     assert.deepEqual(pump({ bed2_pump_hijacked: true, bed2_saved_at_bed: true }), ['WARD 3 PUMP: found and isolated']);
     assert.deepEqual(pump({ bed2_pump_hijacked: true, bed2_found_by_doyle: true, ghost_clinical_cut: true }), ['WARD 3 PUMP: cut at the source']);
-    assert.deepEqual(pump({ bed2_pump_hijacked: true, bed2_arrested: true, bed2_back: true }), ['WARD 3 PUMP: patient arrested']);
+    // C7: revived says so; an arrest that ended in her death, or one with no revive yet, does not
+    assert.deepEqual(pump({ bed2_pump_hijacked: true, bed2_arrested: true, bed2_back: true }), ['WARD 3 PUMP: patient arrested, revived']);
+    assert.deepEqual(pump({ bed2_pump_hijacked: true, bed2_arrested: true, bed2_back: true, patient_bed2_deceased: true }), ['WARD 3 PUMP: patient arrested']);
+    assert.deepEqual(pump({ bed2_pump_hijacked: true, bed2_arrested: true }), ['WARD 3 PUMP: patient arrested']);
+    // the two arrest entries sit together, in the old place,
+    const idx = CREDITS.map(c => c.text);
+    assert.equal(idx.indexOf('WARD 3 PUMP: patient arrested, revived'), idx.indexOf('WARD 3 PUMP: patient arrested') + 1);
+    assert.equal(idx.indexOf('WARD 3 PUMP: patient arrested') - idx.indexOf('WARD 3 PUMP: cut at the source'), 1);
     // slice 5: the lead cannot be pulled before the strike, so there is no "cut before they used it" line
     assert.deepEqual(pump({ ghost_clinical_cut: true }), []);
     assert.ok(!CREDITS.some(c => /before they used it/.test(c.text || '')), 'no credits entry says cut before they used it');

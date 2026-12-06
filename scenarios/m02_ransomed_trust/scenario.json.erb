@@ -137,6 +137,8 @@ ops_fast_bed2 = "Ward 3 Bed 2: post-arrest, holding"
 ops_escrow_bed2 = [
   ["globalVars.patient_bed2_deceased", "Ward 3 Bed 2: died"],
   ["globalVars.bed2_arrest_known_at_decision && globalVars.bed2_warning_seen && !globalVars.patient_bed2_deceased", "Ward 3 Bed 2: post-arrest, failing on paper obs"],
+  # C2: arrested, but the choice came before the strike could cost her life: the relay says "holding", so the board does too.
+  ["globalVars.bed2_arrested", ops_fast_bed2],
   [nil, nil]
 ]
 # Playtest 2 F13: the backup server's address differs per VM set, so the notes that
@@ -248,7 +250,8 @@ ops_escrow_bed4 = [
           { "text": "PATIENT DEATHS: 4 (Bay B, a dialysis failure on paper obs, and Mrs Hargreaves after the arrest; Mr Pryce saved by hand)", "style": "entry", "condition": "!globalVars.paid_ransom && !globalVars.ward_recovering && globalVars.bed4_manually_stabilised && (globalVars.patient_bed2_deceased || (globalVars.bed2_arrest_known_at_decision && globalVars.bed2_warning_seen && !globalVars.ward_recovering))" },
           { "text": "WARD 3 PUMP: found and isolated", "style": "entry", "condition": "globalVars.bed2_saved_at_bed" },
           { "text": "WARD 3 PUMP: cut at the source", "style": "entry", "condition": "globalVars.bed2_found_by_doyle" },
-          { "text": "WARD 3 PUMP: patient arrested", "style": "warning", "condition": "globalVars.bed2_arrested" },
+          { "text": "WARD 3 PUMP: patient arrested", "style": "warning", "condition": "globalVars.bed2_arrested && (!globalVars.bed2_back || globalVars.patient_bed2_deceased)" },
+          { "text": "WARD 3 PUMP: patient arrested, revived", "style": "warning", "condition": "globalVars.bed2_arrested && globalVars.bed2_back && !globalVars.patient_bed2_deceased" },
           { "text": "" },
           { "text": "── DECISION ──",                                      "style": "section-header" },
           { "text": "RANSOM PAID: £150,000 to Ransomware Incorporated; ENTROPY funded",   "style": "entry", "condition": "globalVars.paid_ransom" },

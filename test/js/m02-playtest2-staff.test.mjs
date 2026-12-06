@@ -396,3 +396,18 @@ test('8: one final phrase per group is present', () => {
     has(ERB, 'asked by the Architect');
     assert.doesNotMatch(src('m02_phone_agent0x99'), /true believers/i);
 });
+
+// ---------------------------------------------------------------- C4: the debrief names Bay B
+
+test('C4: the debrief says which patient died, in 30 words or fewer', () => {
+    const lines = src('m02_closing_debrief').split('\n').filter(l => /died in the night/.test(l));
+    assert.equal(lines.length, 2);
+    for (const l of lines) {
+        assert.match(l, /One patient in Bay B died in the night/);
+        assert.match(l, /critical before any of this started/);
+        assert.ok(words(l) <= 30, `${words(l)} words: ${l}`);
+    }
+    assert.ok(!src('m02_closing_debrief').includes('One patient died in the night'));
+    // the compiled ink carries the same text
+    assert.equal(load('m02_closing_debrief').split('One patient in Bay B died in the night').length - 1, 2);
+});

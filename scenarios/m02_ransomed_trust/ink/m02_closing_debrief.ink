@@ -222,7 +222,7 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 
 Agent HaX: Dr Kim paid, on your word. Monitoring was back inside the hour.
 
-Agent HaX: One patient died in the night. She was critical before any of this started, and the coroner will say so.
+Agent HaX: One patient in Bay B died in the night. She was critical before any of this started, and the coroner will say so.
 
 Agent HaX: Forty-six didn't. I'm not going to dress either of those numbers up for you.
 
@@ -239,7 +239,7 @@ Agent HaX: Forty-six didn't. I'm not going to dress either of those numbers up f
 
 Agent HaX: Ghost's keys. The wards were back inside the hour, and St. Catherine's didn't pay a penny for it.
 
-Agent HaX: One patient died in the night, and she was critical before any of this started. No route lost fewer.
+Agent HaX: One patient in Bay B died in the night, and she was critical before any of this started. No route lost fewer.
 
 Agent HaX: Ghost is still in that network. The trust's incident team has found three ways back in so far, and they don't think that's all of them.
 
