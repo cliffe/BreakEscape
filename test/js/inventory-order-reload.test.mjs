@@ -33,6 +33,7 @@ stub('info-label-stub.mjs', 'export function setHudLabel() {} export function cl
 copy('systems/forced-minigame-guard.js', 'forced-minigame-guard.mjs');
 copy('systems/consumables.js', 'consumables.mjs');
 const inventoryUrl = copy('systems/inventory.js', 'inventory.mjs', [
+    ['function updateKeyRingDisplay()', 'export function updateKeyRingDisplay()'],
     ["'../core/rooms.js'", "'./rooms-stub.mjs'"],
     ["'./ink/ink-engine.js'", "'./ink-stub.mjs'"],
     ["'../config.js'", "'./config-stub.mjs'"],
@@ -45,7 +46,7 @@ const inventoryUrl = copy('systems/inventory.js', 'inventory.mjs', [
 const dom = new JSDOM('<!doctype html><div id="inventory-container"></div>');
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
-const { addToInventory, initializeInventory, processInitialInventoryItems } = await import(inventoryUrl);
+const { addToInventory, initializeInventory, processInitialInventoryItems, updateKeyRingDisplay, registerTrayRule } = await import(inventoryUrl);
 
 const phone = { type: 'phone', id: 'start_phone', name: 'Phone', takeable: true };
 const lockpick = { type: 'lockpick', id: 'start_lockpick', name: 'Lockpick Set', takeable: true };
@@ -55,6 +56,7 @@ const keyA = { type: 'key', id: 'key_a', name: 'Key A', key_id: 'lock_a', keyPin
 const keyB = { type: 'key', id: 'key_b', name: 'Key B', key_id: 'lock_b', keyPins: [3, 2, 1], takeable: true };
 
 let posts;
+let emitted;
 let fetchImpl;
 function setup({ playerInventory, fetchDelay = 20, fail = null } = {}) {
     posts = [];
@@ -72,7 +74,8 @@ function setup({ playerInventory, fetchDelay = 20, fail = null } = {}) {
     window.lockRef = item => item?.opens_lock || item?.key_id || null;
     window.gameState = { notes: [], globalVariables: {} };
     window.gameAlert = () => {};
-    window.eventDispatcher = { emit() {} };
+    emitted = [];
+    window.eventDispatcher = { emit(name, data) { emitted.push({ name, data }); } };
     window.gameScenario = playerInventory ? { playerInventory } : {};
     delete window.inventory;
 }
@@ -168,4 +171,63 @@ test('the key ring keeps its place as keys are added, and a reload agrees', asyn
     processInitialInventoryItems();
     await settle();
     assert.deepEqual(order(), before);
+});
+
+test('item_picked_up:notepad is still emitted once with a payload, for a fresh game and a reload', async () => {
+    await freshGame();
+    await settle();
+    const fresh = emitted.filter(e => e.name === 'item_picked_up:notepad');
+    assert.equal(fresh.length, 1);
+    assert.equal(fresh[0].data.itemType, 'notepad');
+    assert.equal(fresh[0].data.itemName, 'Notepad');
+
+    setup({ playerInventory: [phone, { type: 'notepad', name: 'Notepad' }] });
+    initializeInventory();
+    processInitialInventoryItems();
+    await settle();
+    assert.equal(emitted.filter(e => e.name === 'item_picked_up:notepad').length, 1);
+});
+
+test('no playerInventory at all (a scenario with no start items): notepad only, one POST', async () => {
+    setup({});
+    initializeInventory();
+    processInitialInventoryItems();
+    assert.deepEqual(order(), ['Notepad']);
+    await settle();
+    assert.equal(notepadPosts().length, 1);
+    assert.equal(posts.length, 1);
+    assert.deepEqual(order(), ['Notepad']);
+    // and a pickup lands after it
+    await live(pickup);
+    assert.deepEqual(order(), ['Notepad', 'Screwdriver']);
+});
+
+test('last key leaves, then a new key: the old ring slot goes and the new ring is appended at the end', async () => {
+    await freshGame();
+    await settle();
+    await live(keyA);
+    await live(pickup);
+    assert.deepEqual(order(), ['Notepad', 'Phone', 'Lockpick Set', 'key_ring', 'Screwdriver']);
+    window.inventory.keyRing.keys = [];
+    updateKeyRingDisplay();
+    assert.equal(window.inventory.keyRing.slot, null);
+    assert.equal(order().includes('key_ring'), false);
+    await live(keyB);
+    assert.equal(order().filter(n => n === 'key_ring').length, 1);
+    assert.equal(order().at(-1), 'key_ring');
+});
+
+test('a ring slot hidden by a tray rule stays hidden and in place after a rebuild', async () => {
+    await freshGame();
+    await settle();
+    await live(keyA);
+    await live(pickup);
+    const off = registerTrayRule(item => (item.scenarioData?.type === 'key_ring' ? { hidden: true } : null));
+    const slotOf = () => window.inventory.keyRing.slot;
+    assert.equal(slotOf().classList.contains('tray-hidden'), true);
+    await live(keyB);
+    assert.equal(slotOf().classList.contains('tray-hidden'), true, 'the rebuilt slot is hidden too');
+    assert.deepEqual(order(), ['Notepad', 'Phone', 'Lockpick Set', 'key_ring', 'Screwdriver']);
+    off();
+    assert.equal(slotOf().classList.contains('tray-hidden'), false);
 });
