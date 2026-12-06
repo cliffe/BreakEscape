@@ -16,8 +16,8 @@
    {"k": "chg_ca07_done_complete_hear_ca07_call", "h": "de1be0e8"},
    {"k": "state_debrief_skip_hear_ca07_call", "h": "27dfbff9"},
    {"k": "state_debrief_skip_hear_ca07_call_unheard", "h": "3d5faaf8"},
-   {"k": null, "h": "1f468c79"},
-   {"k": null, "h": "5afccecc"},
+   {"k": "vm_trusted_set", "h": "41d7218d"},
+   {"k": "vm_trusted_clear", "h": "42690ab7"},
    {"k": null, "h": "236aa13f"},
    {"k": null, "h": "f6189454"}
   ],
@@ -34,7 +34,7 @@
    {"k": "chg_ca07_there_knot_ca07_call~rearm", "h": "e2131033"},
    {"k": "chg_ca07_there_sets_ca07_asked~rearm", "h": "d36e0314"},
    {"k": "chg_ca07_there_sets_ca07_asked~rearm_cue", "h": "c8201c4a"},
-   {"k": null, "h": "f5646b26"}
+   {"k": "chg_out_trusted", "h": "f01eabc3"}
   ],
   "npc:kit_gwen_pritchard": [
    {"k": "chg_out", "h": "8d1c7ea7"},

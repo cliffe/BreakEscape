@@ -618,6 +618,20 @@
           "condition": "data.value.debriefSeen === true && globalVars.kit_ca07_done === true && globalVars.kit_ca07_call_choice === ''",
           "onceOnly": true,
           "skipTask": "hear_ca07_call"
+        },
+        {
+          "_kitKey": "vm_trusted_set",
+          "eventPattern": "global_variable_changed:episode_e7_voice_ceo_defend_complete",
+          "condition": "value === true && globalVars.kit_ca07_vm_caught !== true && globalVars.kit_ca07_out !== true",
+          "onceOnly": true,
+          "setGlobal": { "kit_ca07_vm_trusted": true }
+        },
+        {
+          "_kitKey": "vm_trusted_clear",
+          "eventPattern": "global_variable_changed:kit_ca07_vm_caught",
+          "condition": "value === true",
+          "onceOnly": true,
+          "setGlobal": { "kit_ca07_vm_trusted": false }
         }
       ],
       "staff": {
@@ -754,6 +768,14 @@
               "setGlobal": {
                 "kit_ca07_call_choice": "silent"
               }
+            },
+            {
+              "_kitKey": "chg_out_trusted",
+              "eventPattern": "global_variable_changed:{out}",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted === true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Ravinder's on the line, from his mobile. He says the Leeds deposit came through, and he wants another one paid."
             }
           ]
         }
