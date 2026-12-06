@@ -378,6 +378,7 @@
       A module, so it has run before DOMContentLoaded below. %>
   <script type="module" src="<%= be_asset_path('/break_escape/js/ui/session-resume-keys.js') %>" nonce="<%= content_security_policy_nonce %>"></script>
   <script type="module" src="<%= be_asset_path('/break_escape/js/ui/session-restart-confirm.js') %>" nonce="<%= content_security_policy_nonce %>"></script>
+  <script type="module" src="<%= be_asset_path('/break_escape/js/ui/load-gates.js') %>" nonce="<%= content_security_policy_nonce %>"></script>
   <script nonce="<%= content_security_policy_nonce %>">
     document.addEventListener('DOMContentLoaded', function() {
       // Strip skip_resume on every load, progress or not. It used to be stripped
@@ -391,7 +392,10 @@
         var cleanUrl = window.location.pathname + (skipParams.toString() ? '?' + skipParams.toString() : '');
         history.replaceState(null, '', cleanUrl);
       }
-      if (skipResume || !window.breakEscapeConfig || !window.breakEscapeConfig.hasProgress) return;
+      // A concluded mission reloads straight to its credits: no resume dialog (ui/load-gates.js).
+      var gates = window.BreakEscapeLoadGates;
+      if (gates ? !gates.shouldShowResumeOverlay(window.breakEscapeConfig, skipResume)
+                : (skipResume || !window.breakEscapeConfig || !window.breakEscapeConfig.hasProgress || window.breakEscapeConfig.missionConcludedAt)) return;
 
       var overlay = document.getElementById('session-resume-overlay');
       var newSessionBtn = document.getElementById('session-new-btn');

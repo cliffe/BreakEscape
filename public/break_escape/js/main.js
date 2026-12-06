@@ -61,6 +61,7 @@ import { initVmContextPause } from './systems/vm-context-pause.js';
 import { getDisplaySettings, applyTheme } from './ui/display-settings.js';
 import { createGameMenu } from './ui/game-menu.js';
 import { respawnMayAutoContinue } from './core/respawn-checkpoint.js';
+import { shouldShowTitleScreen } from './ui/load-gates.js';
 
 // Global game variables
 window.game = null;
@@ -145,7 +146,8 @@ function initializeGame() {
 
     // Show the title screen after eventDispatcher is created so that start()
     // can register the game_loaded listener directly — avoiding the fallback timer.
-    if (window.startTitleScreenMinigame) {
+    // A concluded mission reloads straight to its credits: no title card under them (ui/load-gates.js).
+    if (window.startTitleScreenMinigame && shouldShowTitleScreen(window.breakEscapeConfig)) {
         // After a KO Respawn that boots into a combat.respawnCheckpoint the player has already chosen to go
         // on: no "Continue?" click, the card closes once the world is built. Every other load keeps the
         // click (it is the autoplay-policy gesture). The scenario is not loaded yet, so the card asks at

@@ -13,6 +13,8 @@
 /** Should the brief popup open on this load? */
 export function shouldShowBriefPopup(scenario, config = {}, gameState = {}) {
     if (!scenario) return false;
+    // A concluded mission reloads to its credits, not a brief (ui/load-gates.js).
+    if (config.missionConcludedAt) return false;
     const mode = scenario.show_scenario_brief;
     if (mode === 'on_resume') return !!config.hasProgress;
     if (mode === 'once') return !(scenario.scenarioBriefShown || gameState.scenarioBriefShown);
