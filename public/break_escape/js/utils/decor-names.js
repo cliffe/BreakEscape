@@ -12,8 +12,9 @@ export const DECOR_SET_PREFIX = /^((aes|pnw|hq|qdc|hce|uni|zds|lw|aw|se|m\d{2})_
 // Facing words anywhere after the first word ("hospital_chair_north", "aw_chair_north_slate1").
 // Left/right/side mirror one prop ("torch_left", "chair_waiting_right"); one-to-ten and alpha/beta/gamma
 // are variant numbers spelled out ("genplate_two", "crate_alpha"). "back" is the chair seen from behind
-// ("exec_chair_back1" -> "Executive chair"). All go the way facing words go.
-const DECOR_FACING_WORD = /^(north|south|east|west|left|right|side|one|two|three|four|five|six|seven|eight|nine|ten|alpha|beta|gamma|back)$/i;
+// ("exec_chair_back1" -> "Executive chair"). "flat" is the lying-down drawing of the same device
+// ("keylogger_flat" -> "Keylogger"). All go the way facing words go.
+const DECOR_FACING_WORD = /^(north|south|east|west|left|right|side|one|two|three|four|five|six|seven|eight|nine|ten|alpha|beta|gamma|back|flat)$/i;
 
 // File-naming fragments after the first word (chair-white-2-rotate6, plant-large11-top-ani3,
 // "shelves flip"). A bare number token is dropped by stripDigits (it leaves nothing). They only
@@ -35,15 +36,13 @@ const DECOR_DESCRIBER = {
 // Describers that also move to the front from the END of a longer key ("pin_cracker_large" ->
 // "Large pin cracker", "exec_chair_black1" -> "Black executive chair"). Open and the sizes stay
 // second-position only, and "room_*" floor keys never move: a trailing "open" is a state ("room_qdc_open"), not an adjective.
-const DECOR_TRAILING_DESCRIBER = new Set(['white', 'black', 'grey', 'gray', 'red', 'blue', 'green', 'brown',
-    'charcoal', 'slate', 'cream', 'large', 'small', 'tall', 'orange', 'teal', 'purple', 'yellow', 'pink',
-    'dark', 'darkgray', 'darkgrey', 'darkgreen', 'slim', 'round', 'stacked', 'taped', 'empty', 'mahogany', 'steel']);
+const DECOR_TRAILING_DESCRIBER = new Set(Object.keys(DECOR_DESCRIBER).filter(w => w !== 'open' && w !== 'exec'));
 
 // Words shown differently: a joined word and the one acronym that is spelled out.
 const DECOR_WORD_SHOWN = {
     smallplant: 'small plant', hdd: 'hard drive', smalldesk: 'small desk', checkin: 'check-in', hivis: 'hi-vis',
-    xray: 'x-ray', legalpad: 'legal pad', plantlog: 'plant log', postit: 'post-it', whitehat: 'white hat',
-    whitepaper: 'white paper', sanitizer: 'sanitiser', elec: 'electrical', ctrl: 'control', batrack: 'battery rack', bellpull: 'bell pull', keepclear: 'keep clear', blueteam: 'blue team', firedoor: 'fire door', doorcard: 'door card', kitroom: 'kit room'
+    xray: 'X-ray', legalpad: 'legal pad', plantlog: 'plant log', postit: 'post-it', whitehat: 'white hat',
+    whitepaper: 'white paper', sanitizer: 'sanitiser', elec: 'electrical', ctrl: 'control', batrack: 'battery rack', keepclear: 'keep clear', blueteam: 'blue team', firedoor: 'fire door', doorcard: 'door card', kitroom: 'kit room', evac: 'evacuation'
 };
 
 // Acronyms keep their capitals wherever they are a whole word ("pc_locked" -> "Locked PC"). Floor
@@ -54,11 +53,11 @@ const DECOR_WORD_SHOWN = {
 const DECOR_ACRONYM = Object.fromEntries(['pc', 'cctv', 'usb', 'tv', 'it', 'hr', 'ceo', 'atm', 'ups', 'led', 'lcd', 'ac',
     'aed', 'ats', 'ble', 'bms', 'bp', 'cnc', 'dvr', 'ehr', 'esd', 'hsm', 'hv', 'iv', 'kvm', 'ncsc', 'nerc', 'ppe', 'qr',
     'scada', 'siem', 'sis', 'soc', 'vm', 'vpn', 'ap', 'pos', 'id', 'hq', 'osint', 'rfid'].map(a => [a, a.toUpperCase()]));
-Object.assign(DECOR_ACRONYM, { wifi: 'WiFi', pcs: 'PCs', phd: 'PhD', badusb: 'BadUSB', safetynet: 'SAFETYNET' });
+Object.assign(DECOR_ACRONYM, { wifi: 'WiFi', pcs: 'PCS', entropy: 'ENTROPY', phd: 'PhD', badusb: 'BadUSB', safetynet: 'SAFETYNET' });
 
 // Names that stay capitalised inside a longer name ("poster_report_merrin_sallow").
 const DECOR_PROPER = Object.fromEntries(['brightwell', 'carrholme', 'merrin', 'sallow', 'quayholt', 'tarrowby', 'ahmed',
-    'pryce', 'kowalski', 'chen', 'okafor', 'friendface', 'kali', 'victoria', 'pi'].map(n => [n, n.charAt(0).toUpperCase() + n.slice(1)]));
+    'pryce', 'kowalski', 'chen', 'okafor', 'friendface', 'kali', 'victoria', 'pi', 'enigma', 'bluetooth'].map(n => [n, n.charAt(0).toUpperCase() + n.slice(1)]));
 const DECOR_HONORIFIC = { mr: 'Mr', mrs: 'Mrs', ms: 'Ms', dr: 'Dr' };
 
 // "Owner goes first": a key that names a kind and then who it belongs to ("logo_brightwell", "keycard-ceo",
@@ -76,16 +75,18 @@ const DECOR_LABEL_KIND = new Set(['poster', 'sign', 'whiteboard']);
 // "pnw_countdown_armed1" -> "Armed countdown", "rogue_ap_planted" -> "Planted rogue AP". Value is the word shown.
 const DECOR_STATE = {
     locked: 'locked', off: 'switched-off', on: 'switched-on', closed: 'closed', running: 'running', armed: 'armed',
-    aborted: 'aborted', tucked: 'hidden', planted: 'planted', taken: 'taken', isolated: 'isolated',
-    ransomware: 'ransomed', flat: 'flat', propped: 'propped', named: 'named'
+    aborted: 'aborted', tucked: 'tucked-away', planted: 'planted', taken: 'taken', isolated: 'isolated',
+    ransomware: 'ransomware-hit', propped: 'propped', named: 'named'
 };
 
-// Keys whose name no rule produces, matched on the lower-case words once prefixes and numbers are gone.
+// Keys whose name no rule produces, matched on the lower-case words once prefixes, numbers, facing words and file
+// fragments are gone and DECOR_WORD_SHOWN has rewritten the rest. So 'white paper frame' needs whitepaper in
+// DECOR_WORD_SHOWN, 'plant pot' needs flat in DECOR_FACING_WORD: edit one table and check the other.
 const DECOR_NAME_OVERRIDE = {
     'shelves half': 'half-stocked shelves',      // m09_shelves_half1 shows boxes on only some shelves
     'chair waiting': 'waiting room chair',       // chair-waiting-left/right: a wooden-armed chair
     'filing steel': 'steel filing cabinet',
-    'plant flat pot': 'potted plant',
+    'plant pot': 'potted plant',               // plant-flat-pot1: 'flat' is dropped first,
     'planter fig': 'fig planter',
     'printer 3d': '3D printer',
     'mesh low': 'low mesh',
@@ -93,7 +94,7 @@ const DECOR_NAME_OVERRIDE = {
     'bankers lamp': "banker's lamp",
     'one way mirror': 'one-way mirror',
     'poster ears': 'ear poster',                 // hq_poster_ears1: an ear and "SHH"
-    'usb badusb flat': 'flat BadUSB',
+    'usb badusb': 'BadUSB stick',                // usb_badusb_flat: the lying-down drawing, 'flat' is dropped
     'vm launcher kali': 'Kali VM launcher',
     'pc break': 'PC on break',                   // pc1_break: a coffee cup on the screen
     'pc locked note': 'locked PC with note',     // pc1_locked_note: a yellow sticky note on the screen
@@ -101,9 +102,9 @@ const DECOR_NAME_OVERRIDE = {
     'recording': 'recording sign',
     'recording on': 'lit recording sign',
     'disposition': 'disposition board',
-    'disposition awaiting': 'awaiting disposition board',
-    'disposition handover': 'handover disposition board',
-    'disposition retained': 'retained disposition board',
+    'disposition awaiting': 'disposition board, awaiting',
+    'disposition handover': 'disposition board, handover',
+    'disposition retained': 'disposition board, retained',
     'thermometer high': 'high-reading thermometer',
     'thermometer low': 'low-reading thermometer',
     'notes clip': 'clipboard notes',
@@ -112,12 +113,25 @@ const DECOR_NAME_OVERRIDE = {
     'notes notebook': 'notebook',
     'notes plant log': 'plant log',
     'notes post-it': 'post-it note',
-    'sign post': 'signpost',
+    'evidence wall named': 'evidence wall, suspect named',
+    'pc desktop': 'desktop PC',
+    'pc desktop locked': 'locked desktop PC',
+    'pc locked isolated': 'isolated locked PC',
+    'lodge lost property': 'lost property',
+    'phd frame': 'framed PhD',
+    'white paper frame': 'framed white paper',
+    'victoria portrait': 'portrait of Victoria',
+    'porter desk': "porter's desk",
+    'kid drawing': "child's drawing",
+    'gloves box': 'glove box',
+    'field screen curve': 'curved field screen',
+    'lab rules': 'lab rules notice',
+    'icon device': 'device',                     // icon_deviceA / icon_deviceB
     'notice qr parking': 'QR parking notice',
     'two person sign': 'two-person sign',
     'drinks vending': 'drinks vending machine',
     'vm launcher desktop': 'desktop VM launcher',
-    'enigma': 'enigma machine',                  // hq_enigma1: an Enigma under glass
+    'enigma': 'enigma machine',                  // hq_enigma1: an Enigma under glass (DECOR_PROPER capitalises it)
     'first aid': 'first aid bag',                // aes_first_aid1: a green bag with a cross
     'suppression': 'gas suppression cabinet',    // aes_suppression1: red cylinders in a cabinet
     'backup recovery': 'backup recovery screen', // two monitors on a purple desktop
@@ -130,6 +144,13 @@ const DECOR_NAME_OVERRIDE = {
     'mimic': 'mimic panel',                      // pnw_mimic1: a row of green and red lights
     'usb storage swivel taken': 'empty USB slot',            // the sprite is blank: the stick has gone
     'power socket drop off': 'power socket, light off',      // as the live drop, minus the red light
+};
+
+// Whole-key overrides for the same words under different set codes (lower case, trailing digits gone): the two
+// sign_post sprites are different signs. Checked before the set prefix is stripped.
+const DECOR_KEY_OVERRIDE = {
+    lw_sign_post: 'post room sign',              // lw_sign_post1: a wall sign reading POST ROOM
+    m10_sign_post: 'guard post sign',            // m10_sign_post1: a wall sign reading GUARD POST
 };
 
 // lodge_gb_* keys: the tileset prefix is dropped, and where the bare word says little the name says what the sprite shows
@@ -176,12 +197,15 @@ function ownerFirst(kept) {
 }
 
 function decorWords(key) {
+    if (typeof key !== 'string') return '';
     const base = String(key).replace(/\.aseprite$/i, '');
     const lodge = /^lodge_gb_(.+?)\d*$/i.exec(base);
     if (lodge && Object.hasOwn(DECOR_LODGE_GB, lodge[1].toLowerCase())) return DECOR_LODGE_GB[lodge[1].toLowerCase()];
+    const whole = base.toLowerCase().replace(/\d+$/, '');
+    if (Object.hasOwn(DECOR_KEY_OVERRIDE, whole)) return shownWords(DECOR_KEY_OVERRIDE[whole].split(' '));
     const all = base.replace(DECOR_SET_PREFIX, '').replace(/[_-]+/g, ' ').trim().split(/\s+/)
         .map((w, i) => stripDigits(w, i === 0)).filter(Boolean)
-        .map(w => DECOR_WORD_SHOWN[w.toLowerCase()] || w);
+        .map(w => (Object.hasOwn(DECOR_WORD_SHOWN, w.toLowerCase()) ? DECOR_WORD_SHOWN[w.toLowerCase()] : w));
     let kept = all.filter((w, i) => i === 0 || !(w.length === 1 && /[a-z]/i.test(w) || DECOR_FACING_WORD.test(w)
         || DECOR_FILE_FRAGMENT.test(w)));
     if (!kept.length) return '';
@@ -189,13 +213,15 @@ function decorWords(key) {
     if (Object.hasOwn(DECOR_NAME_OVERRIDE, joined)) return shownWords(DECOR_NAME_OVERRIDE[joined].split(' '));
     const owned = ownerFirst(kept);
     if (owned) return shownWords(owned);
-    if (kept.length > 1 && DECOR_LABEL_KIND.has(kept[0].toLowerCase())) kept.push(kept.shift());
     // Trailing states and describers move to the front, last word first ("chairs_stacked_slate" -> "Stacked slate
     // chairs", "pc_locked_isolated" -> "Locked isolated PC"). Each word moves at most once and the first word
     // always stays as the noun, so any key ends. A describer needs a third word to move: two words are handled below.
+    // The rest ("rest") is then rotated and swapped on its own, so a state or size on a label or a box does not
+    // stop the label rule or the second-position rule: sign_post_locked -> "Locked post sign",
+    // box_open_large -> "Large open box".
+    const front = [];
+    let end = kept.length;
     if (kept[0].toLowerCase() !== 'room') {
-        const front = [];
-        let end = kept.length;
         while (end > 1) {
             const w = kept[end - 1].toLowerCase();
             const isState = Object.hasOwn(DECOR_STATE, w);
@@ -203,12 +229,15 @@ function decorWords(key) {
             front.unshift(isState ? DECOR_STATE[w] : DECOR_DESCRIBER[w]);
             end--;
         }
-        if (front.length) kept = [...front, ...kept.slice(0, end)];
     }
-    const next = kept.length > 1 ? kept[1].toLowerCase() : '';
-    if (!Object.hasOwn(DECOR_DESCRIBER, kept[0].toLowerCase()) && Object.hasOwn(DECOR_DESCRIBER, next)) {
-        kept.splice(0, 2, DECOR_DESCRIBER[next], kept[0]);
+    const rest = kept.slice(0, end);
+    // "poster_ears" label order: the first word is the kind and goes last
+    if (rest.length > 1 && DECOR_LABEL_KIND.has(rest[0].toLowerCase())) rest.push(rest.shift());
+    const next = rest.length > 1 ? rest[1].toLowerCase() : '';
+    if (!Object.hasOwn(DECOR_DESCRIBER, rest[0].toLowerCase()) && Object.hasOwn(DECOR_DESCRIBER, next)) {
+        rest.splice(0, 2, DECOR_DESCRIBER[next], rest[0]);
     }
+    kept = [...front, ...rest];
     // "exec" is the one describer spelled out wherever it stands ("exec_desk1" -> "Executive desk")
     return shownWords(kept.map(w => (w.toLowerCase() === 'exec' ? 'executive' : w)));
 }
@@ -252,23 +281,22 @@ function isPluralWord(w) {
 }
 
 // "A"/"An" for one thing, "Some" for plurals and mass nouns ("Some pens.", "Some scissors.").
-// The head noun is the last word ("coat hooks", "pegboard tools"), or the first when the last
-// is only a state or shape ("chairs stacked", "shelves half"). Authored text never goes
+// The head noun is the last word ("coat hooks", "pegboard tools"). Authored text never goes
 // through here, so a scenario that wants another article writes its own observation.
 export function decorArticle(words) {
     const list = String(words).trim().split(/\s+/);
     const last = list[list.length - 1];
     // "sign accounts", "poster ears", "room hq servers": the first word is the one thing, the rest labels it
     if (list.length > 1 && LABELLED_FIRST_WORD.test(list[0])) return startsWithVowelSound(list[0]) ? 'An' : 'A';
-    const head = list.length > 1 && /(ed|half)$/i.test(last) ? list.find(w => !Object.hasOwn(DECOR_DESCRIBER, w.toLowerCase())) : last;
-    if (MASS_WORD.test(head) || isPluralWord(head)) return 'Some';
+    // The head noun is the last word: "flowers bed" is a bed ("A flowers bed."), "coat hooks" are hooks.
+    if (MASS_WORD.test(last) || isPluralWord(last)) return 'Some';
     return startsWithVowelSound(list[0]) ? 'An' : 'A';
 }
 
 // "An ATS", "A UPS", "A SCADA": acronyms spoken as letters take the article of their first letter's name
 // (H, HV, HSM, LED, ATS, RFID take "an"; UPS, USB take "a"); a letter plus digits does the same ("An H2 detector");
 // a digit first word takes the article of the number as spoken ("A 3D printer", "An 8-bay rack").
-const SPOKEN_AS_WORD = /^(SCADA|SIEM|SOC|NERC|OSINT|SAFETYNET)$/;
+const SPOKEN_AS_WORD = /^(SCADA|SIEM|SOC|NERC|OSINT|SAFETYNET|ENTROPY)$/;
 function startsWithVowelSound(word) {
     if (/^\d/.test(word)) return /^(8|11|18)(?!\d)/.test(word) || /^8\d(?!\d)/.test(word);
     if (/^[A-Za-z]\d+$/.test(word) || /^[A-Z]$/.test(word)) return /^[AEFHILMNORSX]/i.test(word);

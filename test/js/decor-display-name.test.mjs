@@ -260,14 +260,14 @@ function mapImageKeys() {
 
 // Compound words that keep a hyphen. Anything else with a hyphen in a name is a raw key separator that slipped through.
 const HYPHEN_ALLOWLIST = new Set(['x-ray', 'check-in', 'hi-vis', 'post-it', 'half-stocked', 'one-way', 'switched-off',
-    'switched-on', 'high-reading', 'low-reading', 'two-person']);
+    'switched-on', 'high-reading', 'low-reading', 'two-person', 'ransomware-hit', 'tucked-away']);
 
 // First letter sound of every acronym or letter-digit word an observation can start with: true = "an", false = "a".
 // A key whose first word is not listed here fails the sweep, so a new acronym has to be added with its sound.
 const ARTICLE_BY_FIRST_WORD = {
     H2: true, HV: true, HSM: true, LED: true, ATS: true, RFID: true, AED: true, AP: true, ATM: true, ESD: true, HQ: true,
     HR: true, ID: true, IT: true, IV: true, LCD: true, NCSC: true, OSINT: true, PPE: false, SIS: true, SOC: false,
-    UPS: false, USB: false, BMS: false, CCTV: false, CEO: false, DVR: false, KVM: false, PC: false, PCs: false,
+    UPS: false, USB: false, BMS: false, CCTV: false, CEO: false, DVR: false, KVM: false, PC: false, PCS: false, ENTROPY: true,
     POS: false, QR: false, SCADA: false, SIEM: false, TV: false, VM: false, VPN: false, BLE: false, BP: false,
     CNC: false, EHR: true, NERC: false, AC: true, SAFETYNET: false,
 };
@@ -329,8 +329,8 @@ const REAL_KEYS_WITH_TRAILING_DESCRIBER = [
     ['exec_laptop1', 'Executive laptop'],
     ['hce_exec_sign1', 'Executive sign'],
     ['fingerprint-brush-red', 'Red fingerprint brush'],
-    ['icon_deviceA', 'Icon device'],
-    ['icon_deviceB', 'Icon device'],
+    ['icon_deviceA', 'Device'],
+    ['icon_deviceB', 'Device'],
     ['m09_crate_alpha1', 'Crate'],
     ['m09_crate_beta1', 'Crate'],
     ['m10_field_screen_dark1', 'Dark field screen'],
@@ -376,7 +376,7 @@ test('follow-up 2: article is "Some" for plurals and mass nouns, a/an for one th
         ['glass', 'A glass.'],
         ['water_glass1', 'A water glass.'],
         ['ups_cabinet1', 'A UPS cabinet.'],
-        ['pcs_cabinet1', 'A PCs cabinet.'],
+        ['pcs_cabinet1', 'A PCS cabinet.'],
         ['lw_sign_accounts1', 'An accounts sign.'],
         ['hq_poster_ears1', 'An ear poster.'],
         ['room_hq_servers', 'A room hq servers.'],
@@ -440,7 +440,7 @@ test('follow-up 3: acronyms keep their capitals as whole words only', () => {
     const cases = {
         pc_locked: 'Locked PC', 'cctv-camera': 'CCTV camera', usb_bowl1: 'USB bowl', tv: 'TV', it_notice1: 'IT notice',
         crypto_atm1: 'Crypto ATM', ups_cabinet1: 'UPS cabinet', ppe_rack1: 'PPE rack', 'keycard-ceo': 'CEO keycard',
-        rogue_ap_pot: 'Rogue AP pot', pcs_cabinet1: 'PCs cabinet', hq_id_badge1: 'ID badge', desk_ceo1: 'CEO desk',
+        rogue_ap_pot: 'Rogue AP pot', pcs_cabinet1: 'PCS cabinet', hq_id_badge1: 'ID badge', desk_ceo1: 'CEO desk',
         // whole words only: these contain acronym letters but are ordinary words
         desktop1: 'Desktop', laptop1: 'Laptop', tvstand1: 'Tvstand', capacity1: 'Capacity', pcb1: 'Pcb',
     };
@@ -540,31 +540,31 @@ test('R1 owner-first rule: one rule for kind + acronym or proper name', () => {
 test('R1 M3: trailing states move to the front as adjectives', () => {
     const cases = {
         pc1_locked: ['Locked PC', 'A locked PC.'], pc12_locked: ['Locked PC', 'A locked PC.'],
-        aw_pc_off1: ['Switched-off PC', 'A switched-off PC.'], pc1_locked_isolated: ['Locked isolated PC', 'A locked isolated PC.'],
-        pc_desktop_locked: ['Locked PC desktop', 'A locked PC desktop.'], pc_ransomware: ['Ransomed PC', 'A ransomed PC.'],
+        aw_pc_off1: ['Switched-off PC', 'A switched-off PC.'], pc1_locked_isolated: ['Isolated locked PC', 'An isolated locked PC.'],
+        pc_desktop_locked: ['Locked desktop PC', 'A locked desktop PC.'], pc_ransomware: ['Ransomware-hit PC', 'A ransomware-hit PC.'],
         checkin_kiosk_locked1: ['Locked check-in kiosk', 'A locked check-in kiosk.'],
-        checkin_kiosk_ransomware: ['Ransomed check-in kiosk', 'A ransomed check-in kiosk.'],
-        kvm_cart_ransomware: ['Ransomed KVM cart', 'A ransomed KVM cart.'],
+        checkin_kiosk_ransomware: ['Ransomware-hit check-in kiosk', 'A ransomware-hit check-in kiosk.'],
+        kvm_cart_ransomware: ['Ransomware-hit KVM cart', 'A ransomware-hit KVM cart.'],
         filing_cabinet_locked1: ['Locked filing cabinet', 'A locked filing cabinet.'],
         pnw_countdown_armed1: ['Armed countdown', 'An armed countdown.'], pnw_countdown_aborted1: ['Aborted countdown', 'An aborted countdown.'],
         pnw_countdown_running1: ['Running countdown', 'A running countdown.'], pnw_video_wall_running1: ['Running video wall', 'A running video wall.'],
-        hq_evidence_wall_closed1: ['Closed evidence wall', 'A closed evidence wall.'], hq_evidence_wall_named1: ['Named evidence wall', 'A named evidence wall.'],
-        keylogger_flat: ['Flat keylogger', 'A flat keylogger.'], usb_badusb_flat: ['Flat BadUSB', 'A flat BadUSB.'],
+        hq_evidence_wall_closed1: ['Closed evidence wall', 'A closed evidence wall.'], hq_evidence_wall_named1: ['Evidence wall, suspect named', 'An evidence wall, suspect named.'],
+        keylogger_flat: ['Keylogger', 'A keylogger.'], usb_badusb_flat: ['BadUSB stick', 'A BadUSB stick.'],
         power_socket_off1: ['Switched-off power socket', 'A switched-off power socket.'],
         power_socket_drop_off1: ['Power socket, light off', 'A power socket, light off.'],
         lw_fire_door_propped1: ['Propped fire door', 'A propped fire door.'],
         // placement words, read as a noun phrase
-        rogue_ap_planted: ['Planted rogue AP', 'A planted rogue AP.'], rogue_ap_tucked: ['Hidden rogue AP', 'A hidden rogue AP.'],
-        notes_tucked1: ['Hidden notes', 'Some hidden notes.'], usb_storage_swivel_taken: ['Empty USB slot', 'An empty USB slot.'],
+        rogue_ap_planted: ['Planted rogue AP', 'A planted rogue AP.'], rogue_ap_tucked: ['Tucked-away rogue AP', 'A tucked-away rogue AP.'],
+        notes_tucked1: ['Tucked-away notes', 'Some tucked-away notes.'], usb_storage_swivel_taken: ['Empty USB slot', 'An empty USB slot.'],
         network_dropbox_planted_cabinet: ['Network dropbox in cabinet', 'A network dropbox in cabinet.'],
         exec_chair_back1: ['Executive chair', 'An executive chair.'],
         // not plain states: spelled by hand
         pc1_break: ['PC on break', 'A PC on break.'], pc1_locked_note: ['Locked PC with note', 'A locked PC with note.'],
         thermometer_high: ['High-reading thermometer', 'A high-reading thermometer.'], thermometer_low: ['Low-reading thermometer', 'A low-reading thermometer.'],
         hq_recording1: ['Recording sign', 'A recording sign.'], hq_recording_on1: ['Lit recording sign', 'A lit recording sign.'],
-        hq_disposition1: ['Disposition board', 'A disposition board.'], hq_disposition_awaiting1: ['Awaiting disposition board', 'An awaiting disposition board.'],
-        hq_disposition_handover1: ['Handover disposition board', 'A handover disposition board.'],
-        hq_disposition_retained1: ['Retained disposition board', 'A retained disposition board.'],
+        hq_disposition1: ['Disposition board', 'A disposition board.'], hq_disposition_awaiting1: ['Disposition board, awaiting', 'A disposition board, awaiting.'],
+        hq_disposition_handover1: ['Disposition board, handover', 'A disposition board, handover.'],
+        hq_disposition_retained1: ['Disposition board, retained', 'A disposition board, retained.'],
     };
     for (const [key, [name, obs]] of Object.entries(cases)) {
         assert.equal(decorDisplayName(key), name, key);
@@ -598,7 +598,7 @@ test('article rule: letter-sound table for acronyms, letter-digit and digit word
     const cases = [['H', 'An'], ['HV', 'An'], ['HSM', 'An'], ['LED', 'An'], ['ATS', 'An'], ['RFID', 'An'], ['UPS', 'A'], ['USB', 'A'],
         ['H2', 'An'], ['A3', 'An'], ['B2', 'A'], ['U2', 'A'], ['3D', 'A'], ['8', 'An'], ['8-bay', 'An'], ['11', 'An'], ['18', 'An'],
         ['7', 'A'], ['80', 'An'], ['100', 'A'], ['SOC', 'A'], ['SCADA', 'A'], ['OSINT', 'An'], ['one-way', 'A'], ['uniform', 'A'],
-        ['user', 'A'], ['umbrella', 'An'], ['unit', 'A'], ['apple', 'An'], ['PCs', 'A'], ['WiFi', 'A']];
+        ['user', 'A'], ['umbrella', 'An'], ['unit', 'A'], ['apple', 'An'], ['PCS', 'A'], ['WiFi', 'A']];
     for (const [first, want] of cases) assert.equal(decorArticle(`${first} thing`), want, first);
     assert.equal(decorArticle('scissors'), 'Some');
 });
@@ -629,7 +629,7 @@ test('R1 lodge_gb_*: prefix dropped, unclear words say what the sprite shows', (
 });
 
 test('ambiguous acronyms: the short entries that are also words, and the real keys they apply to', () => {
-    const ambiguous = new Set(['ups', 'pos', 'soc', 'ac', 'ap', 'id', 'it', 'us', 'hr', 'sis', 'iv', 'bp', 'ble']);
+    const ambiguous = new Set(['ups', 'pos', 'soc', 'ac', 'ap', 'id', 'it', 'hr', 'sis', 'iv', 'bp', 'ble']);
     const hits = allDecorKeys().filter(k => !/^room_/.test(k) && k.split(/[_-]/).some(w => ambiguous.has(w.replace(/\d+$/, '').toLowerCase())))
         .sort();
     // A new key using one of these as a plain word ("pick_ups", "pos_marker") appears here as a test change and is checked by eye.
@@ -641,12 +641,12 @@ test('ambiguous acronyms: the short entries that are also words, and the real ke
 });
 
 test('R2 open items: x-ray article, label-first signs, mass nouns, overrides, proper names', () => {
-    assert.equal(describeDecor('hq_xray1'), 'An x-ray.');
+    assert.equal(describeDecor('hq_xray1'), 'An X-ray.');
     assert.equal(decorDisplayName('lw_sign_staff_only1'), 'Staff only sign');
     assert.equal(decorDisplayName('hce_whiteboard_maths1'), 'Maths whiteboard');
-    assert.equal(decorDisplayName('lw_sign_post1'), 'Signpost');
+    assert.equal(decorDisplayName('lw_sign_post1'), 'Post room sign');
     assert.equal(describeDecor('aes_switchgear1'), 'Some switchgear.');
-    assert.equal(describeDecor('lodge_lost_property1'), 'Some lodge lost property.');
+    assert.equal(describeDecor('lodge_lost_property1'), 'Some lost property.');
     assert.equal(describeDecor('m10_console_controls1'), 'Some console controls.');
     assert.equal(decorDisplayName('aw_notice_qr_parking1'), 'QR parking notice');
     assert.equal(decorDisplayName('qdc_two_person_sign1'), 'Two-person sign');
@@ -655,9 +655,114 @@ test('R2 open items: x-ray article, label-first signs, mass nouns, overrides, pr
 });
 
 test('R2 B: no parentheses, plain placement words', () => {
-    assert.equal(decorDisplayName('rogue_ap_tucked'), 'Hidden rogue AP');
+    assert.equal(decorDisplayName('rogue_ap_tucked'), 'Tucked-away rogue AP');
     assert.equal(decorDisplayName('network_dropbox_planted_cabinet'), 'Network dropbox in cabinet');
     assert.equal(decorDisplayName('usb_storage_swivel_taken'), 'Empty USB slot');
     assert.equal(decorDisplayName('rogue_ap_planted'), 'Planted rogue AP');
-    assert.equal(decorDisplayName('pc1_ransomware'), 'Ransomed PC');
+    assert.equal(decorDisplayName('pc1_ransomware'), 'Ransomware-hit PC');
+});
+
+// Follow-up 2 review R2: rule order, article head, state words that are also words, hostile keys.
+test('R2 M1 and minors: names the review asked for', () => {
+    const cases = {
+        lw_sign_post1: ['Post room sign', 'A post room sign.'], m10_sign_post1: ['Guard post sign', 'A guard post sign.'],
+        aes_pcs_cabinet1: ['PCS cabinet', 'A PCS cabinet.'], keylogger_flat: ['Keylogger', 'A keylogger.'],
+        usb_badusb_flat: ['BadUSB stick', 'A BadUSB stick.'], 'plant-flat-pot1': ['Potted plant', 'A potted plant.'],
+        pc_desktop: ['Desktop PC', 'A desktop PC.'], pc_desktop_locked: ['Locked desktop PC', 'A locked desktop PC.'],
+        pc1_locked_isolated: ['Isolated locked PC', 'An isolated locked PC.'],
+        lodge_lost_property1: ['Lost property', 'Some lost property.'],
+        hq_xray1: ['X-ray', 'An X-ray.'], xray_lightbox1: ['X-ray lightbox', 'An X-ray lightbox.'],
+        hq_enigma1: ['Enigma machine', 'An Enigma machine.'], bluetooth_scanner: ['Bluetooth scanner', 'A Bluetooth scanner.'],
+        entropy_command_unit1: ['ENTROPY command unit', 'An ENTROPY command unit.'],
+        hce_phd_frame1: ['Framed PhD', 'A framed PhD.'], hce_whitepaper_frame1: ['Framed white paper', 'A framed white paper.'],
+        victoria_portrait1: ['Portrait of Victoria', 'A portrait of Victoria.'],
+        lodge_gb_porter_desk1: ["Porter's desk", "A porter's desk."], qdc_kid_drawing1: ["Child's drawing", "A child's drawing."],
+        gloves_box1: ['Glove box', 'A glove box.'], m10_field_screen_curve1: ['Curved field screen', 'A curved field screen.'],
+        qdc_lab_rules1: ['Lab rules notice', 'A lab rules notice.'],
+        lw_evac_plan1: ['Evacuation plan', 'An evacuation plan.'], pnw_evac_board1: ['Evacuation board', 'An evacuation board.'],
+        icon_deviceA: ['Device', 'A device.'], notes_tucked1: ['Tucked-away notes', 'Some tucked-away notes.'],
+        pc_ransomware: ['Ransomware-hit PC', 'A ransomware-hit PC.'], kvm_cart_ransomware: ['Ransomware-hit KVM cart', 'A ransomware-hit KVM cart.'],
+        hq_evidence_wall_named1: ['Evidence wall, suspect named', 'An evidence wall, suspect named.'],
+        hq_disposition_awaiting1: ['Disposition board, awaiting', 'A disposition board, awaiting.'],
+        notice_board1: ['Notice board', 'A notice board.'], aw_notice_qr_parking1: ['QR parking notice', 'A QR parking notice.'],
+    };
+    for (const [key, [name, obs]] of Object.entries(cases)) {
+        assert.equal(decorDisplayName(key), name, key);
+        assert.equal(describeDecor(key), obs, key);
+    }
+});
+
+test('R2: a state or size on a label or a box does not stop the label and second-position rules', () => {
+    assert.equal(decorDisplayName('sign_post_locked'), 'Locked post sign');
+    assert.equal(describeDecor('sign_post_locked'), 'A locked post sign.');
+    assert.equal(decorDisplayName('poster_ears_large'), 'Large ears poster');
+    assert.equal(decorDisplayName('box_open_large'), 'Large open box');
+    assert.equal(describeDecor('box_open_large'), 'A large open box.');
+    assert.equal(decorDisplayName('sign_accounts'), 'Accounts sign');
+    assert.equal(decorDisplayName('pc_locked'), 'Locked PC');
+});
+
+test('R2: the article follows the last word, with no "-ed" or "half" special case', () => {
+    assert.equal(describeDecor('bed'), 'A bed.');
+    assert.equal(describeDecor('camp_bed1'), 'A camp bed.');
+    assert.equal(describeDecor('flowers_bed'), 'A flowers bed.');
+    assert.equal(describeDecor('notes_shed'), 'A notes shed.');
+    assert.equal(describeDecor('m09_shelves_half1'), 'Some half-stocked shelves.');
+    assert.equal(describeDecor('chairs_stacked_slate'), 'Some stacked slate chairs.');
+    assert.equal(decorArticle('flowers bed'), 'A');
+    assert.equal(decorArticle('Mr Ahmed\'s bed'), 'A');
+});
+
+test('R2: state words that are also ordinary words, and the real keys they apply to', () => {
+    // on, off, running, taken and named are states only at the end of a key; flat is a dropped variant word.
+    // A new key using one of these as a plain word ("walk_on", "hands_off") appears here as a test change.
+    const words = new Set(['on', 'off', 'flat', 'named', 'taken', 'running']);
+    const hits = allDecorKeys().filter(k => !/^room_/.test(k) && k.split(/[_-]/).slice(1)
+        .some(w => words.has(w.replace(/\d+$/, '').toLowerCase()))).sort();
+    assert.deepEqual(hits, ['aw_pc_off1', 'hq_evidence_wall_named1', 'hq_recording_on1', 'keylogger_flat',
+        'plant-flat-pot1', 'plant-flat-pot2', 'plant-flat-pot3', 'plant-flat-pot4', 'plant-flat-pot5', 'plant-flat-pot6',
+        'plant-flat-pot7', 'pnw_countdown_running1', 'pnw_video_wall_running1', 'power_socket_drop_off1', 'power_socket_off1',
+        'power_socket_off2', 'usb_badusb_flat', 'usb_storage_swivel_taken'].sort());
+    assert.equal(decorDisplayName('aw_pc_off1'), 'Switched-off PC');
+    assert.equal(decorDisplayName('pnw_countdown_running1'), 'Running countdown');
+    assert.equal(decorDisplayName('usb_storage_swivel_taken'), 'Empty USB slot');
+    assert.equal(decorDisplayName('keylogger_flat'), 'Keylogger');
+});
+
+test('R2: prototype-name keys never throw or lose a word', () => {
+    for (const w of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf', 'prototype', 'isPrototypeOf']) {
+        for (const key of [w, `sign_${w}`, `${w}_locked`, `${w}_sign`, `lodge_gb_${w}`, `owner_${w}`, `${w}_large_open`, `${w}1`]) {
+            const name = decorDisplayName(key), obs = describeDecor(key);
+            assert.ok(name.length > 0 && obs.length > 0, key);
+            assert.equal(typeof name, 'string');
+        }
+        assert.match(decorDisplayName(`sign_${w}`).toLowerCase().replace(/[^a-z]/g, ''), new RegExp(w.toLowerCase().replace(/[^a-z]/g, '').slice(0, 5)), w);
+    }
+    assert.equal(decorDisplayName('constructor'), 'Constructor');
+    assert.equal(decorDisplayName('sign_constructor'), 'Constructor sign');
+    assert.equal(describeDecor('constructor'), 'A constructor.');
+});
+
+test('R2: non-string input gives the generic, never "A null."', () => {
+    for (const v of [null, undefined, 0, 42, {}, [], NaN, true, Symbol('x')]) {
+        assert.equal(describeDecor(v), 'An object.');
+        assert.equal(decorDisplayName(v), 'Object');
+    }
+    assert.equal(describeDecor(''), 'An object.');
+});
+
+test('R2: adversarial keys return a non-empty string quickly', () => {
+    const keys = [
+        Array(50).fill('locked').join('_'), Array(50).fill('large').join('_'), Array(50).fill('pc').join('_'),
+        ['logo', ...Array(50).fill('ceo')].join('_'), ['sign', ...Array(50).fill('open')].join('_'),
+        '123456', '____', '_a__b_', '--', '-_-', '1_2_3', 'ünïcödé_dësk', '日本語_机', '😀_sign', 'sign_😀',
+        'x'.repeat(100000), Array(20000).fill('ab').join('_'), 'lodge_gb_' + '1'.repeat(20000), 'a'.repeat(50000) + '_locked',
+    ];
+    const t0 = Date.now();
+    for (const key of keys) {
+        const name = decorDisplayName(key), obs = describeDecor(key);
+        assert.ok(typeof name === 'string' && name.length > 0, key.slice(0, 20));
+        assert.ok(typeof obs === 'string' && obs.length > 0, key.slice(0, 20));
+    }
+    assert.ok(Date.now() - t0 < 2000, `took ${Date.now() - t0} ms`);
 });
