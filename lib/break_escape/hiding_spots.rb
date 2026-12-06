@@ -186,7 +186,13 @@ module BreakEscape
     # start-inventory type skipped; and a scenario object with no explicit position takes over
     # the first Tiled item of its type). Plant hiding and dispensers (Dispensers.resolve_decor)
     # both resolve a decor id here. Returns [{ id:, image:, tiled_id: }] in layer order.
-    def drawn_decor(map, room_id, scenario)
+    #
+    # with_tables: true adds the `tables` layer, last. The client draws those objects too (as
+    # tables, with a decor id of the same form) and a fridge or cooler sat on a desk-height
+    # table object there is a working dispenser on the client. They are never taken over by a
+    # scenario object and the start-item skip does not apply, so neither skip is applied.
+    # Only Dispensers asks for it: plant hiding keeps to items and table_items.
+    def drawn_decor(map, room_id, scenario, with_tables: false)
       return [] unless map.is_a?(Hash)
 
       start_types = Array(scenario && scenario['startItemsInInventory']).filter_map do |i|
@@ -222,7 +228,17 @@ module BreakEscape
           out << { id: "#{room_id}_#{image}_#{obj['id']}", image: image, tiled_id: obj['id'] }
         end
       end
+      out.concat(table_decor(map, room_id)) if with_tables
       out
+    end
+
+    # The `tables` layer objects as decor entries (see drawn_decor, with_tables).
+    def table_decor(map, room_id)
+      layer = Array(map['layers']).find { |l| l['name'] == 'tables' && l['type'] == 'objectgroup' }
+      Array(layer && layer['objects']).filter_map do |obj|
+        image = tiled_image_name(obj, map)
+        { id: "#{room_id}_#{image}_#{obj['id']}", image: image, tiled_id: obj['id'] } if image
+      end
     end
 
     def tiled_image_name(obj, map)

@@ -146,12 +146,13 @@ module BreakEscape
 
     # A decor id: some room's prefix, then the id of a Tiled object the client draws in that
     # room (HidingSpots.drawn_decor: the takeover and start-item skips, never a conditional
-    # layer), whose image is a dispenser.
+    # layer; the tables layer counts, a fridge there is drawn and clicked), whose image is a
+    # dispenser.
     def resolve_decor(scenario, dispenser_id, map_loader)
       scenario['rooms'].each do |room_id, room|
         next unless room.is_a?(Hash) && dispenser_id.start_with?("#{room_id}_")
 
-        spot = HidingSpots.drawn_decor(map_loader.call(room['type']), room_id, scenario).find { |d| d[:id] == dispenser_id }
+        spot = HidingSpots.drawn_decor(map_loader.call(room['type']), room_id, scenario, with_tables: true).find { |d| d[:id] == dispenser_id }
         kind = spot && kind_for_name(spot[:image])
         return { kind: kind, room_id: room_id } if kind
       end

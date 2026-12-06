@@ -170,6 +170,7 @@ module BreakEscape
     end
 
     test 'resolve: decor in a conditional layer is never drawn as decor, so its id is refused' do
+      # (a fridge on the tables layer is drawn, so it is a dispenser: see the next test)
       map = fake_map('items' => [{ 'id' => 5, 'gid' => 2 }],
                      'conditional_items' => [{ 'id' => 7, 'gid' => 1 }],
                      'conditional_table_items' => [{ 'id' => 8, 'gid' => 2 }],
@@ -177,8 +178,29 @@ module BreakEscape
       sc = { 'rooms' => { 'k' => { 'type' => 'fake', 'objects' => [] } } }
       loader = ->(_type) { map }
       assert_equal({ kind: 'water', room_id: 'k' }, Dispensers.resolve(sc, 'k_water_cooler1_5', map_loader: loader))
-      %w[k_qdc_fridge1_7 k_water_cooler1_8 k_qdc_fridge1_9].each do |id|
+      %w[k_qdc_fridge1_7 k_water_cooler1_8].each do |id|
         assert_nil Dispensers.resolve(sc, id, map_loader: loader), id
+      end
+    end
+
+    test 'resolve: a fridge on the tables layer is a dispenser, but not plant decor' do
+      map = fake_map('tables' => [{ 'id' => 9, 'gid' => 1 }])
+      sc = { 'rooms' => { 'k' => { 'type' => 'fake', 'objects' => [] } } }
+      assert_equal({ kind: 'fridge', room_id: 'k' }, Dispensers.resolve(sc, 'k_qdc_fridge1_9', map_loader: ->(_t) { map }))
+      assert_empty HidingSpots.drawn_decor(map, 'k', sc)
+    end
+
+    # The four staff-room maps whose fridge sits on the tables layer (a table object, so a
+    # stacked microwave or kettle draws above it): the server must see the fridge.
+    TABLES_FRIDGES = { 'room_aes_ops' => 4, 'room_ca20_cafe' => 2, 'room_qdc_break' => 2, 'room_uni_staff' => 14 }.freeze
+
+    TABLES_FRIDGES.each do |room_type, tiled_id|
+      test "resolve: the real #{room_type} map's tables-layer fridge is a dispenser" do
+        sc = { 'rooms' => { 'r' => { 'type' => room_type, 'objects' => [] } } }
+        spot = HidingSpots.drawn_decor(Dispensers.load_map(room_type), 'r', sc, with_tables: true).find { |d| d[:tiled_id] == tiled_id }
+        assert spot, 'object is on the tables layer and has an image'
+        assert_equal 'undercounter_fridge1', spot[:image]
+        assert_equal({ kind: 'fridge', room_id: 'r' }, Dispensers.resolve(sc, spot[:id]))
       end
     end
 
