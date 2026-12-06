@@ -228,18 +228,36 @@ for (const evName of ['error', 'unhandledrejection']) {
     assert.ok(d.window.document.getElementById('credits-loading-cover'));
     d.window.dispatchEvent(new d.window.Event(evName));
     assert.equal(d.window.document.getElementById('credits-loading-cover'), null);
-    d.window.dispatchEvent(new d.window.Event(evName)); // listener gone or harmless
+    // fires once: put a cover back, a second event must leave it (listener was removed)
+    d.window.document.body.insertAdjacentHTML('beforeend', block[1]);
+    d.window.dispatchEvent(new d.window.Event(evName));
+    assert.ok(d.window.document.getElementById('credits-loading-cover'), 'listener removed after the first event');
   });
 }
+
+test('the inline script ignores the benign ResizeObserver loop error but drops on a real one', () => {
+  const erb = readFileSync(join(here, '../../app/views/break_escape/games/show.html.erb'), 'utf8');
+  const block = erb.match(/<% if @game\.replays_credits\? %>\s*(<div id="credits-loading-cover"[^\n]*<\/div>)\s*<script nonce="[^"]*">([\s\S]*?)<\/script>\s*<% end %>/);
+  const d = new JSDOM(`<!doctype html><body>${block[1]}</body>`, { runScripts: 'outside-only' });
+  d.window.setTimeout = () => {};
+  d.window.eval(block[2]);
+  const cover = () => d.window.document.getElementById('credits-loading-cover');
+  d.window.dispatchEvent(new d.window.ErrorEvent('error', { message: 'ResizeObserver loop completed with undelivered notifications.' }));
+  assert.ok(cover(), 'benign ResizeObserver error keeps the cover');
+  d.window.dispatchEvent(new d.window.ErrorEvent('error', { message: 'Uncaught TypeError: x is not a function' }));
+  assert.equal(cover(), null, 'a real error drops it');
+});
 
 test('game.js loaderror for the scenario bootstrap removes the cover before the refusal', () => {
   const game = readFileSync(join(js, 'core/game.js'), 'utf8');
   assert.match(game, /import \{[^}]*removeCreditsLoadingCover[^}]*\} from '\.\.\/ui\/load-gates\.js'/);
   const h = game.indexOf("this.load.once('loaderror'");
   assert.ok(h > 0);
-  const seg = game.slice(h, h + 900);
+  const end = game.indexOf('\n    });', h);
+  assert.ok(end > h, 'handler has a closing });');
+  const seg = game.slice(h, end);
   const rm = seg.indexOf('removeCreditsLoadingCover()');
-  const apiGuard = seg.indexOf('apiBasePath');
+  const apiGuard = seg.indexOf('window.breakEscapeConfig?.apiBasePath');
   const refusal = seg.indexOf('showBootstrapRefusal(url)');
   assert.ok(rm > 0 && rm < apiGuard && apiGuard < refusal, 'remove first, for any scenario load error, then the refusal');
 });

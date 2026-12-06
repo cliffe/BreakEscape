@@ -132,17 +132,19 @@
 </head>
 <body>
   <%# Loading cover for a credits reload (no title screen shows then): up from first paint, taken down when the credits open
-      (main.js, ui/load-gates.js removeCreditsLoadingCover) after 30 s, or on a window error / unhandled rejection, whichever is first. Static text only. %>
+      (main.js, ui/load-gates.js removeCreditsLoadingCover) after 30 s, or on a window error / unhandled rejection, whichever is first. Chrome's benign "ResizeObserver loop ..." error
+      (main.js observes #game-container) is ignored, so it cannot drop the cover early. Static text only. %>
   <% if @game.replays_credits? %>
   <div id="credits-loading-cover" role="status">Loading credits&hellip;</div>
   <script nonce="<%= content_security_policy_nonce %>">
     (function() {
       function drop() {
-        window.removeEventListener('error', drop);
+        window.removeEventListener('error', onError);
         window.removeEventListener('unhandledrejection', drop);
         var c = document.getElementById('credits-loading-cover'); if (c) c.remove();
       }
-      window.addEventListener('error', drop);
+      function onError(e) { if (/ResizeObserver loop/.test((e && e.message) || '')) return; drop(); }
+      window.addEventListener('error', onError);
       window.addEventListener('unhandledrejection', drop);
       setTimeout(drop, 30000);
     })();
