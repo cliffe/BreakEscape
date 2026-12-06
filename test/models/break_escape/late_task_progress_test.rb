@@ -40,7 +40,8 @@ module BreakEscape
     test 'a progress post that lands after the completion does not touch the record' do
       game = build
       game.update_task_progress!('collect_three', 1)
-      result = game.complete_task!('collect_three', { currentCount: 3 }, trusted: false)
+      3.times { |n| game.add_inventory_item!({ 'id' => "f#{n}", 'type' => 'file', 'name' => "File #{n}", 'collection_group' => 'files' }) }
+      result = game.complete_task!('collect_three', {}, trusted: false)
       assert result[:success]
       assert_equal 'completed', task_record(game)['status']
 

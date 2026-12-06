@@ -6628,9 +6628,12 @@ module BreakEscape
     #    keeps the aim hidden (m03 perfect_stealth until the debrief).
     def objectives_state_for_client
       state = (player_state['objectivesState'] || {}).deep_dup
-      # The server-only list of taken items never leaves the server. Everything derived below reads
-      # the stored state on player_state, not this copy.
-      state['tasks'].each_value { |entry| entry.delete('collected') if entry.is_a?(Hash) } if state['tasks'].is_a?(Hash)
+      # The server-only list of taken items never leaves the server, and waitFor is response-only
+      # (never stored, so a stored one is dropped). Everything derived below reads the stored state
+      # on player_state, not this copy.
+      if state['tasks'].is_a?(Hash)
+        state['tasks'].each_value { |entry| entry.except!('collected', 'waitFor') if entry.is_a?(Hash) }
+      end
       return state unless scenario_data['objectives'].is_a?(Array)
 
       aims  = state['aims']  ||= {}

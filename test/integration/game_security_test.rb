@@ -347,46 +347,49 @@ module BreakEscape
       assert_not_equal "completed", task_status
     end
 
-    test "SECURITY WARNING: collect_items with targetItemIds also trusts currentCount (scoring vulnerability)" do
+    test "SECURITY: collect_items with targetItemIds refuses a bare currentCount" do
       setup_collect_task_with_specific_items
 
-      # SECURITY ISSUE: Even with specific targetItemIds, server trusts client currentCount
-      # This bypasses server-side inventory validation (see game.rb:1035-1040)
+      # The server counts for itself: a claimed count with nothing held is only a claim
       @game.player_state["inventory"] = []
       @game.save!
 
       post complete_task_game_url(@game, task_id: "task_collect_specific"),
            params: { currentCount: 2 }
 
+      assert_response :unprocessable_entity
       json = JSON.parse(response.body)
-      assert json["success"],
-        "CURRENT BEHAVIOR: All collect_items tasks trust currentCount (lines before item validation)"
+      assert_equal false, json["success"]
+      assert_equal "Not yet", json["error"]
+      assert_equal true, json["retryable"]
 
-      # RECOMMENDATION: For scoring, either:
-      # 1. Don't use collect_items tasks in score calculation
-      # 2. Fix validation to only trust currentCount when targetItems/targetItemIds NOT specified
-      # 3. Weight collect_items tasks very low (exploitable)
+      @game.reload
+      assert_not_equal "completed", @game.player_state.dig("objectivesState", "tasks", "task_collect_specific", "status")
     end
 
-    test "NOTE: complete_task trusts currentCount for generic collect_items tasks (documented behavior for notes)" do
+    test "SECURITY: complete_task refuses a bare currentCount for a generic collect_items task, and completes once the items are added" do
       setup_collect_task
 
-      # This is INTENTIONAL behavior - client-trusted count for notes-type items
-      # See game.rb:1035-1040 - handles async inventory race conditions
       @game.player_state["inventory"] = []
       @game.save!
 
       post complete_task_game_url(@game, task_id: "task_collect"),
            params: { currentCount: 3 }
 
-      json = JSON.parse(response.body)
-      assert json["success"],
-        "Generic collect_items tasks trust client currentCount (documented behavior)"
-
+      assert_response :unprocessable_entity
+      assert_equal "Not yet", JSON.parse(response.body)["error"]
       @game.reload
-      task_status = @game.player_state.dig("objectivesState", "tasks", "task_collect", "status")
-      assert_equal "completed", task_status,
-        "NOTE: This creates a scoring security concern - generic collect tasks can be spoofed"
+      assert_not_equal "completed", @game.player_state.dig("objectivesState", "tasks", "task_collect", "status")
+
+      3.times do |n|
+        @game.add_inventory_item!({ "id" => "ev#{n}", "type" => "evidence", "name" => "Evidence #{n}" })
+      end
+
+      post complete_task_game_url(@game, task_id: "task_collect")
+
+      assert JSON.parse(response.body)["success"], "Task should complete once the server holds the items"
+      @game.reload
+      assert_equal "completed", @game.player_state.dig("objectivesState", "tasks", "task_collect", "status")
     end
 
     test "SECURITY: complete_task accepts collect_items task when enough items collected" do
@@ -400,8 +403,7 @@ module BreakEscape
       ]
       @game.save!
 
-      post complete_task_game_url(@game, task_id: "task_collect"),
-           params: { currentCount: 3 }
+      post complete_task_game_url(@game, task_id: "task_collect")
 
       json = JSON.parse(response.body)
       assert json["success"],
@@ -614,7 +616,8 @@ module BreakEscape
     test "SECURITY: complete_task increments tasks_completed counter" do
       setup_collect_task
       @game.player_state["inventory"] = [
-        { "id" => "item1" }, { "id" => "item2" }, { "id" => "item3" }
+        { "id" => "item1", "type" => "evidence" }, { "id" => "item2", "type" => "evidence" },
+        { "id" => "item3", "type" => "evidence" }
       ]
       @game.save!
 
@@ -631,7 +634,7 @@ module BreakEscape
     test "SECURITY: complete_task triggers aim completion when all tasks done" do
       setup_multi_task_aim
       @game.player_state["unlockedRooms"] << "locked_office"
-      @game.player_state["inventory"] = [{ "id" => "item1" }]
+      @game.player_state["inventory"] = [{ "id" => "item1", "type" => "evidence" }]
       @game.save!
 
       initial_aims_count = @game.objectives_completed || 0
@@ -719,24 +722,23 @@ module BreakEscape
         "SCORING: objectives_completed should increment when aim completes"
     end
 
-    test "SECURITY WARNING: collect_items with client count is exploitable for scoring" do
-      # This documents the KNOWN vulnerability - see todo_itinerary_count_validation_fix.md
+    test "SECURITY: a forged collect_items count does not move the score or tasks_completed" do
       setup_collect_task
 
       # Player has no items but claims to have 3
       @game.player_state["inventory"] = []
       @game.save!
+      score_before = @game.reload.score
 
       post complete_task_game_url(@game, task_id: "task_collect"),
            params: { currentCount: 3 }
 
-      json = JSON.parse(response.body)
-      assert json["success"],
-        "KNOWN ISSUE: collect_items tasks trust client currentCount (see todo_itinerary_count_validation_fix.md)"
+      assert_response :unprocessable_entity
+      assert_equal false, JSON.parse(response.body)["success"]
 
       @game.reload
-      assert_equal 1, @game.tasks_completed,
-        "WARNING: This task type is EXPLOITABLE for scoring - recommend using flags scoring for competitive events"
+      assert_equal 0, @game.tasks_completed, "a forged count must not score"
+      assert_equal score_before, @game.score
     end
 
     test "SECURITY: enter_room tasks are server-validated against reached rooms" do
@@ -774,7 +776,7 @@ module BreakEscape
     test "SECURITY: multiple task completions increment counter correctly" do
       setup_multi_task_aim
       @game.player_state["unlockedRooms"] << "locked_office"
-      @game.player_state["inventory"] = [{ "id" => "item1" }]
+      @game.player_state["inventory"] = [{ "id" => "item1", "type" => "evidence" }]
       @game.save!
 
       # Complete two tasks
@@ -868,6 +870,8 @@ module BreakEscape
           "taskId"      => "task_collect",
           "type"        => "collect_items",
           "title"       => "Collect 3 items",
+          "targetItems" => ["evidence"],
+          "targetCount" => 3,
           "maxProgress" => 3
         }]
       }]
@@ -1027,6 +1031,8 @@ module BreakEscape
             "taskId"      => "task_collect_one",
             "type"        => "collect_items",
             "title"       => "Collect 1 item",
+            "targetItems" => ["evidence"],
+            "targetCount" => 1,
             "maxProgress" => 1
           }
         ]
