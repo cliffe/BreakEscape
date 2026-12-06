@@ -100,8 +100,9 @@ Fatima Begum: No name on it, nothing. What do you reckon I do with it?
 // "(End of conversation)" (GATE_A.md Diagnosis).
 === bye ===
 // A reopen re-navigates to a saved bye and skips start, so a player who talked to Fatima earlier would
-// meet her old line in the gap between kit_ca15_out and the stick question. Route that reopen to the question.
-{ (kit_ca15_asked || (kit_ca15_out && not kit_ca15_done)) && kit_ca15_stick_choice == "":
+// meet her old line once kit_ca15_asked or kit_ca15_out is set. Route that reopen to the stick question.
+// Departs from the plan on purpose: `not kit_ca15_done` covers the whole guard, else asked+done loops (bye -> ca15_stick -> ca15 -> bye).
+{ (kit_ca15_asked || kit_ca15_out) && not kit_ca15_done && kit_ca15_stick_choice == "":
     -> ca15_stick
 }
 + [See you later.]
