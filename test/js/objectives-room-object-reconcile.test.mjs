@@ -111,6 +111,19 @@ test('a quiet reconcile POST that fails (503) and is then refused (422) by an on
   assert.ok(!h.m._quietIds.has('unlock_safe'), 'the mark is cleared once the id leaves the queue');
 });
 
+test('a stale quiet mark (reconcile refused 422) does not silence a later player completion that gets a 503', async (t) => {
+  let mode = 'refuse';
+  const h = makeHarness(() => (mode === 'refuse' ? { success: false, error: 'Object not unlocked' } : http(503)), { tasks: tasks(), delays: [60000] });
+  t.after(h.stop);
+  h.m.reconcileRoomObjects(room(safe()));
+  assert.ok(await waitFor(() => h.count('unlock_safe') === 1));
+  await tick(50);
+  assert.deepEqual(h.alertTitles(), []);
+  mode = 'fail';
+  await h.m.completeTask('unlock_safe');
+  assert.ok(h.alertTitles().includes('Sync Pending'), 'the player action shows Sync Pending');
+});
+
 test('a room that arrives before initialize() is read when initialize ends', async (t) => {
   const h = makeHarness(() => OK, { tasks: tasks() });
   t.after(h.stop);

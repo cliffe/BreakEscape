@@ -1372,6 +1372,9 @@ export class ObjectivesManager {
   async completeTask(taskId, opts = {}) {
     const task = this.taskIndex[taskId];
     if (!task || task.status === 'completed' || task.status === 'completing') return;
+    // A non-quiet call is a fresh player or in-session action: a stale reconcile mark must not silence its toast.
+    // (Every drain re-post of a marked id passes quiet: true.)
+    if (!opts?.quiet) this._quietIds.delete(taskId);
 
     // The ending warning: the task that would end the mission waits while optional
     // objectives are open and the player decides. "Keep going" leaves the task undone and the
