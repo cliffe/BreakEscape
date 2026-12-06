@@ -19,6 +19,14 @@
 VAR patient_bed4_state = "stable"
 VAR bed4_manually_stabilised = false // Synced scenario global: Mr Pryce (Bed 4) bagged by hand, which cancels his death timers; also set by helping Nurse Raval (m02_npc_roaming_nurse)
 VAR patient_bed4_deceased = false
+// Bedside states: synced scenario globals for the strike on Bed 2 and the restore route.
+VAR bed2_crisis_live = false
+VAR bed2_arrested = false
+VAR bed2_back = false
+VAR ransom_decision_made = false
+VAR ward_recovering = false
+VAR paid_ransom = false
+VAR ghost_keys_used = false
 
 VAR spoke_to_player = false
 VAR read_chart = false
@@ -32,21 +40,44 @@ VAR hub_quiet = false
 { bed4_manually_stabilised == false && (patient_bed4_state == "distressed" || patient_bed4_state == "critical"):
     -> emergency
 }
+{bed4_manually_stabilised:
+    -> attended_state
+}
+{bed2_crisis_live or (bed2_arrested and not bed2_back):
+    -> strike_state
+}
 {spoke_to_player:
     -> returning
 }
 ~ spoke_to_player = true
 
-Narrator: Mr Pryce is awake. The ventilator runs on its own battery. The monitor above him, which should be reporting him to the nurses' station, is dark.
-
-Narrator: His eyes go to you, then to the dead screen.
+{paid_ransom or ghost_keys_used:
+    Narrator: Mr Pryce is awake. The ventilator runs on its own battery. The monitor above him is lit again, and his numbers are crossing it.
+    Narrator: His eyes go to you, then to the screen.
+- else:
+    Narrator: Mr Pryce is awake. The ventilator runs on its own battery. The monitor above him, which should be reporting him to the nurses' station, is dark.
+    Narrator: His eyes go to you, then to the dead screen.
+}
 
 Mr Pryce: ...you the one.
 
 Mr Pryce: Fixing it.
 
-* [I am. We'll have the systems back tonight.]
+* {not ransom_decision_made} [I am. We'll have the systems back tonight.]
     Mr Pryce: Good.
+    Mr Pryce: Nurse's been. Every fifteen minutes... all night.
+    Mr Pryce: She's tired. Tell someone.
+    ~ hub_quiet = true
+    -> hub
+
+* {paid_ransom or ghost_keys_used} [I am. Your screen's back, and the desk can see you again.]
+    Mr Pryce: Good.
+    Mr Pryce: That nurse... can sit down now.
+    ~ hub_quiet = true
+    -> hub
+
+* {ward_recovering and not paid_ransom and not ghost_keys_used} [I am. The restore's running. Four more hours on paper.]
+    Mr Pryce: Four hours... right.
     Mr Pryce: Nurse's been. Every fifteen minutes... all night.
     Mr Pryce: She's tired. Tell someone.
     ~ hub_quiet = true
@@ -59,7 +90,12 @@ Mr Pryce: Fixing it.
     ~ hub_quiet = true
     -> hub
 
-* [Rest. I'll come back when it's done.]
+* {not ransom_decision_made} [Rest. I'll come back when it's done.]
+    Mr Pryce: Mm.
+    ~ hub_quiet = true
+    -> hub
+
+* {ransom_decision_made} [Rest, Mr Pryce.]
     Mr Pryce: Mm.
     ~ hub_quiet = true
     -> hub
@@ -74,12 +110,22 @@ Mr Pryce: Fixing it.
 { bed4_manually_stabilised == false && (patient_bed4_state == "distressed" || patient_bed4_state == "critical"):
     -> emergency
 }
+{bed4_manually_stabilised:
+    -> attended_state
+}
+{bed2_crisis_live or (bed2_arrested and not bed2_back):
+    -> strike_state
+}
 {hub_quiet:
     ~ hub_quiet = false
 - else:
-    Mr Pryce: ...still here.
+    {paid_ransom or ghost_keys_used:
+        Mr Pryce: ...screen's back. Good.
+    - else:
+        Mr Pryce: ...still here.
+    }
 }
-+ {not read_chart} [Check the paper chart at the foot of the bed.]
++ {not read_chart and not paid_ransom and not ghost_keys_used} [Check the paper chart at the foot of the bed.]
     -> the_chart
 
 + [I'll let you rest.]
@@ -143,6 +189,22 @@ Narrator: The circuit has fallen out of sync. A manual resuscitation bag is clip
     Narrator: You call down the bay for help and step back. Whether a nurse reaches him before the machine wins is out of your hands now.
     #exit_conversation
     -> DONE
+
+// ===========================================
+// ATTENDED -- bagged by hand. The mask is over his mouth, so he does not speak.
+// ===========================================
+=== attended_state ===
+Narrator: The bag is breathing for Mr Pryce now, one squeeze at a time. He can't speak round the mask. He lifts two fingers off the blanket.
+#exit_conversation
+-> DONE
+
+// ===========================================
+// STRIKE -- Bed 2 is in trouble two beds up. He sends the player there.
+// ===========================================
+=== strike_state ===
+Mr Pryce: ...not me. Bed 2. Go.
+#exit_conversation
+-> DONE
 
 // ===========================================
 // DECEASED

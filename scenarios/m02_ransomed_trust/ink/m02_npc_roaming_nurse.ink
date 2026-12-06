@@ -14,6 +14,13 @@ VAR patient_bed4_deceased = false
 VAR bed2_crisis_live = false
 VAR bed2_arrested = false
 VAR bed2_back = false
+// Bedside states: synced scenario globals, so her lines follow the strike, a death and the restore route.
+VAR bed2_crisis_over = false
+VAR patient_bed2_deceased = false
+VAR ransom_decision_made = false
+VAR ward_recovering = false
+VAR paid_ransom = false
+VAR ghost_keys_used = false
 
 === start ===
 // Round 3: when Bed 4 alarms, Raval runs to his bedside (patrolOverride). Talking to
@@ -23,14 +30,34 @@ VAR bed2_back = false
 {bed4_manually_stabilised == false and patient_bed4_deceased == false and (patient_bed4_state == "distressed" or patient_bed4_state == "critical"):
     -> bed4_assist
 }
+// She is the nurse on Mr Pryce's bag, so this comes before the Bed 2 line: she cannot leave him.
+{bed4_manually_stabilised and not patient_bed4_deceased:
+    {patient_bed2_deceased:
+        Nurse Raval: Mrs Hargreaves has died. I'm breathing for Mr Pryce and I'm not letting go of him.
+    - else:
+        Nurse Raval: I've got Mr Pryce. I'm breathing for him, so I'm going nowhere. You get on.
+    }
+    #exit_conversation
+    -> DONE
+}
 {bed2_crisis_live or (bed2_arrested and not bed2_back):
     Nurse Raval: Bed 2's going. Out the way.
     #exit_conversation
     -> DONE
 }
+{ransom_decision_made and (ward_recovering or patient_bed4_deceased):
+    -> after_decision
+}
 Nurse Raval: Can't stop. Manual obs on all six, every fifteen minutes, no monitors.
 
-Nurse Raval: If it's the computers you're here for, get on with it.
+{
+- bed2_crisis_over and bed2_arrested:
+    Nurse Raval: We got Mrs Hargreaves back. Her pump cut its own dose, so I'm checking pumps by hand as well now.
+- bed2_crisis_over:
+    Nurse Raval: Mrs Hargreaves is steady again. Her pump cut its own dose, so I'm checking pumps by hand as well now.
+- else:
+    Nurse Raval: If it's the computers you're here for, get on with it.
+}
 
 + [Sorry. Carry on.]
     Nurse Raval: Right you are.
@@ -50,6 +77,21 @@ Nurse Raval: If it's the computers you're here for, get on with it.
     Nurse Raval: Now shift. You're stood where I need to be.
     #exit_conversation
     -> DONE
+
+// After the restore is chosen: one true line for the route or the loss, and out.
+=== after_decision ===
+{
+- patient_bed4_deceased and patient_bed2_deceased:
+    Nurse Raval: Mr Pryce has died, and Mrs Hargreaves after him. I can't talk about it and do my round.
+- patient_bed4_deceased:
+    Nurse Raval: Mr Pryce has died. I couldn't hold him on my own. I've the rest still to check.
+- paid_ransom or ghost_keys_used:
+    Nurse Raval: Screens are coming back a bed at a time. I'm checking each one by hand till they all are.
+- else:
+    Nurse Raval: Four more hours on paper, they're saying. Obs by hand every fifteen minutes till then.
+}
+#exit_conversation
+-> DONE
 
 === bed4_assist ===
 // Engine robustness audit (m01-m08): a reopen resumes here, not at start, so check
