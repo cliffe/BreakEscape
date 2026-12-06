@@ -148,7 +148,14 @@ module BreakEscape
     # room (HidingSpots.drawn_decor: the takeover and start-item skips, never a conditional
     # layer; the tables layer counts, a fridge there is drawn and clicked), whose image is a
     # dispenser.
+    #
+    # A scenario that sets ambientConsumables: false (a mystery whose map props are not leads)
+    # has no decor dispensers: the client already offers none (dispensers.js kindOf), and the
+    # server refuses a crafted POST for one the same way (not_a_dispenser). A scenario-object
+    # dispenser is resolved before this and is unaffected.
     def resolve_decor(scenario, dispenser_id, map_loader)
+      return nil if scenario['ambientConsumables'] == false
+
       scenario['rooms'].each do |room_id, room|
         next unless room.is_a?(Hash) && dispenser_id.start_with?("#{room_id}_")
 

@@ -248,6 +248,15 @@ module BreakEscape
       assert_equal 1, inventory.size
     end
 
+    test 'ambientConsumables false refuses map decor through a crafted POST, an authored dispenser still works' do
+      @game.update!(scenario_data: @game.scenario_data.merge('ambientConsumables' => false))
+      body = dispense('ops_undercounter_fridge1_4')
+      assert_response :not_found
+      assert_equal 'not_a_dispenser', body['reason']
+      assert_equal [], inventory
+      assert_equal true, dispense('coffee_station')['success']
+    end
+
     # ─── M1: dispense holds the row lock ─────────────────────────────────────────
     # set_game loads the row; another request then commits before dispense runs. Without
     # the lock, dispense saved its stale copy over that write (or passed the hold check on

@@ -231,6 +231,20 @@ module BreakEscape
       assert_equal({ kind: 'fridge', room_id: 'r' }, Dispensers.resolve(real, 'r_undercounter_fridge1_4'))
     end
 
+    test 'resolve: ambientConsumables false refuses decor but not a scenario object dispenser' do
+      map = fake_map('items' => [{ 'id' => 5, 'gid' => 2 }], 'tables' => [{ 'id' => 9, 'gid' => 1 }])
+      loader = ->(_t) { map }
+      rooms = { 'k' => { 'type' => 'fake', 'objects' => [{ 'id' => 'my_cooler', 'type' => 'water_cooler', 'takeable' => false, 'position' => { 'x' => 1, 'y' => 1 } }] } }
+      decor = %w[k_water_cooler1_5 k_qdc_fridge1_9]
+      [{}, { 'ambientConsumables' => true }, { 'ambientConsumables' => nil }].each do |extra|
+        sc = { 'rooms' => rooms }.merge(extra)
+        decor.each { |id| assert Dispensers.resolve(sc, id, map_loader: loader), "#{id} #{extra}" }
+      end
+      off = { 'rooms' => rooms, 'ambientConsumables' => false }
+      decor.each { |id| assert_nil Dispensers.resolve(off, id, map_loader: loader), id }
+      assert_equal({ kind: 'water', room_id: 'k' }, Dispensers.resolve(off, 'my_cooler', map_loader: loader))
+    end
+
     test 'resolve: the Tiled twin a scenario object takes over is not decor (HidingSpots.drawn_decor)' do
       map = fake_map('items' => [{ 'id' => 5, 'gid' => 1 }, { 'id' => 6, 'gid' => 1 }])
       loader = ->(_type) { map }
