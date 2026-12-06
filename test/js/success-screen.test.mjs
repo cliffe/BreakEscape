@@ -139,6 +139,23 @@ test('Close gives the game back: overlay gone, movement restored', () => {
     assert.equal(window.player.disableMovement, false);
 });
 
+test('closing the screen resumes the objectives retry clock once; a close with no screen open does not', () => {
+    let resumed = 0;
+    window.objectivesManager = { resumeRetryClock: () => { resumed += 1; } };
+    try {
+        S.showSuccessScreen({ title: 'Done' }, syncDeps());
+        assert.ok(overlay(), 'open');
+        assert.equal(resumed, 0, 'not while it is up');
+        S.closeSuccessScreen();
+        assert.equal(overlay(), null);
+        assert.equal(resumed, 1, 'one resume when the player gets the game back');
+        S.closeSuccessScreen();
+        assert.equal(resumed, 1, 'closing again with nothing open does not resume');
+    } finally {
+        delete window.objectivesManager;
+    }
+});
+
 test('Close keeps movement disabled when it already was', () => {
     window.player.disableMovement = true;
     S.showSuccessScreen({ title: 'Done' }, syncDeps());

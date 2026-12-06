@@ -734,7 +734,7 @@ test('A17d the shared floor is capped at the longest fast delay: a tail id canno
 test('A17e after a 429 an event-triggered drain leaves the refused id to the clock; a new task is still sent at once', async (t) => {
   let throttle = true;
   const h = makeHarness((id) => (id === 'a' && throttle ? http(429, { jsonThrows: true }) : OK),
-    { tasks: plainTasks('a', 'b'), delays: [400, 1500] });
+    { tasks: plainTasks('a', 'b'), delays: [5000, 5000] });
   t.after(h.stop);
   await h.m.completeTask('a');
   assert.equal(h.count('a'), 1);
@@ -746,9 +746,25 @@ test('A17e after a 429 an event-triggered drain leaves the refused id to the clo
   assert.equal(h.count('b'), 1, 'the new task was sent at once');
   assert.equal(h.count('a'), 1, 'the refused id was not re-posted by an event, inside its wait');
   throttle = false;
+  h.m._retryDueAt.set('a', Date.now());
+  h.m._armRetryTimer();
   assert.ok(await waitFor(() => h.m.taskIndex.a.status === 'completed', { timeout: 2000 }), 'the clock posts it when due');
   assert.equal(h.count('a'), 2);
   assert.ok(!h.m._throttledIds.has('a'));
+});
+
+test('A17g the shared floor alone holds a transient id from an event drain', async (t) => {
+  const h = makeHarness((id) => (id === 'b' ? http(429, { headers: { 'Retry-After': '10' }, jsonThrows: true }) : FIVE_XX),
+    { tasks: plainTasks('a', 'b'), delays: [5000, 5000] });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  await h.m.completeTask('b', { single: true });
+  h.m._retryDueAt.set('a', Date.now() - 1000); // a's own due is past: only the floor can hold it
+  h.m._throttledIds.delete('a');
+  assert.ok(h.m._retryNotBefore > Date.now() + 3000, 'b\'s 429 raised the floor');
+  const n = h.count('a');
+  await h.fireOnline();
+  assert.equal(h.count('a'), n, 'a is not posted while the floor stands');
 });
 
 test('A17f a 5xx id is still re-posted by an event inside its wait (request counts unchanged)', async (t) => {
@@ -759,6 +775,9 @@ test('A17f a 5xx id is still re-posted by an event inside its wait (request coun
   const n = h.count('a');
   await h.fireOnline();
   assert.ok(h.count('a') > n, 'an online drain re-posts a 5xx id');
+  h.m._throttledIds.add('a');
+  await h.m.completeTask('a', { single: true });
+  assert.ok(!h.m._throttledIds.has('a'), 'a later 5xx answer drops the throttle mark');
   bad = false;
 });
 
@@ -878,7 +897,7 @@ test('A38 once the mission concludes the retry clock stops', async (t) => {
 });
 
 test('A38b the pause keeps the due times; resumeRetryClock (a closed success screen) re-arms and posts once', async (t) => {
-  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [60, 400] });
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [60, 5000] });
   t.after(h.stop);
   await h.m.completeTask('a', { single: true });
   const due = h.m._retryDueAt.get('a');
