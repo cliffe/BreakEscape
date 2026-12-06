@@ -43,7 +43,7 @@ const DECOR_TRAILING_DESCRIBER = new Set(['white', 'black', 'grey', 'gray', 'red
 const DECOR_WORD_SHOWN = {
     smallplant: 'small plant', hdd: 'hard drive', smalldesk: 'small desk', checkin: 'check-in', hivis: 'hi-vis',
     xray: 'x-ray', legalpad: 'legal pad', plantlog: 'plant log', postit: 'post-it', whitehat: 'white hat',
-    whitepaper: 'white paper', sanitizer: 'sanitiser', elec: 'electrical', ctrl: 'control', batrack: 'battery rack', bellpull: 'bell pull'
+    whitepaper: 'white paper', sanitizer: 'sanitiser', elec: 'electrical', ctrl: 'control', batrack: 'battery rack', bellpull: 'bell pull', keepclear: 'keep clear'
 };
 
 // Acronyms keep their capitals wherever they are a whole word ("pc_locked" -> "Locked PC"). Floor
@@ -54,11 +54,11 @@ const DECOR_WORD_SHOWN = {
 const DECOR_ACRONYM = Object.fromEntries(['pc', 'cctv', 'usb', 'tv', 'it', 'hr', 'ceo', 'atm', 'ups', 'led', 'lcd', 'ac',
     'aed', 'ats', 'ble', 'bms', 'bp', 'cnc', 'dvr', 'ehr', 'esd', 'hsm', 'hv', 'iv', 'kvm', 'ncsc', 'nerc', 'ppe', 'qr',
     'scada', 'siem', 'sis', 'soc', 'vm', 'vpn', 'ap', 'pos', 'id', 'hq', 'osint', 'rfid'].map(a => [a, a.toUpperCase()]));
-Object.assign(DECOR_ACRONYM, { wifi: 'WiFi', pcs: 'PCs', phd: 'PhD', badusb: 'BadUSB' });
+Object.assign(DECOR_ACRONYM, { wifi: 'WiFi', pcs: 'PCs', phd: 'PhD', badusb: 'BadUSB', safetynet: 'SAFETYNET' });
 
 // Names that stay capitalised inside a longer name ("poster_report_merrin_sallow").
 const DECOR_PROPER = Object.fromEntries(['brightwell', 'carrholme', 'merrin', 'sallow', 'quayholt', 'tarrowby', 'ahmed',
-    'pryce', 'kowalski', 'chen', 'okafor', 'friendface', 'kali'].map(n => [n, n.charAt(0).toUpperCase() + n.slice(1)]));
+    'pryce', 'kowalski', 'chen', 'okafor', 'friendface', 'kali', 'victoria', 'pi'].map(n => [n, n.charAt(0).toUpperCase() + n.slice(1)]));
 const DECOR_HONORIFIC = { mr: 'Mr', mrs: 'Mrs', ms: 'Ms', dr: 'Dr' };
 
 // "Owner goes first": a key that names a kind and then who it belongs to ("logo_brightwell", "keycard-ceo",
@@ -69,14 +69,14 @@ const DECOR_HONORIFIC = { mr: 'Mr', mrs: 'Mrs', ms: 'Ms', dr: 'Dr' };
 const DECOR_OWNER_KIND = new Set(['logo', 'keycard', 'desk', 'banner', 'bed', 'phone', 'console', 'poster']);
 const DECOR_OWNER_ROLE = new Set(['security', 'maintenance']);   // keycard-security, keycard-maintenance
 
-// "poster_ears" -> "Ears poster": the first word names the kind and the rest says what it shows.
-const DECOR_LABEL_KIND = new Set(['poster']);
+// "poster_ears" -> "Ears poster", "sign_accounts" -> "Accounts sign": the first word names the kind and the rest says what it shows.
+const DECOR_LABEL_KIND = new Set(['poster', 'sign', 'whiteboard']);
 
 // A state or placement word at the END of a key moves to the front as an adjective: "pc_locked" -> "Locked PC",
 // "pnw_countdown_armed1" -> "Armed countdown", "rogue_ap_planted" -> "Planted rogue AP". Value is the word shown.
 const DECOR_STATE = {
     locked: 'locked', off: 'switched-off', on: 'switched-on', closed: 'closed', running: 'running', armed: 'armed',
-    aborted: 'aborted', tucked: 'tucked-away', planted: 'planted', taken: 'taken', isolated: 'isolated',
+    aborted: 'aborted', tucked: 'hidden', planted: 'planted', taken: 'taken', isolated: 'isolated',
     ransomware: 'ransomed', flat: 'flat', propped: 'propped', named: 'named'
 };
 
@@ -97,7 +97,7 @@ const DECOR_NAME_OVERRIDE = {
     'vm launcher kali': 'Kali VM launcher',
     'pc break': 'PC on break',                   // pc1_break: a coffee cup on the screen
     'pc locked note': 'locked PC with note',     // pc1_locked_note: a yellow sticky note on the screen
-    'network dropbox planted cabinet': 'cabinet with planted network dropbox',
+    'network dropbox planted cabinet': 'network dropbox in cabinet',
     'recording': 'recording sign',
     'recording on': 'lit recording sign',
     'disposition': 'disposition board',
@@ -111,7 +111,20 @@ const DECOR_NAME_OVERRIDE = {
     'notes legal pad': 'legal pad notes',
     'notes notebook': 'notebook',
     'notes plant log': 'plant log',
-    'notes post-it': 'post-it note'
+    'notes post-it': 'post-it note',
+    'sign post': 'signpost',
+    'notice qr parking': 'QR parking notice',
+    'two person sign': 'two-person sign',
+    'drinks vending': 'drinks vending machine',
+    'vm launcher desktop': 'desktop VM launcher',
+    'enigma': 'enigma machine',                  // hq_enigma1: an Enigma under glass
+    'first aid': 'first aid bag',                // aes_first_aid1: a green bag with a cross
+    'suppression': 'gas suppression cabinet',    // aes_suppression1: red cylinders in a cabinet
+    'backup recovery': 'backup recovery screen', // two monitors on a purple desktop
+    'dual auth': 'dual auth screen',
+    'mimic': 'mimic panel',                      // pnw_mimic1: a row of green and red lights
+    'usb storage swivel taken': 'empty USB slot',            // the sprite is blank: the stick has gone
+    'power socket drop off': 'power socket, light off',      // as the live drop, minus the red light
 };
 
 // lodge_gb_* keys: the tileset prefix is dropped, and where the bare word says little the name says what the sprite shows
@@ -227,8 +240,8 @@ export function describeDecor(name) {
 // Singular -s words, and abbreviations that end in s ("ups cabinet" is one cabinet).
 const SINGULAR_S = /^(ups|ats|bms|hvs|pcs|gas|glass|canvas|class|bus|news|chassis|mattress|dress|press|cross|hss|ms|mrs|ss|us|iris|lens|oasis|virus)$/i;
 // Mass nouns and pair nouns that have no "a"/"an".
-const MASS_WORD = /^(bunting|stationery|equipment|rubbish|litter|hardware|furniture|luggage|paperwork|cutlery|glassware|foliage|scissors|pliers|tongs|binoculars|spectacles|sunglasses|trousers|jeans)$/i;
-const LABELLED_FIRST_WORD = /^(sign|poster|whiteboard|console|lab|room|notice|banner|plaque|label)$/i;
+const MASS_WORD = /^(shelving|switchgear|property|bunting|stationery|equipment|rubbish|litter|hardware|furniture|luggage|paperwork|cutlery|glassware|foliage|scissors|pliers|tongs|binoculars|spectacles|sunglasses|trousers|jeans)$/i;
+const LABELLED_FIRST_WORD = /^(sign|poster|whiteboard|room|notice|banner|plaque|label)$/i;
 function isPluralWord(w) {
     return /[a-z]{2}s$/i.test(w) && !/(ss|us|is)$/i.test(w) && !SINGULAR_S.test(w);
 }
@@ -250,14 +263,14 @@ export function decorArticle(words) {
 // "An ATS", "A UPS", "A SCADA": acronyms spoken as letters take the article of their first letter's name
 // (H, HV, HSM, LED, ATS, RFID take "an"; UPS, USB take "a"); a letter plus digits does the same ("An H2 detector");
 // a digit first word takes the article of the number as spoken ("A 3D printer", "An 8-bay rack").
-const SPOKEN_AS_WORD = /^(SCADA|SIEM|SOC|NERC|OSINT)$/;
+const SPOKEN_AS_WORD = /^(SCADA|SIEM|SOC|NERC|OSINT|SAFETYNET)$/;
 function startsWithVowelSound(word) {
     if (/^\d/.test(word)) return /^(8|11|18)(?!\d)/.test(word) || /^8\d(?!\d)/.test(word);
     if (/^[A-Za-z]\d+$/.test(word) || /^[A-Z]$/.test(word)) return /^[AEFHILMNORSX]/i.test(word);
     if (/^[A-Z][A-Z\d]+s?$/.test(word) && !SPOKEN_AS_WORD.test(word)) return /^[AEFHILMNORSX]/.test(word);
     // spoken with a consonant sound: "a one-way mirror", "a uniform", "a user"
     if (/^(one|once|uni(?!n)|use|eu)/i.test(word)) return false;
-    return /^[aeiou]/i.test(word);
+    return /^([aeiou]|x-)/i.test(word);
 }
 
 // Title for the toast: "hospital_chair_north" -> "Hospital chair". Same words as

@@ -67,10 +67,10 @@ test('real keys: set codes, variant letters and facings drop from name and obser
         ['pnw_office_chair_m1', 'Office chair', 'An office chair.'],
         ['hq_locker_a1', 'Locker', 'A locker.'],
         ['aes_bank_a_sign1', 'Bank sign', 'A bank sign.'],
-        ['m09_sign_series_r1', 'Sign series', 'A sign series.'],
+        ['m09_sign_series_r1', 'Series sign', 'A series sign.'],
         ['pnw_console1_p2', 'Console', 'A console.'],
         ['m10_cracker_rack1', 'Cracker rack', 'A cracker rack.'],
-        ['se_sign_ops1', 'Sign ops', 'A sign ops.'],
+        ['se_sign_ops1', 'Ops sign', 'An ops sign.'],
         ['club_chair_w1', 'Club chair', 'A club chair.'],
     ];
     for (const [key, name, obs] of cases) {
@@ -140,7 +140,7 @@ test('se_ prefix does not eat words that merely start with se', () => {
     assert.equal(decorDisplayName('security_monitor1'), 'Security monitor');
     assert.equal(decorDisplayName('server_rack1'), 'Server rack');
     assert.equal(decorDisplayName('servers1'), 'Servers');
-    assert.equal(decorDisplayName('se_sign_ops1'), 'Sign ops');
+    assert.equal(decorDisplayName('se_sign_ops1'), 'Ops sign');
     assert.equal(decorDisplayName('seat1'), 'Seat');
 });
 
@@ -260,7 +260,7 @@ function mapImageKeys() {
 
 // Compound words that keep a hyphen. Anything else with a hyphen in a name is a raw key separator that slipped through.
 const HYPHEN_ALLOWLIST = new Set(['x-ray', 'check-in', 'hi-vis', 'post-it', 'half-stocked', 'one-way', 'switched-off',
-    'switched-on', 'tucked-away', 'high-reading', 'low-reading']);
+    'switched-on', 'high-reading', 'low-reading', 'two-person']);
 
 // First letter sound of every acronym or letter-digit word an observation can start with: true = "an", false = "a".
 // A key whose first word is not listed here fails the sweep, so a new acronym has to be added with its sound.
@@ -269,7 +269,7 @@ const ARTICLE_BY_FIRST_WORD = {
     HR: true, ID: true, IT: true, IV: true, LCD: true, NCSC: true, OSINT: true, PPE: false, SIS: true, SOC: false,
     UPS: false, USB: false, BMS: false, CCTV: false, CEO: false, DVR: false, KVM: false, PC: false, PCs: false,
     POS: false, QR: false, SCADA: false, SIEM: false, TV: false, VM: false, VPN: false, BLE: false, BP: false,
-    CNC: false, EHR: true, NERC: false, AC: true,
+    CNC: false, EHR: true, NERC: false, AC: true, SAFETYNET: false,
 };
 
 test('sweep: every map image key and object png gives a clean name and observation', () => {
@@ -283,6 +283,7 @@ test('sweep: every map image key and object png gives a clean name and observati
         for (const w of `${name} ${observations}`.split(/\s+/).filter(w => w.includes('-'))) {
             assert.ok(HYPHEN_ALLOWLIST.has(w.toLowerCase().replace(/[.,']s?$/, '')), `${key} -> hyphen in "${w}"`);
         }
+        assert.doesNotMatch(`${name} ${observations}`, /[()]/, `${key} -> parentheses in "${name}" / "${observations}"`);
         assert.doesNotMatch(name, /\d$/, `${key} -> ${name}`);
         assert.doesNotMatch(name, /\./, `${key} -> ${name}`);
         assert.doesNotMatch(name.split(' ').slice(1).join(' '), /\b(rotate|ani|sheet|displacement|misc)\b/i, `${key} -> ${name}`);
@@ -300,7 +301,7 @@ test('sweep: every map image key and object png gives a clean name and observati
             } else if (/^(one|once|uni|use|eu)/i.test(first)) {
                 assert.equal(m[1], 'A', `${key} -> ${observations}`);
             } else {
-                assert.equal(m[1] === 'An', /^[aeiou]/i.test(first), `${key} -> ${observations}`);
+                assert.equal(m[1] === 'An', /^([aeiou]|x-)/i.test(first), `${key} -> ${observations}`);
             }
         }
     }
@@ -347,7 +348,7 @@ const REAL_KEYS_WITH_TRAILING_DESCRIBER = [
     ['room_qdc_open', 'Room qdc open'],
     ['room_se_charcoal', 'Room se charcoal'],
     ['m09_mesh_low1', 'Low mesh'],
-    ['usb_storage_swivel_taken1', 'Taken USB storage swivel'],
+    ['usb_storage_swivel_taken1', 'Empty USB slot'],
     ['fire_door_propped1', 'Propped fire door'],
     ['bed_mr_ahmed', "Mr Ahmed's bed"],
 ];
@@ -376,7 +377,7 @@ test('follow-up 2: article is "Some" for plurals and mass nouns, a/an for one th
         ['water_glass1', 'A water glass.'],
         ['ups_cabinet1', 'A UPS cabinet.'],
         ['pcs_cabinet1', 'A PCs cabinet.'],
-        ['lw_sign_accounts1', 'A sign accounts.'],
+        ['lw_sign_accounts1', 'An accounts sign.'],
         ['hq_poster_ears1', 'An ear poster.'],
         ['room_hq_servers', 'A room hq servers.'],
         ['hospital_chair_north', 'A hospital chair.'],
@@ -550,12 +551,12 @@ test('R1 M3: trailing states move to the front as adjectives', () => {
         hq_evidence_wall_closed1: ['Closed evidence wall', 'A closed evidence wall.'], hq_evidence_wall_named1: ['Named evidence wall', 'A named evidence wall.'],
         keylogger_flat: ['Flat keylogger', 'A flat keylogger.'], usb_badusb_flat: ['Flat BadUSB', 'A flat BadUSB.'],
         power_socket_off1: ['Switched-off power socket', 'A switched-off power socket.'],
-        power_socket_drop_off1: ['Switched-off power socket drop', 'A switched-off power socket drop.'],
+        power_socket_drop_off1: ['Power socket, light off', 'A power socket, light off.'],
         lw_fire_door_propped1: ['Propped fire door', 'A propped fire door.'],
         // placement words, read as a noun phrase
-        rogue_ap_planted: ['Planted rogue AP', 'A planted rogue AP.'], rogue_ap_tucked: ['Tucked-away rogue AP', 'A tucked-away rogue AP.'],
-        notes_tucked1: ['Tucked-away notes', 'Some tucked-away notes.'], usb_storage_swivel_taken: ['Taken USB storage swivel', 'A taken USB storage swivel.'],
-        network_dropbox_planted_cabinet: ['Cabinet with planted network dropbox', 'A cabinet with planted network dropbox.'],
+        rogue_ap_planted: ['Planted rogue AP', 'A planted rogue AP.'], rogue_ap_tucked: ['Hidden rogue AP', 'A hidden rogue AP.'],
+        notes_tucked1: ['Hidden notes', 'Some hidden notes.'], usb_storage_swivel_taken: ['Empty USB slot', 'An empty USB slot.'],
+        network_dropbox_planted_cabinet: ['Network dropbox in cabinet', 'A network dropbox in cabinet.'],
         exec_chair_back1: ['Executive chair', 'An executive chair.'],
         // not plain states: spelled by hand
         pc1_break: ['PC on break', 'A PC on break.'], pc1_locked_note: ['Locked PC with note', 'A locked PC with note.'],
@@ -637,4 +638,26 @@ test('ambiguous acronyms: the short entries that are also words, and the real ke
         'iv-stand-rotate7', 'iv-stand-rotate8', 'iv_stand1', 'lw_guest_ap', 'lw_staff_ap', 'pnw_console_pos1', 'qdc_it_notice1',
         'qdc_it_sign1', 'rogue_ap', 'rogue_ap_planted', 'rogue_ap_pot', 'rogue_ap_tucked', 'sis_config_panel', 'uni_banner_soc1',
         'ups_cabinet1'].sort());
+});
+
+test('R2 open items: x-ray article, label-first signs, mass nouns, overrides, proper names', () => {
+    assert.equal(describeDecor('hq_xray1'), 'An x-ray.');
+    assert.equal(decorDisplayName('lw_sign_staff_only1'), 'Staff only sign');
+    assert.equal(decorDisplayName('hce_whiteboard_maths1'), 'Maths whiteboard');
+    assert.equal(decorDisplayName('lw_sign_post1'), 'Signpost');
+    assert.equal(describeDecor('aes_switchgear1'), 'Some switchgear.');
+    assert.equal(describeDecor('lodge_lost_property1'), 'Some lodge lost property.');
+    assert.equal(describeDecor('m10_console_controls1'), 'Some console controls.');
+    assert.equal(decorDisplayName('aw_notice_qr_parking1'), 'QR parking notice');
+    assert.equal(decorDisplayName('qdc_two_person_sign1'), 'Two-person sign');
+    assert.equal(decorDisplayName('pi_cluster1'), 'Pi cluster');
+    assert.equal(describeDecor('safetynet_logo'), 'A SAFETYNET logo.');
+});
+
+test('R2 B: no parentheses, plain placement words', () => {
+    assert.equal(decorDisplayName('rogue_ap_tucked'), 'Hidden rogue AP');
+    assert.equal(decorDisplayName('network_dropbox_planted_cabinet'), 'Network dropbox in cabinet');
+    assert.equal(decorDisplayName('usb_storage_swivel_taken'), 'Empty USB slot');
+    assert.equal(decorDisplayName('rogue_ap_planted'), 'Planted rogue AP');
+    assert.equal(decorDisplayName('pc1_ransomware'), 'Ransomed PC');
 });
