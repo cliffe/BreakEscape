@@ -150,6 +150,11 @@ export class ApiClient {
       }
     }
     this._drainRetriesAfterUnlock(answer);
+    // A door unlock that succeeded opens its room: a speculative load the server refused earlier
+    // may ask again (core/rooms.js, systems/room-load-refusals.js)
+    if (answer && answer.success && targetType === 'door' && typeof window !== 'undefined') {
+      try { window.clearRoomRefusal?.(targetId); } catch (e) { /* no rooms module (tests) */ }
+    }
     return answer;
   }
 

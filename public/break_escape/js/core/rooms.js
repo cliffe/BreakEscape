@@ -82,6 +82,7 @@ import { drinkableCupName, isObjectConsumed } from '../systems/consumables.js';
 import { deskBoxModeFor, tableBodyBox, isFixedChair, chairMotion } from '../systems/desk-footprints.js';
 import { blockFor, bodyOfBlock } from '../systems/seat-box.js';
 import { chooseAmbient } from '../systems/ambient-choice.js';
+import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.js';
 
 // True when the saved inventory (restored on reload) holds this room-map item
 function heldInSavedInventory(id) {
@@ -149,6 +150,14 @@ let gameRef = null;
 // Room data cache - stores room data returned from unlock API to avoid duplicate fetches
 const roomDataCache = new Map();
 window.roomDataCache = roomDataCache; // Make available for unlock system
+
+// Speculative loads (an NPC walking in, a route pre-load) the server refused with 403: not asked
+// for again until the room is unlocked (systems/room-load-refusals.js)
+const roomRefusals = createRefusalMemo();
+window.clearRoomRefusal = (roomId) => roomRefusals.clear(roomId);
+// A room's data arriving (the unlock answer carries it) is the room being unlocked
+const cacheSet = roomDataCache.set.bind(roomDataCache);
+roomDataCache.set = (roomId, data) => { roomRefusals.clear(roomId); return cacheSet(roomId, data); };
 
 // ===== ITEM POOL MANAGEMENT (PHASE 2 IMPROVEMENTS) =====
 // Moved to module level to avoid temporal dead zone errors
@@ -956,14 +965,14 @@ const OBJECT_SCALES = {
 const roomLoadsInFlight = new Map();
 
 // Function to load a room lazily via API endpoint
-async function loadRoom(roomId) {
+async function loadRoom(roomId, opts = {}) {
     if (window.rooms && window.rooms[roomId]) {
         console.log(`Room ${roomId} is already loaded, skipping reload`);
         return;
     }
     const pending = roomLoadsInFlight.get(roomId);
     if (pending) return pending;
-    const load = loadRoomOnce(roomId);
+    const load = loadRoomOnce(roomId, opts);
     roomLoadsInFlight.set(roomId, load);
     try {
         return await load;
@@ -972,7 +981,7 @@ async function loadRoom(roomId) {
     }
 }
 
-async function loadRoomOnce(roomId) {
+async function loadRoomOnce(roomId, { speculative = false } = {}) {
     const position = window.roomPositions[roomId];
 
     if (!position) {
@@ -994,6 +1003,20 @@ async function loadRoomOnce(roomId) {
         roomData = roomDataCache.get(roomId);
         roomDataCache.delete(roomId); // Clear from cache after use
     } else {
+        // A speculative load (opts.speculative: an NPC walking in, a route pre-load) of a room
+        // the client knows is shut, or that the server has just refused, is not sent: the server
+        // is right to refuse it and the answer would only be logged as an error
+        if (speculative) {
+            const known = isKnownLocked(roomId, {
+                scenario: window.gameScenario,
+                unlockedRooms: window.gameState?.unlockedRooms,
+                rooms: window.rooms
+            });
+            if (known || roomRefusals.has(roomId)) {
+                console.log(`Room ${roomId} is not open yet, not requesting it`);
+                return;
+            }
+        }
         console.log(`Lazy loading room from API: ${roomId}`);
 
         try {
@@ -1007,6 +1030,12 @@ async function loadRoomOnce(roomId) {
             const response = await fetch(`/break_escape/games/${gameId}/room/${roomId}`);
 
             if (!response.ok) {
+                if (speculative && response.status === 403) {
+                    // "Not yet": the server's answer for a room not open to him. Asked for again
+                    // after it is unlocked (the unlock answer carries the room data).
+                    if (roomRefusals.note(roomId)) console.log(`Room ${roomId} is not open yet (403); not asking again until it is unlocked`);
+                    return;
+                }
                 console.error(`Failed to load room ${roomId}: ${response.status} ${response.statusText}`);
                 return;
             }

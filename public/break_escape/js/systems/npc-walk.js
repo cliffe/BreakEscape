@@ -280,7 +280,7 @@ function makeEnv(manager, env) {
         dispatcher: () => w.eventDispatcher || null,
         doorGates: () => w.doorGates || null,
         hostile: () => w.npcHostileSystem || null,
-        loadRoom: (id) => w.loadRoom?.(id),
+        loadRoom: (id, opts) => w.loadRoom?.(id, opts),
         openDoorForNpc: (sprite, id, o) => w.openDoorForNpc?.(sprite, id, o),
         requestSync: () => w.stateSync?.requestSoon?.(),
         now: () => Date.now(),
@@ -351,7 +351,7 @@ export function installNpcWalk(manager, env = {}) {
         // loadRoom settles when the load is over. It resolves without a room when the server
         // refuses (403 for a room the player never unlocked): stop then, do not wait out the 3 s.
         let settled = false;
-        try { const p = E.loadRoom(roomId); Promise.resolve(p).catch(() => {}).then(() => { settled = true; }); } catch (e) { return false; }
+        try { const p = E.loadRoom(roomId, { speculative: true }); Promise.resolve(p).catch(() => {}).then(() => { settled = true; }); } catch (e) { return false; }
         const t0 = E.now();
         while (E.now() - t0 < WALK_LOAD_WAIT_MS) {
             await E.wait(100);
