@@ -4093,28 +4093,6 @@ module BreakEscape
       'mugs_tray1' => 'Tray of coffee'
     }.freeze
 
-    # Fields a client-built inventory item (notepad, decor cup) must not carry:
-    # lock references the key check reads, the lockType/PIN-cracker fields, the
-    # flag-station list, the card fields, and the authored-behaviour fields a
-    # client must not invent (a forged droppable would pass the player_drop check
-    # in Game#add_item_to_room!, a forged needsTag would feed an NPC need, a forged
-    # wearable would let POST wear put on a costume the scenario never offered).
-    # Single source with the model's FORGEABLE_LOCK_FIELDS, via
-    # ItemIdentity::FORGEABLE_ITEM_FIELDS, plus the whole scenarioData, which a
-    # client-built item has no business carrying (code review R1, m1).
-    # The clientAdded marker (ItemIdentity::CLIENT_ADDED_MARKER) is server-only: only
-    # Game#add_item_to_room! stamps it. A client must not set it on an item it builds
-    # (an always-allowed item reaches the non-Hash branch below with just this filter),
-    # so a security marker is never client-writable (code review R2, m2).
-    # owner names whose thing an item is (a Friendface phone's owner, since format 2); only the
-    # scenario sets it, so a client-built item could otherwise mint one (q35 review R1 m1). phoneOf
-    # stays listed so a tab still running pre-format-2 code cannot send the old name either.
-    CLIENT_ITEM_FORBIDDEN_FIELDS = (
-      BreakEscape::ItemIdentity::FORGEABLE_ITEM_FIELDS +
-      %w[scenarioData phoneOf owner] +
-      [BreakEscape::ItemIdentity::CLIENT_ADDED_MARKER]
-    ).freeze
-
     # The revealsFacts ids of an item's stored copy (the same level the stamp reads).
     # The stored inventory copy an already-held add matches (Game#inventory_includes?'s rule), or the
     # client's hash when none matches.

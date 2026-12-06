@@ -1499,8 +1499,7 @@ module BreakEscape
     # Stripped from an unsourced add_object (add_item_to_room!), top level and inside
     # scenarioData, so a tampered client cannot mint a key, keycard or lock from thin
     # air. A legitimate dropped object carries these from the server's own scenario
-    # copy, not from here. Single source with the controller's
-    # CLIENT_ITEM_FORBIDDEN_FIELDS, via ItemIdentity::FORGEABLE_ITEM_FIELDS (R1 m1).
+    # copy, not from here. The list lives in ItemIdentity::FORGEABLE_ITEM_FIELDS.
     FORGEABLE_LOCK_FIELDS = BreakEscape::ItemIdentity::FORGEABLE_ITEM_FIELDS
 
     def strip_forgeable_lock_fields(item)
