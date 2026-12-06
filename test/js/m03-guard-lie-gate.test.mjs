@@ -14,7 +14,7 @@ const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/ass
 const json = readFileSync(join(root, 'scenarios/m03_ghost_in_the_machine/ink/m03_closing_debrief.json'), 'utf8');
 const erb = readFileSync(join(root, 'scenarios/m03_ghost_in_the_machine/scenario.json.erb'), 'utf8');
 
-const HAX = "The guard believed you. That's one more reason to stop trusting a torch and a good story.";
+const HAX = "The guard believed you. Good work, and a gap in their security.";
 const CREDIT = 'THE GUARD: LIED TO, AND BELIEVED';
 
 function debriefText(vars) {
