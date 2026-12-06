@@ -272,6 +272,67 @@ module BreakEscape
       assert_nil Dispensers.resolve(start, 'k_water_cooler1_5', map_loader: ->(_t) { both })
     end
 
+    # Decor cups (decor_spot, decor_cup_room): a fake map whose tile 1 is a cup, 2 a fridge, 3 a coffee_cups1.
+    CUP_TYPES = %w[office-misc-cup coffee_cups1].freeze
+
+    def cup_map(layers)
+      {
+        'tilesets' => [{ 'firstgid' => 1, 'name' => 'objects',
+                         'tiles' => [{ 'id' => 0, 'image' => 'objects/office-misc-cup.png' },
+                                     { 'id' => 1, 'image' => 'objects/qdc_fridge1.png' },
+                                     { 'id' => 2, 'image' => 'objects/coffee_cups1.png' }] }],
+        'layers' => layers.map { |name, objs| { 'name' => name, 'type' => 'objectgroup', 'objects' => objs } }
+      }
+    end
+
+    def cup_scenario(rooms)
+      { 'rooms' => rooms.transform_values { |type| { 'type' => type, 'objects' => [] } } }
+    end
+
+    test 'decor_cup_room: a cup on the items or table_items layer names its room; the tables layer is not read' do
+      map = cup_map('items' => [{ 'id' => 5, 'gid' => 1 }], 'table_items' => [{ 'id' => 6, 'gid' => 3 }],
+                    'tables' => [{ 'id' => 9, 'gid' => 1 }])
+      sc = cup_scenario('k' => 'fake')
+      loader = ->(_t) { map }
+      assert_equal 'k', Dispensers.decor_cup_room(sc, 'k_office-misc-cup_5', 'office-misc-cup', CUP_TYPES, map_loader: loader)
+      assert_equal 'k', Dispensers.decor_cup_room(sc, 'k_coffee_cups1_6', 'coffee_cups1', CUP_TYPES, map_loader: loader)
+      # tables layer id, wrong image for the id, a type that is not a cup type, a fridge image
+      assert_nil Dispensers.decor_cup_room(sc, 'k_office-misc-cup_9', 'office-misc-cup', CUP_TYPES, map_loader: loader)
+      assert_nil Dispensers.decor_cup_room(sc, 'k_office-misc-cup_5', 'coffee_cups1', CUP_TYPES, map_loader: loader)
+      assert_nil Dispensers.decor_cup_room(sc, 'k_office-misc-cup_5', 'qdc_fridge1', CUP_TYPES, map_loader: loader)
+    end
+
+    test 'decor_cup_room: a non-String id, a nil or malformed scenario and the switch off all answer nil without a map read' do
+      loader = ->(_t) { flunk 'the map must not be read' }
+      sc = cup_scenario('k' => 'fake')
+      [12, nil, ['k_office-misc-cup_5'], { 'id' => 'x' }, ''].each do |id|
+        assert_nil Dispensers.decor_cup_room(sc, id, 'office-misc-cup', CUP_TYPES, map_loader: loader), id.inspect
+      end
+      assert_nil Dispensers.decor_cup_room(nil, 'k_office-misc-cup_5', 'office-misc-cup', CUP_TYPES, map_loader: loader)
+      assert_nil Dispensers.decor_cup_room({ 'rooms' => [] }, 'k_office-misc-cup_5', 'office-misc-cup', CUP_TYPES, map_loader: loader)
+      assert_nil Dispensers.decor_cup_room(sc.merge('ambientConsumables' => false), 'k_office-misc-cup_5', 'office-misc-cup',
+                                           CUP_TYPES, map_loader: loader)
+    end
+
+    test 'decor_spot: a room whose id prefixes another resolves the id to the room that draws it' do
+      lab_map = cup_map('items' => [{ 'id' => 5, 'gid' => 1 }])
+      annex_map = cup_map('items' => [{ 'id' => 5, 'gid' => 3 }])
+      sc = cup_scenario('lab' => 'room_lab', 'lab_annex' => 'room_annex')
+      loader = ->(type) { type == 'room_lab' ? lab_map : annex_map }
+      assert_equal({ room_id: 'lab', image: 'office-misc-cup' }, Dispensers.decor_spot(sc, 'lab_office-misc-cup_5', loader))
+      assert_equal({ room_id: 'lab_annex', image: 'coffee_cups1' }, Dispensers.decor_spot(sc, 'lab_annex_coffee_cups1_5', loader))
+      # the annex id must not be read as "lab" + "annex_coffee_cups1_5", nor the lab id as the annex's
+      assert_nil Dispensers.decor_spot(sc, 'lab_annex_office-misc-cup_5', loader)
+      assert_nil Dispensers.decor_spot(sc, 'lab_coffee_cups1_5', loader)
+    end
+
+    test 'decor_spot: a cup on a map whose room type is not in the scenario, or a missing map, cannot be named' do
+      map = cup_map('items' => [{ 'id' => 5, 'gid' => 1 }])
+      sc = cup_scenario('k' => 'room_other')
+      assert_nil Dispensers.decor_spot(sc, 'k_office-misc-cup_5', ->(type) { type == 'room_cup_only' ? map : nil })
+      assert_nil Dispensers.decor_spot(sc, 'other_office-misc-cup_5', ->(_t) { map })
+    end
+
     test 'dispensers.js holds the same role and out-of-play fields' do
       js = File.read(JS_PATH)
       list = ->(name) { js[/export const #{name} = \[([^\]]*)\]/m, 1].scan(/'([^']+)'/).flatten }

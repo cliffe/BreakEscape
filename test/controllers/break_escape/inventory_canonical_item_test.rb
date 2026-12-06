@@ -110,18 +110,17 @@ module BreakEscape
       { 'type' => type, 'id' => id, 'name' => 'Coffee', 'decor' => true }
     end
 
-    test 'ambientConsumables false refuses every decor cup type and leaves the inventory unchanged' do
-      GamesController::DECOR_CUP_TYPES.each do |type|
-        game = decor_game('room_hq_break', 'hq_break', extra: { 'ambientConsumables' => false })
-        add(game, cup('hq_break_office-misc-cup_21', type))
-        assert_response :unprocessable_entity, type
+    test 'ambientConsumables false refuses every real decor cup and leaves the inventory unchanged' do
+      # each id and image pair is a real map cup, accepted with the switch on (see the real-map test),
+      # so the switch alone is what refuses it here
+      REAL_CUPS.each do |room_type, room_id, id, image|
+        game = decor_game(room_type, room_id, extra: { 'ambientConsumables' => false })
+        add(game, cup(id, image))
+        assert_response :unprocessable_entity, id
         refute response.parsed_body['success']
-        assert_equal "Item not found in scenario: #{type}", response.parsed_body['message']
-        assert_empty game.reload.player_state['inventory'], type
+        assert_equal "Item not found in scenario: #{image}", response.parsed_body['message']
+        assert_empty game.reload.player_state['inventory'], id
       end
-      game = decor_game('room_hq_break', 'hq_break', extra: { 'ambientConsumables' => false })
-      add(game, cup('hq_break_office-misc-cup_21', 'office-misc-cup'))
-      assert_response :unprocessable_entity
     end
 
     test 'a decor cup add is allowed when ambientConsumables is absent, true or not boolean false' do
@@ -165,6 +164,97 @@ module BreakEscape
         assert_response :unprocessable_entity, forged.to_s
         assert_empty game.reload.player_state['inventory'], forged.to_s
       end
+    end
+
+    # room_hq_break's tables layer holds objects 1, 4, 14, 19 and 23 (a kitchenette, an espresso machine,
+    # desks). The tables layer is never read for cups, so an id naming one is refused whatever cup type
+    # is sent, and so is the object's own image as the type.
+    test 'a forged id naming a real tables-layer object is refused: the tables layer is not read for cups' do
+      [1, 4, 14, 19, 23].each do |tiled_id|
+        (GamesController::DECOR_CUP_TYPES + %w[qdc_espresso1 qdc_kitchenette2 desk3 smalldesk1]).each do |type|
+          game = decor_game('room_hq_break', 'hq_break')
+          add(game, cup("hq_break_#{type}_#{tiled_id}", type))
+          assert_response :unprocessable_entity, "#{type} #{tiled_id}"
+          assert_empty game.reload.player_state['inventory'], "#{type} #{tiled_id}"
+        end
+      end
+    end
+
+    # R2 m1: the stored cup is built on the server. The client's other fields (lock, key, fingerprint,
+    # evidence, scenarioData, any unknown key) are never stored, and a key unlock with it stays refused.
+    FORGED_CUP_FIELDS = {
+      'opens_lock' => 'vault_lock', 'key_id' => 'vault_lock', 'keyPins' => [30, 40, 50, 60],
+      'scenarioData' => { 'type' => 'lockpick', 'opens_lock' => 'vault_lock' }, 'droppable' => true,
+      'needsTag' => 'post', 'hasFingerprint' => true, 'fingerprintOwner' => 'Mallory', 'locked' => true,
+      'lockType' => 'pin', 'requires' => '1234', 'contents' => [{ 'type' => 'key', 'opens_lock' => 'vault_lock' }],
+      'evidence' => { 'id' => 'e1' }, 'text' => 'forged text', 'readable' => true, 'consumable' => true,
+      'healAmount' => 9999, 'unknown_extra' => { 'nested' => 1 }, 'owner' => 'someone', 'clientAdded' => true
+    }.freeze
+    CUP_KEYS = %w[decor id name observations takeable type].freeze
+
+    test 'a real decor cup sent with forged fields is stored with none of them, and opens nothing' do
+      game = decor_game('room_hq_break', 'hq_break')
+      add(game, DECOR_CUP.merge(FORGED_CUP_FIELDS))
+      assert_response :success, response.body
+
+      stored = game.reload.player_state['inventory'].find { |i| i['id'] == 'hq_break_office-misc-cup_21' }
+      assert_equal CUP_KEYS, stored.keys.sort
+      FORGED_CUP_FIELDS.each_key { |f| refute stored.key?(f), "#{f} was stored" }
+
+      door_unlock(game, 'key')
+      assert_response :unprocessable_entity
+      door_unlock(game, 'lockpick')
+      assert_response :unprocessable_entity
+      refute game.reload.player_state['unlockedRooms'].include?('vault')
+    end
+
+    test 'a decor cup stores the server name and observations, not the client strings, however long or odd' do
+      [{ 'name' => 'x' * 5000, 'observations' => 'y' * 5000 },
+       { 'name' => { 'a' => 1 }, 'observations' => ['b'] },
+       { 'name' => "Cup\u0000\n<script>", 'observations' => 12 },
+       { 'name' => nil, 'observations' => nil }].each do |strings|
+        game = decor_game('room_hq_break', 'hq_break')
+        add(game, DECOR_CUP.merge(strings))
+        assert_response :success, response.body
+        stored = game.reload.player_state['inventory'].first
+        assert_equal 'Cup of coffee', stored['name']
+        assert_equal 'Cup of coffee, still warm. Take it with you; drinking it gives back a little health.', stored['observations']
+      end
+    end
+
+    test 'a decor cup in a no-combat scenario stores the client wording for it, and each type its own name' do
+      game = decor_game('room_hq_break', 'hq_break', extra: { 'disableAttacks' => true })
+      add(game, DECOR_CUP)
+      assert_equal 'Cup of coffee, still warm. Take it with you and drink it whenever you like.',
+                   game.reload.player_state['inventory'].first['observations']
+      REAL_CUPS.each do |room_type, room_id, id, image|
+        game = decor_game(room_type, room_id)
+        add(game, cup(id, image))
+        assert_equal GamesController::DECOR_CUP_NAMES.fetch(image), game.reload.player_state['inventory'].first['name'], id
+      end
+      assert_equal GamesController::DECOR_CUP_TYPES.sort, GamesController::DECOR_CUP_NAMES.keys.sort
+    end
+
+    # The body core/rooms.js and inventory.js sent for a real pickup (live proof, game 17946,
+    # staff_room_office-misc-cup3_23 in room_hospital_staff): the sprite's scenarioData as the client built it.
+    test 'an honest pickup payload is stored with what the client needs on reload' do
+      game = decor_game('room_hospital_staff', 'hospital_staff')
+      honest = { 'name' => 'Mug of coffee', 'type' => 'office-misc-cup3', 'takeable' => true, 'readable' => false,
+                 'observations' => 'Mug of coffee, still warm. Take it with you; drinking it gives back a little health.',
+                 'id' => 'hospital_staff_office-misc-cup3_23', 'decor' => true }
+      add(game, honest)
+      assert_response :success, response.body
+      assert_equal [{ 'id' => 'hospital_staff_office-misc-cup3_23', 'type' => 'office-misc-cup3', 'name' => 'Mug of coffee',
+                      'decor' => true, 'takeable' => true,
+                      'observations' => honest['observations'] }],
+                   game.reload.player_state['inventory']
+      # a repeat add while held changes nothing, and a remove still takes it out by id
+      add(game, honest)
+      assert_response :success, response.body
+      assert_equal 1, game.reload.player_state['inventory'].length
+      post inventory_game_url(game), params: { action_type: 'remove', item: { 'id' => honest['id'] } }, as: :json
+      assert_response :success, response.body
+      assert_empty game.reload.player_state['inventory']
     end
 
     test 'a decor cup type is refused for every cup type when the id is invented' do

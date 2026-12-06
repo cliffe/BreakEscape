@@ -4050,6 +4050,16 @@ module BreakEscape
       office-misc-cup5 coffee_cups1 mugs_tray1
     ].freeze
 
+    # The hover name of each decor cup, by cup image: the same table as consumables.js
+    # DRINKABLE_CUPS (test/js/consumables.test.mjs keeps them in step). The server stores
+    # a decor cup from this, never from the name the client sent.
+    DECOR_CUP_NAMES = {
+      'office-misc-cup' => 'Cup of coffee', 'office-misc-cup2' => 'Mug of coffee',
+      'office-misc-cup3' => 'Mug of coffee', 'office-misc-cup4' => 'Glass of tea',
+      'office-misc-cup5' => 'Iced coffees', 'coffee_cups1' => 'Takeaway coffees',
+      'mugs_tray1' => 'Tray of coffee'
+    }.freeze
+
     # Fields a client-built inventory item (notepad, decor cup) must not carry:
     # lock references the key check reads, the lockType/PIN-cracker fields, the
     # flag-station list, the card fields, and the authored-behaviour fields a
@@ -4100,6 +4110,8 @@ module BreakEscape
     # reference, a lockpick type or a flag list. A held container the player
     # has unlocked is stored unlocked, as the client would have sent it.
     def canonical_inventory_item(client_item)
+      return decor_cup_item(client_item) if @decor_cup
+
       source = @collectible_item
       unless source.is_a?(Hash)
         return client_item.except(*CLIENT_ITEM_FORBIDDEN_FIELDS)
@@ -4123,6 +4135,21 @@ module BreakEscape
       copy.delete('textWithheld')
       @game.send(:filter_requires_and_contents_recursive, copy)
       copy
+    end
+
+    # The stored copy of a verified map decor cup, built from the verified id and type and the
+    # scenario, with nothing else from the client: the client builds exactly these fields
+    # (core/rooms.js, the decor cup block) and re-reads them on reload (inventory.js
+    # playerInventory). The name comes from DECOR_CUP_NAMES and the observation line is the
+    # client's own wording, picked by the scenario's disableAttacks, so no client string is kept
+    # (no fingerprint, lock, key, evidence, scenarioData or nested field can ride in on a cup).
+    def decor_cup_item(client_item)
+      name = DECOR_CUP_NAMES.fetch(client_item['type'])
+      quiet = @game.scenario_data['disableAttacks'] == true
+      observations = "#{name}, still warm. " +
+                     (quiet ? 'Take it with you and drink it whenever you like.' : 'Take it with you; drinking it gives back a little health.')
+      { 'id' => client_item['id'], 'type' => client_item['type'], 'name' => name,
+        'decor' => true, 'takeable' => true, 'observations' => observations }
     end
 
     # Server trust S8: an NPC-held entry's gate is met, or it says koDrop and the NPC is KO'd
@@ -4157,6 +4184,7 @@ module BreakEscape
       @collectible_location = nil
       @collectible_item = nil
       @collectible_transfer = nil
+      @decor_cup = false
       item_type = item['type']
       # A key is addressed by the lock it opens; everything else by its id.
       item_id = BreakEscape::ItemIdentity.identity_candidates(item).first
@@ -4195,6 +4223,7 @@ module BreakEscape
         cup_room = BreakEscape::Dispensers.decor_cup_room(@game.scenario_data, item['id'], item_type, DECOR_CUP_TYPES)
         if cup_room && @game.player_reached_room?(cup_room)
           Rails.logger.info "[BreakEscape] Item is a room-map decor cup: #{item_type} / #{item['id']}"
+          @decor_cup = true
           return nil
         end
       end
