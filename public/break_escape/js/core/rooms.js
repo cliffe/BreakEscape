@@ -82,20 +82,12 @@ import { drinkableCupName, isObjectConsumed } from '../systems/consumables.js';
 import { deskBoxModeFor, tableBodyBox, isFixedChair, chairMotion } from '../systems/desk-footprints.js';
 import { blockFor, bodyOfBlock } from '../systems/seat-box.js';
 import { chooseAmbient } from '../systems/ambient-choice.js';
+import { describeDecor, decorDisplayName } from '../utils/decor-names.js';
 
 // True when the saved inventory (restored on reload) holds this room-map item
 function heldInSavedInventory(id) {
     const held = window.gameScenario?.playerInventory;
     return !!id && Array.isArray(held) && held.some(i => i && i.id === id);
-}
-
-// Default hover text for decor: "drug_trolley1" -> "A drug trolley."
-// The site-set prefix on an asset name is dropped, so "aes_tool_trolley1" reads
-// "A tool trolley.", not "An aes tool trolley." (m04 engine regression F6).
-const DECOR_SET_PREFIX = /^(aes|pnw|hq|qdc|hce|uni|zds)_/i;
-function describeDecor(name) {
-    const words = String(name).replace(DECOR_SET_PREFIX, '').replace(/\d+$/, '').replace(/[_-]+/g, ' ').trim();
-    return `${/^[aeiou]/i.test(words) ? 'An' : 'A'} ${words}.`;
 }
 
 export let rooms = {};
@@ -2321,7 +2313,7 @@ export function createRoom(roomId, roomData, position) {
                         tableSprite.objectId = `${roomId}_dynamic_table_${index}`;
                         tableSprite.setInteractive({ useHandCursor: true });
                         tableSprite.scenarioData = {
-                            name: scenarioObj.name || textureKey,
+                            name: scenarioObj.name || decorDisplayName(textureKey),
                             type: 'table',
                             takeable: false,
                             readable: false,
@@ -2910,7 +2902,7 @@ export function createRoom(roomId, roomData, position) {
                     if (type === 'table') {
                         const cleanName = imageName.replace(/-.*$/, '').replace(/\d+$/, '');
                         sprite.scenarioData = {
-                            name: cleanName,
+                            name: decorDisplayName(cleanName),
                             type: 'table',  // Mark explicitly as table type
                             takeable: false,
                             readable: false,
@@ -2924,7 +2916,7 @@ export function createRoom(roomId, roomData, position) {
                         // Strip out suffix after first dash and any numbers for cleaner names
                         const cleanName = imageName.replace(/-.*$/, '').replace(/\d+$/, '');
                         sprite.scenarioData = {
-                            name: cleanName,
+                            name: decorDisplayName(cleanName),
                             type: cleanName,
                             takeable: false,
                             readable: false,
