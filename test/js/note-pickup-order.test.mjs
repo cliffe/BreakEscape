@@ -44,7 +44,7 @@ const stubs = {
     './unlock-system.js': 'export function handleUnlock(){}',
     './doors.js': 'export function handleDoorInteraction(){}',
     './biometrics.js': 'export function collectFingerprint(){} export function handleBiometricScan(){}',
-    './ui-sounds.js': 'export function playUISound(){} export function playGameSound(){}',
+    './ui-sounds.js': 'export function playUISound(n){ (globalThis.__uiSoundLog || []).push(n); } export function playGameSound(){}',
     './apply-actions.js': 'export function applyActions(){}',
     '../utils/conditional-text.js': condText,
     '../utils/flag-lock.js': 'export function isRemoteFlagLock(){return false;} export function remoteFlagLockMessage(){return "";}',
@@ -104,6 +104,7 @@ let plan;            // answers for the next POSTs: 'ok' | 'refuse' | 'throw' (l
 let toasts;
 let serverContents;
 let dispatcher;
+let refuseIds = new Set(); // ids the fake server holds without takeable: it refuses their add, as games_controller does
 
 function makeDispatcher() {
     const listeners = new Map();
@@ -119,6 +120,7 @@ function makeDispatcher() {
 
 function reset({ gameId = 7, answers = ['ok'] } = {}) {
     order = []; events = []; posts = []; plan = [...answers]; toasts = [];
+    refuseIds = new Set(); globalThis.__uiSoundLog = [];
     serverContents = [];
     dispatcher = makeDispatcher();
     document.body.innerHTML = '<div id="mg"></div>';
@@ -149,7 +151,7 @@ function reset({ gameId = 7, answers = ['ok'] } = {}) {
     globalThis.fetch = window.fetch = async (u, init = {}) => {
         if (init.method === 'POST' && /\/inventory$/.test(u)) {
             posts.push(JSON.parse(init.body));
-            const how = plan.length > 1 ? plan.shift() : plan[0];
+            const how = refuseIds.has(posts[posts.length - 1].item?.id) ? 'refuse' : (plan.length > 1 ? plan.shift() : plan[0]);
             order.push(`post:${how}`);
             if (how === 'throw') throw new Error('network down');
             return { ok: true, status: 200, json: async () => { order.push('answered'); return how === 'ok' ? { success: true } : { success: false, message: 'no' }; } };
@@ -304,7 +306,7 @@ test('viewer: both adds fail: no event, the item is takeable again and back in c
     assert.equal(mg.contents[0], item, 'back at its old index');
 });
 
-test('viewer: a takeable gameDisplay note is announced once, by the return on close', async () => {
+test('viewer: a takeable gameDisplay note is announced once, by whichever add is stored first', async () => {
     reset();
     const closers = [];
     window.gameDisplay = () => new Promise(res => closers.push(res));
@@ -312,10 +314,53 @@ test('viewer: a takeable gameDisplay note is announced once, by the return on cl
     const item = mg.contents[0];
     mg.handleInteractiveItem(item, slotEl());
     await settle();
-    assert.equal(notes().length, 0, 'the world branch of a gameDisplay note emits nothing; the return does');
+    assert.equal(notes().length, 1, 'the first add (takeNoteAndAnnounce) announces once it is stored');
     closers[0]();
     await settle(250);
+    assert.equal(notes().length, 1, 'the return on close adds again but does not announce twice');
+    delete window.gameDisplay;
+});
+
+test('viewer: an unset-takeable readable note with a setVariable emits once from the container, with no add, and keeps no takeable key', async () => {
+    reset();
+    refuseIds.add('c1');
+    const mg = await openContainer([VIEW({ takeable: undefined, ...SETVAR })]);
+    const item = mg.contents[0];
+    await viewAndClose(mg, item);
+    assert.equal(posts.length, 0, 'no add the server would refuse');
+    assert.equal(notes().length, 1, 'the read-in-place emit, as on main');
+    assert.equal(item.takeable, undefined, 'takeable not written onto the item');
+});
+
+test('viewer: a takeable gameDisplay note plays the pickup sound once, after the add answered', async () => {
+    reset();
+    const closers = [];
+    window.gameDisplay = () => new Promise(res => closers.push(res));
+    const mg = await openContainer([VIEW({ readDisplay: 'gameDisplay' })]);
+    mg.handleInteractiveItem(mg.contents[0], slotEl());
+    await settle();
+    assert.deepEqual(globalThis.__uiSoundLog, [], 'no immediate pickup sound from interactions.js');
+    closers[0]();
+    await settle(250);
+    assert.equal(order.filter(o => o === 'sound:item').length, 1, 'one pickup sound');
+    assert.equal(globalThis.__uiSoundLog.length, 0);
     assert.equal(notes().length, 1);
+    delete window.gameDisplay;
+});
+
+test('viewer: a gameDisplay note is still announced once if the pending return is replaced', async () => {
+    reset();
+    const closers = [];
+    window.gameDisplay = () => new Promise(res => closers.push(res));
+    const mg = await openContainer([VIEW({ readDisplay: 'gameDisplay' })]);
+    mg.handleInteractiveItem(mg.contents[0], slotEl());
+    await settle();
+    window.pendingContainerReturn = { other: true };
+    closers[0]();
+    await settle(250);
+    assert.equal(notes().length, 1, 'announced by the first add though the return never ran');
+    assert.equal(order.filter(o => o === 'sound:item').length, 1);
+    window.pendingContainerReturn = null;
     delete window.gameDisplay;
 });
 
@@ -354,14 +399,16 @@ test('m4: every successful note add produces exactly one event, on the world, vi
         ['world', async () => { handleObjectInteraction(worldNote()); await settle(); }],
         ['viewer, takeable', async () => { const mg = await openContainer([VIEW()]); await viewAndClose(mg, mg.contents[0]); }],
         ['viewer, takeable, setVariable', async () => { const mg = await openContainer([VIEW(SETVAR)]); await viewAndClose(mg, mg.contents[0]); }],
-        ['viewer, takeable unset, setVariable', async () => { const mg = await openContainer([VIEW({ takeable: undefined, ...SETVAR })]); await viewAndClose(mg, mg.contents[0]); }],
+        ['viewer, takeable unset, setVariable', async () => { refuseIds.add('c1'); const mg = await openContainer([VIEW({ takeable: undefined, ...SETVAR })]); await viewAndClose(mg, mg.contents[0]); }],
         ['viewer, takeable, first add failed', async () => { const mg = await openContainer([VIEW()]); await viewAndClose(mg, mg.contents[0]); }],
         ['take, setVariable', async () => { const mg = await openContainer([{ type: 'notes', id: 't1', name: 'S', text: 'x', takeable: true, ...SETVAR }]); mg.handleInteractiveItem(mg.contents[0], slotEl()); await settle(); }],
     ]) {
         reset({ answers: label.includes('first add failed') ? ['refuse', 'ok'] : ['ok'] });
         await run();
         const adds = posts.length;
-        assert.ok(adds >= 1, `${label}: an add was sent`);
+        // an unset-takeable note is read in place: the server would refuse it, so no add is sent
+        if (label.includes('takeable unset')) assert.equal(adds, 0, `${label}: no doomed add`);
+        else assert.ok(adds >= 1, `${label}: an add was sent`);
         assert.equal(notes().length, 1, `${label}: exactly one item_picked_up for the stored note`);
     }
 });

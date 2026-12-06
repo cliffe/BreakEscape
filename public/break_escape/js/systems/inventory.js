@@ -737,30 +737,6 @@ export function announcePickup(sprite, result) {
     return true;
 }
 
-/**
- * Put an item in the player's inventory, validating with the server first.
- *
- * Returns a result object, not a boolean, because callers need to tell two
- * very different outcomes apart:
- *
- *   { ok: true,  reason: 'added' }    slot created, item is held
- *   { ok: true,  reason: 'already', item }  was already held (item: the held copy); source may be removed
- *   { ok: false, reason: 'rejected' } the server refused it
- *   { ok: false, reason: 'error' }    network or unexpected failure
- *   { ok: false, reason: 'invalid' }  nothing usable was passed in
- *   { ok: false, reason: 'no-ui' }    server accepted but the UI is missing
- *
- * `ok` answers the only question most callers have: is the item in the
- * player's possession now? A caller that destroys the source -- an NPC
- * splicing it out of itemsHeld, a container removing the row -- must check
- * `ok` and do nothing when it is false. Returning a bare `false` for both
- * "already held" (success) and "server refused" (failure) is what let
- * giveItem() delete items outright: the NPC dropped the item and nothing
- * received it.
- *
- * Note this is async. `if (addToInventory(x))` tests a Promise and is always
- * true; callers must await the result before reading `ok`.
- */
 // Notes whose item_picked_up has been sent. Keyed on the scenarioData object, which a
 // container note shares between its two adds (the reader's and the return on close), so
 // nothing is added to the item or to the add's request body.
@@ -769,11 +745,12 @@ const announcedNotes = new WeakSet();
 /**
  * Take a note: store it on the server first, announce it after.
  * The pickup sound and item_picked_up:<type> go out only once the add has answered ok, and
- * once per item. A failed add that has not been announced puts takeable back, so the note
+ * once per item. A failed add that has not been announced puts takeable back to previousTakeable (the value the
+ * caller read before it cleared the flag; defaults to the value at entry), so the note
  * stays clickable and the next click retries (the add has already raised its error toast).
  * Returns the add's result. Offline play (no gameId) skips the POST and still counts.
  */
-export async function takeNoteAndAnnounce(sprite) {
+export async function takeNoteAndAnnounce(sprite, previousTakeable = sprite?.scenarioData?.takeable) {
     const data = sprite?.scenarioData;
     const roomId = window.currentPlayerRoom;
     let result;
@@ -800,11 +777,35 @@ export async function takeNoteAndAnnounce(sprite) {
             }
         }
     } else if (!announcedNotes.has(data)) {
-        data.takeable = true;
+        data.takeable = previousTakeable; // what the item had before the take began, not forced true
     }
     return result;
 }
 
+/**
+ * Put an item in the player's inventory, validating with the server first.
+ *
+ * Returns a result object, not a boolean, because callers need to tell two
+ * very different outcomes apart:
+ *
+ *   { ok: true,  reason: 'added' }    slot created, item is held
+ *   { ok: true,  reason: 'already', item }  was already held (item: the held copy); source may be removed
+ *   { ok: false, reason: 'rejected' } the server refused it
+ *   { ok: false, reason: 'error' }    network or unexpected failure
+ *   { ok: false, reason: 'invalid' }  nothing usable was passed in
+ *   { ok: false, reason: 'no-ui' }    server accepted but the UI is missing
+ *
+ * `ok` answers the only question most callers have: is the item in the
+ * player's possession now? A caller that destroys the source -- an NPC
+ * splicing it out of itemsHeld, a container removing the row -- must check
+ * `ok` and do nothing when it is false. Returning a bare `false` for both
+ * "already held" (success) and "server refused" (failure) is what let
+ * giveItem() delete items outright: the NPC dropped the item and nothing
+ * received it.
+ *
+ * Note this is async. `if (addToInventory(x))` tests a Promise and is always
+ * true; callers must await the result before reading `ok`.
+ */
 export async function addToInventory(sprite) {
     if (!sprite || !sprite.scenarioData) {
         console.warn('Invalid sprite for inventory');

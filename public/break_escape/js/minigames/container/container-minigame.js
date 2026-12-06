@@ -2591,7 +2591,7 @@ export class ContainerMinigame extends MinigameScene {
             //  - anything else (a note read in place) is not added, so it emits here.
             const isNote = /^notes\d*$/.test(item.type);
             const viewerRoute = isNote && item.readable && item.text;
-            if (viewerRoute && item.takeable !== false) {
+            if (viewerRoute && item.takeable === true) {
                 // announced after the add, by interactions.js or the return on close
             } else if (item.takeable && !isNote) {
                 // announced by addToInventory when it is stored
@@ -2621,7 +2621,8 @@ export class ContainerMinigame extends MinigameScene {
                 // interactions.js clears item.takeable while the reader opens, so whether the
                 // note could be taken is read now: a note shown inside a held device's contents
                 // (takeable: false) is not in the scenario, and the server refuses to add it
-                noteWasTakeable: item.takeable !== false,
+                noteWasTakeable: item.takeable === true,
+                takeableBefore: item.takeable,
                 // The Notepad's size before the reader opens (opening it adds the note): if it
                 // is unchanged afterwards the note was already held, and nothing is announced
                 notesBefore: notepadCount(),
@@ -3143,7 +3144,9 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
                     ...(containerState.sourceExtras || {}),
                     setVisible: function() {}
                 };
-                return (window.takeNoteAndAnnounce || window.addToInventory)(tempSprite);
+                return window.takeNoteAndAnnounce
+                    ? window.takeNoteAndAnnounce(tempSprite, containerState.takeableBefore)
+                    : window.addToInventory(tempSprite);
             })();
             
             // Remove from container display
