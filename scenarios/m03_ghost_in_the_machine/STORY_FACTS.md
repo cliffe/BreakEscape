@@ -150,7 +150,7 @@ SAFETYNET. ENTROPY. Zero Day Syndicate (cell lead "0day"; Sterling is Sable). Ra
 | 4 | flags | `hax:hint_network` "Submit all four at the drop-site terminal" |
 | 2010 | WhiteHat founded | `sc` lore_fragment_1 |
 | 3 pm / 11 pm / 6 am | appointment / night return / Terry's shift end | section 2 |
-| about thirty seconds | cloner read | `vic:clone_rfid_opportunity` "that takes about thirty seconds" |
+| about thirty seconds | the Darkside step on Sterling's custom-key card (the read before it is quick; stay close to her while it runs) | `vic:clone_rfid_opportunity` "run Darkside next, about thirty seconds"; `brief:topic_clone`; `hax:hint_clone`, `hax:hint_rfid`, `hax:request_rfid_guide` (agreed 6 Dec) |
 
 ## 6. Outcomes
 
@@ -166,7 +166,7 @@ SAFETYNET. ENTROPY. Zero Day Syndicate (cell lead "0day"; Sterling is Sable). Ra
 | Route | What happens | Stated in |
 |---|---|---|
 | `protected` | rings in after midnight, collected at two, not charged | `closing:danny_discussion`; credits "PROTECTED, came in on his own, not charged" |
-| `exposed` | arrested; "years, not a life sentence" | `closing` "Danny Foster's been arrested."; credits "EXPOSED, named in full, charged alongside Zero Day" |
+| `exposed` | arrested; "He'll likely serve time" (ND-9, 6 Dec) | `closing` "Danny Foster's been arrested."; credits "EXPOSED, named in full, charged alongside Zero Day" |
 | `left` | phone off, house watched | `closing` "I've got someone watching his house."; credits "LEFT TO CHOOSE, phone off, whereabouts unknown" |
 | `ko` (before a choice) | found unconscious, protective custody | `closing` "We've got him in protective custody."; credits "TAKEN DOWN IN HIS OWN OFFICE" |
 | KO after a choice | picked up, hospital bed | `closing:danny_ko_after_choice` "We picked him up this morning."; credits "KNOCKED OUT AFTER YOU'D SPOKEN" |
@@ -257,7 +257,7 @@ Real = the source disagrees with itself. No game file was changed.
 | 16 | Sterling: "I read what that ward cost, down to the number." | Only apparent | `vic:the_reckoning` vs no figure in m03 | She would have read the news. Keep; never give the number (see 1) |
 | 17 | Sterling: "match your file" | Only apparent | `vic:start` vs no file object | Recruit vetting file; cover. Keep |
 | 18 | Danny: "I'd know you." | Not real | `danny:start` | He knows the staff. Keep |
-| 19 | Debrief: Danny "halfway to us before you got there" (KO before a choice) | Real, minor | `closing:danny_discussion` vs no in-game sign beyond his unsent notes ("I should go to someone." in his unsent notes, `sc`) | Soften to "His notes say he was about to come to us", or keep as HaX's read of the PC |
+| 19 | Debrief: Danny "halfway to us before you got there" (KO before a choice) | Real, minor. FIXED 2026-12-06 (ND-14: "His notes say he was about to come to us. You took the choice out of his hands.") | `closing:danny_discussion` vs no in-game sign beyond his unsent notes ("I should go to someone." in his unsent notes, `sc`) | Soften to "His notes say he was about to come to us", or keep as HaX's read of the PC |
 | 20 | Debrief overnight facts | Not real | `closing` "Concussed"; "contacts at the other cells"; "she priced a hospital"; "Sterling swears she's never met them" (recruited or arrested only) | HaX learned them overnight; gates fit |
 | 21 | Debrief "St. Catherine's was a trial run" vs "proof of concept" | Not real | `closing:directive_substance` escape branch quotes Sterling; other branches "a trial run" | Branch-matched |
 | 22 | Danny's KO custody vs hospital bed | Not real | `closing` "protective custody" (KO before a choice) vs `closing:danny_ko_after_choice` "hospital bed" (KO after) | Separate branches; both can hold |
