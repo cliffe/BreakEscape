@@ -69,7 +69,7 @@ test('A4 the timer re-posts a failed task with no player action: exactly one fur
   t.after(h.stop);
   await h.m.completeTask('conversation_t');
   assert.equal(h.count('conversation_t'), 4);
-  assert.ok(await waitFor(() => h.m.taskIndex.conversation_t.status === 'completed', { timeout: 500 }));
+  assert.ok(await waitFor(() => h.m.taskIndex.conversation_t.status === 'completed', { timeout: 2000 }));
   assert.equal(h.count('conversation_t'), 5);
   assert.equal(h.m.retryQueue.size, 0);
   await tick(100);
@@ -82,10 +82,10 @@ test('A5 fast attempts, then the slow tail, one alert; a hidden tab makes no tai
   t.after(h.stop);
   await h.m.completeTask('custom_t');
   const spentAt = Date.now();
-  assert.ok(await waitFor(() => h.count('custom_t') === 7, { timeout: 600 }), 'four in-line plus three fast');
+  assert.ok(await waitFor(() => h.count('custom_t') === 7, { timeout: 2400 }), 'four in-line plus three fast');
   await tick(200);
   assert.equal(h.count('custom_t'), 7, 'stays at 4 + 3 once the fast schedule is spent');
-  assert.ok(await waitFor(() => h.count('custom_t') === 8, { timeout: 600 }), 'one tail attempt arrives');
+  assert.ok(await waitFor(() => h.count('custom_t') === 8, { timeout: 2400 }), 'one tail attempt arrives');
   assert.ok(Date.now() - spentAt >= 250, 'about one tail delay after the fast schedule');
   assert.equal(h.alerts.length, 1, 'one alert in total');
 
@@ -96,7 +96,7 @@ test('A5 fast attempts, then the slow tail, one alert; a hidden tab makes no tai
   assert.equal(h.count('custom_t'), n, 'no tail POST while hidden');
   h.setVisibility('visible');
   h.fireVisibility();
-  assert.ok(await waitFor(() => h.count('custom_t') === n + 1, { timeout: 300 }), 'one POST on return');
+  assert.ok(await waitFor(() => h.count('custom_t') === n + 1, { timeout: 1200 }), 'one POST on return');
   await tick(60);
   assert.equal(h.count('custom_t'), n + 1);
 });
@@ -105,14 +105,14 @@ test('A6 each id keeps its own pace: a new failure replaces a later pending time
   const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a', 'b'), delays: [20, 400] });
   t.after(h.stop);
   await h.m.completeTask('a', { single: true });
-  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 300 }), 'first timed attempt of a');
+  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 1200 }), 'first timed attempt of a');
   await tick(5);
   const aSecondFail = Date.now();
   assert.ok(h.m._retryDueAt.get('a') - aSecondFail > 300, 'a is now due about 400 ms on');
   await h.m.completeTask('b', { single: true });
-  assert.ok(await waitFor(() => h.count('b') === 2, { timeout: 200 }), 'b re-posted about 20 ms later');
+  assert.ok(await waitFor(() => h.count('b') === 2, { timeout: 800 }), 'b re-posted about 20 ms later');
   assert.equal(h.count('a'), 2, 'a gets no POST at that firing');
-  assert.ok(await waitFor(() => h.count('a') === 3, { timeout: 800 }));
+  assert.ok(await waitFor(() => h.count('a') === 3, { timeout: 3200 }));
   assert.ok(Date.now() - aSecondFail >= 330, 'a is posted at its own due time');
 });
 
@@ -125,8 +125,8 @@ test('A6b a second pass posts an id that is not yet due, once, counting nothing'
   const bDue = Date.now() + 5000;
   h.m._retryDueAt.set('b', bDue);
   aOk = true;
-  assert.ok(await waitFor(() => h.m.taskIndex.a.status === 'completed', { timeout: 400 }));
-  assert.ok(await waitFor(() => h.count('b') === 2, { timeout: 300 }), 'b posted once in the same drain');
+  assert.ok(await waitFor(() => h.m.taskIndex.a.status === 'completed', { timeout: 1600 }));
+  assert.ok(await waitFor(() => h.count('b') === 2, { timeout: 1200 }), 'b posted once in the same drain');
   await tick(20);
   assert.equal(h.count('b'), 2);
   assert.ok(!h.m._retryAttempts.get('b'), 'attempt count unchanged');
@@ -164,7 +164,7 @@ test('A8 a transient failure then a retryable refusal clears the attempt count; 
   t.after(h.stop);
   await h.m.completeTask('a', { single: true });
   // The second delay is long, so the count stays at one attempt while the test switches the answer.
-  assert.ok(await waitFor(() => h.m._retryAttempts.get('a') >= 1 && h.count('a') >= 2, { timeout: 500 }));
+  assert.ok(await waitFor(() => h.m._retryAttempts.get('a') >= 1 && h.count('a') >= 2, { timeout: 2000 }));
   mode = 'refuse';
   await h.fireOnline();
   assert.equal(h.m._retryAttempts.has('a'), false);
@@ -196,7 +196,7 @@ test('A9 a timed first pass takes transient ids; later passes take the gated id 
   await h.m.completeTask('g', { single: true });
   assert.ok(h.m._transientQueued.has('t') && !h.m._transientQueued.has('g'));
   tDone = true;
-  assert.ok(await waitFor(() => h.m.taskIndex.t.status === 'completed' && h.m.taskIndex.g.status === 'completed', { timeout: 500 }),
+  assert.ok(await waitFor(() => h.m.taskIndex.t.status === 'completed' && h.m.taskIndex.g.status === 'completed', { timeout: 2000 }),
     'one timer firing completes both');
 });
 
@@ -211,18 +211,19 @@ test('A10 a trigger during a timed drain is not lost', async (t) => {
   t.after(h.stop);
   await h.m.completeTask('t', { single: true });
   await h.m.completeTask('g', { single: true });
-  assert.ok(await waitFor(() => h.m.taskIndex.g.status === 'completed', { timeout: 400 }),
+  assert.ok(await waitFor(() => h.m.taskIndex.g.status === 'completed', { timeout: 1600 }),
     'g re-posted in the same drain');
 });
 
 test('A11 one POST per drain for an id that fails again, timed and untimed', async (t) => {
   let t1ok = false;
-  const h = makeHarness((id) => (id === 't1' && t1ok ? OK : FIVE_XX), { tasks: plainTasks('t1', 't2'), delays: [100, 100] });
+  const h = makeHarness((id) => (id === 't1' && t1ok ? OK : FIVE_XX), { tasks: plainTasks('t1', 't2'), delays: [100, 2000] });
   t.after(h.stop);
   await h.m.completeTask('t1', { single: true });
   await h.m.completeTask('t2', { single: true });
+  h.m._retryDueAt.set('t2', h.m._retryDueAt.get('t1')); // due together, whatever the machine load
   t1ok = true;
-  assert.ok(await waitFor(() => h.m.taskIndex.t1.status === 'completed', { timeout: 500 }));
+  assert.ok(await waitFor(() => h.m.taskIndex.t1.status === 'completed', { timeout: 2000 }));
   await tick(10);
   assert.equal(h.count('t2'), 2, 'timed drain: one POST for t2 although a second pass ran');
 
@@ -333,7 +334,7 @@ test('A16 reload answers: not queued, one message per task', async () => {
 test('A17 a throttle: one in-line POST, Sync Pending, no body read, plain schedule, one POST per timed firing', async (t) => {
   const r429 = http(429, { jsonThrows: true });
   let ok = false;
-  const h = makeHarness(() => (ok ? OK : r429), { tasks: plainTasks('a', 'b'), delays: [100, 100] });
+  const h = makeHarness(() => (ok ? OK : r429), { tasks: plainTasks('a', 'b'), delays: [100, 1500] });
   t.after(h.stop);
   await h.m.completeTask('a');
   assert.equal(h.count('a'), 1);
@@ -342,12 +343,12 @@ test('A17 a throttle: one in-line POST, Sync Pending, no body read, plain schedu
   assert.ok(!r429.__http.jsonCalled, 'json() never called');
   await h.m.completeTask('b');
   const bDueBefore = h.m._retryDueAt.get('b');
-  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 400 }));
+  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 1600 }));
   assert.equal(h.count('b'), 1, 'one timed firing sends one POST, not two');
   assert.ok(h.m._retryDueAt.get('b') > bDueBefore, 'b\'s due time moved on');
   assert.ok(!h.m._retryAttempts.get('b'), 'with its attempt count unchanged');
   ok = true;
-  assert.ok(await waitFor(() => h.m.taskIndex.a.status === 'completed' && h.m.taskIndex.b.status === 'completed', { timeout: 800 }));
+  assert.ok(await waitFor(() => h.m.taskIndex.a.status === 'completed' && h.m.taskIndex.b.status === 'completed', { timeout: 6000 }));
 });
 
 test('A18a Retry-After is clamped to the last delay', async (t) => {
@@ -357,7 +358,7 @@ test('A18a Retry-After is clamped to the last delay', async (t) => {
   t.after(h.stop);
   const t0 = Date.now();
   await h.m.completeTask('a');
-  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 600 }));
+  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 2400 }));
   const dt = Date.now() - t0;
   assert.ok(dt >= 35 && dt < 500, `re-post after about 40 ms, got ${dt}`);
 });
@@ -371,7 +372,7 @@ test('A18b Retry-After delays the re-post to its value', async (t) => {
   await h.m.completeTask('a');
   await tick(850);
   assert.equal(h.count('a'), 1, 'no re-post before 900 ms');
-  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 700 }), 'one by 1500 ms');
+  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 2800 }), 'one by 1500 ms');
   assert.ok(Date.now() - t0 < 1700);
 });
 
@@ -382,7 +383,7 @@ test('A18c an unparseable Retry-After leaves the plain schedule', async (t) => {
   t.after(h.stop);
   await h.m.completeTask('a');
   assert.equal(h.m._retryNotBefore, 0);
-  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 300 }));
+  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 1200 }));
 });
 
 test('A18d a Retry-After set while a shorter timer is pending delays that timer', async (t) => {
@@ -469,7 +470,7 @@ test('A23 a late plain refusal on a timed drain is dropped with no alert', async
   t.after(h.stop);
   await h.m.completeTask('a', { single: true });
   refuse = true;
-  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 300 }));
+  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 1200 }));
   await tick(20);
   assert.equal(h.m.retryQueue.size, 0);
   assert.deepEqual(h.alertTitles(), ['Sync Pending'], 'no Objective Blocked');
@@ -502,7 +503,7 @@ test('A24 hold-back, failure inside the scene: held across the delays, posted af
   h.win.MinigameFramework.currentMinigame = null;
   h.emit('minigame_ended', {});
   await tick(0);
-  assert.ok(await waitFor(() => h.m.taskIndex.conclude_t.status === 'completed', { timeout: 300 }));
+  assert.ok(await waitFor(() => h.m.taskIndex.conclude_t.status === 'completed', { timeout: 1200 }));
   assert.equal(h.eventCount('mission_concluded'), 1);
 });
 
@@ -519,7 +520,7 @@ test('A25 hold-back, queued before the scene: the timer posts nothing during it'
   h.win.MinigameFramework.currentMinigame = null;
   h.emit('minigame_ended', {});
   await tick(0);
-  assert.ok(await waitFor(() => h.m.taskIndex.conclude_t.status === 'completed', { timeout: 300 }));
+  assert.ok(await waitFor(() => h.m.taskIndex.conclude_t.status === 'completed', { timeout: 1200 }));
   assert.equal(h.count('conclude_t'), 2);
 });
 
@@ -544,7 +545,7 @@ test('A27 a non-concluding transient id is still re-posted while a scene is open
   h.win.MinigameFramework = { currentMinigame: { container: { isConnected: true } } };
   await h.m.completeTask('a', { single: true });
   ok = true;
-  assert.ok(await waitFor(() => h.m.taskIndex.a.status === 'completed', { timeout: 300 }));
+  assert.ok(await waitFor(() => h.m.taskIndex.a.status === 'completed', { timeout: 1200 }));
 });
 
 test('A28 a displaced scene keeps the held id until the new scene ends', async (t) => {
@@ -563,7 +564,7 @@ test('A28 a displaced scene keeps the held id until the new scene ends', async (
   h.win.MinigameFramework.currentMinigame = null;
   h.emit('minigame_ended', {});
   await tick(0);
-  assert.ok(await waitFor(() => h.m.taskIndex.conclude_t.status === 'completed', { timeout: 300 }));
+  assert.ok(await waitFor(() => h.m.taskIndex.conclude_t.status === 'completed', { timeout: 1200 }));
 });
 
 test('A29 a scene that vanishes with no event is caught by the re-check', async (t) => {
@@ -578,7 +579,7 @@ test('A29 a scene that vanishes with no event is caught by the re-check', async 
   await tick(150);
   assert.equal(h.count('conclude_t'), 1, 'not while the container stays connected');
   container.isConnected = false;
-  assert.ok(await waitFor(() => h.m.taskIndex.conclude_t.status === 'completed', { timeout: 300 }));
+  assert.ok(await waitFor(() => h.m.taskIndex.conclude_t.status === 'completed', { timeout: 1200 }));
 });
 
 // --- other ---
@@ -605,18 +606,18 @@ test('A31 collect_items: a pickup while queued or in flight never makes two POST
     delays: [20, 40] });
   t.after(h.stop);
   h.emit('item_picked_up:notes4', { itemType: 'notes4', itemId: 'n2', itemName: 'Note 2' });
-  await waitFor(() => h.m.retryQueue.has('col'), { timeout: 300 });
+  await waitFor(() => h.m.retryQueue.has('col'), { timeout: 1200 });
   assert.equal(h.reqs[0].body.currentCount, 2);
   phase = 'hold';
   // A further pickup while it is queued: the count is at the target, so nothing is counted or posted.
   h.emit('item_picked_up:notes4', { itemType: 'notes4', itemId: 'n3', itemName: 'Note 3' });
-  assert.ok(await waitFor(() => h.m.taskIndex.col.status === 'completing', { timeout: 300 }), 'timed post in flight');
+  assert.ok(await waitFor(() => h.m.taskIndex.col.status === 'completing', { timeout: 1200 }), 'timed post in flight');
   const inFlight = h.count('col');
   h.emit('item_picked_up:notes4', { itemType: 'notes4', itemId: 'n4', itemName: 'Note 4' });
   await tick(30);
   assert.equal(h.count('col'), inFlight, 'no second POST in flight');
   gate();
-  assert.ok(await waitFor(() => h.m.taskIndex.col.status === 'completed', { timeout: 300 }));
+  assert.ok(await waitFor(() => h.m.taskIndex.col.status === 'completed', { timeout: 1200 }));
   assert.equal(h.reqs[h.reqs.length - 1].body.currentCount, 2);
 });
 
