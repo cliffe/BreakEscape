@@ -1,0 +1,9 @@
+{
+  "mission": "ca05_signin_pages",
+  "globals": { "kit_ep": "ca05", "kit_defend_done": true },
+  "steps": [
+    { "talk": "anjali", "knot": "start" },
+    { "said": ["lookalike sign-in pages"] },
+    { "maxRun": 9 }
+  ]
+}
