@@ -76,6 +76,12 @@ module BreakEscape
                          scenario: scn, player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'] }.merge(state))
     end
 
+    # A row that already holds objectivesState, as a game does once its objectives have been touched.
+    # A take records into the list only on such a row; on a bare row it is recorded when it leaves.
+    def build_with_state(state = {})
+      build({ 'objectivesState' => { 'aims' => {}, 'tasks' => {}, 'itemCounts' => {} } }.merge(state))
+    end
+
     def task_entry(game, id)
       game.player_state.dig('objectivesState', 'tasks', id)
     end
@@ -110,7 +116,7 @@ module BreakEscape
     end
 
     test 'a locked task counts, and a matching start item counts' do
-      game = build
+      game = build_with_state
       game.add_inventory_item!(item('gem1', type: 'gem'))
       assert_equal ['gem1'], task_entry(game, 't_locked')['collected']
       assert_equal 1, game.send(:server_collect_count, game.send(:find_task_in_scenario, 't_locked'))
@@ -195,7 +201,7 @@ module BreakEscape
     # ---- the list ----
 
     test 'the list never exceeds targetCount, is gone after completion, skip and reset' do
-      game = build
+      game = build_with_state
       4.times { |n| game.add_inventory_item!(item("d#{n}")) }
       assert_equal %w[d0 d1], task_entry(game, 't_type')['collected']
       assert complete(game, 't_type')[:success]
@@ -216,7 +222,7 @@ module BreakEscape
     end
 
     test 'the list survives both unlock paths, a progress write and a flag write on the same entry' do
-      game = build
+      game = build_with_state
       game.add_inventory_item!(item('gem1', type: 'gem'))
       game.unlock_objective!('task', 't_locked')
       game.send(:unlock_objective_task!, 't_locked')
@@ -227,7 +233,7 @@ module BreakEscape
     end
 
     test 'the list is absent from the client copy and the stored state is not changed by reading it' do
-      game = build
+      game = build_with_state
       game.add_inventory_item!(item('d1'))
       before = game.player_state['objectivesState'].deep_dup
       copy = game.objectives_state_for_client
@@ -235,6 +241,34 @@ module BreakEscape
       assert_equal before, game.player_state['objectivesState']
       assert_equal 1, copy.dig('tasks', 't_type', 'progress')
       assert_not game.player_state['objectivesState']['tasks']['t_type'].key?('progress')
+    end
+
+    test 'a take on a row with no objectivesState adds none, and the item is recorded when it is dropped' do
+      game = build
+      game.add_inventory_item!(item('d1'))
+      assert_nil game.player_state['objectivesState']
+      assert_not game.has_progress?
+      assert_equal 1, game.send(:server_collect_count, game.send(:find_task_in_scenario, 't_type'))
+      game.remove_inventory_item!('d1')
+      assert_equal ['d1'], task_entry(game, 't_type')['collected']
+      assert_equal 1, game.send(:server_collect_count, game.send(:find_task_in_scenario, 't_type'))
+    end
+
+    test 'an item held from before the list and dropped later still counts, once, and never for a done or skipped task' do
+      game = build('inventory' => [item('d1'), item('gem1', type: 'gem')])
+      assert_nil game.player_state['objectivesState']
+      game.remove_inventory_item!('d1')
+      game.remove_inventory_item!('d1')
+      assert_equal ['d1'], task_entry(game, 't_type')['collected']
+      game.skip_task!('t_locked', trusted: true)
+      game.remove_inventory_item!('gem1')
+      assert_not task_entry(game, 't_locked').key?('collected')
+    end
+
+    test 'dropping an item that matches no collect task creates no objectivesState' do
+      game = build('inventory' => [item('plain', type: 'banana')])
+      game.remove_inventory_item!('plain')
+      assert_nil game.player_state['objectivesState']
     end
 
     test 'picking up an item that matches no collect task does not create objectivesState' do
@@ -345,7 +379,7 @@ module BreakEscape
     end
 
     test 'the collected list never appears in the score breakdown' do
-      game = build
+      game = build_with_state
       game.add_inventory_item!(item('d1'))
       assert_equal ['d1'], task_entry(game, 't_type')['collected']
       assert_not game.score_breakdown.to_json.include?('collected')

@@ -909,8 +909,10 @@ module BreakEscape
 
       unless item_exists
         player_state['inventory'] << item
-        # Collect tasks: remember the take in the server-only list, before the save below (no extra write)
-        record_collected_item!(item)
+        # Collect tasks: remember the take in the server-only list, before the save below (no extra write).
+        # A take never creates objectivesState (the has_progress? and give-adds-no-key rules); the item
+        # is recorded when it leaves the inventory instead, see remove_inventory_item!
+        record_collected_item!(item, create_state: false)
         # S7: facts the stored copy reveals (a take or a server-given item), before the save below
         stamp_item_facts!(item) if fact_source
         # q35: an NPC's Friendface phone reaching the inventory is taken for good (review R1 m2)
@@ -1037,7 +1039,7 @@ module BreakEscape
       if held.is_a?(Array)
         if item_id.present?
           # Collect tasks: an item held before the list existed still counts once it is gone (idempotent, no extra write)
-          held.each { |item| record_collected_item!(item) if item.is_a?(Hash) && item['id'] == item_id }
+          held.each { |item| record_collected_item!(item, create_state: true) if item.is_a?(Hash) && item['id'] == item_id }
           held.reject! { |item| item.is_a?(Hash) && item['id'] == item_id }
         elsif requested.is_a?(Hash) && requested['type'].present?
           notepad_ok = requested['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE
@@ -1047,7 +1049,7 @@ module BreakEscape
               same_type_and_name?(item, requested)
           end
           if idx
-            record_collected_item!(held[idx])
+            record_collected_item!(held[idx], create_state: true)
             held.delete_at(idx)
           end
         end
@@ -8524,8 +8526,9 @@ module BreakEscape
 
     # Called as an item is stored: append its key to every unfinished matching collect task's
     # server-only list (at most targetCount keys of 80 characters per task). objectivesState is
-    # created only once a task matches, so an unrelated pickup leaves has_progress? alone.
-    def record_collected_item!(item)
+    # created only once a task matches and only when create_state is true (a take passes false), so a
+    # pickup or a give never adds a player_state key; the remove paths pass true so a dropped item still counts.
+    def record_collected_item!(item, create_state: true)
       key = collect_item_key(item)
       return unless key
 
@@ -8534,6 +8537,10 @@ module BreakEscape
 
         status = player_state.dig('objectivesState', 'tasks', task['taskId'], 'status')
         next if %w[completed skipped].include?(status)
+
+        # A take on a row with no objectivesState records nothing (it is held, so it counts as held);
+        # the item is recorded when it leaves, which does create the state
+        return if !create_state && !player_state['objectivesState'].is_a?(Hash)
 
         initialize_objectives
         return unless player_state['objectivesState'].is_a?(Hash)
