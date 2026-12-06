@@ -661,3 +661,5 @@ Round 2 (fresh Opus, read-only, confirmation): 0 blockers, 0 majors, 3 minors. R
   - the same for m02 → m03 (the briefing's St. Catherine's beat) and m03 → m04 (the stakes line and Task Force Null);
   - `--imports=none` on each (no extra line);
   - a Restart of the reader keeps its branch.
+
+**Accepted cost of the 6 Dec 2026 m02 rework.** Players whose saved m02 run predates the rework hear the new death counts in m03's St. Catherine's recap (for example "One died" on the paid route, where the old credits said two), because the newest concluded snapshot is read at m03's start; the offline lines stay true for them because they say "at least".
