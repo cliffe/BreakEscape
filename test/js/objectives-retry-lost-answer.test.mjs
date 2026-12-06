@@ -282,3 +282,49 @@ test('R1 n1 a normal conclusion clears a held replay id', async (t) => {
   assert.equal(h.m._pendingConclusionTaskId, null);
   assert.equal(concluded(h), 1);
 });
+
+// ---- Restart after conclusion, slice 3: a restarted run's page key is null ----
+// The server answers "Already completed" with missionConcludedAt only while the run on screen is the
+// concluded one (plan RESTART_AFTER_CONCLUSION_PLAN.md, change 9). A restarted page has the key null.
+
+test('S3 restarted run: an Already completed answer without the key on a null-key page opens nothing', async (t) => {
+  const h = makeHarness(lostThen({ success: true, message: 'Already completed' }), { aims: [concludingAim()], delays: [] });
+  t.after(h.stop);
+  h.win.breakEscapeConfig.missionConcludedAt = null;
+  await loseAndRetry(h);
+  assert.equal(concluded(h), 0);
+  assert.equal(h.m._conclusionHandled, false);
+  assert.equal(h.m._pendingConclusionTaskId, null);
+  assert.equal(h.m.taskIndex.conclude_t.status, 'completed');
+});
+
+test('S3 restarted run: the same answer with the key on a null-key page opens the ending once', async (t) => {
+  const h = makeHarness(lostThen(AT), { aims: [concludingAim()], delays: [] });
+  t.after(h.stop);
+  h.win.breakEscapeConfig.missionConcludedAt = null;
+  await loseAndRetry(h);
+  assert.equal(concluded(h), 1);
+  assert.equal(h.m._conclusionHandled, true);
+});
+
+test('S3 restarted run: the ordinary answer of a second request after the replay adds no second ending', async (t) => {
+  const h = makeHarness((id, n) => (id === 'conclude_t' ? (n <= 4 ? THROW : AT) : { success: true, missionConcluded: true }),
+    { aims: [concludingAim()], delays: [] });
+  t.after(h.stop);
+  h.win.breakEscapeConfig.missionConcludedAt = null;
+  await loseAndRetry(h);
+  assert.equal(concluded(h), 1);
+  h.m.taskIndex.extra_t.status = 'active';
+  await h.m.completeTask('extra_t');
+  assert.equal(h.m.taskIndex.extra_t.status, 'completed');
+  assert.equal(concluded(h), 1, 'the live missionConcluded answer after the replay does not open it again');
+});
+
+test('S3 restarted run: a second keyed Already completed answer after the replay opens nothing more', async (t) => {
+  const h = makeHarness(lostThen(AT), { aims: [concludingAim()], delays: [] });
+  t.after(h.stop);
+  h.win.breakEscapeConfig.missionConcludedAt = null;
+  await loseAndRetry(h);
+  h.m._replayLostConclusion('extra_t');
+  assert.equal(concluded(h), 1);
+});
