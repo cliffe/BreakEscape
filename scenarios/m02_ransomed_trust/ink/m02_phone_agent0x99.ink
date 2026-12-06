@@ -246,7 +246,7 @@ Front desk first. Then Gary in IT.
 {
 - crisis_nudge_level == 1:
     {ghost_clinical_cut:
-        Their line into the ward is cut, but the pump keeps the rate they set. Which patient is getting worse?
+        Their line into the ward is cut, but the pump keeps the rate they set. Get to Bed 2.
     - else:
         Ghost says it's a pump on Ward 3. Look at which patient is getting worse, and which pump is still on the network.
     }
@@ -488,7 +488,7 @@ The exploit gets you root on the backup server. Ghost's operational log is in th
 
 + [How many flags am I after?]
     Four flags on that box. Gary's login finds the first. The rest come from getting further in and reading what Ghost left there.
-    The first three go in at the drop-site. The fourth is the code for Ghost's lockbox in the rack.
+    The first three flags go in at the drop-site. The fourth is the code for Ghost's lockbox in the rack.
     -> support_hub
 
 + [Got it]
@@ -922,6 +922,9 @@ That's the last decision tonight.
 - tier == 3:
     {doors_asks > 1:Both carry badge numbers. Read them and find 4471.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
+    {doors_asks > 1:
+        ~ keypad_hint_pointed = true
+    }
     {doors_asks > 1:Every post keeps a log. The boardroom is a post too. Kim's desk diary has the keypad code.|The rota accounts for Val and her number. It isn't 4471.}
 - else:
     {doors_asks > 1:Same badge. Who stands the boardroom post all night?|Put the badge number from Ghost's log next to the boardroom post log.}
@@ -933,7 +936,7 @@ That's the last decision tonight.
 
 {bed2_crisis_live:
     {ghost_clinical_cut:
-        Ward 3 first. Ghost's line is cut but the pump still has their rate. Start at the nurses' station.
+        Ward 3 first. Ghost's line is cut but the pump still has their rate. Get to Bed 2.
     - else:
         Ward 3 first. Ghost has a pump there and the clock is running. Start at the nurses' station.
     }

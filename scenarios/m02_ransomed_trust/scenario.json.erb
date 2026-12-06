@@ -2153,7 +2153,7 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:ward_recovering",
-              "condition": "value === true && !globalVars.ward_nurse_ko",
+              "condition": "value === true && !globalVars.ward_nurse_ko && globalVars.backup_recovery_source !== 'combined_recovery'",
               "onceOnly": true,
               "bark": "First monitors are coming back. Thank God.",
               "barkDelay": 3200

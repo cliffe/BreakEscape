@@ -101,7 +101,7 @@ Agent HaX: Their CTO, Dr Sarah Kim, asked for an emergency security consultant j
 === cover_line ===
 #speaker:agent_0x99
 Agent HaX: You're the consultant Kim asked for. Stick to that. Ghost probably had help from someone on the staff, so keep your eyes open.
-Agent HaX: Your field kit only works plugged into their server network, so you need their server room. Keep your pick kit out of sight, or staff stop believing you.
+Agent HaX: Your field kit only works plugged into their server network, so you need their server room. Don't let staff see you picking locks, or your cover's gone.
 -> first_step
 
 === first_step ===

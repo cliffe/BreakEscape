@@ -81,7 +81,7 @@ test('the briefing tells the player about the kit and the pick kit in one line o
     const src = rd('scenarios/m02_ransomed_trust/ink/m02_opening_briefing.ink');
     const cover = src.slice(src.indexOf('=== cover_line ==='), src.indexOf('=== first_step ==='));
     const line = cover.split('\n').find(l => l.includes('Your field kit only works plugged into their server network'));
-    assert.ok(line && line.includes('Keep your pick kit out of sight'), 'one line names the kit and the pick kit');
+    assert.ok(line && line.includes("Don't let staff see you picking locks"), 'one line names the kit and being seen picking');
     assert.ok(words(line.replace('Agent HaX: ', '')) <= 30, line);
 });
 

@@ -104,6 +104,7 @@ const GONE = [
     ["GW", "{not topic_passwords and not password_hints_found} [Is there"],
     ["K", "what will finish me, when I'm old"],
     ["K", "That's management, dressed as an apology"],
+    ["H", "Which patient is getting worse?"],
 ];
 
 // [row, file key, exact string]
@@ -119,15 +120,16 @@ const HAS = [
     ["S57", "H", "No code on file and nobody to ask. There's a sealed case behind the server rack that isn't hospital kit. Pick its latch."],
     ["S58 choice", "H", "[How many flags am I after?]"],
     ["S58 flags", "H", "Four flags on that box. Gary's login finds the first. The rest come from getting further in and reading what Ghost left there."],
+    ["S58 first three", "H", "The first three flags go in at the drop-site."],
     ["S58 log", "H", "The exploit gets you root on the backup server. Ghost's operational log is in there."],
-    ["S59 tier 1, cut", "H", "Their line into the ward is cut, but the pump keeps the rate they set. Which patient is getting worse?"],
+    ["S59 tier 1, cut", "H", "Their line into the ward is cut, but the pump keeps the rate they set. Get to Bed 2."],
     ["S59 tier 1, not cut", "H", "Ghost says it's a pump on Ward 3. Look at which patient is getting worse, and which pump is still on the network."],
     ["S29 tier 2", "H", "The ward keeps a device register at the nurses' station. It says which pump is on which bed."],
     ["S59 tier 3, not cut, line 1", "H", "Off the network, a pump shows its real rate. Pull that pump's lead, or cut them off where they get in, in IT."],
     ["S59 tier 3, not cut, last line", "H", "Find the bed where the patient is getting worse and pull the network lead out of that pump."],
     ["S59 tier 3, cut", "H", "With the network gone, each pump shows its real rate. Find the wrong one and point Sister Doyle at it."],
     ["S59 general, not cut", "H", "Ward 3 first. Ghost has a pump there and the clock is running. Start at the nurses' station."],
-    ["S59 general, cut", "H", "Ward 3 first. Ghost's line is cut but the pump still has their rate. Start at the nurses' station."],
+    ["S59 general, cut", "H", "Ward 3 first. Ghost's line is cut but the pump still has their rate. Get to Bed 2."],
     ["S60 recovery", "H", "You have both key sets. Recovery without paying is on the table."],
     ["S60 estimates", "H", "The console prints expected deaths for every route. They're estimates, and tonight they're the best figures anyone has."],
     ["S60 trade-off", "H", "Paying is faster, and it pays them. Doing it yourself is slower, and it doesn't."],
@@ -185,12 +187,12 @@ const HAS = [
 ];
 
 test('GONE: every string the rework removed is absent from its file', () => {
-    assert.equal(GONE.length, 59);
+    assert.equal(GONE.length, 60);
     for (const [f, s] of GONE) assert.ok(!FILES[f].includes(s), `${f} still has: ${s}`);
 });
 
 test('HAS: every string the rework put in is present in its file', () => {
-    assert.equal(HAS.length, 74);
+    assert.equal(HAS.length, 75);
     for (const [row, f, s] of HAS) assert.ok(FILES[f].includes(s), `${row} (${f}) missing: ${s}`);
 });
 
@@ -229,6 +231,10 @@ test('HaX: keypad hint is two tiers, pointer first, plain second (S67)', () => {
     assert.ok(plain > arm && plain < els, 'plain line is in the pointed arm');
     assert.ok(pointer > els, 'pointer is in the else arm');
     assert.ok(bl.indexOf('~ keypad_hint_pointed = true') > els, 'the flag is set where the pointer is given');
+    // doors_nudge: once its tier-4 plain answer has been given (second ask), the pointer is not offered after it
+    const nudge = knot(H, 'doors_nudge').join('\n');
+    const t4 = nudge.slice(nudge.indexOf('- tier == 4:'), nudge.indexOf('- else:'));
+    assert.ok(/\{doors_asks > 1:\s*\n\s*~ keypad_hint_pointed = true\s*\n\s*\}/.test(t4), 'tier 4 sets keypad_hint_pointed on the plain answer');
 });
 
 test('HaX: Bed 2 ladder and the ghost_clinical_cut arms (S59, S29)', () => {
