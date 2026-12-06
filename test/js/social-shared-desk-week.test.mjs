@@ -272,6 +272,24 @@ test('setting a call moves the card on to the next unset call and marks nothing'
     assert.equal(q('.shd-day').textContent, 'Tuesday', 'the card goes to the next unset call after Friday, wrapping');
     scene.cleanup?.();
 });
+test('carryHintFor words the hint for the number of visits', () => {
+    const hintFor = (n) => {
+        const c = cfg();
+        c.visits = c.visits.slice(0, n);
+        const s = M.createWeekState(c);
+        setStrip(s, ALL);
+        M.runWeek(s);
+        return M.carryHintFor(s);
+    };
+    assert.match(hintFor(2), /^Both visitors were stopped\./);
+    assert.match(hintFor(1), /^The visitor was stopped\./);
+    const c3 = cfg();
+    c3.visits = [...c3.visits, { ...c3.visits[0], id: 'third' }];
+    const s3 = M.createWeekState(c3);
+    setStrip(s3, ALL);
+    M.runWeek(s3);
+    assert.match(M.carryHintFor(s3), /^All 3 visitors were stopped\./);
+});
 test('Run unlocks only when all five are set; Run shows replies, two visits and three finds', async () => {
     const { scene } = await open();
     setUi(ALL);

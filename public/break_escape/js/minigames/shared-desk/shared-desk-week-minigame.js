@@ -12,7 +12,7 @@ import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { mountPcMonitor } from '../../utils/pc-monitor.js';
 import { writeGlobal } from '../../systems/global-writer.js';
 import {
-    cleanWeekConfig, createWeekState, setOption, optionOf, allSet, runWeek, canCarryOn, offerComparison, weekResult, heldKey
+    cleanWeekConfig, createWeekState, setOption, optionOf, allSet, runWeek, canCarryOn, offerComparison, carryHintFor, weekResult, heldKey
 } from './shared-desk-week-model.js';
 
 function el(tag, className, text) {
@@ -246,7 +246,7 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
             b.type = 'button';
             this.addEventListener(b, 'click', (e) => { e.preventDefault?.(); this.carryOn(); });
             row.appendChild(b);
-            if (offerComparison(this.week)) row.appendChild(el('span', 'shd-hint shd-carryhint', t.carryHint));
+            if (offerComparison(this.week)) row.appendChild(el('span', 'shd-hint shd-carryhint', carryHintFor(this.week)));
         }
         p.appendChild(row);
     }

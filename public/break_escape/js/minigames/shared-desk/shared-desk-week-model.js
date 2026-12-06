@@ -321,6 +321,15 @@ export function offerComparison(state) {
     return !!last && last.slips === 0 && last.visits.length > 0 && last.visits.every((v) => !v.through);
 }
 
+/** The carry hint, worded for the number of visits ("Both visitors" only fits two). */
+export function carryHintFor(state) {
+    const hint = state.cfg.text.carryHint;
+    const n = state.last ? state.last.visits.length : state.cfg.visits.length;
+    if (n === 2 || !hint.startsWith('Both visitors were')) return hint;
+    const lead = n === 1 ? 'The visitor was' : `All ${n} visitors were`;
+    return lead + hint.slice('Both visitors were'.length);
+}
+
 /** The result a closed week reports: finished only when Carry on was pressed. */
 export function weekResult(state, finished) {
     return { finished: finished === true && canCarryOn(state) };
