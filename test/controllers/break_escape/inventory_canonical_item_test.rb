@@ -84,6 +84,35 @@ module BreakEscape
       assert_response :unprocessable_entity
     end
 
+    # ambientConsumables is server-enforced for map decor cups: only boolean false refuses
+    # (Dispensers.ambient_consumables_off?, the client's `=== false`).
+    DECOR_CUP = { 'type' => 'office-misc-cup', 'id' => 'lobby_cup_7', 'name' => 'Coffee', 'decor' => true }.freeze
+
+    test 'ambientConsumables false refuses a decor cup add and leaves the inventory unchanged' do
+      game = create_game(extra: { 'ambientConsumables' => false })
+      add(game, DECOR_CUP)
+      assert_response :unprocessable_entity
+      refute response.parsed_body['success']
+      assert_equal 'Item not found in scenario: office-misc-cup', response.parsed_body['message']
+      assert_empty game.reload.player_state['inventory']
+    end
+
+    test 'a decor cup add is allowed when ambientConsumables is absent, true or not boolean false' do
+      [{}, { 'ambientConsumables' => true }, { 'ambientConsumables' => nil },
+       { 'ambientConsumables' => 'false' }, { 'ambientConsumables' => 0 }].each do |extra|
+        game = create_game(extra: extra)
+        add(game, DECOR_CUP)
+        assert_response :success, "#{extra}: #{response.body}"
+        assert_equal ['lobby_cup_7'], game.reload.player_state['inventory'].map { |i| i['id'] }, extra.to_s
+      end
+    end
+
+    test 'ambientConsumables false does not stop an authored item being added' do
+      game = create_game(extra: { 'ambientConsumables' => false })
+      add(game, MEMO)
+      assert_response :success, response.body
+    end
+
     # Feedback plan, section 5: authored behaviour a client could otherwise invent.
     test 'a notepad sent with droppable, needsTag, wearable, holds or storeIn is stored without them, and cannot be dropped' do
       game = create_game
@@ -186,8 +215,8 @@ module BreakEscape
       assert game.reload.player_state['inventory'].any? { |i| i['id'] == 'deed' }
     end
 
-    def create_game(unlocked_objects: [])
-      scenario = {
+    def create_game(unlocked_objects: [], extra: {})
+      scenario = extra.merge(
         'startRoom' => 'lobby',
         'rooms' => {
           'lobby' => {
@@ -199,7 +228,7 @@ module BreakEscape
             'connections' => { 'south' => 'lobby' }, 'objects' => []
           }
         }
-      }
+      )
       state = {
         'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'], 'unlockedObjects' => unlocked_objects, 'inventory' => [],
         'encounteredNPCs' => [], 'globalVariables' => {}, 'notes' => [], 'health' => 100,

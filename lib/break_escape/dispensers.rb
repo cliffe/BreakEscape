@@ -144,6 +144,13 @@ module BreakEscape
       resolve_decor(scenario, dispenser_id, map_loader)
     end
 
+    # True only when the scenario sets ambientConsumables to boolean false (nil, absent, true,
+    # "false" and 0 all leave map decor on, as the client's `=== false` does). Also read by the
+    # inventory add, which refuses a decor cup under the same switch.
+    def ambient_consumables_off?(scenario)
+      scenario.is_a?(Hash) && scenario['ambientConsumables'] == false
+    end
+
     # A decor id: some room's prefix, then the id of a Tiled object the client draws in that
     # room (HidingSpots.drawn_decor: the takeover and start-item skips, never a conditional
     # layer; the tables layer counts, a fridge there is drawn and clicked), whose image is a
@@ -154,7 +161,7 @@ module BreakEscape
     # server refuses a crafted POST for one the same way (not_a_dispenser). A scenario-object
     # dispenser is resolved before this and is unaffected.
     def resolve_decor(scenario, dispenser_id, map_loader)
-      return nil if scenario['ambientConsumables'] == false
+      return nil if ambient_consumables_off?(scenario)
 
       scenario['rooms'].each do |room_id, room|
         next unless room.is_a?(Hash) && dispenser_id.start_with?("#{room_id}_")

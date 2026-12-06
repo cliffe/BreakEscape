@@ -4185,8 +4185,11 @@ module BreakEscape
         return nil
       end
 
-      # A room-map cup picked up as decor has no scenario entry to check
-      if item['decor'] == true && DECOR_CUP_TYPES.include?(item_type) && item['id'].present?
+      # A room-map cup picked up as decor has no scenario entry to check. A scenario with
+      # ambientConsumables false has no such cups: the add falls through to the checks below
+      # and is refused as any item the scenario does not hold.
+      if item['decor'] == true && DECOR_CUP_TYPES.include?(item_type) && item['id'].present? &&
+         !BreakEscape::Dispensers.ambient_consumables_off?(@game.scenario_data)
         Rails.logger.info "[BreakEscape] Item is a room-map decor cup: #{item_type} / #{item['id']}"
         return nil
       end
