@@ -996,8 +996,24 @@ module BreakEscape
       carry.delete(npc_id.to_s) if entry.is_a?(Hash) && entry['itemId'] == item_id
     end
 
-    def remove_inventory_item!(item_id)
-      player_state['inventory']&.reject! { |item| item['id'] == item_id }
+    # Remove a held item by id. A request with no id removes at most one entry, matched on type
+    # and name as inventory_includes? matches, and never the notepad unless the request names the
+    # notepad type. Old rows may hold nil or non-Hash entries; those are skipped, never raised on.
+    def remove_inventory_item!(item_id, requested = nil)
+      held = player_state['inventory']
+      if held.is_a?(Array)
+        if item_id.present?
+          held.reject! { |item| item.is_a?(Hash) && item['id'] == item_id }
+        elsif requested.is_a?(Hash) && requested.present?
+          notepad_ok = requested['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE
+          idx = held.index do |item|
+            item.is_a?(Hash) &&
+              (notepad_ok || item['type'] != BreakEscape::DeclaredGrants::NOTEPAD_TYPE) &&
+              item['type'] == requested['type'] && item['name'] == requested['name']
+          end
+          held.delete_at(idx) if idx
+        end
+      end
       # A worn item that leaves the inventory comes off (Wearables)
       release_worn_unless_held!
       save!
@@ -1013,6 +1029,8 @@ module BreakEscape
       # item's own id is accepted too, because scenarios predating the
       # opens_lock/id split used one field for both jobs.
       found = inventory.any? do |item|
+        next false unless item.is_a?(Hash)
+
         # A notepad or a room-map cup is built by the client, with no scenario
         # copy to check its id against, so it never counts as a key (M6).
         next false if item['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE || item['decor'] == true
@@ -1499,8 +1517,7 @@ module BreakEscape
     # Stripped from an unsourced add_object (add_item_to_room!), top level and inside
     # scenarioData, so a tampered client cannot mint a key, keycard or lock from thin
     # air. A legitimate dropped object carries these from the server's own scenario
-    # copy, not from here. Single source with the controller's
-    # CLIENT_ITEM_FORBIDDEN_FIELDS, via ItemIdentity::FORGEABLE_ITEM_FIELDS (R1 m1).
+    # copy, not from here. The list lives in ItemIdentity::FORGEABLE_ITEM_FIELDS.
     FORGEABLE_LOCK_FIELDS = BreakEscape::ItemIdentity::FORGEABLE_ITEM_FIELDS
 
     def strip_forgeable_lock_fields(item)
