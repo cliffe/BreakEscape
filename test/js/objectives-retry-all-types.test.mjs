@@ -679,19 +679,19 @@ test('A32 a drain that finds the task completing drops the entry but keeps its m
 // --- review round 1: jitter, shared floor, abort timeouts ---
 
 test('A17b a timed drain under a throttle moves a not-yet-due id on, driven by hand (fails if the due test uses Date.now() alone)', async (t) => {
-  const h = makeHarness(() => http(429, { jsonThrows: true }), { tasks: plainTasks('a', 'b'), delays: [100, 1500] });
+  const h = makeHarness(() => http(429, { jsonThrows: true }), { tasks: plainTasks('a', 'b'), delays: [1000, 1500] });
   t.after(h.stop);
   await h.m.completeTask('a', { single: true });
   await h.m.completeTask('b', { single: true });
   h.m.stopRetryTimer(); // drive the drain by hand
-  const due = Date.now() + 30;
+  const due = Date.now() + 300;
   h.m._retryDueAt.set('a', due);
   h.m._retryDueAt.set('b', due);
-  // setTimeout fired early: the drain is told it is `due`, while Date.now() is still 30 ms short.
+  // setTimeout fired early: the drain is told it is `due`, while Date.now() is still 300 ms short.
   await h.m.drainRetryQueue({ timed: true, now: due });
   assert.equal(h.count('a'), 2, 'a posted once');
   assert.equal(h.count('b'), 1, 'b is not posted into the throttle');
-  assert.ok(h.m._retryDueAt.get('b') - Date.now() > 70, 'b\'s due time moved on a full step, not left 30 ms out');
+  assert.ok(h.m._retryDueAt.get('b') - Date.now() > 700, 'b\'s due time moved on a full step, not left 300 ms out');
   assert.ok(!h.m._retryAttempts.get('b'), 'with its attempt count unchanged');
   h.m.stopRetryTimer();
 });
@@ -710,6 +710,56 @@ test('A17c a timed 429 with no Retry-After raises one floor: ids due a little la
   await tick(300);
   assert.equal(h.count('b'), 1, 'b was not posted at its own earlier due time');
   assert.ok(h.m._retryTimerDueAt >= h.m._retryNotBefore, 'the timer waits for the floor');
+});
+
+test('A17d the shared floor is capped at the longest fast delay: a tail id cannot hold the queue for minutes', async (t) => {
+  const h = makeHarness(() => http(429, { jsonThrows: true }), {
+    tasks: plainTasks('a', 'b'), delays: [20, 60], set: { _retryMaxTimedAttempts: 0, _retryTailMs: 5000 } });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  await h.m.completeTask('b', { single: true });
+  assert.ok(h.m._retryDueAt.get('a') - Date.now() > 3000, 'a is on the tail (about 5 s out)');
+  h.m.stopRetryTimer(); // drive the drain by hand; this clears the due times
+  h.m._retryDueAt.set('a', Date.now() - 1);
+  h.m._retryDueAt.set('b', Date.now() + 40);
+  await h.m.drainRetryQueue({ timed: true, now: Date.now() });
+  assert.equal(h.count('a'), 2, 'a was probed');
+  assert.ok(h.m._retryDueAt.get('a') - Date.now() > 3000, 'its own next due is a tail step');
+  assert.ok(h.m._retryNotBefore - Date.now() <= 60, `the floor is at most one fast delay out (${h.m._retryNotBefore - Date.now()} ms), not a tail step`);
+  h.m._retryDueAt.set('b', Date.now() + 5);
+  h.m._armRetryTimer();
+  assert.ok(h.m._retryTimerDueAt - Date.now() <= 80, 'b\'s timer is armed inside the cap, not 5 s out');
+});
+
+test('A17e after a 429 an event-triggered drain leaves the refused id to the clock; a new task is still sent at once', async (t) => {
+  let throttle = true;
+  const h = makeHarness((id) => (id === 'a' && throttle ? http(429, { jsonThrows: true }) : OK),
+    { tasks: plainTasks('a', 'b'), delays: [400, 1500] });
+  t.after(h.stop);
+  await h.m.completeTask('a');
+  assert.equal(h.count('a'), 1);
+  assert.ok(h.m._throttledIds.has('a'));
+  // another task's success asks for a drain, and so does `online` and a direct drain
+  await h.m.completeTask('b');
+  await h.fireOnline();
+  await h.m.drainRetryQueue();
+  assert.equal(h.count('b'), 1, 'the new task was sent at once');
+  assert.equal(h.count('a'), 1, 'the refused id was not re-posted by an event, inside its wait');
+  throttle = false;
+  assert.ok(await waitFor(() => h.m.taskIndex.a.status === 'completed', { timeout: 2000 }), 'the clock posts it when due');
+  assert.equal(h.count('a'), 2);
+  assert.ok(!h.m._throttledIds.has('a'));
+});
+
+test('A17f a 5xx id is still re-posted by an event inside its wait (request counts unchanged)', async (t) => {
+  let bad = true;
+  const h = makeHarness((id) => (bad ? FIVE_XX : OK), { tasks: plainTasks('a'), delays: [5000] });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  const n = h.count('a');
+  await h.fireOnline();
+  assert.ok(h.count('a') > n, 'an online drain re-posts a 5xx id');
+  bad = false;
 });
 
 test('A34 the tail delay is jittered between 240 and 300 s and two managers do not share a schedule', async () => {
@@ -731,16 +781,17 @@ test('A34 the tail delay is jittered between 240 and 300 s and two managers do n
   assert.equal(one.m._retryDelayFor('a'), one.m._retryDelaysMs[0]);
 });
 
-test('A35 a Retry-After floor gains 0 to 20 per cent and is never less than the header', async (t) => {
+test('A35 a Retry-After floor gains 0 to 20 per cent plus 0 to 2 s and is never less than the header', async (t) => {
   const bad = () => http(429, { jsonThrows: true, headers: { 'Retry-After': '10' } });
-  for (const [r, lo, hi] of [[0, 10000, 10000], [0.5, 10000, 11100], [1, 12000, 12100]]) {
+  // spread = (20 per cent of the header + 2 s) * random: 0, 2 s + 1 s (r .5 -> 2 s of 4), 4 s
+  for (const [r, lo, hi] of [[0, 10000, 10000], [0.5, 12000, 12000], [1, 14000, 14000]]) {
     const h = makeHarness(bad, { tasks: plainTasks('a'), delays: [20, 60000] });
     t.after(h.stop);
     h.m._retryRandom = () => r;
     const t0 = Date.now();
     await h.m.completeTask('a', { single: true });
-    const floor = h.m._retryNotBefore - t0;
-    assert.ok(floor >= lo && floor <= hi + 200, `random ${r}: floor ${floor} within ${lo}..${hi}`);
+    const t1 = Date.now();
+    assert.ok(h.m._retryNotBefore >= t0 + lo && h.m._retryNotBefore <= t1 + hi, `random ${r}: floor ${h.m._retryNotBefore - t0} within ${lo}..${hi}`);
     h.stop();
   }
   const h = makeHarness(bad, { tasks: plainTasks('a'), delays: [20, 60000] });
@@ -750,9 +801,9 @@ test('A35 a Retry-After floor gains 0 to 20 per cent and is never less than the 
     h.m._retryNotBefore = 0;
     const t0 = Date.now();
     await h.m.completeTask('a', { single: true });
+    const t1 = Date.now();
     h.m.taskIndex.a.status = 'active';
-    const floor = h.m._retryNotBefore - t0;
-    assert.ok(floor >= 10000 && floor <= 12200, `jittered floor ${floor}`);
+    assert.ok(h.m._retryNotBefore >= t0 + 10000 && h.m._retryNotBefore <= t1 + 14000, `jittered floor ${h.m._retryNotBefore - t0}`);
   }
 });
 
@@ -769,6 +820,13 @@ test('A36 every re-post made inside a drain carries the abort signal; first in-l
   t.after(first.stop);
   await first.m.completeTask('a');
   assert.equal(first.reqs[0].hasSignal, false, 'a player-driven first POST has none');
+  // The conclude-race warning re-post is a re-post too: it carries the signal.
+  const warn = makeHarness((id, n) => (n === 1 ? { success: true, warning: 'Complete required objectives first.' } : OK),
+    { tasks: plainTasks('a'), delays: [5000] });
+  t.after(warn.stop);
+  await warn.m.completeTask('a', { single: true });
+  assert.equal(warn.count('a'), 2, 'the warning was re-posted once');
+  assert.deepEqual(warn.reqs.map((r) => r.hasSignal), [true, true], 'the warning re-post has the abort timeout');
 });
 
 test('A37 "Keep going" at the ending question clears the id\'s attempt count', async (t) => {
@@ -793,6 +851,33 @@ test('A38 once the mission concludes the retry clock stops', async (t) => {
   assert.equal(h.count('a'), n, 'no POST after the conclusion');
   h.m.enqueueRetry('a', { transient: true });
   assert.equal(h.m._retryTimer, null, 'and nothing re-arms it');
+});
+
+test('A38b the pause keeps the due times; resumeRetryClock (a closed success screen) re-arms and posts once', async (t) => {
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [60, 400] });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  const due = h.m._retryDueAt.get('a');
+  const attempts = h.m._retryAttempts.get('a');
+  h.m.handleMissionConcluded({ aimId: 'x' });
+  assert.equal(h.m._retryTimer, null, 'paused');
+  assert.equal(h.m._retryDueAt.get('a'), due, 'the due time is kept');
+  assert.equal(h.m._retryAttempts.get('a'), attempts, 'and so is the attempt count');
+  await tick(150);
+  const n = h.count('a');
+  h.m.resumeRetryClock();
+  assert.ok(h.m._retryTimer, 'armed again');
+  assert.ok(await waitFor(() => h.count('a') === n + 1, { timeout: 1500 }), 'one POST follows');
+  assert.equal(h.m._retryStopped, false);
+});
+
+test('A38c a clock that was never paused is not touched by resumeRetryClock', async (t) => {
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [5000] });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  const timer = h.m._retryTimer;
+  h.m.resumeRetryClock();
+  assert.equal(h.m._retryTimer, timer);
 });
 
 test('A39 a thrown fetch logs one short warning line, not an Error object', async () => {

@@ -1038,6 +1038,9 @@ export class ObjectivesManager {
     for (const id of Array.from(this._transientQueued)) {
       if (!this.retryQueue.has(id) && this.taskIndex[id]?.status !== 'completing') this._transientQueued.delete(id);
     }
+    for (const id of Array.from(this._throttledIds)) {
+      if (!this.retryQueue.has(id) && this.taskIndex[id]?.status !== 'completing') this._throttledIds.delete(id);
+    }
     for (const id of Array.from(this._retryDueAt.keys())) {
       if (!this.retryQueue.has(id) && this.taskIndex[id]?.status !== 'completing') this._retryDueAt.delete(id);
     }
@@ -1112,6 +1115,10 @@ export class ObjectivesManager {
             if (!this._timedCandidates().includes(taskId)) continue;
             if (!((this._retryDueAt.get(taskId) ?? Infinity) <= now)) continue;
           }
+          // A 429 means the server asked us to wait: an event (another task's success, an /unlock,
+          // `online`) does not re-post an id the throttle refused before its own due time, nor any
+          // queued transient id while the shared floor stands. The clock posts it when it is due.
+          if (!timed && this._waitsOutThrottle(taskId)) continue;
           this.retryQueue.delete(taskId);
           // A task skipped (or otherwise settled) since it was queued is not re-posted: the
           // server would overwrite 'skipped' with 'completed' if the evidence now exists.
@@ -1166,6 +1173,14 @@ export class ObjectivesManager {
       this._syncRetryBookkeeping();
       this._armRetryTimer();
     }
+  }
+
+  /** True for a queued id an event-triggered drain must leave alone after a 429 (see drainRetryQueue). */
+  _waitsOutThrottle(taskId) {
+    if (!this._transientQueued.has(taskId)) return false;
+    const now = Date.now();
+    if (now < this._retryNotBefore) return true;
+    return this._throttledIds.has(taskId) && now < (this._retryDueAt.get(taskId) ?? 0);
   }
 
   /** Drop queued ids whose task is gone or no longer active (skipped, completed). */
@@ -1292,6 +1307,27 @@ export class ObjectivesManager {
     this._retryNotBefore = 0;
     this._retryTimerDueAt = 0;
     this._lastThrottled = false;
+    this._throttledIds.clear();
+  }
+
+  /**
+   * Pause the clock when the mission concludes: the timers stop but the due times, attempt counts and
+   * Retry-After floor stay, so resumeRetryClock() carries on where it left off. A credits-type
+   * conclusion never resumes it; a success screen the player closes does (ui/success-screen.js).
+   */
+  pauseRetryClock() {
+    if (this._retryTimer) clearTimeout(this._retryTimer);
+    if (this._sceneRecheckTimer) clearTimeout(this._sceneRecheckTimer);
+    this._retryTimer = null;
+    this._sceneRecheckTimer = null;
+    this._retryTimerDueAt = 0;
+  }
+
+  /** The player has the game back after the conclusion: the clock runs again for whatever is still queued. */
+  resumeRetryClock() {
+    if (!this._retryStopped) return;
+    this._retryStopped = false;
+    this._armRetryTimer();
   }
 
   /**
@@ -1407,6 +1443,7 @@ export class ObjectivesManager {
         task.status = 'active'; // Revert on server rejection
         this.replayPendingPickups(task);
         this._lastThrottled = !!response.throttled;
+        if (response.throttled) this._throttledIds.add(taskId); else this._throttledIds.delete(taskId);
         if (response.needsReload) {
           // Session, access or CSRF answer: a re-post cannot succeed until the page is reloaded,
           // so it is not queued. One message per task, from any trigger.
@@ -1494,6 +1531,7 @@ export class ObjectivesManager {
       // section 8.3) also enters the re-send queue, so it re-posts on reconnect or
       // the next awaited sync rather than waiting for the next boundary crossing.
       this._lastThrottled = false;
+      this._throttledIds.delete(taskId);
       this.enqueueRetry(taskId, { transient: true });
       if (!this._retryAlerted.has(taskId)) {
         this._retryAlerted.add(taskId);
@@ -2020,7 +2058,8 @@ export class ObjectivesManager {
     if (response.status === 429) {
       const ms = this._retryAfterMs(response);
       if (ms > 0) {
-        const spread = Math.round(ms * this._retryAfterJitter * this._retryRandom());
+        // Proportional part plus an absolute 0 to 2 s, so a short header still spreads the clients.
+        const spread = Math.round((ms * this._retryAfterJitter + 2000) * this._retryRandom());
         this._retryNotBefore = Math.max(this._retryNotBefore, Date.now() + ms + spread);
       }
       return { success: false, transient: true, throttled: true, error: 'Server busy (429)' };
@@ -2123,7 +2162,7 @@ export class ObjectivesManager {
     // The server has concluded the mission: stop the retry clock, so a late "Task Complete"
     // toast never shows over the credits. (A player-driven or `online` drain still runs.)
     this._retryStopped = true;
-    if (this._retryAttempts) this.stopRetryTimer(); // (a bare test double has no retry state)
+    this.pauseRetryClock();
 
     console.log(`🏁 Mission concluded via aim: ${aim.aimId}`);
 
