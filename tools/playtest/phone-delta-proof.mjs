@@ -152,7 +152,7 @@ class Session {
     const phone = body?.phoneState && typeof body.phoneState === 'object' ? body.phoneState : null;
     const put = { n: ++this.seen, tag: this.tag, t: Date.now(), body, bytes: bytes(raw), phone,
       phoneBytes: phone ? bytes(phone) : 0, storyBytes: 0, status: null, answer: null, action: 'pass' };
-    if (phone) for (const e of Object.values(phone)) if (e && typeof e.storyState === 'string') put.storyBytes += bytes(e.storyState);
+    if (phone) for (const e of Object.values(phone)) if (e && typeof e.storyState === 'string') put.storyBytes += bytes(JSON.stringify(e.storyState)); // as it sits in the body: quoted and escaped
     const rule = this.rules.find((r) => !r.used && r.when(put));
     if (rule) { rule.used = true; put.action = rule.act; put.rule = rule.name; }
     this.puts.push(put);
@@ -880,7 +880,7 @@ async function m02Run(srvPort, label) {
   // the overhead of every post that adds rows: phone bytes for the contact minus its new rows and its storyState
   const overheads = [];
   for (const p of s.puts) if (p.phone) for (const [id, e] of Object.entries(p.phone)) {
-    if (isDelta(e) && (e.add || []).length >= 1) overheads.push({ id, put: p.n, rows: e.add.length, over: bytes(e) - rowBytes(e.add) - (typeof e.storyState === 'string' ? bytes(e.storyState) : 0), withStory: bytes(e) - rowBytes(e.add) });
+    if (isDelta(e) && (e.add || []).length >= 1) overheads.push({ id, put: p.n, rows: e.add.length, over: bytes(e) - rowBytes(e.add) - (typeof e.storyState === 'string' ? bytes(JSON.stringify(e.storyState)) : 0), withStory: bytes(e) - rowBytes(e.add) });
   }
   const resyncs = s.puts.filter((p) => p.answer && p.answer.phoneResync && p.answer.phoneResync.length).length;
   const perPut = s.puts.map((p) => ({ n: p.n, bytes: p.bytes, phoneBytes: p.phoneBytes, storyBytes: p.storyBytes, phone: p.phone ? Object.entries(p.phone).map(([k, v]) => `${k}:${kindOf(v)}`).join(',') : '-' }));
@@ -899,6 +899,8 @@ MODES.sizes = async () => {
     log(`   first PUT after each reload: ${r.afterReload.map((a) => (a.none ? 'none' : a.phone ? 'with phoneState' : 'no phoneState') + ' ' + a.bytes + ' B').join(' | ')}`);
   }
   if (outDir) { mkdirSync(outDir, { recursive: true }); writeFileSync(join(outDir, 'sizes.json'), JSON.stringify({ pre, branch: br }, null, 1)); }
+  const noStory = (r) => r.phoneBytes - r.storyBytes;
+  log(`  phoneState without storyState: pre-change ${noStory(pre)} B, branch ${noStory(br)} B (${pre.phoneBytes ? ((1 - noStory(br) / noStory(pre)) * 100).toFixed(1) : '?'} per cent down)`);
   const cut = pre.phoneBytes ? 1 - br.phoneBytes / pre.phoneBytes : 0;
   check(pre.phoneBytes > 0 && cut >= 0.8, `total phoneState bytes down by ${(cut * 100).toFixed(1)} per cent against the pre-change run (${pre.phoneBytes} B to ${br.phoneBytes} B; mark 80)`);
   const worst = br.overheads.reduce((m, o) => Math.max(m, o.over), 0);
