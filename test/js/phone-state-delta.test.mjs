@@ -39,6 +39,9 @@ const row = (i, extra = {}) => ({ type: 'npc', text: `message number ${i}`, time
 const rows = (n, from = 0) => Array.from({ length: n }, (_, i) => row(from + i));
 
 // ---- the stand-in server (plan 3.3, 3.4) ----------------------------------------------------
+// Not modelled: Ruby's merge_phone_delta_entry also checks each overlap row against the stored row
+// (phone_overlap_row_matches?). This stand-in has no overlap-row check, so the two-tab refusal is left to
+// the slice 3 live proof.
 function makeServer({ list = true } = {}) {
   const srv = { phone: {}, seqs: {}, bodies: [], answers: [], list, override: null };
   srv.cursor = id => {
@@ -311,6 +314,64 @@ test('a whole form listed with fewer rows than it carried is confirmed but not a
 
 // ---- read marks and fields ------------------------------------------------------------------
 
+test('a history-only contact cleared to nothing sends the marker next sync and the server entry goes', async () => {
+  const { nm, sync } = setup({ saved: { hax: stateEntry(3) }, seq: { hax: 3 } });
+  assert.ok(srv.phone.hax);
+  nm.clearConversationHistory('hax');
+  await sync.sync();
+  assert.deepEqual(last().phoneState.hax, { history: [], pendingCall: null });
+  assert.equal(srv.phone.hax, undefined, 'the server entry is gone');
+  assert.ok(!nm._phoneNeedsWhole.has('hax'));
+});
+
+test('a needs-whole flag raised after a whole form was exported survives its confirmation (cleared while in flight)', () => {
+  const { nm } = setup({ contacts: ['hax'] });
+  nm.conversationHistory.set('hax', rows(3));
+  const sent = nm.exportPhoneState({ onlyChanged: true, keyOf: stableJson });
+  assert.ok('history' in sent.hax && sent.hax.history.length === 3);
+  nm.clearConversationHistory('hax'); // the form is in flight
+  nm.markPhoneStateSynced(sent, { keyOf: stableJson, serverSeq: { hax: 3 } });
+  assert.ok(nm._phoneNeedsWhole.has('hax'), 'the later flag is not cleared by the earlier form');
+  assert.deepEqual(nm.exportPhoneState({ onlyChanged: true, keyOf: stableJson }).hax, { history: [], pendingCall: null }, 'the marker goes next');
+  // and a confirmation with no flag raised in between still clears it
+  const b = setup({ contacts: ['hax'] });
+  b.nm.conversationHistory.set('hax', rows(3));
+  b.nm.requirePhoneResync(['hax']);
+  const whole = b.nm.exportPhoneState({ onlyChanged: true, keyOf: stableJson });
+  b.nm.markPhoneStateSynced(whole, { keyOf: stableJson, serverSeq: { hax: 3 } });
+  assert.ok(!b.nm._phoneNeedsWhole.has('hax'));
+});
+
+test('a confirmed row now unread that the server holds as read goes whole even when a field also changed', () => {
+  const { nm } = setup({ saved: { hax: stateEntry(4) }, seq: { hax: 4 } });
+  nm.conversationHistory.get('hax')[1].read = false;
+  nm.npcs.get('hax').storyState = 'a story state';
+  const e = nm.exportPhoneState({ onlyChanged: true, keyOf: stableJson }).hax;
+  assert.ok('history' in e, 'whole, not a delta that cannot say "unread"');
+});
+
+test('a delta with nothing to say goes whole (a filtered row shifts the raw 150-row window)', () => {
+  const { nm } = setup({ saved: { hax: stateEntry(150) }, seq: { hax: 150 } });
+  nm.conversationHistory.get('hax').push({ type: 'npc', text: '', timestamp: 2000, read: true });
+  const e = nm.exportPhoneState({ onlyChanged: true, keyOf: stableJson }).hax;
+  assert.ok(e && 'history' in e, 'whole, not an empty delta');
+});
+
+test('an empty whole form answered { id: 0 } arms the contact: the next change is a delta at seq 0 with no after', async () => {
+  const { nm, sync } = setup({ contacts: ['hax'] });
+  nm.npcs.get('hax').storyState = 'a story state';
+  nm.npcs.get('hax').storyPath = 'p.json';
+  await sync.sync();
+  assert.deepEqual(last().phoneState.hax.history, []);
+  assert.equal(srv.answers[srv.answers.length - 1].phoneSeq.hax, 0);
+  nm.conversationHistory.set('hax', [row(0)]);
+  await sync.sync();
+  const e = last().phoneState.hax;
+  assert.deepEqual(Object.keys(e), ['seq', 'add']);
+  assert.equal(e.seq, 0);
+  assert.equal(e.after, undefined);
+});
+
 test('opening a thread sends read with the unread positions; reading one of two sends one position', async () => {
   const unread = Array.from({ length: 30 }, (_, i) => row(i, { read: false }));
   const { nm, sync } = setup({ saved: { hax: { history: unread } }, seq: { hax: 30 } });
@@ -387,7 +448,7 @@ test('cleared thread, changeStoryPath, an edited old row, a restored row with a 
   assert.ok('history' in whole && whole.history.length === 150, 'over 150 unconfirmed');
 });
 
-test('a thread removed and re-registered, then changed, goes whole (unregisterNPC flags it)', () => {
+test('unregisterNPC flags the contact for a whole form', () => {
   const t = setup({ saved: { hax: stateEntry(4) }, seq: { hax: 4 } });
   t.nm.unregisterNPC('hax');
   assert.ok(t.nm._phoneNeedsWhole.has('hax'));
@@ -465,13 +526,20 @@ test('hidden-flush guard: two flushes of the same unconfirmed change send once',
   const keyA = stableJson({ phoneState: sync.buildChanges().body.phoneState });
   const keyB = stableJson({ phoneState: sync.buildChanges().body.phoneState });
   assert.equal(keyA, keyB, 'rebuilding an unconfirmed delta gives the same value');
-  srv.override = () => ({ success: true, stale: true }); // the hidden flush does not land
-  sync.flush({ reason: 'hidden' });
-  await settle();
-  const n = srv.bodies.length;
-  sync.flush({ reason: 'hidden' });
-  await settle();
-  assert.ok(srv.bodies.length >= n, 'second flush is allowed to run after a flush that did not land');
+  const realFetch = globalThis.fetch;
+  let calls = 0, release;
+  const gate = new Promise(res => { release = res; });
+  globalThis.fetch = async (url, init) => { calls++; await gate; return realFetch(url, init); };
+  try {
+    sync.flush({ reason: 'hidden' });
+    sync.flush({ reason: 'pagehide' });
+    await settle();
+    assert.equal(calls, 1, 'the pagehide behind a hidden flush still in flight does not send the same change again');
+  } finally {
+    release();
+    await settle();
+    globalThis.fetch = realFetch;
+  }
 });
 
 // ---- load path ------------------------------------------------------------------------------

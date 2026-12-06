@@ -3435,7 +3435,7 @@ export default class NPCManager {
         try { hadSlot = !!(sent && JSON.parse(sent).pendingCall); } catch (e) { /* ignore */ }
         if (hadSlot || needsWhole) {
           const marker = { history: [], pendingCall: null };
-          this._phoneWire.set(marker, { kind: 'marker', key: keyOf(marker) });
+          this._phoneWire.set(marker, { kind: 'marker', key: keyOf(marker), flagGen: this._phoneFlagGen(npc.id) });
           out[npc.id] = marker;
         }
         continue;
@@ -3451,7 +3451,7 @@ export default class NPCManager {
       // remembered with it, for markPhoneStateSynced.
       const rows = this._phoneRows(npc);
       const carried = entry.history.length;
-      const meta = { kind: 'whole', key, carried, ack: null };
+      const meta = { kind: 'whole', key, carried, ack: null, flagGen: this._phoneFlagGen(npc.id) };
       if (carried <= rows.length) meta.ack = this._phoneAckFor(rows, carried, carried - rows.length, entry, keyOf);
       this._phoneWire.set(entry, meta);
       out[npc.id] = entry;
@@ -3569,7 +3569,8 @@ export default class NPCManager {
       }
       // A whole form, the marker, or an entry this manager did not build
       this._phoneStateSent.set(npcId, meta ? meta.key : keyOf(entry));
-      this._phoneNeedsWhole.delete(npcId);
+      // A flag raised after this form was exported (a thread cleared while it was in flight) stays
+      if (!meta || meta.flagGen === undefined || meta.flagGen === this._phoneFlagGen(npcId)) this._phoneNeedsWhole.delete(npcId);
       const cursor = stated(npcId);
       if (meta && meta.ack && cursor !== null && cursor === meta.carried) this._phoneAck.set(npcId, meta.ack);
       else this._phoneAck.delete(npcId);
@@ -3600,7 +3601,20 @@ export default class NPCManager {
 
   // Delta sync state, created on first use so a manager built without the constructor still works
   get _phoneAck() { return this.__phoneAck || (this.__phoneAck = new Map()); }               // npcId -> { acked, base, prefixKey, unread:Set, fields }
-  get _phoneNeedsWhole() { return this.__phoneNeedsWhole || (this.__phoneNeedsWhole = new Set()); } // ids that must go whole until one is confirmed
+  get _phoneNeedsWhole() {
+    // ids that must go whole until one is confirmed; every add bumps a per-id counter, so a form's
+    // confirmation can tell a flag raised after its export from the one it carried
+    if (!this.__phoneNeedsWhole) {
+      const gens = new Map();
+      const set = new Set();
+      const add = set.add.bind(set);
+      set.add = id => { gens.set(id, (gens.get(id) || 0) + 1); return add(id); };
+      this.__phoneFlagGens = gens;
+      this.__phoneNeedsWhole = set;
+    }
+    return this.__phoneNeedsWhole;
+  }
+  _phoneFlagGen(id) { return (this._phoneNeedsWhole && this.__phoneFlagGens.get(id)) || 0; }
   get _phoneWire() { return this.__phoneWire || (this.__phoneWire = new WeakMap()); }         // wire entry -> { kind, key, ack, carried }
 
   /** Filter and map message rows exactly as the server's sanitiser keeps them. */
