@@ -101,7 +101,7 @@ test('no strings: the scripted scene keeps its default wording', () => {
     assert.equal(q(scene, '.auth-send').textContent, 'Send another push');
     drain(scene);
     assert.equal(q(scene, '.auth-card-request').textContent, 'Are you trying to sign in?');
-    assert.equal(q(scene, '.auth-banner').textContent, 'The target tapped Approve. The attacker is now signed in — this is MFA fatigue.');
+    assert.equal(q(scene, '.auth-banner').textContent, 'The target tapped Approve. The attacker is now signed in. This is MFA fatigue.');
     scene.close();
 });
 

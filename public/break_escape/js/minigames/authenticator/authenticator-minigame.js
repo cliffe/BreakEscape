@@ -47,7 +47,7 @@ const CHOICE_MAX_CARDS = 4;
 
 const INTRO = 'You are watching the target’s phone. Each prompt you send arrives uninvited. Keep them coming and see what happens.';
 const CHOICE_INTRO = 'You have the password, but the account still wants a tap on the target’s phone. You control the prompts. Decide when to fire them and how many.';
-const APPROVED_LINE = 'The target tapped Approve. The attacker is now signed in — this is MFA fatigue.';
+const APPROVED_LINE = 'The target tapped Approve. The attacker is now signed in. This is MFA fatigue.';
 const CONFIRM_LABEL = 'Start sending prompts';
 const SEND_LABEL = 'Send another push';
 const WORDMARK = 'AUTH';
