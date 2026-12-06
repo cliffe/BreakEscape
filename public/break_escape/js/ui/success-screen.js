@@ -125,6 +125,7 @@ export function closeSuccessScreen() {
     const el = doc?.getElementById(SUCCESS_SCREEN_ID);
     if (el) el.remove();
     const w = win();
+    if (el) { try { w?.objectivesManager?.resumeRetryClock?.(); } catch (e) { /* manager not up */ } } // the player has the game back: queued completions may retry
     if (el && panelHiddenHere) { panelHiddenHere = false; try { if (w) w.__objectivesPanelHideWanted = false; w?.objectivesPanel?.show?.(); } catch (e) { /* panel not up */ } }
     if (keyHandler && w) {
         w.removeEventListener('keydown', keyHandler, true);

@@ -77,6 +77,7 @@ function setup() {
   });
   const dispatcher = { emitted: [], on() {}, emit(name) { this.emitted.push(name); } };
   const m = new ObjectivesManager(dispatcher);
+  m._retryDelaysMs = []; // no backoff or scene timer outlives a test (objective retry)
   m.initialize([{ aimId: 'get_in', title: 'Get in', status: 'active', order: 0,
                   tasks: [task('tailgate_in'), task('find_file')] }]);
   window.objectivesManager = m;
