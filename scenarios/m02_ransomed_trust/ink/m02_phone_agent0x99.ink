@@ -955,7 +955,7 @@ That's the last decision of this mission.
 }
 {scanning_guide_offered and not flag_ssh_submitted:
     You're in the server room. Map the backup server from the Kali console, then get an SSH session with Gary's shared credential.
-    The first three go in at the drop-site. The fourth is the code for Ghost's lockbox in the rack.
+    The first three flags go in at the drop-site. The fourth is the code for Ghost's lockbox in the rack.
     -> support_hub
 }
 {not dr_kim_met:

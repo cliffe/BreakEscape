@@ -102,6 +102,9 @@ Ask who authorised that drill.
     -> ghost_introduction
 
 === ghost_introduction ===
+{ransom_decision_made:
+    -> post_decision_contact
+}
 #speaker:ghost
 
 St. Catherine's was warned seven times in writing and did nothing. That makes them the example every other board reads about.

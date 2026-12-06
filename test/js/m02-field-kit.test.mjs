@@ -77,12 +77,12 @@ test('the ink declares field_kit_connected; no ink says Kali terminal, Field Con
     for (const f of readdirSync(join(DIR, 'ink')).filter(x => x.endsWith('.ink'))) assert.doesNotMatch(readFileSync(join(DIR, 'ink', f), 'utf8'), /before they used it/, f);
 });
 
-test('the briefing tells the player about the kit, inside the cover-line answer', () => {
+test('the briefing tells the player about the kit and the pick kit in one line of the cover-line answer', () => {
     const src = rd('scenarios/m02_ransomed_trust/ink/m02_opening_briefing.ink');
-    const cover = src.slice(src.indexOf('=== cover_line ==='));
-    const kit = cover.indexOf("Agent HaX: You're carrying your field kit. It only works plugged into their server network");
-    const pick = cover.indexOf('Agent HaX: And keep your pick kit out of sight.');
-    assert.ok(kit > 0 && pick > kit, 'the kit line sits directly before the pick-kit line');
+    const cover = src.slice(src.indexOf('=== cover_line ==='), src.indexOf('=== first_step ==='));
+    const line = cover.split('\n').find(l => l.includes('Your field kit only works plugged into their server network'));
+    assert.ok(line && line.includes('Keep your pick kit out of sight'), 'one line names the kit and the pick kit');
+    assert.ok(words(line.replace('Agent HaX: ', '')) <= 30, line);
 });
 
 test('HaX: the kit text is appended, once, with no setGlobal; the three texts this slice touches are 25 words or fewer', () => {

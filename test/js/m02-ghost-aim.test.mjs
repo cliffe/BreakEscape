@@ -163,6 +163,7 @@ test('11: M2 a first call reopened after the decision lands in the post-decision
     // the guard is a plain divert in ink source
     assert.match(INK, /=== ransom_demand ===\n\{ransom_decision_made:\n\s+-> post_decision_contact\n\}/);
     assert.match(INK, /=== player_threatens ===\n\{ransom_decision_made:\n\s+-> post_decision_contact\n\}/);
+    assert.match(INK, /=== ghost_introduction ===\n\{ransom_decision_made:\n\s+-> post_decision_contact\n\}/);
 });
 
 test('12: m2 the ECMO choice is not offered once Mrs Hargreaves has died', () => {
