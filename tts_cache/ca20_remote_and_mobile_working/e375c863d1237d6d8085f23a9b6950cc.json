@@ -1,14 +1,13 @@
 {
-  "key": "6aa800402416cfe162a0a8142795288d",
+  "key": "e375c863d1237d6d8085f23a9b6950cc",
   "npc": "zainab_hussain",
-  "text": "The big leafy plant in the east corner, past the tables. Nobody looks at it till lunch.",
-  "delivery": "a quick reminder, amused",
+  "text": "So let the VPN connect before you work, or use your phone's hotspot, and never give a Wi-Fi page your work password.",
   "voice": "Achernar",
   "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "ca20_remote_and_mobile_working",
   "source": "generate",
-  "generated": "2026-12-05",
-  "recorded_at": "2026-12-05T23:54:38Z"
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T01:04:16Z"
 }
