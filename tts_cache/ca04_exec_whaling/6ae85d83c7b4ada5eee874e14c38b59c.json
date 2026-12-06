@@ -1,0 +1,13 @@
+{
+  "key": "6ae85d83c7b4ada5eee874e14c38b59c",
+  "npc": "thandiwe_moyo",
+  "text": "Your own email only asked Tomás for a diary, so there was nothing in it for him to pay. The emails that work mention her trip and ask for money.",
+  "voice": "Pulcherrima",
+  "style": "Merrin & Sallow's studio manager, in her 30s, calm and capable. Speak with a consistent southern English accent with a light Zimbabwean inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca04_exec_whaling",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T12:07:04Z"
+}
