@@ -115,7 +115,9 @@
     "kit_ca07_done": false,
     "kit_ca07_call_choice": "",
     "kit_ca07_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca07_vm_caught": false,
+    "kit_ca07_vm_trusted": false
   },
   "chatter": {
     "kit_brightwell": {
@@ -195,7 +197,8 @@
           "setGlobalPrefix": "episode_e7_voice_ceo_defend_",
           "passPercent": 0,
           "messageGlobals": {
-            "e7_ceo_wire": "kit_key_caught"
+            "e7_ceo_wire": "kit_key_caught",
+            "e7_vm_ravinder_cloned": "kit_ca07_vm_caught"
           }
         },
         "messages": [
@@ -267,7 +270,7 @@
                 "secrecy_or_bypass": "'Keep it between us' and 'don't wait for Adaeze' ask you to skip the approval that would catch this, and 'before five today' leaves no time to ask anyone",
                 "borrowed_authority": "The chief executive's own voice is doing the job the approval process should do. It sounded like him, and a voice on its own doesn't prove who is speaking"
               },
-              "ifTrusted": "£18,400 would go to an account the caller controls. Ravinder was on the train from Leeds and never made this call.",
+              "ifTrusted": "£18,400 went to an account the caller controls. Ravinder was on the train from Leeds and never made this call.",
               "reportReply": "Thanks. We rang Ravinder on his usual mobile: he hadn't called, and there is no deposit due on a Leeds site. We've warned finance and the other directors' assistants."
             }
           },
@@ -338,7 +341,7 @@
                 "urgencyCalibrated": "'Today' and 'in meetings all afternoon' leave no time to check before the money would move",
                 "vish_callback_pressure": "'Reply here rather than calling' is there to stop you doing the one thing that would catch this: ringing Ravinder back on the number you already hold. A sender who talks you out of checking is the warning sign, not the reassurance."
               },
-              "ifTrusted": "£18,400 would go to an account the sender controls. The real Ravinder never asked for it.",
+              "ifTrusted": "£18,400 went to an account the sender controls. The real Ravinder never asked for it.",
               "reportReply": "Thanks. Ravinder knows nothing about it, and his real address is on brightwellfoods.example. The voicemail it mentions is the same trick from the same sender, so the same check settles it."
             }
           },
@@ -443,6 +446,26 @@
             "text": "To a real attacker, a payment released on a familiar voice is a large sum moved straight on and gone before anyone checks, and the plea to keep it quiet buys exactly that time. Ringing back on a number you already hold, and treating the voice as no proof at all, is where the chain breaks, because the payment is confirmed before it ever leaves.\n\nA payment released on a voice and an email that agree can be moved on before anyone looks, and every recent payment may then need re-checking by hand. Whether the payment left depended on the person who took the call."
           },
           {
+            "heading": "The Leeds deposit",
+            "text": "You released the £18,400 on the voicemail alone, then caught the email that backed it up. The catch came after the money. Once one payment has gone, the caller uses it to ask for the next.",
+            "condition": "globalVars.kit_ca07_vm_trusted === true && globalVars.kit_key_caught === true && globalVars.kit_ca07_vm_caught !== true"
+          },
+          {
+            "heading": "The Leeds deposit",
+            "text": "You released the £18,400 on a voicemail and an email that agreed. Both came from the same caller, so two messages were still one unchecked source. Once one payment has gone, the caller uses it to ask for the next.",
+            "condition": "globalVars.kit_ca07_vm_trusted === true && globalVars.kit_key_caught !== true && globalVars.kit_ca07_vm_caught !== true"
+          },
+          {
+            "heading": "The Leeds deposit",
+            "text": "You stopped the voicemail, then released the same £18,400 on the email that backed it up. The email came from the same caller.",
+            "condition": "globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught !== true"
+          },
+          {
+            "heading": "The Leeds deposit",
+            "text": "You didn't release the deposit. Checking or reporting it put the request in front of someone who could check it before any money moved.",
+            "condition": "globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true"
+          },
+          {
             "heading": "Ringing back",
             "text": "Graham hung up, then rang Ravinder on the mobile in his contacts and Ashcarr on the number in the supplier file. A faked number only works on a call coming in. Ringing out on the saved number reaches Ravinder's own phone, and the supplier-file number reaches Ashcarr, so a call that wasn't really theirs falls apart before any money moves. The voice proves nothing either, because a voice can be built from recordings of someone speaking in public.",
             "condition": "globalVars.kit_ca07_call_choice === 'ringback'"
@@ -469,7 +492,8 @@
           "holdDebrief": true,
           "pickedKey": "stepAwayPicked",
           "strings": "stepAway",
-          "resumeOnDone": true
+          "resumeOnDone": true,
+          "resumeGraceMs": 10000
         }
       ]
     },
@@ -1002,6 +1026,38 @@
               "condition": "data.value.debriefSeen === true && globalVars.kit_ca07_done === true && globalVars.kit_ca07_call_choice === ''",
               "onceOnly": true,
               "skipTask": "hear_ca07_call"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e7_voice_ceo_defend_complete",
+              "condition": "value === true && globalVars.kit_ca07_vm_caught !== true && globalVars.kit_ca07_out !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca07_vm_trusted": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_vm_caught",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca07_vm_trusted": false
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== '' && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "whenPerceivable": true,
+              "bark": "That was the bank. They can't get the Leeds deposit back. Eighteen thousand four hundred, moved on within the hour."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== '' && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "whenPerceivable": true,
+              "bark": "IT reached Ravinder on the train. He never left that voicemail, so the Leeds deposit didn't go."
             }
           ]
         },
@@ -1138,14 +1194,14 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_out",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted !== true && globalVars.kit_ca07_call_choice === ''",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Ravinder's on the line, from his mobile."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_there",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice === '' && !globalVars.kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted !== true && !globalVars.kit_ca07_done",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
@@ -1154,7 +1210,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_there",
-              "condition": "value === true && globalVars.kit_ca07_out === true && !globalVars.kit_ca07_done && globalVars.kit_ca07_call_choice === ''",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_vm_trusted !== true && !globalVars.kit_ca07_done && globalVars.kit_ca07_call_choice === ''",
               "onceOnly": true,
               "delayMs": 5500,
               "setGlobal": {
@@ -1243,6 +1299,35 @@
               "askCueUntil": "kit_ca07_call_choice",
               "askCueMs": 45000,
               "askCueQuiet": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_out",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true && globalVars.kit_ca07_call_choice === ''",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Ravinder's on the line, from his mobile. He says the Leeds deposit came through, and now he wants another payment made."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_there",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted === true && !globalVars.kit_ca07_done",
+              "onceOnly": true,
+              "delayMs": 9000,
+              "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
+              "targetKnot": "ca07_call",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_there",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_vm_trusted === true && !globalVars.kit_ca07_done && globalVars.kit_ca07_call_choice === ''",
+              "onceOnly": true,
+              "delayMs": 9000,
+              "setGlobal": {
+                "kit_ca07_asked": true
+              },
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "kit_ca07_call_choice",
+              "askCueMs": 45000
             }
           ]
         }

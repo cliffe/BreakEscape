@@ -1,0 +1,14 @@
+{
+  "key": "e8e266431b5bba7fc15ace3ef39c7369",
+  "npc": "kit_graham_whitfield",
+  "text": "That reply's gone out, and the customer list with it. The assistant sounded so sure. We're ringing round every customer now to warn them.",
+  "delivery": "rueful, matter-of-fact",
+  "voice": "Umbriel",
+  "style": "Brightwell's finance training lead, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca07_voice_ceo_defend",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T12:06:25Z"
+}
