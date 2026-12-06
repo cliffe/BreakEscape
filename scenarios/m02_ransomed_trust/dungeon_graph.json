@@ -207,8 +207,8 @@
       "optional": false
     },
     {
-      "id": "gary_s_password_sticky_note",
-      "label": "Gary's Password Sticky Note",
+      "id": "gary_s_password_list",
+      "label": "Gary's Password List",
       "kind": "item",
       "optional": true
     },
@@ -814,11 +814,11 @@
     },
     {
       "from": "it_department",
-      "to": "gary_s_password_sticky_note",
+      "to": "gary_s_password_list",
       "soft": true
     },
     {
-      "from": "gary_s_password_sticky_note",
+      "from": "gary_s_password_list",
       "to": "lock_vm_launcher_rooting_for_a_win",
       "soft": true
     },

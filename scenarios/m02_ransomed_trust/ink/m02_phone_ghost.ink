@@ -84,7 +84,6 @@ Ask who authorised that drill.
 
 * [Somebody let you in.]
     Somebody agreed with me. That's not the same thing, and I'd thank you to keep the distinction. #delivery: unhurried
-    You'll work it out. It will take you most of the night and you will be furious when you do.
     -> ghost_introduction
 
 * [There is a woman on ECMO forty feet from where I'm stood.]
@@ -100,10 +99,6 @@ Ask who authorised that drill.
 #speaker:ghost
 
 We're not here for profit. St. Catherine's ignored security warnings for six months.
-
-Gary Whitlock's email, May 17th: "ProFTPD vulnerability, critical severity, immediate patching required."
-
-Hospital response: "Budget constraints. Defer to next fiscal year."
 
 * [That doesn't justify encrypting patient records. People could die.]
     -> ghost_justification
@@ -165,16 +160,6 @@ I'm not justifying anything. I'm invoicing.
 
 I surveyed two hundred and fourteen hospitals. A hundred and forty-seven are carrying something critical and unpatched.
 
-And every one of them was warned about it in writing.
-
-There is always a Gary Whitlock. There is always a file of emails.
-
-Consultants charge a fortune for a report that goes in a drawer. I charge rather less for a lesson that doesn't.
-
-This board will triple their security budget inside a month. So will forty others, the moment they read about tonight.
-
-I've watched it happen before. The figures are consistent enough to be boring.
-
 + [Nobody elected you to decide which wards find out the hard way.]
     Nobody elected the board either. They were appointed, and they decided, and the ward found out the hard way regardless.
     The only thing I've changed is the date.
@@ -235,10 +220,6 @@ You'll follow it to a swap service in a country that ignores your letters.
 There it stops being Bitcoin and becomes something with no ledger you can read.
 
 After that, a gap, and a forensics report that says "consistent with" a great many things.
-
-We don't handle that end in any case. Another part of the family does, and they're rather better at it than I am at this.
-
-Follow it. Genuinely. It's the most useful thing you'll do tonight after the wards.
 
 #exit_conversation
 -> DONE

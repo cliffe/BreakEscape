@@ -205,7 +205,7 @@
   backup_server_ssh_notes{"Backup Server SSH Notes"}
   gary_s_workstation["Gary's Workstation"]
   printouts_on_gary_s_desk{"Printouts on Gary's Desk"}
-  gary_s_password_sticky_note{"Gary's Password Sticky Note"}
+  gary_s_password_list{"Gary's Password List"}
   lock_vm_launcher_rooting_for_a_win["Vm Launcher Rooting For A Win"]
   photo_frame_emma_s_birthday{"Photo Frame - Emma's Birthday"}
   gary_s_email_archive_warning_7_of_7{"Gary's Email Archive -- Warning 7 of 7"}
@@ -312,8 +312,8 @@
   lock_gary_workstation --> backup_server_ssh_notes
   it_department --> gary_s_workstation
   it_department --> printouts_on_gary_s_desk
-  it_department -.-> gary_s_password_sticky_note
-  gary_s_password_sticky_note -.-> lock_vm_launcher_rooting_for_a_win
+  it_department -.-> gary_s_password_list
+  gary_s_password_list -.-> lock_vm_launcher_rooting_for_a_win
   it_department --> photo_frame_emma_s_birthday
   it_department --> lock_it_filing_cabinet
   lock_it_filing_cabinet --> gary_s_email_archive_warning_7_of_7
@@ -413,14 +413,14 @@
 
   class door_it_department,door_server_room,door_conference_room,door_security_office,lock_it_filing_cabinet,lock_emergency_storage_safe,lock_reception_terminal,reception_workstation_encrypted,lock_reception_kiosk_1,lock_reception_kiosk_2,lock_ehr_terminal_ward,ehr_terminal_offline,lock_infected_terminal,lock_gary_workstation,gary_s_workstation,lock_vm_launcher_rooting_for_a_win,lock_hospital_recovery_console,lock_entropy_field_case,lock_supervisor_wall_safe,sealed_equipment_case,lock_entropy_staging_cache,entropy_staging_cache,pin_locked_safe,lock_kim_office_terminal,cto_workstation_encrypted,lock_dr_kim_safe,lock_press_terminal,supervisor_s_wall_safe,lock_security_desk_terminal,security_desk_terminal_encrypted,lock_proftpd_exploitation_unlocked,lock_database_backup_accessible,lock_ghost_lore_unlocked lock
   class it_department,server_room,conference_room,security_office,reception_lobby,hospital_ward,emergency_equipment_storage,dr_kim_office,office_corridor,staff_room,ward_vestibule,ward_approach,ward_hall room
-  class lock_pick_kit,reception_desk_visitor_log,hospital_founding_plaque,crisis_protocol_notice,infected_terminal,backup_server_ssh_notes,printouts_on_gary_s_desk,gary_s_password_sticky_note,photo_frame_emma_s_birthday,gary_s_email_archive_warning_7_of_7,dr_kim_s_reply_12_november,network_diagram_whiteboard,planted_network_device,cyberchef_workstation,handwritten_note_taped_inside_the_rack,pin_cracker,entropy_asset_tag,ghost_s_operational_manifesto,affiliate_handling_note,dr_kim_s_desk_diary,zero_day_syndicate_invoice,dr_kim_s_signed_statement,ransomware_incorporated_proposal,night_security_post_log,drill_override_authorisation,key_cabinet_empty,night_rota,ward_board,val_s_pocket_notebook,night_handover_board,estates_audit_snag_list,staff_noticeboard,ward_clerk_s_laptop,appointment_card_on_the_chairs,nurse_s_handwritten_note item
+  class lock_pick_kit,reception_desk_visitor_log,hospital_founding_plaque,crisis_protocol_notice,infected_terminal,backup_server_ssh_notes,printouts_on_gary_s_desk,gary_s_password_list,photo_frame_emma_s_birthday,gary_s_email_archive_warning_7_of_7,dr_kim_s_reply_12_november,network_diagram_whiteboard,planted_network_device,cyberchef_workstation,handwritten_note_taped_inside_the_rack,pin_cracker,entropy_asset_tag,ghost_s_operational_manifesto,affiliate_handling_note,dr_kim_s_desk_diary,zero_day_syndicate_invoice,dr_kim_s_signed_statement,ransomware_incorporated_proposal,night_security_post_log,drill_override_authorisation,key_cabinet_empty,night_rota,ward_board,val_s_pocket_notebook,night_handover_board,estates_audit_snag_list,staff_noticeboard,ward_clerk_s_laptop,appointment_card_on_the_chairs,nurse_s_handwritten_note item
   class npc_bernie_nwosu,it_department_override_key,npc_sister_doyle,bank_staff_lanyard,npc_gary_whitlock,server_room_keycard,spare_contractor_lanyard,entropy_key_material,offline_backup_encryption_keys,npc_dr_sarah_kim,npc_val_okonkwo,security_office_key,wrapped_contractor_lanyard key
   class action_sign_in_at_reception,action_talk_to_ward_nurse,action_social_engineer_gary,action_meet_dr_kim,action_val_opens_office action
   class safetynet_field_console,vmch_submit_database_flag,vmch_submit_ssh_flag,vmch_submit_proftpd_flag,vmch_submit_ghost_log_flag vm
   class vmfl_submit_database_flag,vmfl_submit_ssh_flag,vmfl_submit_proftpd_flag,vmfl_submit_ghost_log_flag flag
 
   classDef optional stroke-dasharray:5 2
-  class lock_pick_kit,hospital_founding_plaque,bank_staff_lanyard,gary_s_password_sticky_note,spare_contractor_lanyard,pin_cracker,sealed_equipment_case,dr_kim_s_desk_diary,dr_kim_s_signed_statement,supervisor_s_wall_safe,security_office_key,wrapped_contractor_lanyard,nurse_s_handwritten_note optional
+  class lock_pick_kit,hospital_founding_plaque,bank_staff_lanyard,gary_s_password_list,spare_contractor_lanyard,pin_cracker,sealed_equipment_case,dr_kim_s_desk_diary,dr_kim_s_signed_statement,supervisor_s_wall_safe,security_office_key,wrapped_contractor_lanyard,nurse_s_handwritten_note optional
   class node_start start`,
       story:      `flowchart TD
 
@@ -512,7 +512,7 @@
   backup_server_ssh_notes{"Backup Server SSH Notes"}
   gary_s_workstation["Gary's Workstation"]
   printouts_on_gary_s_desk{"Printouts on Gary's Desk"}
-  gary_s_password_sticky_note{"Gary's Password Sticky Note"}
+  gary_s_password_list{"Gary's Password List"}
   lock_vm_launcher_rooting_for_a_win["Vm Launcher Rooting For A Win"]
   photo_frame_emma_s_birthday{"Photo Frame - Emma's Birthday"}
   gary_s_email_archive_warning_7_of_7{"Gary's Email Archive -- Warning 7 of 7"}
@@ -627,8 +627,8 @@
   lock_gary_workstation --> backup_server_ssh_notes
   it_department --> gary_s_workstation
   it_department --> printouts_on_gary_s_desk
-  it_department -.-> gary_s_password_sticky_note
-  gary_s_password_sticky_note -.-> lock_vm_launcher_rooting_for_a_win
+  it_department -.-> gary_s_password_list
+  gary_s_password_list -.-> lock_vm_launcher_rooting_for_a_win
   it_department --> photo_frame_emma_s_birthday
   it_department --> lock_it_filing_cabinet
   lock_it_filing_cabinet --> gary_s_email_archive_warning_7_of_7
@@ -766,7 +766,7 @@
 
   class door_it_department,door_server_room,door_conference_room,door_security_office,lock_it_filing_cabinet,lock_emergency_storage_safe,lock_reception_terminal,reception_workstation_encrypted,lock_reception_kiosk_1,lock_reception_kiosk_2,lock_ehr_terminal_ward,ehr_terminal_offline,lock_infected_terminal,lock_gary_workstation,gary_s_workstation,lock_vm_launcher_rooting_for_a_win,lock_hospital_recovery_console,lock_entropy_field_case,lock_supervisor_wall_safe,sealed_equipment_case,lock_entropy_staging_cache,entropy_staging_cache,pin_locked_safe,lock_kim_office_terminal,cto_workstation_encrypted,lock_dr_kim_safe,lock_press_terminal,supervisor_s_wall_safe,lock_security_desk_terminal,security_desk_terminal_encrypted,lock_proftpd_exploitation_unlocked,lock_database_backup_accessible,lock_ghost_lore_unlocked lock
   class it_department,server_room,conference_room,security_office,reception_lobby,hospital_ward,emergency_equipment_storage,dr_kim_office,office_corridor,staff_room,ward_vestibule,ward_approach,ward_hall room
-  class lock_pick_kit,reception_desk_visitor_log,hospital_founding_plaque,crisis_protocol_notice,infected_terminal,backup_server_ssh_notes,printouts_on_gary_s_desk,gary_s_password_sticky_note,photo_frame_emma_s_birthday,gary_s_email_archive_warning_7_of_7,dr_kim_s_reply_12_november,network_diagram_whiteboard,planted_network_device,cyberchef_workstation,handwritten_note_taped_inside_the_rack,pin_cracker,entropy_asset_tag,ghost_s_operational_manifesto,affiliate_handling_note,dr_kim_s_desk_diary,zero_day_syndicate_invoice,dr_kim_s_signed_statement,ransomware_incorporated_proposal,night_security_post_log,drill_override_authorisation,key_cabinet_empty,night_rota,ward_board,val_s_pocket_notebook,night_handover_board,estates_audit_snag_list,staff_noticeboard,ward_clerk_s_laptop,appointment_card_on_the_chairs,nurse_s_handwritten_note item
+  class lock_pick_kit,reception_desk_visitor_log,hospital_founding_plaque,crisis_protocol_notice,infected_terminal,backup_server_ssh_notes,printouts_on_gary_s_desk,gary_s_password_list,photo_frame_emma_s_birthday,gary_s_email_archive_warning_7_of_7,dr_kim_s_reply_12_november,network_diagram_whiteboard,planted_network_device,cyberchef_workstation,handwritten_note_taped_inside_the_rack,pin_cracker,entropy_asset_tag,ghost_s_operational_manifesto,affiliate_handling_note,dr_kim_s_desk_diary,zero_day_syndicate_invoice,dr_kim_s_signed_statement,ransomware_incorporated_proposal,night_security_post_log,drill_override_authorisation,key_cabinet_empty,night_rota,ward_board,val_s_pocket_notebook,night_handover_board,estates_audit_snag_list,staff_noticeboard,ward_clerk_s_laptop,appointment_card_on_the_chairs,nurse_s_handwritten_note item
   class npc_bernie_nwosu,it_department_override_key,npc_sister_doyle,bank_staff_lanyard,npc_gary_whitlock,server_room_keycard,spare_contractor_lanyard,entropy_key_material,offline_backup_encryption_keys,npc_dr_sarah_kim,npc_val_okonkwo,security_office_key,wrapped_contractor_lanyard key
   class action_sign_in_at_reception,action_talk_to_ward_nurse,action_social_engineer_gary,action_meet_dr_kim,action_val_opens_office action
   class safetynet_field_console,vmch_submit_database_flag,vmch_submit_ssh_flag,vmch_submit_proftpd_flag,vmch_submit_ghost_log_flag vm
@@ -775,7 +775,7 @@
   class aim_unmask_inside_asset,aim_identify_inside_asset,aim_recover_offline_keys aim
 
   classDef optional stroke-dasharray:5 2
-  class lock_pick_kit,hospital_founding_plaque,bank_staff_lanyard,gary_s_password_sticky_note,spare_contractor_lanyard,pin_cracker,sealed_equipment_case,dr_kim_s_desk_diary,dr_kim_s_signed_statement,supervisor_s_wall_safe,security_office_key,wrapped_contractor_lanyard,nurse_s_handwritten_note optional
+  class lock_pick_kit,hospital_founding_plaque,bank_staff_lanyard,gary_s_password_list,spare_contractor_lanyard,pin_cracker,sealed_equipment_case,dr_kim_s_desk_diary,dr_kim_s_signed_statement,supervisor_s_wall_safe,security_office_key,wrapped_contractor_lanyard,nurse_s_handwritten_note optional
   class node_start start`,
       rooms:      `flowchart TD
 
@@ -904,7 +904,7 @@
   rc_gary_workstation_42[["Gary's Workstation"]]
   rc_obj43_43{"Backup Server SSH Notes"}
   rc_gary_desk_printouts_44{"Printouts on Gary's Desk"}
-  rc_password_sticky_note_45{"Gary's Password Sticky Note"}
+  rc_password_sticky_note_45{"Gary's Password List"}
   rc_obj46_46{"Photo Frame - Emma's Birthday"}
   rc_it_filing_cabinet_47[["IT Filing Cabinet"]]
   rc_gary_vindication_email_48{"Gary's Email Archive -- Warning 7 of 7"}

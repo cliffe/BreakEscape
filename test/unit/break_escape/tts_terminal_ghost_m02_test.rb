@@ -47,9 +47,9 @@ module BreakEscape
       result = resolve('Forty feet. That\'s a very precise number for someone who\'s telling me numbers are the problem.')
       assert_nil result.error
       assert_match(/\AForty feet\./, result.line)
-      result = resolve("Gary Whitlock's email, May 17th: \"ProFTPD vulnerability, critical severity, immediate patching required.\"")
+      result = resolve('Less than five per cent of what they spent on the scanner. Sit with that.')
       assert_nil result.error
-      assert_match(/\AGary Whitlock/, result.line)
+      assert_match(/\ALess than five per cent/, result.line)
     end
 
     test "a > system line is not voiced" do

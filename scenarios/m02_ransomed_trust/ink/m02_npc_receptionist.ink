@@ -364,7 +364,7 @@ Bernie Nwosu: I signed you in. That's on the page. That's what I've got.
     -> hub
 
 + [Eleven years, and you'd rather be right on paper than right.]
-    Narrator: Her face closes.
+    Narrator: Her expression hardens.
     ~ bernie_influence -= 2
     # influence_decreased
     Bernie Nwosu: Off you go.

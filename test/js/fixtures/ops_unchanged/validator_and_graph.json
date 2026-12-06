@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "50a83037886ffd7c8c3c91405d6f572f71f2cc99b13d2b5f10e55422828e2bfa",
+      "sourceHash": "9095ae57ce32a16d2b6fe8bf81dc37b47e438be370bf9ffa35555a5744ca1268",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5721,10 +5721,10 @@
         "⚠️ WARNING: 3 dialogue lint finding(s)",
         "  Totals by rule: not-x-but-y=2 you-after-choice=1",
         "  not-x-but-y (2):",
-        "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_npc_asset.ink:252  \"That's not a counter-argument. That\"  | That's not a counter-argument. That's my closing statement.",
-        "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:620  \"Not the money. The lesson.\"  | Not the money. The lesson. The money was only ever how I mad...",
+        "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_npc_asset.ink:251  \"That's not a counter-argument. That\"  | That's not a counter-argument. That's my closing statement.",
+        "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:601  \"Not the money. The lesson.\"  | Not the money. The lesson. The money was only ever how I mad...",
         "  you-after-choice (1):",
-        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:94  choice looks non-verbal; allowed  | ...",
+        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:93  choice looks non-verbal; allowed  | ...",
         "",
         "Checking objective task wiring...",
         "⚠️ Found 26 objective wiring warning(s):",
@@ -6048,8 +6048,8 @@
             "optional": false
           },
           {
-            "id": "gary_s_password_sticky_note",
-            "label": "Gary's Password Sticky Note",
+            "id": "gary_s_password_list",
+            "label": "Gary's Password List",
             "kind": "item",
             "optional": true
           },
@@ -6655,11 +6655,11 @@
           },
           {
             "from": "it_department",
-            "to": "gary_s_password_sticky_note",
+            "to": "gary_s_password_list",
             "soft": true
           },
           {
-            "from": "gary_s_password_sticky_note",
+            "from": "gary_s_password_list",
             "to": "lock_vm_launcher_rooting_for_a_win",
             "soft": true
           },
@@ -7145,8 +7145,8 @@
           }
         ]
       },
-      "graphMdHash": "4d8f42d2e040d96a59d2498877ebd5a27cf727392a5a8e8d69c6baed4b983541",
-      "graphHtmlHash": "b310d7faf985ba2cb05229d2f483c195d87fd0c04d435ee155e7ca03d53a09ea"
+      "graphMdHash": "e617307a1e627d61f646ca7b386e85982e5dfe2da15e3f60e2c295b7403b55ba",
+      "graphHtmlHash": "88f7f01c83860f76373454fc51d94fbcf30fc23fc608a7d1e94b1dd1757f2823"
     }
   },
   "description": "Validator lines and dungeon graph JSON for the scenarios of ops core plan section 10 part 2, recorded before any ops-core edit. Re-record only as test/js/ops-unchanged-validator.test.mjs says.",

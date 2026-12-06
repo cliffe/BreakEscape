@@ -122,7 +122,6 @@ Graham Reeves: Anything you want to send from that terminal comes through me fir
     -> cover_hub
 
 + [Nothing for now.]
-    Graham Reeves: Of course. I'll be here.
     Graham Reeves: Do get those wards back, won't you. People are relying on it.
     #exit_conversation
     -> DONE

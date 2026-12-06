@@ -70,6 +70,16 @@ module BreakEscape
       assert_nil Dispensers.resolve(scenario, 'kitchen_desk1_61')
     end
 
+    test 'resolve: the m02 staff-room fridge, drawn from the real map file, is accepted' do
+      # room_hospital_staff.json keeps undercounter_fridge1 (Tiled object 5) on the items layer,
+      # beside the boiler and cooler that already work; on the tables layer the server refused it
+      sc = { 'rooms' => { 'staff_room' => { 'type' => 'room_hospital_staff', 'objects' => [] } } }
+      assert_equal({ kind: 'fridge', room_id: 'staff_room' },
+                   Dispensers.resolve(sc, 'staff_room_undercounter_fridge1_5'))
+      assert_equal 'coffee', Dispensers.resolve(sc, 'staff_room_hot_water_boiler1_7')[:kind]
+      assert_equal 'water', Dispensers.resolve(sc, 'staff_room_water_cooler1_21')[:kind]
+    end
+
     test 'resolve: hostile ids are refused before any lookup' do
       loader = ->(_type) { flunk 'the map must not be read' }
       ['', 'a' * 161, '../etc/passwd', 'kitchen_water cooler1_61', "kitchen\n_x_1", 12, nil, ['x'], { 'id' => 'x' }].each do |id|
