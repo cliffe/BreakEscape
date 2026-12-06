@@ -267,3 +267,16 @@ test('attach clears the current network, so a new game does not inherit the last
     window.eventDispatcher = before;
     wifiPanel._attached = false;
 });
+
+test('choosing the hotspot again still emits its global, so the scenario sees the move back', () => {
+    world({ a: ap({ id: 'guest', ssid: 'G', wifiSignal: 1 }) });
+    const emitted = [];
+    const before = window.eventDispatcher;
+    window.eventDispatcher = { on() {}, emit: (n) => emitted.push(n) };
+    wifiPanel._config = { extraRows: [{ id: 'hotspot', ssid: 'H', signal: 3, setGlobal: 'ca20_hotspot_used' }] };
+    wifiPanel.pickExtra('hotspot');
+    wifiPanel.pickExtra('hotspot');
+    assert.equal(emitted.filter((n) => n === 'global_variable_changed:ca20_hotspot_used').length, 2);
+    wifiPanel._resetCurrent();
+    window.eventDispatcher = before;
+});
