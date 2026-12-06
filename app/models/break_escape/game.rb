@@ -6276,6 +6276,9 @@ module BreakEscape
 
     # Initialize objectives state structure
     def initialize_objectives
+      # Every writer of task state comes through here and saves: the first one on a row reset
+      # before the restart key existed stamps it (plan change 6).
+      adopt_legacy_restart!
       return unless scenario_data['objectives'].present?
 
       player_state['objectivesState'] ||= {
@@ -6299,13 +6302,15 @@ module BreakEscape
         # sync (the conclude race). Re-evaluate the gate so a client retry, after
         # flushing the globals, still concludes the mission instead of leaving it
         # stranded with "Already completed". No-op once the mission has concluded.
-        was_not_concluded_before = mission_concluded_at.nil?
+        column_was_nil = mission_concluded_at.nil?
+        was_restarted = run_restarted?
         recheck_pending_mission_conclusions!
         save! if changed?
-        mission_just_concluded = was_not_concluded_before && mission_concluded_at.present?
+        mission_just_concluded = (column_was_nil && mission_concluded_at.present?) ||
+                                 (was_restarted && !run_restarted?)
         response = { success: true, taskId: task_id, message: 'Already completed',
                      missionConcluded: mission_just_concluded }
-        if mission_concluded_at.nil?
+        unless run_concluded?
           aim = scenario_data['objectives']&.find { |a| a['aimId'] == task['aimId'] }
           if aim && aim['missionConclusion'] && unmet_conclude_requirements(aim).any?
             response[:warning] = 'Complete required objectives first to conclude the mission.'
@@ -6313,7 +6318,7 @@ module BreakEscape
         end
         stored_skips = stored_skips_on_complete(task)
         response[:skippedTasks] = stored_skips if stored_skips.any?
-        response[:missionConcludedAt] = mission_concluded_at.iso8601 if mission_concluded_at.present?
+        response[:missionConcludedAt] = mission_concluded_at.iso8601 if run_concluded? && mission_concluded_at.present?
         return response
       end
 
@@ -6409,7 +6414,8 @@ module BreakEscape
 
       # Capture before any completion side-effects so we can report whether this
       # save is the one that first triggers mission conclusion.
-      was_not_concluded_before = mission_concluded_at.nil?
+      column_was_nil = mission_concluded_at.nil?
+      was_restarted = run_restarted?
 
       # Mark task complete
       player_state['objectivesState']['tasks'][task_id] = {
@@ -6445,7 +6451,8 @@ module BreakEscape
         record_server_skipped_tasks(skipped_ids)
       end
 
-      mission_just_concluded = was_not_concluded_before && mission_concluded_at.present?
+      mission_just_concluded = (column_was_nil && mission_concluded_at.present?) ||
+                               (was_restarted && !run_restarted?)
       record_server_mission_concluded(task_id) if trusted && mission_just_concluded
       response = { success: true, taskId: task_id, missionConcluded: mission_just_concluded }
       response[:skippedTasks] = skipped_ids if skipped_ids.any?
@@ -6495,7 +6502,8 @@ module BreakEscape
         return { success: false, error: key_refusal } if key_refusal
       end
 
-      was_not_concluded_before = mission_concluded_at.nil?
+      column_was_nil = mission_concluded_at.nil?
+      was_restarted = run_restarted?
 
       entry = player_state['objectivesState']['tasks'][task_id] ||= {}
       entry['status'] = 'skipped'
@@ -6507,7 +6515,8 @@ module BreakEscape
 
       save!
 
-      mission_just_concluded = was_not_concluded_before && mission_concluded_at.present?
+      mission_just_concluded = (column_was_nil && mission_concluded_at.present?) ||
+                               (was_restarted && !run_restarted?)
       response = { success: true, taskId: task_id, status: 'skipped', missionConcluded: mission_just_concluded }
       response[:warning] = 'Complete required objectives first to conclude the mission.' if conclusion_result == false
       response
@@ -8131,7 +8140,8 @@ module BreakEscape
     # Also acts as a backstop for paths that bypass complete_task! (e.g. process_flag_task_completions!).
     def check_mission_conclusion(aim)
       return unless aim['missionConclusion']
-      return unless mission_concluded_at.nil?
+      # The column is the host's record and survives a reset; only a restarted run may conclude again.
+      return if mission_concluded_at.present? && !run_restarted?
 
       # The ending is withheld only for the technical work the scenario declares
       # in concludeRequires (the mandatory flag nodes from its dungeon graph).
@@ -8141,10 +8151,13 @@ module BreakEscape
       # declares no concludeRequires is trusted outright.
       return false if unmet_conclude_requirements(aim).any?  # gate blocked
 
-      now = Time.current
-      self.mission_concluded_at = now
-      self.status               = 'completed'
-      self.completed_at         = now
+      player_state[RUN_RESTARTED_KEY] = false
+      if mission_concluded_at.nil?
+        now = Time.current
+        self.mission_concluded_at = now
+        self.status               = 'completed'
+        self.completed_at         = now
+      end
       write_story_snapshot # CarryOver; the credits' /conclude refreshes it after the debrief
       true  # concluded
     end
@@ -8157,7 +8170,7 @@ module BreakEscape
     # completed, so without this, that later gate task never re-triggers
     # conclusion for the aim that was blocked on it.
     def recheck_pending_mission_conclusions!
-      return if mission_concluded_at.present?
+      return if mission_concluded_at.present? && !run_restarted?
 
       scenario_data['objectives']&.each do |aim|
         next unless aim['missionConclusion']
@@ -9294,6 +9307,7 @@ module BreakEscape
       aim = scenario_data['objectives']&.find { |a| a['missionConclusion'] }
       return { concluded: false, already: false, missing: ['no missionConclusion aim in scenario'] } if aim.nil?
 
+      adopt_legacy_restart!
       if mission_concluded_at.present?
         # The credits of a game that had already concluded (the aim's tasks got
         # there first, or a Restart replay): refresh the story snapshot later
@@ -9305,6 +9319,7 @@ module BreakEscape
           write_story_snapshot
           save!
         end
+        close_restarted_run!(aim)
         return { concluded: true, already: true, missing: [] }
       end
 
@@ -9316,10 +9331,27 @@ module BreakEscape
       self.status               = 'completed'
       self.completed_at         = now
       self.score                = calculate_task_score.round
+      player_state[RUN_RESTARTED_KEY] = false
       write_story_snapshot # CarryOver
       save!
 
       { concluded: true, already: false, missing: [] }
+    end
+
+    # Close a restarted run that reached its credits: the key goes false and the row
+    # saves. The column, status and score are the host record and stay as they are.
+    def close_restarted_run!(aim)
+      return unless run_restarted? && restarted_run_may_reconclude?(aim)
+
+      player_state[RUN_RESTARTED_KEY] = false
+      save!
+    end
+
+    # D1 (plan section 7): the credits route stays lenient on a restarted run, as it
+    # is for any game whose column is set. Returning `unmet_conclude_requirements(aim).empty?`
+    # here is the one-line change that open question 5 option (b) would make.
+    def restarted_run_may_reconclude?(_aim)
+      true
     end
 
     # Evaluate a missionConclusion aim's `concludeRequires` block. An absent or
