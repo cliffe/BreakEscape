@@ -1,0 +1,643 @@
+// Objective completion retry, slice 2: every task type is queued on a transient failure, answers are
+// classified (transient / reload / verdict), a backoff timer re-posts each id on its own due time with
+// a slow tail, and a concluding completion is held back while a scene is open.
+// Plan: tmp/handover/be0/plans/OBJECTIVE_RETRY_PLAN.md, cases A1 to A32 and A6b.
+//
+// Real timers, delays of a few tens of milliseconds. The two server-call methods are not stubbed: the
+// cases count real POSTs through the fetch stub in helpers/objectives-retry-harness.mjs.
+//
+// Run with: node test/js/objectives-retry-all-types.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  makeHarness, allTypeTasks, plainTasks, aimOf, concludingAim, task, tick, waitFor,
+  OK, THROW, FIVE_XX, PLAIN_REFUSAL, http,
+} from './helpers/objectives-retry-harness.mjs';
+
+const ROUTE = { success: false, error: 'Room not reached', reason: 'route', retryable: true };
+const alerts = (h, title) => h.alerts.filter((a) => a[2] === title).length;
+const failFirst = (n, bad = FIVE_XX) => (() => { const seen = new Map();
+  return (id) => { const c = (seen.get(id) || 0) + 1; seen.set(id, c); return c <= n ? bad : OK; }; })();
+
+// --- queue and timer ---
+
+test('A1 thrown POST on unlock_room: queued with a due time, one alert; a later success drains it clean', async (t) => {
+  let bad = true;
+  const h = makeHarness(() => (bad ? THROW : OK), { tasks: allTypeTasks(), delays: [5000] });
+  t.after(h.stop);
+  await h.m.completeTask('unlock_room_t');
+  assert.equal(h.count('unlock_room_t'), 4);
+  assert.equal(h.m.taskIndex.unlock_room_t.status, 'active');
+  assert.ok(h.m.retryQueue.has('unlock_room_t') && h.m._transientQueued.has('unlock_room_t'));
+  assert.ok(h.m._retryDueAt.get('unlock_room_t') > Date.now());
+  assert.equal(h.alerts.length, 1);
+  assert.equal(h.alerts[0][2], 'Sync Error');
+  bad = false;
+  await h.m.drainRetryQueue();
+  assert.equal(h.m.taskIndex.unlock_room_t.status, 'completed');
+  assert.equal(h.m.retryQueue.size, 0);
+  assert.equal(h.m._transientQueued.size, 0);
+  assert.ok(!h.m._retryAttempts.has('unlock_room_t'));
+  assert.ok(!h.m._retryDueAt.has('unlock_room_t'));
+});
+
+test('A2 a 5xx on every task type is queued after 4 POSTs', async (t) => {
+  for (const tk of allTypeTasks()) {
+    const h = makeHarness(() => FIVE_XX, { tasks: allTypeTasks(), delays: [5000] });
+    await h.m.completeTask(tk.taskId);
+    assert.equal(h.count(tk.taskId), 4, `${tk.type}: four in-line POSTs`);
+    assert.equal(h.m.taskIndex[tk.taskId].status, 'active', tk.type);
+    assert.ok(h.m.retryQueue.has(tk.taskId) && h.m._transientQueued.has(tk.taskId), `${tk.type} queued`);
+    assert.equal(alerts(h, 'Sync Pending'), 1, tk.type);
+    h.stop();
+  }
+});
+
+test('A3 a plain refusal is not queued, alerts Objective Blocked and arms no timer', async (t) => {
+  const h = makeHarness(() => PLAIN_REFUSAL, { tasks: allTypeTasks() });
+  t.after(h.stop);
+  await h.m.completeTask('unlock_room_t');
+  assert.equal(h.m.retryQueue.size, 0);
+  assert.deepEqual(h.alertTitles(), ['Objective Blocked']);
+  assert.equal(h.m._retryTimer, null);
+  await tick(120);
+  assert.equal(h.count('unlock_room_t'), 1, 'no further POST past the delays');
+});
+
+test('A4 the timer re-posts a failed task with no player action: exactly one further POST', async (t) => {
+  const h = makeHarness(failFirst(4, FIVE_XX), { tasks: allTypeTasks(), delays: [30, 60] });
+  t.after(h.stop);
+  await h.m.completeTask('conversation_t');
+  assert.equal(h.count('conversation_t'), 4);
+  assert.ok(await waitFor(() => h.m.taskIndex.conversation_t.status === 'completed', { timeout: 500 }));
+  assert.equal(h.count('conversation_t'), 5);
+  assert.equal(h.m.retryQueue.size, 0);
+  await tick(100);
+  assert.equal(h.count('conversation_t'), 5, 'nothing more after the success');
+});
+
+test('A5 fast attempts, then the slow tail, one alert; a hidden tab makes no tail POST', async (t) => {
+  const h = makeHarness(() => THROW, { tasks: allTypeTasks(), delays: [20, 40],
+    set: { _retryMaxTimedAttempts: 3, _retryTailMs: 300 } });
+  t.after(h.stop);
+  await h.m.completeTask('custom_t');
+  const spentAt = Date.now();
+  assert.ok(await waitFor(() => h.count('custom_t') === 7, { timeout: 600 }), 'four in-line plus three fast');
+  await tick(200);
+  assert.equal(h.count('custom_t'), 7, 'stays at 4 + 3 once the fast schedule is spent');
+  assert.ok(await waitFor(() => h.count('custom_t') === 8, { timeout: 600 }), 'one tail attempt arrives');
+  assert.ok(Date.now() - spentAt >= 250, 'about one tail delay after the fast schedule');
+  assert.equal(h.alerts.length, 1, 'one alert in total');
+
+  // Variant: hidden tab.
+  h.setVisibility('hidden');
+  const n = h.count('custom_t');
+  await tick(450);
+  assert.equal(h.count('custom_t'), n, 'no tail POST while hidden');
+  h.setVisibility('visible');
+  h.fireVisibility();
+  assert.ok(await waitFor(() => h.count('custom_t') === n + 1, { timeout: 300 }), 'one POST on return');
+  await tick(60);
+  assert.equal(h.count('custom_t'), n + 1);
+});
+
+test('A6 each id keeps its own pace: a new failure replaces a later pending timer', async (t) => {
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a', 'b'), delays: [20, 400] });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 300 }), 'first timed attempt of a');
+  await tick(5);
+  const aSecondFail = Date.now();
+  assert.ok(h.m._retryDueAt.get('a') - aSecondFail > 300, 'a is now due about 400 ms on');
+  await h.m.completeTask('b', { single: true });
+  assert.ok(await waitFor(() => h.count('b') === 2, { timeout: 200 }), 'b re-posted about 20 ms later');
+  assert.equal(h.count('a'), 2, 'a gets no POST at that firing');
+  assert.ok(await waitFor(() => h.count('a') === 3, { timeout: 800 }));
+  assert.ok(Date.now() - aSecondFail >= 330, 'a is posted at its own due time');
+});
+
+test('A6b a second pass posts an id that is not yet due, once, counting nothing', async (t) => {
+  let aOk = false;
+  const h = makeHarness((id) => (id === 'a' && aOk ? OK : FIVE_XX), { tasks: plainTasks('a', 'b'), delays: [20, 400] });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  await h.m.completeTask('b', { single: true });
+  const bDue = Date.now() + 5000;
+  h.m._retryDueAt.set('b', bDue);
+  aOk = true;
+  assert.ok(await waitFor(() => h.m.taskIndex.a.status === 'completed', { timeout: 400 }));
+  assert.ok(await waitFor(() => h.count('b') === 2, { timeout: 300 }), 'b posted once in the same drain');
+  await tick(20);
+  assert.equal(h.count('b'), 2);
+  assert.ok(!h.m._retryAttempts.get('b'), 'attempt count unchanged');
+  assert.equal(h.m._retryDueAt.get('b'), bDue, 'due time unchanged by the failed post');
+});
+
+test('A7 a player-driven trigger costs one POST and never pushes the due time later', async (t) => {
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [5000],
+    set: { _retryMaxTimedAttempts: 0, _retryTailMs: 5000 } });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  const due = h.m._retryDueAt.get('a');
+  await h.fireOnline();
+  assert.equal(h.count('a'), 2, 'exactly one re-post, not four');
+  assert.equal(h.m._retryDueAt.get('a'), due, 'due time not moved later');
+});
+
+test('A8 the clock never drives a retryable refusal; marks follow the id\'s episode', async (t) => {
+  const h = makeHarness(() => ROUTE, { tasks: allTypeTasks(), delays: [20, 40] });
+  t.after(h.stop);
+  await h.m.completeTask('enter_room_t');
+  assert.ok(h.m.retryQueue.has('enter_room_t'));
+  assert.ok(!h.m._transientQueued.has('enter_room_t'));
+  assert.ok(!h.m._retryDueAt.has('enter_room_t'));
+  assert.equal(h.m._retryTimer, null, 'no timer for a retryable entry');
+  const n = h.count('enter_room_t');
+  await tick(150);
+  assert.equal(h.count('enter_room_t'), n, 'POST count does not grow across the delays');
+});
+
+test('A8 a transient failure then a retryable refusal clears the attempt count; success clears all marks', async (t) => {
+  let mode = 'fail';
+  const h = makeHarness(() => (mode === 'fail' ? FIVE_XX : mode === 'refuse' ? REFUSE_EVIDENCE : OK),
+    { tasks: plainTasks('a'), delays: [20, 40] });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  assert.ok(await waitFor(() => h.m._retryAttempts.get('a') === 1 && h.count('a') >= 2, { timeout: 300 }));
+  mode = 'refuse';
+  await h.fireOnline();
+  assert.equal(h.m._retryAttempts.has('a'), false);
+  assert.ok(!h.m._transientQueued.has('a'));
+  mode = 'ok';
+  await h.fireOnline();
+  assert.equal(h.m.taskIndex.a.status, 'completed');
+  assert.ok(!h.m._retryAttempts.has('a') && !h.m._retryDueAt.has('a') && !h.m._transientQueued.has('a'));
+});
+const REFUSE_EVIDENCE = { success: false, error: 'Not yet', reason: 'evidence', retryable: true };
+
+test('A8 a retryable enqueue while a scene is open and a concluding task is queued arms the scene re-check', async (t) => {
+  const h = makeHarness(() => OK, { aims: [concludingAim()], delays: [20, 40] });
+  t.after(h.stop);
+  h.win.MinigameFramework = { currentMinigame: {} };
+  h.m.enqueueRetry('conclude_t');
+  assert.ok(h.m._sceneRecheckTimer, 're-check armed');
+  assert.equal(h.m._retryTimer, null);
+});
+
+test('A9 a timed first pass takes transient ids; later passes take the gated id the first one unblocked', async (t) => {
+  let tDone = false;
+  const h = makeHarness((id) => {
+    if (id === 't') return tDone ? OK : FIVE_XX;
+    return tDone ? OK : REFUSE_EVIDENCE;
+  }, { aims: [aimOf([task('custom', 't'), task('custom', 'g', { completeRequires: { task: 't' } })])], delays: [30, 60] });
+  t.after(h.stop);
+  await h.m.completeTask('t', { single: true });
+  await h.m.completeTask('g', { single: true });
+  assert.ok(h.m._transientQueued.has('t') && !h.m._transientQueued.has('g'));
+  tDone = true;
+  assert.ok(await waitFor(() => h.m.taskIndex.t.status === 'completed' && h.m.taskIndex.g.status === 'completed', { timeout: 500 }),
+    'one timer firing completes both');
+});
+
+test('A10 a trigger during a timed drain is not lost', async (t) => {
+  let gOk = false;
+  let h;
+  h = makeHarness((id, callNo) => {
+    if (id === 'g') return gOk ? OK : REFUSE_EVIDENCE;
+    if (callNo >= 2) { gOk = true; void h.m.drainRetryQueue(); }
+    return FIVE_XX;
+  }, { aims: [aimOf([task('custom', 't'), task('custom', 'g')])], delays: [30, 400] });
+  t.after(h.stop);
+  await h.m.completeTask('t', { single: true });
+  await h.m.completeTask('g', { single: true });
+  assert.ok(await waitFor(() => h.m.taskIndex.g.status === 'completed', { timeout: 400 }),
+    'g re-posted in the same drain');
+});
+
+test('A11 one POST per drain for an id that fails again, timed and untimed', async (t) => {
+  let t1ok = false;
+  const h = makeHarness((id) => (id === 't1' && t1ok ? OK : FIVE_XX), { tasks: plainTasks('t1', 't2'), delays: [100, 100] });
+  t.after(h.stop);
+  await h.m.completeTask('t1', { single: true });
+  await h.m.completeTask('t2', { single: true });
+  t1ok = true;
+  assert.ok(await waitFor(() => h.m.taskIndex.t1.status === 'completed', { timeout: 500 }));
+  await tick(10);
+  assert.equal(h.count('t2'), 2, 'timed drain: one POST for t2 although a second pass ran');
+
+  const g = makeHarness((id) => (id === 'u1' && g1ok ? OK : FIVE_XX), { tasks: plainTasks('u1', 'u2'), delays: [5000] });
+  let g1ok = false;
+  await g.m.completeTask('u1', { single: true });
+  await g.m.completeTask('u2', { single: true });
+  g1ok = true;
+  await g.m.drainRetryQueue();
+  assert.equal(g.count('u2'), 2, 'untimed drain: one POST for u2');
+  g.stop();
+});
+
+test('A12 a timer that fires during a running untimed drain posts nothing and re-arms afterwards', async (t) => {
+  let gate;
+  let hold = false;
+  const wait = new Promise((r) => { gate = r; });
+  const h = makeHarness(async (id, callNo) => {
+    if (callNo === 2 && hold) await wait;
+    return FIVE_XX;
+  }, { tasks: plainTasks('a'), delays: [20, 40] });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  hold = true;
+  const drain = h.fireOnline();
+  await tick(80);
+  assert.equal(h.count('a'), 2, 'the timer made no POST of its own');
+  assert.equal(h.m._drainRequested, false, 'and did not set _drainRequested');
+  gate();
+  await drain;
+  assert.ok(h.m._retryTimer, 'timer armed again when the drain ended');
+});
+
+test('A13 offline: the timer makes no POST and counts no attempt; online re-posts and re-arms', async (t) => {
+  const nav = { onLine: false };
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [20, 40], navigator: nav });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  assert.equal(h.m._retryTimer, null, 'not armed while offline');
+  await tick(100);
+  assert.equal(h.count('a'), 1);
+  assert.ok(!h.m._retryAttempts.get('a'));
+  nav.onLine = true;
+  await h.fireOnline();
+  assert.equal(h.count('a'), 2);
+  assert.ok(h.m._retryTimer, 'armed again');
+});
+
+test('A14 stopRetryTimer and initialize leave nothing running', async (t) => {
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [20, 40] });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  h.m.stopRetryTimer();
+  await tick(120);
+  assert.equal(h.count('a'), 1, 'no POST after a stop');
+
+  await h.m.completeTask('a', { single: true });
+  assert.ok(h.m._retryTimer);
+  h.m.initialize([aimOf(plainTasks('a'))]);
+  assert.equal(h.m.retryQueue.size + h.m._transientQueued.size + h.m._retryAttempts.size
+    + h.m._retryDueAt.size + h.m._reloadAlerted.size + h.m._retryAlerted.size, 0);
+  assert.equal(h.m._retryTimer, null);
+  assert.equal(h.m._sceneRecheckTimer, null);
+
+  await h.m.completeTask('a', { single: true });
+  assert.ok(h.m._retryTimer);
+  h.m.initialize([]);
+  assert.equal(h.m._retryTimer, null, 'an empty re-initialise also stops the timer');
+});
+
+test('A15 bounds: the sets and maps never exceed the task count', async (t) => {
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a', 'b', 'c'), delays: [10, 10] });
+  t.after(h.stop);
+  for (let i = 0; i < 4; i++) {
+    for (const id of ['a', 'b', 'c']) await h.m.completeTask(id, { single: true });
+    await h.fireOnline();
+    await tick(15);
+  }
+  const limit = 3;
+  for (const s of [h.m.retryQueue, h.m._transientQueued, h.m._retryAttempts, h.m._retryDueAt, h.m._reloadAlerted]) {
+    assert.ok(s.size <= limit);
+  }
+});
+
+// --- answer shapes ---
+
+test('A16 reload answers: not queued, one message per task', async () => {
+  const shapes = {
+    '403 unreadable': http(403, { jsonThrows: true }),
+    '200 redirected': http(200, { redirected: true, jsonThrows: true }),
+    '401': http(401, { jsonThrows: true }),
+    '419 json': http(419, { body: { error: 'x' } }),
+  };
+  for (const [name, answer] of Object.entries(shapes)) {
+    const h = makeHarness(() => answer, { tasks: plainTasks('a', 'b'), delays: [20] });
+    await h.m.completeTask('a');
+    assert.equal(h.count('a'), 1, `${name}: one POST`);
+    assert.equal(h.m.retryQueue.size, 0, name);
+    assert.deepEqual(h.alerts.map((a) => a[0]), ['Reload the page and try again.'], name);
+    await h.m.completeTask('a');
+    assert.equal(h.alerts.length, 1, `${name}: nothing more for the same task`);
+    await h.m.completeTask('b');
+    assert.equal(h.alerts.length, 2, `${name}: another task shows it again`);
+    h.stop();
+  }
+});
+
+test('A17 a throttle: one in-line POST, Sync Pending, no body read, plain schedule, one POST per timed firing', async (t) => {
+  const r429 = http(429, { jsonThrows: true });
+  let ok = false;
+  const h = makeHarness(() => (ok ? OK : r429), { tasks: plainTasks('a', 'b'), delays: [100, 100] });
+  t.after(h.stop);
+  await h.m.completeTask('a');
+  assert.equal(h.count('a'), 1);
+  assert.ok(h.m._transientQueued.has('a'));
+  assert.deepEqual(h.alertTitles(), ['Sync Pending']);
+  assert.ok(!r429.__http.jsonCalled, 'json() never called');
+  await h.m.completeTask('b');
+  const bDueBefore = h.m._retryDueAt.get('b');
+  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 400 }));
+  assert.equal(h.count('b'), 1, 'one timed firing sends one POST, not two');
+  assert.ok(h.m._retryDueAt.get('b') > bDueBefore, 'b\'s due time moved on');
+  assert.ok(!h.m._retryAttempts.get('b'), 'with its attempt count unchanged');
+  ok = true;
+  assert.ok(await waitFor(() => h.m.taskIndex.a.status === 'completed' && h.m.taskIndex.b.status === 'completed', { timeout: 800 }));
+});
+
+test('A18a Retry-After is clamped to the last delay', async (t) => {
+  let n = 0;
+  const h = makeHarness(() => (++n === 1 ? http(429, { jsonThrows: true, headers: { 'Retry-After': '1' } }) : OK),
+    { tasks: plainTasks('a'), delays: [20, 40] });
+  t.after(h.stop);
+  const t0 = Date.now();
+  await h.m.completeTask('a');
+  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 600 }));
+  const dt = Date.now() - t0;
+  assert.ok(dt >= 35 && dt < 500, `re-post after about 40 ms, got ${dt}`);
+});
+
+test('A18b Retry-After delays the re-post to its value', async (t) => {
+  let n = 0;
+  const h = makeHarness(() => (++n === 1 ? http(429, { jsonThrows: true, headers: { 'Retry-After': '1' } }) : OK),
+    { tasks: plainTasks('a'), delays: [20, 3000] });
+  t.after(h.stop);
+  const t0 = Date.now();
+  await h.m.completeTask('a');
+  await tick(850);
+  assert.equal(h.count('a'), 1, 'no re-post before 900 ms');
+  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 700 }), 'one by 1500 ms');
+  assert.ok(Date.now() - t0 < 1700);
+});
+
+test('A18c an unparseable Retry-After leaves the plain schedule', async (t) => {
+  let n = 0;
+  const h = makeHarness(() => (++n === 1 ? http(429, { jsonThrows: true, headers: { 'Retry-After': 'soon-ish' } }) : OK),
+    { tasks: plainTasks('a'), delays: [20, 40] });
+  t.after(h.stop);
+  await h.m.completeTask('a');
+  assert.equal(h.m._retryNotBefore, 0);
+  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 300 }));
+});
+
+test('A18d a Retry-After set while a shorter timer is pending delays that timer', async (t) => {
+  const h = makeHarness((id, callNo) => (id === 'a' ? http(429, { jsonThrows: true, headers: { 'Retry-After': '1' } }) : FIVE_XX),
+    { tasks: plainTasks('a', 'b'), delays: [100, 1000] });
+  t.after(h.stop);
+  await h.m.completeTask('b', { single: true }); // b armed for 100 ms
+  const t0 = Date.now();
+  await h.m.completeTask('a', { single: true }); // _retryNotBefore rises to about t0 + 1000
+  assert.ok(h.m._retryNotBefore >= t0 + 900);
+  await tick(600);
+  assert.equal(h.count('b'), 1, 'b is not posted before the header allows');
+  assert.equal(h.count('a'), 1);
+});
+
+test('A19 408 and 425 are transient: 4 in-line POSTs, queued', async () => {
+  for (const status of [408, 425]) {
+    const h = makeHarness(() => http(status, { jsonThrows: true }), { tasks: plainTasks('a'), delays: [5000] });
+    await h.m.completeTask('a');
+    assert.equal(h.count('a'), 4, String(status));
+    assert.ok(h.m._transientQueued.has('a'));
+    h.stop();
+  }
+});
+
+test('A20 unreadable bodies are transient, whatever the status', async () => {
+  for (const status of [200, 404, 422]) {
+    const h = makeHarness(() => http(status, { jsonThrows: true }), { tasks: plainTasks('a'), delays: [5000] });
+    await h.m.completeTask('a', { single: true });
+    assert.ok(h.m._transientQueued.has('a'), String(status));
+    assert.ok(!h.alertTitles().includes('Objective Blocked'), String(status));
+    h.stop();
+  }
+});
+
+test('A21 a parsed body with no boolean success is transient', async () => {
+  for (const answer of [http(404, { body: { error: 'x' } }), http(200, { body: {} })]) {
+    const h = makeHarness(() => answer, { tasks: plainTasks('a'), delays: [5000] });
+    await h.m.completeTask('a', { single: true });
+    assert.ok(h.m._transientQueued.has('a'));
+    assert.ok(!h.alertTitles().includes('Objective Blocked'));
+    h.stop();
+  }
+});
+
+test('A22 CSRF: one token refresh and one re-post, else the reload message', async () => {
+  const csrf = http(422, { body: { error: 'invalid_authenticity_token' } });
+  // (a) refresh works
+  let n = 0;
+  let h = makeHarness(() => (++n === 1 ? csrf : OK), { tasks: plainTasks('a'), delays: [5000] });
+  h.m._refreshCsrf = async () => 'fresh';
+  await h.m.completeTask('a');
+  assert.equal(h.count('a'), 2);
+  assert.equal(h.reqs[1].headers['X-CSRF-Token'], 'fresh');
+  assert.equal(h.m.taskIndex.a.status, 'completed');
+  assert.equal(h.alerts.length, 0);
+  h.stop();
+  // (b) refresh gives nothing
+  h = makeHarness(() => csrf, { tasks: plainTasks('a'), delays: [5000] });
+  h.m._refreshCsrf = async () => '';
+  await h.m.completeTask('a');
+  assert.equal(h.count('a'), 1);
+  assert.deepEqual(h.alerts.map((a) => a[0]), ['Reload the page and try again.']);
+  assert.equal(h.m.retryQueue.size, 0);
+  h.stop();
+  // (c) the re-post meets the CSRF answer again
+  h = makeHarness(() => csrf, { tasks: plainTasks('a'), delays: [5000] });
+  h.m._refreshCsrf = async () => 'fresh';
+  await h.m.completeTask('a');
+  assert.equal(h.count('a'), 2, 'no third POST');
+  assert.deepEqual(h.alerts.map((a) => a[0]), ['Reload the page and try again.']);
+  h.stop();
+  // (d) no seam: the dynamic import fails in this harness
+  h = makeHarness(() => csrf, { tasks: plainTasks('a'), delays: [5000] });
+  await h.m.completeTask('a');
+  assert.equal(h.count('a'), 1);
+  assert.deepEqual(h.alerts.map((a) => a[0]), ['Reload the page and try again.']);
+  h.stop();
+});
+
+test('A23 a late plain refusal on a timed drain is dropped with no alert', async (t) => {
+  let refuse = false;
+  const h = makeHarness(() => (refuse ? PLAIN_REFUSAL : FIVE_XX), { tasks: plainTasks('a'), delays: [30] });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  refuse = true;
+  assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 300 }));
+  await tick(20);
+  assert.equal(h.m.retryQueue.size, 0);
+  assert.deepEqual(h.alertTitles(), ['Sync Pending'], 'no Objective Blocked');
+});
+
+// --- scenes ---
+
+function spyDrains(h) {
+  const orig = h.m.drainRetryQueue.bind(h.m);
+  const spy = { n: 0 };
+  h.m.drainRetryQueue = (...a) => { spy.n++; return orig(...a); };
+  return spy;
+}
+
+test('A24 hold-back, failure inside the scene: held across the delays, posted after minigame_ended', async (t) => {
+  let ok = false;
+  const h = makeHarness(() => (ok ? { success: true, missionConcluded: true } : THROW),
+    { aims: [concludingAim()], delays: [20, 40] });
+  t.after(h.stop);
+  const spy = spyDrains(h);
+  h.win.MinigameFramework = { currentMinigame: { container: { isConnected: true } } };
+  await h.m.completeTask('conclude_t');
+  assert.equal(h.count('conclude_t'), 4);
+  assert.ok(h.m.retryQueue.has('conclude_t'));
+  await tick(150);
+  assert.equal(h.count('conclude_t'), 4, 'no further POST');
+  assert.ok(!h.m._retryAttempts.get('conclude_t'));
+  assert.equal(spy.n, 0, 'no drain has run');
+  ok = true;
+  h.win.MinigameFramework.currentMinigame = null;
+  h.emit('minigame_ended', {});
+  await tick(0);
+  assert.ok(await waitFor(() => h.m.taskIndex.conclude_t.status === 'completed', { timeout: 300 }));
+  assert.equal(h.eventCount('mission_concluded'), 1);
+});
+
+test('A25 hold-back, queued before the scene: the timer posts nothing during it', async (t) => {
+  let ok = false;
+  const h = makeHarness(() => (ok ? { success: true, missionConcluded: true } : FIVE_XX),
+    { aims: [concludingAim()], delays: [60, 60] });
+  t.after(h.stop);
+  await h.m.completeTask('conclude_t', { single: true });
+  h.win.MinigameFramework = { currentMinigame: { container: { isConnected: true } } };
+  ok = true;
+  await tick(180);
+  assert.equal(h.count('conclude_t'), 1, 'held while the scene is open');
+  h.win.MinigameFramework.currentMinigame = null;
+  h.emit('minigame_ended', {});
+  await tick(0);
+  assert.ok(await waitFor(() => h.m.taskIndex.conclude_t.status === 'completed', { timeout: 300 }));
+  assert.equal(h.count('conclude_t'), 2);
+});
+
+test('A26 a scene closing with nothing concluding queued starts no drain and arms the timer', async (t) => {
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [200, 200] });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  const spy = spyDrains(h);
+  h.win.MinigameFramework = { currentMinigame: { container: { isConnected: true } } };
+  h.win.MinigameFramework.currentMinigame = null;
+  h.emit('minigame_ended', {});
+  await tick(10);
+  assert.equal(spy.n, 0);
+  assert.equal(h.count('a'), 1, 'no immediate POST');
+  assert.ok(h.m._retryTimer);
+});
+
+test('A27 a non-concluding transient id is still re-posted while a scene is open', async (t) => {
+  let ok = false;
+  const h = makeHarness(() => (ok ? OK : FIVE_XX), { tasks: plainTasks('a'), delays: [30, 30] });
+  t.after(h.stop);
+  h.win.MinigameFramework = { currentMinigame: { container: { isConnected: true } } };
+  await h.m.completeTask('a', { single: true });
+  ok = true;
+  assert.ok(await waitFor(() => h.m.taskIndex.a.status === 'completed', { timeout: 300 }));
+});
+
+test('A28 a displaced scene keeps the held id until the new scene ends', async (t) => {
+  let ok = false;
+  const h = makeHarness(() => (ok ? { success: true, missionConcluded: true } : FIVE_XX),
+    { aims: [concludingAim()], delays: [20, 40] });
+  t.after(h.stop);
+  await h.m.completeTask('conclude_t', { single: true });
+  h.win.MinigameFramework = { currentMinigame: { container: { isConnected: true } } };
+  ok = true;
+  h.win.MinigameFramework.currentMinigame = null;
+  h.emit('minigame_ended', {});
+  h.win.MinigameFramework.currentMinigame = { container: { isConnected: true } };
+  await tick(120);
+  assert.equal(h.count('conclude_t'), 1, 'nothing posted under the successor');
+  h.win.MinigameFramework.currentMinigame = null;
+  h.emit('minigame_ended', {});
+  await tick(0);
+  assert.ok(await waitFor(() => h.m.taskIndex.conclude_t.status === 'completed', { timeout: 300 }));
+});
+
+test('A29 a scene that vanishes with no event is caught by the re-check', async (t) => {
+  let ok = false;
+  const h = makeHarness(() => (ok ? { success: true, missionConcluded: true } : FIVE_XX),
+    { aims: [concludingAim()], delays: [20, 40] });
+  t.after(h.stop);
+  const container = { isConnected: true };
+  h.win.MinigameFramework = { currentMinigame: { container } };
+  await h.m.completeTask('conclude_t', { single: true });
+  ok = true;
+  await tick(150);
+  assert.equal(h.count('conclude_t'), 1, 'not while the container stays connected');
+  container.isConnected = false;
+  assert.ok(await waitFor(() => h.m.taskIndex.conclude_t.status === 'completed', { timeout: 300 }));
+});
+
+// --- other ---
+
+test('A30 a task skipped while queued is not re-posted and its marks go', async (t) => {
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [20, 40] });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  h.m.taskIndex.a.status = 'skipped';
+  await tick(120);
+  assert.equal(h.count('a'), 1);
+  assert.equal(h.m.retryQueue.size + h.m._transientQueued.size + h.m._retryDueAt.size, 0);
+});
+
+test('A31 collect_items: a pickup while queued or in flight never makes two POSTs; the count is right', async (t) => {
+  let phase = 'fail';
+  let gate;
+  const wait = new Promise((r) => { gate = r; });
+  const h = makeHarness(async () => {
+    if (phase === 'fail') return http(429, { jsonThrows: true });
+    if (phase === 'hold') { await wait; return OK; }
+    return OK;
+  }, { tasks: [task('collect_items', 'col', { targetItems: ['notes4'], targetCount: 2, currentCount: 1 })],
+    delays: [20, 40] });
+  t.after(h.stop);
+  h.emit('item_picked_up:notes4', { itemType: 'notes4', itemId: 'n2', itemName: 'Note 2' });
+  await waitFor(() => h.m.retryQueue.has('col'), { timeout: 300 });
+  assert.equal(h.reqs[0].body.currentCount, 2);
+  phase = 'hold';
+  // A further pickup while it is queued: the count is at the target, so nothing is counted or posted.
+  h.emit('item_picked_up:notes4', { itemType: 'notes4', itemId: 'n3', itemName: 'Note 3' });
+  assert.ok(await waitFor(() => h.m.taskIndex.col.status === 'completing', { timeout: 300 }), 'timed post in flight');
+  const inFlight = h.count('col');
+  h.emit('item_picked_up:notes4', { itemType: 'notes4', itemId: 'n4', itemName: 'Note 4' });
+  await tick(30);
+  assert.equal(h.count('col'), inFlight, 'no second POST in flight');
+  gate();
+  assert.ok(await waitFor(() => h.m.taskIndex.col.status === 'completed', { timeout: 300 }));
+  assert.equal(h.reqs[h.reqs.length - 1].body.currentCount, 2);
+});
+
+test('A32 a drain that finds the task completing drops the entry but keeps its marks', async (t) => {
+  let phase = 'fail';
+  let gate;
+  const wait = new Promise((r) => { gate = r; });
+  const h = makeHarness(async () => {
+    if (phase === 'hold') { await wait; return FIVE_XX; }
+    return FIVE_XX;
+  }, { tasks: plainTasks('a'), delays: [5000] });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  assert.ok(h.m.retryQueue.has('a'));
+  phase = 'hold';
+  const inflight = h.m.completeTask('a', { single: true });
+  assert.equal(h.m.taskIndex.a.status, 'completing');
+  await h.m.drainRetryQueue();
+  assert.ok(!h.m.retryQueue.has('a'), 'entry dropped');
+  assert.ok(h.m._transientQueued.has('a') && h.m._retryDueAt.has('a'), 'marks kept');
+  assert.equal(h.count('a'), 2, 'no extra POST');
+  gate();
+  await inflight;
+  assert.ok(h.m.retryQueue.has('a') && h.m._transientQueued.has('a'), 'queued again after the failure');
+});

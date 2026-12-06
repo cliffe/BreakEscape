@@ -129,7 +129,7 @@ export function makeHarness(answer, o = {}) {
     addEventListener: (type, fn) => { if (type === 'visibilitychange') visibilityListeners.push(fn); },
   };
   const win = {
-    gameState: { globalVariables: o.globals || {}, unlockedRooms: {}, unlockedObjects: {} },
+    gameState: { globalVariables: o.globals || {}, unlockedRooms: [], unlockedObjects: [] },
     gameScenario: o.scenario || null,
     breakEscapeConfig: { gameId: 1 },
     gameAlert: (...a) => { alerts.push(a); },
