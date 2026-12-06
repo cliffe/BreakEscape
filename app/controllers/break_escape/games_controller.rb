@@ -1493,6 +1493,12 @@ module BreakEscape
       Rails.logger.info "[BreakEscape] inventory endpoint: action=#{action_type}, item=#{item.inspect}"
 
       begin
+        # An add or a remove names an item as an object; a missing item, a string or an array
+        # is a malformed request, answered with fixed text (never an exception message).
+        if %w[add remove].include?(action_type) && !item.is_a?(ActionController::Parameters)
+          return render json: { success: false, message: 'Invalid item' }, status: :bad_request
+        end
+
         case action_type
         when 'add'
           # Validate item exists and is collectible
@@ -1648,12 +1654,12 @@ module BreakEscape
                status: :unprocessable_entity
       rescue ActiveRecord::RecordInvalid => e
         Rails.logger.error "[BreakEscape] Inventory save failed: #{e.message}"
-        render json: { success: false, message: "Failed to save inventory: #{e.message}" },
+        render json: { success: false, message: 'Failed to save inventory' },
                status: :unprocessable_entity
       rescue => e
         Rails.logger.error "[BreakEscape] Inventory error: #{e.class} - #{e.message}"
         Rails.logger.error e.backtrace.join("\n")
-        render json: { success: false, message: "Inventory error: #{e.message}" },
+        render json: { success: false, message: 'Inventory error' },
                status: :internal_server_error
       end
     end

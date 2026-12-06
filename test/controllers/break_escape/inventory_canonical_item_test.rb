@@ -412,6 +412,7 @@ module BreakEscape
 
       def validate_item_collectible(*args, **kwargs)
         return super unless SkipCollectibleValidation.on
+        raise 'secret internal detail' if SkipCollectibleValidation.on == :raise
 
         @collectible_location = nil
         @collectible_item = nil
@@ -450,6 +451,34 @@ module BreakEscape
       assert_response :success, response.body
       assert_equal 1, notepads(game).size
       assert_not game.inventory_includes?('type' => 'notes', 'name' => 'Absent')
+    end
+
+    # ---- malformed item: a 4xx with fixed text, never a 500 or the exception text -----
+
+    [['missing', nil], ['a string', 'notepad'], ['an array', [{ 'type' => 'notepad' }]]].each do |label, bad|
+      %w[add remove].each do |action|
+        test "#{action} with an item that is #{label} is a 400 with a fixed message" do
+          game = create_game
+          params = { action_type: action }
+          params[:item] = bad unless bad.nil?
+          post inventory_game_url(game), params: params, as: :json
+          assert_response :bad_request, response.body
+          assert_equal false, response.parsed_body['success']
+          assert_equal 'Invalid item', response.parsed_body['message']
+          assert_empty game.reload.player_state['inventory']
+        end
+      end
+    end
+
+    test 'an unexpected error answers fixed text, not the exception message' do
+      game = create_game
+      SkipCollectibleValidation.on = :raise
+      add(game, MEMO.deep_dup)
+      assert_response :internal_server_error
+      assert_equal 'Inventory error', response.parsed_body['message']
+      assert_not_includes response.body, 'secret internal detail'
+    ensure
+      SkipCollectibleValidation.on = false
     end
 
     # ---- allowed: real keys, lockpicks and containers still work ---------------
