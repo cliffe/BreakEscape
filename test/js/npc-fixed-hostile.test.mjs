@@ -137,6 +137,11 @@ test('update() on a static NPC next to a wall writes no velocity (checkAndEscape
     b.unstuckCheckInterval = 0;
     b.stuckInWall = true;   // would otherwise keep retrying an escape push
     b.checkAndEscapeWall = NPCBehavior.prototype.checkAndEscapeWall;
+    // A room with a wall box the body overlaps and off-centre from the sprite: without the static
+    // guard the escape push would write a non-zero velocity.
+    window.rooms = { ward: { wallCollisionBoxes: [{ body: { center: { x: 10, y: 0 } } }] } };
+    b.scene = { physics: { overlap: () => true } };
+    b.sprite.body.enable = true;   // update() returns at once for a disabled body
     window.currentPlayerRoom = 'ward';
     b.update(1000, 16, { x: 40, y: 0 });
     assert.ok(b.sprite.body.vel.every(([x, y]) => x === 0 && y === 0), 'only zero velocities');

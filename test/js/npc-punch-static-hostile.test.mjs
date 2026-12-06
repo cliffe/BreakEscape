@@ -129,3 +129,25 @@ test('an already-hostile NPC gets damage only, no second event', () => {
     assert.deepEqual(hits, [['guard', 10]]);
     assert.equal(emitted.length, 0);
 });
+
+test('fallback: with no room sprite list, a static NPC found via the manager (_sprite) stays calm', () => {
+    hostileSet.clear();
+    const bed = npcSprite('patient_bed2', { staticSprite: true });
+    const hits = [];
+    const combat = { applyDamage: (id, d) => hits.push([id, d]) };
+    const oldMgr = window.npcManager;
+    window.rooms = {};
+    window.npcManager = { getNPC: (id) => (id === 'patient_bed2' ? { _sprite: bed } : null) };
+    emitted.length = 0;
+    try { silently(() => landPunch(combat, 'patient_bed2', 10)); } finally { window.npcManager = oldMgr; }
+    assert.equal(window.npcHostileSystem.isNPCHostile('patient_bed2'), false, 'stays calm via the fallback');
+    assert.deepEqual(emitted.map((e) => e.type), ['npc_attacked:patient_bed2']);
+});
+
+test('the sprite passed in by the swing is used first, even with no rooms and no manager', () => {
+    hostileSet.clear();
+    const bed = npcSprite('patient_bed5', { staticSprite: true });
+    window.rooms = {};
+    silently(() => landPunch({ applyDamage() {} }, 'patient_bed5', 10, undefined, bed));
+    assert.equal(window.npcHostileSystem.isNPCHostile('patient_bed5'), false);
+});
