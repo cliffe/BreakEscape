@@ -66,8 +66,11 @@ test('4: the rack note is not named a handwritten note', () => {
 test('5: the 85,000 pound email itemises to its total', () => {
     const e = textStarting('From: Gary Whitlock');
     for (const a of ['£52,000', '£14,000', '£19,000', '£85,000']) assert.ok(e.text.includes(a), a);
-    const n = (a) => Number(a.replace(/[£,]/g, ''));
-    assert.equal(n('£52,000') + n('£14,000') + n('£19,000'), n('£85,000'));
+    const m = e.text.match(/Costed at £([\d,]+): [^£]*£([\d,]+), [^£]*£([\d,]+), [^£]*£([\d,]+)\./);
+    assert.ok(m, 'costing line present');
+    const [total, a, b, c] = m.slice(1).map(x => Number(x.replace(/,/g, '')));
+    assert.equal(a + b + c, total);
+    assert.equal(total, 85000);
 });
 
 test('6: the deferral is dated 12 November everywhere and the board gives one reason', () => {
@@ -132,4 +135,35 @@ test('9: no old term anywhere in player-facing text', { skip: 'enable at the end
     };
     walk(SC, '');
     for (const s of strings) assert.doesNotMatch(s, /escrow|key material|staging cache|offline set/i, s.slice(0, 80));
+});
+
+test('10: slice 1 review fixes: the old wording is gone and the new is in', () => {
+    const gary = ink('m02_npc_gary_whitlock.ink');
+    const notes = findAll(SC.rooms, n => n.name === 'Backup Server SSH Notes')[0];
+    assert.ok(notes, 'SSH notes object');
+    assert.doesNotMatch(notes.text, /keep meaning to rotate/);
+    assert.match(notes.text, /The firmware will not let me change it/);
+    const reward = findAll(SC.rooms, n => typeof n.observations === 'string' && n.observations.startsWith('Lifted from Gary'))[0];
+    assert.ok(reward, 'crib sheet reward');
+    assert.doesNotMatch(reward.observations, /nobody ever acted on|reused admin password/);
+    assert.match(reward.observations, /admin login nobody can change/);
+    const panel = findAll(SC.rooms, n => typeof n.value === 'string' && n.value.startsWith('EMERGENCY POWER STATUS') && n.value.includes('changeover still locked out'));
+    assert.ok(panel.length >= 1, 'recovery variant present');
+    for (const p of panel) {
+        assert.doesNotMatch(p.value, /returning to mains|Backup load easing/);
+        assert.match(p.value, /Critical systems coming back online:/);
+        assert.match(p.value, /Still on generator until the changeover is released\./);
+    }
+    assert.ok(!/left the backup server unpatched/.test(RAW));
+    assert.ok(RAW.includes('left the old backup appliance in service'));
+    assert.ok(!/Never rotated/.test(gary));
+    assert.ok(gary.includes("Can't be changed."));
+    assert.ok(gary.includes("The firmware won't let me change it."));
+    assert.ok(!RAW.includes('their inside man'));
+    assert.ok(RAW.includes('their inside contact --'));
+    const directory = textStarting("ST. CATHERINE'S -- CORRIDOR DIRECTORY");
+    assert.ok(directory.text.includes('Emergency Store\nfar end of Ward 3'));
+    const snags = textStarting('ESTATES -- INTERNAL AUDIT, OUTSTANDING SNAGS');
+    assert.ok(snags.text.includes('Emergency store, keypad safe'));
+    assert.ok(!/emergency equipment stor/i.test(`${directory.text} ${snags.text}`));
 });

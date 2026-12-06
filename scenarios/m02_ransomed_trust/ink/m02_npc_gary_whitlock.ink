@@ -286,7 +286,7 @@ Gary Whitlock: There. It's got my name on it, so don't make me look daft.
 
 Narrator: {password_hints_found: He glances at the bare patch by the monitor where the list was.|He taps the password list by the monitor.}
 
-Gary Whitlock: Shared admin credential on the backup box. Never rotated. Three candidates on that list. Don't make me read them out.
+Gary Whitlock: Vendor's admin account on the backup box. Can't be changed. Three candidates on that list. Don't make me read them out.
 
 Gary Whitlock: It's on my list. That list is four years long.
 
@@ -431,7 +431,7 @@ Gary Whitlock: And now you've walked in with one of them in your hand.
 
 Narrator: {password_hints_found: He glances at the bare patch by the monitor where the list was.|He nods at the password list by the monitor.}
 
-Gary Whitlock: The backup box login's on that list. Never rotated. I know how that looks. Put it in the report. Put all of it in.
+Gary Whitlock: The backup box login's on that list. The firmware won't let me change it. I know how that looks. Put it in the report. Put all of it in.
 
 -> offer_cabinet
 
