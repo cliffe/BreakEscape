@@ -190,18 +190,45 @@ module BreakEscape
       assert_empty HidingSpots.drawn_decor(map, 'k', sc)
     end
 
-    # The four staff-room maps whose fridge sits on the tables layer (a table object, so a
-    # stacked microwave or kettle draws above it): the server must see the fridge.
-    TABLES_FRIDGES = { 'room_aes_ops' => 4, 'room_ca20_cafe' => 2, 'room_qdc_break' => 2, 'room_uni_staff' => 14 }.freeze
+    # Real maps whose fridge or espresso machine sits on the tables layer (a table object, so a
+    # stacked microwave or kettle draws above it): the server must see it. Six objects: the four
+    # staff-room maps, m02's hospital staff room (test_needs_sims) and m08's HQ break room.
+    TABLES_DISPENSERS = {
+      'room_aes_ops' => [4, 'undercounter_fridge1', 'fridge'],
+      'room_ca20_cafe' => [2, 'undercounter_fridge1', 'fridge'],
+      'room_qdc_break' => [2, 'undercounter_fridge1', 'fridge'],
+      'room_uni_staff' => [14, 'undercounter_fridge1', 'fridge'],
+      'room_hospital_staff' => [5, 'undercounter_fridge1', 'fridge'],
+      'room_hq_break' => [4, 'qdc_espresso1', 'coffee']
+    }.freeze
 
-    TABLES_FRIDGES.each do |room_type, tiled_id|
-      test "resolve: the real #{room_type} map's tables-layer fridge is a dispenser" do
+    TABLES_DISPENSERS.each do |room_type, (tiled_id, image, kind)|
+      test "resolve: the real #{room_type} map's tables-layer #{image} is a dispenser" do
         sc = { 'rooms' => { 'r' => { 'type' => room_type, 'objects' => [] } } }
         spot = HidingSpots.drawn_decor(Dispensers.load_map(room_type), 'r', sc, with_tables: true).find { |d| d[:tiled_id] == tiled_id }
         assert spot, 'object is on the tables layer and has an image'
-        assert_equal 'undercounter_fridge1', spot[:image]
-        assert_equal({ kind: 'fridge', room_id: 'r' }, Dispensers.resolve(sc, spot[:id]))
+        assert_equal image, spot[:image]
+        assert_equal({ kind: kind, room_id: 'r' }, Dispensers.resolve(sc, spot[:id]))
       end
+    end
+
+    test 'resolve: a non-dispenser on the tables layer is refused, fake map and real map' do
+      sc = { 'rooms' => { 'k' => { 'type' => 'fake', 'objects' => [] } } }
+      fake = fake_map('tables' => [{ 'id' => 9, 'gid' => 3 }]).tap do |m|
+        m['tilesets'][0]['tiles'] << { 'id' => 2, 'image' => 'tables/desk1.png' }
+      end
+      assert_nil Dispensers.resolve(sc, 'k_desk1_9', map_loader: ->(_t) { fake })
+      # A fridge name joined to the desk's Tiled id does not match the server-derived image
+      assert_nil Dispensers.resolve(sc, 'k_qdc_fridge1_9', map_loader: ->(_t) { fake })
+
+      # room_aes_ops: desk1 is tables object 6, the sink counter object 3, the fridge object 4
+      real = { 'rooms' => { 'r' => { 'type' => 'room_aes_ops', 'objects' => [] } } }
+      %w[r_desk1_6 r_kitchen_counter_sink1_3].each { |id| assert_nil Dispensers.resolve(real, id), id }
+      assert_nil Dispensers.resolve(real, 'r_undercounter_fridge1_6'), 'fridge name on a desk id'
+      assert_nil Dispensers.resolve(real, 'r_undercounter_fridge1_3'), 'fridge name on the sink counter id'
+      assert_nil Dispensers.resolve(real, 'x_undercounter_fridge1_4'), 'wrong room prefix'
+      assert_nil Dispensers.resolve(real, 'r_undercounter_fridge1_999'), 'unknown id'
+      assert_equal({ kind: 'fridge', room_id: 'r' }, Dispensers.resolve(real, 'r_undercounter_fridge1_4'))
     end
 
     test 'resolve: the Tiled twin a scenario object takes over is not decor (HidingSpots.drawn_decor)' do

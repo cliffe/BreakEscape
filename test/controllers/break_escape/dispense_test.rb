@@ -60,7 +60,9 @@ module BreakEscape
             'objects' => [
               { 'type' => 'coffee_machine', 'id' => 'lobby_coffee', 'name' => 'Lobby coffee', 'takeable' => false }
             ]
-          }
+          },
+          # room_aes_ops.json: undercounter_fridge1 is a tables-layer object 4, desk1 object 6
+          'ops' => { 'type' => 'room_aes_ops', 'connections' => { 'south' => 'office' }, 'objects' => [] }
         }
       }
     end
@@ -70,7 +72,7 @@ module BreakEscape
         mission: break_escape_missions(:ceo_exfil),
         player: break_escape_demo_users(:test_user),
         scenario: scenario,
-        player_state: { 'currentRoom' => 'office', 'unlockedRooms' => %w[office kitchen] }
+        player_state: { 'currentRoom' => 'office', 'unlockedRooms' => %w[office kitchen ops] }
       )
     end
 
@@ -232,6 +234,18 @@ module BreakEscape
       assert_equal [], inventory
       # The readable fridge (readable: true and text only) still offers Take, as the client does
       assert_equal true, dispense('kitchen_fridge')['success']
+    end
+
+    test 'a fridge on the tables layer of a map dispenses; a desk on the same layer is refused' do
+      body = dispense('ops_undercounter_fridge1_4')
+      assert_response :success
+      assert_equal true, body['success']
+      assert_equal 'fridge', body['kind']
+      assert_equal 1, inventory.size
+      body = dispense('ops_desk1_6')
+      assert_response :not_found
+      assert_equal 'not_a_dispenser', body['reason']
+      assert_equal 1, inventory.size
     end
 
     # ─── M1: dispense holds the row lock ─────────────────────────────────────────

@@ -181,8 +181,9 @@ module BreakEscape
     end
 
     # Every Tiled object the client draws as decor in a room, with the skips it applies first
-    # (core/rooms.js: items and table_items layers only, so never the conditional_* layers, which
-    # draw only as a scenario object; image name from the tileset; items whose base type is a
+    # (core/rooms.js: the items and table_items layers by default, so never the conditional_*
+    # layers, which draw only as a scenario object; the tables layer too when with_tables is set,
+    # see below; image name from the tileset; items whose base type is a
     # start-inventory type skipped; and a scenario object with no explicit position takes over
     # the first Tiled item of its type). Plant hiding and dispensers (Dispensers.resolve_decor)
     # both resolve a decor id here. Returns [{ id:, image:, tiled_id: }] in layer order.
