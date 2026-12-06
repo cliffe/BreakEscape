@@ -394,6 +394,8 @@ test('a non-takeable note opened from a session device is not added to the inven
         setup();
         const adds = [];
         window.addToInventory = (s) => { adds.push(s); };
+        // the return on close adds through takeNoteAndAnnounce (the real inventory.js sets it on window)
+        const realTake = window.takeNoteAndAnnounce; window.takeNoteAndAnnounce = window.addToInventory;
         window.handleObjectInteraction = (sprite) => { sprite.scenarioData.takeable = false; }; // as interactions.js does
         const note = { id: 'box_note', type: 'notes', name: 'Desk note', takeable, readable: true, text: 'x' };
         const mg = new ContainerMinigame(document.getElementById('mg'), {
@@ -403,5 +405,6 @@ test('a non-takeable note opened from a session device is not added to the inven
         returnToContainerAfterNotes();
         assert.equal(adds.length, expected, `takeable ${takeable}: add calls`);
         delete window.addToInventory; delete window.handleObjectInteraction;
+        if (realTake) window.takeNoteAndAnnounce = realTake; else delete window.takeNoteAndAnnounce;
     }
 });

@@ -8,6 +8,7 @@ import { handleUnlock } from './unlock-system.js';
 import { handleDoorInteraction } from './doors.js';
 import { collectFingerprint, handleBiometricScan } from './biometrics.js';
 import { addToInventory, createItemIdentifier } from './inventory.js';
+import * as inventoryModule from './inventory.js';
 import { playUISound, playGameSound } from './ui-sounds.js';
 import { applyActions } from './apply-actions.js';
 // Namespace import: harnesses stub apply-actions.js with applyActions only, and the gated
@@ -2193,18 +2194,14 @@ export function handleObjectInteraction(sprite) {
             }
 
             if (data.takeable) {
-                playUISound('item');
-                if (window.eventDispatcher) {
-                    window.eventDispatcher.emit(`item_picked_up:${data.type}`, {
-                        itemType: data.type,
-                        itemName: data.name,
-                        itemId: data.id,
-                        collectionGroup: data.collection_group || null,
-                        roomId: window.currentPlayerRoom
-                    });
-                }
+                const takeableBefore = sprite.scenarioData.takeable;
                 sprite.scenarioData.takeable = false; // Prevent re-firing
-                addToInventory(sprite); // Register with server (UI slot skipped in inventory.js)
+                // Store it on the server first; the pickup sound and item_picked_up follow only
+                // when the add succeeded, and a failed add makes the note takeable again. Not
+                // awaited: the reader opens at once. (UI slot skipped in inventory.js.)
+                // A harness that stubs inventory.js without the helper keeps the bare add.
+                Promise.resolve((inventoryModule.takeNoteAndAnnounce || addToInventory)(sprite, takeableBefore))
+                    .catch(err => console.warn('[Interaction] note take failed:', err));
             }
             if (window.startNotesMinigame) {
                 // A filed item opens the same page but is not added to the Notepad.
@@ -2246,7 +2243,12 @@ export function handleObjectInteraction(sprite) {
             name: data.name,
             identifier: createItemIdentifier(sprite.scenarioData)
         });
-        playUISound('item');
+        // A notes-family item taken from a container (a gameDisplay note) is announced by
+        // takeNoteAndAnnounce once the server has stored it: no sound before the answer, and
+        // it is counted even if the return on close is replaced
+        const fromContainerNote = !!window.pendingContainerReturn && /^notes\d*$/.test(data.type || '')
+            && typeof inventoryModule.takeNoteAndAnnounce === 'function';
+        if (!fromContainerNote) playUISound('item');
         // KNOWN BUG, deliberately left as-is: addToInventory is async, so this
         // holds a Promise, which is always truthy -- the early return below has
         // never once fired. Awaiting it would need handleObjectInteraction to
@@ -2256,7 +2258,9 @@ export function handleObjectInteraction(sprite) {
         // behavioural change to the pickup path and wants a playtest behind it,
         // not a blind edit. Fixing it is tracked separately from the giveItem
         // item-loss fix that changed addToInventory's return contract.
-        const added = addToInventory(sprite);
+        const added = fromContainerNote
+            ? inventoryModule.takeNoteAndAnnounce(sprite, data.takeable)
+            : addToInventory(sprite);
         // Every pickup says so ("Picked up <name>"), not only the few types with a
         // toast of their own (inventory.js announcePickup)
         Promise.resolve(added).then(res => {
