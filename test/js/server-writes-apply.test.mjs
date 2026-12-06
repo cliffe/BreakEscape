@@ -22,8 +22,9 @@ copy('api-client.js', 'api-client.mjs', toMjs);
 copy('state-sync.js', 'state-sync.mjs', toMjs);
 copy('systems/global-writer.js', 'global-writer.mjs');
 copy('utils/aim-closed-by-skip.js', 'aim-closed-by-skip.mjs');
+copy('utils/desktop-app.js', 'desktop-app.mjs');
 copy('systems/objectives-manager.js', 'objectives-manager.mjs',
-  s => s.split("'../utils/aim-closed-by-skip.js'").join("'./aim-closed-by-skip.mjs'"));
+  s => s.split("'../utils/aim-closed-by-skip.js'").join("'./aim-closed-by-skip.mjs'").split("'../utils/desktop-app.js'").join("'./desktop-app.mjs'"));
 copy('ui/objectives-panel.js', 'objectives-panel.mjs',
   s => s.split("'../utils/aim-closed-by-skip.js'").join("'./aim-closed-by-skip.mjs'").split("'../utils/display-dashes.js'").join("'./display-dashes.mjs'").split("'./modal-stack.js'").join("'./modal-stack.mjs'").split("'./hud-lanes.js'").join("'./hud-lanes.mjs'"));
 copy('ui/hud-lanes.js', 'hud-lanes.mjs');

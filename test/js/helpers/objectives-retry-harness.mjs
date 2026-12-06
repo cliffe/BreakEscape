@@ -208,6 +208,7 @@ export function makeHarness(answer, o = {}) {
     emit: (name, data) => dispatcher.emit(name, data),
     eventCount: (name) => events.filter((e) => e.name === name).length,
     fireOnline: () => Promise.all(onlineListeners.map((fn) => fn())),
+    windowListeners: (type) => (winListeners[type] || []).length,
     fireVisibility: () => visibilityListeners.forEach((fn) => fn()),
     setVisibility: (v) => { doc.visibilityState = v; },
     alertTitles: () => alerts.map((a) => a[2]),

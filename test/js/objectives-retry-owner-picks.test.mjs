@@ -38,6 +38,7 @@ test('P10 beforeunload is attached only while a transient retry is queued, and r
   await h.m.drainRetryQueue();
   assert.equal(h.m.retryQueue.size, 0);
   assert.equal(guards(h), 0, 'drained: the listener is gone');
+  assert.equal(h.windowListeners('beforeunload'), 0, 'drained: removeEventListener ran');
 });
 
 test('P10b a retryable evidence refusal alone does not raise the prompt', async (t) => {
@@ -53,8 +54,10 @@ test('P10c a re-initialise removes the prompt', async (t) => {
   t.after(h.stop);
   await h.m.completeTask('a');
   assert.equal(guards(h), 1);
+  assert.equal(h.windowListeners('beforeunload'), 1);
   h.m.initialize([{ aimId: 'z', title: 'Z', status: 'active', order: 0, tasks: plainTasks('z') }]);
   assert.equal(guards(h), 0);
+  assert.equal(h.windowListeners('beforeunload'), 0, 're-initialise: no beforeunload listener left');
 });
 
 test('P11 one quiet toast when retries reach the slow tail, not repeated, shown again in a new outage', async (t) => {
@@ -81,4 +84,90 @@ test('P11 one quiet toast when retries reach the slow tail, not repeated, shown 
   bad = true;
   await h.m.completeTask('b');
   assert.ok(await waitFor(() => slowToasts(h).length === 2, { timeout: 3000 }), 'new outage, new notice');
+});
+
+test('P12 no prompt in an app window (desktop shell): a cancelled unload would block the close silently', async (t) => {
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [5000],
+    navigator: { userAgent: 'Mozilla/5.0 HacktivityApp/1.0.15 (game=break_escape; edition=steam)' } });
+  t.after(h.stop);
+  await h.m.completeTask('a');
+  assert.ok(h.m.retryQueue.has('a'));
+  assert.equal(h.windowListeners('beforeunload'), 0, 'no listener attached');
+  assert.equal(guards(h), 0);
+});
+
+test('P13 a server credit on a queued id closes the outage, so the next outage shows the slow notice again', async (t) => {
+  let bad = true;
+  const h = makeHarness(() => (bad ? FIVE_XX : OK), {
+    tasks: plainTasks('a', 'b'), delays: [10], set: { _retryMaxTimedAttempts: 2 },
+  });
+  t.after(h.stop);
+  await h.m.completeTask('a');
+  assert.ok(await waitFor(() => slowToasts(h).length === 1, { timeout: 3000 }), 'A reaches the tail: notice');
+  h.m.stopRetryTimer();
+  // The server credits A on a sync answer: A is completed but still in the queue until pruned.
+  assert.equal(h.m.applyServerCompletedTask('a'), true);
+  assert.equal(h.m.retryQueue.has('a'), false, 'credited id left the queue');
+  assert.equal(h.m._slowNoticeShown, false, 'outage over: flag reset');
+  assert.equal(h.windowListeners('beforeunload'), 0);
+  // B fails before any timer for A could have fired.
+  await h.m.completeTask('b');
+  h.m._armRetryTimer();
+  assert.ok(await waitFor(() => slowToasts(h).length === 2, { timeout: 3000 }), 'B outage shows its own notice');
+});
+
+test('P13b a skip closes the outage too', async (t) => {
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [5000] });
+  t.after(h.stop);
+  await h.m.completeTask('a');
+  assert.equal(h.windowListeners('beforeunload'), 1);
+  h.m.applyServerSkippedTasks(['a']);
+  assert.equal(h.windowListeners('beforeunload'), 0, 'skipped by the server: guard off');
+  const h2 = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [5000] });
+  t.after(h2.stop);
+  await h2.m.completeTask('a');
+  h2.win.breakEscapeConfig.gameId = null;
+  await h2.m.skipTask('a');
+  assert.equal(h2.windowListeners('beforeunload'), 0, 'skipTask: guard off');
+});
+
+test('P14 slow notice waits for a visible tab, does not use up the flag, and is never folded', async (t) => {
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [10], set: { _retryMaxTimedAttempts: 2 } });
+  t.after(h.stop);
+  h.setVisibility('hidden');
+  await h.m.completeTask('a');
+  assert.ok(await waitFor(() => (h.m._retryAttempts.get('a') || 0) >= 2, { timeout: 3000 }), 'fast attempts ran hidden');
+  await tick(50);
+  assert.equal(slowToasts(h).length, 0, 'hidden: no toast');
+  assert.equal(h.m._slowNoticeShown, false, 'flag not used up');
+  h.setVisibility('visible');
+  h.fireVisibility();
+  assert.equal(slowToasts(h).length, 1, 'shown on return');
+  assert.equal(slowToasts(h)[0][4].keep, true, 'fold-protected');
+  h.fireVisibility();
+  assert.equal(slowToasts(h).length, 1, 'once');
+});
+
+test('P15 conclusion runs one final quiet drain and takes the prompt off when nothing transient remains', async (t) => {
+  let bad = true;
+  const h = makeHarness(() => (bad ? FIVE_XX : OK), { tasks: plainTasks('a'), delays: [5000] });
+  t.after(h.stop);
+  await h.m.completeTask('a');
+  assert.equal(h.windowListeners('beforeunload'), 1);
+  bad = false;
+  const before = h.alerts.length;
+  h.m.handleMissionConcluded({ aimId: 'x', title: 'X' });
+  assert.ok(await waitFor(() => h.m.taskIndex.a.status === 'completed', { timeout: 3000 }), 'final drain saved it');
+  await tick(10);
+  assert.equal(h.windowListeners('beforeunload'), 0, 'guard removed');
+  assert.equal(h.alerts.length, before, 'quiet: no toast over the credits ' + JSON.stringify(h.alerts.slice(before)));
+});
+
+test('P15b conclusion with a save that still fails keeps the prompt (the save is still pending)', async (t) => {
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [5000] });
+  t.after(h.stop);
+  await h.m.completeTask('a');
+  h.m.handleMissionConcluded({ aimId: 'x', title: 'X' });
+  await tick(30);
+  assert.equal(h.windowListeners('beforeunload'), 1);
 });
