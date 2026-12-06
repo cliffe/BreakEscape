@@ -32,10 +32,10 @@ VAR ca03_rang_caller_number = false
             - else:
                 Darren Price: You turned away the prompt that mattered, so the account held. One or two others slipped by, and the debrief walks you through them.
             }
-            Darren Price: A prompt you didn't start is one to report, not approve. Number matching stops a careless tap cold.
+            Darren Price: A prompt you didn't start is one to deny and report, whatever the hour.
         - else:
-            Darren Price: That approval went through, so a stranger was in your account, with your service desk access, from a computer you've never used.
-            Darren Price: A prompt you didn't start is one to report, not approve. Number matching stops a careless tap cold.
+            Darren Price: That approval went through, and the prompt came from outside the UK at 02:14, so a stranger could have been in your account.
+            Darren Price: A prompt you didn't start is one to deny and report, whatever the hour.
         }
         { not ca03_gordon_rang_back:
             Darren Price: You didn't ring Gordon back before you decided.
