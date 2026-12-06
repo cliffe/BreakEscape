@@ -693,7 +693,7 @@ Val Okonkwo: I've raised it twice. Twice I've been told it's "crisis protocol" b
     Val Okonkwo: There was. A fire drill nobody had scheduled. #delivery: stopping dead, suddenly serious
     Val Okonkwo: Six weeks ago, half two in the morning. Everybody goes the same way in a drill. Out.
     Val Okonkwo: Two men in high-vis, "facilities", went the other way. Up the north corridor, towards the comms relay and the server room.
-    Val Okonkwo: Panel said fire, so I unlocked the north doors myself. Somebody rang down and said facilities had it in hand.
+    Val Okonkwo: Panel said fire, and the north doors released on their own. I never touched them. Somebody rang down and said facilities had it in hand.
     #set_global:insider_evidence_partial:true
     Val Okonkwo: Six weeks that's itched at me. Two men walking the wrong way through a fire.
     -> reeves_questions

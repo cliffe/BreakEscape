@@ -260,7 +260,7 @@ Dr. Sarah Kim: Gary is the best administrator this hospital has, and I've spent 
 #unlock_task:learn_about_scapegoating
 Dr. Sarah Kim: He's going to be sacked. I don't think I get to make that decision any more. The paperwork will say "implementation failure".
 
-Dr. Sarah Kim: And what will finish me, when I'm old, is that he'll believe it was my idea.
+Dr. Sarah Kim: And the worst of it is, he'll believe it was my idea.
 
 + [Was it?]
     Dr. Sarah Kim: No.
@@ -271,7 +271,7 @@ Dr. Sarah Kim: And what will finish me, when I'm old, is that he'll believe it w
 + [Then go and tell him. It costs you nothing.]
     # influence_increased
     Dr. Sarah Kim: When the wards are back.
-    Dr. Sarah Kim: If I go in now, I'm asking him to forgive me while his patients are on generators. That's management, dressed as an apology.
+    Dr. Sarah Kim: If I go in now, I'm asking him to forgive me while his patients are on generators.
     ~ hub_quiet = true
     -> hub
 

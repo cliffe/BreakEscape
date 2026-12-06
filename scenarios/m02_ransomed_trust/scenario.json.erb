@@ -2155,7 +2155,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ward_recovering",
               "condition": "value === true && !globalVars.ward_nurse_ko",
               "onceOnly": true,
-              "bark": "Monitors are back. I can see the whole row again. Thank God.",
+              "bark": "First monitors are coming back. Thank God.",
               "barkDelay": 3200
             },
 <%# S7a, the strike (PLAN_R5 2.3.3-2.3.5). Barks only: Doyle registers when the ward loads,
@@ -2226,7 +2226,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:restore_aftermath_shown",
               "condition": "value === true && globalVars.slow_path_window_open === true && !globalVars.ward_recovering && !globalVars.ward_nurse_ko",
               "onceOnly": true,
-              "bark": "Eight hours, then. Bay B's calling families.",
+              "bark": "Word is eight hours. Bay B's calling families.",
               "barkDelay": 300
             },
             {
@@ -2249,7 +2249,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:restore_aftermath_shown",
               "condition": "value === true && globalVars.ward_recovering === true && !globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_nurse_ko",
               "onceOnly": true,
-              "bark": "Four hours, then. Bay B's calling families.",
+              "bark": "Word is four hours. Bay B's calling families.",
               "barkDelay": 300
             },
             {
