@@ -1,0 +1,21 @@
+{
+  "key": "e05d7587a2f472d29492cb7acd4d99ab",
+  "npc": "ghost",
+  "text": "It changes nothing.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:53:16Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/e05d7587a2f472d29492cb7acd4d99ab.mp3",
+    "clean_md5": "3ca503f952a1faeb8c7eb7c200377ff9",
+    "baked_md5": "a617224bfe9c35138542d33987a69665",
+    "baked": "2026-12-06"
+  }
+}

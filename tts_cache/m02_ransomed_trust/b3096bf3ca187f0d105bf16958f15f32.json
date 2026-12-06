@@ -1,0 +1,21 @@
+{
+  "key": "b3096bf3ca187f0d105bf16958f15f32",
+  "npc": "ghost",
+  "text": "Then I'll read it when they do.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:53:24Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/b3096bf3ca187f0d105bf16958f15f32.mp3",
+    "clean_md5": "9c9bcd56f5ca44c6b8eab92b9a1b0aca",
+    "baked_md5": "5045a1874f4f410afafcef5521be5471",
+    "baked": "2026-12-06"
+  }
+}

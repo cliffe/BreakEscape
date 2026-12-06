@@ -40,6 +40,13 @@ put('systems/inventory-menu.mjs', readFileSync(join(js, 'systems/inventory-menu.
     .split("'../utils/conditional-text.js'").join(`'${stub('export const resolveObjectField = (o, f) => o?.[f];')}'`)
     .split("'./consumables.js'").join(`'${stub('export const consumableHealAmount = () => 0; export const consumableKind = () => null;')}'`));
 
+// The panel scene with its framework imports stubbed: only renderList is exercised.
+put('minigames/wifi-panel/wifi-panel-minigame.mjs', readFileSync(join(js, 'minigames/wifi-panel/wifi-panel-minigame.js'), 'utf8')
+    .split("'../framework/base-minigame.js'").join(`'${stub('export class MinigameScene {}')}'`)
+    .split("'../framework/minigame-manager.js'").join(`'${stub('export const MinigameFramework = { registerScene() {} };')}'`)
+    .split("'../inbox-triage/triage-kinds.js'").join(`'${stub('export function wifiRow(o){ const li = document.createElement("li"); li.textContent = (o.ssid || "") + "|" + (o.note || ""); return li; }')}'`)
+    .split("'../landing-page-builder/landing-page-render.js'").join(`'${stub('export const renderLandingPage = () => ({ root: document.createElement("div") });')}'`));
+
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
@@ -47,6 +54,7 @@ window.gameState = { globalVariables: {} };
 const { wifiPanel } = await import(pathToFileURL(join(dir, 'systems/wifi-panel.js')));
 const { NetworkLinks } = await import(pathToFileURL(join(dir, 'systems/network-links.js')));
 const { PasswordMinigame } = await import(pathToFileURL(join(dir, 'minigames/password/password-minigame.js')));
+const { WifiPanelMinigame } = await import(pathToFileURL(join(dir, 'minigames/wifi-panel/wifi-panel-minigame.mjs')));
 const { applyActions } = await import(pathToFileURL(join(dir, 'systems/apply-actions.mjs')));
 const { inventoryMenuFor } = await import(pathToFileURL(join(dir, 'systems/inventory-menu.mjs')));
 
@@ -88,6 +96,30 @@ test('extra rows follow the access points and write one global', () => {
     wifiPanel.pickExtra('hotspot');
     assert.equal(window.gameState.globalVariables.ca20_hotspot_used, true);
     assert.deepEqual(window.clicked, []);
+});
+
+test('only the latest joined network reads Joined, a hotspot row included', () => {
+    world({ a: ap({ id: 'guest', ssid: 'G', wifiSignal: 2 }), b: ap({ id: 'copy', ssid: 'G', wifiSignal: 4 }) });
+    window.networkLinks.heldAt = (id) => ({ guest: {}, copy: {} })[id] || null;
+    const extra = [{ id: 'hotspot', ssid: 'Work phone hotspot', signal: 3, setGlobal: 'ca20_hotspot_used' }];
+    const joined = () => wifiPanel.rows(extra).filter(r => r.joined).map(r => r.apId || r.extraId);
+    wifiPanel._resetCurrent();
+    assert.deepEqual(joined().sort(), ['copy', 'guest'], 'after a reload nothing is current, so held ones read Joined as before');
+    const handlers = {};
+    const before = window.eventDispatcher;
+    window.eventDispatcher = { on: (n, f) => { handlers[n] = f; }, emit() {} };
+    wifiPanel._attached = false;
+    wifiPanel.attach();
+    handlers.network_joined({ apId: 'copy' });
+    assert.deepEqual(joined(), ['copy']);
+    handlers.network_joined({ apId: 'guest' });
+    assert.deepEqual(joined(), ['guest'], 'a later join moves the mark');
+    wifiPanel._config = { extraRows: extra };
+    wifiPanel.pickExtra('hotspot');
+    assert.deepEqual(joined(), ['hotspot'], 'the hotspot takes it, and keeps it when the panel reopens');
+    wifiPanel._resetCurrent();
+    window.eventDispatcher = before;
+    wifiPanel._attached = false;
 });
 
 test('pick closes the panel, then makes the access point click', async () => {
@@ -195,4 +227,56 @@ test('the keyed path: the real password minigame joins through the real network-
     assert.deepEqual(opened, [], 'no network view for a wifiLinkItem:false access point');
     assert.equal(pw.gameResult.success, true);
     assert.equal(pw.gameResult.join.action, 'joined');
+});
+
+test('the hotspot row keeps its Joined text and class when the panel is reopened', () => {
+    world({ a: ap({ id: 'guest', ssid: 'G', wifiSignal: 2 }) });
+    const extra = [{ id: 'hotspot', ssid: 'Work phone hotspot', signal: 3, setGlobal: 'ca20_hotspot_used' }];
+    wifiPanel._resetCurrent();
+    wifiPanel._config = { extraRows: extra };
+    window.wifiPanel = wifiPanel;
+    const render = () => {
+        const fake = { extraRows: extra, pane: document.createElement('div'), addEventListener() {}, choose() {} };
+        WifiPanelMinigame.prototype.renderList.call(fake);
+        return [...fake.pane.querySelectorAll('li.wifi-panel-row')];
+    };
+    const hot = (rows) => rows.find((li) => li.dataset.extraId === 'hotspot');
+    assert.equal(hot(render()).classList.contains('wifi-panel-row-joined'), false, 'not joined yet');
+    wifiPanel.pickExtra('hotspot');
+    // a brand new instance, as when the panel is closed and opened again
+    const li = hot(render());
+    assert.match(li.textContent, /\|Joined$/);
+    assert.equal(li.classList.contains('wifi-panel-row-joined'), true);
+    wifiPanel._resetCurrent();
+});
+
+test('attach clears the current network, so a new game does not inherit the last one', () => {
+    world({ a: ap({ id: 'guest', ssid: 'G', wifiSignal: 2 }) });
+    const handlers = {};
+    const before = window.eventDispatcher;
+    window.eventDispatcher = { on: (n, f) => { handlers[n] = f; }, emit() {} };
+    wifiPanel._resetCurrent();
+    wifiPanel._attached = false;
+    wifiPanel.attach();
+    handlers.network_joined({ apId: 'guest' });
+    window.networkLinks.heldAt = () => null;
+    assert.equal(wifiPanel.rows()[0].joined, true);
+    wifiPanel._attached = false;
+    wifiPanel.attach();
+    assert.equal(wifiPanel.rows()[0].joined, false, 'nothing current after a re-attach, and nothing held');
+    window.eventDispatcher = before;
+    wifiPanel._attached = false;
+});
+
+test('choosing the hotspot again still emits its global, so the scenario sees the move back', () => {
+    world({ a: ap({ id: 'guest', ssid: 'G', wifiSignal: 1 }) });
+    const emitted = [];
+    const before = window.eventDispatcher;
+    window.eventDispatcher = { on() {}, emit: (n) => emitted.push(n) };
+    wifiPanel._config = { extraRows: [{ id: 'hotspot', ssid: 'H', signal: 3, setGlobal: 'ca20_hotspot_used' }] };
+    wifiPanel.pickExtra('hotspot');
+    wifiPanel.pickExtra('hotspot');
+    assert.equal(emitted.filter((n) => n === 'global_variable_changed:ca20_hotspot_used').length, 2);
+    wifiPanel._resetCurrent();
+    window.eventDispatcher = before;
 });

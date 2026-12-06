@@ -1,0 +1,21 @@
+{
+  "key": "bbdb590cdf88b98ba995fd499f0976d2",
+  "npc": "ghost",
+  "text": "Send them. Unredacted. From the comms relay in the boardroom.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:55:01Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/bbdb590cdf88b98ba995fd499f0976d2.mp3",
+    "clean_md5": "907ad862dbf626b8be303dc942c3ed06",
+    "baked_md5": "2405e0a612abfb2c2cc2df6ad66a45ec",
+    "baked": "2026-12-06"
+  }
+}

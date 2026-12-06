@@ -1,0 +1,21 @@
+{
+  "key": "32b223addf1be29bc2dde6712d28b599",
+  "npc": "ghost",
+  "text": "So they didn't.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:53:05Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/32b223addf1be29bc2dde6712d28b599.mp3",
+    "clean_md5": "d53d7770d6c4b770066703808ace1f42",
+    "baked_md5": "f05d4900adb707d7b9961a38f41a0b13",
+    "baked": "2026-12-06"
+  }
+}

@@ -334,6 +334,13 @@ const barkGateOk = (m, sc) => {
     return /kit_quiet === true/.test(c) && !/!globalVars\.kit_ca\d+_done/.test(c) && c.includes(`globalVars.kit_${ep}_${key} === '${path}'`) && c.includes(`globalVars.kit_${ep}_out === true`);
   }
   if (/^global_variable_changed:kit_ca\d+_\w+_choice$/.test(m.eventPattern) && hasBackstop(sc)) return /!globalVars\.kit_ca\d+_done/.test(c);
+  // ca07's two Agnieszka outcome lines (Trust: the bank cannot recall the money; Caught: IT reached Ravinder) fire once the call is
+  // done, so they key on done itself (value === true), need out and an answered call, pick their outcome from the Trust flags,
+  // and never read kit_quiet (the line is spoken after the learner has left the kiosk, quiet or not)
+  if (m.bark && m.eventPattern === 'global_variable_changed:kit_ca07_done') {
+    return c.startsWith('value === true') && c.includes('globalVars.kit_ca07_out === true') && c.includes("globalVars.kit_ca07_call_choice !== ''") &&
+      !/kit_quiet/.test(c) && m.onceOnly === true && /kit_ca07_vm_(?:trusted === true|caught === true)/.test(c);
+  }
   return /globalVars\.kit_quiet === true/.test(c);
 };
 const globalsRead = (cond) => [...String(cond || '').matchAll(/globalVars\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
@@ -998,11 +1005,11 @@ const W6 = {
   },
   ca07_voice_ceo: {
     ep: 'ca07', company: 'brightwell_foods', setPiece: 'ca07_call_on_hold', colleague: 'kit_graham_whitfield', stub: 'graham_whitfield', hostId: 'agnieszka_duda',
-    hostSpeaks: true, hostBarks: 1, staffBarks: 2,
+    hostSpeaks: true, hostBarks: 1, staffBarks: 4,   // 4: the Trust variant (chg_out_trusted) joins Graham's plain on-the-line bark, and the trust-path ask copy (chg_ca07_there_knot_ca07_call_trusted) joins the plain ask
     partner: 'kit_gwen_pritchard', partnerStub: 'gwen_pritchard', partnerGuard: 'kit_ca07_moved && kit_key_caught',
     there: 'kit_ca07_there', choice: 'kit_ca07_call_choice', silent: 'silent', knot: 'ca07_call', right: 'ringback', wrong: 'pay', values: ['ringback', 'pay', 'silent'],
     askedFirst: 'kit_ca13_asked', kioskVariants: 1, requestDelay: 5500, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
-    pcName: "Graham's PC", pron: 'his', movedSprite: 'pc1', panelEntries: 2, arrayWrap: true, walks: 1,
+    pcName: "Graham's PC", pron: 'his', movedSprite: 'pc1', panelEntries: 6, extraReads: ['kit_ca07_vm_trusted', 'kit_ca07_vm_caught', 'kit_key_caught'], arrayWrap: true, walks: 1,   // 6: the two call-choice entries plus the four Trust (vm_trusted / vm_caught) entries
     // CA lost-bark fix (Brightwell): as ca05, the follow-through pair drops !done and reads the live choice.
     followThroughNoDone: true,
   },
@@ -1499,7 +1506,10 @@ test('wave 4: no || in any kit mapping, timer or variant of the four shells; eve
       assert.ok(!String(m.condition || '').includes('||'), `${name} ${who}: no ||`);
       assert.ok(m.onceOnly === true, `${name} ${who}: onceOnly on ${m.eventPattern}`);
       // a task complete/skip keys on kit_<ep>_closed_unseen, which only the beat itself sets (ca14 Look first)
-      if (!m.completeTask && !m.skipTask) assert.ok(globalsRead(m.condition).includes(`kit_${w.ep}_out`), `${name} ${who}: ${m.eventPattern} reads the out global`);
+      // ca07's vm_trusted_clear keeps the Trust flag in step with vm_caught: it must fire whenever any later round catches the
+      // voicemail, so it deliberately has no out gate (the set mapping, which does read out, is still checked)
+      const keepsTrustFlag = who === 'host' && m.eventPattern === 'global_variable_changed:kit_ca07_vm_caught' && Object.keys(m.setGlobal || {}).join() === 'kit_ca07_vm_trusted' && m.setGlobal.kit_ca07_vm_trusted === false;
+      if (!m.completeTask && !m.skipTask && !keepsTrustFlag) assert.ok(globalsRead(m.condition).includes(`kit_${w.ep}_out`), `${name} ${who}: ${m.eventPattern} reads the out global`);
       if (/^npc_arrived/.test(m.eventPattern)) assert.ok(/data\.owner !== 'needs'/.test(m.condition), `${name} ${who}: arrival filters needs walks`);
       if (m.bark) assert.ok(barkGateOk(m, sc), `${name} ${who}: bark gate on ${m.eventPattern}`);
       if (m.patrolOverride) assert.ok(m.patrolOverride.speed === 90 && Number.isFinite(m.patrolOverride.targetTile.x), `${name} ${who}: walk speed 90`);
@@ -1600,7 +1610,11 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     assert.ok(ask.condition.includes(`!globalVars.${done}`) && ask.condition.includes(`globalVars.${ch} === ''`) && !/kit_quiet/.test(ask.condition) && ask.askCue === true && ask.askCueUntil === ch && ask.askCueMs === (ep === 'ca15' ? 90000 : 45000), `${name}: ask gated on !done and empty choice, no kit_quiet, marker lasts the reply window`);
     const rearm = cm.filter((m) => m.eventPattern === 'game_loaded');
     assert.ok(rearm.length === 3 && rearm.every((m) => m.onceOnly === true && m.delayMs === ask.delayMs && m.condition.includes(`globalVars.${w.there} === true`) && (m.condition.includes(`!globalVars.${done}`) || (LEAD_IN_NO_DONE.has(ep) && m.bark && m.targetKnot))), `${name}: three onceOnly game_loaded re-arm mappings, same delay as the ask`);
-    assert.deepEqual(cm.slice(-3), rearm, `${name}: re-arm mappings are appended last`);
+    // re-arms come after every mapping that existed before the tail keys were added; only the piece's named tailKeys (ca07's Trust
+    // bark, added after the re-arms were shipped, so no earlier mapping's index moves) may follow them, and none of those is a re-arm
+    const tailN = (readKit(`${w.company}.json`).setPieces[w.setPiece].tailKeys || []).length;
+    assert.ok(cm.slice(cm.length - tailN).every((m) => m.eventPattern !== 'game_loaded'), `${name}: the ${tailN} tail mapping(s) are not re-arms`);
+    assert.deepEqual(cm.slice(0, cm.length - tailN).slice(-3), rearm, `${name}: re-arm mappings are appended last (before only the named tail keys)`);
     if (!(name in W5 || name in W6)) {
       // every walk has a fallback timer
       const walkTimers = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${ep}_t_`) && !['tail', 'done', 'done_out'].includes(t.id.split('_t_')[1]));
@@ -1930,13 +1944,17 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     assert.deepEqual([r3.condition, r3.delayMs, r3.setGlobal], [c.v, 1500, { [w.there]: true }], `${name}: row 3 sets there after 1500`);
     const r4 = cm.find((m) => m.eventPattern === w5Out(w) && m.bark);
     only(r4, 'row 4');
-    assert.deepEqual([r4.condition, r4.delayMs, r4.targetKnot], [`${c.v} && ${c.Q}`, 1500, undefined], `${name}: row 4 first line, quiet only (a race is impossible 1.5 s after out)`);
+    // ca07 only: the plain first line also waits for the voicemail not to be trusted (the Trust variant is the tail mapping)
+    const r4Extra = ep === 'ca07' ? ' && globalVars.kit_ca07_vm_trusted !== true && globalVars.kit_ca07_call_choice === \'\'' : '';
+    assert.deepEqual([r4.condition, r4.delayMs, r4.targetKnot], [`${c.v} && ${c.Q}${r4Extra}`, 1500, undefined], `${name}: row 4 first line, quiet only (a race is impossible 1.5 s after out)`);
     const r5 = cm.find((m) => m.eventPattern === there && m.bark && m.targetKnot === w.knot);
     const r6 = cm.find((m) => m.eventPattern === there && m.setGlobal && m.setGlobal[`kit_${ep}_asked`] === true);
     only(r5, 'row 5'); only(r6, 'row 6');
     // the ask carries no kit_quiet (reopening the debrief clears it and dropped the ask): it reads an empty choice and !done
-    assert.equal(r5.condition, LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === '' && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
-    assert.equal(r6.condition, `${c.v} && ${c.nD} && globalVars.${ch} === ''`, `${name}: row 6 reads not done and an empty choice, no quiet`);
+    // ca07 only: the plain ask rows also wait for the voicemail not to be trusted (the trust-path copies, later delay, are tail mappings)
+    const tr = ep === 'ca07' ? ' && globalVars.kit_ca07_vm_trusted !== true' : '';
+    assert.equal(r5.condition, LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === ''${tr} && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
+    assert.equal(r6.condition, `${c.v}${tr} && ${c.nD} && globalVars.${ch} === ''`, `${name}: row 6 reads not done and an empty choice, no quiet`);
     assert.ok(!/kit_quiet/.test(r5.condition + r6.condition), `${name}: neither ask row reads kit_quiet`);
     assert.deepEqual([r6.askCue, r6.askCueUntil, r6.askCueMs, r6.whenPerceivable], [true, ch, 45000, true], `${name}: row 6 marker lasts the reply window and until the answer`);
     const rd = w.requestDelay ?? 4500;   // 5500 after Fc (the first-line clip runs 4.70 s from 1.5 s)

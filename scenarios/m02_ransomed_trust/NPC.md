@@ -105,7 +105,7 @@ All three are static, immovable in-bed sprites; the monitor above each bed is da
 - **Should look like:** Not a character model — a blinking terminal / text-chat UI on the **planted wireless bridge** device. Any avatar should read as an anonymous hooded operator, never a face.
 
 ### Night Security Supervisor  *(hidden ENTROPY inside asset — Derek-lite)*
-- **NPC id:** `night_security_supervisor` (ink `m02_npc_asset`) — **Conference Room**, posted on the comms/press terminal
+- **NPC id:** `night_security_supervisor` (ink `m02_npc_asset`) — **Conference Room**, posted on the Emergency Comms Relay
 - **Role:** The compartmentalised affiliate. Polite cover until the player identifies him (badge **SC-4471**, the unscheduled "fire drill" that planted the device). Then the warmth switches off into cold conviction and a branching confrontation (quiet arrest / public exposure / handover / hostile), or he ambushes the player at the terminal if never unmasked.
 - **Voice:** Enceladus — calm, courteous plainclothes supervisor on the surface; when cornered, warmth drains into cold, quiet conviction. en-GB.
 - **Current sprite:** `male_security_guard` (headshot: `male_security_guard_headshot.png`).
@@ -141,7 +141,7 @@ All three are static, immovable in-bed sprites; the monitor above each bed is da
 | Dr. Kim's Office | Dr. Sarah Kim |
 | Conference Room | Hospital Comms Terminal · Night Security Supervisor (inside asset) |
 | North Corridor | Hospital Security Guard (patrol) |
-| South Corridor · Emergency Storage | — |
+| South Corridor · Emergency Store | — |
 
 All ink dialogue files map to a placed NPC, and every placed conversational NPC
 has its ink. No orphaned speakers, no missing rooms.

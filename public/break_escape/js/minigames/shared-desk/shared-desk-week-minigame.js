@@ -12,7 +12,7 @@ import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { mountPcMonitor } from '../../utils/pc-monitor.js';
 import { writeGlobal } from '../../systems/global-writer.js';
 import {
-    cleanWeekConfig, createWeekState, setOption, optionOf, allSet, runWeek, canCarryOn, weekResult, heldKey
+    cleanWeekConfig, createWeekState, setOption, optionOf, allSet, runWeek, canCarryOn, offerComparison, carryHintFor, weekResult, heldKey
 } from './shared-desk-week-model.js';
 
 function el(tag, className, text) {
@@ -115,7 +115,7 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
         try { el.scrollIntoView({ block: 'start', inline: 'nearest' }); } catch (e) { /* nothing to scroll */ }
     }
 
-    /** Carry on: only after the model says a second Run on a changed strip has happened. */
+    /** Carry on: once the model says the minimum Runs have happened (any strip, clean or not). */
     carryOn() {
         if (!this.week || this.finished || !canCarryOn(this.week)) return;
         this.finished = true;
@@ -246,8 +246,7 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
             b.type = 'button';
             this.addEventListener(b, 'click', (e) => { e.preventDefault?.(); this.carryOn(); });
             row.appendChild(b);
-        } else {
-            row.appendChild(el('span', 'shd-hint shd-carryhint', t.carryHint));
+            if (offerComparison(this.week)) row.appendChild(el('span', 'shd-hint shd-carryhint', carryHintFor(this.week)));
         }
         p.appendChild(row);
     }

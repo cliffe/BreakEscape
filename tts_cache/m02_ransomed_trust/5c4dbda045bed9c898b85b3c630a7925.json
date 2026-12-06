@@ -1,0 +1,13 @@
+{
+  "key": "5c4dbda045bed9c898b85b3c630a7925",
+  "npc": "ward_nurse",
+  "text": "Word is four hours. Bay B's calling families.",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T06:04:51Z"
+}

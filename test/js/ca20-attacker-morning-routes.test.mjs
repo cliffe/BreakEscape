@@ -89,7 +89,7 @@ test('mappings: set_trap sets ca20_trap_on in place; new mappings are last on Za
     assert.equal(z[40].setGlobal.ca20_cafe_done, true);
     assert.equal(z[40].eventPattern, 'global_variable_changed:ca20_call_ended');
     assert.match(z[41].bark, /ring her back/);
-    assert.equal(z.length, 42, 'five C7 mappings, the C12 plant-hide bark, the regate2 planted-pick mapping, then the four R1205 cap mappings last');
+    assert.equal(z.length, 45, 'five C7 mappings, the C12 plant-hide bark, the regate2 planted-pick mapping, the four R1205 cap mappings, the two joined-copy-moved picks, then the venue-rejoin pick last');
 });
 
 async function go(s) { await s.fire('episode_world_beat', { beatId: 'set_trap' }); }

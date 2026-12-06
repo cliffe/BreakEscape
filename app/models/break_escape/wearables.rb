@@ -104,9 +104,9 @@ module BreakEscape
       rec = worn_record
       return {} unless rec && rec['itemId'] == item_id.to_s
 
-      Array(player_state['inventory']).reject! do |inv|
-        inv.is_a?(Hash) && (inv['scenarioData'].is_a?(Hash) ? inv['scenarioData'] : inv)['id'].to_s == rec['itemId']
-      end
+      dropped = ->(inv) { inv.is_a?(Hash) && (inv['scenarioData'].is_a?(Hash) ? inv['scenarioData'] : inv)['id'].to_s == rec['itemId'] }
+      Array(player_state['inventory']).each { |inv| record_collected_item!(inv, create_state: true) if dropped.call(inv) }
+      Array(player_state['inventory']).reject!(&dropped)
       release_worn_unless_held!
     end
 

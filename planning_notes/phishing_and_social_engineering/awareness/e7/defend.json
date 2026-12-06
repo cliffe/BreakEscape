@@ -116,7 +116,7 @@
               "secrecy_or_bypass": "'Keep it between us' and 'don't wait for Adaeze' ask you to skip the approval that would catch this, and 'before five today' leaves no time to ask anyone",
               "borrowed_authority": "The chief executive's own voice is doing the job the approval process should do. It sounded like him, and a voice on its own doesn't prove who is speaking"
             },
-            "ifTrusted": "£18,400 would go to an account the caller controls. Ravinder was on the train from Leeds and never made this call.",
+            "ifTrusted": "£18,400 went to an account the caller controls. Ravinder was on the train from Leeds and never made this call.",
             "reportReply": "Thanks. We rang Ravinder on his usual mobile: he hadn't called, and there is no deposit due on a Leeds site. We've warned finance and the other directors' assistants."
           }
         },
@@ -162,7 +162,7 @@
               "urgencyCalibrated": "'Today' and 'in meetings all afternoon' leave no time to check before the money would move",
               "vish_callback_pressure": "'Reply here rather than calling' is there to stop you doing the one thing that would catch this: ringing Ravinder back on the number you already hold. A sender who talks you out of checking is the warning sign, not the reassurance."
             },
-            "ifTrusted": "£18,400 would go to an account the sender controls. The real Ravinder never asked for it.",
+            "ifTrusted": "£18,400 went to an account the sender controls. The real Ravinder never asked for it.",
             "reportReply": "Thanks. Ravinder knows nothing about it, and his real address is on brightwellfoods.example. The voicemail it mentions is the same trick from the same sender, so the same check settles it."
           }
         },
@@ -215,10 +215,32 @@
       "noBlameLine": "A familiar voice is hard to doubt, and these calls were built to lean on exactly that trust, so anyone can be caught by one.",
       "mondayCard": "On Monday: a voice you recognise is not proof of who is calling, and neither is an email that backs it up. If a call or voicemail asks for money, secrecy or a skipped step, ring the person back on a number you already hold, then report it using the route in the box below.",
       "defendOnly": "A familiar voice feels like proof, and these messages were made to use that, so anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away and why ringing back on a number you already hold works whoever is speaking.",
-      "conceptPanel": {
-        "heading": "When the voice wins",
-        "text": "A voice that sounds like the boss, backed by an email that agrees, can release a large payment that is moved on before anyone looks, and every recent payment may then need re-checking by hand to be sure nothing else slipped through."
-      }
+      "conceptPanel": [
+        {
+          "heading": "When the voice wins",
+          "text": "A voice that sounds like the boss, backed by an email that agrees, can release a large payment that is moved on before anyone looks, and every recent payment may then need re-checking by hand to be sure nothing else slipped through."
+        },
+        {
+          "heading": "The Leeds deposit",
+          "text": "You released the £18,400 on the voicemail alone, then caught the email that backed it up. The catch came after the money. Once one payment has gone, the caller uses it to ask for the next.",
+          "condition": "globalVars.kit_ca07_vm_trusted === true && globalVars.kit_key_caught === true && globalVars.kit_ca07_vm_caught !== true"
+        },
+        {
+          "heading": "The Leeds deposit",
+          "text": "You released the £18,400 on a voicemail and an email that agreed. Both came from the same caller, so two messages were still one unchecked source. Once one payment has gone, the caller uses it to ask for the next.",
+          "condition": "globalVars.kit_ca07_vm_trusted === true && globalVars.kit_key_caught !== true && globalVars.kit_ca07_vm_caught !== true"
+        },
+        {
+          "heading": "The Leeds deposit",
+          "text": "You stopped the voicemail, then released the same £18,400 on the email that backed it up. The email came from the same caller.",
+          "condition": "globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught !== true"
+        },
+        {
+          "heading": "The Leeds deposit",
+          "text": "You didn't release the deposit. Checking or reporting it put the request in front of someone who could check it before any money moved.",
+          "condition": "globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true"
+        }
+      ]
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e7_voice_ceo_defend), which has no attack, write or flip stage. The shell copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (the flip strings are never shown).",

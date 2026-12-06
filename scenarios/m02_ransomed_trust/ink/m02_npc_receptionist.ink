@@ -29,6 +29,7 @@ VAR observed_stranger = false
 VAR asked_about_reeves_hours = false
 VAR gave_key = false
 VAR was_honest = false
+VAR reeves_told_all = false
 // Pass 4 dialogue: a re-talk re-navigates to hub, so the hub carries the return
 // greeting and the cover-burn phone call. hub_quiet skips it once after a reply or
 // a goodbye; met_after_burn stops the phone call replaying for a player who first
@@ -308,7 +309,7 @@ Bernie Nwosu: That was security control. Somebody's rung them from an internal l
 ~ asked_about_reeves_hours = true
 Bernie Nwosu: Control wouldn't say. They never do.
 
-Bernie Nwosu: But there's four internal phones on this side of the building that aren't behind a locked door tonight. Three of them are on my desk.
+Bernie Nwosu: But there's four internal phones on this side of the building still working tonight. Three of them are on my desk.
 
 Bernie Nwosu: The fourth one's in the boardroom.
 
@@ -364,7 +365,7 @@ Bernie Nwosu: I signed you in. That's on the page. That's what I've got.
     -> hub
 
 + [Eleven years, and you'd rather be right on paper than right.]
-    Narrator: Her face closes.
+    Narrator: Her expression hardens.
     ~ bernie_influence -= 2
     # influence_decreased
     Bernie Nwosu: Off you go.
@@ -391,19 +392,19 @@ Bernie Nwosu: I signed you in. That's on the page. That's what I've got.
 + {cover_burned and not cover_restored and not bernie_trusts_player} [You know I'm meant to be here. Back me up.]
     -> bernie_hesitates
 
-+ {cover_burned and not asked_about_reeves_hours} [That call came off an internal line. Which phones can reach control?]
++ {cover_burned and not asked_about_reeves_hours and not insider_identified} [That call came off an internal line. Which phones can reach control?]
     -> which_extension
 
 + {not asked_situation} [How bad is it upstairs, honestly?]
     -> ask_situation
 
-+ {cover_burned and not observed_stranger} [Has anyone come through tonight who doesn't belong?]
++ {cover_burned and not observed_stranger and not insider_identified} [Has anyone come through tonight who doesn't belong?]
     -> observe_stranger
 
-+ {observed_stranger and not asked_about_reeves_hours} [This man in the plain suit. How long has he been around?]
++ {observed_stranger and not asked_about_reeves_hours and not insider_identified} [This man in the plain suit. How long has he been around?]
     -> reeves_hours
 
-+ {insider_identified} [Graham Reeves. Tell me everything you've noticed about him.]
++ {insider_identified and not reeves_told_all} [Graham Reeves. Tell me everything you've noticed about him.]
     -> reeves_confirmed
 
 + {bernie_key_withheld and not bernie_gave_key and has_countersigned_badge and not it_door_open} [Dr. Kim's signed my badge. Her extension's on it.]
@@ -477,19 +478,20 @@ Bernie Nwosu: Since the summer, he says.
 
 Bernie Nwosu: Eleven years I've sat at this desk. Every face through those doors, twice a night.
 
-Bernie Nwosu: I'd never once clapped eyes on that man before this started.
+Bernie Nwosu: I'd never once clapped eyes on that man before July.
 
-Bernie Nwosu: There's a man in a suit on the boardroom door who's not on any rota I've seen. Ask Val.
+Bernie Nwosu: Ask Val. She's had him in her notebook for weeks.
 
 ~ hub_quiet = true
 -> hub
 
 === reeves_confirmed ===
+~ reeves_told_all = true
 Bernie Nwosu: Reeves. #delivery: very still
 
 Bernie Nwosu: He walked two men in high-vis through this lobby and said they were with facilities. I asked for names for the book.
 
-Bernie Nwosu: He said, "That's alright, Bernie, I'll sign for them." And I let him.
+Bernie Nwosu: He said, "That's alright, Bernie, they're with me." And I let him.
 
 Bernie Nwosu: He was security, and I was on my own.
 

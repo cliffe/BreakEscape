@@ -9,6 +9,7 @@
  */
 
 import { aimClosedBySkip } from '../utils/aim-closed-by-skip.js';
+import { isDesktopApp } from '../utils/desktop-app.js';
 
 /**
  * Code review R5 M2: a targetItemIds entry may name an item by its id, its lock ref
@@ -91,11 +92,33 @@ export class ObjectivesManager {
     this._retryPostTimeoutMs = 15000;    // abort time for a single-POST re-post
     this._retryNotBefore = 0;            // epoch ms before which the timer must not fire (Retry-After)
     this._retryStopped = false;          // the mission concluded: no more clock-driven retries
+    this._slowNoticeShown = false;       // the one "Still trying to save" toast of this outage has shown
+    this._unloadGuardOn = false;         // the beforeunload "leave page?" listener is attached
+    this._onBeforeUnload = (ev) => {     // browser prompt while an unsaved completion waits
+      if (!this._hasUnsavedRetries()) return undefined;
+      ev.preventDefault();
+      ev.returnValue = '';
+      return '';
+    };
     this._lastThrottled = false;         // set after each failed answer; a timed drain stops on a 429
+    this._finalMarks = new Map();        // ids the conclusion's final drain marked quiet: id -> { quiet, noToast } before the marks
+    this._holdOut = false;               // a final-drain save is running: its unlock toasts and events are held
+    this._heldOut = [];                  // held notices and events, replayed if the player gets the game back
     this._quietIds = new Set();          // queued ids whose first POST was a quiet one (room reconcile): re-posts and the toast stay quiet
     this._throttledIds = new Set();      // queued ids whose last answer was a 429: event-triggered drains leave them to the clock
     this._reloadAlerted = new Set();     // ids whose reload message showed this page load
     this._refreshCsrf = null;            // test seam for the CSRF token refresh
+    this._pendingConclusionTaskId = null; // a lost conclusion waiting for the open scene to close
+    this._conclusionHandled = false;     // handleMissionConcluded has run this page load
+    // Unlock hook: ids of locked tasks whose own event arrived while a completion was pending, so the
+    // task is completed at the moment it unlocks (see _reconcileUnlocked). Client-only, never synced.
+    this._missedWhileLocked = new Set();
+    this._missedPickups = new Map();     // taskId -> matched pickup events seen while a collect task was locked (replayed at unlock)
+    // Collect tasks restored at their target: task id -> the waitFor ids the bootstrap sent. Completed
+    // by _runLoadCompletions once the screen is clear (never during initialize). Client-only, never synced.
+    this._loadCompletions = new Map();
+    this._gameLoadedSeen = false;
+    this._overlayListenerAdded = false;
 
     this.setupEventListeners();
 
@@ -115,7 +138,10 @@ export class ObjectivesManager {
     // A tab that was hidden holds back the slow tail; post once when the player comes back.
     if (typeof globalThis.document?.addEventListener === 'function') {
       globalThis.document.addEventListener('visibilitychange', () => {
-        if (!this._pageHidden()) this._armRetryTimer();
+        if (!this._pageHidden()) {
+          this._armRetryTimer();
+          this._syncOutageState(); // a slow notice held back while the tab was hidden shows now
+        }
       });
     }
   }
@@ -135,8 +161,16 @@ export class ObjectivesManager {
     this._retryStopped = false;
     this.retryQueue.clear();
     this._transientQueued.clear();
+    this._slowNoticeShown = false;
+    this._syncOutageState();
     this._retryAlerted.clear();
     this._reloadAlerted.clear();
+    this._pendingConclusionTaskId = null;
+    this._conclusionHandled = false;
+    this._missedWhileLocked.clear();
+    this._missedPickups.clear();
+    this._loadCompletions.clear();
+    this._gameLoadedSeen = false;
     if (!objectivesData || !objectivesData.length) {
       console.log('📋 No objectives defined in scenario');
       return;
@@ -314,85 +348,100 @@ export class ObjectivesManager {
   }
   
   /**
+   * Recount a collect_items task from the inventory (and key ring): update its count, and return
+   * true when it has reached its target. The load-time reconcile completes the task on true; the
+   * unlock hook does the same for a task whose pickups arrived while it was locked.
+   */
+  _recountCollectTask(task) {
+    // Check inventory for items matching the collect_items task
+    const inventoryItems = window.inventory?.items || [];
+
+    const matchingItems = inventoryItems.filter(item => {
+      const itemType = item.scenarioData?.type || item.getAttribute?.('data-type');
+      const itemId = item.scenarioData?.id;
+      const itemName = item.scenarioData?.name;
+      const idMatch = () => targetIdMatches(task.targetItemIds, itemId, lockRefOf(item.scenarioData), itemName);
+      
+      let matches = false;
+      
+      // Type-based matching
+      if (task.targetItems && task.targetItems.length > 0) {
+        matches = task.targetItems.includes(itemType);
+      }
+      
+      // ID-based matching (more specific): id, lock ref or name (review R5 M2)
+      if (task.targetItemIds && task.targetItemIds.length > 0) {
+        matches = idMatch();
+      }
+      
+      // If both specified, match either
+      if (task.targetItems && task.targetItems.length > 0 && 
+          task.targetItemIds && task.targetItemIds.length > 0) {
+        matches = task.targetItems.includes(itemType) || idMatch();
+      }
+      
+      return matches;
+    });
+    
+    // Also count keys from keyRing
+    const keyRingItems = window.inventory?.keyRing?.keys || [];
+    const matchingKeys = keyRingItems.filter(key => {
+      const keyType = key.scenarioData?.type;
+      const keyName = key.scenarioData?.name;
+      const idMatch = () => targetIdMatches(task.targetItemIds, key.scenarioData?.id, lockRefOf(key.scenarioData), keyName);
+      
+      let matches = false;
+      
+      // Type-based matching
+      if (task.targetItems && task.targetItems.length > 0) {
+        matches = task.targetItems.includes(keyType) || task.targetItems.includes('key');
+      }
+      
+      // ID-based matching: id, lock ref or name (review R5 M2)
+      if (task.targetItemIds && task.targetItemIds.length > 0) {
+        matches = idMatch();
+      }
+      
+      // If both specified, match either
+      if (task.targetItems && task.targetItems.length > 0 && 
+          task.targetItemIds && task.targetItemIds.length > 0) {
+        const typeMatch = task.targetItems.includes(keyType) || task.targetItems.includes('key');
+        matches = typeMatch || idMatch();
+      }
+      
+      return matches;
+    });
+    
+    const totalCount = matchingItems.length + matchingKeys.length;
+    
+    if (totalCount > (task.currentCount || 0)) {
+      task.currentCount = totalCount;
+      console.log(`📋 Reconciled ${task.taskId}: ${totalCount}/${task.targetCount}`);
+      
+      if (totalCount >= task.targetCount) return true;
+    }
+    return false;
+  }
+
+  /**
    * Reconcile objectives with current game state
    * Handles case where player collected items BEFORE objectives system initialized
    */
   reconcileWithGameState() {
     console.log('📋 Reconciling objectives with current game state...');
     
-    // Check inventory for items matching collect_items tasks
-    const inventoryItems = window.inventory?.items || [];
+    // Check inventory for items matching collect_items tasks (_recountCollectTask reads it)
     
     Object.values(this.taskIndex).forEach(task => {
       if (task.status !== 'active') return;
       
       switch (task.type) {
         case 'collect_items':
-          const matchingItems = inventoryItems.filter(item => {
-            const itemType = item.scenarioData?.type || item.getAttribute?.('data-type');
-            const itemId = item.scenarioData?.id;
-            const itemName = item.scenarioData?.name;
-            const idMatch = () => targetIdMatches(task.targetItemIds, itemId, lockRefOf(item.scenarioData), itemName);
-            
-            let matches = false;
-            
-            // Type-based matching
-            if (task.targetItems && task.targetItems.length > 0) {
-              matches = task.targetItems.includes(itemType);
-            }
-            
-            // ID-based matching (more specific): id, lock ref or name (review R5 M2)
-            if (task.targetItemIds && task.targetItemIds.length > 0) {
-              matches = idMatch();
-            }
-            
-            // If both specified, match either
-            if (task.targetItems && task.targetItems.length > 0 && 
-                task.targetItemIds && task.targetItemIds.length > 0) {
-              matches = task.targetItems.includes(itemType) || idMatch();
-            }
-            
-            return matches;
-          });
-          
-          // Also count keys from keyRing
-          const keyRingItems = window.inventory?.keyRing?.keys || [];
-          const matchingKeys = keyRingItems.filter(key => {
-            const keyType = key.scenarioData?.type;
-            const keyName = key.scenarioData?.name;
-            const idMatch = () => targetIdMatches(task.targetItemIds, key.scenarioData?.id, lockRefOf(key.scenarioData), keyName);
-            
-            let matches = false;
-            
-            // Type-based matching
-            if (task.targetItems && task.targetItems.length > 0) {
-              matches = task.targetItems.includes(keyType) || task.targetItems.includes('key');
-            }
-            
-            // ID-based matching: id, lock ref or name (review R5 M2)
-            if (task.targetItemIds && task.targetItemIds.length > 0) {
-              matches = idMatch();
-            }
-            
-            // If both specified, match either
-            if (task.targetItems && task.targetItems.length > 0 && 
-                task.targetItemIds && task.targetItemIds.length > 0) {
-              const typeMatch = task.targetItems.includes(keyType) || task.targetItems.includes('key');
-              matches = typeMatch || idMatch();
-            }
-            
-            return matches;
-          });
-          
-          const totalCount = matchingItems.length + matchingKeys.length;
-          
-          if (totalCount > (task.currentCount || 0)) {
-            task.currentCount = totalCount;
-            console.log(`📋 Reconciled ${task.taskId}: ${totalCount}/${task.targetCount}`);
-            
-            if (totalCount >= task.targetCount) {
-              this.completeTask(task.taskId);
-            }
+          // Recorded, not completed: completed by _runLoadCompletions at the first clear moment
+          // after game_loaded, so its events reach listeners and no conversation is cut off.
+          if (this._recountCollectTask(task) || (task.currentCount || 0) >= task.targetCount) {
+            const wf = window.gameState?.objectives?.tasks?.[task.taskId]?.waitFor;
+            this._loadCompletions.set(task.taskId, Array.isArray(wf) ? wf.filter(id => typeof id === 'string') : []);
           }
           break;
           
@@ -650,6 +699,7 @@ export class ObjectivesManager {
     // Room entry
     this.eventDispatcher.on('room_entered', (data) => {
       this.handleRoomEntered(data.roomId);
+      this._runLoadCompletions();
     });
     
     // NPC conversation completion (via ink tag)
@@ -673,14 +723,23 @@ export class ObjectivesManager {
     // See reconcileCompletedFlagTasks.
     this.eventDispatcher.on('game_loaded', () => {
       this.reconcileCompletedFlagTasks();
+      this._gameLoadedSeen = true;
+      this._runLoadCompletions();
     });
 
     // A scene closing may release a held concluding retry. Deferred one macrotask: a scene that
     // ends because another is starting emits this before the new scene exists (the start is
     // synchronous), so one tick later _sceneOpen() sees the successor.
     this.eventDispatcher.on('minigame_ended', () => {
-      setTimeout(() => this._onSceneClosed(), 0);
+      setTimeout(() => { this._onSceneClosed(); this._runLoadCompletions(); }, 0);
     });
+
+    // The resume overlay closing is one of the moments a waiting load completion can run.
+    // The flag only records that this instance added it (setupEventListeners runs from the constructor).
+    if (!this._overlayListenerAdded) {
+      this._overlayListenerAdded = true;
+      globalThis.window?.addEventListener?.('break-escape:session-overlay-closed', () => this._runLoadCompletions());
+    }
 
     console.log('📋 ObjectivesManager event listeners registered');
   }
@@ -735,6 +794,7 @@ export class ObjectivesManager {
     const itemName = data.itemName;
     
     // Find all active collect_items tasks that target this item
+    const pending = this._completionPending();
     Object.values(this.taskIndex).forEach(task => {
       if (task.type !== 'collect_items') return;
       if (task.status === 'completing') {
@@ -744,7 +804,8 @@ export class ObjectivesManager {
         task._pendingPickups.push(data);
         return;
       }
-      if (task.status !== 'active') return;
+      const missed = pending && task.status === 'locked';
+      if (task.status !== 'active' && !missed) return;
 
       // Check if item matches task criteria
       let matches = false;
@@ -775,33 +836,47 @@ export class ObjectivesManager {
 
       if (!matches) return;
 
-      // Don't count past the target (guard against server rejection + revert loops)
-      if ((task.currentCount || 0) >= task.targetCount) return;
+      // A locked task whose pickup arrives while a completion is pending: keep the pickup, count
+      // nothing (the unlock hook replays it through _countPickup when the task unlocks).
+      if (missed) { this._recordMissedPickup(task.taskId, data); return; }
 
-      // Dedup: track which specific items have already been counted for this task
-      if (!task._collectedItemKeys) task._collectedItemKeys = new Set();
-      const itemKey = itemId || itemName;
-      if (itemKey && task._collectedItemKeys.has(itemKey)) return;
-      if (itemKey) task._collectedItemKeys.add(itemKey);
-
-      // Increment progress
-      task.currentCount = (task.currentCount || 0) + 1;
-      
-      console.log(`📋 Task progress: ${task.title} (${task.currentCount}/${task.targetCount})`);
-      
-      // Check completion
-      if (task.currentCount >= task.targetCount) {
+      const outcome = this._countPickup(task, data);
+      if (outcome === 'complete') {
         this.completeTask(task.taskId);
-      } else {
-        // Partial progress counts as progress: show the aim it belongs to
-        this.revealAimForTask(task);
-        // Sync progress to server
-        this.syncTaskProgress(task.taskId, task.currentCount);
-        this.notifyListeners();
+      } else if (outcome === 'progress') {
+        this._announceProgress(task);
       }
     });
   }
-  
+
+  /**
+   * Count one matched pickup toward a collect_items task (the live path and the unlock hook's
+   * replay both come here). Returns 'complete' at the target, 'progress' below it, or null when the
+   * pickup counts for nothing (past the target, or an item already counted).
+   */
+  _countPickup(task, data) {
+    // Don't count past the target (guard against server rejection + revert loops)
+    if ((task.currentCount || 0) >= task.targetCount) return null;
+
+    // Dedup: track which specific items have already been counted for this task
+    if (!task._collectedItemKeys) task._collectedItemKeys = new Set();
+    const itemKey = data.itemId || data.itemName;
+    if (itemKey && task._collectedItemKeys.has(itemKey)) return null;
+    if (itemKey) task._collectedItemKeys.add(itemKey);
+
+    // Increment progress
+    task.currentCount = (task.currentCount || 0) + 1;
+    console.log(`📋 Task progress: ${task.title} (${task.currentCount}/${task.targetCount})`);
+    return task.currentCount >= task.targetCount ? 'complete' : 'progress';
+  }
+
+  /** Partial progress counts as progress: show the aim it belongs to, sync it, redraw. */
+  _announceProgress(task) {
+    this.revealAimForTask(task);
+    this.syncTaskProgress(task.taskId, task.currentCount);
+    this.notifyListeners();
+  }
+
   /**
    * Handle flag submission event.
    * Task completion is now server-authoritative and handled via handleFlagTasksUpdated.
@@ -864,10 +939,13 @@ export class ObjectivesManager {
   handleRoomUnlock(roomId) {
     if (!this.initialized) return;
     
+    const pending = this._completionPending();
     Object.values(this.taskIndex).forEach(task => {
       if (task.type !== 'unlock_room') return;
-      if (task.status !== 'active') return;
+      const missed = pending && task.status === 'locked';
+      if (task.status !== 'active' && !missed) return;
       if (task.targetRoom !== roomId) return;
+      if (missed) { this._missedWhileLocked.add(task.taskId); return; }
       
       this.completeTask(task.taskId);
     });
@@ -880,15 +958,18 @@ export class ObjectivesManager {
   handleObjectUnlock(itemName, itemType, itemId) {
     if (!this.initialized) return;
 
+    const pending = this._completionPending();
     Object.values(this.taskIndex).forEach(task => {
       if (task.type !== 'unlock_object') return;
-      if (task.status !== 'active') return;
+      const missed = pending && task.status === 'locked';
+      if (task.status !== 'active' && !missed) return;
 
       // Match by object ID (preferred), display name, or type
       const matches = (itemId && task.targetObject === itemId) ||
                       task.targetObject === itemName ||
                       task.targetObject === itemType;
       if (!matches) return;
+      if (missed) { this._missedWhileLocked.add(task.taskId); return; }
 
       this.completeTask(task.taskId);
     });
@@ -900,10 +981,13 @@ export class ObjectivesManager {
   handleRoomEntered(roomId) {
     if (!this.initialized) return;
     
+    const pending = this._completionPending();
     Object.values(this.taskIndex).forEach(task => {
       if (task.type !== 'enter_room') return;
-      if (task.status !== 'active') return;
+      const missed = pending && task.status === 'locked';
+      if (task.status !== 'active' && !missed) return;
       if (task.targetRoom !== roomId) return;
+      if (missed) { this._missedWhileLocked.add(task.taskId); return; }
       
       this.completeTask(task.taskId);
     });
@@ -1017,6 +1101,7 @@ export class ObjectivesManager {
       this._retryDueAt.delete(taskId);
       this._retryAttempts.delete(taskId);
     }
+    this._syncOutageState();
     this._armRetryTimer();
   }
 
@@ -1053,6 +1138,56 @@ export class ObjectivesManager {
       const st = this.taskIndex[id]?.status;
       if (!st || st === 'completed' || st === 'skipped') this._retryAttempts.delete(id);
     }
+    this._syncOutageState();
+  }
+
+  /**
+   * True while a completion that failed transiently is waiting to be saved: queued, or in flight
+   * from a re-post. Only ids queued as transient count (a 5xx, a network failure, a timeout, a 429).
+   * Every `retryable` refusal is left out, as it is not an outage and nothing failed to save: both
+   * the 'Not yet' evidence refusal and the enter_room route-race ('Room not reached') are queued
+   * as non-transient, so neither raises the leave-page prompt or the slow notice.
+   */
+  _hasUnsavedRetries() {
+    for (const id of this._transientQueued) {
+      const st = this.taskIndex[id]?.status;
+      if ((st === 'active' && this.retryQueue.has(id)) || st === 'completing') return true;
+    }
+    return false;
+  }
+
+  /**
+   * Outage bookkeeping, run whenever the queue changes: the browser's "leave page?" prompt is
+   * attached only while a transient retry is pending and removed when it drains (owner pick, card
+   * 10); and the one quiet "Still trying to save your progress" toast shows when an id has used
+   * its fast attempts and moved to the slow tail, once per outage (card 11), the flag resetting
+   * when the outage ends.
+   */
+  _syncOutageState() {
+    const pending = this._hasUnsavedRetries();
+    const w = globalThis.window;
+    // The prompt is for browsers and the browser-hosted apps (the installed web app and the Play app,
+    // where the dialog shows as in a tab). The Electron desktop shell has no will-prevent-unload
+    // handler, so it would swallow a cancelled unload silently: the close and exit buttons would do nothing.
+    if (pending && !this._unloadGuardOn && typeof w?.addEventListener === 'function' && !isDesktopApp(w)) {
+      w.addEventListener('beforeunload', this._onBeforeUnload);
+      this._unloadGuardOn = true;
+    } else if (!pending && this._unloadGuardOn) {
+      w?.removeEventListener?.('beforeunload', this._onBeforeUnload);
+      this._unloadGuardOn = false;
+    }
+    if (!pending) { this._slowNoticeShown = false; return; }
+    if (this._slowNoticeShown) return;
+    let slow = false;
+    for (const id of this._transientQueued) {
+      if ((this._retryAttempts.get(id) || 0) >= this._retryMaxTimedAttempts) { slow = true; break; }
+    }
+    if (!slow) return;
+    // Nobody sees a toast in a hidden tab: leave the flag alone, the visibilitychange listener retries.
+    if (this._pageHidden()) return;
+    this._slowNoticeShown = true;
+    // keep: the notice is never folded into "+N earlier updates" while a scene holds the toasts
+    w?.gameAlert?.('Still trying to save your progress', 'info', '', 4000, { low: true, keep: true, staleIf: () => !this._hasUnsavedRetries() });
   }
 
   /**
@@ -1176,6 +1311,7 @@ export class ObjectivesManager {
       this._drainingRetryQueue = false;
       this._drainRequested = false;
       this._syncRetryBookkeeping();
+      this._forgetMissedIfIdle();
       this._armRetryTimer();
     }
   }
@@ -1276,9 +1412,10 @@ export class ObjectivesManager {
    */
   _armSceneRecheck() {
     if (this._sceneRecheckTimer || !this._retryDelaysMs.length || !this._sceneOpen()) return;
-    let held = false;
+    let held = !!this._pendingConclusionTaskId;
     for (const id of this.retryQueue) {
-      if (this._heldBack(this.taskIndex[id])) { held = true; break; }
+      if (held) break;
+      if (this._heldBack(this.taskIndex[id])) held = true;
     }
     if (!held) return;
     const ms = this._retryDelaysMs[this._retryDelaysMs.length - 1];
@@ -1289,9 +1426,64 @@ export class ObjectivesManager {
     this._sceneRecheckTimer.unref?.();
   }
 
+  /** The mission brief has settled (shown, or given up on): release any waiting load completion. */
+  onBriefSettled() {
+    this._runLoadCompletions();
+  }
+
+  /** An NPC registered: a load completion that waits for it may now run. */
+  onNpcRegistered(_npcId) {
+    this._runLoadCompletions();
+  }
+
+  /** True while a collect task restored at its target waits for its listener (the panel's waitingLine). */
+  isWaitingForListener(taskId) {
+    const waitFor = this._loadCompletions.get(taskId);
+    if (!Array.isArray(waitFor) || waitFor.length === 0) return false; // no listener to wait for
+    return this.taskIndex[taskId]?.status === 'active';
+  }
+
+  /** An NPC walked into another room: a waiting person listener may now be in the player's room. */
+  onNpcRoomChanged(_npcId) {
+    this._runLoadCompletions();
+  }
+
+  /**
+   * Complete the collect tasks restored at their target (reconcileWithGameState records them).
+   * Prunes entries finished by another route first, then completes each remaining task once the
+   * screen is clear and every NPC in its waitFor is registered (and, for a person, in the player's
+   * room). Does nothing before game_loaded or with nothing waiting. No timer: callers are the hooks.
+   */
+  _runLoadCompletions() {
+    if (!this._loadCompletions.size) return;
+    for (const id of [...this._loadCompletions.keys()]) {
+      const t = this.taskIndex[id];
+      if (!t || t.status === 'completed' || t.status === 'completing' || t.status === 'skipped') this._loadCompletions.delete(id);
+    }
+    if (!this._loadCompletions.size) return;
+    if (!this._gameLoadedSeen) return;
+    const w = globalThis.window;
+    if (w?.missionBriefPending === true || w?.breakEscapeSessionOverlayShowing || this._sceneOpen()) return;
+    for (const [id, waitFor] of [...this._loadCompletions]) {
+      const ready = waitFor.every((npcId) => {
+        const npc = w?.npcManager?.getNPC?.(npcId);
+        if (!npc) return false;
+        return npc.npcType !== 'person' || w.currentPlayerRoom === npc.roomId;
+      });
+      if (!ready) continue;
+      this._loadCompletions.delete(id);
+      void Promise.resolve(this.completeTask(id)).catch(() => {});
+    }
+  }
+
   /** A scene closed (or the re-check fired): release held concluding ids, then re-arm the clock. */
   _onSceneClosed() {
     if (this._sceneOpen()) { this._armSceneRecheck(); return; }
+    if (this._pendingConclusionTaskId) {
+      const pending = this._pendingConclusionTaskId;
+      this._pendingConclusionTaskId = null;
+      this._replayLostConclusion(pending);
+    }
     let concluding = false;
     for (const id of this.retryQueue) {
       const task = this.taskIndex[id];
@@ -1299,6 +1491,26 @@ export class ObjectivesManager {
     }
     if (concluding) void this.drainRetryQueue();
     this._armRetryTimer();
+  }
+
+  /**
+   * An "Already completed" answer carried missionConcludedAt: the first answer for the concluding
+   * task was lost after the server concluded. Show the ending once, unless one is already shown or
+   * on its way; while a scene is open, wait for it to close.
+   * @param {string} taskId the task whose re-post got the answer
+   */
+  _replayLostConclusion(taskId) {
+    if (this._conclusionHandled) return;
+    if (window.breakEscapeConfig?.missionConcludedAt) return; // the page loaded concluded; main.js replays it
+    if (this._deferredScreenAim) return;
+    if (window.BondVisualiser?.isOpen?.()) return;
+    if (window.endingCheck?.caEnded?.()) return;
+    if (this._sceneOpen()) {
+      this._pendingConclusionTaskId = taskId;
+      this._armSceneRecheck();
+      return;
+    }
+    this.applyServerMissionConcluded(taskId);
   }
 
   /** Stop both timers and forget the schedule. Called first thing in initialize(). */
@@ -1332,6 +1544,16 @@ export class ObjectivesManager {
   resumeRetryClock() {
     if (!this._retryStopped) return;
     this._retryStopped = false;
+    // The conclusion did not end the game for this player: queued saves are ordinary again, so they
+    // toast as before, and what the final drain held back is shown now.
+    for (const [id, was] of this._finalMarks) {
+      if (!was.quiet) this._quietIds.delete(id);
+      const task = this.taskIndex[id];
+      if (task && !was.noToast) delete task._noToast;
+    }
+    this._finalMarks.clear();
+    const held = this._heldOut; this._heldOut = [];
+    for (const fn of held) { try { fn(); } catch (e) { console.warn('[ObjectivesManager] held notice failed:', e); } }
     this._armRetryTimer();
   }
 
@@ -1368,13 +1590,26 @@ export class ObjectivesManager {
    * @param {Object} [opts]
    * @param {boolean} [opts.single] the main server call is one POST, with a timeout (a timed re-post)
    * @param {boolean} [opts.quiet] a plain refusal is logged and dropped with no alert
+   * @param {boolean} [opts.toast] false: no task toast and no aim toast for this completion (a mapping's "toast": false)
    */
   async completeTask(taskId, opts = {}) {
+    // The wrapper keeps the old name (callers, tests and the ending hold replace or call it) and
+    // drops the unlock hook's record after every exit of the body. The body marks `completing`
+    // before its first await, so the synchronous mark is unchanged.
+    try { return await this._completeTask(taskId, opts); }
+    finally { this._forgetMissedIfIdle(); }
+  }
+
+  async _completeTask(taskId, opts = {}) {
     const task = this.taskIndex[taskId];
     if (!task || task.status === 'completed' || task.status === 'completing') return;
     // A non-quiet call is a fresh player or in-session action: a stale reconcile mark must not silence its toast.
     // (Every drain re-post of a marked id passes quiet: true.)
     if (!opts?.quiet) this._quietIds.delete(taskId);
+    // Transient and unsynced: read once by _completeTaskLocally. It survives a failure that queues a
+    // retry (the drain re-posts without opts, so the mark must still be there), and is dropped where
+    // no retry is queued (a reload-needed or plain refusal), so a later ordinary completion toasts.
+    if (opts?.toast === false) task._noToast = true;
 
     // The ending warning: the task that would end the mission waits while optional
     // objectives are open and the player decides. "Keep going" leaves the task undone and the
@@ -1444,6 +1679,7 @@ export class ObjectivesManager {
         // The server completed this task itself (a credit) while its own POST was in flight and
         // refused the POST: the server's completion wins, so finish it here instead of reverting
         this._completeTaskLocally(task, taskId);
+        this._pruneRetryQueue(); // the id may have been queued: the outage may be over
         return;
       }
 
@@ -1455,6 +1691,7 @@ export class ObjectivesManager {
         if (response.needsReload) {
           // Session, access or CSRF answer: a re-post cannot succeed until the page is reloaded,
           // so it is not queued. One message per task, from any trigger.
+          delete task._noToast; // no retry is queued
           this._retryAttempts.delete(taskId);
           if (!this._reloadAlerted.has(taskId)) {
             this._reloadAlerted.add(taskId);
@@ -1485,6 +1722,7 @@ export class ObjectivesManager {
             }
           }
         } else {
+          delete task._noToast; // refused, no retry is queued
           this._retryAttempts.delete(taskId);
           console.warn(`⚠️ Server rejected task completion: ${response.error}`);
           if (opts.quiet) {
@@ -1507,6 +1745,10 @@ export class ObjectivesManager {
       if (response.missionConcluded) {
         const aim = this.aimIndex[task.aimId];
         this.handleMissionConcluded(aim);
+      } else if (response.message === 'Already completed' && response.missionConcludedAt) {
+        // The first answer was lost: the server concluded the mission on that request. Presence only,
+        // the timestamp is never compared.
+        this._replayLostConclusion(taskId);
       } else if (response.warning) {
         // Conclude race fallback (second line of defence). The gate is blocked
         // because a concludeRequires global had not reached the server when this
@@ -1516,6 +1758,20 @@ export class ObjectivesManager {
         // warning is never merely dropped.
         await this.flushPendingGlobals();
         const retry = await this.serverCompleteTask(taskId, postOpts);
+        if (!retry.success && (retry.transient || retry.retryable)) {
+          // The re-post's answer was lost (it may have concluded the mission on the server): do not
+          // finish the task locally, or nothing would post it again. Queue it; the queue's re-post
+          // gets "Already completed" with missionConcludedAt and takes the branch above.
+          // The throttle marks are set as in the ordinary failure branch, so a 429 here is waited out like any other.
+          // The answered first POST cleared _retryAttempts, so each such cycle restarts at the 5 s step; that is
+          // bounded, because a second answered POST in a row ends the branch.
+          task.status = 'active';
+          this.replayPendingPickups(task);
+          this._lastThrottled = !!retry.throttled;
+          if (retry.throttled) this._throttledIds.add(taskId); else this._throttledIds.delete(taskId);
+          this.enqueueRetry(taskId, { transient: !retry.retryable });
+          return;
+        }
         if (retry.missionConcluded) {
           this.handleMissionConcluded(this.aimIndex[task.aimId]);
         } else if (retry.warning) {
@@ -1585,7 +1841,10 @@ export class ObjectivesManager {
       this.eventDispatcher.emit('objective_task_skipped', { taskId: id, aimId: t.aimId, task: t });
       changed = true;
     }
-    if (changed) this.notifyListeners(); // an empty (or all-settled) list must not re-render the panel
+    if (changed) {
+      this.notifyListeners(); // an empty (or all-settled) list must not re-render the panel
+      this._pruneRetryQueue(); // a queued id that was skipped leaves the queue: the outage may be over
+    }
   }
 
   /**
@@ -1607,6 +1866,7 @@ export class ObjectivesManager {
       return false;
     }
     this._completeTaskLocally(task, taskId);
+    this._pruneRetryQueue(); // a queued id the server credited leaves the queue: the outage may be over
     return true;
   }
 
@@ -1637,33 +1897,46 @@ export class ObjectivesManager {
     task.status = 'completed';
     task.completedAt = new Date().toISOString();
     
-    // Show notification
-    this.raiseToast('task', task);
+    // Show notification (a mapping's "toast": false marks the task silent, for it and the aim it closes)
+    const silent = task._noToast === true;
+    delete task._noToast;
+    if (!silent) this.raiseToast('task', task);
+
+    // A save the conclusion's final drain makes runs over the credits: its unlock toasts and the
+    // events NPC mappings hear (phone messages, barks) are held, and replayed if the game comes back.
+    const held = this._retryStopped && this._finalMarks.has(taskId);
+    const wasHolding = this._holdOut;
+    if (held) this._holdOut = true;
 
     // Process onComplete actions
-    this.processTaskCompletion(task);
+    try { this.processTaskCompletion(task); } finally { this._holdOut = wasHolding; }
 
     // If the parent aim is locked, make it visible so the completed task shows up
     // (story-gated aims excepted, see revealAimForTask)
     this.revealAimForTask(task);
 
     // Check aim completion
-    this.checkAimCompletion(task.aimId);
+    const silentAim = silent ? this.aimIndex[task.aimId] : null;
+    if (silentAim) silentAim._noToast = true;
+    try { this.checkAimCompletion(task.aimId); } finally { if (silentAim) delete silentAim._noToast; }
     
     // Emit both generic and specific events for NPC eventMappings
     // Generic event for wildcard listeners (objective_task_completed:*)
-    this.eventDispatcher.emit('objective_task_completed', {
-      taskId,
-      aimId: task.aimId,
-      task
-    });
-    
-    // Specific event for NPC eventMappings (objective_task_completed:talk_to_alice)
-    this.eventDispatcher.emit(`objective_task_completed:${taskId}`, {
-      taskId,
-      aimId: task.aimId,
-      task
-    });
+    const emitDone = () => {
+      this.eventDispatcher.emit('objective_task_completed', {
+        taskId,
+        aimId: task.aimId,
+        task
+      });
+
+      // Specific event for NPC eventMappings (objective_task_completed:talk_to_alice)
+      this.eventDispatcher.emit(`objective_task_completed:${taskId}`, {
+        taskId,
+        aimId: task.aimId,
+        task
+      });
+    };
+    if (held) this._heldOut.push(emitDone); else emitDone();
     
     this.notifyListeners();
   }
@@ -1729,6 +2002,7 @@ export class ObjectivesManager {
     this.checkAimCompletion(task.aimId);
     this.eventDispatcher.emit('objective_task_skipped', { taskId, aimId: task.aimId, task });
     this.notifyListeners();
+    this._pruneRetryQueue();
   }
 
   /**
@@ -1864,6 +2138,71 @@ export class ObjectivesManager {
     
     this.queueTaskUnlockToast(task);
     this.notifyListeners();
+    this._reconcileUnlocked(task);
+  }
+
+  /** True while a completion is in flight or waiting on a transient failure (a `retryable` refusal alone is not). */
+  _completionPending() {
+    if (this._transientQueued.size > 0) return true;
+    return Object.values(this.taskIndex).some(t => t.status === 'completing');
+  }
+
+  /** Forget the unlock hook's record once no completion is pending (its window closed). The window stays open while any completion is pending, not only the one that opened it. */
+  _forgetMissedIfIdle() {
+    if (this._missedWhileLocked.size && !this._completionPending()) {
+      this._missedWhileLocked.clear();
+      this._missedPickups.clear();
+    }
+  }
+
+  /** Keep a matched pickup for a locked collect task so the unlock hook can count it (notes never reach the inventory). */
+  _recordMissedPickup(taskId, data) {
+    this._missedWhileLocked.add(taskId);
+    if (!this._missedPickups.has(taskId)) this._missedPickups.set(taskId, []);
+    const held = this._missedPickups.get(taskId);
+    const key = data?.itemId || data?.itemName;
+    if (key && held.some(d => (d.itemId || d.itemName) === key)) return;
+    held.push(data);
+  }
+
+  /**
+   * Unlock hook: a task that just became active, whose own event arrived while it was locked and a
+   * completion was pending (a late door unlock, say), is completed now. Only a recorded task is
+   * touched, so ordinary play with nothing pending is unchanged. The server still validates it.
+   */
+  _reconcileUnlocked(task) {
+    if (!task) return;
+    const missed = this._missedWhileLocked.delete(task.taskId);
+    // A collect task already at target (its items were taken before a reload) completes here too.
+    if (!missed && !(task.type === 'collect_items' && (task.currentCount || 0) >= task.targetCount)) return;
+    if (task.type === 'collect_items') {
+      // Count what was picked up while locked the way the live handler does (a note goes to the
+      // Notepad and is never in the inventory), then take the inventory's count if it is higher. The
+      // two are a max, not a sum: items held from before the window and not in the record count only
+      // when they alone outnumber the replayed ones.
+      const seen = this._missedPickups.get(task.taskId) || [];
+      this._missedPickups.delete(task.taskId);
+      const before = task.currentCount || 0;
+      seen.forEach(data => this._countPickup(task, data));
+      const reached = this._recountCollectTask(task) || (task.currentCount || 0) >= task.targetCount;
+      if (!reached) {
+        if ((task.currentCount || 0) > before) this._announceProgress(task);
+        return;
+      }
+      // At target while the game has not loaded, a brief is pending or a scene is open: wait for the
+      // clear moment and the task's listeners, as a task restored at target does.
+      const w = globalThis.window;
+      if (!this._gameLoadedSeen || w?.missionBriefPending === true || w?.breakEscapeSessionOverlayShowing || this._sceneOpen()) {
+        const wf = w?.gameState?.objectives?.tasks?.[task.taskId]?.waitFor;
+        this._loadCompletions.set(task.taskId, Array.isArray(wf) ? wf.filter(id => typeof id === 'string') : []);
+        return;
+      }
+    }
+    // Quiet from the first POST and every re-post (and the held branch's scene-close drain): the
+    // player pressed nothing for this task
+    this._quietIds.add(task.taskId);
+    if (this._heldBack(task)) { this.enqueueRetry(task.taskId); return; }
+    void Promise.resolve(this.completeTask(task.taskId, { quiet: true })).catch(() => {});
   }
   
   /**
@@ -1887,6 +2226,7 @@ export class ObjectivesManager {
     if (firstTask && firstTask.status === 'locked') {
       firstTask.status = 'active';
       this.persistUnlock('task', firstTask.taskId);
+      this._reconcileUnlocked(firstTask);
     }
     
     console.log(`🔓 Aim unlocked: ${aim.title}`);
@@ -1939,7 +2279,7 @@ export class ObjectivesManager {
       aim.completedAt = new Date().toISOString();
       
       console.log(`🏆 Aim completed: ${aim.title}`);
-      this.raiseToast('aim', aim);
+      if (!aim._noToast) this.raiseToast('aim', aim);
       
       // Check if aim completion unlocks another aim
       this.aims.forEach(otherAim => {
@@ -2035,8 +2375,8 @@ export class ObjectivesManager {
       console.log(`📋 Including submittedFlags in completion request:`, task.submittedFlags);
     }
 
-    // For collect_items tasks, send currentCount so server can trust it
-    // (avoids async race where inventory POSTs haven't landed yet)
+    // For collect_items tasks, send currentCount as a claim: the server checks it against its own
+    // record and refuses a count it cannot back.
     if (task && task.type === 'collect_items' && task.currentCount !== undefined) {
       body.currentCount = task.currentCount;
     }
@@ -2161,6 +2501,25 @@ export class ObjectivesManager {
   // === UI Notifications ===
 
   /**
+   * One last quiet drain when the mission concludes: the clock is stopped (for good after credits; an
+   * end_screen the player closes calls resumeRetryClock(), which undoes the marks made here), so this is
+   * the only timed-style attempt the queued transient ids get. If a transient item is still queued
+   * afterwards the leave-page prompt stays (the save is still pending); once only non-transient
+   * items remain, the drain's own bookkeeping takes the prompt off.
+   */
+  async _finalQuietDrain() {
+    for (const id of this.retryQueue) {
+      if (!this._finalMarks.has(id)) {
+        this._finalMarks.set(id, { quiet: this._quietIds.has(id), noToast: this.taskIndex[id]?._noToast === true });
+      }
+      this._quietIds.add(id); // no failure alert over the credits
+      if (this.taskIndex[id]) this.taskIndex[id]._noToast = true; // nor a "Task Complete" toast
+    }
+    try { await this.drainRetryQueue(); } catch (e) { console.warn('[ObjectivesManager] final drain failed:', e); }
+    this._pruneRetryQueue();
+  }
+
+  /**
    * Handle mission conclusion: emit event and trigger end screen if configured on the aim.
    * Called when the server confirms missionConcluded:true in a complete_task response,
    * and also from main.js on reload when breakEscapeConfig.missionConcludedAt is set.
@@ -2168,11 +2527,19 @@ export class ObjectivesManager {
    */
   handleMissionConcluded(aim, { replay = false } = {}) {
     if (!aim) return;
+    // A conclusion already shown (a replay of a lost answer, then the ordinary answer of a second
+    // request) must not show again. A reload replay passes replay:true on a fresh page, so it is not held.
+    if (this._conclusionHandled && !replay) return;
+    this._conclusionHandled = true;
+    this._pendingConclusionTaskId = null; // a held replay has nothing left to show
 
     // The server has concluded the mission: stop the retry clock, so a late "Task Complete"
     // toast never shows over the credits. (A player-driven or `online` drain still runs.)
     this._retryStopped = true;
     this.pauseRetryClock();
+    // The clock never runs again on this page. One last quiet attempt for the queued transient ids,
+    // then the leave-page prompt comes off if only items that no retry can save remain.
+    if (this.retryQueue?.size) void this._finalQuietDrain();
 
     console.log(`🏁 Mission concluded via aim: ${aim.aimId}`);
 
@@ -2308,6 +2675,7 @@ export class ObjectivesManager {
    * that order today.
    */
   queueTaskUnlockToast(task) {
+    if (this._holdOut) { this._heldOut.push(() => { if (task.status === 'active') this.queueTaskUnlockToast(task); }); return; }
     if (this.isEpisodeToastQueue()) { this.raiseToast('unlock', task); return; }
     if (!this._pendingUnlockToasts) this._pendingUnlockToasts = [];
     this._pendingUnlockToasts.push(task);
@@ -2463,6 +2831,7 @@ export class ObjectivesManager {
   }
   
   showAimUnlockedNotification(aim) {
+    if (this._holdOut) { this._heldOut.push(() => { if (aim.status === 'active') this.showAimUnlockedNotification(aim); }); return; }
     this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
     // A phone: the pill blinks and its line shows the new aim (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New aim', aim.title)) return;
@@ -2518,6 +2887,9 @@ export class ObjectivesManager {
    * Reset all objectives to initial state
    */
   reset() {
+    this._loadCompletions.clear();
+    this._conclusionHandled = false;
+    this._pendingConclusionTaskId = null;
     this.aims.forEach(aim => {
       aim.status = aim.originalStatus || 'active';
       aim.completedAt = null;

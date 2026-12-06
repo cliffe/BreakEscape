@@ -98,14 +98,14 @@ test('ransom paid: Ghost and HaX each add one short plain text, on their lists',
     for (const m of [g, h]) {
         assert.ok(m.onceOnly);
         assert.ok(words(m.sendTimedMessage.message) <= 25, m.sendTimedMessage.message);
-        assert.match(m.sendTimedMessage.message, /£150,000/);
     }
+    assert.match(g.sendTimedMessage.message, /£150,000/);
     assert.match(g.sendTimedMessage.message, /next hospital/);
     assert.match(h.sendTimedMessage.message, /no trail back to Ghost/);
 });
 
-test('console: the ransom confirm note states what the money funds', () => {
+test('console: the ransom confirm note states the sum and that it is not recoverable', () => {
     const find = n => (n && typeof n === 'object') ? (n.id === 'hospital_recovery_console' ? n : Object.values(n).map(find).find(Boolean)) : null;
     const src = find(SC.rooms).minigameData.backupRecoverySources.find(x => x.id === 'ransom_payment');
-    assert.match(src.confirmNote, /pays for their next attack on another hospital/);
+    assert.match(src.confirmNote, /£150,000, not recoverable/);
 });

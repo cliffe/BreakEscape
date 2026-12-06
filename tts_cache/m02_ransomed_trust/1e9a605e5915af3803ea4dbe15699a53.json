@@ -1,0 +1,21 @@
+{
+  "key": "1e9a605e5915af3803ea4dbe15699a53",
+  "npc": "ghost",
+  "text": "What I won't do is carry it alone. Seven people voted it down in writing, and the papers will name every one.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:53:55Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/1e9a605e5915af3803ea4dbe15699a53.mp3",
+    "clean_md5": "285d231d9191e833bcaa62a2e374e6c8",
+    "baked_md5": "0e44609190e60ac3e43fe278616913d5",
+    "baked": "2026-12-06"
+  }
+}

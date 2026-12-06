@@ -1,0 +1,13 @@
+{
+  "key": "02e8e657093c61820b9e93476a660328",
+  "npc": "narrator",
+  "text": "Her expression hardens.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T00:08:28Z"
+}

@@ -64,14 +64,19 @@ test('Doyle: "Tell me to go" sets showed_empathy; cold branch points at the snag
 });
 
 test('Ms Chen: the sighting is offered once and does not stay on the menu', () => {
-    const s = open('m02_npc_patient_bed5', { spoke_to_player: true });
+    const s = open('m02_npc_patient_bed5', { spoke_to_player: true, cover_burned: true });
     let r = run(s);
     assert.ok(r.choices.some(c => c.includes('awake all night')));
     r = pick(s, 'awake all night');
-    assert.ok(r.text.join(' ').includes('twenty to four'));
+    assert.ok(r.text.join(' ').includes('not long before security started asking'));
     assert.ok(!r.choices.some(c => c.includes('awake all night')));
     r = pick(s, 'Thank you for watching');
     assert.ok(!r.choices.some(c => c.includes('Thank you for watching')));
+});
+
+test('Ms Chen: without a burned cover the sighting is not offered', () => {
+    const r = run(open('m02_npc_patient_bed5', { spoke_to_player: true }));
+    assert.ok(!r.choices.some(c => c.includes('awake all night')));
 });
 
 test('Mrs Hargreaves opens distressed on return only when distressed', () => {

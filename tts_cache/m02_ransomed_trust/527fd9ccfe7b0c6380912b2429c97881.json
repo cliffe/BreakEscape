@@ -1,0 +1,13 @@
+{
+  "key": "527fd9ccfe7b0c6380912b2429c97881",
+  "npc": "narrator",
+  "text": "Mrs Hargreaves is asleep. The pump beside her is back on its set rate.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:59:07Z"
+}

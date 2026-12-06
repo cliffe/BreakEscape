@@ -26,6 +26,12 @@ VAR gave_lanyard = false
 // Pass 4 dialogue: a re-talk re-navigates to hub, so the hub carries the return
 // greeting (and the burned-cover beat). hub_quiet skips it once after a reply or a goodbye.
 VAR hub_quiet = false
+// Once flags for the Bed 2 lines (ink-local, saved with the conversation), and two for a player who first speaks to her after the strike.
+VAR doyle_said_died = false
+VAR doyle_said_saved = false
+VAR doyle_said_back = false
+VAR doyle_late_first = false
+VAR doyle_met_late = false
 
 // Synced from globalVars by engine at call-open
 VAR cover_burned = false
@@ -38,6 +44,10 @@ VAR bed2_arrested = false
 VAR bed2_back = false
 // Set when port 17 is pulled: Ghost loses the ward, so the lights come back up (S7d).
 VAR ghost_clinical_cut = false
+VAR bed2_saved_at_bed = false
+VAR patient_bed2_deceased = false
+VAR ransom_decision_made = false
+VAR ward_recovering = false // Synced scenario global: a route has restored the wards
 
 // ===========================================
 // ENTRY
@@ -65,6 +75,15 @@ VAR ghost_clinical_cut = false
 -> start_main
 
 === start_main ===
+{(patient_bed2_deceased and not doyle_said_died) or (bed2_saved_at_bed and not doyle_said_saved) or (bed2_back and not patient_bed2_deceased and not doyle_said_back):
+    {not spoke_about_patients:
+        ~ spoke_about_patients = true
+        ~ doyle_late_first = true
+        ~ doyle_met_late = true
+    }
+    ~ hub_quiet = false
+    -> hub
+}
 {cover_burned and not cover_restored and not gave_lanyard and spoke_about_patients:
     -> burned_entry
 }
@@ -74,6 +93,12 @@ VAR ghost_clinical_cut = false
 -> first_meeting
 
 === first_meeting ===
+{bed2_crisis_live or (bed2_arrested and not bed2_back):
+    -> strike_gate
+}
+{(patient_bed2_deceased and not doyle_said_died) or (bed2_saved_at_bed and not doyle_said_saved) or (bed2_back and not patient_bed2_deceased and not doyle_said_back):
+    -> start_main
+}
 Narrator: Six beds. A nurse working the far end with a clipboard, and Sister Doyle planted at bed two, eyes on the machine that is breathing for a woman.
 
 Sister Doyle: Are you meant to be on my ward? #delivery: brisk, attention on the patient
@@ -143,9 +168,9 @@ Sister Doyle: Six beds in this bay. Two more bays down the corridor.
 
 Sister Doyle: The small thing. Always the small one.
 
-Sister Doyle: A drift across three readings. The screen would have flagged it orange at ten past. I'll see it at half past, when I get back round.
+Sister Doyle: A drift across three readings. The screen would have flagged it orange at ten past. Priya will see it at half past, when she gets back round.
 
-Sister Doyle: Twenty minutes. That's the whole difference between the machine watching and me watching.
+Sister Doyle: Twenty minutes. That's the whole difference between the machine watching and us watching.
 
 Sister Doyle: I've been good at this for twenty years. I'm not good enough to be six machines.
 
@@ -189,24 +214,56 @@ Sister Doyle: Two of us, manual obs every fifteen minutes, and a biro.
 {bed2_crisis_live or (bed2_arrested and not bed2_back):
     -> strike_gate
 }
+{
+- not hub_quiet and patient_bed2_deceased and not doyle_said_died:
+    ~ doyle_said_died = true
+    {doyle_late_first:
+        ~ doyle_late_first = false
+        Sister Doyle: Mrs Hargreaves is gone. Don't say anything. Just finish it. #complete_task:talk_to_ward_nurse
+    - else:
+        Sister Doyle: Mrs Hargreaves is gone. Don't say anything. Just finish it.
+    }
+    ~ hub_quiet = true
+- not hub_quiet and bed2_saved_at_bed and not doyle_said_saved:
+    ~ doyle_said_saved = true
+    {doyle_late_first:
+        ~ doyle_late_first = false
+        Sister Doyle: You caught that pump before I did. #complete_task:talk_to_ward_nurse
+    - else:
+        Sister Doyle: You caught that pump before I did.
+    }
+    ~ hub_quiet = true
+- not hub_quiet and bed2_back and not patient_bed2_deceased and not doyle_said_back:
+    ~ doyle_said_back = true
+    {doyle_late_first:
+        ~ doyle_late_first = false
+        Sister Doyle: That pump changed its own rate. Find out how. #complete_task:talk_to_ward_nurse
+    - else:
+        Sister Doyle: That pump changed its own rate. Find out how.
+    }
+    ~ hub_quiet = true
+}
 {hub_quiet:
     ~ hub_quiet = false
 - else:
     {cover_burned and not cover_restored and not gave_lanyard and not burned_entry:
         -> burned_entry
     }
-    Sister Doyle: {offline_keys_recovered and not good_news: Tell me you've something.|{&Still here, then.|What is it?|Quick, then.}}
+    Sister Doyle: {offline_keys_recovered and not good_news and not ransom_decision_made and not patient_bed2_deceased: Tell me you've something.|{&Still here, then.|What is it?|Quick, then.}}
 }
-+ {not spoke_about_manual} [How are you managing without the systems?]
++ {not spoke_about_manual and not ward_recovering and not patient_bed2_deceased} [How are you managing without the systems?]
     -> manual_work
 
-+ {not spoke_about_timeline} [How long can you keep this up?]
++ {not spoke_about_timeline and not ransom_decision_made} [How long can you keep this up?]
     -> timeline
+
++ {doyle_met_late and not showed_empathy} [What worries you most now?]
+    -> the_fear
 
 + {cover_burned and not cover_restored and not gave_lanyard} [Security think I was never booked in. I need a way back up that corridor.]
     -> the_lanyard
 
-+ {offline_keys_recovered} [I've got the offline keys. Your monitors are coming back.]
++ {offline_keys_recovered and not ransom_decision_made and not patient_bed2_deceased} [I've got the offline keys. There's a way to restore without paying.]
     -> good_news
 
 + [I'll let you work.]
@@ -220,7 +277,7 @@ Sister Doyle: Two of us, manual obs every fifteen minutes, and a biro.
 
 Sister Doyle: Cuff, probe, thermometer, biro. Every bed, every round.
 
-Sister Doyle: Drug rounds off a paper chart we printed at two, before the printers went as well.
+Sister Doyle: Drug rounds off the midnight printout. The printers went with everything else.
 
 Sister Doyle: If a doctor changes a dose tonight, it changes on my bit of paper and nowhere else. God help whoever's on at seven.
 
@@ -249,20 +306,20 @@ Sister Doyle: We're managing.
 
 Sister Doyle: Fuel's good till this afternoon. That's not what worries me. Every hour on paper obs I'm guessing, and Bay B has two who were critical before any of this started.
 
-Sister Doyle: And the last hours before it does will be very bad ones, whatever anybody decides in a boardroom.
+Sister Doyle: The longer this runs, the worse those hours get, whatever anybody decides in a boardroom.
 
 Sister Doyle: The registrar worked out a risk per hour. Came and told me it at three, like it was helpful.
 
 Sister Doyle: I asked him not to say it again on my ward.
 
-Sister Doyle: The offline decryption keys are in the store at the far end of this ward, through the door at the back.
+Sister Doyle: IT keep a safe in the emergency store at the back of this ward. Gary said whatever's in it is the way back if the computers ever went.
 
 {showed_empathy:
     #complete_task:gather_pin_clues
-    Sister Doyle: There's a PIN safe in there. The override's the year this place was founded. It's on the plaque in the lobby.
+    Sister Doyle: It takes a PIN. The code's the year this place was founded. It's on the plaque in the lobby.
     Sister Doyle: Twenty years and nobody's changed it. If knowing that gets those monitors back a minute sooner, I don't care who I'm not supposed to tell.
 - else:
-    Sister Doyle: There's a PIN safe in there. The code's on Estates' snag list in the handover room. Go and read it. I've got patients.
+    Sister Doyle: It takes a PIN. The code's on Estates' snag list in the handover room. Go and read it. I've got patients.
 }
 
 + [I'll be as fast as I can.]
@@ -325,7 +382,7 @@ Sister Doyle: But you looked at Mrs Hargreaves like she was a person. I've decid
     -> hub
 
 === lanyard_refused ===
-Sister Doyle: You want a hospital identity from me, an hour after we met, when security say you don't exist. #delivery: flat, attention elsewhere
+Sister Doyle: You want a hospital identity from me, when security say you don't exist. #delivery: flat, attention elsewhere
 
 Sister Doyle: I've six critical beds and no monitoring. I can't also be the one who decides who you are.
 
@@ -346,8 +403,8 @@ Narrator: She stops.
 
 Sister Doyle: Say that again.
 
-+ [The offline keys. Your monitoring's coming back tonight.]
-    Narrator: She closes her eyes for about a second and a half. It's the first time all night she's looked away from that machine.
++ [The offline keys. I can bring your monitoring back without the ransom.]
+    Narrator: She closes her eyes for a second.
     ~ influence += 3
     # influence_increased
     Sister Doyle: Right.
@@ -361,7 +418,7 @@ Sister Doyle: Say that again.
 // ===========================================
 
 === returning ===
-{offline_keys_recovered:
+{offline_keys_recovered and not ransom_decision_made and not patient_bed2_deceased:
     Sister Doyle: Tell me you've something.
 - else:
     Sister Doyle: Still here, then.

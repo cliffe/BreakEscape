@@ -1,0 +1,13 @@
+{
+  "key": "cb08e8b83a2a1eaf2cac1083d7fb2d83",
+  "npc": "narrator",
+  "text": "Blood pressure 138 over 86. Sats 94 per cent. Last obs fourteen minutes ago, in biro, initialled P.R.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:59:02Z"
+}

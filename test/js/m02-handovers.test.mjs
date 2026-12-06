@@ -103,7 +103,7 @@ test('Gary cost_check: Esc then a fresh talk asks again; a wrong answer drops th
     assert.equal(v(wrong, 'gary_influence'), 20, 'a wrong figure drops him to the conditional tier');
     assert.equal(v(wrong, 'cost_failed'), true);
     assert.ok(r.tags.some(t => t.startsWith('give_item:keycard')), 'still gets the card, on conditions');
-    assert.ok(!r.text.some(l => /sticky note/.test(l)), 'no password pointer in the conditional card scene');
+    assert.ok(!r.text.some(l => /password list|sticky note|on that note/.test(l)), 'no password pointer in the conditional card scene');
 });
 
 test('Gary cost_check: once answered, it is not asked again on the same story', () => {
@@ -468,13 +468,13 @@ test('HaX hint_wall_safe: with the cracker it says the answer is already in hand
     const s = open(JSONS.hax, { locals: { pin_cracker_found: true }, path: 'hint_wall_safe' });
     const r = run(s);
     assert.ok(r.text.some(l => /You're already carrying the answer/.test(l)));
-    assert.ok(!r.text.some(l => /Nobody to ask, so don't/.test(l)));
+    assert.ok(!r.text.some(l => /nobody to ask\. There's a sealed case behind the server rack/.test(l)));
 });
 
 test('HaX hint_wall_safe: without the cracker it points at the sealed case', () => {
     const s = open(JSONS.hax, { locals: { pin_cracker_found: false }, path: 'hint_wall_safe' });
     const r = run(s);
-    assert.ok(r.text.some(l => /Nobody to ask, so don't/.test(l)));
+    assert.ok(r.text.some(l => /nobody to ask\. There's a sealed case behind the server rack/.test(l)));
     assert.ok(!r.text.some(l => /You're already carrying the answer/.test(l)));
 });
 

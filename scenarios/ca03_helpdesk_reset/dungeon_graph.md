@@ -2,7 +2,7 @@
 
 # ca03_helpdesk_reset — Scenario Graph Reference
 
-One of Quayholt Insurance's claims managers is away at a conference. First you try to get his account: answer the IT service desk's questions from what the company has put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then you swap seats and cover the service desk the same kind of call lands in. Only the service desk queue is scored.
+One of Quayholt Insurance's claims managers is away at a conference. First you try to get his account: answer the IT service desk's questions from what the company has put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then you swap seats and work the service desk, where the same kind of call comes in. Only the service desk queue is scored.
 
 ## Scenario Statistics
 

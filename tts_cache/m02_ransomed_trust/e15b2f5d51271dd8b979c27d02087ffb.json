@@ -1,0 +1,21 @@
+{
+  "key": "e15b2f5d51271dd8b979c27d02087ffb",
+  "npc": "ghost",
+  "text": "It's that on Tuesday this board deferred an eighty-five thousand pound backup server for a three point two million pound scanner.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:52:21Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/e15b2f5d51271dd8b979c27d02087ffb.mp3",
+    "clean_md5": "8946027d8a131a10bc5e13e4e25ca056",
+    "baked_md5": "fc728339d873c1052dcdcb0049c87fab",
+    "baked": "2026-12-06"
+  }
+}

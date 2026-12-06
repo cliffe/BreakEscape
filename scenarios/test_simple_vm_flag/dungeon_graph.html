@@ -288,13 +288,21 @@ Launch the Desktop VM, capture…</p>
   rc_obj1_1{"Instructions"}
   rc_vm_launcher_desktop_2{"Desktop VM Terminal"}
   rc_flag_station_desktop_3{"Flag Submission Terminal"}
+  rc_safetynet_field_kit_4{"SAFETYNET Field Kit"}
+  rc_server_network_port_5{"Spare Network Port"}
+  rc_vm_launcher_kit_gated_6{"Kit-Gated VM Terminal"}
+  rc_flag_station_kit_gated_7{"Kit-Gated Flag Terminal"}
 
   test_room --> rc_obj1_1
   test_room --> rc_vm_launcher_desktop_2
   test_room --> rc_flag_station_desktop_3
+  test_room --> rc_safetynet_field_kit_4
+  test_room --> rc_server_network_port_5
+  test_room --> rc_vm_launcher_kit_gated_6
+  test_room --> rc_flag_station_kit_gated_7
 
   class test_room room
-  class rc_obj1_1,rc_vm_launcher_desktop_2,rc_flag_station_desktop_3 item
+  class rc_obj1_1,rc_vm_launcher_desktop_2,rc_flag_station_desktop_3,rc_safetynet_field_kit_4,rc_server_network_port_5,rc_vm_launcher_kit_gated_6,rc_flag_station_kit_gated_7 item
   class node_start start`
     };
     const rendered = {};

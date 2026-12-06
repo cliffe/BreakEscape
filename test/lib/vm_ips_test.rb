@@ -13,6 +13,7 @@ module BreakEscape
 
     # Each template that prints a vm_ips address inside a JSON string, and the VM titles it reads.
     TEMPLATES = {
+      'm02_ransomed_trust' => %w[hospital_backup_server],
       'm04_critical_failure' => %w[bms_jump_server],
       'm09_digital_archaeology' => %w[catalogue_server tomb_beta_server],
       'm10_full_disclosure' => %w[bunker_monitor release_host core_host]
@@ -87,6 +88,47 @@ module BreakEscape
         out = render(mission, { 'vm_ips' => titles.to_h { |t| [t, '10.9.8.7'] } })
         JSON.parse(out)
         assert_includes out, '10.9.8.7'
+      end
+    end
+
+    # Playtest 2 F13: m02's three texts that name the backup server (Gary's access notes, the
+    # network diagram, the drop-site manifest) print the VM set's address, or wording, never the
+    # old hard-coded default.
+    def m02_backup_texts(vm_context)
+      out = JSON.parse(render('m02_ransomed_trust', vm_context))
+      texts = []
+      walk = lambda do |node|
+        case node
+        when Hash then node.each_value { |v| walk.call(v) }
+        when Array then node.each { |v| walk.call(v) }
+        when String then texts << node if node.include?('BACKUP SERVER -- ACCESS NOTES') ||
+                                          node.include?('HOSPITAL NETWORK DIAGRAM') ||
+                                          node.include?('VERIFIED RESTORE MANIFEST')
+        end
+      end
+      walk.call(out)
+      texts
+    end
+
+    test 'm02: the backup server notes print the VM set address and never 172.16.0.3' do
+      texts = m02_backup_texts({ 'vm_ips' => { 'hospital_backup_server' => '10.9.8.7' } })
+      assert_equal 3, texts.size
+      texts.each do |t|
+        assert_includes t, '10.9.8.7'
+        assert_not_includes t, '172.16.0.3'
+      end
+      hv = m02_backup_texts({ 'hacktivity_mode' => true,
+                              'vms' => [{ 'title' => 'hospital_backup_server', 'ip' => '10.20.30.40' }] })
+      assert(hv.all? { |t| t.include?('10.20.30.40') && !t.include?('172.16.0.3') })
+    end
+
+    test 'm02: with no VM address the backup server notes use the fallback wording' do
+      texts = m02_backup_texts({})
+      assert_equal 3, texts.size
+      texts.each do |t|
+        assert_includes t, 'backup01.stcatherines.local'
+        assert_not_includes t, 'VM list'
+        assert_not_includes t, '172.16.0.3'
       end
     end
   end

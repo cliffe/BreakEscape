@@ -169,6 +169,13 @@ function makeWorld({ globals = {}, ward = true } = {}) {
         pull2() { return w.confirm(BED2); },
         pull3() { return w.confirm(BED3); },
         cut17() { return w.confirm(PORT17); },
+        // a click on the lead before the strike: the real 'seen' action, when its own condition holds
+        look17() {
+            const r = PORT17_ALL.find(x => x.id === 'seen');
+            if (!evalCond(r.cond, G)) return false;
+            w.set(r.action.key, r.action.value);
+            return true;
+        },
         said: (owner, idx) => fired.some(f => f.owner === owner && f.idx === idx)
     };
     if (ward) w.loadWard();
@@ -191,7 +198,10 @@ const rowsOfObject = (id, names) => {
 };
 const BED2 = rowsOfObject('bed2_pump_dock', ['idle', 'pull', 'point', 'on_it', 'arrest', 'over_off', 'over_cut', 'over_conn']);
 const BED3 = rowsOfObject('bed3_pump_dock', ['idle', 'pull', 'cut', 'doyle_at_bed2', 'alarm', 'arrest', 'over_off', 'over_cut', 'over']);
-const PORT17 = rowsOfObject('port17_lead', ['pre', 'crisis', 'after', 'empty']);
+// slice 5D: five actions. 'look' is the description before the strike, 'seen' sets port17_lead_seen (not a display row),
+// 'crisis' and 'after' are the two pull prompts, 'empty' is the pulled lead.
+const PORT17_ALL = rowsOfObject('port17_lead', ['look', 'seen', 'crisis', 'after', 'empty']);
+const PORT17 = PORT17_ALL.filter(r => r.id !== 'seen');
 const roomLighting = id => SC.rooms[id].lighting;
 const darkVariant = id => {
     const v = (roomLighting(id).variants || []).filter(x => /bed2_pump_hijacked/.test(x.condition || ''));
@@ -340,6 +350,10 @@ const APPENDED = {
         'global_variable_changed:receptionist_ko |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
         'objective_task_completed:meet_dr_kim |  | dr_kim_met | - | rdm0 dbb0 pr0 gku0 wr0 gcc0',
         'global_variable_changed:flag_proftpd_submitted |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
+        'global_variable_changed:restore_aftermath_shown |  | bay_b_death_told | msg | rdm0 dbb0 pr+ gku0 wr0 gcc0',
+        'global_variable_changed:restore_aftermath_shown |  | bay_b_death_told | msg | rdm0 dbb0 pr0 gku+ wr0 gcc0',
+        'global_variable_changed:field_kit_connected |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
+        'global_variable_changed:bed2_pump_hijacked |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
     ] },
     // ghost: base (main) length 8
     [GHOST]: { base: 8, run: [
@@ -349,14 +363,14 @@ const APPENDED = {
         'global_variable_changed:bed2_pump_isolated |  | bed2_reset_underway | - | rdm0 dbb- pr0 gku0 wr0 gcc0',
         'global_variable_changed:bed2_saved_at_bed |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc-',
         'global_variable_changed:bed2_found_by_doyle |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
-        'global_variable_changed:bed2_back |  |  | msg | rdm- dbb0 pr0 gku0 wr0 gcc0',
-        'global_variable_changed:bed2_back |  |  | msg | rdm+ dbb0 pr0 gku0 wr0 gcc0',
+        'global_variable_changed:bed2_back |  |  | msg | rdm- dbb0 pr0 gku0 wr0 gcc-',
+        'global_variable_changed:bed2_back |  |  | msg | rdm+ dbb0 pr0 gku0 wr0 gcc-',
         'global_variable_changed:paid_ransom |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
         'object_interacted | on_recovery_console |  | - | rdm- dbb0 pr0 gku0 wr0 gcc0',
         'global_variable_changed:doyle_free_from_bed3 |  | bed2_reset_underway | - | rdm0 dbb0 pr0 gku0 wr0 gcc0',
         'objective_task_completed:make_ransom_decision |  |  | msg | rdm0 dbb0 pr- gku0 wr0 gcc0',
     ] },
-    // ward_nurse: base (main) length 2
+    // ward_nurse: base (main) length 2; the two Bay B catch-ups are the last two (slice 3)
     [DOYLE]: { base: 2, run: [
         'room_entered:hospital_ward |  |  | bark | rdm0 dbb0 pr0 gku0 wr0 gcc-',
         'global_variable_changed:bed2_pump_isolated |  |  | bark | rdm0 dbb- pr0 gku0 wr0 gcc0',
@@ -367,10 +381,12 @@ const APPENDED = {
         'global_variable_changed:bed2_pump_hijacked |  | raval_lights_bark_done | - | rdm0 dbb0 pr0 gku0 wr0 gcc0',
         'room_entered:hospital_ward |  |  | bark | rdm0 dbb0 pr0 gku0 wr0 gcc+',
         'global_variable_changed:restore_aftermath_shown |  |  | bark | rdm0 dbb0 pr0 gku0 wr- gcc0',
-        'global_variable_changed:restore_aftermath_shown |  |  | bark | rdm0 dbb0 pr+ gku0 wr0 gcc0',
-        'global_variable_changed:restore_aftermath_shown |  |  | bark | rdm0 dbb0 pr0 gku+ wr0 gcc0',
+        'global_variable_changed:restore_aftermath_shown |  | bay_b_death_told | bark | rdm0 dbb0 pr+ gku0 wr0 gcc0',
+        'global_variable_changed:restore_aftermath_shown |  | bay_b_death_told | bark | rdm0 dbb0 pr0 gku+ wr0 gcc0',
         'global_variable_changed:restore_aftermath_shown |  |  | bark | rdm0 dbb0 pr- gku- wr+ gcc0',
         'global_variable_changed:patient_bed2_deceased |  |  | bark | rdm0 dbb0 pr0 gku0 wr0 gcc0',
+        'room_entered:hospital_ward |  |  | bark | rdm0 dbb0 pr+ gku0 wr0 gcc0',
+        'room_entered:hospital_ward |  |  | bark | rdm0 dbb0 pr0 gku+ wr0 gcc0',
     ] },
     // roaming_ward_nurse: base (main) length 1
     [RAVAL]: { base: 1, run: [
@@ -466,7 +482,7 @@ test('a load with flag-3 evidence and no ghost_strike_go leaves the arm dormant'
     assert.equal(w.G.bed2_crisis_live, false);
 });
 
-test('arming: 5 s after ghost_strike_go; no strike with Doyle down, Mrs Hargreaves down, or port 17 already pulled', () => {
+test('arming: 5 s after ghost_strike_go; no strike with Doyle down or Mrs Hargreaves down', () => {
     const w = makeWorld();
     w.set('ghost_strike_go', true);
     w.advance(4000);
@@ -484,11 +500,12 @@ test('arming: 5 s after ghost_strike_go; no strike with Doyle down, Mrs Hargreav
         assert.equal(k.G.bed2_arrested, false);
     }
     const c = makeWorld();
-    assert.ok(c.cut17(), 'port 17 can be pulled before flag 4');
-    c.strike(); c.advance(300000);
-    assert.equal(c.G.bed2_pump_hijacked, false);
-    assert.ok(c.said(GHOST, GH.early), "Ghost's early-cut text");
-    assert.ok(!c.said(GHOST, GH.strike));
+    assert.equal(c.cut17(), false, 'port 17 cannot be pulled before flag 4');
+    assert.equal(c.G.ghost_clinical_cut, false);
+    c.strike();
+    assert.equal(c.G.bed2_pump_hijacked, true);
+    assert.ok(c.said(GHOST, GH.strike), "Ghost's strike text");
+    assert.ok(!c.said(GHOST, GH.early), "Ghost's early-cut text is retired");
 });
 
 test('waitUntilIdle: the arm holds for the VM context, person-chat, phone-chat and notes, not for backup-recovery', () => {
@@ -800,7 +817,17 @@ test('scenario objects: dock and port-17 rows are real, confirms use closeX, lig
     }
     assert.deepEqual(BED2.filter(r => r.confirm).map(r => r.id), ['pull', 'point']);
     assert.deepEqual(BED3.filter(r => r.confirm).map(r => r.id), ['pull']);
-    assert.deepEqual(PORT17.filter(r => r.confirm).map(r => r.id), ['pre', 'crisis', 'after']);
+    assert.deepEqual(PORT17.filter(r => r.confirm).map(r => r.id), ['crisis', 'after']);
+    const look = PORT17.find(r => r.id === 'look');
+    assert.equal(look.action.type, 'hint');
+    assert.equal(look.action.display, 'panel');
+    assert.ok(!look.action.onConfirm, 'the description has no pull button');
+    assert.match(look.action.message, /Gary's patch log has no entry for it/);
+    const seen = PORT17_ALL.find(r => r.id === 'seen');
+    assert.equal(seen.action.type, 'set_global');
+    assert.equal(seen.action.key, 'port17_lead_seen');
+    assert.equal(seen.action.value, true);
+    assert.match(seen.cond, /!globalVars\.bed2_pump_hijacked/);
     // what each confirm sets
     for (const r of BED2.filter(x => x.confirm)) assert.deepEqual(r.onConfirm.map(a => a.key), ['bed2_pump_isolated']);
     for (const r of PORT17.filter(x => x.confirm)) assert.deepEqual(r.onConfirm.map(a => a.key), ['ghost_clinical_cut']);
@@ -1072,20 +1099,19 @@ test('r9b: restore chosen before flag 4, then strike, clock runs out: arrest and
     assert.match(et, /Four people died in that window\./);
 });
 
-test('r9c: port 17 pulled before flag 4: early-cut text, no clock, no lights drop, docks stay idle', () => {
+test('r9c: port 17 before flag 4 is a description only; the strike still lands', () => {
     const w = makeWorld();
-    assert.ok(w.cut17());
-    w.strike();
-    w.advance(300000);
-    assert.ok(w.said(GHOST, GH.early));
-    assert.ok(!w.said(GHOST, GH.strike));
-    assert.equal(w.G.bed2_pump_hijacked, false);
-    assert.equal(w.G.bed2_crisis_live, false);
-    assert.equal(w.G.bed2_arrested, false);
-    assert.equal(evalCond(LIGHTS_DOWN, w.G), false);
-    assert.equal(w.disp._timerStartTimes.get('bed2_pump_window') ?? null, null, 'the clock never started');
+    assert.equal(w.cut17(), false);
+    assert.ok(dockText(PORT17, w.G).startsWith('It runs into the clinical device switch'));
+    assert.equal(w.G.ghost_clinical_cut, false);
     assert.match(dockText(BED2, w.G), /Nothing wrong with it/);
-    assert.equal(dockText(PORT17, w.G), 'Port 17 is empty.');
+    w.strike();
+    w.advance(300000 - 6000);
+    assert.equal(w.G.bed2_pump_hijacked, true);
+    assert.ok(w.said(GHOST, GH.strike));
+    assert.ok(!w.said(GHOST, GH.early), "Ghost's early-cut text was never said");
+    assert.ok(w.disp._timerStartTimes.get('bed2_pump_window') != null, 'the clock started');
+    assert.equal(w.cut17(), true, 'the lead can be pulled now');
 });
 
 test('both nurses knocked out during the strike: each ending still reaches crisis_over', () => {
@@ -1157,10 +1183,11 @@ test('Raval twin: the bark is not dropped as stale (its condition reads no globa
 
 // ================================================================ S7d: 180 s clock, Doyle lit/dark, quiet HaX, port 17 text
 
-const GHOST_LINE = 'You read my log. Now you know I can reach the bedside too. One pump on Ward 3 is mine. So are the lights. Three minutes.';
+const GHOST_LINE = 'You read my log. One pump on Ward 3 is mine now. So are the lights. Three minutes.';
 const DOYLE_DARK = idx(DOYLE, 'room_entered:hospital_ward');
-// the lit twin: the last room-entered mapping on her list (S8 appended its barks after it)
-const DOYLE_LIT = NORM[DOYLE].findLastIndex(m => m.eventPattern === 'room_entered:hospital_ward');
+// the lit twin: her last strike room-entered mapping (S8 appended its barks after it; the two Bay B catch-ups,
+// which read bay_b_death_told, come after that)
+const DOYLE_LIT = NORM[DOYLE].findLastIndex(m => m.eventPattern === 'room_entered:hospital_ward' && !/bay_b_death_told/.test(m.condition || ''));
 
 test('S7d clock: the visible clock is 180 s and Ghost says three minutes', () => {
     assert.equal(TIMERS.bed2_pump_window.delayMs, 180000);
@@ -1298,8 +1325,8 @@ test('S7d port 17 text: HaX says what is happening after a cut during the crisis
     assert.ok(w.cut17());
     assert.ok(w.said(HAX, I));
     // before the strike, in the arrest window and after an ending: silent
-    const a = makeWorld(); assert.ok(a.cut17()); a.strike();
-    assert.ok(!a.said(HAX, I), 'early cut: no strike, no text');
+    const a = makeWorld(); assert.equal(a.cut17(), false, 'before the strike a click pulls nothing'); a.strike();
+    assert.ok(!a.said(HAX, I), 'no cut, no text');
     const b = makeWorld(); b.strike(); b.advance(180000);
     assert.equal(b.G.bed2_arrested, true);
     assert.ok(b.cut17()); assert.ok(!b.said(HAX, I), 'cut in the arrest window');
@@ -1321,6 +1348,68 @@ test('Blind-run fix: HaX points at Ward 3 five seconds after the strike and stay
     w.advance(5000);
     assert.ok(w.said(HAX, HAXI), 'fires after the strike');
     assert.ok(w.said(GHOST, NORM[GHOST].indexOf(ghostStrike)));
-    const a = makeWorld(); assert.ok(a.cut17()); a.strike(); a.advance(10000);
-    assert.ok(!a.said(HAX, HAXI), 'port 17 cut before flag 4: no strike, no pointer');
+    const a = makeWorld(); assert.equal(a.cut17(), false, 'port 17 cannot be pulled before flag 4');
+    a.strike(); a.advance(5000);
+    assert.ok(a.said(HAX, HAXI), 'the "Ward 3, now." pointer is said after the strike');
+});
+
+// ================================================================ slice 5D
+
+test('5D retired early cut: Ghost never says the early-cut text, and no state has the cut without the strike', () => {
+    const w = makeWorld();
+    w.set('ghost_clinical_cut', true);   // by hand: no click can do this any more
+    w.strike();
+    assert.ok(!w.said(GHOST, GH.early), 'the retired text is not sent');
+    const m = NORM[GHOST][GH.early];
+    assert.match(m.condition, /!globalVars\.ghost_clinical_cut/);
+    assert.match(m.condition, /globalVars\.ghost_clinical_cut === true/);
+    assert.ok(m.sendTimedMessage && /You pulled my lead before I could use it on Ward 3\./.test(m.sendTimedMessage.message), 'the text stays in the scenario');
+    for (const [key, { G }] of explore()) assert.ok(!(G.ghost_clinical_cut && !G.bed2_pump_hijacked), `cut without strike at ${key}`);
+    // the retired condition holds in no state, whatever the globals
+    for (const cut of [true, false]) for (const hij of [true, false]) assert.equal(evalCond(m.condition, { ...DEFAULTS, ghost_clinical_cut: cut, bed2_pump_hijacked: hij }), false);
+});
+
+test('5D port 17 pointer: the second HaX text on the strike, once, only for a player who looked at the lead', () => {
+    const hax = NORM[HAX];
+    const ptr = hax.findLast(m => m.eventPattern === gv('bed2_pump_hijacked'));
+    assert.notEqual(hax.indexOf(ptr), HAXI, 'it is not the "Ward 3, now." mapping');
+    assert.equal(ptr.onceOnly, true);
+    assert.ok(!ptr.setGlobal, 'no setGlobal, so it cannot cancel its own condition');
+    assert.equal(ptr.sendTimedMessage.delay, 9000);
+    assert.ok(ptr.sendTimedMessage.message.split(/\s+/).length <= 25);
+    assert.match(ptr.sendTimedMessage.message, /port 17/);
+    assert.equal(ptr.condition, 'value === true && globalVars.port17_lead_seen === true');
+    assert.equal(DEFAULTS.port17_lead_seen, false);
+    const I = hax.indexOf(ptr);
+    const a = makeWorld();
+    assert.equal(a.look17(), true, 'the first look sets the global');
+    assert.equal(a.G.port17_lead_seen, true);
+    a.look17();
+    a.strike(); a.advance(10000);
+    assert.ok(a.said(HAX, I), 'looked: the pointer is said');
+    assert.equal(a.fired.filter(f => f.owner === HAX && f.idx === I).length, 1, 'once');
+    assert.ok(a.said(HAX, HAXI));
+    const b = makeWorld(); b.strike(); b.advance(10000);
+    assert.ok(!b.said(HAX, I), 'never looked: no pointer');
+    assert.ok(b.said(HAX, HAXI), 'Ward 3, now. is said either way');
+    // looking after the strike changes nothing: the 'seen' action no longer holds
+    assert.equal(b.look17(), false);
+    // the strike's own mappings do not touch the global
+    assert.equal(a.G.port17_lead_seen, true);
+});
+
+test('5D Ghost silent on a revival after the cut; HaX still speaks', () => {
+    for (const rdm of [false, true]) {
+        const w = makeWorld({ globals: rdm ? { ransom_decision_made: true } : {} });
+        w.strike();
+        w.advance(95000);
+        assert.equal(w.cut17(), true, 'the lead is pulled well into the crisis');
+        w.advance(300000);
+        assert.equal(w.G.bed2_arrested, true, 'Bed 2 arrests');
+        w.set('bed2_back', true);
+        w.advance(10000);
+        assert.ok(!w.said(GHOST, GH.back) && !w.said(GHOST, GH.backDecided), 'Ghost is cut off the ward devices and sends nothing');
+        assert.ok(w.said(HAX, rdm ? H.backDecided : H.back), "HaX's revival text is said");
+    }
+    for (const i of [GH.back, GH.backDecided]) assert.match(NORM[GHOST][i].condition, /!globalVars\.ghost_clinical_cut/);
 });

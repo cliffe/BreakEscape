@@ -1,0 +1,21 @@
+{
+  "key": "e14f35bef603457faae89e27c205bbbb",
+  "npc": "ghost",
+  "text": "You came in the way I did. That backdoor has been there since 2010.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:54:16Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/e14f35bef603457faae89e27c205bbbb.mp3",
+    "clean_md5": "1cd213550db56be1a8a985e690fea101",
+    "baked_md5": "345d51b5d5db03c2496ba2a1ddf30b67",
+    "baked": "2026-12-06"
+  }
+}

@@ -63,9 +63,9 @@ test('Reeves confrontation: trimmed lines are gone, the kept ones stay', () => {
     for (const gone of ['six hours being helpful', 'ask about the telephone', 'did rather enjoy', 'They always want to know why', 'Ask the second question first'])
         assert.ok(!all.includes(gone), gone);
     const walk = open(reevesSrc, 'confrontation', { cover_burned: true });
-    assert.match(walk.out.text, /Eleven words\./);
+    assert.match(walk.out.text, /no consultant booked\. That was all\./);
     assert.match(walk.out.text, /I removed your standing\./);
-    assert.match(all, /I carried the trays out afterwards\./);
+    assert.match(all, /I stood outside that boardroom/);
     assert.match(all, /They built it\. I only stopped it being invisible\./);
 });
 
@@ -89,7 +89,7 @@ test('Kim fire_drill: one line, keeps the evidence flag, accusing her stays reac
     assert.ok(r.out.tags.includes('set_global:insider_evidence_partial:true'), JSON.stringify(r.out.tags));
     assert.equal(r.s.variablesState['insider_evidence_partial'], true);
     assert.ok(r.labels().length > 0, 'returns to the hub');
-    assert.ok(r.labels().some((t) => t.includes('You cut the budget. Was it you?')), 'accuse choice reachable from the hub');
+    assert.ok(r.labels().some((t) => t.includes('You deferred the servers. Was it you?')), 'accuse choice reachable from the hub');
     assert.ok(!r.labels().some((t) => t.includes('Anything odd on nights')), 'taken choice leaves the menu');
     assert.ok(!r.out.text.includes('Half past two'));
     const all = JSON.stringify(JSON.parse(kimSrc));

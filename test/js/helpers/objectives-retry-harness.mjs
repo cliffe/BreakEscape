@@ -120,6 +120,7 @@ export function makeHarness(answer, o = {}) {
   const alerts = [];
   const events = [];           // { name, data }
   const onlineListeners = [];
+  const winListeners = {};
   const visibilityListeners = [];
   const handlers = [];
   const doc = {
@@ -136,7 +137,16 @@ export function makeHarness(answer, o = {}) {
     npcManager: { npcs: new Map(), triggeredEvents: new Map() },
     stateSync: { sync: async () => true },
     inventory: { items: [] },
-    addEventListener: (type, fn) => { if (type === 'online') onlineListeners.push(fn); },
+    addEventListener: (type, fn) => {
+      if (type === 'online') onlineListeners.push(fn);
+      else (winListeners[type] ||= []).push(fn);
+    },
+    removeEventListener: (type, fn) => {
+      if (type === 'online') { const i = onlineListeners.indexOf(fn); if (i >= 0) onlineListeners.splice(i, 1); }
+      else if (winListeners[type]) winListeners[type] = winListeners[type].filter((x) => x !== fn);
+    },
+    // Fire the listeners kept for a window event type (not 'online', which has its own list)
+    fireWindowEvent: (type, ev = {}) => { for (const fn of winListeners[type] || []) fn(ev); },
   };
   if (o.navigator) win.navigator = o.navigator;
   globalThis.window = win;
@@ -198,6 +208,7 @@ export function makeHarness(answer, o = {}) {
     emit: (name, data) => dispatcher.emit(name, data),
     eventCount: (name) => events.filter((e) => e.name === name).length,
     fireOnline: () => Promise.all(onlineListeners.map((fn) => fn())),
+    windowListeners: (type) => (winListeners[type] || []).length,
     fireVisibility: () => visibilityListeners.forEach((fn) => fn()),
     setVisibility: (v) => { doc.visibilityState = v; },
     alertTitles: () => alerts.map((a) => a[2]),

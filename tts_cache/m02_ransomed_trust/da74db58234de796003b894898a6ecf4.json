@@ -1,0 +1,13 @@
+{
+  "key": "da74db58234de796003b894898a6ecf4",
+  "npc": "roaming_ward_nurse",
+  "text": "Mr Pryce has died. I couldn't hold him on my own. I've the rest still to check.",
+  "voice": "Erinome",
+  "style": "Staff nurse, late twenties, four hours into doing the work of a monitoring system by hand. Consistent West Yorkshire accent -- Bradford, flat and quick. Brisk to the point of curt, not unkind, genuinely has no time for you. Talks while walking.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T08:59:14Z"
+}
