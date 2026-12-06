@@ -11,10 +11,12 @@
 import { ASSETS_PATH } from '../../config.js';
 import { textToVisemes, scaleTimeline, holdTimeline, visemeAt, visemeLookupMs, pendingViseme, buildVisemeColumnMap, isBlinking, seedFrom } from './lip-sync.js';
 import { influenceTintFilter } from '../../ui/pretext-chrome.js';
+import { V2_USING_BASE_TALK } from '../../utils/player-avatar.js';
 import { backgroundRect, portraitRect, canvasBackingSize, containFit } from './person-chat-camera.js';
 
 // Sprite sheets with no derivable portrait (e.g. prop sprites like hospital beds).
 // Remembered after the first failed lookup so later conversations skip the 404s.
+const BASE_TALK_SPRITES = new Set(V2_USING_BASE_TALK);
 const spritesWithoutTalkImage = new Set();
 
 // First-choice talk path -> the path that finally loaded (after the _v2_talk -> _talk -> _headshot
@@ -373,7 +375,13 @@ export default class PersonChatPortraits {
                 'hacker': 'assets/characters/hacker-talk.png',
                 'hacker-red': 'assets/characters/hacker-red-talk.png'
             };
-            candidate = legacyMap[sprite] || `assets/characters/${sprite}_talk.png`;
+            // A `<key>_v2` sprite redrawn without a talk sheet of its own shows the original's
+            // `<key>_talk.png`: go there directly instead of 404ing on `<key>_v2_talk.png` first
+            // (11 sprite keys, 60 scenario NPCs). player-avatar-talk.test.mjs checks the list.
+            candidate = legacyMap[sprite]
+                || (BASE_TALK_SPRITES.has(sprite)
+                    ? `assets/characters/${sprite.replace(/_v2$/, '')}_talk.png`
+                    : `assets/characters/${sprite}_talk.png`);
         }
         this._talkCandidate = candidate;
         // Already tried this session: go straight to what worked (or to the sprite when nothing did)
