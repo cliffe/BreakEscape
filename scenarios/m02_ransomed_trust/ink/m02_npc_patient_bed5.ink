@@ -73,16 +73,19 @@ Ms Chen: Forty years I taught in Edinburgh and never once had to think about it.
 
 * {paid_ransom or ghost_keys_used} [The screens are back. The nurses can see everyone again.]
     Ms Chen: I watched Mrs Hargreaves's screen come back. It had been dark since quarter to three, and I had been watching it for her.
+    ~ said_route = true
     ~ hub_quiet = true
     -> hub
 
 * {ransom_decision_made and ward_recovering and not paid_ransom and not ghost_keys_used} [The restore is running. Four more hours on paper.]
     Ms Chen: Four hours. Then I shall keep watching Mrs Hargreaves's screen for her. Sister cannot be in six places.
+    ~ said_route = true
     ~ hub_quiet = true
     -> hub
 
 * {ransom_decision_made and not ward_recovering} [The restore is running. Eight more hours on paper.]
     Ms Chen: Eight hours. Then I shall keep watching Mrs Hargreaves's screen for her. Sister cannot be in six places.
+    ~ said_route = true
     ~ hub_quiet = true
     -> hub
 
@@ -116,10 +119,10 @@ Ms Chen: Forty years I taught in Edinburgh and never once had to think about it.
     - patient_bed4_deceased and not patient_bed2_deceased and not said_death_bed4:
         ~ said_death_bed4 = true
         Ms Chen: They have drawn Mr Pryce's curtain. I heard his alarm from start to finish.
-    - bed2_crisis_over and bed2_arrested and not said_bed2_strike:
+    - bed2_crisis_over and bed2_arrested and not said_bed2_strike and not patient_bed2_deceased:
         ~ said_bed2_strike = true
         Ms Chen: They brought Mrs Hargreaves back. I watched them do it. Please finish this quickly.
-    - bed2_crisis_over and not said_bed2_strike:
+    - bed2_crisis_over and not said_bed2_strike and not patient_bed2_deceased:
         ~ said_bed2_strike = true
         {ward_nurse_ko:
             Ms Chen: They caught Mrs Hargreaves in time. Thank goodness somebody got there.

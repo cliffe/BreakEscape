@@ -268,3 +268,40 @@ test('R3 m7: bagged, he does not speak and the narration does not say why; the o
     assert.deepEqual(r.lines, ['Narrator: The bag is breathing for Mr Pryce now, one squeeze at a time. He lifts two fingers off the blanket.']);
     assert.ok(readFileSync(join(INK, 'm02_npc_patient_bed4.ink'), 'utf8').includes('Mr Pryce: ...ta.'));
 });
+
+// ---- Round 4 guards (DIALOG_REVIEW_NEW_LINES_2 M1/m1/m3, BUILD_REVIEW_R4_DELTA m2)
+test('R4 M1: Ms Chen never says Mrs Hargreaves was brought back after she has died', () => {
+    const r = play('m02_npc_patient_bed5', { spoke_to_player: true, bed2_crisis_over: true, bed2_arrested: true, bed2_back: true, patient_bed2_deceased: true }, 'hub');
+    assert.match(r.text, /Mrs Hargreaves has died/);
+    assert.doesNotMatch(r.text, /brought Mrs Hargreaves back/);
+    const r2 = play('m02_npc_patient_bed5', { spoke_to_player: true, said_death_bed2: true, bed2_crisis_over: true, bed2_arrested: true, bed2_back: true, patient_bed2_deceased: true }, 'hub');
+    assert.doesNotMatch(r2.text, /brought Mrs Hargreaves back|caught Mrs Hargreaves in time/);
+});
+
+test('R4 m1: the post-decision first_words choices set said_route, so the route is not repeated as hearsay', () => {
+    const cases = [
+        [{ ransom_decision_made: true, paid_ransom: true }, /screens are back/i],
+        [{ ransom_decision_made: true, ward_recovering: true }, /Four more hours/],
+        [{ ransom_decision_made: true }, /Eight more hours/],
+    ];
+    for (const [vars, re] of cases) {
+        const s = open('m02_npc_patient_bed5', vars, 'first_words');
+        const r = run(s);
+        const i = r.choices.findIndex(c => re.test(c));
+        assert.ok(i >= 0, `choice ${re} offered`);
+        s.ChooseChoiceIndex(i);
+        run(s);
+        assert.equal(s.variablesState.said_route, true, `said_route after ${re}`);
+        const next = again(s, 'hub');
+        assert.doesNotMatch(next.text, /I'm told|I shall keep watching for them|screens are back all down the row/);
+    }
+});
+
+test('R4 m2: Raval says "We got Mrs Hargreaves back" once before a decision, and still opens with a line after', () => {
+    const s = open('m02_npc_roaming_nurse', { bed2_crisis_over: true, bed2_arrested: true, bed2_back: true });
+    const first = run(s);
+    assert.match(first.text, /We got Mrs Hargreaves back/);
+    const second = again(s, 'start');
+    assert.doesNotMatch(second.text, /We got Mrs Hargreaves back/);
+    assert.ok(second.lines.length >= 2 && second.choices.length > 0, 'later talk still has lines and a choice');
+});

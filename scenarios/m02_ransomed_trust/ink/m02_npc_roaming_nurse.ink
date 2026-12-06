@@ -53,9 +53,11 @@ VAR said_bed2_strike = false
 Nurse Raval: Can't stop. Manual obs on all six, every fifteen minutes, no monitors.
 
 {
-- bed2_crisis_over and bed2_arrested:
+- bed2_crisis_over and bed2_arrested and not said_bed2_strike:
+    ~ said_bed2_strike = true
     Nurse Raval: We got Mrs Hargreaves back. Her pump cut its own dose, so I'm checking pumps by hand as well now.
-- bed2_crisis_over:
+- bed2_crisis_over and not said_bed2_strike:
+    ~ said_bed2_strike = true
     Nurse Raval: Mrs Hargreaves is steady again. Her pump cut its own dose, so I'm checking pumps by hand as well now.
 - else:
     Nurse Raval: If it's the computers you're here for, get on with it.
