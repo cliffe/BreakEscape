@@ -9,6 +9,8 @@ import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { CombatEvents } from '../events/combat-events.js';
 
 export class HealthUI {
+  static GAIN_PULSE_MS = 400; // matches health-gain-pulse in css/ui-themes.css
+
   constructor() {
     this.container = null;
     this.hearts = [];
@@ -156,6 +158,29 @@ export class HealthUI {
       this.container.style.display = 'flex';
       this.isVisible = true;
     }
+  }
+
+  /**
+   * A short grow-then-shrink pulse of the hearts or bar when a consumable is used, so the
+   * player sees that food and drink add health. Plays at full health too. In a no-combat
+   * scenario the HUD is hidden at full health: it is shown for the pulse, then hides again.
+   * Calling it while a pulse plays restarts it. Skipped under reduced motion.
+   */
+  pulseGain() {
+    if (!this.container) return;
+    const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (reduced) return;
+    this.show(true); // a no-combat HUD is display:none at full health
+    const cls = 'health-gain';
+    clearTimeout(this.gainTimer);
+    this.container.classList.remove(cls);
+    void this.container.offsetWidth; // reflow, so the keyframes start again
+    this.container.classList.add(cls);
+    this.gainTimer = setTimeout(() => {
+      this.gainTimer = null;
+      this.container.classList.remove(cls);
+      this.show(); // hides again in a no-combat scenario at full health
+    }, HealthUI.GAIN_PULSE_MS);
   }
 
   startHeartbeat() {

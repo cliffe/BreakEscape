@@ -657,6 +657,20 @@
   50% { filter: drop-shadow(0 0 4px var(--ui-danger)); }
 }
 
+/* Using a consumable: the hearts or bar grow by a quarter and back, in four hard steps
+   (no blur, no glow; the pixel art stays crisp). Played by HealthUI.pulseGain(). It scales the
+   children, so it never fights the container's low-health glow. */
+[data-ui-theme] #health-ui-container.health-gain .health-ui-display,
+[data-ui-theme] #health-ui-container.health-gain .health-bar {
+  animation: health-gain-pulse 0.4s steps(4, end);
+  transform-origin: left center;
+}
+
+@keyframes health-gain-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.25); }
+}
+
 /* Phone width (UX slice 4 R1 M3): the group shrinks to the avatar ring, so
    four slots fit beside it, and health sits above the ring. Fixed, because the
    strip scrolls and would clip anything drawn above it. */
