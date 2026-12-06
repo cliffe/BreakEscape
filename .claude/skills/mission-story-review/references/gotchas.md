@@ -1,11 +1,14 @@
 # Gotchas
 
-Each entry: the trap, then what it did in m02 (paths relative to `tmp/handover/m02_dialogue/` unless they start at the repo root). Check the code before relying on any of these; line numbers move.
+Each entry: the trap, then what it did in m02 (paths relative to `tmp/handover/m02_dialogue/` in the main checkout, which is gitignored and may be absent, unless they start at the repo root). Check the code before relying on any of these; line numbers move. The standing form of the eventMappings rules is SKILL.md rule 5; this section holds the reasons and the m02 cases.
 
 ## eventMappings and globals
 
 - **Append-only.** The engine keys once-only records by `${npcId}:${eventPattern}:${handlerIndex}` (`tools/check_mapping_index_drift.rb` header), and the server keys mappings by index. A mapping inserted mid-list shifts every later index and saved games re-fire texts. m02 appended every new mapping last and retired none by deletion. Before main is merged into the branch, check drift against the merge base, because main moving makes other scenarios fail (S5 report).
 - **A false condition stops the whole mapping, `setGlobal` included** (`_mappingWouldFire` returns before `setGlobal`). So a setter cannot sit behind a guard such as `!ward_nurse_ko`. m02 put unguarded setters on Ghost's or HaX's lists, which register at start and are never knocked out, and added "twins" where an in-place condition edit would have stopped an existing `setGlobal` (`PLAN_R5.md` section 9; `reviews/IMPL_REVIEW_R1.md`).
+- **So never add a story condition to a mapping whose `setGlobal` other logic needs.** Putting "only after flag 4" on a mapping that also sets the flag-4 global would leave that global unset whenever the condition is false. Append a new mapping for the conditional text and leave the setter as it is.
+- **A mapping must not test a flag it sets.** A delayed bark is re-checked against its full condition when the delay ends; by then the mapping's own `setGlobal` has made the condition false, so the bark drops itself. m02's catch-up mappings set nothing for this reason, and a test pins "a catch-up writes nothing".
+- **Condition syntax.** Only `&&`, `!`, `===` and `!==` on `globalVars.x`, compared with string literals where a value is needed.
 - **A self-guard can make a bark stale.** Raval's lights bark was lost when the ward had not loaded; the fix was a `room_entered` twin, with the done-setter on another NPC's list (RESUME 10:50).
 - **`onceOnly` is not used up while its condition is false**, so a once-only mapping can fire much later than intended.
 - **NPC conditions cannot use `||` or parentheses.** The validator rejects them. Use one mapping per case. (The credits evaluator does accept both.)
@@ -19,10 +22,24 @@ Each entry: the trap, then what it did in m02 (paths relative to `tmp/handover/m
 - **A timer whose condition is false when it fires is used up for good.**
 - **A timer whose `setGlobal` keys already hold at load counts as fired** (dispatcher shortcut; `DESIGN_STAKES_R5_REVIEW.md`). Make sure each timer also sets a key that is not already true.
 - **A delayed bark is dropped if its condition no longer holds when the delay ends** (`_delayBark`, `npc-manager.js`). A bark keyed on a state that the player can change within its delay may never show.
-- **`waitUntilIdle` holds a due timer only while the VM, a person-chat, a phone-chat or the notes are open** (`engine/E1CD_REPORT.md`). Other minigames, the recovery console included, do not hold it.
+- **`waitUntilIdle` holds a due timer only while the VM, a person-chat, a phone-chat or the notes are open** (`engine/E1CD_REPORT.md`), and its bark is released on close, not dropped. Other minigames, the recovery console included, do not hold it. A proof script that waits for the crisis inside an open conversation waits for ever, and a player parked in a phone thread delays it, so close the chat before timing anything.
 - **`triggerOnInteract` is not gated by `requiresGlobal`.** Use a per-action condition (`DESIGN_STAKES_R2_REVIEW.md`).
+- **Two timed texts from neighbouring flags can land on top of each other** when the flags arrive within about ten seconds (a scripted run does this; a fast player can). Check the delays of mappings on consecutive flags.
 - **Timed texts with no staleness guard pile up** in a device's history and arrive at once when the player opens it, including "Pick up" lines that are stale by then (`OPEN_CHECKS.md`; owner decision "ghostearly").
 - **Text clusters under 4 s** overlap as toasts. The validator warns; space them out.
+
+## Conversations, reload and room loading
+
+- **A resumed conversation re-enters the knot that holds its saved choices, not `start`.** A phone thread or chat the player left at a menu comes back in that knot from its top. Any gate written only in `start` is skipped, and the menu shows options that a decision, a death or the end of the crisis has since made stale. Every knot that offers choices, and every hub, needs its own guards (usually a divert to the hub when the state has moved on). m02 found this in several contacts over three review rounds.
+- **A hub that skips `start`'s gates.** A second talk that goes straight to the hub misses urgent lines gated in `start` (m02: a ward sister's pending line after a reload). Put urgent gates where both paths pass.
+- **Re-entry replays lines.** The reopen stitches by matching text already shown; a line inserted above a parked menu breaks the match and a voiced line plays twice. Put new once-only lines in their own knot, diverted to from the entry points.
+- **`onceOnly` plus loaded-only orders do not survive.** An NPC movement order (a `patrolOverride` sending a nurse to a bedside) fired once from a mapping is not saved: after a reload, or if the room was not loaded when the event fired, the NPC is back on its round while its lines still say "I'm going nowhere". Re-issue the order from an appended, not-once-only mapping on `room_entered` and on the global's change, neither setting a global. `fireOnlyWhenLoaded: true` is a validator opt-out only: `scripts/validate_scenario.rb` skips its "mapping only exists once the room has loaded" warning for a mapping that carries it. Nothing under `public/break_escape/js` reads the field, so it changes no runtime behaviour and is no guard; use it only to say that missing the event is harmless.
+- **NPCs register their mappings when their room loads.** An event that fires while the room is unloaded never reaches them, so their bark is lost; add a catch-up on room entry (NPC registration runs before `room_entered` fires). Mappings on always-present contacts (a phone handler) are the safe place for setters.
+- **A start room other than the mission's real one can stop NPC event mappings registering.** A game made with `--start-room` deep in the mission may show no barks or texts at all. Proof drivers start at the real start room and walk.
+- **Ink VARs are seeded from globals of the same name**, but only if the ink file declares the VAR. A character whose ink lacks the VAR for an outcome cannot react to it (m02: a patient still said the screens were down after they came back).
+- **A task tag on an empty step does nothing.** Put the tag on a spoken line.
+- **`requiresGlobal` does not gate a VM launcher or a flag station**, and the server accepts a flag at any time. Hiding the control until the story reaches it (reveal on a global) is the gate; that is acceptable under the cheat policy, but do not describe it as enforced.
+- **A fixed-in-place NPC that is punched** could turn hostile and chase (bedridden patients did). Static NPCs are now never-chase; check any new static character behaves so.
 
 ## Story and design traps seen in m02
 
@@ -34,7 +51,18 @@ Each entry: the trap, then what it did in m02 (paths relative to `tmp/handover/m
 - **A scene that ends early can mark itself done.** `ghost_offer_made` was set before the price was spoken, so closing the call early lost the offer. Set the flag after the key line, and replay until heard (RESUME 22:20).
 - **Two sources, two first steps** (S2). The briefing sent the player to Kim, Bernie sent them to Gary. Pick one, and make the other optional and say so.
 
+- **Bedside and ambient characters with no story state.** After the decision, three bedside characters still spoke their opening lines, and a fourth was found a round later. Sweep every NPC against every outcome (SKILL.md Phase 2, state sweep).
+- **Lines that are true alone and false together.** One character said a patient "has died" and another, reachable seconds later, said she had been "brought back"; three characters gave three accounts of the same screens in one minute. The outcome × route × voice table catches these.
+- **An action offered before the story reaches it.** An early cable pull was possible before the crisis it belongs to. The owner's call: do not show the option until the story makes it available.
+- **Adjacent text left behind.** A renamed route or changed number survives in an objective title, a choice label, a board or a hint. Grep the old term after every such change.
+
 ## Harness artefacts (not bugs)
+
+- **`window.__test` is gone after the debrief closes**: the page becomes the ending. Read threads, globals and boards before that step, and read the credits from the ending page's DOM.
+- **A toast the script never looked for.** The bridge's hint and minigame text do not include toasts; read the toast DOM before reporting a missing message.
+- **Container contents are not bridge controls.** A text click finds nothing; use the bridge's take call.
+- **An object that is a phone** (a comms terminal) opens a contact list, not a dialogue; click the contact first.
+- **The ending-check overlay** ("before the mission ends... keep going / end now") blocks the final menu; a loop that ignores it sees the same menu again.
 
 - **Empty `toasts()` while a minigame is open.** Toasts are held and released afterwards as a burst (blind runs 2 and 3; RESUME 20:15).
 - **"Duplicate toast"** from a MutationObserver that caught the container and the toast together. Count distinct `.npc-bark` elements (RESUME 06:00).
@@ -52,4 +80,12 @@ Each entry: the trap, then what it did in m02 (paths relative to `tmp/handover/m
 - **Voicing counts grow.** Count the briefing, debrief and video-call lines, not only new barks (estimate 47, voiced 294 clips).
 - **Disk.** /home filled during m02 with many worktrees. Keep worktrees few and remove each once its branch lands.
 - **Report file names can be refused.** Claude Code blocks some subagent Writes by file name (`REPORT.md` was refused; names with report, summary, findings or analysis may be, per `playtest-scenario`). m02's `S<n>_REPORT.md` and review files were accepted, but if a write is refused, the agent returns the text as its final message and the orchestrator saves it.
+- **Reviewers run out too.** Three m02 reviewers stopped with scope uncovered. Narrow scopes, findings written as they go, and a "Not covered" list that the next brief picks up.
+- **Doc agents that verify run out before they edit.** Two did on m02. Give doc agents apply-only briefs: a handover note listing each edit, already verified by whoever made the change.
+- **Reports overstate.** "Full run passed" was twice not a real run, and one report described edits missing from its commit. Re-run the chain and read `git show --stat`.
+- **A narrow test chain misses pins elsewhere.** A Rails test pinning one speaker's voice clips was outside the mission's JS chain. Build the chain from `grep -rl` of the mission's names across `test/`.
+- **A builder loosened a limit to pass.** Route `maxRun` was raised from 9 to 10 in three route files and had to be reverted and the text trimmed. Briefs forbid it and the orchestrator greps for it.
+- **A fixture re-record can rewrite another scenario's data** (about 180 lines once). Check `git diff --stat` and restore the others from main.
+- **Worktree removal deletes its gitignored notes and tools.** Keep reports, proof drivers and handovers in `tmp/handover/<m>_dialogue/` in the main checkout.
+- **Agents left with background watchers keep reporting** after they finish. Tell agents to start none, and stop strays by PID only.
 - **Live scripts must check the mission before writing.** A live script wrote m02 globals into another session's game (17268). Every write is preceded by the read-only mission check.
