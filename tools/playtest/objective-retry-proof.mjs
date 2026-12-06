@@ -1,14 +1,27 @@
-// Live proof for the objective completion retry (OBJECTIVE_RETRY_PLAN, slice 2).
+// Live proof for the objective completion retry (OBJECTIVE_RETRY_PLAN, slices 2 and 3).
 //   node tools/playtest/objective-retry-proof.mjs --port <port> --game <id> --mode <mode> [--out <file>]
-// Modes: abort | 5xx | 429 | 429two | unlock-object | reload | reload-door | reload-safe | reload-start
+// Modes: abort | 5xx | 429 | 429two | unlock-object | reload | reload-door | reload-safe | reload-start | lost-answer | lost-conclusion | enter-room | late-collect
 // reload-safe (the unlock_object reload heal) needs the room payload's locked:false reconcile; reload-door the unlock_room one.
 // An unlock_object task heals when the object's ROOM payload loads, not on page load: reload-safe reloads into the start room,
 // records that the task is still unticked, walks into the safe's room and expects completion within 15 s of that, with the
 // completion POST after the room request. reload-start proves the boot room: run it on a FRESH game of scenario
 // test-tesseract-probes (start room probe_room holds pin_safe, PIN in the scenario, task unlock_pin_safe); it heals on load with no input.
+// Slice 4 (the unlock hook): enter-room (a fresh test_objectives game, like abort) walks into the office while unlock_office is
+// blocked; after unblocking, unlock_office then enter_office complete with no further input. late-collect needs a FRESH m01_first_contact game:
+//   BE_SPRITE=<key> PLAYTEST_PORT=<port> tools/playtest/new-game.sh m01_first_contact --unlock main_office_area --unlock hallway_east \
+//     --unlock derek_office --complete-task access_it_room --complete-task meet_kevin --complete-task talk_to_maya \
+//     --complete-task collect_investigation_docs --complete-task find_derek_access
+// (the five tasks are aim build_the_case; --unlock leaves the game's scenario copy alone; --start-room derek_office is the fallback).
+// It walks reception_area -> main_office_area -> hallway_east -> derek_office, blocks open_derek_cabinet, opens the cabinet (PIN 0419),
+// takes the three documents, unblocks and expects open_derek_cabinet and collect_operational_evidence complete with no input.
 // Options: --retry-after N (429 mode answers with that header; the engine adds 0 to 20 per cent plus 0 to 2 s), --shots <dir>.
 // A mode that cannot run its checks prints RESULT <mode>: SKIPPED and exits 3, never "all checks passed".
-// Each mode needs a FRESH game of scenarios/test_objectives (tools/playtest/new-game.sh test_objectives), except reload-start (a fresh test-tesseract-probes game).
+// Each mode needs a FRESH game of scenarios/test_objectives (tools/playtest/new-game.sh test_objectives), except reload-start (a fresh test-tesseract-probes game)
+// and lost-conclusion (a fresh test_conclude_race game).
+// lost-second (the first final_task POST let through, a later one lost, to exercise the conclude-race re-post branch) is NOT built:
+// that branch needs the server to answer `warning` to the first POST, which only happens when the global sync has not landed first,
+// and the engine orders that sync before the POST (scenarioGatesOnGlobals). Producing it would mean blocking the state-sync route,
+// which is forcing the race, not real input. That branch stays unit-tested (objectives-retry-lost-answer.test.mjs, R1 m1, R2 m2).
 // Setup (not done by this script): a keyless server from the worktree, never on 3000/3001/3002/3085/3086:
 //   tools/playtest/start-keyless-server.sh <port>
 //   BE_SPRITE=<key> PLAYTEST_PORT=<port> tools/playtest/new-game.sh test_objectives   (restore the owner's sprite after)
@@ -27,6 +40,8 @@ const out = arg('--out', null);
 const RETRY_AFTER = Number(arg('--retry-after', 0));
 const shotDir = arg('--shots', null);
 const consoleErrs = [];
+let conclLogs = 0; // console lines "Mission concluded via aim:" (the manager, once per conclusion that passes its guard)
+let replayLogs = 0; // console lines "Replaying mission conclusion screen on reload" (main.js)
 const DELAYS_S = [5, 10, 20, 40, 60]; // the plan's backoff schedule (3.7), in seconds
 
 const lines = [];
@@ -85,7 +100,8 @@ function watch(page) {
     const m = req.method() === 'POST' && taskPathRe.exec(new URL(r.url()).pathname);
     if (!m) return;
     let body = null; try { body = (await r.text()).slice(0, 160); } catch { /* body gone */ }
-    reqLog.push({ t: Date.now(), taskId: m[1], status: r.status(), body });
+    let sent = null; try { sent = JSON.parse(req.postData() || 'null'); } catch { /* not JSON */ }
+    reqLog.push({ t: Date.now(), taskId: m[1], status: r.status(), body, sent });
     log(`  REQ ${ts()} POST ${m[1]} -> ${r.status()} ${JSON.stringify(body)}`);
   });
   page.on('requestfailed', (req) => {
@@ -100,6 +116,7 @@ const hitsFor = (id) => reqLog.filter((r) => r.taskId === id);
 
 // ---- blocking route on one task id ----
 const state = { blocking: false, hits: 0, kind: 'abort', taskId: null, taskIds: null };
+const fwdLog = []; // { t, taskId, status|'ERR', body } what the server really answered to each forwarded POST
 const routePred = (url) => taskPathRe.test(url.pathname);
 const routeHandler = async (route) => {
   const tid = taskPathRe.exec(new URL(route.request().url()).pathname)?.[1];
@@ -108,6 +125,15 @@ const routeHandler = async (route) => {
   state.hits++;
   if (state.kind === '5xx') return route.fulfill({ status: 500, body: '' });
   if (state.kind === '429') return route.fulfill({ status: 429, contentType: 'text/plain', body: 'Retry later\n', headers: RETRY_AFTER ? { 'Retry-After': String(RETRY_AFTER) } : {} }); // no Retry-After unless --retry-after N
+  if (state.kind === 'lost-answer') { // the server commits, the page never hears
+    try {
+      const fwd = await route.fetch();
+      const txt = (await fwd.text()).slice(0, 120);
+      fwdLog.push({ t: Date.now(), taskId: tid, status: fwd.status(), body: txt });
+      log(`  FWD ${ts()} ${tid} -> ${fwd.status()} ${JSON.stringify(txt)} (forwarded; the page is given 503)`);
+    } catch (e) { fwdLog.push({ t: Date.now(), taskId: tid, status: 'ERR', body: String(e).slice(0, 120) }); log(`  FWD ${ts()} ${tid} forward failed: ${String(e).slice(0, 120)}`); }
+    return route.fulfill({ status: 503, body: '' });
+  }
   return route.abort();
 };
 
@@ -184,7 +210,7 @@ async function blockedRun(page, o) {
     else check(!seen.blocked && !seen.reload, 'no "Objective Blocked" and no reload message');
     // 2. the first timed re-post is due 5 s after queueing: wait for exactly one more hit, 20 s allowed
     const got = await until(() => state.hits >= inline + 1, 20000);
-    check(got, `the timer re-posted once with no input (hits=${state.hits}, expected ${inline + 1})`);
+    check(got, `a re-post came with no input (hits=${state.hits}, expected ${inline + 1})`);
     await sleep(2000);
     check(state.hits === inline + 1, `a timed attempt is a single POST: no further hit in 2 s (hits=${state.hits})`);
     // 3. unblock at once; the next timed attempt is due delays[min(k,4)] after the previous one
@@ -243,7 +269,6 @@ async function modeUnlockObject(page) {
   if (!reachable.ok) {
     log('SKIP the safe has a name and no id and the bridge could not address it; leave this path to the unit cases (hand-over note)');
     skipped = 'the safe could not be addressed through the bridge';
-    process.exitCode = 3;
     return;
   }
   await page.evaluate(() => window.__test.minigame.close().catch(() => {}));
@@ -372,6 +397,158 @@ async function modeReloadStart(page) {
   await modeReloadGeneric(page, 'unlock_pin_safe', async () => { await openWithPin(page, 'pin_safe', true, '4821'); }, 'reload-start');
 }
 
+// Slice 3. Every POST for unlock_office is forwarded to the server and its answer replaced with 503, so the server
+// commits on the first and the page never hears of it. After unblocking, the next timed POST gets "Already completed".
+// The conclusion half of this slice is proved by lost-conclusion below, on test_conclude_race.
+async function modeLostAnswer(page) {
+  await blockedRun(page, {
+    kind: 'lost-answer', taskId: 'unlock_office', open: openOfficeDoor(page), doorTo: 'office1', nextTaskId: 'enter_office', nextRoom: 'office1',
+  });
+  const first = fwdLog.find((r) => r.taskId === 'unlock_office');
+  check(!!first && first.status === 200 && !/Already completed/.test(first.body), `the first forwarded answer was a 200 that committed, not "Already completed" (${first?.status} ${JSON.stringify(first?.body)})`);
+  const final = hitsFor('unlock_office').filter((r) => r.status === 200).pop();
+  log('  Already completed body:', JSON.stringify(final?.body));
+  check(!!final && /Already completed/.test(final.body || ''), 'the re-post after the lost answer was answered "Already completed"');
+}
+
+// Slice 3, the conclusion. Scenario test_conclude_race (a fresh game): the switch sets gate_global, the NPC's mapping completes
+// final_task, and the mission concludes. Every POST for final_task is forwarded (the server commits and concludes) and answered
+// with 503 to the page. After unblocking, the timed re-post is answered "Already completed" with missionConcludedAt, and the
+// page must show the success screen once, once only, and not again after it is closed.
+const successScreens = (page) => page.evaluate(() => document.querySelectorAll('#scenario-success-screen').length);
+const concludedCount = (page) => page.evaluate(() => window.__mc);
+const countConclusions = (page) => page.evaluate(() => { window.__mc = 0; window.eventDispatcher.on('mission_concluded', () => { window.__mc++; }); });
+async function modeLostConclusion(page) {
+  if (!/gate_switch|race_room/.test(await page.evaluate(() => JSON.stringify(Object.keys(window.gameScenario?.rooms || {}))))) { skipped = 'not a test_conclude_race game'; return; }
+  await countConclusions(page);
+  state.kind = 'lost-answer'; state.taskId = 'final_task'; state.blocking = true; state.hits = 0;
+  await page.evaluate(() => { window.__noReloadMarker = true; });
+  const sampler = setInterval(() => { void sampleToasts(page).catch(() => {}); }, 300);
+  try {
+    // Throw the switch as a player would: interact, then answer whatever blocking prompt it raises.
+    const x = await page.evaluate(() => window.__test.interact('gate_switch').catch((e) => ({ err: String(e) })));
+    log('  interact gate_switch', JSON.stringify(x).slice(0, 200));
+    for (let i = 0; i < 4; i++) {
+      await sleep(900);
+      const bl = await page.evaluate(() => window.__test.getState().blockingUi);
+      if (!bl) break;
+      const label = bl.buttons.map((b) => b.label).find((l) => /continue|ok|close|got it/i.test(l)) || bl.buttons[0].label;
+      log('  blockingUi', JSON.stringify(bl).slice(0, 160), '->', label);
+      await page.evaluate((l) => window.__test.dismissBlockingUi(l), label);
+    }
+    check(await until(() => state.hits >= 1, 8000), `final_task was posted and blocked (hits=${state.hits})`);
+    await sleep(3000);
+    const first = fwdLog.find((r) => r.taskId === 'final_task');
+    check(!!first && first.status === 200 && !/Already completed/.test(first.body), `the first forwarded answer was a 200 that committed (${first?.status} ${JSON.stringify(first?.body)})`);
+    await shot(page, 'blocked');
+    check(await successScreens(page) === 0, 'while blocked: no success screen on the page');
+    check(await concludedCount(page) === 0, `while blocked: mission_concluded count is 0 (${await concludedCount(page)})`);
+    check(await taskStatus(page, 'final_task') !== 'completed', `while blocked: final_task is not completed (${await taskStatus(page, 'final_task')})`);
+    // Unblock. The timed re-post is due within one backoff step; the screen opens after about 1 s of idle.
+    state.blocking = false;
+    log(`  unblocked ${ts()} (hits so far ${state.hits})`);
+    const shown = await until(async () => (await successScreens(page)) >= 1, (DELAYS_S[Math.min(Math.max(state.hits - 4, 0), 4)] + 25) * 1000, 300);
+    check(shown, 'after unblocking, with no input: the success screen is on the page');
+    await shot(page, 'screen');
+    const fin = hitsFor('final_task').filter((r) => r.status === 200).pop();
+    log('  final body:', JSON.stringify(fin?.body));
+    check(!!fin && /Already completed/.test(fin.body || '') && /missionConcludedAt/.test(fin.body || ''), 'the final 200 body carries "Already completed" and missionConcludedAt');
+    check(await taskStatus(page, 'final_task') === 'completed', 'final_task is completed');
+    check(await concludedCount(page) === 1, `mission_concluded count is exactly 1 (${await concludedCount(page)})`);
+    await sleep(10000);
+    check(await concludedCount(page) === 1 && await successScreens(page) === 1, `10 s later: count still 1 (${await concludedCount(page)}) and one screen element (${await successScreens(page)})`);
+    check(await page.evaluate(() => window.__noReloadMarker === true), 'the page was not reloaded');
+    // Close it as the player would, then wait past a retry delay: it must not come back.
+    await page.locator('#success-screen-close').click();
+    await sleep(500);
+    check(await successScreens(page) === 0, 'the success screen closed');
+    await sleep((DELAYS_S[0] + 6) * 1000);
+    check(await successScreens(page) === 0 && await concludedCount(page) === 1, `after one retry delay (${DELAYS_S[0] + 6} s): the screen did not return (screens ${await successScreens(page)}, count ${await concludedCount(page)})`);
+    // A reload replays the conclusion once.
+    // The reload replay runs during page load, before any event counter can be installed, so it is counted by its console line.
+    const replaysBefore = replayLogs;
+    const conclsBefore = conclLogs;
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await ready(page);
+    const back = await until(async () => (await successScreens(page)) >= 1, 25000, 300);
+    check(back, 'after a reload the success screen is replayed');
+    await sleep(5000);
+    check(await successScreens(page) === 1 && replayLogs - replaysBefore === 1, `after the reload: one screen (${await successScreens(page)}) and one replay (${replayLogs - replaysBefore})`);
+    check(conclLogs - conclsBefore === 1, `across the reload the manager concluded exactly once (${conclLogs - conclsBefore} "Mission concluded via aim:" lines)`);
+  } finally {
+    clearInterval(sampler);
+    state.blocking = false;
+  }
+}
+
+// ---- slice 4: the unlock hook ----
+async function modeEnterRoom(page) {
+  const id = 'unlock_office';
+  state.kind = 'abort'; state.taskId = id; state.blocking = true; state.hits = 0;
+  await page.evaluate(() => { window.__noReloadMarker = true; });
+  const sampler = setInterval(() => { void sampleToasts(page).catch(() => {}); }, 300);
+  try {
+    await openOfficeDoor(page)();
+    check(await until(() => state.hits >= 4, 5000), `blocked: the first attempt made 4 POSTs (hits=${state.hits})`);
+    check(await taskStatus(page, id) !== 'completed', `${id} is open while blocked`);
+    await walkIn(page, 'office1');   // the player is in the office before the door objective lands
+    check(await taskStatus(page, 'enter_office') !== 'completed', `enter_office is not complete while ${id} is blocked (${await taskStatus(page, 'enter_office')})`);
+    check(hitsFor('enter_office').length === 0, 'no enter_office POST while its parent is blocked');
+    const got = await until(() => state.hits >= 5, 20000);
+    check(got, `${id} was re-posted with no input, by the timer or an event-driven drain (hits=${state.hits})`);
+    const k = Math.max(1, state.hits - 4);
+    state.blocking = false;
+    const waitMs = (DELAYS_S[Math.min(k, 4)] + 15) * 1000;
+    log(`  unblocked ${ts()} (k=${k}); waiting up to ${waitMs / 1000}s, no further movement`);
+    check(await until(async () => (await taskStatus(page, id)) === 'completed' && (await taskStatus(page, 'enter_office')) === 'completed', waitMs, 500),
+      `unlock_office and enter_office both completed with no further input (${await taskStatus(page, id)}, ${await taskStatus(page, 'enter_office')})`);
+    check((await shownComplete(page, id)) && (await shownComplete(page, 'enter_office')), 'both are ticked in the objectives panel');
+    check(hitsFor(id).filter((r) => r.status === 200).length === 1, `exactly one POST for ${id} answered 200`);
+    check(hitsFor('enter_office').filter((r) => r.status === 200).length === 1, 'exactly one POST for enter_office answered 200');
+    check(!seen.blocked && !seen.reload, 'no "Objective Blocked" toast and no reload message');
+    check(await page.evaluate(() => window.__noReloadMarker === true), 'the page was not reloaded');
+  } finally { clearInterval(sampler); state.blocking = false; }
+}
+
+// m01: open Derek's cabinet while its completion is blocked, take the documents, then unblock.
+// This mode asserts the outcome and prints the hit log; other completions in m01 can start ordinary drains, so no exact hit counts.
+async function modeLateCollect(page) {
+  const id = 'open_derek_cabinet';
+  const child = 'collect_operational_evidence';
+  if (await taskStatus(page, id) === null) { skipped = 'not an m01_first_contact game'; return; }
+  const sampler = setInterval(() => { void sampleToasts(page).catch(() => {}); }, 300);
+  try {
+    for (const room of ['main_office_area', 'hallway_east', 'derek_office']) await walkIn(page, room);
+    const here = await page.evaluate(() => window.currentPlayerRoom || null);
+    if (here !== 'derek_office') { skipped = `could not walk to derek_office (in ${here}); seed with --start-room derek_office instead`; return; }
+    check(await taskStatus(page, child) === 'locked', `${child} starts locked (${await taskStatus(page, child)})`);
+    state.kind = 'abort'; state.taskId = id; state.blocking = true; state.hits = 0;
+    await openWithPin(page, 'derek_cabinet', true, '0419');
+    check(await until(() => state.hits >= 4, 5000), `blocked: ${id} made 4 POSTs (hits=${state.hits})`);
+    for (const name of ["Operation Shatter Casualty Projections", 'Social Fabric Manifesto', 'Campaign Materials']) {
+      const r = await page.evaluate((n) => window.__test.minigame.take(n).catch((e) => ({ err: String(e) })), name);
+      log('  take', name, JSON.stringify(r).slice(0, 160));
+      if (r?.openedViewer) { await page.evaluate(() => window.__test.minigame.close().catch(() => {})); await sleep(400); }
+    }
+    await page.evaluate(() => window.__test.minigame.close().catch(() => {}));
+    await sleep(500);
+    check(await taskStatus(page, id) !== 'completed' && await taskStatus(page, child) === 'locked', 'while blocked: the cabinet task is open and the evidence task still locked');
+    const got = await until(() => state.hits >= 5, 20000);
+    check(got, `${id} was re-posted with no input, by the timer or an event-driven drain (hits=${state.hits})`);
+    const k = Math.max(1, state.hits - 4);
+    state.blocking = false;
+    const waitMs = (DELAYS_S[Math.min(k, 4)] + 15) * 1000;
+    log(`  unblocked ${ts()} (k=${k}); waiting up to ${waitMs / 1000}s, no input`);
+    check(await until(async () => (await taskStatus(page, id)) === 'completed' && (await taskStatus(page, child)) === 'completed', waitMs, 500),
+      `${id} and ${child} both completed with no input (${await taskStatus(page, id)}, ${await taskStatus(page, child)})`);
+    check((await shownComplete(page, id)) && (await shownComplete(page, child)), 'both are ticked in the objectives panel');
+    const ok200 = hitsFor(child).filter((r) => r.status === 200);
+    check(ok200.length === 1, `${child} was posted once and answered 200 (${ok200.length} x 200, ${hitsFor(child).length} hit(s))`);
+    check(ok200[0]?.sent?.currentCount === 3, `${child}'s POST body carried currentCount 3 (${ok200[0]?.sent?.currentCount})`);
+    check(!seen.blocked && !seen.reload, 'no "Objective Blocked" toast and no reload message');
+  } finally { clearInterval(sampler); state.blocking = false; }
+}
+
 const MODES = {
   '429two': modeTwo,
   'reload-door': modeReloadDoor,
@@ -382,6 +559,10 @@ const MODES = {
   '429': (p) => modeFailure(p, '429'),
   'unlock-object': modeUnlockObject,
   reload: modeReload,
+  'lost-answer': modeLostAnswer,
+  'lost-conclusion': modeLostConclusion,
+  'enter-room': modeEnterRoom,
+  'late-collect': modeLateCollect,
 };
 
 // ---- main ----
@@ -394,13 +575,13 @@ const browser = await chromium.launch({ headless: true, executablePath: exe || u
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(page);
-  page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) || /Reconcil/i.test(m.text())) { consoleErrs.push(`${ts()} ${m.type()} ${m.text().slice(0, 200)}`); } });
+  page.on('console', (m) => { if (/Replaying mission conclusion screen on reload/.test(m.text())) replayLogs++; if (/Mission concluded via aim:/.test(m.text())) conclLogs++; if (['error', 'warning'].includes(m.type()) || /Reconcil/i.test(m.text())) { consoleErrs.push(`${ts()} ${m.type()} ${m.text().slice(0, 200)}`); } });
   page.on('pageerror', (e) => consoleErrs.push(`${ts()} pageerror ${String(e).slice(0, 200)}`));
   await page.route(routePred, routeHandler);
   if (mode === '429two') { state.kind = '429'; state.taskIds = ['explore_reception', 'unlock_office']; state.blocking = true; state.hits = 0; }
   await page.goto(`http://127.0.0.1:${port}/break_escape/games/${game}`, { waitUntil: 'domcontentloaded' });
   await ready(page);
-  log(`mode ${mode} game ${game} port ${port}; initial unlock_office=${await taskStatus(page, 'unlock_office')}`);
+  log(`mode ${mode} game ${game} port ${port}; initial unlock_office=${await taskStatus(page, 'unlock_office')} final_task=${await taskStatus(page, 'final_task')}`);
   await MODES[mode](page);
 } catch (e) {
   check(false, `script error: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`);
@@ -416,3 +597,4 @@ try {
   await browser.close();
 }
 if (failed) process.exitCode = 1;
+else if (skipped) process.exitCode = 3; // a skipped mode never exits 0

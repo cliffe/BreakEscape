@@ -75,6 +75,30 @@ module BreakEscape
       status == 'completed' || mission_concluded_at.present?
     end
 
+    # Server-only boolean in player_state: true while a run restarted after a
+    # conclusion is open, false once that run (or the first one) has concluded.
+    # Never sent to a client, never read from a request. See
+    # tmp/handover/be0/plans/RESTART_AFTER_CONCLUSION_PLAN.md section 7.
+    RUN_RESTARTED_KEY = 'restartedAfterConclusion'
+
+    # True while a restarted run is open. Reads no column.
+    def run_restarted?
+      player_state.is_a?(Hash) && player_state[RUN_RESTARTED_KEY] == true
+    end
+
+    # Is the run on screen a concluded one? mission_concluded_at is the host's
+    # completion record and survives a reset; this follows the run. A stored
+    # key decides; a row concluded before the key existed (or stamped by the host
+    # rake) is read by the legacy rule. Safe on a narrow sync row.
+    def run_concluded?
+      return player_state[RUN_RESTARTED_KEY] != true if player_state.is_a?(Hash) && player_state.key?(RUN_RESTARTED_KEY)
+
+      ensure_scenario_data_loaded!
+      return false if mission_concluded_at.nil?
+
+      legacy_run_concluded?
+    end
+
     # Calculate task-based score (task completion scoring method), shaped by the
     # mission's scoring mode (mission.json "scoring"; see Mission#scoring_mode).
     # "Concluded" means mission_concluded_at is set, not status == 'completed':
@@ -139,6 +163,8 @@ module BreakEscape
       preserved_keys = %w[vm_set_id vm_ips flags_by_vm standalone_flags] +
                        [AvatarUnlocks::STATE_KEY, CarryOver::SNAPSHOT_KEY]
       new_state = player_state.slice(*preserved_keys)
+      # The column survives the reset, the run does not: mark the restart.
+      new_state[RUN_RESTARTED_KEY] = true if mission_concluded_at.present?
       self.player_state = new_state
       initialize_player_state
       self.tasks_completed = 0
@@ -863,7 +889,6 @@ module BreakEscape
       held['type'] == requested['type'] && held['name'] == requested['name']
     end
     private :same_type_and_name?
-
 
     # True when any held item is a notepad, whatever name or id an old client-built copy carries.
     def notepad_held?
@@ -6251,6 +6276,9 @@ module BreakEscape
 
     # Initialize objectives state structure
     def initialize_objectives
+      # Every writer of task state comes through here and saves: the first one on a row reset
+      # before the restart key existed stamps it (plan change 6).
+      adopt_legacy_restart!
       return unless scenario_data['objectives'].present?
 
       player_state['objectivesState'] ||= {
@@ -6274,13 +6302,15 @@ module BreakEscape
         # sync (the conclude race). Re-evaluate the gate so a client retry, after
         # flushing the globals, still concludes the mission instead of leaving it
         # stranded with "Already completed". No-op once the mission has concluded.
-        was_not_concluded_before = mission_concluded_at.nil?
+        column_was_nil = mission_concluded_at.nil?
+        was_restarted = run_restarted?
         recheck_pending_mission_conclusions!
         save! if changed?
-        mission_just_concluded = was_not_concluded_before && mission_concluded_at.present?
+        mission_just_concluded = (column_was_nil && mission_concluded_at.present?) ||
+                                 (was_restarted && !run_restarted?)
         response = { success: true, taskId: task_id, message: 'Already completed',
                      missionConcluded: mission_just_concluded }
-        if mission_concluded_at.nil?
+        unless run_concluded?
           aim = scenario_data['objectives']&.find { |a| a['aimId'] == task['aimId'] }
           if aim && aim['missionConclusion'] && unmet_conclude_requirements(aim).any?
             response[:warning] = 'Complete required objectives first to conclude the mission.'
@@ -6288,7 +6318,7 @@ module BreakEscape
         end
         stored_skips = stored_skips_on_complete(task)
         response[:skippedTasks] = stored_skips if stored_skips.any?
-        response[:missionConcludedAt] = mission_concluded_at.iso8601 if mission_concluded_at.present?
+        response[:missionConcludedAt] = mission_concluded_at.iso8601 if run_concluded? && mission_concluded_at.present?
         return response
       end
 
@@ -6384,13 +6414,20 @@ module BreakEscape
 
       # Capture before any completion side-effects so we can report whether this
       # save is the one that first triggers mission conclusion.
-      was_not_concluded_before = mission_concluded_at.nil?
+      column_was_nil = mission_concluded_at.nil?
+      was_restarted = run_restarted?
 
       # Mark task complete
-      player_state['objectivesState']['tasks'][task_id] = {
+      prior_entry = player_state['objectivesState']['tasks'][task_id]
+      prior_skipped_at = prior_entry.is_a?(Hash) ? prior_entry['skippedAt'] : nil
+      completed_entry = {
         'status' => 'completed',
         'completedAt' => Time.current.iso8601
       }
+      # Keep an earlier skip time: the legacy concluded-run rule reads every stamp, so dropping
+      # it would let an old row's evidence move forwards in time.
+      completed_entry['skippedAt'] = prior_skipped_at if prior_skipped_at
+      player_state['objectivesState']['tasks'][task_id] = completed_entry
 
       # Process onComplete actions
       process_task_completion(task, trusted: trusted)
@@ -6420,7 +6457,8 @@ module BreakEscape
         record_server_skipped_tasks(skipped_ids)
       end
 
-      mission_just_concluded = was_not_concluded_before && mission_concluded_at.present?
+      mission_just_concluded = (column_was_nil && mission_concluded_at.present?) ||
+                               (was_restarted && !run_restarted?)
       record_server_mission_concluded(task_id) if trusted && mission_just_concluded
       response = { success: true, taskId: task_id, missionConcluded: mission_just_concluded }
       response[:skippedTasks] = skipped_ids if skipped_ids.any?
@@ -6470,7 +6508,8 @@ module BreakEscape
         return { success: false, error: key_refusal } if key_refusal
       end
 
-      was_not_concluded_before = mission_concluded_at.nil?
+      column_was_nil = mission_concluded_at.nil?
+      was_restarted = run_restarted?
 
       entry = player_state['objectivesState']['tasks'][task_id] ||= {}
       entry['status'] = 'skipped'
@@ -6482,7 +6521,8 @@ module BreakEscape
 
       save!
 
-      mission_just_concluded = was_not_concluded_before && mission_concluded_at.present?
+      mission_just_concluded = (column_was_nil && mission_concluded_at.present?) ||
+                               (was_restarted && !run_restarted?)
       response = { success: true, taskId: task_id, status: 'skipped', missionConcluded: mission_just_concluded }
       response[:warning] = 'Complete required objectives first to conclude the mission.' if conclusion_result == false
       response
@@ -7385,36 +7425,213 @@ module BreakEscape
     MAX_PHONE_DEFERRED_TAGS = 100
     MAX_PHONE_SCALAR_KEY_CHARS = 100
 
-    # Merge the client's phone threads, one entry per phone contact, each replacing
-    # the saved one: the texts (with read state), the ink story position, and a
-    # preload's deferred tags/globals. Held only in memory before, so a reload
-    # emptied every thread, dropped contacts listed only by their thread, and
-    # replayed intros. Does not save!; the caller does.
+    MAX_PHONE_CONTACTS = 64
+    MAX_PHONE_SEQ = 1_000_000
+    PHONE_FIELD_KEYS = %w[storyState storyPath currentKnot lastEnteredKnot preloadedKnot
+                          deferredTags deferredGlobals deferredGlobalsBase pendingCall].freeze
+
+    # Merge the client's phone threads, one entry per phone contact. An entry with a
+    # `history` key is the whole form and replaces the saved one: the texts (with read
+    # state), the ink story position, and a preload's deferred tags/globals. An entry with
+    # an Integer `seq` and no `history` is a delta: the rows appended since the cursor the
+    # server last stated, read marks and the fields that changed (PHONE_STATE_DELTA_SYNC
+    # plan 3.4). A delta that does not fit changes nothing for its contact and is listed
+    # for a resync. Held only in memory before, so a reload emptied every thread, dropped
+    # contacts listed only by their thread, and replayed intros. Does not save!; the
+    # caller does.
+    #
+    # Returns true (saved), false (over the size cap; the caller reports notSaved) or nil
+    # (not a Hash). The cursors to state and the contacts to resync are left in
+    # phone_sync_result.
     def merge_phone_state!(incoming)
+      @phone_sync_result = { seq: {}, resync: [] }
+      @phone_refused = []
       return unless incoming.is_a?(Hash)
 
       merged = (player_state['phoneState'] || {}).dup
-      incoming.each do |npc_id, entry|
+      cursors = {}
+      resync = []
+      incoming.first(MAX_PHONE_CONTACTS).each do |npc_id, entry|
         next unless npc_id.is_a?(String) && npc_id.length <= 100 && entry.is_a?(Hash)
 
-        clean = sanitize_phone_state_entry(entry)
-        if clean
-          merged[npc_id] = clean
-        elsif entry.key?('pendingCall') && entry['pendingCall'].nil?
-          # A contact with no thread or story whose call slot was cleared: the client has
-          # no entry left to send, so it sends this marker and the saved slot goes (A4 R1 m2)
-          merged.delete(npc_id)
+        room = merged.key?(npc_id) || merged.size < MAX_PHONE_CONTACTS
+        if entry.key?('history')
+          clean = sanitize_phone_state_entry(entry)
+          if clean
+            unless room
+              log_phone_contact_refused(npc_id)
+              next
+            end
+
+            merged[npc_id] = clean
+            cursors[npc_id] = clean['history'].length
+          elsif entry.key?('pendingCall') && entry['pendingCall'].nil?
+            # A contact with no thread or story whose call slot was cleared: the client has
+            # no entry left to send, so it sends this marker and the saved slot goes (A4 R1 m2)
+            merged.delete(npc_id)
+          end
+        elsif entry['seq'].is_a?(Integer)
+          outcome = merge_phone_delta_entry(npc_id, merged[npc_id], entry, room)
+          if outcome.nil?
+            resync << npc_id
+          elsif outcome[0]
+            merged[npc_id] = outcome[0]
+            cursors[npc_id] = outcome[1]
+          else
+            merged.delete(npc_id)
+          end
         end
       end
 
+      log_phone_contacts_refused
       if merged.to_json.bytesize > MAX_PHONE_STATE_BYTES
         Rails.logger.warn "[BreakEscape] phoneState over #{MAX_PHONE_STATE_BYTES} bytes; update not saved"
         return false # the caller reports it as notSaved, so the client resends
       end
 
+      # The server-only cursor map: written only where it differs from what phone_seq_for gives
+      # for the stored entry, and cut to the stored contacts, so it never grows past one integer
+      # per contact and a pure duplicate never dirties player_state.
+      old_map = player_state['phoneSeq'].is_a?(Hash) ? player_state['phoneSeq'] : {}
+      new_map = old_map.select { |id, value| merged.key?(id) && value.is_a?(Integer) }
+      cursors.each do |id, cursor|
+        new_map[id] = cursor if cursor != phone_seq_for(id, merged[id])
+      end
       player_state['phoneState'] = merged
+      if new_map != old_map
+        new_map.empty? ? player_state.delete('phoneSeq') : player_state['phoneSeq'] = new_map
+      end
+      @phone_sync_result = { seq: cursors, resync: resync }
       true
     end
+
+    # What the last merge_phone_state! call accepted and refused: { seq: { id => cursor }, resync: [id] }.
+    # Empty when the method was not called in this request, was given a non-Hash or went over the cap.
+    def phone_sync_result
+      @phone_sync_result || { seq: {}, resync: [] }
+    end
+
+    # The cursor of one stored phone contact: rows the server has consumed for it. The stored
+    # value when it is an Integer no smaller than the stored history length, otherwise the history
+    # length (so every save made before cursors existed, and a value an older build left behind,
+    # read as "the whole stored thread").
+    def phone_seq_for(id, entry)
+      length = entry.is_a?(Hash) && entry['history'].is_a?(Array) ? entry['history'].length : 0
+      map = player_state['phoneSeq']
+      value = map.is_a?(Hash) ? map[id] : nil
+      value.is_a?(Integer) && value >= length ? value : length
+    end
+
+    # { contactId => cursor } for every stored phone contact, as the bootstrap states it.
+    def phone_seq_map
+      phone = player_state['phoneState']
+      return {} unless phone.is_a?(Hash)
+
+      phone.each_with_object({}) do |(id, entry), out|
+        out[id] = phone_seq_for(id, entry) if entry.is_a?(Hash)
+      end
+    end
+
+    # One delta entry applied to a stored thread (nil when the contact is not stored).
+    # Returns nil to refuse (nothing changes for the contact), otherwise [clean_entry_or_nil,
+    # cursor]; a nil entry means the rebuilt thread is empty and the contact goes.
+    def merge_phone_delta_entry(npc_id, stored, delta, room)
+      seq = delta['seq']
+      return nil if seq.negative? || seq > MAX_PHONE_SEQ
+
+      stored = nil unless stored.is_a?(Hash) # corrupt stored state counts as not stored
+
+      add = delta.key?('add') ? delta['add'] : []
+      return nil unless add.is_a?(Array) && add.length <= MAX_PHONE_HISTORY_MESSAGES
+      if stored.nil? && !room
+        log_phone_contact_refused(npc_id)
+        return nil
+      end
+
+      history = stored && stored['history'].is_a?(Array) ? stored['history'] : []
+      cursor = stored ? phone_seq_for(npc_id, stored) : 0
+      return nil if seq > cursor # a gap: the server is missing rows the page believes it has
+
+      skip = cursor - seq
+      return nil if skip > add.length # the server holds rows this page never sent
+
+      first_pos = cursor - history.length # position of history[0] (tail alignment)
+      if seq.positive? && seq - 1 >= first_pos
+        return nil unless phone_fingerprint_matches?(delta['after'], history[seq - 1 - first_pos])
+      end
+
+      read_overlap = []
+      skip.times do |i|
+        idx = seq + i - first_pos
+        next if idx.negative?
+
+        row = add[i]
+        return nil unless row.is_a?(Hash) && phone_overlap_row_matches?(row, history[idx])
+
+        read_overlap << idx if row['read'] == true
+      end
+
+      rebuilt = stored ? stored.except('history').deep_dup : {}
+      rows = rebuilt['history'] = history.deep_dup
+      read_overlap.each { |idx| rows[idx]['read'] = true if rows[idx].is_a?(Hash) }
+      if delta['read'].is_a?(Array)
+        delta['read'].first(MAX_PHONE_HISTORY_MESSAGES).each do |pos|
+          next unless pos.is_a?(Integer)
+
+          idx = pos - first_pos
+          rows[idx]['read'] = true if idx >= 0 && idx < rows.length && rows[idx].is_a?(Hash)
+        end
+      end
+      rows.concat(add.drop(skip))
+      PHONE_FIELD_KEYS.each do |key|
+        next unless delta.key?(key)
+
+        if delta[key].nil?
+          rebuilt.delete(key)
+        else
+          rebuilt[key] = delta[key]
+        end
+      end
+
+      [sanitize_phone_state_entry(rebuilt), seq + add.length]
+    end
+    private :merge_phone_delta_entry
+
+    # The 65th contact is ignored, not an error. The loop notes each refusal and the request
+    # writes one counted line afterwards, so a forged body cannot write 64 lines per sync.
+    def log_phone_contact_refused(npc_id)
+      @phone_refused << npc_id
+    end
+    private :log_phone_contact_refused
+
+    # The first refused id is cut to 40 characters and dumped (ASCII only), never echoed raw.
+    def log_phone_contacts_refused
+      return if @phone_refused.blank?
+
+      Rails.logger.warn "[BreakEscape] phoneState: over #{MAX_PHONE_CONTACTS} contacts; " \
+                        "#{@phone_refused.length} new contacts ignored, first #{@phone_refused.first[0, 40].dump}"
+    end
+    private :log_phone_contacts_refused
+
+    # `after` is [type, timestamp, text length] of the stored row just before the cursor. The
+    # timestamp is always a number: 0 when the row has none (a JSON null would be stripped from
+    # the array by the request parser, leaving two elements).
+    def phone_fingerprint_matches?(after, row)
+      return false unless row.is_a?(Hash) && after.is_a?(Array) && after.length == 3
+      return false unless after[0].is_a?(String) && after[1].is_a?(Numeric) && after[2].is_a?(Integer)
+
+      row['type'] == after[0] && (row['timestamp'] || 0) == after[1] && row['text'].to_s.length == after[2]
+    end
+    private :phone_fingerprint_matches?
+
+    # An overlap row the page resends must be the row the server holds at that position.
+    def phone_overlap_row_matches?(incoming, row)
+      return false unless row.is_a?(Hash) && incoming['text'].is_a?(String)
+
+      stamp = incoming['timestamp'].is_a?(Numeric) ? incoming['timestamp'] : nil
+      incoming['type'] == row['type'] && incoming['text'][0, MAX_PHONE_MESSAGE_TEXT] == row['text'] && stamp == row['timestamp']
+    end
+    private :phone_overlap_row_matches?
 
     # A preloaded call opening's #delivery: tags, kept so the first open speaks the
     # line with its note after a reload. Untrusted text: plain strings only, capped,
@@ -8033,6 +8250,72 @@ module BreakEscape
     # prefixed to the display form. Do not confuse it with the scenario
     # reference form "hospital_backup_server:flag_1", which still never matches.
 
+    # The first aim with a truthy missionConclusion, or nil: the safe lookup that
+    # replays_credits? and the legacy rule share (any scenario shape, never raises).
+    def conclusion_aim_or_nil
+      return nil unless scenario_data.is_a?(Hash)
+
+      objectives = scenario_data['objectives']
+      objectives.is_a?(Array) ? objectives.find { |a| a.is_a?(Hash) && a['missionConclusion'] } : nil
+    end
+
+    # Legacy rule for a row with the column set and no key (plan section 6),
+    # first match wins. Reads only the scenario's conclusion aim, objectivesState
+    # and the column. True means the run on screen is the concluded one.
+    def legacy_run_concluded?
+      aim = conclusion_aim_or_nil
+      return true if aim.nil? # 1: no conclusion aim (or malformed scenario data)
+
+      state = player_state.is_a?(Hash) ? player_state['objectivesState'] : nil
+      return false if state.nil? # 3: nothing recorded
+      return true unless state.is_a?(Hash) # malformed: 5
+
+      aims = state['aims']
+      tasks = state['tasks']
+      return true unless [aims, tasks].all? { |h| h.nil? || h.is_a?(Hash) }
+
+      entries = (aims || {}).values + (tasks || {}).values
+      return true unless entries.all?(Hash) # malformed entry: 5
+
+      return true if aims && aims.dig(aim['aimId'], 'status') == 'completed' # 2
+
+      settled = (aims || {}).values.any? { |e| e['status'] == 'completed' } ||
+                (tasks || {}).values.any? { |e| %w[completed skipped].include?(e['status']) }
+      return false unless settled # 3
+
+      !legacy_entries_all_after_conclusion?(entries) # 4, else 5
+    end
+
+    # Rule 4: every completedAt / skippedAt present parses and is strictly later
+    # than the column, and every completed or skipped entry carries its time.
+    def legacy_entries_all_after_conclusion?(entries)
+      entries.all? do |entry|
+        stamps = %w[completedAt skippedAt].select { |k| entry.key?(k) }.map { |k| entry[k] }
+        next false if stamps.empty? && %w[completed skipped].include?(entry['status'])
+
+        stamps.all? do |value|
+          value.is_a?(String) && Time.iso8601(value) > mission_concluded_at
+        rescue ArgumentError
+          false
+        end
+      end
+    end
+
+    # Key absent, column set, legacy rule says "in play": a row that was reset
+    # before the key existed.
+    def legacy_restart_adoptable?
+      return false unless player_state.is_a?(Hash) && !player_state.key?(RUN_RESTARTED_KEY)
+
+      ensure_scenario_data_loaded!
+      mission_concluded_at.present? && !legacy_run_concluded?
+    end
+
+    # Stamp the key on an adoptable old row. No save of its own: the caller
+    # is already inside a request that saves the row.
+    def adopt_legacy_restart!
+      player_state[RUN_RESTARTED_KEY] = true if legacy_restart_adoptable?
+    end
+
     # Set mission_concluded_at when a missionConclusion aim completes, and
     # transition the game to completed status so Hacktivity shows it as done
     # and GameCompletionScoringJob can record completed_flags_date.
@@ -8040,7 +8323,8 @@ module BreakEscape
     # Also acts as a backstop for paths that bypass complete_task! (e.g. process_flag_task_completions!).
     def check_mission_conclusion(aim)
       return unless aim['missionConclusion']
-      return unless mission_concluded_at.nil?
+      # The column is the host's record and survives a reset; only a restarted run may conclude again.
+      return if mission_concluded_at.present? && !run_restarted?
 
       # The ending is withheld only for the technical work the scenario declares
       # in concludeRequires (the mandatory flag nodes from its dungeon graph).
@@ -8050,10 +8334,13 @@ module BreakEscape
       # declares no concludeRequires is trusted outright.
       return false if unmet_conclude_requirements(aim).any?  # gate blocked
 
-      now = Time.current
-      self.mission_concluded_at = now
-      self.status               = 'completed'
-      self.completed_at         = now
+      player_state[RUN_RESTARTED_KEY] = false
+      if mission_concluded_at.nil?
+        now = Time.current
+        self.mission_concluded_at = now
+        self.status               = 'completed'
+        self.completed_at         = now
+      end
       write_story_snapshot # CarryOver; the credits' /conclude refreshes it after the debrief
       true  # concluded
     end
@@ -8066,7 +8353,7 @@ module BreakEscape
     # completed, so without this, that later gate task never re-triggers
     # conclusion for the aim that was blocked on it.
     def recheck_pending_mission_conclusions!
-      return if mission_concluded_at.present?
+      return if mission_concluded_at.present? && !run_restarted?
 
       scenario_data['objectives']&.each do |aim|
         next unless aim['missionConclusion']
@@ -9203,6 +9490,7 @@ module BreakEscape
       aim = scenario_data['objectives']&.find { |a| a['missionConclusion'] }
       return { concluded: false, already: false, missing: ['no missionConclusion aim in scenario'] } if aim.nil?
 
+      adopt_legacy_restart!
       if mission_concluded_at.present?
         # The credits of a game that had already concluded (the aim's tasks got
         # there first, or a Restart replay): refresh the story snapshot later
@@ -9214,6 +9502,7 @@ module BreakEscape
           write_story_snapshot
           save!
         end
+        close_restarted_run!(aim)
         return { concluded: true, already: true, missing: [] }
       end
 
@@ -9225,10 +9514,27 @@ module BreakEscape
       self.status               = 'completed'
       self.completed_at         = now
       self.score                = calculate_task_score.round
+      player_state[RUN_RESTARTED_KEY] = false
       write_story_snapshot # CarryOver
       save!
 
       { concluded: true, already: false, missing: [] }
+    end
+
+    # Close a restarted run that reached its credits: the key goes false and the row
+    # saves. The column, status and score are the host record and stay as they are.
+    def close_restarted_run!(aim)
+      return unless run_restarted? && restarted_run_may_reconclude?(aim)
+
+      player_state[RUN_RESTARTED_KEY] = false
+      save!
+    end
+
+    # D1 (plan section 7): the credits route stays lenient on a restarted run, as it
+    # is for any game whose column is set. Returning `unmet_conclude_requirements(aim).empty?`
+    # here is the one-line change that open question 5 option (b) would make.
+    def restarted_run_may_reconclude?(_aim)
+      true
     end
 
     # Evaluate a missionConclusion aim's `concludeRequires` block. An absent or
@@ -9288,7 +9594,7 @@ module BreakEscape
     # first aim with a truthy missionConclusion) has a conclusionScreen of type bond_visualiser. The client twin
     # is willReplayCredits (public/break_escape/js/ui/load-gates.js). Safe on any scenario shape.
     def replays_credits?
-      return false unless mission_concluded_at.present? && scenario_data.is_a?(Hash)
+      return false unless run_concluded? && scenario_data.is_a?(Hash)
 
       objectives = scenario_data['objectives']
       aim = objectives.is_a?(Array) ? objectives.find { |a| a.is_a?(Hash) && a['missionConclusion'] } : nil

@@ -89,6 +89,28 @@ test('a call becomes a call message: truth is the notes plus isPhish and flags; 
     assert.equal(RS.callToMessage({ genuine: true }), null);
 });
 
+test('ca03: an explicit call.truth overlays the notes; isPhish and flags still come from genuine and tells', () => {
+    const labels = {};
+    // a genuine caller carrying a per-verdict IT Security reply under an explicit truth block
+    const genuine = RS.callToMessage({
+        id: 'g', genuine: true, tells: [],
+        notes: { whyFine: { default: 'real colleague' } },
+        truth: { reportReplyByVerdict: { trust: 'what a comply would have cost' } }
+    }, labels);
+    assert.equal(genuine.truth.isPhish, false, 'isPhish from genuine, not the truth block');
+    assert.deepEqual(genuine.truth.flags, [], 'flags from tells, not the truth block');
+    assert.deepEqual(genuine.truth.whyFine, { default: 'real colleague' }, 'notes carried through');
+    assert.equal(genuine.truth.reportReplyByVerdict.trust, 'what a comply would have cost', 'truth block overlaid');
+    // isPhish and flags always win over anything the authored truth tries to set
+    const forced = RS.callToMessage({
+        id: 'p', genuine: false, tells: ['vish_callback_pressure'],
+        truth: { isPhish: false, flags: [], reportReply: 'x' }
+    }, labels);
+    assert.equal(forced.truth.isPhish, true, 'derived isPhish wins over authored');
+    assert.deepEqual(forced.truth.flags, ['vish_callback_pressure'], 'derived flags win over authored');
+    assert.equal(forced.truth.reportReply, 'x', 'other authored truth fields kept');
+});
+
 test('the merged set: the four calls first, then the push; the stored set is not changed; merging is idempotent', () => {
     const s = social();
     const ep = s.awarenessEpisode;

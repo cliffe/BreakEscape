@@ -1209,6 +1209,19 @@ class CaRegateMinors(unittest.TestCase):
             cond = "globalVars.kit_ca05_prompt_choice === '%s'" % choice
             self.assertEqual(len([p for p in panels if p.get('condition') == cond and p.get('text')]), 1, choice)
 
+    def test_ca03_debrief_has_a_panel_for_each_vishing_outcome(self):
+        # m1 (R1 engine review): the ca03 full shell's conceptPanel is a list; the first entry is the
+        # unconditional "To a real attacker" panel, then one entry per spare-desk outcome.
+        panels = self.shell('ca03_helpdesk_reset')['social']['awarenessEpisode']['strings']['conceptPanel']
+        self.assertIsInstance(panels, list)
+        self.assertNotIn('condition', panels[0])
+        self.assertIn('To a real attacker', panels[0]['text'])
+        stop = [p for p in panels if p.get('condition') == "globalVars.kit_ca03_choice === 'stop'" and p.get('text')]
+        self.assertEqual(len(stop), 1)
+        cost = [p for p in panels if p.get('condition') and p is not panels[0]
+                and all(("'%s'" % v) in p['condition'] for v in ('read', 'silent', 'asked')) and p.get('text')]
+        self.assertEqual(len(cost), 1)
+
     def test_ca18_words_path_states_the_share_nothing_rule_in_the_pc_text_and_debrief(self):
         sh = self.shell('ca18_credential_attacks_at_scale')
         rule = 'share nothing with the old one'

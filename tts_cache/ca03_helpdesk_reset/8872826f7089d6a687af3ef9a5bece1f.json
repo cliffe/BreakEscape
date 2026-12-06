@@ -8,6 +8,6 @@
   "model": "gemini-3.8-flash-tts",
   "scenario": "ca03_helpdesk_reset",
   "source": "generate",
-  "generated": "2026-11-21",
-  "recorded_at": "2026-11-21T13:22:25Z"
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T08:33:34Z"
 }

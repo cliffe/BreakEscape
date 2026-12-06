@@ -26,6 +26,7 @@ copy('minigames/person-chat/person-chat-pretext.js', 'person-chat-pretext.mjs', 
     .replace("'../../systems/social-intel.js'", "'./social-intel.mjs'"));
 // pretext-card.js imports mail-composer (a heavy chain) only for the prep board; the wording
 // helpers under test need none of it, so the import is neutralised to keep the test light.
+copy('minigames/pretext-prep/pretext-hint.js', 'pretext-hint.js');
 copy('minigames/pretext-prep/pretext-card.js', 'pretext-card.mjs', (s) => s
     .replace(/import \{[^}]*\} from '\.\.\/mail-client\/mail-composer\.js';/, 'const heldFactIds = () => [], heldProvides = () => [], optionsForSlot = () => [];'));
 

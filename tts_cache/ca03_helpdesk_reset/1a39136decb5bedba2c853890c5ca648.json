@@ -1,0 +1,13 @@
+{
+  "key": "1a39136decb5bedba2c853890c5ca648",
+  "npc": "darren_price",
+  "text": "That number's gone down the line. IT are signing everyone out.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T14:30:52Z"
+}

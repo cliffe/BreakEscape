@@ -71,7 +71,7 @@
 .pretext-hint {
     margin: 0 0 16px;
     padding: 8px 10px;
-    border-left: 3px solid var(--ui-line, #4c5b80);
+    border-left: 2px solid var(--ui-line, #4c5b80);
     color: var(--ui-text, #eef1f8);
 }
 

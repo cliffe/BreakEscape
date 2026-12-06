@@ -4197,7 +4197,8 @@
                     }
                   },
                   "callback": {"$ref": "#/definitions/socialTriageMessage/properties/callback"},
-                  "notes": {"$ref": "#/definitions/socialTriageMessage/properties/notes"}
+                  "notes": {"$ref": "#/definitions/socialTriageMessage/properties/notes"},
+                  "truth": {"$ref": "#/definitions/socialTriageMessage/properties/truth", "description": "ca03: an optional explicit truth block (the ca12 pattern), overlaid on the notes when the call becomes a message, for fields the notes schema does not hold (e.g. reportReplyByVerdict, so a comply on a genuine caller shows what it would have cost). isPhish and flags are still derived from genuine and tells."}
                 },
                 "patternProperties": {"^_": {}},
                 "additionalProperties": false

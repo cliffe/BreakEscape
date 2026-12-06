@@ -24,19 +24,19 @@
         "id": "team", "factIds": ["tarrowby_mather_team", "tarrowby_founded"], "word": "Pennington", "template": "{team}1994",
         "sourceLabel": "From your notes: his football team and the year the firm was founded",
         "label": "Needs his football team and the year the firm was founded, and you are missing at least one of them. Close this window (X) before you switch the rig off, then go back to research to find what is missing",
-        "note": "A team he posts about every week, with a year from the about page: both are public, so it is an early guess."
+        "note": "Not this one. A team name and a year are both public, so a guesser tries them early. A miss here does not make the pattern safe: it opens plenty of accounts."
       },
       {
         "id": "pet", "factId": "tarrowby_mather_pet", "word": "Bramble", "template": "{pet}!",
         "sourceLabel": "From your note: his dog's name",
         "label": "Needs his dog's name. Close this window (X) before you switch the rig off, then go back to research to find it",
-        "note": "A pet's name, read off a public photo caption: a classic first guess."
+        "note": "Not this one. A pet's name from a public photo caption is a classic early guess. A miss here proves nothing about the pattern."
       },
       {
         "id": "year", "factId": "tarrowby_founded", "word": "1994", "template": "Tarrowby{year}",
         "sourceLabel": "From your note: the year the firm was founded",
         "label": "Needs the year the firm was founded. Close this window (X) before you switch the rig off, then go back to research to find it",
-        "note": "The firm's name plus the year it was founded: both are on the website."
+        "note": "Not this one. The firm's name plus a year is tried early because both are on the website. Plenty of real passwords follow it, so a miss here proves nothing."
       }
     ],
     "reuseStep": {
@@ -44,9 +44,13 @@
       "factId": "tarrowby_mather_forum", "landsOn": "work",
       "label": "Needs the site he reused it on. Close this window (X) before you switch the rig off, then go back to research to find it",
       "sourceLabel": "From your note: the hobby forum he has used for years",
-      "note": "One breach of a small site opened the work account."
+      "note": "One breach of a small site opened the work account. A guesser also tries the variants: the same password with a number or symbol added, or made longer, counts as the same password."
     },
-    "strings": { "patternsIntro": "Each guess is built from facts you collected about this person." },
+    "strings": {
+      "patternsIntro": "Each guess is built from facts you collected about this person.",
+      "passphraseIntro": "Three unrelated words are not on any list, and they are not built from a fact about the person. The rig has nothing to guess from, so this one never opens the account. At this rate it would need years, so the attacker gives up on it.",
+      "trying": "still running: years to go, so the attacker gives up"
+    },
     "passphraseDemo": { "words": ["otter", "ladder", "crimson"], "neverLands": true },
     "landedGlobal": "guess_e9_landed",
     "note": "No real password is typed here; every guess is made up."

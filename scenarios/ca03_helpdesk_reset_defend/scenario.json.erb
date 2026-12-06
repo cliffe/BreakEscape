@@ -132,9 +132,9 @@
                 "unrequested_mfa_push"
               ],
               "perFlagNote": {
-                "unrequested_mfa_push": "That prompt arrived at 02:14, when you were asleep and nowhere near a sign-in, so someone else has your password and is hoping you'll tap Approve, and the 'Quayholt IT' text asking you to approve is part of the same attack"
+                "unrequested_mfa_push": "A prompt at 02:14 from an unknown location outside the UK, on a Windows PC, that you did not start may mean someone has the password and is hoping for a tap on Approve. The 'Quayholt IT' text asking you to approve is part of the same pattern. Deny it, and tell the service desk if you can."
               },
-              "ifTrusted": "Approving would let the sender into your account, with your service desk access, from a computer you've never used.",
+              "ifTrusted": "Approving would let whoever sent the prompt into the account from a computer outside the UK.",
               "reportReply": "Thanks. We've reset your password and blocked that sign-in. Your report is what stopped them."
             }
           }
@@ -296,6 +296,11 @@
                 "vish_callback_pressure": "He's grumpy about the questions, but he doesn't fight them or push you to skip a step. Offer to ring him back on the number on file and he'll take it; refusing a callback is what marks out an impostor.",
                 "borrowed_authority": "He mentions his own meeting, not someone senior who wants the check skipped.",
                 "default": "This is the real Gordon, giving the same four facts as the earlier caller. The facts couldn't tell them apart; the callback could. Ring him back and reset it. Refusing would leave a real colleague stuck, so if you're unsure, offer the callback rather than saying no."
+              }
+            },
+            "truth": {
+              "reportReplyByVerdict": {
+                "trust": "That really was Gordon, so no harm done this time. But there's another caller already holding with the same four facts, and you had no way to tell him from this morning's impostor. A desk that resets without ringing back is the one they queue for."
               }
             },
             "callback": {

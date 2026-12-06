@@ -214,3 +214,37 @@ test('a push card shows the text message as plain text; a card with no callback 
     click($(s, '.tri-confirm'));
     assert.equal($(s, '.tri-callback'), null);
 });
+
+test('R1205: ringing then the ring ending scrolls the pane once, anchored on the row just rung', () => {
+    const d = deps();
+    const s = open({ callbackDeps: d.callbackDeps, onProgress: d.onProgress });
+    click($(s, '.tri-start'));
+    act(s, 'call_imp', 'verify_callback');
+    const pane = s.reader.readPane;
+    const proto = window.HTMLElement.prototype;
+    const oldRect = proto.getBoundingClientRect;
+    proto.getBoundingClientRect = function () {
+        const c = String(this.className || '');
+        let top = 0, bottom = 0;
+        if (this === pane) { top = 0; bottom = 300; }
+        else if (/tri-callback-ring/.test(c) && this.dataset.option === 'given') { top = 450; bottom = 520; }
+        else if (/tri-callback-ring/.test(c)) { top = 700; bottom = 760; }
+        else if (/tri-callback/.test(c) && !/-btn|-lead|-options|-note|-summary/.test(c)) { top = 400; bottom = 900; }
+        return { top, bottom, left: 0, right: 0, width: 0, height: bottom - top };
+    };
+    Object.defineProperty(pane, 'clientHeight', { configurable: true, get: () => 300 });
+    const calls = [];
+    pane.scrollTo = (o) => { calls.push(o); };
+    window.matchMedia = () => ({ matches: false });
+    try {
+        pane.scrollTop = 0;
+        click($$(s, '.tri-callback-btn').find((b) => b.dataset.option === 'given'));
+        assert.equal(calls.length, 0, 'no scroll while it rings');
+        d.timers[0].fn();
+        assert.equal(calls.length, 1, 'the ring end scrolls once');
+        assert.equal(calls[0].top, 450, 'anchored on the rung row, not the block top (400) or its bottom');
+    } finally {
+        proto.getBoundingClientRect = oldRect;
+        window.matchMedia = undefined;
+    }
+});
