@@ -21,6 +21,8 @@ copyFileSync(join(js, 'config.js'), join(dir, 'config.js'));
 for (const f of ['person-chat-portraits.js', 'lip-sync.js', 'person-chat-camera.js']) {
     copyFileSync(join(js, 'minigames/person-chat', f), join(dir, 'minigames/person-chat', f));
 }
+mkdirSync(join(dir, 'utils'), { recursive: true });
+copyFileSync(join(js, 'utils/player-avatar.js'), join(dir, 'utils/player-avatar.js'));
 writeFileSync(join(dir, 'ui/pretext-chrome.js'), 'export function influenceTintFilter() { return ""; }\n');
 
 globalThis.window = globalThis;
