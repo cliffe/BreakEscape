@@ -131,7 +131,7 @@ test('fix 3: post-decision scene is reachable by a text on every branch, once, w
     // the knot branches
     assert.match(open('post_decision_contact', { paid_ransom: true }).text, /keys are already on their way/);
     assert.match(open('post_decision_contact', { ghost_keys_used: true }).text, /You took them/);
-    assert.match(open('post_decision_contact', {}).text, /You're doing it by hand/);
+    assert.match(open('post_decision_contact', {}).text, /You're doing it on their offline keys/);
     // every decision route completes the task the mapping keys on
     const routes = JSON.stringify(SC).match(/"completeTask":"make_ransom_decision"/g) || [];
     assert.ok(routes.length >= 4, 'paid, offline, combined and keys routes');

@@ -178,7 +178,7 @@ test('1g: trust for a player first met after the strike', () => {
     r = pick(s, "Nobody could be");
     assert.ok(!r.choices.some(c => c.includes('What worries you most now?')), 'spent after one use');
     r = pick(s, 'How long can you keep this up?');
-    assert.ok(r.text.includes("The override's the year this place was founded"));
+    assert.ok(r.text.includes("The code's the year this place was founded"));
     assert.ok(r.tags.includes('complete_task:gather_pin_clues'));
     // without the pick, the cold branch points at the snag list
     const c = open(DOYLE, { spoke_about_patients: false, bed2_saved_at_bed: true });
