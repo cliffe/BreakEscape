@@ -102,6 +102,11 @@ export class ObjectivesManager {
     // task is completed at the moment it unlocks (see _reconcileUnlocked). Client-only, never synced.
     this._missedWhileLocked = new Set();
     this._missedPickups = new Map();     // taskId -> matched pickup events seen while a collect task was locked (replayed at unlock)
+    // Collect tasks restored at their target: task id -> the waitFor ids the bootstrap sent. Completed
+    // by _runLoadCompletions once the screen is clear (never during initialize). Client-only, never synced.
+    this._loadCompletions = new Map();
+    this._gameLoadedSeen = false;
+    this._overlayListenerAdded = false;
 
     this.setupEventListeners();
 
@@ -147,6 +152,8 @@ export class ObjectivesManager {
     this._conclusionHandled = false;
     this._missedWhileLocked.clear();
     this._missedPickups.clear();
+    this._loadCompletions.clear();
+    this._gameLoadedSeen = false;
     if (!objectivesData || !objectivesData.length) {
       console.log('📋 No objectives defined in scenario');
       return;
@@ -413,7 +420,12 @@ export class ObjectivesManager {
       
       switch (task.type) {
         case 'collect_items':
-          if (this._recountCollectTask(task)) this.completeTask(task.taskId);
+          // Recorded, not completed: completed by _runLoadCompletions at the first clear moment
+          // after game_loaded, so its events reach listeners and no conversation is cut off.
+          if (this._recountCollectTask(task) || (task.currentCount || 0) >= task.targetCount) {
+            const wf = window.gameState?.objectives?.tasks?.[task.taskId]?.waitFor;
+            this._loadCompletions.set(task.taskId, Array.isArray(wf) ? wf.filter(id => typeof id === 'string') : []);
+          }
           break;
           
         case 'unlock_object':
@@ -670,6 +682,7 @@ export class ObjectivesManager {
     // Room entry
     this.eventDispatcher.on('room_entered', (data) => {
       this.handleRoomEntered(data.roomId);
+      this._runLoadCompletions();
     });
     
     // NPC conversation completion (via ink tag)
@@ -693,14 +706,23 @@ export class ObjectivesManager {
     // See reconcileCompletedFlagTasks.
     this.eventDispatcher.on('game_loaded', () => {
       this.reconcileCompletedFlagTasks();
+      this._gameLoadedSeen = true;
+      this._runLoadCompletions();
     });
 
     // A scene closing may release a held concluding retry. Deferred one macrotask: a scene that
     // ends because another is starting emits this before the new scene exists (the start is
     // synchronous), so one tick later _sceneOpen() sees the successor.
     this.eventDispatcher.on('minigame_ended', () => {
-      setTimeout(() => this._onSceneClosed(), 0);
+      setTimeout(() => { this._onSceneClosed(); this._runLoadCompletions(); }, 0);
     });
+
+    // The resume overlay closing is one of the moments a waiting load completion can run.
+    // Guarded so a second initialize() or construction adds no second listener.
+    if (!this._overlayListenerAdded) {
+      this._overlayListenerAdded = true;
+      globalThis.window?.addEventListener?.('break-escape:session-overlay-closed', () => this._runLoadCompletions());
+    }
 
     console.log('📋 ObjectivesManager event listeners registered');
   }
@@ -1334,6 +1356,44 @@ export class ObjectivesManager {
       this._onSceneClosed();
     }, ms);
     this._sceneRecheckTimer.unref?.();
+  }
+
+  /** The mission brief has settled (shown, or given up on): release any waiting load completion. */
+  onBriefSettled() {
+    this._runLoadCompletions();
+  }
+
+  /** An NPC registered: a load completion that waits for it may now run. */
+  onNpcRegistered(_npcId) {
+    this._runLoadCompletions();
+  }
+
+  /**
+   * Complete the collect tasks restored at their target (reconcileWithGameState records them).
+   * Prunes entries finished by another route first, then completes each remaining task once the
+   * screen is clear and every NPC in its waitFor is registered (and, for a person, in the player's
+   * room). Does nothing before game_loaded or with nothing waiting. No timer: callers are the hooks.
+   */
+  _runLoadCompletions() {
+    if (!this._loadCompletions.size) return;
+    for (const id of [...this._loadCompletions.keys()]) {
+      const t = this.taskIndex[id];
+      if (!t || t.status === 'completed' || t.status === 'completing' || t.status === 'skipped') this._loadCompletions.delete(id);
+    }
+    if (!this._loadCompletions.size) return;
+    if (!this._gameLoadedSeen) return;
+    const w = globalThis.window;
+    if (w?.missionBriefPending === true || w?.breakEscapeSessionOverlayShowing || this._sceneOpen()) return;
+    for (const [id, waitFor] of [...this._loadCompletions]) {
+      const ready = waitFor.every((npcId) => {
+        const npc = w?.npcManager?.getNPC?.(npcId);
+        if (!npc) return false;
+        return npc.npcType !== 'person' || w.currentPlayerRoom === npc.roomId;
+      });
+      if (!ready) continue;
+      this._loadCompletions.delete(id);
+      void Promise.resolve(this.completeTask(id)).catch(() => {});
+    }
   }
 
   /** A scene closed (or the re-check fired): release held concluding ids, then re-arm the clock. */
@@ -2006,7 +2066,10 @@ export class ObjectivesManager {
    * touched, so ordinary play with nothing pending is unchanged. The server still validates it.
    */
   _reconcileUnlocked(task) {
-    if (!task || !this._missedWhileLocked.delete(task.taskId)) return;
+    if (!task) return;
+    const missed = this._missedWhileLocked.delete(task.taskId);
+    // A collect task already at target (its items were taken before a reload) completes here too.
+    if (!missed && !(task.type === 'collect_items' && (task.currentCount || 0) >= task.targetCount)) return;
     if (task.type === 'collect_items') {
       // Count what was picked up while locked the way the live handler does (a note goes to the
       // Notepad and is never in the inventory), then take the inventory's count if it is higher. The
@@ -2199,8 +2262,8 @@ export class ObjectivesManager {
       console.log(`📋 Including submittedFlags in completion request:`, task.submittedFlags);
     }
 
-    // For collect_items tasks, send currentCount so server can trust it
-    // (avoids async race where inventory POSTs haven't landed yet)
+    // For collect_items tasks, send currentCount as a claim: the server checks it against its own
+    // record and refuses a count it cannot back.
     if (task && task.type === 'collect_items' && task.currentCount !== undefined) {
       body.currentCount = task.currentCount;
     }
