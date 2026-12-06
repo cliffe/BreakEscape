@@ -509,7 +509,7 @@ Gary Whitlock: If you can get into it, take the lot. Better your hands than the 
 + {not topic_vulnerability and not flag_proftpd_submitted} [Walk me through the vulnerability.]
     -> discuss_vulnerability
 
-+ {not topic_passwords and not password_hints_found and not flag_ssh_submitted} [Is there anything reused on that backup server I should try?]
++ {not topic_passwords and not password_hints_found and not flag_ssh_submitted} [What's the admin login on that backup server?]
     -> discuss_passwords
 
 + {not topic_family} [Who's in the photo?]

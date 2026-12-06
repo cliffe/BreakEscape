@@ -116,7 +116,7 @@ const HAS = [
     ["S56 re-entry", "H", "The PIN safe in the emergency store, far end of Ward 3. Four digits."],
     ["S56 other way", "H", "Then the other way. There's a sealed case behind the rack in the server room. Not hospital kit, no key for it anywhere."],
     ["S56 try it", "H", "Then try it."],
-    ["S56 hub choice (gate)", "H", "+ {flag_database_submitted and not offline_keys_recovered} [I need the offline backup keys]"],
+    ["S56 hub choice (gate)", "H", "+ {flag_database_submitted and not offline_keys_recovered and not ransom_decision_made} [I need the offline backup keys]"],
     ["S57", "H", "No code on file and nobody to ask. There's a sealed case behind the server rack that isn't hospital kit. Pick its latch."],
     ["S58 choice", "H", "[How many flags am I after?]"],
     ["S58 flags", "H", "Four flags on that box. Gary's login finds the first. The rest come from getting further in and reading what Ghost left there."],
@@ -183,7 +183,7 @@ const HAS = [
     ["6B condition 3", "GW", "- gave_keycard and ransom_decision_made and ghost_keys_used and not gary_said_decision:"],
     ["6B condition 4", "GW", "- gave_keycard and ransom_decision_made and not paid_ransom and not ghost_keys_used and not gary_said_decision:"],
     ["6B gates", "GW", "+ {not topic_vulnerability and not flag_proftpd_submitted} [Walk me through the vulnerability.]"],
-    ["6B gates (2)", "GW", "+ {not topic_passwords and not password_hints_found and not flag_ssh_submitted} [Is there anything reused on that backup server I should try?]"],
+    ["6B gates (2)", "GW", "+ {not topic_passwords and not password_hints_found and not flag_ssh_submitted} [What's the admin login on that backup server?]"],
 ];
 
 test('GONE: every string the rework removed is absent from its file', () => {
@@ -200,7 +200,7 @@ test('HaX: PIN ladder knots (S56)', () => {
     const H = FILES.H;
     for (const s of ['=== hint_pin_safe_choices ===', 'VAR pin_hint_narrowed = false', 'VAR keypad_hint_pointed = false', 'VAR ghost_clinical_cut = false']) assert.ok(H.includes(s), s);
     const choices = knot(H, 'hint_pin_safe_choices');
-    assert.equal(choices[0].trim(), '{offline_keys_recovered:');
+    assert.equal(choices[0].trim(), '{offline_keys_recovered or ransom_decision_made:');
     // tier gates: narrowing is offered once, the plaque only after narrowing
     assert.ok(choices.some(l => /\+ \{not pin_hint_narrowed\} \[Narrow it down for me\.\]/.test(l)));
     assert.ok(choices.some(l => /\+ \{pin_hint_narrowed\} \[Just tell me where\.\]/.test(l)));
@@ -273,7 +273,7 @@ test('Gary: gary_news tunnel and greeting structure (6B)', () => {
     const ret = knot(G, 'returning').join('\n');
     for (const [row, f, s] of HAS.filter(h => /^6B greeting/.test(h[0]))) assert.ok(!ret.includes(s.replace(/^Gary Whitlock: /, '')), row);
     assert.equal(count(G, 'not flag_proftpd_submitted} [Walk me through the vulnerability.]'), 2);
-    assert.ok(G.includes('not flag_ssh_submitted} [Is there anything reused'));
+    assert.ok(G.includes("not flag_ssh_submitted} [What's the admin login"));
 });
 
 test('Gary: ~ gary_leaving = true at all seven exits, each followed by #exit_conversation', () => {

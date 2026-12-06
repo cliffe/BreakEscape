@@ -13,7 +13,7 @@
   {
    "said": [
     "[choice] Walk me through the vulnerability.",
-    "[choice] Is there anything reused"
+    "[choice] What's the admin login"
    ],
    "notSaid": [
     "Port seventeen",
@@ -291,7 +291,7 @@
   {
    "notSaid": [
     "[choice] Walk me through the vulnerability.",
-    "[choice] Is there anything reused"
+    "[choice] What's the admin login"
    ]
   },
   {

@@ -251,10 +251,10 @@ Sister Doyle: Two of us, manual obs every fifteen minutes, and a biro.
     }
     Sister Doyle: {offline_keys_recovered and not good_news and not ransom_decision_made and not patient_bed2_deceased: Tell me you've something.|{&Still here, then.|What is it?|Quick, then.}}
 }
-+ {not spoke_about_manual and not ward_recovering} [How are you managing without the systems?]
++ {not spoke_about_manual and not ward_recovering and not patient_bed2_deceased} [How are you managing without the systems?]
     -> manual_work
 
-+ {not spoke_about_timeline} [How long can you keep this up?]
++ {not spoke_about_timeline and not ransom_decision_made} [How long can you keep this up?]
     -> timeline
 
 + {doyle_met_late and not showed_empathy} [What worries you most now?]

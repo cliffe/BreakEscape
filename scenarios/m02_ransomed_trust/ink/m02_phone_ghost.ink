@@ -42,6 +42,8 @@ VAR patient_bed2_deceased = false
 VAR ghost_clinical_cut = false
 // Synced from the scenario global of the same name: true once Ghost's strike on Ward 3 has started.
 VAR bed2_pump_hijacked = false
+// Synced: true while the strike's three minutes are running (R2-B-m2).
+VAR bed2_crisis_live = false
 
 // External variables (set by game)
 EXTERNAL player_name()
@@ -270,6 +272,10 @@ After that, a gap, and a forensics report that says "consistent with" a great ma
 
 Still at it. Good -- I'd have thought less of you if you'd gone home.
 
+{bed2_crisis_live:
+    You've less than three minutes and you rang me. Ward 3.
+}
+
 I've been reading their estates paperwork while you work. There's a five-year plan in there that had this server decommissioned in 2019.
 
 + [You want me talking to you. It slows me down.]
@@ -353,7 +359,7 @@ I'll be in this network a good while after your people think they've swept it.
 === ransom_paid_response ===
 #speaker:ghost
 
-Paid. The keys are already on their way and I'd expect their monitoring up before the next obs round.
+Paid. The keys are already on their way. Their monitors will be back within the half hour.
 {ghost_deal_refused:
     You said no. Then you paid.
 }

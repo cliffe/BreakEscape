@@ -97,9 +97,10 @@ test('1b: a reply does not bring a second S39 line, and a second open does not r
         const s = open(DOYLE, { spoke_about_patients: true, [flag]: true });
         let r = run(s);
         assert.ok(r.text.includes(line));
-        r = pick(s, 'How are you managing');
+        // R2-m1: once Mrs Hargreaves has died the manual-work topic is gone; the timeline topic stands in
+        r = pick(s, flag === 'patient_bed2_deceased' ? 'How long can you keep this up' : 'How are you managing');
         for (const l of ALL_S39) assert.ok(!r.text.includes(l), `${flag}: reply`);
-        r = pick(s, 'You shouldn\'t have to be doing this');
+        r = pick(s, flag === 'patient_bed2_deceased' ? "I'll be as fast as I can" : 'You shouldn\'t have to be doing this');
         for (const l of ALL_S39) assert.ok(!r.text.includes(l), `${flag}: back at hub`);
         // a page reload keeps the ink locals, so the line is not said again
         const again = run(reload(s, DOYLE, { spoke_about_patients: true, [flag]: true }));
@@ -135,7 +136,7 @@ test('1d: first met after the strike: her S39 line opens, no intro or tour, the 
             assert.ok(!r.text.includes('Are you meant to be on my ward?'));
             assert.ok(!r.text.includes('Six beds.'));
             for (const o of others(line)) assert.ok(!r.text.includes(o));
-            assert.ok(r.choices.some(c => c.includes('How are you managing without the systems?')));
+            assert.equal(r.choices.some(c => c.includes('How are you managing without the systems?')), flag !== 'patient_bed2_deceased', `${entry} ${flag}: manual-work topic`);
             assert.ok(r.choices.some(c => c.includes('What worries you most now?')));
             assert.equal(s.variablesState.spoke_about_patients, true);
             assert.equal(s.variablesState.doyle_met_late, true);

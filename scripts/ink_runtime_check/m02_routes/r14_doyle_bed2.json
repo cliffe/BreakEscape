@@ -15,14 +15,14 @@
   {
    "said": [
     "Mrs Hargreaves is gone.",
-    "How are you managing without the systems?",
     "What worries you most now?"
    ],
    "notSaid": [
     "Are you meant to be on my ward?",
     "Six beds.",
     "You caught that pump before I did.",
-    "That pump changed its own rate."
+    "That pump changed its own rate.",
+    "How are you managing without the systems?"
    ]
   },
   {

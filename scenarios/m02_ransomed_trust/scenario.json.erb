@@ -250,8 +250,8 @@ ops_escrow_bed4 = [
           { "text": "PATIENT DEATHS: 4 (Bay B, a dialysis failure on paper obs, and Mrs Hargreaves after the arrest; Mr Pryce saved by hand)", "style": "entry", "condition": "!globalVars.paid_ransom && !globalVars.ward_recovering && globalVars.bed4_manually_stabilised && (globalVars.patient_bed2_deceased || (globalVars.bed2_arrest_known_at_decision && globalVars.bed2_warning_seen && !globalVars.ward_recovering))" },
           { "text": "WARD 3 PUMP: found and isolated", "style": "entry", "condition": "globalVars.bed2_saved_at_bed" },
           { "text": "WARD 3 PUMP: cut at the source", "style": "entry", "condition": "globalVars.bed2_found_by_doyle" },
-          { "text": "WARD 3 PUMP: patient arrested", "style": "warning", "condition": "globalVars.bed2_arrested && (!globalVars.bed2_back || globalVars.patient_bed2_deceased)" },
-          { "text": "WARD 3 PUMP: patient arrested, revived", "style": "warning", "condition": "globalVars.bed2_arrested && globalVars.bed2_back && !globalVars.patient_bed2_deceased" },
+          { "text": "WARD 3 PUMP: patient arrested", "style": "warning", "condition": "globalVars.bed2_arrested && (!globalVars.bed2_back || globalVars.patient_bed2_deceased || (globalVars.bed2_arrest_known_at_decision && globalVars.bed2_warning_seen && !globalVars.ward_recovering && !globalVars.paid_ransom))" },
+          { "text": "WARD 3 PUMP: patient arrested, revived", "style": "warning", "condition": "globalVars.bed2_arrested && globalVars.bed2_back && !globalVars.patient_bed2_deceased && !(globalVars.bed2_arrest_known_at_decision && globalVars.bed2_warning_seen && !globalVars.ward_recovering && !globalVars.paid_ransom)" },
           { "text": "" },
           { "text": "── DECISION ──",                                      "style": "section-header" },
           { "text": "RANSOM PAID: £150,000 to Ransomware Incorporated; ENTROPY funded",   "style": "entry", "condition": "globalVars.paid_ransom" },
@@ -366,7 +366,7 @@ ops_escrow_bed4 = [
         },
         {
           "taskId": "obtain_password_hints",
-          "title": "Get the reused admin credentials for the backup server",
+          "title": "Get the admin login for the backup server",
           "type": "manual",
           "status": "active"
         },
@@ -1337,7 +1337,7 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:offline_keys_recovered",
-              "condition": "value === true",
+              "condition": "value === true && !globalVars.ransom_decision_made",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "message": "The offline keys. That's a restore without paying, and it's slow: eight hours." }
             },
@@ -1608,7 +1608,7 @@ ops_escrow_bed4 = [
             {
               "_comment": "S7d: port 17 cut while the pump is live. The clock keeps running: a late cut (after about 90 s) cannot beat it, because the search by hand takes 90 s (timer bed2_found_by_hand), so it still ends in an arrest.",
               "eventPattern": "global_variable_changed:ghost_clinical_cut",
-              "condition": "value === true && globalVars.bed2_crisis_live === true",
+              "condition": "value === true && globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Port 17's dead. The pump's still on Ghost's rate. Get to Bed 2, or Doyle finds it by hand." }
             },
@@ -3568,7 +3568,7 @@ ops_escrow_bed4 = [
           "requires": "hospital_backup_server:flag_4",
           "completesTask": "submit_ghost_log_flag",
           "flagRewards": [
-            { "type": "set_global", "key": "flag_ghost_log_submitted", "value": true, "label": "Code accepted. The ENTROPY lockbox opens.", "description": "Ghost's operational log recovered" }
+            { "type": "set_global", "key": "flag_ghost_log_submitted", "value": true, "description": "Ghost's operational log recovered" }
           ],
           "observations": "A steel lockbox bolted inside the rack, on no hospital asset list. Its keypad wants a long code, not a PIN.",
           "puzzle_graph_role": "lock",

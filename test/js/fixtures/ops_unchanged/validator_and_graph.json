@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "70acd917ab6ff425b1bfcbce746f55af55b6fd56cc07d1fc7d6c7c41abc9ec3a",
+      "sourceHash": "3678c55998d099683a8cf092a99945fca1ecf937e78b059d150e2b92d0280215",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5721,7 +5721,7 @@
         "⚠️ WARNING: 1 dialogue lint finding(s)",
         "  Totals by rule: you-after-choice=1",
         "  you-after-choice (1):",
-        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:99  choice looks non-verbal; allowed  | ...",
+        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:101  choice looks non-verbal; allowed  | ...",
         "",
         "Checking objective task wiring...",
         "⚠️ Found 28 objective wiring warning(s):",

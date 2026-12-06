@@ -155,7 +155,7 @@ Front desk first. Then Gary in IT.
 + {slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased} [Bed 4. What do I do?]
     -> bed4_help
 
-+ {ransom_decision_made and not mission_complete} [I've made the recovery decision  --  what's left?]
++ {ransom_decision_made and not mission_complete and not (slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased)} [I've made the recovery decision  --  what's left?]
     -> hint_press_terminal
 
 + {ghost_deal_accepted and ransom_decision_made and not ghost_deal_discussed} [I took Ghost's deal  --  free keys for publishing the evidence]
@@ -173,7 +173,7 @@ Front desk first. Then Gary in IT.
 + {flag_ghost_log_submitted and not ideology_discussed} [What do we do about ENTROPY's cells?]
     -> discuss_ideology
 
-+ {flag_database_submitted and not offline_keys_recovered} [I need the offline backup keys]
++ {flag_database_submitted and not offline_keys_recovered and not ransom_decision_made} [I need the offline backup keys]
     -> hint_pin_safe
 
 + {board_coverup_email_found and not board_email_discussed} [I found the board's cover-up email]
@@ -182,7 +182,7 @@ Front desk first. Then Gary in IT.
 + {flag_ssh_submitted and not flag_proftpd_submitted and not hint_vm_given} [I need help with the ProFTPD exploitation.]
     -> hint_vm
 
-+ {flag_ssh_submitted and not hint_encoding_given} [I need help with encoding and decoding.]
++ {flag_ssh_submitted and not hint_encoding_given and not ransom_decision_made} [I need help with encoding and decoding.]
     -> hint_encoding
 
 + {cover_burned and not cover_restored and not reached_security_office and not cover_advice_given} [My booking's been pulled. What are my options?]
@@ -191,7 +191,7 @@ Front desk first. Then Gary in IT.
 + {cover_burned and not insider_advice_given and not insider_identified} [Who pulls a consultant's booking in the middle of a ransomware incident?]
     -> cover_burned_who
 
-+ {ghost_contacted_player and not ghost_reaction_discussed} [Ghost just reached out to me]
++ {ghost_contacted_player and not ghost_reaction_discussed and not flag_ghost_log_submitted} [Ghost just reached out to me]
     -> ghost_contact_reaction
 
 + {seen_wall_safe and not reeves_safe_opened and not flag_ghost_log_submitted and not insider_identified and not hint_wall_safe_given} [There's a keypad safe in Val's office. No code anywhere.]
@@ -317,6 +317,9 @@ Get a member of staff to vouch for you, or a real hospital lanyard.
 
 === cover_burned_who ===
 #speaker:agent_0x99
+{insider_advice_given and insider_identified:
+    -> support_hub
+}
 ~ insider_advice_given = true
 
 That call came from inside the building.
@@ -435,6 +438,9 @@ Dr Kim's office is north of the handover room if you need her backing.
 
 === hint_lockpick ===
 #speaker:agent_0x99
+{hint_lockpick_given and flag_ssh_submitted:
+    -> support_hub
+}
 ~ hint_lockpick_given = true
 
 The server room is the one door in that hospital where picks and charm are both useless.
@@ -752,7 +758,7 @@ Four digits, and the code isn't in his procedures. It'll be a number that means 
 -> hint_pin_safe_choices
 
 === hint_pin_safe_choices ===
-{offline_keys_recovered:
+{offline_keys_recovered or ransom_decision_made:
     -> support_hub
 }
 + {not pin_hint_narrowed} [Narrow it down for me.]

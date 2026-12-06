@@ -51,6 +51,10 @@ VAR bed2_back = false
 }
 
 === first_words ===
+// R2-m4: same gates as hub, so a call parked here cannot speak after her death or the arrest.
+{patient_bed2_deceased or bed2_crisis_live or (bed2_arrested and not bed2_back):
+    -> start
+}
 
 Mrs Hargreaves: ...can't see me screen. Sister says it's down.
 
