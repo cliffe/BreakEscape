@@ -233,7 +233,7 @@ tools/playtest/stop-keyless-server.sh [PORT]  # kills only the pid in test/dummy
 
 You may start and stop the :3001 server. **Never stop, restart or start the :3000 server**: it is the user's. If :3000 is down and you need it, ask. Note that `./start_server.sh` runs `pkill -9 -f puma`, which also kills :3001; if it vanishes after the user restarted theirs, run the start script again. The keyless log is `tmp/keyless-3001.log`; its boot output carries a "GEMINI_API_KEY environment variable is not set" warning.
 
-**On :3001 a missing voice is expected, not a finding.** A line with no cached audio makes a TTS request that returns 503, the line plays silent and the game carries on. A 503 on a TTS request in the network log or console is that, nothing else. Cached lines still play.
+**On :3001 a missing voice is expected, not a finding.** A line with no cached audio makes a TTS request that returns 503 (or 400 on a keyless server, where no API key is set), the line plays silent and the game carries on. A 503 or 400 on a TTS request in the network log or console is that, nothing else. Cached lines still play.
 
 ### Server and game id
 
