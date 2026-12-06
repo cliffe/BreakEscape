@@ -598,7 +598,7 @@ module BreakEscape
 
     test 'an add with a newline and 3000 characters in type, id and name writes no forged or long log line' do
       game = create_game
-      hostile = "A\n[BreakEscape] FORGED line #{'z' * 3000}"
+      hostile = "A\n\u0085\u202E[BreakEscape] FORGED line #{'z' * 3000}"
       io = StringIO.new
       old_logger = Rails.logger
       Rails.logger = ActiveSupport::Logger.new(io)
@@ -613,6 +613,7 @@ module BreakEscape
       assert_not_empty lines
       assert(lines.none? { |l| l.start_with?('[BreakEscape] FORGED') || l.lstrip.start_with?('FORGED') }, 'forged line found')
       assert(lines.none? { |l| l.include?('FORGED') && !l.include?('\\n') }, 'raw input reached the log')
+      assert(lines.none? { |l| l.include?("\u0085") || l.include?("\u202E") }, 'raw format character reached the log')
       assert_operator lines.map(&:length).max, :<, 600
     end
 
