@@ -409,6 +409,8 @@ export function applyActions(actions, options = {}) {
                         if (window.gameScenario?.rooms?.[action.room_id]) window.gameScenario.rooms[action.room_id].locked = false;
                         if (window.rooms?.[action.room_id]) window.rooms[action.room_id].locked = false;
                     }
+                    // The room is open now: a speculative load refused earlier may ask again
+                    (window.ApiClient || window.APIClient)?.clearRoomRefusal?.(action.room_id);
                     // connectedRoom is the room unlocked, as in unlock-system.js's door_unlocked:
                     // objectives-manager and eventMapping conditions (data.connectedRoom) read it
                     window.eventDispatcher?.emit('door_unlocked', { roomId: action.room_id, connectedRoom: action.room_id, source, method: 'action' });
