@@ -1,0 +1,14 @@
+{
+  "key": "0ec344f761fd07a1e2c112c9a5e5e2ac",
+  "npc": "graham_whitfield",
+  "text": "The assistant's drafted a reply to that recall email. I'll read it against the email myself before I send anything.",
+  "delivery": "unhurried, warm",
+  "voice": "Umbriel",
+  "style": "A regular at the café, a neighbour from the next street, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T23:55:08Z"
+}

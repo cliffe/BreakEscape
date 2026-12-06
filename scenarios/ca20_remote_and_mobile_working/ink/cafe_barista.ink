@@ -34,7 +34,7 @@ VAR ca20_laptop_pick = "" // Synced scenario global
 
 === laptop_open ===
 // The player walked away from the open laptop (workstation_owner_left). Both answers are real.
-Kofi Mensah: That your laptop on the window table, love? The screen's still lit. #delivery: friendly, a quick heads-up across the counter
+Kofi Mensah: That your laptop over on your table, love? The screen's still lit. #delivery: friendly, a quick heads-up across the counter
 + [Lock the screen before I queue.]
     ~ ca20_laptop_pick = "take_it"
     #set_global:player_laptop_screen_locked:true

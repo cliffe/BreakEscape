@@ -1,0 +1,9 @@
+{
+  "mission": "ca15_shadow_it",
+  "globals": { "kit_defend_done": true, "kit_ep": "ca15", "kit_key_caught": false, "kit_ca15_out": true, "kit_ca15_done": true },
+  "steps": [
+    { "note": "Stick out, beat done, no choice recorded, key not caught: the neutral line, no praise." },
+    { "talk": "fatima", "knot": "start" },
+    { "said": ["found a USB stick by the desks"], "notSaid": ["Good call", "Chidi ended up"] }
+  ]
+}
