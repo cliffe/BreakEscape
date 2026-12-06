@@ -72,7 +72,7 @@ test('a game with no record of the join (copy_closed never set) reads today\'s s
     assert.match(wifiBeat({ ca20_wifi_pick: 'venue_or_hotspot', ca20_copy_closed: true }).line, /^You never gave/);
 });
 
-test('the three options carry the right tags', { skip }, () => {
+test('the five options carry the right tags', { skip }, () => {
     const beat = ep.mistake.beats.find((b) => b.id === 'cafe_wifi');
     const by = Object.fromEntries(beat.options.map((o) => [o.id, o.safe]));
     assert.deepEqual(by, { sign_in_fake: false, sign_in_planted: false, venue_or_hotspot: true, joined_copy: false, joined_copy_moved: false });
