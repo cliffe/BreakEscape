@@ -13,6 +13,6 @@
   { "set": { "bed2_arrested": true, "bed2_arrest_known_at_decision": true, "bed2_warning_seen": true } },
   { "talk": "press", "reload": "wipe", "picks": ["step away"] },
   { "said": ["Ward 3 Bed 2: post-arrest, holding"], "notSaid": ["Bed 2: died"] },
-  { "maxRun": 10 }
+  { "maxRun": 9 }
  ]
 }

@@ -2240,7 +2240,7 @@ ops_escrow_bed4 = [
             {
               "_comment": "Bay B's death, catch-up: the timer fired while Doyle was not registered (a reload). Paid route. Appended last (indexed).",
               "eventPattern": "room_entered:hospital_ward",
-              "condition": "globalVars.restore_aftermath_shown === true && globalVars.paid_ransom === true && !globalVars.bay_b_death_told && !globalVars.ward_nurse_ko",
+              "condition": "globalVars.restore_aftermath_shown === true && globalVars.paid_ransom === true && !globalVars.bay_b_death_told && !globalVars.ward_nurse_ko && !globalVars.bed2_ward_busy",
               "onceOnly": true,
               "bark": "Monitors are coming back. Too late for one of the two in Bay B. She died with her family beside her.",
               "barkDelay": 300
@@ -2248,7 +2248,7 @@ ops_escrow_bed4 = [
             {
               "_comment": "The same, free-keys route. Appended last (indexed).",
               "eventPattern": "room_entered:hospital_ward",
-              "condition": "globalVars.restore_aftermath_shown === true && globalVars.ghost_keys_used === true && !globalVars.bay_b_death_told && !globalVars.ward_nurse_ko",
+              "condition": "globalVars.restore_aftermath_shown === true && globalVars.ghost_keys_used === true && !globalVars.bay_b_death_told && !globalVars.ward_nurse_ko && !globalVars.bed2_ward_busy",
               "onceOnly": true,
               "bark": "Monitors are coming back. Too late for one of the two in Bay B. She died with her family beside her.",
               "barkDelay": 300

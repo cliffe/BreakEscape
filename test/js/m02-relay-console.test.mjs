@@ -79,6 +79,11 @@ test('1. no relay knot prints ENTROPY, SAFETYNET or Ghost at any end state (bar 
         const seen = [...p.lines, ...p.choices.filter(c => c !== KEEP_WORD)];
         for (const l of seen) assert.doesNotMatch(l, /ENTROPY|SAFETYNET|Ghost/i, `${knot} at ${JSON.stringify(g)} prints: ${l}`);
     }
+    // onError is swallowed, so a knot that throws would print nothing and pass the loop above: the four main knots must print
+    for (const knot of ['start', 'do_upload', 'do_stay_quiet', 'decision_recorded']) for (const [g] of END_STATES) {
+        const p = relay({ ...g, mission_complete: knot === 'decision_recorded', exposed_hospital: true }, knot);
+        assert.ok(p.lines.length > 0, `${knot} at ${JSON.stringify(g)} printed nothing`);
+    }
 });
 
 // 2
@@ -95,7 +100,7 @@ test('3. the send screen shows delivery and no replies; the record states only w
     const p = relay(ROUTE.ransom, 'do_upload');
     assert.match(p.text, /Replies: none yet\./);
     assert.doesNotMatch(p.text, /acknowledged/);
-    assert.match(p.lines.at(-1), /^Press list: delivered to 14\.$/);
+    assert.match(p.lines.at(-1), /Press list: delivered to 14\.$/);
     const rec = relay({ ...ROUTE.ransom, exposed_hospital: true, mission_complete: true }, 'decision_recorded');
     assert.match(rec.text, /Status: SENT\./);
     assert.doesNotMatch(rec.text, /repl|acknowledg/i);
@@ -169,7 +174,7 @@ test('7. every route states its expected deaths in the at-risk bullet and the co
 const evalCond = (c, globalVars) => { try { return !!new Function('globalVars', `return (${c});`)(globalVars); } catch { return false; } };
 const shownCredits = g => { const G = { ...SC.globalVariables, ...g }; return CREDITS.filter(e => !e.condition || evalCond(e.condition, G)).map(e => e.text); };
 test('8. exactly one PATIENT DEATHS credit line shows in each end state, with the count', () => {
-    for (const [g, n] of END_STATES.slice(0, 7)) {
+    for (const [g, n] of END_STATES) {
         const d = shownCredits(g).filter(t => t.startsWith('PATIENT DEATHS'));
         assert.equal(d.length, 1, `${JSON.stringify(g)}: ${d}`);
         assert.equal(+d[0].match(/DEATHS: (\d)/)[1], n, JSON.stringify(g));
@@ -217,6 +222,8 @@ function world(globals) {
             if (m.condition && !new Function('value', 'globalVars', `return (${m.condition});`)(value, G)) continue;
             used.add(m);
             if (m.setGlobal) Object.assign(G, m.setGlobal);
+            // a delayed bark is re-checked after its barkDelay, once its own setGlobal has run
+            if (m.bark && m.barkDelay) assert.ok(new Function('value', 'globalVars', `return (${m.condition});`)(value, G), 'bark still valid after its own setGlobal');
             spoke.push(m);
         }
     };
@@ -345,3 +352,18 @@ test('15. the ambush narration follows what the relay did, and says relay not te
 });
 
 // the guard from the plan for 3A-T1 / 3A-T2 lives in m02-press-terminal.test.mjs
+
+test('11. the ward-nurse catch-ups wait while the strike is live and speak on the first later entry', () => {
+    for (const route of [ROUTE.ransom, ROUTE.ghost]) {
+        // restore chosen before flag 4, timer fired with Doyle unregistered, then flag 4 armed the strike
+        const w = world({ ...route, restore_aftermath_shown: true, bed2_crisis_live: true, bed2_ward_busy: true, bed2_pump_hijacked: true });
+        w.fire(DOYLE.eventMappings, 'room_entered:hospital_ward', 'hospital_ward');
+        assert.equal(spokenSix(w).length, 0, 'no catch-up on entry while the strike is live');
+        // the strike ends (the real mappings clear both flags), the player walks in again
+        Object.assign(w.G, { bed2_crisis_live: false, bed2_ward_busy: false });
+        w.fire(DOYLE.eventMappings, 'room_entered:hospital_ward', 'hospital_ward');
+        assert.equal(spokenSix(w).length, 1, 'the catch-up on the first entry after the strike');
+        assert.ok(spokenSix(w)[0].bark);
+    }
+    assert.ok(catchUps.every(m => /!globalVars\.bed2_ward_busy/.test(m.condition)), 'both catch-ups carry the clause');
+});

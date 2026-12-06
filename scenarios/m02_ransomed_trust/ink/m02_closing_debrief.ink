@@ -557,7 +557,7 @@ Agent HaX: Honestly? We don't know. "Ghost" is a handle, not a name.
 
 Agent HaX: Fourteen months of preparation, and comms discipline so clean we've got nothing. No face, no voice print, no trail out.
 
-Agent HaX: Ransomware Incorporated's field operative. To Ghost, the patients were leverage, and St. Catherine's was the warning to the rest.
+Agent HaX: Ransomware Incorporated's field operative. To Ghost, the patients were a way to make the board pay, and St. Catherine's was the warning to the rest.
 
 {q_entropy_link > 0:
     Agent HaX: And that discipline? It's trained. Nobody's that careful by accident. Same school as Derek.

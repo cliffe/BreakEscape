@@ -27,6 +27,6 @@
   { "talk": "press", "picks": ["step away"] },
   { "said": ["[choice] Send it. The trusts and the press get everything.", "[choice] Send nothing. It stays inside the hospital.", "[choice] I'll step away from the relay for now."] },
   { "expect": { "mission_complete": false } },
-  { "maxRun": 10 }
+  { "maxRun": 9 }
  ]
 }

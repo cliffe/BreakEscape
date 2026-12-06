@@ -14,6 +14,6 @@
     "Ward 3 Bed 2: post-arrest, holding"
    ],
    "notSaid": ["Bed 2: died", "failing on paper obs", "SAFETYNET"] },
-  { "maxRun": 10 }
+  { "maxRun": 9 }
  ]
 }

@@ -182,3 +182,11 @@ test('reopen: decision_menu applies the same gates as start', () => {
     assert.match(q.text, /incident desk has logged no restore/);
     assert.ok(!/ST\. CATHERINE'S EMERGENCY COMMS RELAY/.test(q.text));
 });
+
+test('3A-T1 / 3A-T2: the bundle and the send screen name the backup appliance deferral', () => {
+    const start = press(ROUTE.escrow).text;
+    const sent = press(ROUTE.escrow, 'do_upload').text;
+    for (const t of [start, sent]) assert.doesNotMatch(t, /security upgrade deferred|IT security deferral/);
+    assert.match(start, /backup appliance replacement deferred/);
+    assert.match(sent, /backup appliance deferral vs MRI approval/);
+});

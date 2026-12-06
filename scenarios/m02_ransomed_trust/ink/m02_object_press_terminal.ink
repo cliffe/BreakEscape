@@ -108,9 +108,7 @@ VAR pending = ""
     -> relay_locked_aftermath
 }
 
-ST. CATHERINE'S EMERGENCY COMMS RELAY. Own line, own power.
-
-Tonight: 02:58 major incident declared to region · 03:10 ambulances diverted · 03:40 two transfers requested, none taken
+ST. CATHERINE'S EMERGENCY COMMS RELAY · 02:58 major incident declared to region · 03:10 ambulances diverted · 03:40 two transfers requested, none taken
 
 Loaded from the security consultant's evidence, ready to send as one bundle:
 - Board email on liability and Gary Whitlock
@@ -118,7 +116,7 @@ Loaded from the security consultant's evidence, ready to send as one bundle:
 - Gary Whitlock's seven warnings, May to November
 - Incident record: how the attackers got in and how the wards are being recovered
 
-One send, to the whole incident list: the 43 other trusts in the region and the 14 press office contacts. Everyone on the list gets the whole bundle. A send cannot be recalled.
+One send, to the whole incident list: 43 other trusts and 14 press contacts. Each gets the whole bundle. A send cannot be recalled.
 
 -> decision_menu
 
@@ -355,11 +353,7 @@ SENDING...
 {lore_ghosts_manifesto_found:[SENT] The attackers' own statement of intent, with the deaths they planned for}
 {insider_asset_exposed:[SENT] Inside man named -- Graham Reeves, badge SC-4471, authorised the fire-drill device}
 
-SENT.
-
-Trust network: delivered to 43. Replies: none yet.
-
-Press list: delivered to 14.
+SENT. Trust network: delivered to 43. Replies: none yet. Press list: delivered to 14.
 
 #complete_task:decide_hospital_exposure
 ~ exposed_hospital = true
