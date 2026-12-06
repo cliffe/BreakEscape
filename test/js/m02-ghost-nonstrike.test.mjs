@@ -34,7 +34,7 @@ function mappingWith(fragment) {
 }
 
 test('Ghost keys text: no longer waits for first contact; it records that it was sent', () => {
-    const m = mappingWith('You found the physical keys.');
+    const m = mappingWith('You found the offline keys.');
     const cond = /"condition": "([^"]+)"/.exec(m)[1];
     const f = (value, globalVars) => new Function('value', 'globalVars', `return (${cond});`)(value, globalVars);
     assert.equal(f(true, { ghost_contacted_player: false }), true, 'keys found before the device: sent');
@@ -90,8 +90,8 @@ test('Ghost: no stage directions left in spoken lines, delivery tags kept, wordi
 });
 
 test('Ghost flag barks: reworded, dropped once the scene was heard, VARs set by the knots', () => {
-    const p = mappingWith('Interesting choice of exploit.');
-    assert.match(p, /Answer me when you're done at the drop-site\./);
+    const p = mappingWith("You're in my backup server.");
+    assert.match(p, /Answer me\./);
     assert.match(p, /"skipIfGlobal": "ghost_proftpd_scene_seen"/);
     assert.doesNotMatch(p, /ghost_contacted_player/, 'proftpd bark no longer waits for first contact (M1)');
     const b = mappingWith('Did you notice your network blink');

@@ -1161,7 +1161,7 @@ test('Raval twin: the bark is not dropped as stale (its condition reads no globa
 
 // ================================================================ S7d: 180 s clock, Doyle lit/dark, quiet HaX, port 17 text
 
-const GHOST_LINE = 'You read my log. Now you know I can reach the bedside too. One pump on Ward 3 is mine. So are the lights. Three minutes.';
+const GHOST_LINE = 'You read my log. One pump on Ward 3 is mine now. So are the lights. Three minutes.';
 const DOYLE_DARK = idx(DOYLE, 'room_entered:hospital_ward');
 // the lit twin: her last strike room-entered mapping (S8 appended its barks after it; the two Bay B catch-ups,
 // which read bay_b_death_told, come after that)

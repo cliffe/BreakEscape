@@ -41,8 +41,8 @@ test('Ghost accept scene closes differently from the refusal', () => {
     const acc = run(ghostSrc, 'act3_accept').out;
     const ref = run(ghostSrc, 'act3_deal_refused').out;
     assert.match(acc, /Connection held open/);
-    assert.doesNotMatch(acc, /Ghost protocol, closed/);
-    assert.match(ref, /Ghost protocol, closed/);
+    assert.doesNotMatch(ghostSrc, /Ghost protocol/);
+    assert.doesNotMatch(ref, /Connection held open/);
 });
 
 test('press terminal: the relay prints nothing from the attacker after a broken deal', () => {
