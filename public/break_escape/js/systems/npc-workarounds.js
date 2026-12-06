@@ -455,6 +455,7 @@ export function roomDoorSprites(roomId, w) {
 /** Open a propped room on the client, as NPCGameBridge.unlockDoor does after the server agrees. */
 export function openProppedDoor(roomId, roomData, w = (typeof window !== 'undefined' ? window : {})) {
     if (roomData && w.roomDataCache?.set) w.roomDataCache.set(roomId, roomData);
+    (w.ApiClient || w.APIClient)?.clearRoomRefusal?.(roomId);   // open even with no room data to cache
     if (w.gameScenario?.rooms?.[roomId]) w.gameScenario.rooms[roomId].locked = false;
     if (w.rooms?.[roomId]) w.rooms[roomId].locked = false;
     for (const sp of doorSpritesFor(roomId, w)) {
