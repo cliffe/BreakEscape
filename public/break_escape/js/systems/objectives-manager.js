@@ -372,8 +372,12 @@ export class ObjectivesManager {
 
         case 'unlock_room':
           // Check if room is already unlocked
+          // After a reload nothing on the client fills gameState.unlockedRooms, so the bootstrap's
+          // own copy is the durable source: the server sends `locked: false` for every room the
+          // game has unlocked (Game#filtered_scenario_for_bootstrap).
           const unlockedRooms = window.gameState?.unlockedRooms || [];
-          const isUnlocked = unlockedRooms.includes(task.targetRoom) || 
+          const isUnlocked = unlockedRooms.includes(task.targetRoom) ||
+                            window.gameScenario?.rooms?.[task.targetRoom]?.locked === false ||
                             window.discoveredRooms?.has(task.targetRoom);
           if (isUnlocked) {
             console.log(`📋 Reconciled ${task.taskId}: room already unlocked`);
