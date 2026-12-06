@@ -8,7 +8,7 @@
 // test-tesseract-probes (start room probe_room holds pin_safe, PIN in the scenario, task unlock_pin_safe); it heals on load with no input.
 // Options: --retry-after N (429 mode answers with that header; the engine adds 0 to 20 per cent plus 0 to 2 s), --shots <dir>.
 // A mode that cannot run its checks prints RESULT <mode>: SKIPPED and exits 3, never "all checks passed".
-// Each mode needs a FRESH game of scenarios/test_objectives (tools/playtest/new-game.sh test_objectives).
+// Each mode needs a FRESH game of scenarios/test_objectives (tools/playtest/new-game.sh test_objectives), except reload-start (a fresh test-tesseract-probes game).
 // Setup (not done by this script): a keyless server from the worktree, never on 3000/3001/3002/3085/3086:
 //   tools/playtest/start-keyless-server.sh <port>
 //   BE_SPRITE=<key> PLAYTEST_PORT=<port> tools/playtest/new-game.sh test_objectives   (restore the owner's sprite after)
@@ -69,10 +69,16 @@ const reqLog = []; // { t, taskId, status|'FAILED', body }
 const taskPathRe = new RegExp(`^/break_escape/games/${game}/objectives/tasks/([^/]+)$`);
 const roomLog = []; // { t, room } GET .../room/<id> responses' requests
 const roomPathRe = new RegExp(`^/break_escape/games/${game}/room/([^/]+)$`);
+// A room's data does not always come from GET .../room/<id>: walking into a door after a reload POSTs .../unlock, whose answer
+// carries the room payload (core/rooms.js roomDataCache, read by loadRoomOnce). Run 5's server.log shows exactly that for office1:
+// no GET /room/office1 at all, a POST /unlock about 0.1 s before the completion POST. unlockLog records those requests.
+const unlockLog = []; // { t } POST .../unlock
+const unlockPathRe = new RegExp(`^/break_escape/games/${game}/unlock$`);
 function watch(page) {
   page.on('request', (req) => {
     const m = req.method() === 'GET' && roomPathRe.exec(new URL(req.url()).pathname);
     if (m) roomLog.push({ t: Date.now(), room: m[1] });
+    if (req.method() === 'POST' && unlockPathRe.test(new URL(req.url()).pathname)) unlockLog.push({ t: Date.now() });
   });
   page.on('response', async (r) => {
     const req = r.request();
@@ -286,11 +292,15 @@ async function modeTwo(page) {
     const all = reqLog.filter((r) => r.status !== 'FAILED').sort((x, y) => x.t - y.t);
     // Every 429 is judged, event-triggered phase included. The one exemption: the next request is the first of its
     // task (a new task's first attempt is sent at once by design, not a re-post).
-    const firstOf = new Set();
-    const isFirst = all.map((r) => { const f = !firstOf.has(r.taskId); firstOf.add(r.taskId); return f; });
+    // "First" counts every earlier attempt of the task, aborted (FAILED) ones included, so a task whose first
+    // attempts failed is not exempted when its later request follows a 429.
+    const everSeen = new Set();
+    const isFirst = reqLog.slice().sort((x, y) => x.t - y.t).map((r) => { const f = !everSeen.has(r.taskId); everSeen.add(r.taskId); return { r, f }; });
+    const firstSet = new Set(isFirst.filter((x) => x.f).map((x) => x.r));
+    const isFirstReq = (r) => firstSet.has(r);
     for (let i = 0; i < all.length - 1; i++) if (all[i].status === 429) {
       const d = (all[i + 1].t - all[i].t) / 1000;
-      if (isFirst[i + 1]) { log(`  (exempt: first request of its task) 429 #${i} ${all[i].taskId} -> ${all[i + 1].taskId} ${d.toFixed(2)} s later`); continue; }
+      if (isFirstReq(all[i + 1])) { log(`  (exempt: first request of its task) 429 #${i} ${all[i].taskId} -> ${all[i + 1].taskId} ${d.toFixed(2)} s later`); continue; }
       log(`  after 429 #${i} (${all[i].taskId}) the next request is ${all[i + 1].taskId} ${all[i + 1].status} ${d.toFixed(2)} s later`);
       check(d >= 5.0, `request after a 429 waited at least 5.0 s (${d.toFixed(2)} s)`);
     }
@@ -317,6 +327,7 @@ async function modeReloadGeneric(page, taskId, open, label, enter = null) {
     // That the task is unticked now is the documented limit, recorded, not a failure.
     await sleep(2500);
     log(`  documented limit: before entering ${enter} ${taskId}=${await taskStatus(page, taskId)} (heals when the object's room loads)`);
+    const unticked = (await taskStatus(page, taskId)) !== 'completed';
     const tEnter = Date.now();
     await walkIn(page, enter);
     const done = await until(async () => (await taskStatus(page, taskId)) === 'completed', 15000, 250);
@@ -324,9 +335,16 @@ async function modeReloadGeneric(page, taskId, open, label, enter = null) {
     log(`  panel: ${JSON.stringify(await panelRow(page, taskId))}`);
     await shot(page, 'after-enter');
     check(done, `${label}: ${taskId} completes within 15 s of entering ${enter} after a real reload`);
-    const roomReq = roomLog.filter((x) => x.room === enter && x.t >= tReload).map((x) => x.t)[0];
+    // Ordering anchor. Run 5: the room's data does not come from a GET .../room/<enter> (roomLog stayed empty for it) but from the
+    // POST .../unlock the walk-in sends, whose answer fills roomDataCache. So the anchor is the walk-in itself: the task was
+    // unticked just before it (checked above) and the 200 completion POST is later than tEnter. If a room GET or an unlock POST
+    // was seen after tEnter, the completion must also follow the first of them (the data arrival). The completion check above is unchanged.
+    const roomReq = roomLog.filter((x) => x.room === enter && x.t >= tEnter).map((x) => x.t)[0];
+    const unlockReq = unlockLog.filter((x) => x.t >= tEnter).map((x) => x.t)[0];
+    const dataReq = [roomReq, unlockReq].filter((x) => x !== undefined).sort((a, b) => a - b)[0];
     const post = reqLog.filter((x) => x.taskId === taskId && x.status === 200 && x.t >= tReload).map((x) => x.t)[0];
-    check(roomReq !== undefined && post !== undefined && post >= roomReq, `${label}: the completion POST comes after the ${enter} room request`);
+    log(`  anchor: unticked before walk-in=${unticked}; walk-in at +${((tEnter - tReload) / 1000).toFixed(1)} s after reload; room GET=${roomReq !== undefined}; unlock POST=${unlockReq !== undefined}; data request ${dataReq !== undefined ? `${((dataReq - tEnter) / 1000).toFixed(2)} s after walk-in` : 'none seen'}`);
+    check(unticked && post !== undefined && post >= tEnter && (dataReq === undefined || post >= dataReq), `${label}: the completion POST comes after the walk-in into ${enter} (and its room-data request, if one was seen), with the task unticked before it`);
     return;
   }
   // Ends as soon as the task completes (about 15 s at most on success); a failure waits the full bound.
