@@ -4,14 +4,23 @@ module BreakEscape
   # Every item a player can gain in a Cyber Aware (scenarios/ca*) scenario needs a server copy,
   # because the inventory add action refuses an item the scenario does not hold
   # (validate_item_collectible answers "Item not found in scenario: <type>" and
-  # canonical_inventory_item raises NoServerCopy). A CA item added to a room, an NPC's
-  # itemsHeld, an ink #give_item or a timer give_item without that copy would be unobtainable in
-  # play, and nothing else would flag it.
+  # canonical_inventory_item raises NoServerCopy).
   #
-  # The guard methods are private controller methods. As the other guard tests do through the
-  # controller, this reaches them with `send` on a GamesController whose @game is set. Nothing is
-  # saved: each scenario is rendered through Mission#generate_scenario_data (the path the
-  # scenario validator and the server use) into an unsaved Game, so no rows are written.
+  # What this proves: for the four scenarios in GAIN_SCENARIOS, every takeable object, NPC
+  # itemsHeld entry, startItemsInInventory entry, executed declared give_item and ink #give_item
+  # tag, plus the decor cups, passes the two guard methods. The sixteen gains named in EXPECTED
+  # must also be found by the discovery walk, so a walk bug cannot hide one. Those four are
+  # rendered through Mission#generate_scenario_data into an unsaved Game (no rows written).
+  # Rendering is slow, so every other scenarios/ca* folder gets a text check only: its
+  # scenario.json.erb and ink files must contain no gain marker.
+  #
+  # What it does NOT prove: the state is forced permissive (every room unlocked, every object
+  # unlocked, every NPC met), so state gating such as locked rooms, unmet NPCs or giveRequires
+  # is not covered (npc_give_requires_test and lock_step_carried_test own that). It calls the
+  # private guard methods with `send`; it does not exercise the HTTP action.
+  #
+  # Rule: a new CA scenario that gives the player anything must be added to GAIN_SCENARIOS (and
+  # its gains to EXPECTED). The text check fails, naming the scenario, until it is.
   class CaItemAddGuardTest < ActiveSupport::TestCase
     # The gains named by hand. The discovery walk below must find every one of these, so a
     # discovery bug cannot pass silently. [scenario, type, id, source_npc_id or nil]
@@ -34,8 +43,39 @@ module BreakEscape
       ['ca20_remote_and_mobile_working', 'phone', nil, nil]
     ].freeze
 
+    # The CA scenarios with gains: the only ones rendered. Add a new CA scenario here if it gains any.
+    GAIN_SCENARIOS = %w[ca12_visitor_tailgater ca15_shadow_it ca16_insider_risk ca20_remote_and_mobile_working].freeze
+
+    # Gain markers found by reading text, no rendering. Each mirrors something gains_for counts:
+    # a give_item node or ink tag, a takeable object, a non-empty itemsHeld or
+    # startItemsInInventory (anything but [] or null, so an ERB-built list counts too).
+    # \s* covers "takeable":true and "takeable": true alike.
+    JSON_GAIN_MARKERS = {
+      'give_item' => /give_item/,
+      '"takeable": true' => /"takeable"\s*:\s*true\b/,
+      'non-empty itemsHeld' => /"itemsHeld"\s*:\s*(?!\[\s*\]|null\b)\S/,
+      'non-empty startItemsInInventory' => /"startItemsInInventory"\s*:\s*(?!\[\s*\]|null\b)\S/
+    }.freeze
+    INK_GAIN_MARKERS = { '#give_item tag' => DeductionRoutes::GIVE_ITEM_RE }.freeze
+
     # The two map cups in ca20's cafe, picked up as decor
     EXPECTED_DECOR = { 'ca20_remote_and_mobile_working' => 2 }.freeze
+
+    # Gain markers in a scenario folder's text: ["scenario.json.erb: give_item", ...]
+    def self.gain_markers_in(name)
+      dir = Engine.root.join('scenarios', name)
+      hits = []
+      erb = dir.join('scenario.json.erb')
+      if erb.exist?
+        text = erb.read
+        JSON_GAIN_MARKERS.each { |label, re| hits << "scenario.json.erb: #{label}" if text.match?(re) }
+      end
+      Dir[dir.join('ink', '*.ink').to_s].sort.each do |path|
+        text = File.read(path)
+        INK_GAIN_MARKERS.each { |label, re| hits << "ink/#{File.basename(path)}: #{label}" if text.match?(re) }
+      end
+      hits
+    end
 
     def self.ca_scenarios
       Dir[Engine.root.join('scenarios', 'ca*').to_s].select { |p| File.directory?(p) }.map { |p| File.basename(p) }.sort
@@ -184,9 +224,9 @@ module BreakEscape
       assert_operator self.class.ca_scenarios.size, :>=, 20, 'discovery found too few scenarios/ca* folders'
     end
 
-    test 'every gain in every scenarios/ca* scenario has a server copy' do
+    test 'every gain in the rendered CA scenarios has a server copy' do
       refused = []
-      self.class.ca_scenarios.each do |scenario|
+      GAIN_SCENARIOS.each do |scenario|
         game = self.class.game_for(scenario)
         self.class.gains_for(scenario).each do |g|
           error = refusal_for(game, payload(g[:item]), g[:npc])
@@ -199,6 +239,31 @@ module BreakEscape
         end
       end
       assert_empty refused, "CA gains with no server copy (the inventory add would be refused):\n#{refused.join("\n")}"
+    end
+
+    test 'no other scenarios/ca* scenario has a gain marker' do
+      flagged = (self.class.ca_scenarios - GAIN_SCENARIOS).filter_map do |scenario|
+        hits = self.class.gain_markers_in(scenario)
+        "#{scenario}: #{hits.join(', ')}" if hits.any?
+      end
+      assert_empty flagged, "These CA scenarios now give the player items, so add them to GAIN_SCENARIOS " \
+                            "(and their gains to EXPECTED) so they are rendered and checked:\n#{flagged.join("\n")}"
+    end
+
+    test 'the text check detects the markers in each listed gain scenario' do
+      GAIN_SCENARIOS.each do |scenario|
+        assert_predicate self.class.gain_markers_in(scenario), :any?,
+                         "#{scenario}: the text check found no gain marker, so it cannot guard its siblings"
+      end
+      # Each marker kind is detected, and empty lists and whitespace variants behave
+      assert JSON_GAIN_MARKERS['"takeable": true'].match?('"takeable":true')
+      assert JSON_GAIN_MARKERS['"takeable": true'].match?("\"takeable\" :  true")
+      refute JSON_GAIN_MARKERS['"takeable": true'].match?('"takeable": false')
+      assert JSON_GAIN_MARKERS['non-empty itemsHeld'].match?("\"itemsHeld\": [\n { \"type\": \"x\" }")
+      refute JSON_GAIN_MARKERS['non-empty itemsHeld'].match?('"itemsHeld": [ ]')
+      refute JSON_GAIN_MARKERS['non-empty startItemsInInventory'].match?("\"startItemsInInventory\": [\n]")
+      assert JSON_GAIN_MARKERS['non-empty startItemsInInventory'].match?('"startItemsInInventory": [{"type":"x"}]')
+      assert INK_GAIN_MARKERS['#give_item tag'].match?('# give_item:notes:x')
     end
 
     # ---- negative --------------------------------------------------------------
