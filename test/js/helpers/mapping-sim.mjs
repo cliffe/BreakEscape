@@ -72,7 +72,7 @@ export function holds(cond, ctx) {
 export async function makeSim(scenario) {
     const dir = mkdtempSync(join(tmpdir(), 'mapsim-'));
     writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-    for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js', 'systems/objectives-manager.js',
+    for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js', 'utils/desktop-app.js', 'systems/objectives-manager.js',
         'ui/objectives-panel.js', 'ui/hud-lanes.js', 'ui/modal-stack.js', 'utils/room-display-name.js', 'utils/global-condition.js', 'utils/portrait-variants.js',
         'systems/combat-input.js', 'minigames/helpers/chat-helpers.js']) {
         mkdirSync(dirname(join(dir, rel)), { recursive: true });
