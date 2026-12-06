@@ -59,7 +59,7 @@ test('the fixture cleans to five calls, two visits, three finds', () => {
     assert.deepEqual(c.week.map((x) => x.id), ALL);
     assert.equal(c.visits.length, 2);
     assert.equal(c.finds.length, 3);
-    assert.equal(c.minRuns, 2);
+    assert.equal(c.minRuns, 1);
     assert.equal(c.week[1].options.length, 3);
 });
 test('cleanWeekConfig drops bad rows and cannot run without calls or visits', () => {
@@ -176,24 +176,32 @@ test('runWeek: null until all five are set; stepOption cycles and wraps', () => 
     M.stepOption(s, 'converter'); assert.equal(s.strip.converter, 'deskmsg');
     M.stepOption(s, 'converter'); assert.equal(s.strip.converter, 'install');
 });
-test('minRuns and Carry on: two runs on the same held calls never carry on; a changed strip does', () => {
+test('Carry on is available after any completed Run, clean or not; it is never gated on a changed strip', () => {
     const s = M.createWeekState(cfg());
+    assert.equal(M.canCarryOn(s), false, 'no Run yet');
     setStrip(s, ALL);
     M.runWeek(s);
-    assert.equal(M.canCarryOn(s), false);
+    assert.equal(M.canCarryOn(s), true, 'a clean first Run can carry on');
+    assert.equal(M.offerComparison(s), true, 'and is invited to compare');
     M.setOption(s, 'converter', 'deskmsg');                 // the tile changed, the call did not
     M.runWeek(s);
-    assert.equal(s.runs.length, 2);
-    assert.equal(M.canCarryOn(s), false, 'unchanged by held calls');
-    assert.equal(M.runWeek(s).changed, false);
+    assert.equal(M.canCarryOn(s), true);
     M.setOption(s, 'screen', 'leave');                      // a call moved from held to slipped
     const r = M.runWeek(s);
     assert.equal(r.changed, true);
-    assert.equal(M.canCarryOn(s), true);
+    assert.equal(M.offerComparison(s), false, 'a slip was run: no invitation');
     assert.equal(M.weekResult(s, true).finished, true);
     assert.equal(M.weekResult(s, false).finished, false);
+    assert.equal(M.weekResult(M.createWeekState(cfg()), true).finished, false, 'no Run: Carry on cannot finish the week');
 });
-test('minRuns from the config is honoured and a single Run on a changed strip is not a second Run', () => {
+test('the first Run stays the one recorded after a second Run (model)', () => {
+    const s = M.createWeekState(cfg());
+    setStrip(s, ALL); const first = M.heldKey(s); M.runWeek(s);
+    M.setOption(s, 'screen', 'leave'); M.runWeek(s);
+    assert.equal(s.runs[0].key, first);
+    assert.equal(s.runs.length, 2);
+});
+test('minRuns from the config is still honoured when a scenario asks for more than one Run', () => {
     const f = fixture(); f.minRuns = 3;
     const s = M.createWeekState(M.cleanWeekConfig(f));
     setStrip(s, ALL); M.runWeek(s);
@@ -295,22 +303,53 @@ test('CA0 R2 17-1: Run scrolls the results into view (every Run, including a re-
     } finally { delete window.HTMLElement.prototype.scrollIntoView; }
     scene.cleanup?.();
 });
-test('Carry on is absent after one Run, absent after a Run on an unchanged strip, present after a changed one', async () => {
+test('a clean first Run offers Carry on and the plain invitation line; Carry on finishes the week', async () => {
     const { scene, results } = await open();
+    assert.equal(q('.shd-carry'), null, 'nothing before a Run');
     setUi(ALL);
     click('.shd-run');
-    assert.equal(q('.shd-carry'), null);
-    assert.match(q('.shd-carryhint').textContent, /Change a call/);
-    pick('converter', 'deskmsg');                          // unchanged by held calls
-    click('.shd-run');
-    assert.equal(q('.shd-carry'), null);
-    assert.equal(scene.getTestState().sharedDeskWeek.runs, 2);
-    pick('screen', 'leave');                               // changed
-    click('.shd-run');
-    assert.ok(q('.shd-carry'));
+    assert.ok(q('.shd-carry'), 'Carry on after one clean Run');
+    assert.equal(q('.shd-carryhint').textContent, 'Both visitors were stopped. Want to see what one slip changes? Change a call and run again, or carry on.');
     assert.equal(results.length, 0);
     click('.shd-carry');
     assert.equal(results.length, 1);
+    assert.equal(results[0][1].finished, true);
+});
+test('after a slip is run Carry on stays and the invitation line goes; a second Run on an unchanged strip still carries on', async () => {
+    const { scene, results } = await open();
+    setUi(ALL);
+    click('.shd-run');
+    pick('converter', 'deskmsg');                          // unchanged by held calls
+    click('.shd-run');
+    assert.ok(q('.shd-carry'));
+    assert.equal(scene.getTestState().sharedDeskWeek.runs, 2);
+    pick('screen', 'leave');                               // a slip
+    click('.shd-run');
+    assert.ok(q('.shd-carry'));
+    assert.equal(q('.shd-carryhint'), null, 'no invitation once a slip has been run');
+    click('.shd-carry');
+    assert.equal(results[0][1].finished, true);
+});
+test('a first Run with a slip carries on with no invitation line', async () => {
+    const { scene } = await open();
+    setUi(['converter']);
+    click('.shd-run');
+    assert.ok(q('.shd-carry'));
+    assert.equal(q('.shd-carryhint'), null);
+    scene.cleanup?.();
+});
+test('the first Run is still what the debrief records after a clean first Run and a second Run with slips', async () => {
+    window.gameState = { globalVariables: FRESH() };
+    const { results } = await open({ pickGlobals: PICKS });
+    setUi(ALL);
+    click('.shd-run');
+    pick('screen', 'leave'); pick('file', 'desktop');
+    click('.shd-run');
+    click('.shd-carry');
+    const g = window.gameState.globalVariables;
+    assert.notEqual(g.e17_pick_screen, 'leave', 'the second Run slip is not recorded');
+    assert.notEqual(g.e17_pick_file, 'desktop');
+    assert.equal(g.e17_pick_screen, 'lock');
     assert.equal(results[0][1].finished, true);
 });
 test('a first-Run find ticks and a near line shows for a near strip', async () => {
