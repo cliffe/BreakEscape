@@ -180,6 +180,7 @@ module BreakEscape
     end
 
     test 'resolve: decor in a conditional layer is never drawn as decor, so its id is refused' do
+      # (a fridge on the tables layer is drawn, so it is a dispenser: see the next test)
       map = fake_map('items' => [{ 'id' => 5, 'gid' => 2 }],
                      'conditional_items' => [{ 'id' => 7, 'gid' => 1 }],
                      'conditional_table_items' => [{ 'id' => 8, 'gid' => 2 }],
@@ -187,8 +188,79 @@ module BreakEscape
       sc = { 'rooms' => { 'k' => { 'type' => 'fake', 'objects' => [] } } }
       loader = ->(_type) { map }
       assert_equal({ kind: 'water', room_id: 'k' }, Dispensers.resolve(sc, 'k_water_cooler1_5', map_loader: loader))
-      %w[k_qdc_fridge1_7 k_water_cooler1_8 k_qdc_fridge1_9].each do |id|
+      %w[k_qdc_fridge1_7 k_water_cooler1_8].each do |id|
         assert_nil Dispensers.resolve(sc, id, map_loader: loader), id
+      end
+    end
+
+    test 'resolve: a fridge on the tables layer is a dispenser, but not plant decor' do
+      map = fake_map('tables' => [{ 'id' => 9, 'gid' => 1 }])
+      sc = { 'rooms' => { 'k' => { 'type' => 'fake', 'objects' => [] } } }
+      assert_equal({ kind: 'fridge', room_id: 'k' }, Dispensers.resolve(sc, 'k_qdc_fridge1_9', map_loader: ->(_t) { map }))
+      assert_empty HidingSpots.drawn_decor(map, 'k', sc)
+    end
+
+    # Real maps whose fridge or espresso machine sits on the tables layer (a table object, so a
+    # stacked microwave or kettle draws above it): the server must see it. Six objects: the four
+    # staff-room maps, m02's hospital staff room (test_needs_sims) and m08's HQ break room.
+    TABLES_DISPENSERS = {
+      'room_aes_ops' => [4, 'undercounter_fridge1', 'fridge'],
+      'room_ca20_cafe' => [2, 'undercounter_fridge1', 'fridge'],
+      'room_qdc_break' => [2, 'undercounter_fridge1', 'fridge'],
+      'room_uni_staff' => [14, 'undercounter_fridge1', 'fridge'],
+      'room_hospital_staff' => [5, 'undercounter_fridge1', 'fridge'],
+      'room_hq_break' => [4, 'qdc_espresso1', 'coffee']
+    }.freeze
+
+    TABLES_DISPENSERS.each do |room_type, (tiled_id, image, kind)|
+      test "resolve: the real #{room_type} map's tables-layer #{image} is a dispenser" do
+        sc = { 'rooms' => { 'r' => { 'type' => room_type, 'objects' => [] } } }
+        spot = HidingSpots.drawn_decor(Dispensers.load_map(room_type), 'r', sc, with_tables: true).find { |d| d[:tiled_id] == tiled_id }
+        assert spot, 'object is on the tables layer and has an image'
+        assert_equal image, spot[:image]
+        assert_equal({ kind: kind, room_id: 'r' }, Dispensers.resolve(sc, spot[:id]))
+      end
+    end
+
+    test 'resolve: a non-dispenser on the tables layer is refused, fake map and real map' do
+      sc = { 'rooms' => { 'k' => { 'type' => 'fake', 'objects' => [] } } }
+      fake = fake_map('tables' => [{ 'id' => 9, 'gid' => 3 }]).tap do |m|
+        m['tilesets'][0]['tiles'] << { 'id' => 2, 'image' => 'tables/desk1.png' }
+      end
+      assert_nil Dispensers.resolve(sc, 'k_desk1_9', map_loader: ->(_t) { fake })
+      # A fridge name joined to the desk's Tiled id does not match the server-derived image
+      assert_nil Dispensers.resolve(sc, 'k_qdc_fridge1_9', map_loader: ->(_t) { fake })
+
+      # room_aes_ops: desk1 is tables object 6, the sink counter object 3, the fridge object 4
+      real = { 'rooms' => { 'r' => { 'type' => 'room_aes_ops', 'objects' => [] } } }
+      %w[r_desk1_6 r_kitchen_counter_sink1_3].each { |id| assert_nil Dispensers.resolve(real, id), id }
+      assert_nil Dispensers.resolve(real, 'r_undercounter_fridge1_6'), 'fridge name on a desk id'
+      assert_nil Dispensers.resolve(real, 'r_undercounter_fridge1_3'), 'fridge name on the sink counter id'
+      assert_nil Dispensers.resolve(real, 'x_undercounter_fridge1_4'), 'wrong room prefix'
+      assert_nil Dispensers.resolve(real, 'r_undercounter_fridge1_999'), 'unknown id'
+      assert_equal({ kind: 'fridge', room_id: 'r' }, Dispensers.resolve(real, 'r_undercounter_fridge1_4'))
+    end
+
+    test 'resolve: ambientConsumables false refuses decor but not a scenario object dispenser' do
+      map = fake_map('items' => [{ 'id' => 5, 'gid' => 2 }], 'tables' => [{ 'id' => 9, 'gid' => 1 }])
+      loader = ->(_t) { map }
+      rooms = { 'k' => { 'type' => 'fake', 'objects' => [{ 'id' => 'my_cooler', 'type' => 'water_cooler', 'takeable' => false, 'position' => { 'x' => 1, 'y' => 1 } }] } }
+      decor = %w[k_water_cooler1_5 k_qdc_fridge1_9]
+      [{}, { 'ambientConsumables' => true }, { 'ambientConsumables' => nil },
+       { 'ambientConsumables' => 'false' }, { 'ambientConsumables' => 0 }].each do |extra|
+        sc = { 'rooms' => rooms }.merge(extra)
+        decor.each { |id| assert Dispensers.resolve(sc, id, map_loader: loader), "#{id} #{extra}" }
+      end
+      off = { 'rooms' => rooms, 'ambientConsumables' => false }
+      decor.each { |id| assert_nil Dispensers.resolve(off, id, map_loader: loader), id }
+      assert_equal({ kind: 'water', room_id: 'k' }, Dispensers.resolve(off, 'my_cooler', map_loader: loader))
+    end
+
+    test 'ambient_consumables_off? is true only for boolean false' do
+      assert Dispensers.ambient_consumables_off?({ 'ambientConsumables' => false })
+      [{}, { 'ambientConsumables' => true }, { 'ambientConsumables' => nil },
+       { 'ambientConsumables' => 'false' }, { 'ambientConsumables' => 0 }, nil].each do |sc|
+        refute Dispensers.ambient_consumables_off?(sc), sc.inspect
       end
     end
 
@@ -208,6 +280,67 @@ module BreakEscape
       start['rooms'] = { 'k' => { 'type' => 'fake', 'objects' => [] } }
       both = fake_map('items' => [{ 'id' => 5, 'gid' => 2 }])
       assert_nil Dispensers.resolve(start, 'k_water_cooler1_5', map_loader: ->(_t) { both })
+    end
+
+    # Decor cups (decor_spot, decor_cup_room): a fake map whose tile 1 is a cup, 2 a fridge, 3 a coffee_cups1.
+    CUP_TYPES = %w[office-misc-cup coffee_cups1].freeze
+
+    def cup_map(layers)
+      {
+        'tilesets' => [{ 'firstgid' => 1, 'name' => 'objects',
+                         'tiles' => [{ 'id' => 0, 'image' => 'objects/office-misc-cup.png' },
+                                     { 'id' => 1, 'image' => 'objects/qdc_fridge1.png' },
+                                     { 'id' => 2, 'image' => 'objects/coffee_cups1.png' }] }],
+        'layers' => layers.map { |name, objs| { 'name' => name, 'type' => 'objectgroup', 'objects' => objs } }
+      }
+    end
+
+    def cup_scenario(rooms)
+      { 'rooms' => rooms.transform_values { |type| { 'type' => type, 'objects' => [] } } }
+    end
+
+    test 'decor_cup_room: a cup on the items or table_items layer names its room; the tables layer is not read' do
+      map = cup_map('items' => [{ 'id' => 5, 'gid' => 1 }], 'table_items' => [{ 'id' => 6, 'gid' => 3 }],
+                    'tables' => [{ 'id' => 9, 'gid' => 1 }])
+      sc = cup_scenario('k' => 'fake')
+      loader = ->(_t) { map }
+      assert_equal 'k', Dispensers.decor_cup_room(sc, 'k_office-misc-cup_5', 'office-misc-cup', CUP_TYPES, map_loader: loader)
+      assert_equal 'k', Dispensers.decor_cup_room(sc, 'k_coffee_cups1_6', 'coffee_cups1', CUP_TYPES, map_loader: loader)
+      # tables layer id, wrong image for the id, a type that is not a cup type, a fridge image
+      assert_nil Dispensers.decor_cup_room(sc, 'k_office-misc-cup_9', 'office-misc-cup', CUP_TYPES, map_loader: loader)
+      assert_nil Dispensers.decor_cup_room(sc, 'k_office-misc-cup_5', 'coffee_cups1', CUP_TYPES, map_loader: loader)
+      assert_nil Dispensers.decor_cup_room(sc, 'k_office-misc-cup_5', 'qdc_fridge1', CUP_TYPES, map_loader: loader)
+    end
+
+    test 'decor_cup_room: a non-String id, a nil or malformed scenario and the switch off all answer nil without a map read' do
+      loader = ->(_t) { flunk 'the map must not be read' }
+      sc = cup_scenario('k' => 'fake')
+      [12, nil, ['k_office-misc-cup_5'], { 'id' => 'x' }, ''].each do |id|
+        assert_nil Dispensers.decor_cup_room(sc, id, 'office-misc-cup', CUP_TYPES, map_loader: loader), id.inspect
+      end
+      assert_nil Dispensers.decor_cup_room(nil, 'k_office-misc-cup_5', 'office-misc-cup', CUP_TYPES, map_loader: loader)
+      assert_nil Dispensers.decor_cup_room({ 'rooms' => [] }, 'k_office-misc-cup_5', 'office-misc-cup', CUP_TYPES, map_loader: loader)
+      assert_nil Dispensers.decor_cup_room(sc.merge('ambientConsumables' => false), 'k_office-misc-cup_5', 'office-misc-cup',
+                                           CUP_TYPES, map_loader: loader)
+    end
+
+    test 'decor_spot: a room whose id prefixes another resolves the id to the room that draws it' do
+      lab_map = cup_map('items' => [{ 'id' => 5, 'gid' => 1 }])
+      annex_map = cup_map('items' => [{ 'id' => 5, 'gid' => 3 }])
+      sc = cup_scenario('lab' => 'room_lab', 'lab_annex' => 'room_annex')
+      loader = ->(type) { type == 'room_lab' ? lab_map : annex_map }
+      assert_equal({ room_id: 'lab', image: 'office-misc-cup' }, Dispensers.decor_spot(sc, 'lab_office-misc-cup_5', loader))
+      assert_equal({ room_id: 'lab_annex', image: 'coffee_cups1' }, Dispensers.decor_spot(sc, 'lab_annex_coffee_cups1_5', loader))
+      # the annex id must not be read as "lab" + "annex_coffee_cups1_5", nor the lab id as the annex's
+      assert_nil Dispensers.decor_spot(sc, 'lab_annex_office-misc-cup_5', loader)
+      assert_nil Dispensers.decor_spot(sc, 'lab_coffee_cups1_5', loader)
+    end
+
+    test 'decor_spot: a cup on a map whose room type is not in the scenario, or a missing map, cannot be named' do
+      map = cup_map('items' => [{ 'id' => 5, 'gid' => 1 }])
+      sc = cup_scenario('k' => 'room_other')
+      assert_nil Dispensers.decor_spot(sc, 'k_office-misc-cup_5', ->(type) { type == 'room_cup_only' ? map : nil })
+      assert_nil Dispensers.decor_spot(sc, 'other_office-misc-cup_5', ->(_t) { map })
     end
 
     test 'dispensers.js holds the same role and out-of-play fields' do
