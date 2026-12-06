@@ -51,12 +51,15 @@ export class ObjectivesManager {
     this.syncTimeouts = {};   // Debounced sync timers
     this.initialized = false;
 
-    // Bounded in-memory re-send queue of completions the server refused as
-    // `retryable` (a task's completeRequires evidence not on record yet, an
-    // enter_room route race) or that failed for a transient or network reason on an
-    // enter_room / completeRequires task (plans section 8.3 and S7). A Set keyed by
-    // task id, so re-queuing an id is a no-op and the queue holds at most one entry
-    // per task. Client-only: never part of any sync payload (SYNC SIZE RULE).
+    // Bounded in-memory re-send queue. It holds completions the server refused as
+    // `retryable` (a task's completeRequires evidence not on record yet, an enter_room
+    // route race) and, for every task type, completions that failed for a transient
+    // reason (network error, 5xx, 429/408/425, an unreadable answer). The browser
+    // `online` event, a success elsewhere and a scene closing re-post the whole queue
+    // once; a backoff timer re-posts the transient entries only, each id on its own due
+    // time (a `retryable` refusal is never driven by the clock). A Set keyed by task id,
+    // so re-queuing an id is a no-op and the queue holds at most one entry per task.
+    // Client-only: never part of any sync payload (SYNC SIZE RULE).
     this.retryQueue = new Set();
     this._drainingRetryQueue = false;
     // A trigger that arrives while a drain runs sets this, so the running drain loops once more.
@@ -66,6 +69,33 @@ export class ObjectivesManager {
     // Gated tasks the registration/init reconcile already posted and the server refused for good:
     // not re-posted (or re-toasted) on every later NPC registration. Client-only, per page load.
     this._reconcileRefused = new Set();
+    // Reload heal for unlock_object (reconcileRoomObjects): ids and names of lockable objects a room
+    // payload served with locked:false, kept so a room that arrived before initialize() is read then;
+    // and the task ids that path has already posted once this page load. Client-only, never synced.
+    this._servedOpenObjects = new Set();
+    this._roomReconcilePosted = new Set();
+
+    // Retry bookkeeping (in memory only, bounded by the task count; never synced).
+    this._transientQueued = new Set();   // queued ids whose last failure was transient or thrown
+    this._retryAttempts = new Map();     // id -> timed re-posts made, counted up to the cap
+    this._retryDueAt = new Map();        // id -> epoch ms when the clock may next post it
+    this._retryTimer = null;             // the one backoff timer
+    this._retryTimerDueAt = 0;           // the time the pending timer was armed for
+    this._sceneRecheckTimer = null;      // slow re-check for a scene that left with no event
+    this._retryDelaysMs = [5000, 10000, 20000, 40000, 60000]; // by attempt count; last repeats; [] = no timers
+    this._retryMaxTimedAttempts = 8;     // fast attempts per id before the slow tail
+    this._retryTailMs = 300000;          // longest spacing of attempts after the cap
+    this._retryTailJitter = 0.2;         // tail delay is drawn from tail * (1 - jitter) .. tail
+    this._retryAfterJitter = 0.2;        // a Retry-After floor gains 0 .. jitter, never less than the header
+    this._retryRandom = Math.random;     // jitter source; tests set () => 0 for exact figures
+    this._retryPostTimeoutMs = 15000;    // abort time for a single-POST re-post
+    this._retryNotBefore = 0;            // epoch ms before which the timer must not fire (Retry-After)
+    this._retryStopped = false;          // the mission concluded: no more clock-driven retries
+    this._lastThrottled = false;         // set after each failed answer; a timed drain stops on a 429
+    this._quietIds = new Set();          // queued ids whose first POST was a quiet one (room reconcile): re-posts and the toast stay quiet
+    this._throttledIds = new Set();      // queued ids whose last answer was a 429: event-triggered drains leave them to the clock
+    this._reloadAlerted = new Set();     // ids whose reload message showed this page load
+    this._refreshCsrf = null;            // test seam for the CSRF token refresh
 
     this.setupEventListeners();
 
@@ -81,6 +111,13 @@ export class ObjectivesManager {
         window.addEventListener('online', () => this.drainRetryQueue());
       }
     }
+
+    // A tab that was hidden holds back the slow tail; post once when the player comes back.
+    if (typeof globalThis.document?.addEventListener === 'function') {
+      globalThis.document.addEventListener('visibilitychange', () => {
+        if (!this._pageHidden()) this._armRetryTimer();
+      });
+    }
   }
   
   /**
@@ -93,6 +130,13 @@ export class ObjectivesManager {
    *   Licence to Hack missions keep checking the condition on load only.
    */
   initialize(objectivesData, options = {}) {
+    // A re-initialise (test harnesses) must not leave an old timer or stale retry state running.
+    this.stopRetryTimer();
+    this._retryStopped = false;
+    this.retryQueue.clear();
+    this._transientQueued.clear();
+    this._retryAlerted.clear();
+    this._reloadAlerted.clear();
     if (!objectivesData || !objectivesData.length) {
       console.log('📋 No objectives defined in scenario');
       return;
@@ -163,6 +207,44 @@ export class ObjectivesManager {
     if (typeof window !== 'undefined' && typeof window.currentPlayerRoom === 'string'
         && window.currentPlayerRoom !== '') {
       this.handleRoomEntered(window.currentPlayerRoom);
+    }
+
+    // Rooms whose payload arrived before this manager was ready (reconcileRoomObjects kept what they served open).
+    this.reconcileRoomObjects();
+  }
+
+  /**
+   * Reload heal for unlock_object tasks. After a reload gameState.unlockedObjects is empty, so an
+   * opened safe or cabinet whose completion POST was lost never meets its task again: the object is
+   * served `locked: false` and opens with no minigame, so item_unlocked never fires.
+   * The room payload tells a lockable object that was opened from one that was never locked: the
+   * server keeps `lockType` on a lock (and strips only the solution), and sets `locked: false` on an
+   * opened one. So only an object with a lockType and `locked === false` counts. (An object authored
+   * with a lockType and `locked: false` looks the same; the server then answers 422 "Object not
+   * unlocked", which is dropped quietly.) Matches the task target by id or name.
+   * Client-only and cheap: at most one attempt (up to four in-line POSTs) per task per page load from here (a failed one is the
+   * retry queue's), never for a task that is not active, queued or completing, nothing synced.
+   * @param {Object} [roomData] a room payload; omitted: re-read what earlier payloads served
+   */
+  reconcileRoomObjects(roomData) {
+    const walk = (objs) => (Array.isArray(objs) ? objs : []).forEach((o) => {
+      if (!o || typeof o !== 'object') return;
+      if (o.locked === false && o.lockType) {
+        if (o.id) this._servedOpenObjects.add(o.id);
+        if (o.name) this._servedOpenObjects.add(o.name);
+      }
+      walk(o.contents);
+    });
+    walk(roomData?.objects);
+    if (!this.initialized || !this._servedOpenObjects.size) return;
+    for (const task of Object.values(this.taskIndex)) {
+      if (task.type !== 'unlock_object' || task.status !== 'active') continue;
+      if (!this._servedOpenObjects.has(task.targetObject)) continue;
+      if (this.retryQueue.has(task.taskId) || this._roomReconcilePosted.has(task.taskId)) continue;
+      this._roomReconcilePosted.add(task.taskId);
+      this._quietIds.add(task.taskId);
+      console.log(`📋 Reconciled ${task.taskId}: the server serves the object unlocked`);
+      void Promise.resolve(this.completeTask(task.taskId, { quiet: true, timeout: true })).catch(() => {});
     }
   }
   
@@ -335,8 +417,12 @@ export class ObjectivesManager {
 
         case 'unlock_room':
           // Check if room is already unlocked
+          // After a reload nothing on the client fills gameState.unlockedRooms, so the bootstrap's
+          // own copy is the durable source: the server sends `locked: false` for every room the
+          // game has unlocked (Game#filtered_scenario_for_bootstrap).
           const unlockedRooms = window.gameState?.unlockedRooms || [];
-          const isUnlocked = unlockedRooms.includes(task.targetRoom) || 
+          const isUnlocked = unlockedRooms.includes(task.targetRoom) ||
+                            window.gameScenario?.rooms?.[task.targetRoom]?.locked === false ||
                             window.discoveredRooms?.has(task.targetRoom);
           if (isUnlocked) {
             console.log(`📋 Reconciled ${task.taskId}: room already unlocked`);
@@ -587,6 +673,13 @@ export class ObjectivesManager {
     // See reconcileCompletedFlagTasks.
     this.eventDispatcher.on('game_loaded', () => {
       this.reconcileCompletedFlagTasks();
+    });
+
+    // A scene closing may release a held concluding retry. Deferred one macrotask: a scene that
+    // ends because another is starting emits this before the new scene exists (the start is
+    // synchronous), so one tick later _sceneOpen() sees the successor.
+    this.eventDispatcher.on('minigame_ended', () => {
+      setTimeout(() => this._onSceneClosed(), 0);
     });
 
     console.log('📋 ObjectivesManager event listeners registered');
@@ -861,7 +954,7 @@ export class ObjectivesManager {
     return this._gatesOnGlobals;
   }
 
-  async serverCompleteTaskWithRetry(taskId, attempts = 4) {
+  async serverCompleteTaskWithRetry(taskId, attempts = 4, postOpts = {}) {
     // Order the pending global sync before the completion POST (the conclude race).
     // Only scenarios that gate a conclusion on a global need this, and one sync
     // round-trip carries the global; scenarios with no global gate keep their
@@ -872,9 +965,12 @@ export class ObjectivesManager {
     }
     let last = { success: false, error: 'No attempt made' };
     for (let i = 0; i < attempts; i++) {
-      last = await this.serverCompleteTask(taskId);
+      last = await this.serverCompleteTask(taskId, postOpts);
       if (last.success || !last.transient) return last;
-      const delay = 150 * Math.pow(2, i); // 150ms, 300, 600, 1200
+      // A throttle answer: more POSTs inside two seconds only add to the throttle count.
+      if (last.throttled) return last;
+      if (i === attempts - 1) break; // no sleep after the final attempt
+      const delay = 150 * Math.pow(2, i); // 150ms, 300, 600
       console.warn(`⏳ Transient failure completing ${taskId} (${last.error}); retrying in ${delay}ms`);
       await new Promise(resolve => setTimeout(resolve, delay));
     }
@@ -896,21 +992,76 @@ export class ObjectivesManager {
 
   /**
    * Add a completion the server refused as retryable, or that failed for a transient
-   * or network reason, to the bounded re-send queue (plans section 8.3 and S7). Keyed
-   * by task id (a Set), so re-queuing is a no-op and the queue cannot grow per attempt.
+   * or network reason, to the bounded re-send queue. Keyed by task id (a Set), so
+   * re-queuing is a no-op and the queue cannot grow per attempt.
+   *
+   * `transient`: the failure was a network/5xx/throttle/unreadable answer. The id also
+   * goes into `_transientQueued` and gets a due time for the backoff timer; a due time
+   * still in the future is kept, so a failed player-driven re-post never pushes the
+   * clock's next attempt later. Not transient (a `retryable` refusal): the clock never
+   * drives it, and an earlier transient mark and its attempt count are dropped, so a
+   * later outage starts with fast attempts again.
    */
-  enqueueRetry(taskId) {
+  enqueueRetry(taskId, { transient = false } = {}) {
     const task = this.taskIndex[taskId];
     if (!task) return;
     this.retryQueue.add(taskId);
+    if (transient) {
+      this._transientQueued.add(taskId);
+      const due = this._retryDueAt.get(taskId);
+      if (due === undefined || due <= Date.now()) {
+        this._retryDueAt.set(taskId, Date.now() + this._retryDelayFor(taskId));
+      }
+    } else {
+      this._transientQueued.delete(taskId);
+      this._retryDueAt.delete(taskId);
+      this._retryAttempts.delete(taskId);
+    }
+    this._armRetryTimer();
+  }
+
+  /** Delay before the next timed re-post of an id: by attempts used so far, then the slow tail. */
+  _retryDelayFor(taskId) {
+    const count = this._retryAttempts.get(taskId) || 0;
+    // The tail is jittered: the host's throttle window is fixed (300 s), so a fixed 300 s period
+    // would land on the same offset in every window and clients would share one schedule.
+    if (count >= this._retryMaxTimedAttempts) {
+      return Math.round(this._retryTailMs * (1 - this._retryTailJitter * this._retryRandom()));
+    }
+    if (!this._retryDelaysMs.length) return 0;
+    return this._retryDelaysMs[Math.min(count, this._retryDelaysMs.length - 1)];
+  }
+
+  /**
+   * Drop retry marks for ids that left the queue (a task that is still `completing` keeps its
+   * marks: its in-flight attempt may re-queue it), and attempt counts for settled or unknown tasks.
+   */
+  _syncRetryBookkeeping() {
+    for (const id of Array.from(this._transientQueued)) {
+      if (!this.retryQueue.has(id) && this.taskIndex[id]?.status !== 'completing') this._transientQueued.delete(id);
+    }
+    for (const id of Array.from(this._quietIds)) {
+      if (!this.retryQueue.has(id) && this.taskIndex[id]?.status !== 'completing') this._quietIds.delete(id);
+    }
+    for (const id of Array.from(this._throttledIds)) {
+      if (!this.retryQueue.has(id) && this.taskIndex[id]?.status !== 'completing') this._throttledIds.delete(id);
+    }
+    for (const id of Array.from(this._retryDueAt.keys())) {
+      if (!this.retryQueue.has(id) && this.taskIndex[id]?.status !== 'completing') this._retryDueAt.delete(id);
+    }
+    for (const id of Array.from(this._retryAttempts.keys())) {
+      const st = this.taskIndex[id]?.status;
+      if (!st || st === 'completed' || st === 'skipped') this._retryAttempts.delete(id);
+    }
   }
 
   /**
    * Re-post queued completions. Fired from the browser `online` event, after a
    * successful completeTask answer, after a successful /unlock answer (the evidence
-   * for a gated task often lands there), and after the syncs this manager itself
-   * awaits (the enter_room pre-flush and the inline retryable re-sync). Removes each
-   * entry, then re-runs the full this.completeTask(taskId) path, so a drained
+   * for a gated task often lands there), after the syncs this manager itself
+   * awaits (the enter_room pre-flush and the inline retryable re-sync), when a scene
+   * that held a concluding retry closes, and (timed mode) from the backoff timer.
+   * Removes each entry, then re-runs the full this.completeTask(taskId) path, so a drained
    * completion that ends a mission still fires the end-screen and conclude-race
    * handling. A still-`retryable` refusal, a fresh transient or a thrown failure
    * re-adds the id (the feed rule in completeTask); a success or a genuinely
@@ -922,6 +1073,14 @@ export class ObjectivesManager {
    * ignores a task that is already completing or done. A trigger that arrives while a drain
    * runs (an /unlock, a success elsewhere) sets `_drainRequested`, so the running drain loops
    * once more; the drain's own completeTask calls (`opts.from`) do not count as triggers.
+   *
+   * Hold-back: an id whose completion would conclude the mission is left queued while a
+   * conversation or minigame is open (`_heldBack`), so a retry never opens the ending over a scene.
+   * One POST per drain for an id in backoff: an id that fails transiently again waits for the
+   * clock or the next trigger. Timed mode (`opts.timed`, `opts.now`, from the backoff timer):
+   * the first pass takes only transient ids whose own due time has passed, counts one attempt
+   * each (up to the cap) and drops a plain refusal quietly; later passes post any queued id once,
+   * counting nothing. A timed drain stops posting after a throttle (429) answer.
    */
   async drainRetryQueue(opts = {}) {
     if (this._drainingRetryQueue) {
@@ -936,6 +1095,11 @@ export class ObjectivesManager {
     if (!this.retryQueue || this.retryQueue.size === 0) return;
     this._drainingRetryQueue = true;
     try {
+      const timed = !!opts.timed;
+      const now = opts.now ?? Date.now();
+      const posted = new Set();
+      let throttled = false;
+      let firstPass = true;
       const doneCount = () => Object.values(this.taskIndex).filter(t => t.status === 'completed').length;
       let again = true;
       while (again) {
@@ -944,26 +1108,84 @@ export class ObjectivesManager {
         if (this.retryQueue.size === 0) break;
         const before = doneCount();
         const ids = Array.from(this.retryQueue);
+        let tookAny = false;
         for (const taskId of ids) {
+          if (throttled) break;
+          const task = this.taskIndex[taskId];
+          // A scene is open and this completion would end the mission: leave it queued.
+          if (this._heldBack(task)) continue;
+          // One POST per drain for an id in backoff: it failed again in this drain.
+          if (posted.has(taskId) && this._transientQueued.has(taskId)) continue;
+          if (timed && firstPass) {
+            if (!this._timedCandidates().includes(taskId)) continue;
+            if (!((this._retryDueAt.get(taskId) ?? Infinity) <= now)) continue;
+          }
+          // A 429 means the server asked us to wait: an event (another task's success, an /unlock,
+          // `online`) does not re-post an id the throttle refused before its own due time, nor any
+          // queued transient id while the shared floor stands. The clock posts it when it is due.
+          if (!(timed && firstPass) && this._waitsOutThrottle(taskId)) continue;
           this.retryQueue.delete(taskId);
           // A task skipped (or otherwise settled) since it was queued is not re-posted: the
           // server would overwrite 'skipped' with 'completed' if the evidence now exists.
-          if (this.taskIndex[taskId]?.status !== 'active') continue;
+          if (task?.status !== 'active') continue;
+          posted.add(taskId);
+          tookAny = true;
           this._drainCurrentId = taskId;
+          if (timed) this._lastThrottled = false;
           try {
-            await this.completeTask(taskId);
+            if (this._transientQueued.has(taskId)) {
+              const used = this._retryAttempts.get(taskId) || 0;
+              if (timed && firstPass && used < this._retryMaxTimedAttempts) {
+                this._retryAttempts.set(taskId, used + 1);
+              }
+              // The clock is consuming this due time. Clear it, or a failure within a millisecond
+              // (a setTimeout can fire just before Date.now() reaches the due time) would find the old
+              // due still ahead, keep it, and post this id again at once with the next backoff skipped.
+              if (timed && firstPass) this._retryDueAt.delete(taskId);
+              await this.completeTask(taskId, { single: true, quiet: timed || this._quietIds.has(taskId), timeout: true });
+            } else {
+              await this.completeTask(taskId, (timed || this._quietIds.has(taskId)) ? { quiet: true, timeout: true } : { timeout: true });
+            }
           } catch (_e) {
             // completeTask handles its own failures; never let one entry stop the pass.
           } finally {
             this._drainCurrentId = null;
           }
+          if (timed && this._lastThrottled) {
+            throttled = true;
+            // One shared not-before floor: the whole queue waits for this id's next delay (capped at
+            // the longest fast delay), so N stuck ids cost one probe per step, not N.
+            const ownDue = this._retryDueAt.get(taskId);
+            if (ownDue !== undefined) {
+              const cap = this._retryDelaysMs.length ? this._retryDelaysMs[this._retryDelaysMs.length - 1] : 60000;
+              this._retryNotBefore = Math.max(this._retryNotBefore, Math.min(ownDue, Date.now() + cap));
+            }
+            // Everything still queued and due waits a full delay of its own, with no attempt counted.
+            for (const id of Array.from(this._transientQueued)) {
+              if (this.retryQueue.has(id) && (this._retryDueAt.get(id) ?? 0) <= Math.max(Date.now(), now)) {
+                this._retryDueAt.set(id, Date.now() + this._retryDelayFor(id));
+              }
+            }
+          }
         }
-        again = (doneCount() > before || this._drainRequested) && this.retryQueue.size > 0;
+        if (timed && firstPass && !tookAny) break;
+        firstPass = false;
+        again = !throttled && (doneCount() > before || this._drainRequested) && this.retryQueue.size > 0;
       }
     } finally {
       this._drainingRetryQueue = false;
       this._drainRequested = false;
+      this._syncRetryBookkeeping();
+      this._armRetryTimer();
     }
+  }
+
+  /** True for a queued id an event-triggered drain must leave alone after a 429 (see drainRetryQueue). */
+  _waitsOutThrottle(taskId) {
+    if (!this._transientQueued.has(taskId)) return false;
+    const now = Date.now();
+    if (now < this._retryNotBefore) return true;
+    return this._throttledIds.has(taskId) && now < (this._retryDueAt.get(taskId) ?? 0);
   }
 
   /** Drop queued ids whose task is gone or no longer active (skipped, completed). */
@@ -971,6 +1193,146 @@ export class ObjectivesManager {
     for (const id of Array.from(this.retryQueue)) {
       if (this.taskIndex[id]?.status !== 'active') this.retryQueue.delete(id);
     }
+    this._syncRetryBookkeeping();
+  }
+
+  // === Backoff timer and scene hold-back ===
+
+  _isOffline() {
+    return globalThis.window?.navigator?.onLine === false;
+  }
+
+  _pageHidden() {
+    return globalThis.document?.visibilityState === 'hidden';
+  }
+
+  /** True while a conversation or minigame is open (its container still on the page). */
+  _sceneOpen() {
+    const scene = globalThis.window?.MinigameFramework?.currentMinigame;
+    return !!scene && scene.container?.isConnected !== false;
+  }
+
+  /** A completion that would end the mission waits while a scene is open. */
+  _heldBack(task) {
+    return !!task && this._sceneOpen() && this.wouldConcludeMission(task);
+  }
+
+  /**
+   * Queued transient ids the clock may post: active, not held back, and, once an id has used
+   * its fast attempts, only while the page is visible.
+   */
+  _timedCandidates() {
+    const hidden = this._pageHidden();
+    const out = [];
+    for (const id of this.retryQueue) {
+      if (!this._transientQueued.has(id)) continue;
+      const task = this.taskIndex[id];
+      if (!task || task.status !== 'active' || this._heldBack(task)) continue;
+      if ((this._retryAttempts.get(id) || 0) >= this._retryMaxTimedAttempts && hidden) continue;
+      out.push(id);
+    }
+    return out;
+  }
+
+  /** Arm the one backoff timer for the earliest due candidate (replacing a later pending timer). */
+  _armRetryTimer() {
+    if (!this._retryDelaysMs.length || this._retryStopped) return;
+    this._armSceneRecheck();
+    let wake = Infinity;
+    for (const id of this._timedCandidates()) {
+      const due = this._retryDueAt.get(id);
+      if (due !== undefined && due < wake) wake = due;
+    }
+    if (wake === Infinity) return; // a pending timer is left alone; it fires, finds nothing due, ends
+    wake = Math.max(wake, this._retryNotBefore);
+    // navigator.onLine gives false negatives on some VM and Linux set-ups: offline still gets a
+    // clock-driven attempt, at tail spacing (one POST per period costs nothing if the network is down).
+    if (this._isOffline()) wake = Math.max(wake, Date.now() + Math.round(this._retryTailMs * (1 - this._retryTailJitter * this._retryRandom())));
+    if (this._retryTimer && this._retryTimerDueAt <= wake) return;
+    if (this._retryTimer) clearTimeout(this._retryTimer);
+    this._retryTimerDueAt = wake;
+    this._retryTimer = setTimeout(() => { void this._onRetryTimer(); }, Math.max(0, wake - Date.now()));
+    this._retryTimer.unref?.();
+  }
+
+  async _onRetryTimer() {
+    const now = Math.max(Date.now(), this._retryTimerDueAt);
+    this._retryTimer = null;
+    this._retryTimerDueAt = 0;
+    // A Retry-After arrived after this timer was armed: nothing posts earlier than it allows.
+    if (now < this._retryNotBefore) { this._armRetryTimer(); return; }
+    // The running drain's `finally` arms the timer; the timer never sets _drainRequested.
+    if (this._drainingRetryQueue) return;
+    try {
+      await this.drainRetryQueue({ timed: true, now });
+    } catch (_e) {
+      // The drain handles its own failures.
+    }
+  }
+
+  /**
+   * Arm a slow re-check while a scene is open and a held concluding id waits: it releases the id
+   * when a scene's container left the page with no `minigame_ended` event.
+   */
+  _armSceneRecheck() {
+    if (this._sceneRecheckTimer || !this._retryDelaysMs.length || !this._sceneOpen()) return;
+    let held = false;
+    for (const id of this.retryQueue) {
+      if (this._heldBack(this.taskIndex[id])) { held = true; break; }
+    }
+    if (!held) return;
+    const ms = this._retryDelaysMs[this._retryDelaysMs.length - 1];
+    this._sceneRecheckTimer = setTimeout(() => {
+      this._sceneRecheckTimer = null;
+      this._onSceneClosed();
+    }, ms);
+    this._sceneRecheckTimer.unref?.();
+  }
+
+  /** A scene closed (or the re-check fired): release held concluding ids, then re-arm the clock. */
+  _onSceneClosed() {
+    if (this._sceneOpen()) { this._armSceneRecheck(); return; }
+    let concluding = false;
+    for (const id of this.retryQueue) {
+      const task = this.taskIndex[id];
+      if (task && this.wouldConcludeMission(task)) { concluding = true; break; }
+    }
+    if (concluding) void this.drainRetryQueue();
+    this._armRetryTimer();
+  }
+
+  /** Stop both timers and forget the schedule. Called first thing in initialize(). */
+  stopRetryTimer() {
+    if (this._retryTimer) clearTimeout(this._retryTimer);
+    if (this._sceneRecheckTimer) clearTimeout(this._sceneRecheckTimer);
+    this._retryTimer = null;
+    this._sceneRecheckTimer = null;
+    this._retryAttempts.clear();
+    this._retryDueAt.clear();
+    this._retryNotBefore = 0;
+    this._retryTimerDueAt = 0;
+    this._lastThrottled = false;
+    this._throttledIds.clear();
+  }
+
+  /**
+   * Pause the clock when the mission concludes: the timers stop but the due times, attempt counts and
+   * Retry-After floor stay, so resumeRetryClock() carries on where it left off. A credits-type
+   * conclusion never resumes it; a success screen the player closes does (ui/success-screen.js).
+   */
+  pauseRetryClock() {
+    if (this._retryTimer) clearTimeout(this._retryTimer);
+    if (this._sceneRecheckTimer) clearTimeout(this._sceneRecheckTimer);
+    this._retryTimer = null;
+    this._sceneRecheckTimer = null;
+    this._retryTimerDueAt = 0;
+  }
+
+  /** The player has the game back after the conclusion: the clock runs again for whatever is still queued. */
+  resumeRetryClock() {
+    if (!this._retryStopped) return;
+    this._retryStopped = false;
+    this._armRetryTimer();
   }
 
   /**
@@ -1001,9 +1363,18 @@ export class ObjectivesManager {
     return required.every(id => id === task.taskId || this.taskIndex[id]?.status === 'completed');
   }
 
-  async completeTask(taskId) {
+  /**
+   * @param {string} taskId
+   * @param {Object} [opts]
+   * @param {boolean} [opts.single] the main server call is one POST, with a timeout (a timed re-post)
+   * @param {boolean} [opts.quiet] a plain refusal is logged and dropped with no alert
+   */
+  async completeTask(taskId, opts = {}) {
     const task = this.taskIndex[taskId];
     if (!task || task.status === 'completed' || task.status === 'completing') return;
+    // A non-quiet call is a fresh player or in-session action: a stale reconcile mark must not silence its toast.
+    // (Every drain re-post of a marked id passes quiet: true.)
+    if (!opts?.quiet) this._quietIds.delete(taskId);
 
     // The ending warning: the task that would end the mission waits while optional
     // objectives are open and the player decides. "Keep going" leaves the task undone and the
@@ -1019,6 +1390,7 @@ export class ObjectivesManager {
         task._endingChecking = false;
       }
       if (!endNow) {
+        this._retryAttempts.delete(taskId); // "Keep going" ends this failure episode
         window.endingCheck.hold(() => this.completeTask(taskId), { reason: 'aim', persist });
         return;
       }
@@ -1043,7 +1415,9 @@ export class ObjectivesManager {
         void this.drainRetryQueue({ from: taskId }); // fire-and-forget: drain swallows its own errors
       }
 
-      let response = await this.serverCompleteTaskWithRetry(taskId);
+      // Every re-post made by a drain carries the abort timeout, so one hung request cannot hold the queue.
+      const postOpts = (opts.single || opts.timeout) ? { timeoutMs: this._retryPostTimeoutMs } : {};
+      let response = await this.serverCompleteTaskWithRetry(taskId, opts.single ? 1 : 4, postOpts);
 
       // Inline retryable re-post (plan section 8.3): a `retryable` refusal
       // ('Room not reached') means the durable membership may not have reached the
@@ -1063,7 +1437,7 @@ export class ObjectivesManager {
       if (!response.success && response.retryable) {
         await this.safeSyncOnce();
         void this.drainRetryQueue({ from: taskId }); // fire-and-forget: drain swallows its own errors
-        response = await this.serverCompleteTask(taskId);
+        response = await this.serverCompleteTask(taskId, postOpts);
       }
 
       if (!response.success && task._serverCompleted) {
@@ -1076,22 +1450,33 @@ export class ObjectivesManager {
       if (!response.success) {
         task.status = 'active'; // Revert on server rejection
         this.replayPendingPickups(task);
-        if (response.retryable || (response.transient && this._retriesTransient(task))) {
-          // Offline, a 5xx, an exhausted retry, an inline retryable re-post that then
-          // dropped offline (R9 minor 1), or a still-`retryable` refusal after the one
-          // re-sync and re-post (R1 minor 2 -- an honest route-room race whose
-          // method:npc membership write is still in flight, or a forge). Queue it: the
-          // browser `online` event and the next awaited sync re-post it, and for an
-          // honest crossing the durable membership write persists across the gap, so
-          // the re-post passes once it lands. The honest player is never stranded, so
-          // no hard block here; a forge simply stays queued and never completes (the
-          // server keeps refusing, and each drain is one completeTask run triggered by
-          // `online` or a manager sync, so the queue cannot spin).
-          this.enqueueRetry(taskId);
+        this._lastThrottled = !!response.throttled;
+        if (response.throttled) this._throttledIds.add(taskId); else this._throttledIds.delete(taskId);
+        if (response.needsReload) {
+          // Session, access or CSRF answer: a re-post cannot succeed until the page is reloaded,
+          // so it is not queued. One message per task, from any trigger.
+          this._retryAttempts.delete(taskId);
+          if (!this._reloadAlerted.has(taskId)) {
+            this._reloadAlerted.add(taskId);
+            if (window.gameAlert) {
+              window.gameAlert('Reload the page and try again.', 'error', 'Sync Error');
+            }
+          }
+        } else if (response.retryable || response.transient) {
+          // Offline, a 5xx, a throttle, an unreadable answer, an exhausted retry, an inline
+          // retryable re-post that then dropped offline, or a still-`retryable` refusal after the
+          // one re-sync and re-post (an honest route-room race whose method:npc membership write is
+          // still in flight, or a forge). Queue it: the browser `online` event, the next awaited
+          // sync and (for a transient failure) the backoff timer re-post it. A `retryable` refusal
+          // is never driven by the clock; a forge stays queued and never completes (each drain is
+          // one completeTask run, so the queue cannot spin).
+          this.enqueueRetry(taskId, { transient: !response.retryable });
           if (response.reason === 'evidence') {
             // "Not yet": the evidence is not on record. Queue it quietly. The next success,
             // /unlock or online event re-posts it; telling the player of a "sync problem" is wrong.
             console.info(`📋 ${taskId}: evidence not on record yet, queued`);
+          } else if (opts.quiet || this._quietIds.has(taskId)) {
+            console.info(`📋 ${taskId}: quiet save failed, queued`);
           } else if (!this._retryAlerted.has(taskId)) {
             this._retryAlerted.add(taskId); // once per task: drains re-queue the same id
             if (window.gameAlert) {
@@ -1100,13 +1485,19 @@ export class ObjectivesManager {
             }
           }
         } else {
+          this._retryAttempts.delete(taskId);
           console.warn(`⚠️ Server rejected task completion: ${response.error}`);
-          if (window.gameAlert) {
+          if (opts.quiet) {
+            console.info(`📋 ${taskId}: refused on a quiet re-post: ${response.error}`);
+          } else if (window.gameAlert) {
             window.gameAlert(response.error || 'Not yet…', 'warning', 'Objective Blocked');
           }
         }
         return;
       }
+
+      // A success ends the failure episode: a later outage on this id starts with fast attempts again.
+      this._retryAttempts.delete(taskId);
 
       // skipsOnComplete: the server closed these tasks as this one completed. Mirror them (no POST);
       // _completeTaskLocally below runs the aim check once they are marked.
@@ -1124,7 +1515,7 @@ export class ObjectivesManager {
         // met. Only a gate that is STILL unmet after that reaches the player, so the
         // warning is never merely dropped.
         await this.flushPendingGlobals();
-        const retry = await this.serverCompleteTask(taskId);
+        const retry = await this.serverCompleteTask(taskId, postOpts);
         if (retry.missionConcluded) {
           this.handleMissionConcluded(this.aimIndex[task.aimId]);
         } else if (retry.warning) {
@@ -1149,12 +1540,15 @@ export class ObjectivesManager {
       // An enter_room completion that threw (the second failure feed, plan
       // section 8.3) also enters the re-send queue, so it re-posts on reconnect or
       // the next awaited sync rather than waiting for the next boundary crossing.
-      if (this._retriesTransient(task)) {
-        this.enqueueRetry(taskId);
-      }
-      if (window.gameAlert) {
-        window.gameAlert('Could not save that objective. It will retry. Keep playing.',
-                         'error', 'Sync Error');
+      this._lastThrottled = false;
+      this._throttledIds.delete(taskId);
+      this.enqueueRetry(taskId, { transient: true });
+      if (!this._retryAlerted.has(taskId)) {
+        this._retryAlerted.add(taskId);
+        if (window.gameAlert) {
+          window.gameAlert('Could not save that objective. It will retry. Keep playing.',
+                           'error', 'Sync Error');
+        }
       }
       return;
     }
@@ -1165,12 +1559,13 @@ export class ObjectivesManager {
   }
 
   /**
-   * Which tasks go to the retry queue after a transient failure (offline, 5xx, a
-   * thrown fetch): enter_room tasks (plan section 8.3) and tasks gated by
-   * completeRequires (S7). Any task goes there on a `retryable` refusal.
+   * Which tasks go to the retry queue after a transient failure (offline, 5xx, a throttle, an
+   * unreadable answer, a thrown fetch): every type. The completion event of an unlock task
+   * fires once and a conversation, custom or manual task has no reload heal, so a failed first
+   * attempt would otherwise leave the objective stuck. Kept as a method for callers and tests.
    */
-  _retriesTransient(task) {
-    return task.type === 'enter_room' || !!task.completeRequires;
+  _retriesTransient(_task) {
+    return true;
   }
 
   /**
@@ -1610,7 +2005,23 @@ export class ObjectivesManager {
   
   // === Server Communication ===
   
-  async serverCompleteTask(taskId) {
+  /**
+   * POST one completion. Classifies the answer (in this order):
+   *  1. a throw or abort                         -> transient
+   *  2. 429 (throttled), 408, 425                -> transient (no body read)
+   *  3. status >= 500                            -> transient
+   *  4. a redirect, 401, 403, 419                -> needsReload (no body read)
+   *  5. an unreadable body, any status           -> transient (the re-post is idempotent server-side)
+   *  6. a CSRF failure body                      -> one token refresh and one re-post, else needsReload
+   *  7. a body with no boolean `success`         -> transient
+   *  8. anything else                            -> the parsed verdict
+   * @param {string} taskId
+   * @param {Object} [postOpts]
+   * @param {number} [postOpts.timeoutMs] abort the request after this long (where AbortSignal.timeout exists)
+   * @param {string} [postOpts.csrfToken] token to send instead of the meta tag's
+   * @param {boolean} [postOpts.refreshed] a token refresh was already tried for this call
+   */
+  async serverCompleteTask(taskId, { timeoutMs, csrfToken, refreshed = false } = {}) {
     const gameId = window.breakEscapeConfig?.gameId;
     if (!gameId) return { success: true }; // Offline mode
     
@@ -1630,34 +2041,101 @@ export class ObjectivesManager {
       body.currentCount = task.currentCount;
     }
     
+    const usedToken = csrfToken ?? (document.querySelector('meta[name="csrf-token"]')?.content || '');
+    const reloadAnswer = { success: false, needsReload: true, error: 'Reload the page and try again.' };
+    let response;
     try {
       // RESTful route: POST /break_escape/games/:id/objectives/tasks/:task_id
-      const response = await fetch(`/break_escape/games/${gameId}/objectives/tasks/${taskId}`, {
+      const init = {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || ''
+          'X-CSRF-Token': usedToken
         },
         body: Object.keys(body).length > 0 ? JSON.stringify(body) : undefined
-      });
-      
-      // A 5xx is the server failing to record a completion it did not refuse --
-      // most often SQLite write contention when an ink line fires several tags
-      // at once. That is transient and must be retried, not treated as a
-      // refusal: game 1021 lost talk_to_gary to a 500 and could never conclude.
-      if (response.status >= 500) {
-        return { success: false, transient: true, error: `Server error ${response.status}` };
+      };
+      if (timeoutMs && typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+        init.signal = AbortSignal.timeout(timeoutMs);
       }
-
-      return response.json();
+      response = await fetch(`/break_escape/games/${gameId}/objectives/tasks/${taskId}`, init);
     } catch (error) {
-      // fetch() rejects only on network failure, and a malformed body means we
-      // cannot tell what the server did. Both are retryable.
-      console.error('Server task completion error:', error);
-      return { success: false, transient: true, error: error.message };
+      // fetch() rejects on a network failure or an abort. Both are retryable.
+      console.warn(`Server task completion error: ${error?.message || error}`);
+      return { success: false, transient: true, error: error?.message };
+    }
+
+    // A throttle (the host's default answer is plain text, so no body is read) or a timeout answer.
+    if (response.status === 429) {
+      const ms = this._retryAfterMs(response);
+      if (ms > 0) {
+        // Proportional part plus an absolute 0 to 2 s, so a short header still spreads the clients.
+        const spread = Math.round((ms * this._retryAfterJitter + 2000) * this._retryRandom());
+        this._retryNotBefore = Math.max(this._retryNotBefore, Date.now() + ms + spread);
+      }
+      return { success: false, transient: true, throttled: true, error: 'Server busy (429)' };
+    }
+    if (response.status === 408 || response.status === 425) {
+      return { success: false, transient: true, error: `Server busy (${response.status})` };
+    }
+    // A 5xx is the server failing to record a completion it did not refuse --
+    // most often SQLite write contention when an ink line fires several tags
+    // at once. That is transient and must be retried, not treated as a
+    // refusal: game 1021 lost talk_to_gary to a 500 and could never conclude.
+    if (response.status >= 500) {
+      return { success: false, transient: true, error: `Server error ${response.status}` };
+    }
+    // A session or access answer (the host's sign-in redirect, 401, 403, 419): a re-post cannot
+    // succeed until the page is reloaded.
+    if (response.redirected === true || [401, 403, 419].includes(response.status)) {
+      return reloadAnswer;
+    }
+
+    let data;
+    try {
+      data = await response.json();
+    } catch (error) {
+      // A body that will not parse: we cannot tell what the server did. The re-post is
+      // idempotent on the server and the backoff bounds it.
+      console.error('Server task completion error (unreadable answer):', error);
+      return { success: false, transient: true, error: `Unreadable answer (${response.status})` };
+    }
+
+    if (data?.error === 'invalid_authenticity_token') {
+      if (refreshed) return reloadAnswer;
+      const token = await this._freshCsrfToken(usedToken);
+      if (!token) return reloadAnswer;
+      const meta = document.querySelector('meta[name="csrf-token"]');
+      if (meta) meta.content = token;
+      return this.serverCompleteTask(taskId, { timeoutMs, csrfToken: token, refreshed: true });
+    }
+    if (!data || typeof data !== 'object' || typeof data.success !== 'boolean') {
+      return { success: false, transient: true, error: `Unexpected answer (${response.status})` };
+    }
+    return data;
+  }
+
+  /** Retry-After in ms (whole seconds or an HTTP date), clamped to the last backoff delay; 0 when absent. */
+  _retryAfterMs(response) {
+    const value = response.headers?.get?.('Retry-After');
+    if (value === null || value === undefined || value === '') return 0;
+    const text = String(value).trim();
+    let ms = /^\d+$/.test(text) ? Number(text) * 1000 : Date.parse(text) - Date.now();
+    if (!Number.isFinite(ms) || ms <= 0) return 0;
+    const cap = this._retryDelaysMs.length ? this._retryDelaysMs[this._retryDelaysMs.length - 1] : 60000;
+    return Math.min(ms, cap);
+  }
+
+  /** A fresh CSRF token without a reload, or '' (any failure). */
+  async _freshCsrfToken(oldToken) {
+    try {
+      if (this._refreshCsrf) return (await this._refreshCsrf(oldToken)) || '';
+      const mod = await import('../music/conclude-mission.js');
+      return (await mod.refreshCsrfToken(oldToken)) || '';
+    } catch (_e) {
+      return '';
     }
   }
-  
+
   syncTaskProgress(taskId, progress) {
     const gameId = window.breakEscapeConfig?.gameId;
     if (!gameId) return;
@@ -1690,6 +2168,11 @@ export class ObjectivesManager {
    */
   handleMissionConcluded(aim, { replay = false } = {}) {
     if (!aim) return;
+
+    // The server has concluded the mission: stop the retry clock, so a late "Task Complete"
+    // toast never shows over the credits. (A player-driven or `online` drain still runs.)
+    this._retryStopped = true;
+    this.pauseRetryClock();
 
     console.log(`🏁 Mission concluded via aim: ${aim.aimId}`);
 

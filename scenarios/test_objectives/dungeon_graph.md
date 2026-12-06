@@ -224,18 +224,18 @@ flowchart TD
   office1["Office1<br/>(locked)"]
   rc_obj1_1{"Classified Report A"}
   rc_obj2_2{"Classified Report B"}
-  rc_obj3_3[["office_safe"]]
+  rc_office_safe_3[["office_safe"]]
   rc_obj4_4{"Master Key"}
 
   reception --> office1
   reception --> rc_obj1_1
   reception --> rc_obj2_2
-  office1 --> rc_obj3_3
-  rc_obj3_3 --> rc_obj4_4
+  office1 --> rc_office_safe_3
+  rc_office_safe_3 --> rc_obj4_4
 
   class reception room
   class office1 lock
   class rc_obj1_1,rc_obj2_2,rc_obj4_4 item
-  class rc_obj3_3 container
+  class rc_office_safe_3 container
   class node_start start
 ```
