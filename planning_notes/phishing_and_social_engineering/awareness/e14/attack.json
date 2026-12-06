@@ -43,7 +43,7 @@
       "provides": [
         { "type": "date", "value": "next_week", "label": "next week", "kind": "distinctive" }
       ],
-      "reduceNote": "Keep leave private: 'away all week' tells an attacker when to strike and who's covering."
+      "reduceNote": "Keep leave private: saying you are away all next week tells an attacker when to strike and who's covering."
     },
     "df_pet": {
       "text": "Dani's dog photo, captioned as a 'name a pet' answer, gives his dog's name, a common security-question answer.",

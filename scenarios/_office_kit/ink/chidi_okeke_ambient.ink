@@ -108,7 +108,7 @@ Chidi Okeke: Right, sorted. New one's on a sticky note on my screen so I don't f
 { kit_ca02_cv_choice == "report" || kit_ca02_cv_choice == "enable" || kit_ca02_cv_choice == "silent" || kit_ca02_done:
     -> ca02
 }
-Chidi Okeke: Microsoft's blocked it. He's sent steps to get round it. Do I?
+Chidi Okeke: Microsoft's blocked it. The email says how to get round it. Do I?
 { kit_ca02_cv_choice == "":
     ~ kit_ca02_cv_choice = "asked"
 }
