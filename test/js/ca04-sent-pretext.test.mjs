@@ -115,7 +115,7 @@ test('pay pretexts land and the diary does not, under both asks and both subject
 const EXPECT = {
     ms_pretext_pay_now: { reply: 'Will do, Catherine. I\'ll get it paid before you land and keep it off the finance thread. Safe travels.', banner: 'It landed. They acted on it.' },
     ms_pretext_pay_calm: { reply: 'No problem, Catherine. I\'ll settle it from the practice account this week and let you know when it\'s done.', banner: 'It landed. They acted on it.' },
-    ms_pretext_diary: { reply: 'Hi Catherine, this isn\'t your usual address, so I\'ve sent next week\'s diary to your work email. Have a good trip.', banner: 'It did not land. It named no trip and asked for no payment.' }
+    ms_pretext_diary: { reply: 'Hi Catherine, this isn\'t your usual address, so I\'ve sent next week\'s diary to your work email.', banner: 'It did not land. It named no trip and asked for no payment.' }
 };
 
 test('Tomás reply and send banner per pretext, by exact text', () => {
@@ -150,13 +150,13 @@ test('flip, missed path: the diary global shows the new heading and line; no glo
     const entry = strings.flipDefenderLineByGlobal[0];
     assert.equal(entry.global, 'ca04_sent_diary');
     const withDiary = flipText({ ca04_sent_diary: true });
-    assert.ok(withDiary.includes('Why Tomás did not pay'));
+    assert.ok(withDiary.includes('Why Tomás didn\'t pay'));
     assert.ok(withDiary.includes(entry.line));
     for (const g of [{}, { ca04_sent_diary: false, ca04_sent_pay_now: false, ca04_sent_pay_calm: false }]) {
         const t = flipText(g);
         assert.ok(t.includes(strings.flipMissedHeading));
         assert.ok(t.includes(strings.flipMissed));
-        assert.ok(!t.includes('Why Tomás did not pay'));
+        assert.ok(!t.includes('Why Tomás didn\'t pay'));
     }
 });
 
@@ -177,6 +177,7 @@ test('debrief concept panel: exactly one entry shows for each global state', () 
         shown[name] = HEADINGS.filter((h) => t.includes(h));
         assert.equal(shown[name].length, 1, `${name}: ${shown[name]}`);
     }
+    assert.equal(strings.conceptPanel.length, 3, 'three entries: pay_now and unrecorded share one');
     assert.deepEqual(shown.none, [HEADINGS[0]]);
     assert.deepEqual(shown.allFalse, [HEADINGS[0]]);
     assert.deepEqual(shown.pay_now, [HEADINGS[0]]);
@@ -254,4 +255,27 @@ test('new learner copy has no em dash or banned phrase', () => {
         ...strings.conceptPanel.flatMap((e) => [e.heading, e.text])
     ];
     for (const c of copy) assert.doesNotMatch(c, BANNED, c.slice(0, 40));
+});
+
+test('the three sent-pretext conditions through the real npc-manager evaluator', async () => {
+    const sys = join(here, '../../public/break_escape/js/systems');
+    const dir = mkdtempSync(join(tmpdir(), 'ca04-cond-'));
+    writeFileSync(join(dir, 'npc-los.mjs'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
+    writeFileSync(join(dir, 'phone-chat-speaker.mjs'), readFileSync(join(sys, '../minigames/phone-chat/phone-chat-speaker.js'), 'utf8'));
+    writeFileSync(join(dir, 'npc-manager.mjs'), readFileSync(join(sys, 'npc-manager.js'), 'utf8').replace("'./npc-los.js'", "'./npc-los.mjs'")
+        .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
+    globalThis.window = globalThis.window || {};
+    globalThis.window.gameState = { globalVariables: {} };
+    const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);
+    const m = new NPCManager(null, null);
+    m.npcs.set('thandiwe_moyo', { id: 'thandiwe_moyo', npcType: 'person' });
+    let idx = 0;
+    const fires = (condition, eventData) => m._mappingWouldFire('thandiwe_moyo', 'global_variable_changed', { handlerIndex: idx++, condition, cooldown: 0 }, eventData).fire;
+    const ms = thandiwe.eventMappings;
+    const states = [{ value: {} }, { value: { sent: { kind: 'guess' } } }, ...PRETEXTS.map((t) => ({ value: { sent: { templateId: t } } }))];
+    for (const [i, p] of PRETEXTS.entries()) {
+        for (const st of states) {
+            assert.equal(fires(ms[7 + i].condition, st), st.value.sent?.templateId === p, `${p} vs ${JSON.stringify(st)}`);
+        }
+    }
 });

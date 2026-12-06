@@ -27,7 +27,7 @@ VAR hub_quiet = false
 - else:
     { kit_defend_done && not kit_ca04_host_said:
         { ca04_sent_diary:
-            Thandiwe Moyo: Your own email asked Tomás for a diary, so it gave him nothing to pay. The ones that work tie to her trip and ask for money.
+            Thandiwe Moyo: Your own email only asked Tomás for a diary, so there was nothing in it for him to pay. The emails that work mention her trip and ask for money.
         }
         { kit_key_caught:
             { kit_caught:

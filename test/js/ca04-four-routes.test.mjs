@@ -68,7 +68,7 @@ for (const [name, lines] of twins) {
     });
 }
 
-const THAN_DIARY = 'Thandiwe Moyo: Your own email asked Tomás for a diary, so it gave him nothing to pay. The ones that work tie to her trip and ask for money.';
+const THAN_DIARY = 'Thandiwe Moyo: Your own email only asked Tomás for a diary, so there was nothing in it for him to pay. The emails that work mention her trip and ask for money.';
 const THAN_SEAT = "Thandiwe Moyo: In Tomás's seat you checked the payment email before any money moved, so the account it named got nothing.";
 
 test('ca04 r5_defend_caught says the new defend-seat line', () => {
