@@ -857,6 +857,11 @@ module BreakEscape
       end
     end
 
+    # True when any held item is a notepad, whatever name or id an old client-built copy carries.
+    def notepad_held?
+      Array(player_state['inventory']).any? { |i| i.is_a?(Hash) && i['type'] == 'notepad' }
+    end
+
     def add_inventory_item!(item, fact_source: false)
       player_state['inventory'] ||= []
 

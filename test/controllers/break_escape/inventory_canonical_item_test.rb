@@ -64,7 +64,8 @@ module BreakEscape
       add(game, { 'type' => 'notepad', 'id' => 'vault_lock', 'name' => 'Notepad' })
       assert_response :success, response.body
       add(game, { 'type' => 'office-misc-cup', 'id' => 'vault_lock', 'decor' => true, 'opens_lock' => 'vault_lock' })
-      assert_response :success, response.body # already held under that id (the notepad), nothing new stored
+      assert_response :unprocessable_entity # the stored notepad carries no client id, and no such cup is in the scenario
+      assert_equal ['notepad'], game.reload.player_state['inventory'].map { |i| i['type'] }
 
       door_unlock(game, 'key')
       assert_response :unprocessable_entity
@@ -328,6 +329,78 @@ module BreakEscape
       }, as: :json
       added = game.reload.player_state.dig('room_states', 'lobby', 'objects_added') || []
       assert_empty added, 'a forged droppable is not dropped'
+    end
+
+    # ---- the Notepad is the server's fixed copy ---------------------------------
+
+    def notepads(game)
+      game.reload.player_state['inventory'].select { |i| i['type'] == 'notepad' }
+    end
+
+    HOSTILE_NOTEPAD = {
+      'type' => 'notepad', 'id' => 'vault_lock', 'name' => '<img src=x onerror=alert(1)>',
+      'opens_lock' => 'vault_lock', 'key_id' => 'vault_lock', 'requires' => 'vault_lock',
+      'lockType' => 'key', 'locked' => false, 'revealsFacts' => %w[a b], 'flags' => %w[f1],
+      'scenarioData' => { 'type' => 'lockpick' }, 'text' => '<script>x</script>',
+      'sprite' => 'x' * 100_000, 'takeable' => 'yes', 'readable' => { 'a' => 1 }, 'droppable' => true,
+      'extra' => ['x' * 1000]
+    }.freeze
+
+    test 'a notepad add with hostile fields stores exactly the fixed definition' do
+      game = create_game
+      add(game, HOSTILE_NOTEPAD.deep_dup)
+      assert_response :success, response.body
+      assert_equal [GamesController::NOTEPAD_ITEM], notepads(game)
+      assert_equal GamesController::NOTEPAD_ITEM.keys, notepads(game).first.keys
+    end
+
+    test 'a bare notepad add stores the fixed definition' do
+      game = create_game
+      add(game, { 'type' => 'notepad' })
+      assert_response :success, response.body
+      assert_equal [GamesController::NOTEPAD_ITEM], notepads(game)
+    end
+
+    test 'a notepad add with a wrong-typed name or id still stores the fixed definition' do
+      game = create_game
+      add(game, { 'type' => 'notepad', 'name' => { 'a' => 1 }, 'id' => [1, 2] })
+      assert_response :success, response.body
+      assert_equal [GamesController::NOTEPAD_ITEM], notepads(game)
+    end
+
+    test 'a second notepad add, however named, is a quiet success and leaves one notepad' do
+      game = create_game
+      add(game, { 'type' => 'notepad', 'name' => 'Notepad' })
+      add(game, { 'type' => 'notepad', 'name' => 'Other', 'id' => 'second' })
+      assert_response :success, response.body
+      assert_equal true, response.parsed_body['success']
+      add(game, { 'type' => 'notepad', 'name' => 'Notepad' })
+      assert_response :success, response.body
+      assert_equal 1, notepads(game).size
+      assert_equal GamesController::NOTEPAD_ITEM, notepads(game).first
+    end
+
+    test 'an old client-built notepad in the stored state stays and is not duplicated or rewritten' do
+      game = create_game
+      old = { 'type' => 'notepad', 'name' => 'Notepad', 'sprite' => 'notes5', 'extra' => 'old' }
+      game.player_state['inventory'] << old
+      game.save!
+      add(game, { 'type' => 'notepad', 'name' => 'Notepad' })
+      assert_response :success, response.body
+      assert_equal [old], notepads(game)
+    end
+
+    test 'one game adding a notepad does not touch another player\'s game' do
+      a = create_game
+      other = Game.create!(mission: @mission, player: break_escape_demo_users(:other_user),
+                           scenario_data: a.scenario_data.deep_dup, player_state: a.player_state.deep_dup)
+      add(a, HOSTILE_NOTEPAD.deep_dup)
+      assert_equal 1, notepads(a).size
+      assert_empty notepads(other)
+      # the signed-in player cannot write into the other player's game either
+      add(other, { 'type' => 'notepad' })
+      assert_empty notepads(other)
+      assert_equal [GamesController::NOTEPAD_ITEM], notepads(a)
     end
 
     # ---- allowed: real keys, lockpicks and containers still work ---------------

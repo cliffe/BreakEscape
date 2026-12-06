@@ -1506,6 +1506,14 @@ module BreakEscape
           # here only for an add that names an id or a name: identity matches a bare type
           # against any item of that type. The item the add resolves to is checked below.
           client_item = item.to_unsafe_h
+          # The Notepad: the client's hash only says "add it". The server stores its own fixed
+          # copy, at most one per game; a repeat is a quiet success.
+          if client_item['type'] == 'notepad'
+            return render json: { success: true, already: true } if @game.notepad_held?
+
+            @game.add_inventory_item!(NOTEPAD_ITEM.deep_dup)
+            return render json: { success: true }
+          end
           if (client_item['id'].present? || client_item['name'].present?) && @game.planted_device?(client_item)
             return render json: { success: false, message: BreakEscape::NetworkAccess::DEVICE_IN_USE },
                          status: :unprocessable_entity
@@ -4040,6 +4048,20 @@ module BreakEscape
 
     # Items that are always allowed in inventory (core game mechanics)
     ALWAYS_ALLOWED_ITEMS = %w[notepad].freeze
+
+    # The one stored Notepad entry. The notepad is not a scenario item: the client asks for it
+    # (sendNotepadAddIfMissing) and the server stores this fixed copy, never the client's
+    # fields. Same fields as the client's notepadItemData(); nothing else is kept, so no lock
+    # reference, flag list, scenarioData or client text can ride in on it.
+    NOTEPAD_ITEM = {
+      'type' => 'notepad',
+      'name' => 'Notepad',
+      'sprite' => 'notes5',
+      'takeable' => true,
+      'readable' => true,
+      'text' => 'Use this notepad to review your collected notes and observations.',
+      'observations' => 'A handy notepad for keeping track of important information.'
+    }.freeze
 
     # Cups of coffee or tea standing in a room are Tiled map decor, not scenario
     # objects, so they are never "found in the scenario". The client picks one up
