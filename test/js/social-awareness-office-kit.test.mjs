@@ -933,7 +933,7 @@ test('keyCaughtVerdicts: the check fails on a mutated scratch copy (lost entry, 
 // chain test above already visits them; these cases pin what is specific to each shell.
 // ---------------------------------------------------------------------------------------------------
 const W3 = {
-  ca03_helpdesk_reset: { ep: 'ca03', setPiece: 'ca03_people_locked_out', walker: 'kit_anjali_rao', partner: 'kit_niamh_doherty', hostId: 'darren_price', there: 'kit_ca03_there', hostReply: true, push: true, verdicts: undefined },
+  ca03_helpdesk_reset: { ep: 'ca03', setPiece: 'ca03_people_locked_out', walker: 'kit_anjali_rao', partner: 'kit_niamh_doherty', hostId: 'darren_price', there: 'kit_ca03_there', hostReply: false, push: false, verdicts: undefined }, // R1205 (5 Dec): ca03 is an ask shell like ca19, so no host reply on there and no push,
   ca08_after_the_click: { ep: 'ca08', setPiece: 'ca08_machine_out', walker: 'kit_darren_price', partner: 'kit_niamh_doherty', hostId: 'anjali_rao', there: 'kit_ca08_there', hostReply: true, push: true, verdicts: ['report'] },
   ca11_misdirected_data: { ep: 'ca11', setPiece: 'ca11_stray_printout', walker: 'kit_yusuf_demir', partner: null, hostId: null, there: 'kit_ca11_at_tray', hostReply: false, push: false, verdicts: ['report'] },
   ca19_malware_and_updates: { ep: 'ca19', setPiece: 'ca19_isolated_beside_running', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca19_there', hostReply: false, push: false, verdicts: ['report', 'verify'] },
@@ -1123,6 +1123,13 @@ test('wave 3: chain barks, the walk, the partner and the timer have the shape th
       assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [out, 125000, `!globalVars.${done} && globalVars.kit_ca19_asked !== true`, { [done]: true }], `${name}: t_done_out backstop`);
       assert.deepEqual([T('there').startOnGlobal, T('there').delayMs, T('there').condition, T('there').setGlobal], [out, 12000, '!globalVars.kit_ca19_there', { kit_ca19_there: true }], `${name}: t_there`);
       assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal], ['kit_ca19_asked', 45000, "globalVars.kit_ca19_restart_choice === ''", { kit_ca19_restart_choice: 'silent' }], `${name}: t_tail`);
+    } else if (w.ep === 'ca03') {
+      // ca03 (R1205, 5 Dec) became an ask shell (the spare-desk ask): same timer shape as ca19 without t_there,
+      // because Anjali's arrival is the walk's own npc_arrived mapping.
+      const T = (id) => (sc.timers || []).find((x) => x.id === `kit_ca03_t_${id}`);
+      assert.deepEqual([t.startOnGlobal, t.delayMs, t.condition, t.setGlobal], ['kit_ca03_asked', 65000, `!globalVars.${done}`, { [done]: true }], `${name}: t_done starts on the ask`);
+      assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [out, 125000, `!globalVars.${done} && globalVars.kit_ca03_asked !== true`, { [done]: true }], `${name}: t_done_out backstop`);
+      assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal], ['kit_ca03_asked', 45000, "globalVars.kit_ca03_choice === ''", { kit_ca03_choice: 'silent' }], `${name}: t_tail`);
     } else if (w.ep === 'ca11') {
       // ca11 (room-beat fix, 2026-12-05): the tray beat is chat-driven. Yusuf's tray_done sets the done global, so no
       // fallback timer exists; the debrief-done backstop skips the optional task instead.
@@ -1266,7 +1273,7 @@ test('wave 3: every spriteVariants / revealOnGlobal / timer start in the four ki
     const sc = readShell(name);
     // ca19 also reads asked (the reply timers start on it) and restart_choice (Darren's machine shows the answer),
     // and kit_key_caught (persona m5: the isolated PC and Niamh's notes show the cost when the note was not reported).
-    const ok = new RegExp(`^kit_${w.ep}_(out|there|done|at_tray${w.ep === 'ca19' ? '|asked|restart_choice' : ''})$`);
+    const ok = new RegExp(`^kit_${w.ep}_(out|there|done|at_tray${w.ep === 'ca19' ? '|asked|restart_choice' : w.ep === 'ca03' ? '|asked' : ''})$`);   // R1205: ca03's reply timers start on asked too
     const okGlobal = (g) => ok.test(g) || (w.ep === 'ca19' && g === 'kit_key_caught');
     for (const o of sc.rooms.training_room.objects.filter((x) => x.id.startsWith('kit_'))) {
       if (o.revealOnGlobal) assert.ok(ok.test(o.revealOnGlobal), `${name} ${o.id} reveal`);

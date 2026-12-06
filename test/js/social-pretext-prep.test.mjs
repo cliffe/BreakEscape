@@ -14,7 +14,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 
 const copies = [
-    'minigames/pretext-prep/pretext-card.js',
+    'minigames/pretext-prep/pretext-card.js', 'minigames/pretext-prep/pretext-hint.js',
     'minigames/pretext-prep/pretext-prep-minigame.js',
     'minigames/phone-chat/phone-app.js',
     'minigames/framework/base-minigame.js',

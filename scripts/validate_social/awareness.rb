@@ -2768,7 +2768,11 @@ module ValidateSocial
       issues = []
       issues << err("#{w}.tells must be an array of channel tell ids") unless tells.nil? || tells.is_a?(Array)
       notes = c['notes'].is_a?(Hash) ? c['notes'] : {}
-      truth = notes.merge('isPhish' => !c['genuine'], 'flags' => tells.is_a?(Array) ? tells : [])
+      # ca03: an optional explicit truth block (the ca12 pattern) overlays the notes, for fields the
+      # notes schema does not hold (e.g. reportReplyByVerdict); isPhish and flags still come from
+      # genuine and tells. Mirrors callToMessage in role-swap.js.
+      extra = c['truth'].is_a?(Hash) ? c['truth'] : {}
+      truth = notes.merge(extra).merge('isPhish' => !c['genuine'], 'flags' => tells.is_a?(Array) ? tells : [])
       m = { 'kind' => 'call', 'callerId' => c['callerId'], 'transcript' => c['transcript'], 'truth' => truth }
       issues.concat(Triage.kind_field_checks(m, 'call', w))
       issues.concat(Triage.truth_checks(m, universe, w))

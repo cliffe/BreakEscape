@@ -8,8 +8,10 @@
 // and become `call` messages in the episode's own triage set, so the existing triage starter
 // scores them and writes episode_<id>_defend_done (N16: one writer). The conversion:
 //
-//   truth = notes, then isPhish = !genuine and flags = tells (perFlagNote, whyFine, ifTrusted...
-//                                     as the P7-X lint and P7-S's scoring assume)
+//   truth = notes (then an optional explicit call.truth overlaid, the ca12 pattern, for fields
+//                                     the notes schema lacks such as reportReplyByVerdict), then
+//                                     isPhish = !genuine and flags = tells (perFlagNote, whyFine,
+//                                     ifTrusted... as the P7-X lint and P7-S's scoring assume)
 //   claims                            kept on the message, so the call card can list them:
 //                                     the facts the learner used in the attack are the ones
 //                                     they now check. A claim's value is a 06 `knows` value id
@@ -53,7 +55,11 @@ export function valueLabels(social) {
 export function callToMessage(call, labels = {}) {
     if (!isObj(call) || !isStr(call.id) || typeof call.genuine !== 'boolean') return null;
     const notes = isObj(call.notes) ? call.notes : {};
-    const truth = { ...notes };
+    // ca03: a call may also carry an explicit `truth` block (the ca12 pattern), for fields the
+    // notes schema does not hold, such as reportReplyByVerdict (a per-verdict IT Security reply, so
+    // a comply on a genuine caller shows what it would have cost). It overlays the notes; isPhish
+    // and flags are always derived from `genuine` and `tells` and win over anything authored.
+    const truth = { ...notes, ...(isObj(call.truth) ? call.truth : {}) };
     truth.isPhish = call.genuine !== true;
     truth.flags = Array.isArray(call.tells) ? call.tells.filter(isStr) : [];
     const label = (v) => {
