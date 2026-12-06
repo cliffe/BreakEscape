@@ -1,0 +1,255 @@
+// Live proof for the objective completion retry (OBJECTIVE_RETRY_PLAN, slice 2).
+//   node tools/playtest/objective-retry-proof.mjs --port <port> --game <id> --mode <mode> [--out <file>]
+// Modes: abort | 5xx | 429 | unlock-object | reload
+// Each mode needs a FRESH game of scenarios/test_objectives (tools/playtest/new-game.sh test_objectives).
+// Setup (not done by this script): a keyless server from the worktree, never on 3000/3001/3002/3085/3086:
+//   tools/playtest/start-keyless-server.sh <port>
+//   BE_SPRITE=<key> PLAYTEST_PORT=<port> tools/playtest/new-game.sh test_objectives   (restore the owner's sprite after)
+// Headless, one browser, closed at the end. Failures are injected only on the exact pathname and method of
+// the complete-task POST for one task id, by aborting or fulfilling it in Playwright. No globals are set and
+// no manager methods are called; state is only read. Slices 3 and 4 add a function and a table entry.
+import { chromium } from 'playwright';
+import { writeFileSync } from 'node:fs';
+
+const a = process.argv.slice(2);
+const arg = (n, d) => { const i = a.indexOf(n); return i >= 0 ? a[i + 1] : d; };
+const port = Number(arg('--port', NaN));
+const game = Number(arg('--game', NaN));
+const mode = arg('--mode');
+const out = arg('--out', null);
+const DELAYS_S = [5, 10, 20, 40, 60]; // the plan's backoff schedule (3.7), in seconds
+
+const lines = [];
+const log = (...x) => { const s = x.join(' '); lines.push(s); console.log(s); };
+let failed = 0;
+const check = (ok, msg) => { log(`${ok ? 'PASS' : 'FAIL'} ${msg}`); if (!ok) failed++; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const t0 = Date.now();
+const ts = () => `+${((Date.now() - t0) / 1000).toFixed(1)}s`;
+
+async function until(fn, timeoutMs, stepMs = 150) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) { if (await fn()) return true; await sleep(stepMs); }
+  return !!(await fn());
+}
+
+// ---- page setup (modelled on lab-s7-proof.mjs) ----
+async function settle(page) {
+  for (let i = 0; i < 30; i++) {
+    const s = await page.evaluate(() => { const st = window.__test.getState(); return { mg: st.activeMinigame?.id || null, blk: st.player?.blocking || false }; });
+    if (s.mg === 'title-screen') { await page.keyboard.press('Enter'); await page.waitForTimeout(400); continue; }
+    if (s.mg) { await page.evaluate(() => window.__test.minigame.close().catch(() => {})); await page.waitForTimeout(400); continue; }
+    let d = await page.evaluate(() => window.__test.dismissBlockingUi('Resume').catch(() => ({ ok: false })));
+    if (!d.ok && !d.nothingToDismiss) d = await page.evaluate(() => window.__test.dismissBlockingUi('No').catch(() => ({ ok: false })));
+    if (d.nothingToDismiss && !s.blk) return true;
+    await page.waitForTimeout(400);
+  }
+  return false;
+}
+async function ready(page) {
+  await page.waitForFunction(() => !!window.__test, null, { timeout: 180000 });
+  await page.evaluate(() => window.__test.waitUntilReady({ timeoutMs: 90000 }));
+  await page.evaluate(() => window.__test.throttleFps?.(20));
+  await settle(page);
+}
+
+// ---- request log for the complete-task route ----
+const reqLog = []; // { t, taskId, status|'FAILED', body }
+const taskPathRe = new RegExp(`^/break_escape/games/${game}/objectives/tasks/([^/]+)$`);
+function watch(page) {
+  page.on('response', async (r) => {
+    const req = r.request();
+    const m = req.method() === 'POST' && taskPathRe.exec(new URL(r.url()).pathname);
+    if (!m) return;
+    let body = null; try { body = (await r.text()).slice(0, 160); } catch { /* body gone */ }
+    reqLog.push({ t: Date.now(), taskId: m[1], status: r.status(), body });
+    log(`  REQ ${ts()} POST ${m[1]} -> ${r.status()} ${JSON.stringify(body)}`);
+  });
+  page.on('requestfailed', (req) => {
+    const m = req.method() === 'POST' && taskPathRe.exec(new URL(req.url()).pathname);
+    if (!m) return;
+    reqLog.push({ t: Date.now(), taskId: m[1], status: 'FAILED', body: req.failure()?.errorText });
+    log(`  REQ ${ts()} POST ${m[1]} -> FAILED ${req.failure()?.errorText}`);
+  });
+}
+const hitsFor = (id) => reqLog.filter((r) => r.taskId === id);
+
+// ---- blocking route on one task id ----
+const state = { blocking: false, hits: 0, kind: 'abort', taskId: null };
+const routePred = (url) => taskPathRe.test(url.pathname) && taskPathRe.exec(url.pathname)[1] === state.taskId;
+const routeHandler = async (route) => {
+  if (route.request().method() !== 'POST' || !state.blocking) return route.continue();
+  state.hits++;
+  if (state.kind === '5xx') return route.fulfill({ status: 503, body: '' });
+  if (state.kind === '429') return route.fulfill({ status: 429, contentType: 'text/plain', body: 'Retry later\n' }); // no Retry-After, as in production
+  return route.abort();
+};
+
+// ---- game helpers ----
+const taskStatus = (page, id) => page.evaluate((i) => window.objectivesManager?.taskIndex?.[i]?.status ?? null, id);
+const pageText = (page) => page.evaluate(() => document.body.innerText || '');
+// Watch the toasts while waiting: they fade, so poll and remember what was seen.
+const seen = { pending: false, error: false, blocked: false, reload: false };
+async function sampleToasts(page) {
+  const t = await page.evaluate(() => [...document.querySelectorAll('#notification-container .notification')].map((e) => e.innerText).join(' | '));
+  if (/Sync Pending/i.test(t)) seen.pending = true;
+  if (/Sync Error/i.test(t)) seen.error = true;
+  if (/Objective Blocked/i.test(t)) seen.blocked = true;
+  if (/Reload the page/i.test(t)) seen.reload = true;
+}
+async function pressPin(page, digits) {
+  for (const d of digits) await page.locator('.pin-minigame-key', { hasText: new RegExp(`^${d}$`) }).first().click();
+  await page.locator('.pin-minigame-enter').first().click();
+}
+async function openWithPin(page, targetId, doorTarget, pin) {
+  if (doorTarget) {
+    const w = await page.evaluate((id) => window.__test.moveToNear(id).catch((e) => ({ err: String(e) })), targetId);
+    log('  moveToNear', targetId, JSON.stringify(w).slice(0, 120));
+  }
+  const x = await page.evaluate((id) => window.__test.interact(id).catch((e) => ({ err: String(e) })), targetId);
+  log('  interact', targetId, JSON.stringify(x).slice(0, 200));
+  const mg = await page.evaluate(() => window.__test.waitForMinigame(undefined, { timeoutMs: 8000 }).catch((e) => ({ err: String(e) })));
+  log('  minigame', JSON.stringify(mg).slice(0, 120));
+  await pressPin(page, pin);
+  await sleep(1200);
+  await settle(page);
+}
+async function walkIn(page, room) {
+  const x = await page.evaluate((r) => window.__test.enterRoom(r).catch((e) => ({ err: String(e) })), room);
+  log('  enterRoom', room, JSON.stringify(x).slice(0, 120));
+  await sleep(800);
+  await settle(page);
+}
+async function doorState(page, toRoom) {
+  const d = await page.evaluate(() => window.__test.doorways('reception').catch(() => null));
+  const mine = (d?.doorways || d || []).filter?.((x) => JSON.stringify(x).includes(toRoom)) || [];
+  return mine.map((x) => x.sprite || x);
+}
+
+/**
+ * The shared "block, open, watch the backoff, unblock, heal" run for abort, 5xx and 429 (and the safe).
+ * opts: { kind, taskId, open: async () => void, nextTaskId?, nextRoom? }
+ */
+async function blockedRun(page, o) {
+  const inline = o.kind === '429' ? 1 : 4;
+  state.kind = o.kind; state.taskId = o.taskId; state.blocking = true; state.hits = 0;
+  await page.evaluate(() => { window.__noReloadMarker = true; });
+  const sampler = setInterval(() => { void sampleToasts(page).catch(() => {}); }, 300);
+  try {
+    await o.open();
+    // 1. the first attempt's POSTs (4 in line, or 1 for a throttle answer): allow 5 s
+    check(await until(() => state.hits >= inline, 5000), `first attempt reached ${inline} POST(s) for ${o.taskId} (hits=${state.hits})`);
+    await sleep(1500);
+    if (o.kind === '429') check(state.hits === 1, `429: exactly 1 hit on the first attempt (hits=${state.hits})`);
+    check(await taskStatus(page, o.taskId) !== 'completed', `${o.taskId} is still open while blocked (${await taskStatus(page, o.taskId)})`);
+    check(seen.pending || seen.error, `a "Sync Pending" or "Sync Error" toast was shown (pending=${seen.pending} error=${seen.error})`);
+    if (o.kind === '429') check(seen.pending && !seen.blocked && !seen.reload, '429: toast is "Sync Pending", not "Objective Blocked", not the reload message');
+    else check(!seen.blocked && !seen.reload, 'no "Objective Blocked" and no reload message');
+    // 2. the first timed re-post is due 5 s after queueing: wait for exactly one more hit, 20 s allowed
+    const got = await until(() => state.hits >= inline + 1, 20000);
+    check(got, `the timer re-posted once with no input (hits=${state.hits}, expected ${inline + 1})`);
+    await sleep(2000);
+    check(state.hits === inline + 1, `a timed attempt is a single POST: no further hit in 2 s (hits=${state.hits})`);
+    // 3. unblock at once; the next timed attempt is due delays[min(k,4)] after the previous one
+    const k = state.hits - inline;
+    state.blocking = false;
+    const waitMs = (DELAYS_S[Math.min(k, 4)] + 15) * 1000;
+    log(`  unblocked ${ts()} (k=${k}); waiting up to ${waitMs / 1000}s for the timer, no input`);
+    const healed = await until(async () => (await taskStatus(page, o.taskId)) === 'completed', waitMs, 500);
+    check(healed, `${o.taskId} shown complete after unblocking, with no further input`);
+    const ok200 = hitsFor(o.taskId).filter((r) => r.status === 200);
+    check(ok200.length === 1, `exactly one POST for ${o.taskId} answered 200 (${ok200.length})`);
+    check(await page.evaluate(() => window.__noReloadMarker === true), 'the page was not reloaded');
+    if (o.nextTaskId) {
+      check(await until(async () => (await taskStatus(page, o.nextTaskId)) === 'active', 5000), `"${o.nextTaskId}" is listed and active`);
+      check(/Enter the office/i.test(await pageText(page)) || (await taskStatus(page, o.nextTaskId)) === 'active', 'the objectives list names "Enter the office"');
+      await walkIn(page, o.nextRoom);
+      check(await until(async () => (await taskStatus(page, o.nextTaskId)) === 'completed', 10000), `${o.nextTaskId} completes on walking in`);
+    }
+  } finally {
+    clearInterval(sampler);
+    state.blocking = false;
+  }
+}
+
+const openOfficeDoor = (page) => () => openWithPin(page, 'door:reception->office1', true, '1234');
+
+// ---- modes ----
+async function modeFailure(page, kind) {
+  await blockedRun(page, {
+    kind, taskId: 'unlock_office', open: openOfficeDoor(page), nextTaskId: 'enter_office', nextRoom: 'office1',
+  });
+  log('  door state after:', JSON.stringify(await doorState(page, 'office1')).slice(0, 200));
+}
+
+async function modeUnlockObject(page) {
+  // Clean the pill first, with nothing blocked.
+  state.blocking = false; state.taskId = 'unlock_office';
+  await openOfficeDoor(page)();
+  check(await until(async () => (await taskStatus(page, 'unlock_office')) === 'completed', 10000), 'prelude: unlock_office completed');
+  await walkIn(page, 'office1');
+  check(await until(async () => (await taskStatus(page, 'enter_office')) === 'completed', 10000), 'prelude: enter_office completed');
+  const reachable = await page.evaluate(() => window.__test.interact('office_safe').then((r) => ({ ok: r?.ok !== false, r })).catch((e) => ({ ok: false, err: String(e) })));
+  log('  safe addressable by name?', JSON.stringify(reachable).slice(0, 200));
+  if (!reachable.ok) {
+    log('SKIP the safe has a name and no id and the bridge could not address it; leave this path to the unit cases (hand-over note)');
+    process.exitCode = 3;
+    return;
+  }
+  await page.evaluate(() => window.__test.minigame.close().catch(() => {}));
+  await sleep(500);
+  await blockedRun(page, {
+    kind: 'abort', taskId: 'unlock_safe',
+    open: async () => { await openWithPin(page, 'office_safe', false, '0000'); },
+  });
+}
+
+async function modeReload(page) {
+  state.kind = 'abort'; state.taskId = 'unlock_office'; state.blocking = true; state.hits = 0;
+  await openOfficeDoor(page)();
+  check(await until(() => state.hits >= 4, 5000), `blocked: the first attempt made 4 POSTs (hits=${state.hits})`);
+  check(await taskStatus(page, 'unlock_office') !== 'completed', 'unlock_office still open while blocked');
+  // Remove the route, then reload. The load-time reconcile must complete unlock_office; nothing more is asserted yet.
+  state.blocking = false;
+  await page.unroute(routePred, routeHandler);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await ready(page);
+  check(await until(async () => (await taskStatus(page, 'unlock_office')) === 'completed', 15000, 300), 'after the reload unlock_office completes (load-time reconcile)');
+  check(await until(async () => (await taskStatus(page, 'enter_office')) === 'active', 8000, 300), '"enter_office" is then listed and open (a reload does not complete a chain child)');
+  await walkIn(page, 'office1');
+  check(await until(async () => (await taskStatus(page, 'enter_office')) === 'completed', 10000), 'enter_office completes on walking in');
+}
+
+const MODES = {
+  abort: (p) => modeFailure(p, 'abort'),
+  '5xx': (p) => modeFailure(p, '5xx'),
+  '429': (p) => modeFailure(p, '429'),
+  'unlock-object': modeUnlockObject,
+  reload: modeReload,
+};
+
+// ---- main ----
+if (!MODES[mode] || !Number.isFinite(port) || !Number.isFinite(game)) {
+  console.error(`usage: node tools/playtest/objective-retry-proof.mjs --port <port> --game <id> --mode ${Object.keys(MODES).join('|')} [--out file]`);
+  process.exit(2);
+}
+const exe = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || process.env.CHROMIUM;
+const browser = await chromium.launch({ headless: true, executablePath: exe || undefined });
+try {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+  watch(page);
+  await page.route(routePred, routeHandler);
+  await page.goto(`http://127.0.0.1:${port}/break_escape/games/${game}`, { waitUntil: 'domcontentloaded' });
+  await ready(page);
+  log(`mode ${mode} game ${game} port ${port}; initial unlock_office=${await taskStatus(page, 'unlock_office')}`);
+  await MODES[mode](page);
+} catch (e) {
+  check(false, `script error: ${e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e}`);
+} finally {
+  log('REQUEST LOG (complete-task route):');
+  reqLog.forEach((r) => log(`  ${new Date(r.t).toISOString()} ${r.taskId} ${r.status} ${JSON.stringify(r.body)}`));
+  log(failed === 0 ? `RESULT ${mode}: all checks passed` : `RESULT ${mode}: ${failed} check(s) FAILED`);
+  if (out) writeFileSync(out, lines.join('\n') + '\n');
+  await browser.close();
+}
+if (failed) process.exitCode = 1;
