@@ -1,0 +1,13 @@
+{
+  "key": "33bc06f59bb4d84e04db023e43cca080",
+  "npc": "thandiwe_moyo",
+  "text": "In Tomás's seat you checked the payment email before any money moved, so the account it named got nothing.",
+  "voice": "Pulcherrima",
+  "style": "Merrin & Sallow's studio manager, in her 30s, calm and capable. Speak with a consistent southern English accent with a light Zimbabwean inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca04_exec_whaling",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T12:07:08Z"
+}

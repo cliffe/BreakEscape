@@ -1,0 +1,103 @@
+// ca20 café Wi-Fi choice: three outcomes plus the unrecorded case. Joining the copy and closing its
+// sign-in page without typing is its own less-safe outcome, not the safe route. The timer nudge and
+// Zainab's "still haven't got online" bark stay quiet once any network is joined.
+// Run with: node test/js/ca20-copy-join.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { renderScenario, makeSim, npcsOf, holds } from './helpers/mapping-sim.mjs';
+import { montageProps, worldSandboxRecap } from '../../public/break_escape/js/minigames/episode-runner/episode-model.js';
+
+const { scenario, error } = renderScenario('ca20_remote_and_mobile_working');
+const skip = error || false;
+const ep = scenario?.social?.awarenessEpisode;
+
+async function run(steps) {
+    const sim = await makeSim(scenario);
+    await sim.set('ca20_cafe_open', true);
+    for (const [k, v] of steps) await sim.set(k, v);
+    return sim;
+}
+const wifiBeat = (globals) => montageProps(ep, null, globals).beats.find((b) => b.id === 'cafe_wifi');
+
+test('never joined the copy: today\'s safe-route line', { skip }, async () => {
+    for (const steps of [[['ca20_hotspot_used', true]], [['ca20_venue_accepted', true]]]) {
+        const sim = await run(steps);
+        assert.equal(sim.globals.ca20_wifi_pick, 'venue_or_hotspot');
+        const b = wifiBeat(sim.globals);
+        assert.equal(b.safe, true);
+        assert.match(b.line, /^You never gave a Wi-Fi page your work password/);
+    }
+});
+
+test('joined the copy, closed its page without typing: less safe, says the traffic ran through the box', { skip }, async () => {
+    const sim = await run([['ca20_copy_closed', true]]);
+    assert.equal(sim.globals.ca20_wifi_pick, 'joined_copy');
+    const b = wifiBeat(sim.globals);
+    assert.equal(b.safe, false);
+    assert.match(b.line, /closed its sign-in page without typing/);
+    assert.match(b.line, /never got your work password/);
+    assert.match(b.line, /your traffic ran through the box/);
+    assert.doesNotMatch(b.line, /got nothing from you/);
+    assert.ok(worldSandboxRecap(ep, sim.globals).some((r) => r.beat === 'cafe_wifi'), 'the debrief lists it under a second look');
+});
+
+test('joined the copy, closed it, then moved on: the same outcome plus the switch, whichever network is next', { skip }, async () => {
+    for (const next of ['ca20_hotspot_used', 'ca20_venue_accepted']) {
+        const sim = await run([['ca20_copy_closed', true], [next, true]]);
+        assert.equal(sim.globals.ca20_wifi_pick, 'joined_copy_moved', next);
+        const b = wifiBeat(sim.globals);
+        assert.equal(b.safe, false);
+        assert.match(b.line, /your traffic ran through the box/);
+        assert.match(b.line, /took you off it/);
+    }
+});
+
+test('joined the hotspot first, then the copy: still the copy outcome, never the safe line', { skip }, async () => {
+    const sim = await run([['ca20_hotspot_used', true], ['ca20_copy_closed', true]]);
+    assert.equal(sim.globals.ca20_wifi_pick, 'joined_copy');
+});
+
+test('joined the copy and gave the password: today\'s less-safe text, unchanged', { skip }, async () => {
+    const sim = await run([['ca20_copy_signed_in', true]]);
+    assert.equal(sim.globals.ca20_wifi_pick, 'sign_in_fake');
+    assert.match(wifiBeat(sim.globals).line, /^The stronger BeanBarrow Guest was a copy/);
+    const planted = await run([['ca20_twin_guest', true], ['ca20_copy_signed_in', true]]);
+    assert.equal(planted.globals.ca20_wifi_pick, 'sign_in_planted');
+});
+
+test('a game with no record of the join (copy_closed never set) reads today\'s safe line', { skip }, () => {
+    const g = { ca20_wifi_pick: 'venue_or_hotspot', ca20_copy_closed: false };
+    assert.match(wifiBeat(g).line, /^You never gave a Wi-Fi page your work password/);
+    // a game saved before this change, with the copy closed and the old pick stored, keeps the old text
+    assert.match(wifiBeat({ ca20_wifi_pick: 'venue_or_hotspot', ca20_copy_closed: true }).line, /^You never gave/);
+});
+
+test('the three options carry the right tags', { skip }, () => {
+    const beat = ep.mistake.beats.find((b) => b.id === 'cafe_wifi');
+    const by = Object.fromEntries(beat.options.map((o) => [o.id, o.safe]));
+    assert.deepEqual(by, { sign_in_fake: false, sign_in_planted: false, venue_or_hotspot: true, joined_copy: false, joined_copy_moved: false });
+    for (const id of Object.keys(by)) assert.ok(ep.strings.flipMontageByChoice.cafe_wifi[id], id);
+});
+
+test('nudge: the timer and the bark are quiet once any network is joined', { skip }, () => {
+    const timer = scenario.timers.find((t) => t.id === 'ca20_t_wifi_nudge');
+    const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
+    const bark = z.find((m) => m.eventPattern === 'global_variable_changed:ca20_wifi_nudge');
+    const base = { ca20_wifi_pick: '', ca20_hotspot_used: false, ca20_venue_accepted: false, ca20_copy_closed: false, ca20_copy_signed_in: false, ca20_cafe_done: false };
+    const ctx = (g) => ({ data: { value: true }, globals: { ...base, ...g } });
+    assert.equal(holds(timer.condition, ctx({})), true, 'nobody joined: the nudge fires');
+    assert.equal(holds(bark.condition, ctx({})), true);
+    for (const k of ['ca20_hotspot_used', 'ca20_venue_accepted', 'ca20_copy_closed', 'ca20_copy_signed_in']) {
+        assert.equal(holds(timer.condition, ctx({ [k]: true })), false, `timer, ${k}`);
+        assert.equal(holds(bark.condition, ctx({ [k]: true })), false, `bark, ${k}`);
+    }
+});
+
+test('new pick mappings are appended last on Zainab, after the cap mappings', { skip }, () => {
+    const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
+    assert.equal(z.length, 44);
+    assert.equal(z[42].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
+    assert.match(z[42].eventPattern, /ca20_hotspot_used$/);
+    assert.equal(z[43].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
+    assert.match(z[43].eventPattern, /ca20_venue_accepted$/);
+});

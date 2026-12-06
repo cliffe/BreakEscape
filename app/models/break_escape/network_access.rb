@@ -275,6 +275,7 @@ module BreakEscape
 
       definition = device[:definition]
       copy = device[:entry].deep_dup
+      record_collected_item!(device[:entry], create_state: true)
       player_state['inventory'] = Array(player_state['inventory']).reject do |item|
         item.is_a?(Hash) && ItemIdentity.held_in?(definition, [item])
       end
@@ -320,6 +321,7 @@ module BreakEscape
       player_state['footholds'] = network_footholds
       foothold = player_state['footholds'].delete(foothold_id)
       link_id = link_item_id(foothold_id)
+      Array(player_state['inventory']).each { |item| record_collected_item!(item, create_state: true) if item.is_a?(Hash) && item['id'] == link_id }
       player_state['inventory'] = Array(player_state['inventory']).reject { |item| item.is_a?(Hash) && item['id'] == link_id }
       device = foothold.is_a?(Hash) ? foothold['device'] : nil
       if device.is_a?(Hash) && device.any? && !ItemIdentity.held_in?(device, player_state['inventory'])
@@ -557,6 +559,7 @@ module BreakEscape
         end
 
         device_copy = entry.deep_dup
+        record_collected_item!(entry, create_state: true)
         player_state['inventory'] = Array(player_state['inventory']).reject { |item| item.equal?(entry) }
       else # dropped
         return implant_not_ready unless dropped_items.include?(action[:needs_dropped].to_s)

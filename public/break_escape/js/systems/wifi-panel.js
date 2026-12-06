@@ -41,13 +41,18 @@ function inRange(w = win()) {
     return out;
 }
 
+// The network the player is on now: { apId } or { extraId }, set by the latest join in this
+// session. Footholds pile up, so heldAt alone would mark every network ever joined. With no
+// join yet this session (a reload), the held ones still read Joined.
+let current = null;
+
 function rowOf(sprite) {
     const d = sprite.scenarioData;
     const row = {
         apId: d.id,
         label: String(d.ssid || d.name || d.id),
         signal: Number.isFinite(d.wifiSignal) ? d.wifiSignal : 0,
-        joined: win().networkLinks?.heldAt?.(d.id) != null
+        joined: current ? current.apId === d.id : win().networkLinks?.heldAt?.(d.id) != null
     };
     if (typeof d.wifiOpen === 'boolean') row.secured = !d.wifiOpen;
     return row;
@@ -59,12 +64,15 @@ const portalDone = (portal) => [portal?.submitGlobals, portal?.closeGlobals]
 export const wifiPanel = {
     inRange,
 
+    /** Forget the current network (tests). */
+    _resetCurrent() { current = null; },
+
     /** The rows now: access points in range, then the extras the panel was opened with. */
     rows(extraRows = []) {
         const rows = inRange().map(rowOf);
         for (const x of Array.isArray(extraRows) ? extraRows : []) {
             if (!x || typeof x.id !== 'string' || typeof x.ssid !== 'string') continue;
-            rows.push({ apId: null, extraId: x.id, label: x.ssid, signal: Number.isFinite(x.signal) ? x.signal : 0, joined: false, extra: true });
+            rows.push({ apId: null, extraId: x.id, label: x.ssid, signal: Number.isFinite(x.signal) ? x.signal : 0, joined: current?.extraId === x.id, extra: true });
         }
         return rows;
     },
@@ -93,6 +101,7 @@ export const wifiPanel = {
     pickExtra(extraId) {
         const x = (this._config?.extraRows || []).find((r) => r?.id === extraId);
         if (!x) return { action: 'none' };
+        current = { extraId };
         if (typeof x.setGlobal === 'string' && x.setGlobal) writeGlobal(x.setGlobal, true);
         return { action: 'extra', id: extraId };
     },
@@ -137,7 +146,10 @@ export const wifiPanel = {
         const d = win().eventDispatcher;
         if (!d?.on) return;
         this._attached = true;
-        d.on('network_joined', (data) => this.maybeOpenPortal(data));
+        d.on('network_joined', (data) => {
+            if (data?.apId) current = { apId: data.apId };
+            this.maybeOpenPortal(data);
+        });
     }
 };
 

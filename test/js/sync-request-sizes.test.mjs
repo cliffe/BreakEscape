@@ -168,6 +168,20 @@ test('exportPhoneState with keyOf=stableJson returns nothing for a jsonb-reorder
   assert.deepEqual(changed, {}, 'an unchanged thread, restored in jsonb order, is not resent');
 });
 
+test('a new row on a 100-row thread syncs as a delta under 450 bytes once the server has stated a cursor', () => {
+  const nm = new NPCManager({ on() {}, off() {}, emit() {} });
+  nm.npcs.set('hax', { id: 'hax', npcType: 'phone', storyState: null });
+  const history = Array.from({ length: 100 }, (_, i) => ({ type: 'npc', text: `Message number ${i} from the handler.`, timestamp: 1000 + i, gameTime: i, read: true }));
+  nm.conversationHistory.set('hax', history.map(m => ({ ...m })));
+  nm.restorePhoneState({ hax: { history } }, { keyOf: stableJson, seq: { hax: 100 } });
+  assert.deepEqual(nm.exportPhoneState({ onlyChanged: true, keyOf: stableJson }), {}, 'the seed matches the export');
+  nm.conversationHistory.get('hax').push({ type: 'npc', text: 'One more text.', timestamp: 2000, gameTime: 100, read: false });
+  const out = nm.exportPhoneState({ onlyChanged: true, keyOf: stableJson });
+  assert.deepEqual(Object.keys(out.hax), ['seq', 'after', 'add']);
+  const size = bytes(out);
+  assert.ok(size < 450, `delta phoneState ${size} bytes, expected < 450`);
+});
+
 // ---- 4: savedCardForServer and the /clone_card body -----------------------------------
 
 const cardDir = mkdtempSync(join(tmpdir(), 'sync-sizes-card-'));
