@@ -139,7 +139,7 @@ Ffion Rees: First time at a place like this, is it?
     -> hub
 // Pass 5 (R1-16): a player who heard about the cloner in the briefing can lean in
 // on the first visit too, not only after reopening her hub.
-* {cloner_explained and not reception_badge_cloned} [Lean in by her lanyard and let the cloner read her badge.]
+* {cloner_explained and not reception_badge_cloned} [Lean in and let the cloner read her badge.]
     -> clone_badge_opportunity
 * [I should head to the conference room. Don't want to keep Victoria waiting.]
     Ffion Rees: Go on, then. Up the hallway, first door on the left.
@@ -180,7 +180,7 @@ Ffion Rees: First time at a place like this, is it?
     -> ask_company_history
 + {mission_phase != "act2_infiltration" && receptionist_influence >= 15} [How's the building laid out?]
     -> ask_building_layout
-+ {mission_phase != "act2_infiltration" && badge_received && not reception_badge_cloned && (conference_reader_tried or cloner_explained)} [Lean in by her lanyard and let the cloner read her badge.]
++ {mission_phase != "act2_infiltration" && badge_received && not reception_badge_cloned && (conference_reader_tried or cloner_explained)} [Lean in and let the cloner read her badge.]
     -> clone_badge_opportunity
 // A4 fix pass: the topic knots' back-to-hub options no longer start with "Thanks",
 // so this leave option is the only one that does.

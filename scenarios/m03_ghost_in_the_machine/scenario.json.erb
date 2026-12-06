@@ -81,7 +81,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
 
 %>
 {
-  "scenario_brief": "Somebody sold Ghost the way into St. Catherine's. The trail leads to WhiteHat Security, a respectable pentest firm with Zero Day Syndicate's exploit market running out of its back rooms. Walk in as a recruit, clone your way past the card readers, and go after their training network and the paper trail. Then decide what happens to the people who made that night possible.",
+  "scenario_brief": "Zero Day Syndicate sold Ghost the way into St. Catherine's, picked from a survey of 214 hospitals. One of the others is next. Zero Day runs its exploit market out of the back rooms of WhiteHat Security, a respectable pentest firm. Walk in as a recruit, clone your way past the card readers, and go after their training network and the paper trail. Find out which hospital is next, then decide what happens to the people who made that night possible.",
 
   "show_scenario_brief": "once",
 
@@ -270,7 +270,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "_comment": "Pass 5 blind (B-2): the reader refusal needs an on-screen cue, not only a phone text. HaX's door_unlock_attempt mapping on the conference reader unlocks this (toast and panel); closing_debrief completes it when clone_reception_badge completes (clone or KO). It opens on the first reader refusal (door_unlock_attempt) or when the briefing explains the cloner (cloner_explained). Optional.",
           "taskId": "copy_staff_badge",
           "title": "Copy the receptionist's staff badge with your cloner",
-          "description": "The reader wants a staff badge. The receptionist wears one on her lanyard, and the cloner copies a badge from a few centimetres. Stand close, talk to her and lean in by the lanyard.",
+          "description": "The reader wants a staff badge. The receptionist wears one, and your cloner copies a badge from a few centimetres.",
           "type": "custom",
           "status": "locked",
           "optional": true
@@ -285,8 +285,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
         },
         {
           "taskId": "clone_rfid_card",
-          "title": "Clone Sterling's keycard at her whiteboard",
-          "description": "Ask Sterling about the training lab at her whiteboard and keep her talking while the cloner reads her card. Then run Darkside on the cloner: about thirty seconds. It's your route into the server room.",
+          "title": "Clone Sterling's executive keycard",
+          "description": "Her card opens the server room. It has custom keys: the cloner needs to stay close to it for the whole read, then runs Darkside for about thirty seconds.",
           "type": "custom",
           "status": "active"
         },
@@ -1025,7 +1025,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           ],
           "eventMappings": [
             {
-              "_comment": "Blind m03 m8/m10: the optional staff-badge task used to unlock only if the reader was tried before cloning, so the ending warning (which lists open optional tasks) never mentioned it. It now also opens as soon as the cloner has been explained (briefing, HaX), which is also when Ffion's 'lean in by her lanyard' choice appears.",
+              "_comment": "Blind m03 m8/m10: the optional staff-badge task used to unlock only if the reader was tried before cloning, so the ending warning (which lists open optional tasks) never mentioned it. It now also opens as soon as the cloner has been explained (briefing, HaX), which is also when Ffion's 'Lean in' choice appears.",
               "eventPattern": "global_variable_changed:cloner_explained",
               "condition": "value === true && globalVars.reception_badge_cloned !== true && globalVars.receptionist_ko !== true",
               "onceOnly": true,
@@ -1039,7 +1039,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "setGlobal": { "conference_reader_tried": true, "staff_badge_task_shown": true },
               "unlockTask": "copy_staff_badge",
-              "sendTimedMessage": { "delay": 1500, "message": "That reader wants a staff badge. Your cloner copies one from a few centimetres. Talk to the receptionist and get close to her lanyard." }
+              "sendTimedMessage": { "delay": 1500, "message": "That reader wants a staff badge. The receptionist wears one." }
             },
             {
               "_comment": "Pass 4 round 2: delay 0 so the warning lands as the player walks in, before they reach the guard or the door. exec_wing_entered lets the debrief tell 'never went near him' from 'went near him and never got caught'. P1-21: condition makes this disjoint from the hear_debrief backstop on the same pattern.",
@@ -1047,7 +1047,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done === true",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true },
-              "sendTimedMessage": { "delay": 0, "message": "Sterling's office is keyed -- that's your pick kit. A guard works this corridor. If he sees you, he stops you. If he sees you picking, he won't stop at talking." }
+              "sendTimedMessage": { "delay": 0, "message": "Sterling's office is keyed. A guard works this corridor. If he sees you, he stops you. If he sees you picking, he won't stop at talking." }
             },
             {
               "eventPattern": "room_entered:server_room",
@@ -1198,12 +1198,12 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "sendTimedMessage": { "delay": 2000, "message": "Scan's in. The FTP server on their lab runs the same build that opened St. Catherine's." }
             },
             {
-              "_comment": "Story pass (flag 2 STRONG): the note says they rehearse St. Catherine's 'before every healthcare job', so there is a next hospital on Danny's survey. HaX points at Danny while he can still be asked (m03_danny_choice.ink next_job sets danny_named_sites; the debrief and credits read it). Two disjoint mappings on danny_ko (globalVarOnKO, so it covers a KO before or after talking); each sets flag_ftp_submitted.",
+              "_comment": "Story pass (flag 2 STRONG): the note says they rehearse St. Catherine's 'before every healthcare job', so there is a next hospital on Danny's survey. HaX points at the survey author by job id (ZD-S-214, the same id as the briefing and the induction sheet; A1 opt 1, so Danny is not named here) while he can still be asked (m03_danny_choice.ink next_job sets danny_named_sites; the debrief and credits read it). Two disjoint mappings on danny_ko (globalVarOnKO, so it covers a KO before or after talking); each sets flag_ftp_submitted.",
               "eventPattern": "objective_task_completed:submit_ftp_flag",
               "condition": "globalVars.danny_ko !== true",
               "onceOnly": true,
               "setGlobal": { "flag_ftp_submitted": true },
-              "sendTimedMessage": { "delay": 2000, "message": "FTP's in. Read the note: they rehearse St. Catherine's before every healthcare job. There's a next hospital. Danny Foster drew their survey -- he'll know which sites still run that build." }
+              "sendTimedMessage": { "delay": 2000, "message": "FTP's in. Read the note: they rehearse St. Catherine's before every healthcare job. Whoever drew ZD-S-214 knows which sites still run that build." }
             },
             {
               "eventPattern": "objective_task_completed:submit_ftp_flag",
@@ -1864,7 +1864,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           ],
           "puzzle_graph_role": "tool",
           "puzzle_graph_note": "Decoding tool — take it, then paste the whiteboard, Sterling's draft, the client roster and the desk drive to reveal the intel",
-          "observations": "The CyberChef workstation, left open. Take it, then paste anything encoded you find: ROT13, Base64, hex, and layered combinations all decode here. ROT13 is only a letter shift of 13; the same operation takes any amount, so a different shift needs only its number. With no number, a letter shift has just twenty-five keys: ROT13 Brute Force tries them all, and you pick the one that reads as English."
+          "observations": "The CyberChef workstation, left open. Take it, then paste anything encoded you find: ROT13, Base64, hex, and layered combinations all decode here. ROT13 is only a letter shift of 13; the same operation takes any amount, so a different shift needs only its number. With no number, a letter shift has only twenty-five keys."
         },
         {
           "type": "flag-station",
