@@ -2225,7 +2225,7 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:restore_aftermath_shown",
-              "condition": "value === true && globalVars.paid_ransom === true && !globalVars.ward_nurse_ko",
+              "condition": "value === true && globalVars.paid_ransom === true && !globalVars.ward_nurse_ko && !globalVars.bed2_ward_busy",
               "onceOnly": true,
               "setGlobal": { "bay_b_death_told": true },
               "bark": "Monitors are coming back. Too late for one of the two in Bay B. She died with her family beside her.",
@@ -2233,7 +2233,7 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:restore_aftermath_shown",
-              "condition": "value === true && globalVars.ghost_keys_used === true && !globalVars.ward_nurse_ko",
+              "condition": "value === true && globalVars.ghost_keys_used === true && !globalVars.ward_nurse_ko && !globalVars.bed2_ward_busy",
               "onceOnly": true,
               "setGlobal": { "bay_b_death_told": true },
               "bark": "Monitors are coming back. Too late for one of the two in Bay B. She died with her family beside her.",

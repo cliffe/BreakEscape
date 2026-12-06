@@ -72,3 +72,21 @@ for (const [id, bark, ko] of wardBarks) {
         assert.equal(firesFor('ransom_payment', { [ko]: true }), false);
     });
 }
+
+// R2 S3-m1: Doyle's Bay B death bark (paid and free-keys routes, 60 s after the restore choice) waits while Ward 3
+// is busy with Bed 2's strike; the room_entered catch-up (same bark, already gated) speaks it afterwards.
+for (const [flag, label] of [['paid_ransom', 'paid'], ['ghost_keys_used', 'free keys']]) {
+    test(`Bay B death bark, ${label}: silent while the strike holds the ward, speaks after`, () => {
+        const mp = doyle.eventMappings.find(m => m.eventPattern === 'global_variable_changed:restore_aftermath_shown'
+            && m.condition.includes(flag));
+        assert.ok(mp);
+        const run = (extra) => {
+            window.gameState.globalVariables = { ward_nurse_ko: false, [flag]: true, ...extra };
+            const m = new NPCManager(null, null);
+            m.npcs.set(doyle.id, { id: doyle.id, npcType: 'person' });
+            return m._mappingWouldFire(doyle.id, 'global_variable_changed:restore_aftermath_shown', { ...mp, handlerIndex: 0, cooldown: 0 }, { value: true, name: 'restore_aftermath_shown' }).fire;
+        };
+        assert.equal(run({ bed2_ward_busy: true }), false);
+        assert.equal(run({ bed2_ward_busy: false }), true);
+    });
+}
