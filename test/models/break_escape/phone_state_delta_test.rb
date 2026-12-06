@@ -496,6 +496,21 @@ module BreakEscape
       end
     end
 
+    test 'a stored cursor of 200 over an empty history: a delta at 180 is refused (the overlap is wholly outside the window) and the cursor stays' do
+      # With stored rows the overlap loop would refuse a short add by itself; only a contact whose
+      # stored history is empty leaves the `skip > add.length` guard as the sole check.
+      @game.player_state['phoneState'] = { 'dev' => { 'history' => [], 'currentKnot' => 'k' } }
+      @game.player_state['phoneSeq'] = { 'dev' => 200 }
+      [nil, [row('one', 5)]].each do |add|
+        entry = { 'seq' => 180 }
+        entry['add'] = add if add
+        merge('dev' => entry)
+        assert_equal ['dev'], result[:resync], add.inspect
+        assert_equal 200, @game.phone_seq_for('dev', stored)
+        assert_empty stored['history']
+      end
+    end
+
     test 'a stored cursor of 1,000,100 and a delta at that seq is refused by the bound' do
       @game.player_state['phoneState'] = { 'dev' => { 'history' => rows(2) } }
       @game.player_state['phoneSeq'] = { 'dev' => 1_000_100 }
