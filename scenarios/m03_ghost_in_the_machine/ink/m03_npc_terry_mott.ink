@@ -460,8 +460,9 @@ Terry Mott: What do you need from me?
     Terry Mott: But she pays well, so I don't ask questions.
     -> coop_hub
 * [Have you noticed anything unusual? Strange visitors? Odd hours?]
-    Terry Mott: More late meetings lately. Last week, some bloke who didn't give a name and didn't want telling twice.
+    Terry Mott: More late meetings lately. Last week, some bloke who wouldn't give a name. Didn't like being asked.
     Terry Mott: And Ms. Sterling's had a packed bag under her desk since Tuesday. Didn't think anything of it till now.
+    Terry Mott: And Mr Foster's been sat in his office with the lights off since the evening.
     ~ guard_influence = guard_influence + 5
     # influence_increased
     -> coop_hub
