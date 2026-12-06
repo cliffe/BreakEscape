@@ -10,6 +10,10 @@
 // A mode that cannot run its checks prints RESULT <mode>: SKIPPED and exits 3, never "all checks passed".
 // Each mode needs a FRESH game of scenarios/test_objectives (tools/playtest/new-game.sh test_objectives), except reload-start (a fresh test-tesseract-probes game)
 // and lost-conclusion (a fresh test_conclude_race game).
+// lost-second (the first final_task POST let through, a later one lost, to exercise the conclude-race re-post branch) is NOT built:
+// that branch needs the server to answer `warning` to the first POST, which only happens when the global sync has not landed first,
+// and the engine orders that sync before the POST (scenarioGatesOnGlobals). Producing it would mean blocking the state-sync route,
+// which is forcing the race, not real input. That branch stays unit-tested (objectives-retry-lost-answer.test.mjs, R1 m1, R2 m2).
 // Setup (not done by this script): a keyless server from the worktree, never on 3000/3001/3002/3085/3086:
 //   tools/playtest/start-keyless-server.sh <port>
 //   BE_SPRITE=<key> PLAYTEST_PORT=<port> tools/playtest/new-game.sh test_objectives   (restore the owner's sprite after)
@@ -28,6 +32,7 @@ const out = arg('--out', null);
 const RETRY_AFTER = Number(arg('--retry-after', 0));
 const shotDir = arg('--shots', null);
 const consoleErrs = [];
+let conclLogs = 0; // console lines "Mission concluded via aim:" (the manager, once per conclusion that passes its guard)
 let replayLogs = 0; // console lines "Replaying mission conclusion screen on reload" (main.js)
 const DELAYS_S = [5, 10, 20, 40, 60]; // the plan's backoff schedule (3.7), in seconds
 
@@ -454,12 +459,14 @@ async function modeLostConclusion(page) {
     // A reload replays the conclusion once.
     // The reload replay runs during page load, before any event counter can be installed, so it is counted by its console line.
     const replaysBefore = replayLogs;
+    const conclsBefore = conclLogs;
     await page.reload({ waitUntil: 'domcontentloaded' });
     await ready(page);
     const back = await until(async () => (await successScreens(page)) >= 1, 25000, 300);
     check(back, 'after a reload the success screen is replayed');
     await sleep(5000);
     check(await successScreens(page) === 1 && replayLogs - replaysBefore === 1, `after the reload: one screen (${await successScreens(page)}) and one replay (${replayLogs - replaysBefore})`);
+    check(conclLogs - conclsBefore === 1, `across the reload the manager concluded exactly once (${conclLogs - conclsBefore} "Mission concluded via aim:" lines)`);
   } finally {
     clearInterval(sampler);
     state.blocking = false;
@@ -490,7 +497,7 @@ const browser = await chromium.launch({ headless: true, executablePath: exe || u
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(page);
-  page.on('console', (m) => { if (/Replaying mission conclusion screen on reload/.test(m.text())) replayLogs++; if (['error', 'warning'].includes(m.type()) || /Reconcil/i.test(m.text())) { consoleErrs.push(`${ts()} ${m.type()} ${m.text().slice(0, 200)}`); } });
+  page.on('console', (m) => { if (/Replaying mission conclusion screen on reload/.test(m.text())) replayLogs++; if (/Mission concluded via aim:/.test(m.text())) conclLogs++; if (['error', 'warning'].includes(m.type()) || /Reconcil/i.test(m.text())) { consoleErrs.push(`${ts()} ${m.type()} ${m.text().slice(0, 200)}`); } });
   page.on('pageerror', (e) => consoleErrs.push(`${ts()} pageerror ${String(e).slice(0, 200)}`));
   await page.route(routePred, routeHandler);
   if (mode === '429two') { state.kind = '429'; state.taskIds = ['explore_reception', 'unlock_office']; state.blocking = true; state.hits = 0; }
@@ -512,3 +519,4 @@ try {
   await browser.close();
 }
 if (failed) process.exitCode = 1;
+else if (skipped) process.exitCode = 3; // a skipped mode never exits 0

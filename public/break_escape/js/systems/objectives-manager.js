@@ -1554,9 +1554,14 @@ export class ObjectivesManager {
           // The re-post's answer was lost (it may have concluded the mission on the server): do not
           // finish the task locally, or nothing would post it again. Queue it; the queue's re-post
           // gets "Already completed" with missionConcludedAt and takes the branch above.
+          // The throttle marks are set as in the ordinary failure branch, so a 429 here is waited out like any other.
+          // The answered first POST cleared _retryAttempts, so each such cycle restarts at the 5 s step; that is
+          // bounded, because a second answered POST in a row ends the branch.
           task.status = 'active';
           this.replayPendingPickups(task);
-          this.enqueueRetry(taskId, { transient: true });
+          this._lastThrottled = !!retry.throttled;
+          if (retry.throttled) this._throttledIds.add(taskId); else this._throttledIds.delete(taskId);
+          this.enqueueRetry(taskId, { transient: !retry.retryable });
           return;
         }
         if (retry.missionConcluded) {
@@ -2566,6 +2571,8 @@ export class ObjectivesManager {
    * Reset all objectives to initial state
    */
   reset() {
+    this._conclusionHandled = false;
+    this._pendingConclusionTaskId = null;
     this.aims.forEach(aim => {
       aim.status = aim.originalStatus || 'active';
       aim.completedAt = null;

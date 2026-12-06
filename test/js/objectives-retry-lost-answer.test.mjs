@@ -194,7 +194,18 @@ test('R1 m1 a conclude-race re-post whose answer is lost is queued, not finished
   assert.equal(h.count('conclude_t'), 3);
   assert.equal(h.m.taskIndex.conclude_t.status, 'completed');
   assert.equal(concluded(h), 1, 'the lost conclusion is replayed');
+  assert.equal(h.eventCount('objective_task_completed'), 1, 'one completion event, no double');
   assert.equal(h.m.retryQueue.size, 0);
+});
+
+test('R2 m2 a throttled conclude-race re-post is queued with the throttle marks', async (t) => {
+  const h = makeHarness((id, n) => (n === 1 ? WARN : { success: false, transient: true, throttled: true }), { aims: [concludingAim()], delays: [] });
+  t.after(h.stop);
+  await h.m.completeTask('conclude_t');
+  assert.equal(h.m.taskIndex.conclude_t.status, 'active');
+  assert.ok(h.m.retryQueue.has('conclude_t'), 'queued');
+  assert.ok(h.m._throttledIds.has('conclude_t'), 'marked throttled');
+  assert.equal(h.m._lastThrottled, true);
 });
 
 test('R1 m1 a conclude-race re-post that works still concludes once (the old path)', async (t) => {
@@ -217,9 +228,10 @@ test('R1 m2 a replay followed by the ordinary conclusion answer shows one ending
   assert.equal(concluded(h), 1, 'the second handleMissionConcluded did nothing');
 });
 
-test('R1 m2 a reload replay (replay:true) still runs on a page that has not handled a conclusion', async (t) => {
+test('R1 m2 a reload replay (replay:true) is exempt from the handled mark', async (t) => {
   const h = makeHarness(() => OK, { aims: [concludingAim()], delays: [] });
   t.after(h.stop);
+  h.m._conclusionHandled = true; // as if an earlier call had run: only the replay:true exemption lets this one through
   h.m.handleMissionConcluded(h.m.aimIndex.ending, { replay: true });
   assert.equal(concluded(h), 1);
 });
@@ -254,8 +266,10 @@ test('R1 m4a a normal conclusion, then another task answered Already completed w
 test('R1 m4b one answer carrying both missionConcluded and missionConcludedAt concludes once', async (t) => {
   const h = makeHarness(() => ({ ...AT, message: 'Already completed', missionConcluded: true }), { aims: [concludingAim()], delays: [] });
   t.after(h.stop);
+  openScene(h);
   await h.m.completeTask('conclude_t');
   assert.equal(concluded(h), 1);
+  assert.equal(h.m._pendingConclusionTaskId, null, 'the missionConcluded branch ran first, nothing is held for a replay');
 });
 
 test('R1 n1 a normal conclusion clears a held replay id', async (t) => {
