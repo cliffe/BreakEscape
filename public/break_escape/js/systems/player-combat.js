@@ -25,22 +25,40 @@ export function punchConeHalfAngle() {
 
 const CLICK_KICK_SLACK = 16; // px of extra reach for a chair the player clicked
 
+/** True when the NPC's sprite is a static prop (staticSprite: a patient in a bed). */
+function isStaticNpc(npcId, npcSprite) {
+  if (npcSprite) return npcSprite._staticNpc === true; // the sprite the swing already holds
+  for (const roomId in window.rooms || {}) {
+    for (const sprite of window.rooms[roomId]?.npcSprites || []) {
+      if (sprite?.npcId === npcId) return sprite._staticNpc === true;
+    }
+  }
+  const npc = window.npcManager?.getNPC?.(npcId); // the manager stores the sprite as _sprite
+  return (npc?._sprite || npc?.sprite)?._staticNpc === true;
+}
+
 /**
  * One punch landing on one NPC: a calm NPC turns hostile and emits npc_attacked:<id>, then damage.
  * Shared by the ordinary swing and the fresh hit after a deduction fight confirm (EP1), which
  * re-checks that the NPC can still be hit (not KO, not koImmune) and reads its hostility afresh.
  */
-function landPunch(combat, npcId, damage, wasHostile) {
+export function landPunch(combat, npcId, damage, wasHostile, npcSprite) {
   const hostile = window.npcHostileSystem;
   if (!hostile) return;
   if (wasHostile === undefined) {
     if (hostile.isNPCKO(npcId) || hostile.isNPCKOImmune?.(npcId)) return;
     wasHostile = hostile.isNPCHostile(npcId);
   }
-  // If NPC is not hostile, convert them to hostile
+  // If NPC is not hostile, convert them to hostile, unless it is a static prop sprite (a patient
+  // in a bed): it cannot fight back, and a hostile patient could never be talked to again
+  // (threat music, fight-mode input, "past talking"). Damage and the event still happen.
   if (!wasHostile) {
-    console.log(`💢 Player attacked non-hostile NPC ${npcId} - converting to hostile!`);
-    hostile.setNPCHostile(npcId, true);
+    if (isStaticNpc(npcId, npcSprite)) {
+      console.log(`💢 Player attacked static NPC ${npcId} - staying calm (cannot fight back)`);
+    } else {
+      console.log(`💢 Player attacked non-hostile NPC ${npcId} - converting to hostile!`);
+      hostile.setNPCHostile(npcId, true);
+    }
     // NPC behavior system automatically detects hostile state changes
 
     // Emit specific event so handler NPCs (e.g. Agent 0x99) can react
@@ -524,8 +542,8 @@ export class PlayerCombat {
             if (!r || r.started !== true) return;
             // The confirm can stay up while the suspect walks off: the verdict stands and the fight is on,
             // but the fresh hit only lands when they are still in reach (EP1-R1-3)
-            if (this.stillInReach(nearest.npcSprite, punchRange)) landPunch(this, nearest.npcId, punchDamage);
-            else landPunch(this, nearest.npcId, 0);
+            if (this.stillInReach(nearest.npcSprite, punchRange)) landPunch(this, nearest.npcId, punchDamage, undefined, nearest.npcSprite);
+            else landPunch(this, nearest.npcId, 0, undefined, nearest.npcSprite);
           }).catch((e) => console.warn('Fight confirm failed', e));
         }
         return;
@@ -533,7 +551,7 @@ export class PlayerCombat {
     }
 
     for (const h of hits) {
-      landPunch(this, h.npcId, punchDamage, h.isHostile);
+      landPunch(this, h.npcId, punchDamage, h.isHostile, h.npcSprite);
       hitCount++;
     }
 
