@@ -132,8 +132,8 @@ test('a letter plus digit first word keeps its digit (aes_h2_detector1)', () => 
 });
 
 test('pc10_locked: digits strip from the inner word, locked stays', () => {
-    assert.equal(decorDisplayName('pc10_locked'), 'Pc locked');
-    assert.equal(describeDecor('pc10_locked'), 'A pc locked.');
+    assert.equal(decorDisplayName('pc10_locked'), 'PC locked');
+    assert.equal(describeDecor('pc10_locked'), 'A PC locked.');
 });
 
 test('se_ prefix does not eat words that merely start with se', () => {
@@ -167,13 +167,13 @@ test('rule 2: file fragments after the first word drop, as whole tokens only', (
     assert.equal(decorDisplayName('chair-white-2-rotate6'), 'White chair');
     assert.equal(decorDisplayName('plant-large11-top-ani3'), 'Large plant');
     assert.equal(decorDisplayName('m09_shelves_flip1'), 'Shelves');
-    assert.equal(decorDisplayName('planter-fig1-top-ani1'), 'Planter fig');
+    assert.equal(decorDisplayName('planter-fig1-top-ani1'), 'Fig planter');
     // negatives: first word kept; real nouns that contain a fragment are not cut
     assert.equal(decorDisplayName('top_shelf1'), 'Top shelf');
     assert.equal(decorDisplayName('flip_chart1'), 'Flip chart');
     assert.equal(decorDisplayName('rotate'), 'Rotate');
     assert.equal(decorDisplayName('laptop1'), 'Laptop');
-    assert.equal(decorDisplayName('desktop_pc1'), 'Desktop pc');
+    assert.equal(decorDisplayName('desktop_pc1'), 'Desktop PC');
     assert.equal(decorDisplayName('animal_statue1'), 'Animal statue');
     assert.equal(decorDisplayName('topiary1'), 'Topiary');
 });
@@ -196,7 +196,7 @@ test('rule 3: a colour or size word moves before a noun-first key', () => {
     // low is not a describer: thermometer_low sits beside thermometer_high
     assert.equal(decorDisplayName('thermometer_low'), 'Thermometer low');
     assert.equal(decorDisplayName('thermometer_high'), 'Thermometer high');
-    assert.equal(decorDisplayName('m09_mesh_low1'), 'Mesh low');
+    assert.equal(decorDisplayName('m09_mesh_low1'), 'Low mesh');
     // plural nouns get the same name; the article is fixed in describeDecor (below)
     assert.equal(decorDisplayName('aes_lockers_grey1'), 'Grey lockers');
     assert.equal(decorDisplayName('white_board1'), 'White board');
@@ -264,20 +264,22 @@ test('sweep: every map image key gives a clean name and observation', () => {
     for (const key of keys) {
         const { name, observations } = asRoomsJsDoes(key);
         assert.ok(name.length > 0, `${key} empty`);
-        assert.doesNotMatch(name, /[_-]/, `${key} -> ${name}`);
+        // compound words keep their hyphen (X-ray, check-in, half-stocked); a raw key separator does not
+        assert.doesNotMatch(name, /_|^-|-$|\s-|-\s/, `${key} -> ${name}`);
         assert.doesNotMatch(name, /\d$/, `${key} -> ${name}`);
         assert.doesNotMatch(name, /\./, `${key} -> ${name}`);
         assert.doesNotMatch(name.split(' ').slice(1).join(' '), /\b(rotate|ani|sheet|displacement|misc)\b/i, `${key} -> ${name}`);
         assert.ok(name.split(' ')[0].length > 1, `${key} -> ${name} one-letter first word`);
-        assert.doesNotMatch(observations, /[_-]/, `${key} -> ${observations}`);
-        assert.doesNotMatch(observations, /^A [aeiou]|^An [^aeiou]/i, `${key} -> ${observations}`);
+        assert.doesNotMatch(observations, /_|^-|-\.$|\s-|-\s/, `${key} -> ${observations}`);
+        // acronyms spoken as letters (An SIS, An HV) follow the letter's sound, so skip all-capital first words
+        if (!/^(A|An) [A-Z]{2,}\b/.test(observations)) assert.doesNotMatch(observations, /^A [aeiou]|^An [^aeiou]/i, `${key} -> ${observations}`);
     }
 });
 
 // Follow-up 2: trailing describers, spelled-out variants and plural/mass articles.
 const REAL_KEYS_WITH_TRAILING_DESCRIBER = [
     ['aes_cabinet_dark1', 'Dark cabinet'],
-    ['aw_chairs_stacked_slate1', 'Slate chairs stacked'],
+    ['aw_chairs_stacked_slate1', 'Stacked slate chairs'],
     ['beanbag_orange1', 'Orange beanbag'],
     ['beanbag_teal1', 'Teal beanbag'],
     ['bedside_cabinet_slim1', 'Slim bedside cabinet'],
@@ -287,8 +289,8 @@ const REAL_KEYS_WITH_TRAILING_DESCRIBER = [
     ['cafe_table_round1', 'Round cafe table'],
     ['chair-darkgray-1-rotate3', 'Dark grey chair'],
     ['chair-darkgreen-2', 'Dark green chair'],
-    ['chair-waiting-left-1', 'Chair waiting'],
-    ['chair-waiting-right-1', 'Chair waiting'],
+    ['chair-waiting-left-1', 'Waiting room chair'],
+    ['chair-waiting-right-1', 'Waiting room chair'],
     ['door_side_sheet_32', 'Door'],
     ['exec_chair_back1', 'Executive chair back'],
     ['exec_chair_black1', 'Black executive chair'],
@@ -314,10 +316,10 @@ const REAL_KEYS_WITH_TRAILING_DESCRIBER = [
     // not changed: states, names and floor keys keep their words
     ['room_qdc_open', 'Room qdc open'],
     ['room_se_charcoal', 'Room se charcoal'],
-    ['m09_mesh_low1', 'Mesh low'],
-    ['usb_storage_swivel_taken1', 'Usb storage swivel taken'],
+    ['m09_mesh_low1', 'Low mesh'],
+    ['usb_storage_swivel_taken1', 'USB storage swivel taken'],
     ['fire_door_propped1', 'Fire door propped'],
-    ['bed_mr_ahmed', 'Bed mr ahmed'],
+    ['bed_mr_ahmed', "Mr Ahmed's bed"],
 ];
 
 test('follow-up 2: trailing describers move to the front, variants drop', () => {
@@ -330,10 +332,10 @@ test('follow-up 2: article is "Some" for plurals and mass nouns, a/an for one th
         ['office-misc-headphones', 'Some headphones.'],
         ['servers', 'Some servers.'],
         ['aes_lockers_grey1', 'Some grey lockers.'],
-        ['lodge_gb_coat_hooks1', 'Some lodge gb coat hooks.'],
+        ['lodge_gb_coat_hooks1', 'Some coat hooks.'],
         ['pegboard_tools1', 'Some pegboard tools.'],
-        ['chairs_stacked1', 'Some chairs stacked.'],
-        ['m09_shelves_half1', 'Some shelves half.'],
+        ['chairs_stacked1', 'Some stacked chairs.'],
+        ['m09_shelves_half1', 'Some half-stocked shelves.'],
         ['notes', 'Some notes.'],
         ['uni_bunting1', 'Some bunting.'],
         ['scissors', 'Some scissors.'],
@@ -342,8 +344,8 @@ test('follow-up 2: article is "Some" for plurals and mass nouns, a/an for one th
         // one thing: singular -s words, abbreviations, and a labelled first word
         ['glass', 'A glass.'],
         ['water_glass1', 'A water glass.'],
-        ['ups_cabinet1', 'An ups cabinet.'],
-        ['pcs_cabinet1', 'A pcs cabinet.'],
+        ['ups_cabinet1', 'A UPS cabinet.'],
+        ['pcs_cabinet1', 'A PCs cabinet.'],
         ['lw_sign_accounts1', 'A sign accounts.'],
         ['hq_poster_ears1', 'A poster ears.'],
         ['room_hq_servers', 'A room hq servers.'],
@@ -370,7 +372,7 @@ function allDecorKeys() {
 test('follow-up 2: every asset key gives a non-empty clean name with no describer left at the end', () => {
     const keys = allDecorKeys();
     assert.ok(keys.length > 900, `found ${keys.length} keys`);
-    const trailing = /^(white|black|grey|gray|red|blue|green|brown|charcoal|slate|cream|orange|teal|purple|yellow|pink|dark|darkgray|darkgreen|large|small|tall|slim|round|left|right|side|one|two|three|alpha|beta)$/i;
+    const trailing = /^(stacked|taped|empty|mahogany|steel|white|black|grey|gray|red|blue|green|brown|charcoal|slate|cream|orange|teal|purple|yellow|pink|dark|darkgray|darkgreen|large|small|tall|slim|round|left|right|side|one|two|three|alpha|beta)$/i;
     for (const key of keys) {
         const name = decorDisplayName(key);
         assert.ok(name.length > 0, `${key} empty`);
@@ -381,6 +383,58 @@ test('follow-up 2: every asset key gives a non-empty clean name with no describe
         if (words.length > 1 && !/^room /i.test(name)) {
             assert.doesNotMatch(words[words.length - 1], trailing, `${key} -> ${name}`);
         }
-        assert.match(describeDecor(key), /^(A|An|Some) [^ ].*\.$/, key);
+        assert.match(describeDecor(key), /^((A|An|Some) |(Mr|Mrs|Ms|Dr) [^ ]+'s )[^ ].*\.$/, key);
     }
+});
+
+// Follow-up 3: the leftovers from follow-up 2 and an acronym/proper-name pass.
+test('follow-up 3: the six reported names', () => {
+    const cases = {
+        aw_chairs_stacked_slate1: 'Stacked slate chairs',
+        chairs_stacked1: 'Stacked chairs',
+        exec_desk_mahogany1: 'Mahogany executive desk',
+        'chair-waiting-left-1': 'Waiting room chair',
+        'chair-waiting-right-1': 'Waiting room chair',
+        m09_shelves_half1: 'Half-stocked shelves',
+        lodge_gb_coat_hooks1: 'Coat hooks',
+        lodge_gb_robe_hooks1: 'Robe hooks',
+        lodge_pew1: 'Lodge pew',
+    };
+    for (const [key, want] of Object.entries(cases)) assert.equal(decorDisplayName(key), want, key);
+    assert.equal(describeDecor('m09_shelves_half1'), 'Some half-stocked shelves.');
+    assert.equal(describeDecor('lodge_gb_coat_hooks1'), 'Some coat hooks.');
+});
+
+test('follow-up 3: acronyms keep their capitals as whole words only', () => {
+    const cases = {
+        pc_locked: 'PC locked', 'cctv-camera': 'CCTV camera', usb_bowl1: 'USB bowl', tv: 'TV', it_notice1: 'IT notice',
+        crypto_atm1: 'Crypto ATM', ups_cabinet1: 'UPS cabinet', ppe_rack1: 'PPE rack', 'keycard-ceo': 'CEO keycard',
+        rogue_ap_pot: 'Rogue AP pot', pcs_cabinet1: 'PCs cabinet', hq_id_badge1: 'ID badge', desk_ceo1: 'CEO desk',
+        // whole words only: these contain acronym letters but are ordinary words
+        desktop1: 'Desktop', laptop1: 'Laptop', tvstand1: 'Tvstand', capacity1: 'Capacity', pcb1: 'Pcb',
+    };
+    for (const [key, want] of Object.entries(cases)) assert.equal(decorDisplayName(key), want, key);
+    assert.equal(describeDecor('ups_cabinet1'), 'A UPS cabinet.');
+    assert.equal(describeDecor('ats_cover1'), 'An ATS cover.');
+    assert.equal(describeDecor('pc_off1'), 'A PC off.');
+    assert.equal(describeDecor('hv_sign1'), 'An HV sign.');
+    assert.equal(describeDecor('scada_sign1'), 'A SCADA sign.');
+    // floor keys keep their set codes as they were
+    assert.equal(decorDisplayName('room_hq_archives'), 'Room hq archives');
+});
+
+test('follow-up 3: other names fixed by the same rules', () => {
+    const cases = {
+        'bed-empty-rotate1': 'Empty bed', box_taped1: 'Taped box', filing_cabinet_steel1: 'Steel filing cabinet',
+        qdc_filing_steel1: 'Steel filing cabinet', m10_steel_bench1: 'Steel bench', bed_mr_ahmed: "Mr Ahmed's bed",
+        bed_mrs_kowalski: "Mrs Kowalski's bed", logo_merrin_sallow: 'Merrin Sallow logo', keycard_security: 'Security keycard',
+        'plant-flat-pot1': 'Potted plant', printer_3d: '3D printer', doctors_bag1: "Doctor's bag", checkin_kiosk1: 'Check-in kiosk',
+        hivis_hook1: 'Hi-vis hook', xray1: 'X-ray', sanitizer_stand1: 'Sanitiser stand', shutter_ctrl1: 'Shutter control',
+        elec_cabinet1: 'Electrical cabinet', banner_soc1: 'SOC banner', notes_postit1: 'Notes post-it',
+        room_aw_quayholt: 'Room aw quayholt',
+    };
+    for (const [key, want] of Object.entries(cases)) assert.equal(decorDisplayName(key), want, key);
+    assert.equal(describeDecor('bed_mr_ahmed'), "Mr Ahmed's bed.");
+    assert.equal(describeDecor('aw_brightwell_range1'), 'A Brightwell range.');
+    assert.equal(describeDecor('bed-empty-rotate1'), 'An empty bed.');
 });
