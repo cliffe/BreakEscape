@@ -285,9 +285,7 @@ export default class NPCManager {
     this._phoneStateSent = new Map(); // npcId -> JSON last confirmed saved (markPhoneStateSynced)
     // Phone delta sync (PHONE_STATE_DELTA_SYNC_PLAN 3.5). A contact has an ack record only while the
     // server has stated a cursor for it; without one its thread goes up in the whole form.
-    this._phoneAck = new Map();        // npcId -> { acked, base, prefixKey, unread:Set, fields }
-    this._phoneNeedsWhole = new Set(); // npcIds that must go as a whole form until one is confirmed
-    this._phoneWire = new WeakMap();   // exported wire entry -> { kind, key, ack, carried }
+    // _phoneAck, _phoneNeedsWhole and _phoneWire are created on first use (getters below)
     this._npcVisibility = new Map(); // npcId -> bool, set by setVisible; saved and applied on register (N2)
     
     // OPTIMIZATION: Cache InkEngine instances and fetched stories
@@ -3599,6 +3597,11 @@ export default class NPCManager {
   _phoneRows(npc) {
     return this._phoneRowsFrom(this.conversationHistory.get(npc.id) || []);
   }
+
+  // Delta sync state, created on first use so a manager built without the constructor still works
+  get _phoneAck() { return this.__phoneAck || (this.__phoneAck = new Map()); }               // npcId -> { acked, base, prefixKey, unread:Set, fields }
+  get _phoneNeedsWhole() { return this.__phoneNeedsWhole || (this.__phoneNeedsWhole = new Set()); } // ids that must go whole until one is confirmed
+  get _phoneWire() { return this.__phoneWire || (this.__phoneWire = new WeakMap()); }         // wire entry -> { kind, key, ack, carried }
 
   /** Filter and map message rows exactly as the server's sanitiser keeps them. */
   _phoneRowsFrom(list) {
