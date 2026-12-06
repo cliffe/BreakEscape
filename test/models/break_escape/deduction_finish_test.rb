@@ -358,5 +358,54 @@ module BreakEscape
       s['music']['events'][0]['credits'] << { 'text' => 'x', 'condition' => 'globalVars.case_credits' }
       assert_equal false, won(game_for(s))['finishEnds']
     end
+
+    # Restart after conclusion (slice 1b): Finish follows the run, not the host's column.
+    test 'a Finish that concludes leaves the restart key false' do
+      game = game_for(scenario)
+      won(game)
+      assert_equal 'wrap_up', finish(game)['serverMissionConcluded']
+      assert_equal false, game.reload.player_state[Game::RUN_RESTARTED_KEY]
+    end
+
+    test 'a restarted run: a Finish that concludes reports it, the column stays, the key ends false' do
+      game = game_for(scenario)
+      won(game)
+      finish(game)
+      first_at = game.reload.mission_concluded_at
+      game.reset_player_state!
+      assert_equal true, game.reload.player_state[Game::RUN_RESTARTED_KEY]
+
+      won(game)
+      body = finish(game)
+      assert_equal 'wrap_up', body['serverMissionConcluded']
+      game.reload
+      assert_equal false, game.player_state[Game::RUN_RESTARTED_KEY]
+      assert_equal first_at, game.mission_concluded_at
+    end
+
+    test 'a repeated Finish reports serverMissionConcluded on a concluded run and not on a restarted one' do
+      game = game_for(scenario)
+      won(game)
+      assert_equal 'wrap_up', finish(game)['serverMissionConcluded']
+      assert_equal 'wrap_up', finish(game)['serverMissionConcluded'], 'concluded run: re-sent'
+
+      game.reload
+      game.player_state[Game::RUN_RESTARTED_KEY] = true
+      game.save!
+      assert_nil finish(game)['serverMissionConcluded'], 'restarted run: not reported'
+    end
+
+    test 'backstop: Finish on an old reset row stamps true first, and a Finish that cannot conclude leaves it' do
+      game = game_for(scenario(gate: %w[ink_gate]))
+      won(game)
+      game.update_columns(mission_concluded_at: 1.hour.ago, status: 'completed', completed_at: 1.hour.ago)
+      game = Game.find(game.id)
+      assert_not game.player_state.key?(Game::RUN_RESTARTED_KEY)
+      assert_not game.run_concluded?, 'fixture reads in play: every entry is later than the column'
+
+      first = finish(game)
+      assert_nil first['serverMissionConcluded']
+      assert_equal true, game.reload.player_state[Game::RUN_RESTARTED_KEY]
+    end
   end
 end
