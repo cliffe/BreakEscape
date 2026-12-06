@@ -1576,6 +1576,10 @@ module BreakEscape
     def credits_game(objectives, concluded: true)
       @game.mission_concluded_at = concluded ? Time.current : nil
       @game.scenario_data = { 'startRoom' => 'reception', 'rooms' => {}, 'objectives' => objectives }
+      # A real concluded row has its conclusion aim completed (legacy rule 2 of run_concluded?).
+      if concluded
+        @game.player_state['objectivesState'] = { 'aims' => { 'finish' => { 'status' => 'completed' } }, 'tasks' => {} }
+      end
       @game
     end
 

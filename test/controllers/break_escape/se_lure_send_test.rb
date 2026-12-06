@@ -307,6 +307,36 @@ module BreakEscape
       assert_nil globals['lure_forum_landed']
     end
 
+    # Restart after conclusion (slice 1b). The scenario declares no conclusion aim, so the column-only
+    # test above reads concluded through legacy rule 1; these three use the key.
+    test 'a restarted run is not refused with case_closed' do
+      build(holding_host)
+      @game.update_columns(mission_concluded_at: Time.current, status: 'completed', completed_at: Time.current)
+      @game.player_state[Game::RUN_RESTARTED_KEY] = true
+      @game.save!
+      body = lure
+      assert_response :ok
+      assert_equal true, body['landed']
+    end
+
+    test 'a concluded run (key false) is refused with case_closed' do
+      build(holding_host)
+      @game.update_columns(mission_concluded_at: Time.current)
+      @game.player_state[Game::RUN_RESTARTED_KEY] = false
+      @game.save!
+      body = lure
+      assert_response :unprocessable_entity
+      assert_equal 'case_closed', body['reason']
+    end
+
+    test 'a host Finish (status completed, no conclusion) is refused with case_closed' do
+      build(holding_host)
+      @game.update_columns(status: 'completed')
+      body = lure
+      assert_response :unprocessable_entity
+      assert_equal 'case_closed', body['reason']
+    end
+
     test 'no grant while the member the grant opens is knocked out' do
       build(holding_host.merge('encounteredNPCs' => ['ded_a'], 'npcHostility' => { 'ded_a' => { 'ko' => true } }))
       body = lure
