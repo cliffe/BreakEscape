@@ -1,0 +1,21 @@
+{
+  "key": "a0618da79ba31ea97cfdb4bbf0afae4b",
+  "npc": "ghost",
+  "text": "Either way this one is public. Every other hospital on my list reads about it, and pays the day my note arrives.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:52:54Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/a0618da79ba31ea97cfdb4bbf0afae4b.mp3",
+    "clean_md5": "dfbb6f37b05f0f1a1c1ec1faba92b8d4",
+    "baked_md5": "88106f6566eb8ba4fd6bc716f4292b40",
+    "baked": "2026-12-06"
+  }
+}

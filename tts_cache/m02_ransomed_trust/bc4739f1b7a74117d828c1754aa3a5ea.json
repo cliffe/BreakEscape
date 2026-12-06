@@ -1,0 +1,13 @@
+{
+  "key": "bc4739f1b7a74117d828c1754aa3a5ea",
+  "npc": "narrator",
+  "text": "He reads the statement twice, then folds it carefully.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T06:00:31Z"
+}

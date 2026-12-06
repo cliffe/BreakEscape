@@ -1,0 +1,21 @@
+{
+  "key": "d9e7969b189eef17c1bd4011e70e8cab",
+  "npc": "ghost",
+  "text": "It costs them a night they'll answer questions about for two years. It costs me a fee.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:53:51Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/d9e7969b189eef17c1bd4011e70e8cab.mp3",
+    "clean_md5": "a5f02d4cec2bd58affdd9fbc6952c409",
+    "baked_md5": "dfc4a55191d1d8cbf0f408bae5eb3584",
+    "baked": "2026-12-06"
+  }
+}

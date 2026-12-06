@@ -1,0 +1,13 @@
+{
+  "key": "ede8d8172c90746e72387dd1d3898201",
+  "npc": "ward_nurse",
+  "text": "A drift across three readings. The screen would have flagged it orange at ten past. Priya will see it at half past, when she gets back round.",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:58:04Z"
+}

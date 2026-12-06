@@ -1,0 +1,13 @@
+{
+  "key": "bc2bae0d48ff71b5265cb71c941f8f8a",
+  "npc": "narrator",
+  "text": "He glances at the bare patch by the monitor where the list was.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:59:34Z"
+}

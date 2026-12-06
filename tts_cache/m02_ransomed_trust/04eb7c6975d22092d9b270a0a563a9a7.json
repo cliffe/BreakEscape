@@ -1,0 +1,21 @@
+{
+  "key": "04eb7c6975d22092d9b270a0a563a9a7",
+  "npc": "ghost",
+  "text": "After tonight every one of them knows what arguing with me costs.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:52:30Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/04eb7c6975d22092d9b270a0a563a9a7.mp3",
+    "clean_md5": "225fcd3572db930309abbb789946b789",
+    "baked_md5": "eac5cd44a4236bceb4aa77954e6b7681",
+    "baked": "2026-12-06"
+  }
+}

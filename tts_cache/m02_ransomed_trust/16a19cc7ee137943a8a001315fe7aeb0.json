@@ -1,0 +1,13 @@
+{
+  "key": "16a19cc7ee137943a8a001315fe7aeb0",
+  "npc": "ward_nurse",
+  "text": "You caught that pump before I did.",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:58:17Z"
+}

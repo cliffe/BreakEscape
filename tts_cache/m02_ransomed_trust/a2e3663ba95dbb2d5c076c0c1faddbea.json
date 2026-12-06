@@ -1,0 +1,13 @@
+{
+  "key": "a2e3663ba95dbb2d5c076c0c1faddbea",
+  "npc": "receptionist",
+  "text": "But there's four internal phones on this side of the building still working tonight. Three of them are on my desk.",
+  "voice": "Despina",
+  "style": "Night reception coordinator, eleven years on this desk. South London / Multicultural London English accent throughout -- warm, quick, dry. Unflappable on the surface, running on fumes underneath.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:51:35Z"
+}
