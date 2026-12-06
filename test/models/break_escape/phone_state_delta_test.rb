@@ -207,12 +207,19 @@ module BreakEscape
       assert_equal({ 'dev' => 4 }, result[:seq], 'the right triple is accepted')
     end
 
-    test 'fingerprint: a null timestamp matches a row with none, and a float equals the same integer' do
+    test 'fingerprint: timestamp 0 matches a row with none, a null or missing one is refused, and a float equals the same integer' do
       whole('dev', [row('abc')])
-      merge('dev' => { 'seq' => 1, 'after' => ['npc', nil, 3], 'add' => [row('d', 2)] })
+      [['npc', nil, 3], ['npc', 3], ['npc', 1, 3]].each do |bad|
+        merge('dev' => { 'seq' => 1, 'after' => bad, 'add' => [row('d', 2)] })
+        assert_equal ['dev'], result[:resync], bad.inspect
+        assert_equal 1, stored['history'].length
+      end
+      merge('dev' => { 'seq' => 1, 'after' => ['npc', 0, 3], 'add' => [row('d', 2)] })
       assert_equal({ 'dev' => 2 }, result[:seq])
       merge('dev' => { 'seq' => 2, 'after' => ['npc', 2.0, 1], 'add' => [row('e', 3)] })
       assert_equal({ 'dev' => 3 }, result[:seq])
+      merge('dev' => { 'seq' => 3, 'after' => ['npc', 0.0, 1], 'add' => [] }) # row 3 has stamp 3, not 0
+      assert_equal ['dev'], result[:resync]
     end
 
     test 'fingerprint: seq > 0 on a contact whose stored history is empty needs no check' do
@@ -291,7 +298,7 @@ module BreakEscape
       assert_equal({ 'dev' => 2 }, cursor_map, 'a whole form restarts the count over a stale higher value')
       merge('dev' => { 'history' => [], 'pendingCall' => nil })
       assert_nil stored
-      refute cursor_map.key?('dev')
+      assert_nil cursor_map, 'the last contact gone leaves no empty map behind'
     end
 
     test 'a phoneSeq id with no stored contact is pruned on the next phone write; the entry never holds seq' do
@@ -320,7 +327,7 @@ module BreakEscape
                                                            'phoneSeq' => { 'dev' => 3 }))
       assert_equal 6, @game.phone_seq_for('dev', stored)
       assert_equal({ 'dev' => 6 }, @game.phone_seq_map)
-      delta('dev', 6, add: [row('text 7', 1007)])
+      delta('dev', 6, add: [row('text 7', 1007)], after: ['npc', 1006, 6])
       assert_equal 7, stored['history'].length
       assert_equal({ 'dev' => 7 }, result[:seq])
 
@@ -332,7 +339,7 @@ module BreakEscape
     test 'stale cursor map: a read mark maps through the corrected cursor' do
       @game.update!(player_state: @game.player_state.merge('phoneState' => { 'dev' => { 'history' => rows(6) } },
                                                            'phoneSeq' => { 'dev' => 3 }))
-      delta('dev', 6, add: [], read: [5])
+      delta('dev', 6, add: [], read: [5], after: ['npc', 1006, 6])
       assert_equal [false] * 5 + [true], stored['history'].map { |m| m['read'] }
     end
 
@@ -417,12 +424,12 @@ module BreakEscape
 
     test 'pruning: 150 stored + 3 added keeps the last 150 with cursor 153; a later delta at 153 appends' do
       whole('dev', rows(150))
-      delta('dev', 150, add: rows(3, from: 151))
+      delta('dev', 150, add: rows(3, from: 151), after: ['npc', 1150, 8])
       assert_equal 150, stored['history'].length
       assert_equal 'text 4', stored['history'].first['text']
       assert_equal({ 'dev' => 153 }, result[:seq])
       assert_equal 153, cursor_map['dev']
-      delta('dev', 153, add: [row('text 154', 1154)])
+      delta('dev', 153, add: [row('text 154', 1154)], after: ['npc', 1153, 8])
       assert_equal({ 'dev' => 154 }, result[:seq])
       assert_equal 'text 154', stored['history'].last['text']
       assert_equal 150, stored['history'].length
@@ -434,6 +441,116 @@ module BreakEscape
       assert_equal %w[text\ 1 ok ok2], texts
       assert_equal({ 'dev' => 7 }, result[:seq])
       assert_equal 7, @game.phone_seq_for('dev', stored)
+    end
+
+    test 'consumed count: nil members of add never arrive over HTTP (the request parser strips them), so only the model counts them' do
+      # Pinned through the route in phone_delta_sync_test.rb; here only the direct call counts a nil.
+      whole('dev', rows(1))
+      delta('dev', 1, add: [nil, row('ok', 2000)])
+      assert_equal({ 'dev' => 3 }, result[:seq])
+    end
+
+    # ---- corrupt stored state ----
+
+    test 'corrupt stored state: a non-Hash entry is treated as not stored on the delta path' do
+      [['not a hash'], 'text', 5].each do |bad|
+        @game.player_state['phoneState'] = { 'dev' => bad }
+        merge('dev' => { 'seq' => 2, 'after' => ['npc', 1002, 6], 'add' => [row('a', 1)] })
+        assert_equal ['dev'], result[:resync], bad.inspect
+        assert_equal bad, @game.player_state['phoneState']['dev']
+        merge('dev' => { 'seq' => 0, 'add' => [row('a', 1)] }) # seq 0 repairs it
+        assert_equal({ 'dev' => 1 }, result[:seq])
+        assert_equal %w[a], texts
+      end
+    end
+
+    test 'corrupt stored state: non-Hash stored rows and a non-Array history do not raise' do
+      @game.player_state['phoneState'] = { 'dev' => { 'history' => [row('a', 1001), 'junk', nil, row('d', 1004)] } }
+      @game.player_state['phoneSeq'] = { 'dev' => 4 }
+      assert_equal true, merge('dev' => { 'seq' => 4, 'after' => ['npc', 1004, 1], 'add' => [row('e', 1005)], 'read' => [0, 1, 2, 3] })
+      assert_equal({ 'dev' => 5 }, result[:seq])
+      assert_equal %w[a d e], texts
+      # an overlap that reaches a junk row is refused, not raised
+      @game.player_state['phoneState'] = { 'dev' => { 'history' => [row('a', 1001), 'junk'] } }
+      @game.player_state['phoneSeq'] = { 'dev' => 2 }
+      merge('dev' => { 'seq' => 0, 'add' => [row('a', 1001), row('x', 5)] })
+      assert_equal ['dev'], result[:resync]
+      @game.player_state['phoneState'] = { 'dev' => { 'history' => 'nope' } }
+      @game.player_state.delete('phoneSeq')
+      merge('dev' => { 'seq' => 0, 'add' => [row('a', 1)] })
+      assert_equal %w[a], texts
+    end
+
+    # ---- the cursor and the bounds ----
+
+    test 'a stored cursor far above the stored rows: a delta below it is refused with or without rows, and the cursor stays' do
+      @game.player_state['phoneState'] = { 'dev' => { 'history' => rows(10) } }
+      @game.player_state['phoneSeq'] = { 'dev' => 200 }
+      [nil, [row('one', 5)]].each do |add|
+        entry = { 'seq' => 180, 'after' => ['npc', 1010, 7] }
+        entry['add'] = add if add
+        merge('dev' => entry)
+        assert_equal ['dev'], result[:resync], add.inspect
+        assert_equal 200, @game.phone_seq_for('dev', stored)
+        assert_equal 10, stored['history'].length
+      end
+    end
+
+    test 'a stored cursor of 1,000,100 and a delta at that seq is refused by the bound' do
+      @game.player_state['phoneState'] = { 'dev' => { 'history' => rows(2) } }
+      @game.player_state['phoneSeq'] = { 'dev' => 1_000_100 }
+      merge('dev' => { 'seq' => 1_000_100, 'after' => ['npc', 1002, 6], 'add' => [row('x', 1)] })
+      assert_equal ['dev'], result[:resync]
+      assert_equal 2, stored['history'].length
+      assert_equal 1_000_100, @game.phone_seq_for('dev', stored)
+    end
+
+    test 'a save with more than 64 stored contacts stays writable for stored ids and refuses a new one' do
+      @game.player_state['phoneState'] = (1..70).to_h { |i| ["c#{i}", { 'history' => rows(1) }] }
+      assert_equal true, whole('c70', rows(2))
+      assert_equal 70, @game.player_state['phoneState'].size
+      assert_equal 2, stored('c70')['history'].length
+      merge('c1' => { 'seq' => 1, 'after' => ['npc', 1001, 6], 'add' => [row('more', 5)] })
+      assert_equal({ 'c1' => 2 }, result[:seq])
+      assert_equal 70, @game.player_state['phoneState'].size
+      whole('fresh', rows(1))
+      assert_nil stored('fresh')
+      merge('fresh2' => { 'seq' => 0, 'add' => [row('a', 1)] })
+      assert_equal ['fresh2'], result[:resync]
+    end
+
+    # ---- logging ----
+
+    def captured_log
+      original = Rails.logger
+      io = StringIO.new
+      Rails.logger = ActiveSupport::Logger.new(io)
+      yield
+      io.string
+    ensure
+      Rails.logger = original
+    end
+
+    test 'the refused 65th contact is logged for a whole form and a delta, with a cut, inspected id' do
+      merge((1..64).to_h { |i| ["c#{i}", { 'history' => rows(1) }] })
+      hostile = "evil\nFORGED LINE #{'z' * 80}"
+      log = captured_log do
+        whole(hostile, rows(1))
+        merge(hostile => { 'seq' => 0, 'add' => rows(1) })
+      end
+      assert_equal 2, log.lines.grep(/over 64 contacts/).length, log
+      refute_includes log, 'FORGED LINE zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz'
+      refute_match(/^FORGED/, log)
+      refute_includes log, 'z' * 41
+      assert_includes log, 'evil\\nFORGED'
+    end
+
+    test 'nothing is logged for an accepted contact or a refused delta of a stored one' do
+      log = captured_log do
+        whole('dev', rows(1))
+        merge('dev' => { 'seq' => 9, 'add' => [] })
+      end
+      refute_includes log, 'over 64 contacts'
     end
 
     # ---- hostile input ----

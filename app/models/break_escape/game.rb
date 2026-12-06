@@ -7417,7 +7417,10 @@ module BreakEscape
         if entry.key?('history')
           clean = sanitize_phone_state_entry(entry)
           if clean
-            next unless room
+            unless room
+              log_phone_contact_refused(npc_id)
+              next
+            end
 
             merged[npc_id] = clean
             cursors[npc_id] = clean['history'].length
@@ -7453,7 +7456,9 @@ module BreakEscape
         new_map[id] = cursor if cursor != phone_seq_for(id, merged[id])
       end
       player_state['phoneState'] = merged
-      player_state['phoneSeq'] = new_map if new_map != old_map
+      if new_map != old_map
+        new_map.empty? ? player_state.delete('phoneSeq') : player_state['phoneSeq'] = new_map
+      end
       @phone_sync_result = { seq: cursors, resync: resync }
       true
     end
@@ -7492,9 +7497,14 @@ module BreakEscape
       seq = delta['seq']
       return nil if seq.negative? || seq > MAX_PHONE_SEQ
 
+      stored = nil unless stored.is_a?(Hash) # corrupt stored state counts as not stored
+
       add = delta.key?('add') ? delta['add'] : []
       return nil unless add.is_a?(Array) && add.length <= MAX_PHONE_HISTORY_MESSAGES
-      return nil if stored.nil? && !room
+      if stored.nil? && !room
+        log_phone_contact_refused(npc_id)
+        return nil
+      end
 
       history = stored && stored['history'].is_a?(Array) ? stored['history'] : []
       cursor = stored ? phone_seq_for(npc_id, stored) : 0
@@ -7519,15 +7529,15 @@ module BreakEscape
         read_overlap << idx if row['read'] == true
       end
 
-      rebuilt = stored ? stored.deep_dup : {}
+      rebuilt = stored ? stored.except('history').deep_dup : {}
       rows = rebuilt['history'] = history.deep_dup
-      read_overlap.each { |idx| rows[idx]['read'] = true }
+      read_overlap.each { |idx| rows[idx]['read'] = true if rows[idx].is_a?(Hash) }
       if delta['read'].is_a?(Array)
         delta['read'].first(MAX_PHONE_HISTORY_MESSAGES).each do |pos|
           next unless pos.is_a?(Integer)
 
           idx = pos - first_pos
-          rows[idx]['read'] = true if pos < cursor && idx >= 0 && idx < rows.length
+          rows[idx]['read'] = true if idx >= 0 && idx < rows.length && rows[idx].is_a?(Hash)
         end
       end
       rows.concat(add.drop(skip))
@@ -7545,12 +7555,20 @@ module BreakEscape
     end
     private :merge_phone_delta_entry
 
-    # `after` is [type, timestamp or null, text length] of the stored row just before the cursor.
+    # The 65th contact is ignored, not an error; say so in the log without echoing the id raw.
+    def log_phone_contact_refused(npc_id)
+      Rails.logger.warn "[BreakEscape] phoneState: over #{MAX_PHONE_CONTACTS} contacts; new contact #{npc_id.to_s[0, 40].inspect} ignored"
+    end
+    private :log_phone_contact_refused
+
+    # `after` is [type, timestamp, text length] of the stored row just before the cursor. The
+    # timestamp is always a number: 0 when the row has none (a JSON null would be stripped from
+    # the array by the request parser, leaving two elements).
     def phone_fingerprint_matches?(after, row)
       return false unless row.is_a?(Hash) && after.is_a?(Array) && after.length == 3
-      return false unless after[0].is_a?(String) && (after[1].nil? || after[1].is_a?(Numeric)) && after[2].is_a?(Integer)
+      return false unless after[0].is_a?(String) && after[1].is_a?(Numeric) && after[2].is_a?(Integer)
 
-      row['type'] == after[0] && row['timestamp'] == after[1] && row['text'].to_s.length == after[2]
+      row['type'] == after[0] && (row['timestamp'] || 0) == after[1] && row['text'].to_s.length == after[2]
     end
     private :phone_fingerprint_matches?
 

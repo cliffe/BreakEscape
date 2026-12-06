@@ -169,10 +169,59 @@ module BreakEscape
         assert_equal 3, ps.dig('phoneState', 'dev', 'history').length
         assert body['success']
         refute scenario_json.key?('savedPhoneSeq')
-        refute scenario_json.key?('savedPhoneSeq')
         assert scenario_json.key?('savedPhoneState')
       end
       assert scenario_json.key?('savedPhoneSeq')
+    end
+
+    test 'an undated stored row: after [type, 0, length] is accepted over the real route; a null in the array is refused' do
+      undated = { 'type' => 'npc', 'text' => 'abcdef', 'read' => false }
+      sync(clientTs: 1000, phoneState: { 'dev' => { 'history' => [undated] } })
+      assert_nil ps.dig('phoneState', 'dev', 'history', 0, 'timestamp')
+
+      body = sync(clientTs: 1001, phoneState: { 'dev' => { 'seq' => 1, 'after' => ['npc', nil, 6], 'add' => rows(1, from: 2) } })
+      assert_equal ['dev'], body['phoneResync'], 'the null is stripped by the parser, so the array has two members'
+      assert_equal 1, ps.dig('phoneState', 'dev', 'history').length
+
+      body = sync(clientTs: 1002, phoneState: { 'dev' => { 'seq' => 1, 'after' => ['npc', 0, 6], 'add' => rows(1, from: 2) } })
+      assert_equal({ 'dev' => 2 }, body['phoneSeq'])
+      refute body.key?('phoneResync')
+      assert_equal 2, ps.dig('phoneState', 'dev', 'history').length
+    end
+
+    test 'nil members of add are dropped by the request parser, so the cursor counts one fewer than the page sent' do
+      sync(clientTs: 1000, phoneState: { 'dev' => { 'history' => rows(1) } })
+      body = sync(clientTs: 1001, phoneState: { 'dev' => { 'seq' => 1, 'after' => ['npc', 1001, 6],
+                                                           'add' => [nil, 'x', row('text 2', 1002)] } })
+      assert_equal({ 'dev' => 3 }, body['phoneSeq'], 'the nil is gone before the model sees the array: 1 + 2, not 1 + 3')
+      assert_equal ['text 1', 'text 2'], ps.dig('phoneState', 'dev', 'history').map { |m| m['text'] }
+    end
+
+    test 'a pure duplicate over HTTP does not move updated_at' do
+      # No clientTs: a numeric one is recorded in the sync ring, which would move updated_at by itself.
+      sync(phoneState: { 'dev' => { 'history' => rows(3) } })
+      stamp = @game.reload.updated_at
+      body = sync(phoneState: { 'dev' => { 'seq' => 2, 'after' => ['npc', 1002, 6], 'add' => rows(1, from: 3) } })
+      assert_equal({ 'dev' => 3 }, body['phoneSeq'])
+      assert_equal stamp, @game.reload.updated_at
+    end
+
+    test 'a fields-only delta with add [] is accepted and states the cursor' do
+      sync(clientTs: 1000, phoneState: { 'dev' => { 'history' => rows(2) } })
+      body = sync(clientTs: 1001, phoneState: { 'dev' => { 'seq' => 2, 'after' => ['npc', 1002, 6], 'add' => [], 'currentKnot' => 'k1' } })
+      assert_equal({ 'dev' => 2 }, body['phoneSeq'])
+      refute body.key?('phoneResync')
+      assert_equal 'k1', ps.dig('phoneState', 'dev', 'currentKnot')
+      assert_equal 2, ps.dig('phoneState', 'dev', 'history').length
+    end
+
+    test 'with PHONE_DELTA_ANSWERS false a refused delta is still listed in phoneResync' do
+      sync(clientTs: 1000, phoneState: { 'dev' => { 'history' => rows(2) } })
+      with_answers(false) do
+        body = sync(clientTs: 1001, phoneState: { 'dev' => { 'seq' => 9, 'add' => [] } })
+        assert_equal ['dev'], body['phoneResync']
+        refute body.key?('phoneSeq')
+      end
     end
 
     test 'a phone delta that appends a row and patches a field issues no scenario_data load' do
