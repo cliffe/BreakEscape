@@ -2,6 +2,7 @@ VAR kit_defend_done = false
 VAR kit_ep = ""
 VAR kit_key_caught = false
 VAR kit_ca15_out = false  // Synced scenario global
+VAR kit_ca15_attack = false  // Synced scenario global: true only in ca15 (the stick exists there), absent in ca15_defend
 VAR kit_ca15_asked = false
 VAR kit_ca15_stick_choice = ""  // Synced scenario global
 VAR kit_ca15_done = false
@@ -38,12 +39,14 @@ Fatima Begum: Morning. Grab a cold drink from the machine if you're parched.
 -> bye
 
 === ca15 ===
-// "Good call" only when the player chose the hand-in or lost property. A leave (chosen, or the timer's) is
+// "Good call" only when the player chose the hand-in or lost property, or the inbox round caught the stick email and,
+// in ca15 (where the physical stick appears at the step-away), the stick is out. kit_key_caught turns true when the
+// inbox round ends, before the stick exists. ca15_defend has no stick, so it keeps praising on kit_key_caught alone. A leave (chosen, or the timer's) is
 // told as what happened: Chidi took the stick on.
 {
 - kit_ca15_stick_choice == "leave":
     Fatima Begum: Nobody dealt with that stick, so Chidi ended up taking it to Nilesh. It should go to IT unopened. Plugging it in is exactly what they're banking on.
-- kit_key_caught || kit_ca15_stick_choice == "handin" || kit_ca15_stick_choice == "lost":
+- (kit_key_caught && (kit_ca15_out || not kit_ca15_attack)) || kit_ca15_stick_choice == "handin" || kit_ca15_stick_choice == "lost":
     Fatima Begum: Good call on that stick. A found USB goes to IT unopened. Plugging it in is exactly what they're banking on.
 - else:
     Fatima Begum: Someone found a USB stick by the desks the other week. Tempting to just plug it in and have a look.
