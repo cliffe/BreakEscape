@@ -360,6 +360,18 @@ module BreakEscape
       end
     end
 
+    test 'backstop: the Already completed answer warns on a restarted run whose gate is unmet' do
+      game = new_game(gate: 'gate')
+      play_to_end(game)
+      game.update_columns(player_state: game.player_state.merge(KEY => true),
+                          mission_concluded_at: STAMP, status: 'completed', completed_at: STAMP)
+      game = Game.find(game.id)
+      assert game.run_restarted?
+      answer = game.complete_task!('t2')
+      assert_equal 'Already completed', answer[:message]
+      assert answer[:warning].present?, 'the warning follows the run, not the host column'
+    end
+
     # --- state size ----------------------------------------------------------
 
     test 'a fresh game has no key; a concluded game has exactly one more top-level key' do

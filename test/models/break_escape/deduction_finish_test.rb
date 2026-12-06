@@ -407,5 +407,65 @@ module BreakEscape
       assert_nil first['serverMissionConcluded']
       assert_equal true, game.reload.player_state[Game::RUN_RESTARTED_KEY]
     end
+
+    # A case whose conclusion aim holds only the solved task (a lost case skips it), gated on ink_gate:
+    # the second Finish has no task step left and concludes through its own recheck.
+    def solved_only_scenario
+      config = case_config
+      config['stakes']['onClose'] = [sg('closed_x')]
+      objectives = [{ 'aimId' => 'aim_end', 'title' => 'End', 'missionConclusion' => true,
+                      'concludeRequires' => { 'globals' => %w[ink_gate] },
+                      'tasks' => [{ 'taskId' => 'solve_it', 'title' => 'Solve', 'type' => 'custom' }] }]
+      scenario(config: config, objectives: objectives)
+    end
+
+    def host_record_set!(game, key_value)
+      state = game.reload.player_state.dup
+      key_value.nil? ? state.delete(Game::RUN_RESTARTED_KEY) : state[Game::RUN_RESTARTED_KEY] = key_value
+      game.update_columns(player_state: state, mission_concluded_at: 1.hour.ago, status: 'completed',
+                          completed_at: 1.hour.ago)
+      Game.find(game.id)
+    end
+
+    test 'a restarted run: a Finish that settles the conclusion task with the gate unmet does not close the case' do
+      game = game_for(scenario(gate: %w[ink_gate]))
+      won(game)
+      host_record_set!(game, true)
+
+      body = finish(game)
+      assert_equal false, body['settled']
+      assert_nil body['serverMissionConcluded']
+      assert_not_includes record(game)['ran'], 'close'
+      assert_not record(game)['finished']
+    end
+
+    test 'a restarted run: a Finish with no task step left still reports the conclusion' do
+      game = game_for(solved_only_scenario)
+      lost(game)
+      assert_equal false, finish(game)['settled']
+      host_record_set!(game, true)
+      put sync_state_game_url(game), params: { globalVariables: { 'ink_gate' => true } }, as: :json
+      assert_response :success
+
+      second = finish(game)
+      assert_nil second['serverCompletedTasks'], 'no task step ran'
+      assert_equal 'solve_it', second['serverMissionConcluded']
+      assert_equal false, game.reload.player_state[Game::RUN_RESTARTED_KEY]
+    end
+
+    test 'backstop: finish_deduction_case! adopts an old reset row before its recheck' do
+      game = game_for(solved_only_scenario)
+      lost(game)
+      assert_equal false, finish(game)['settled']
+      host_record_set!(game, nil)
+      put sync_state_game_url(game), params: { globalVariables: { 'ink_gate' => true } }, as: :json
+      assert_response :success
+      assert_not game.reload.player_state.key?(Game::RUN_RESTARTED_KEY)
+
+      second = finish(game)
+      assert_nil second['serverCompletedTasks'], 'no task step ran'
+      assert_equal 'solve_it', second['serverMissionConcluded']
+      assert_equal false, game.reload.player_state[Game::RUN_RESTARTED_KEY]
+    end
   end
 end

@@ -242,6 +242,32 @@ module BreakEscape
       assert old_row(objectives_state: st).run_concluded?
     end
 
+    test 'legacy: a task time equal to the column, aim still open, is concluded (rule 4 is strictly later)' do
+      st = state(tasks: { 't1' => done(STAMP.iso8601(6)), 't2' => done(later) })
+      assert_equal STAMP, Time.iso8601(STAMP.iso8601(6)), 'fixture guard: exact equality'
+      assert old_row(objectives_state: st).run_concluded?
+    end
+
+    test 'legacy: completing a task that was skipped before the conclusion keeps the row concluded' do
+      # Old row, no key, concluded by /conclude with the aim open; the only earlier entry is a skipped task.
+      # complete_task! must keep that skippedAt, or the evidence moves forwards and the run reads in play.
+      st = state(tasks: { 't1' => { 'status' => 'skipped', 'skippedAt' => later(-30) } })
+      game = old_row(objectives_state: st)
+      assert game.run_concluded?
+      credits_before = game.replays_credits?
+
+      game.complete_task!('t1')
+      game.save!
+      game = Game.find(game.id)
+      entry = game.player_state.dig('objectivesState', 'tasks', 't1')
+      assert_equal 'completed', entry['status']
+      assert_equal later(-30), entry['skippedAt']
+      assert game.run_concluded?, 'still concluded after the write'
+      assert_equal credits_before, game.replays_credits?
+      assert game.send(:lure_case_closed?), 'lure sends stay refused'
+      refute game.player_state.key?(KEY), 'a never-reset concluded row is not stamped'
+    end
+
     test 'legacy: one earlier time among later ones is concluded' do
       assert old_row(objectives_state: state(tasks: { 't1' => done(later(-30)), 't2' => done(later(60)) })).run_concluded?
     end

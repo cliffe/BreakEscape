@@ -6418,10 +6418,16 @@ module BreakEscape
       was_restarted = run_restarted?
 
       # Mark task complete
-      player_state['objectivesState']['tasks'][task_id] = {
+      prior_entry = player_state['objectivesState']['tasks'][task_id]
+      prior_skipped_at = prior_entry.is_a?(Hash) ? prior_entry['skippedAt'] : nil
+      completed_entry = {
         'status' => 'completed',
         'completedAt' => Time.current.iso8601
       }
+      # Keep an earlier skip time: the legacy concluded-run rule reads every stamp, so dropping
+      # it would let an old row's evidence move forwards in time.
+      completed_entry['skippedAt'] = prior_skipped_at if prior_skipped_at
+      player_state['objectivesState']['tasks'][task_id] = completed_entry
 
       # Process onComplete actions
       process_task_completion(task, trusted: trusted)
