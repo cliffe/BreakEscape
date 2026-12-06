@@ -2076,7 +2076,7 @@ export class ObjectivesManager {
     // The server has concluded the mission: stop the retry clock, so a late "Task Complete"
     // toast never shows over the credits. (A player-driven or `online` drain still runs.)
     this._retryStopped = true;
-    this.stopRetryTimer();
+    if (this._retryAttempts) this.stopRetryTimer(); // (a bare test double has no retry state)
 
     console.log(`🏁 Mission concluded via aim: ${aim.aimId}`);
 
