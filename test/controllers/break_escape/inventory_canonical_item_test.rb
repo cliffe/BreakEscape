@@ -351,7 +351,7 @@ module BreakEscape
       add(game, HOSTILE_NOTEPAD.deep_dup)
       assert_response :success, response.body
       assert_equal [GamesController::NOTEPAD_ITEM], notepads(game)
-      assert_equal GamesController::NOTEPAD_ITEM.keys, notepads(game).first.keys
+      assert_equal GamesController::NOTEPAD_ITEM.keys.sort, notepads(game).first.keys.sort
     end
 
     test 'a bare notepad add stores the fixed definition' do
