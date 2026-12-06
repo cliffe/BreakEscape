@@ -114,6 +114,8 @@ test('outgoing call from the hub thread, Keep going: phone closed, no reopen, on
         assert.equal(call._noReopen, true);
         assert.equal(call._endedByCall, true);
         assert.equal(log.made, 0, 'the choice was not taken');
+        assert.equal(log.saved, 1, 'the story state was saved once');
+        assert.equal(log.reset, 1, 'the ringer-call reset ran once');
         assert.equal(w.fw.currentMinigame, null, 'the phone is closed');
         assert.equal(w.calls.started.length, startedBefore, 'no phone-chat started after the call: the hub did not reopen');
         assert.equal(w.ringer.callActive(), false);
@@ -153,5 +155,37 @@ test('without noReopen (any other end) the hub thread does reopen, so the flag i
         w.fw.endMinigame(true);
         await w.advance(100);
         assert.equal(w.calls.started.length, before + 1, 'the phone reopened');
+    } finally { w.restore(); }
+});
+
+test('incoming call over the hub thread, Keep going: phone closed, the hub thread dropped not reopened, its close emitted once', async () => {
+    const caller = { id: 'ruth', displayName: 'Ruth' };
+    const w = makeWorld({ npcs: [hub, caller] });
+    try {
+        E._resetEndingCheck();
+        w.win.objectivesManager = optional;
+        openPhone(w, 'agent_0x99');
+        assert.equal(w.ringer.offer({ npcId: 'ruth', knot: 'debrief_call' }), 'ringing');
+        assert.equal(w.ringer.answer('ruth'), true);
+        await w.advance(1000);
+        const call = w.fw.currentMinigame;
+        assert.ok(call && call.params.ringerCall, 'the incoming call is the open minigame');
+        assert.equal(call.params.ringerCall.direction, 'incoming');
+        const { log } = callInstance(w);
+        const startedBefore = w.calls.started.length;
+
+        const pending = call.handleChoice(0);
+        await tick();
+        assert.ok(document.getElementById(E.ENDING_CHECK_ID), 'the ending question is up over the call');
+        clickButton('ending-check-keep');
+        await pending;
+        await w.advance(200);
+
+        assert.equal(call._noReopen, true);
+        assert.equal(log.made, 0, 'the choice was not taken');
+        assert.equal(w.fw.currentMinigame, null, 'the phone is closed');
+        assert.equal(w.calls.started.length, startedBefore, 'the hub thread was not reopened');
+        assert.equal(w.ringer.callActive(), false);
+        assert.deepEqual(closedEvents(w), ['conversation_closed:agent_0x99'], 'the dropped hub thread owes its close, once');
     } finally { w.restore(); }
 });

@@ -78,7 +78,8 @@
  *
  * The end hook (A2b): minigame-manager passes the ending minigame to onMinigameEnded; the
  * adapter reads params.ringerCall.id, _endedByCall and _callFinished off it and calls
- * callEnded(npcId, { id, endedByCall, callFinished }). The ringer ignores a report whose id
+ * callEnded(npcId, { id, endedByCall, callFinished, noReopen }). noReopen (ending "Keep going", either
+ * direction) drops the popup the call put aside instead of reopening it. The ringer ignores a report whose id
  * is not the call it opened. callEnded does its bookkeeping at once and defers its re-check
  * (and any reopen) through clock.defer, because the end hook runs mid-swap (row 32).
  * minigame-manager must call the hook from a `finally`, so a throwing onComplete cannot skip
@@ -710,7 +711,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     /**
      * The call's minigame has ended. The adapter's end hook reports which path it took:
      * endedByCall (End, back arrow, #exit_conversation, the story's end) and callFinished
-     * (a ringer call's story had ended before the close). Rows 25, 26, 32.
+     * (a ringer call's story had ended before the close). noReopen: the call closed the phone on purpose
+     * (ending "Keep going"), so the displaced popup is dropped, not reopened. Rows 25, 26, 32.
      */
     function callEnded(npcId, info) {
         advance();

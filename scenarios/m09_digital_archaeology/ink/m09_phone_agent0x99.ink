@@ -1133,15 +1133,15 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
 {not albion_notified and not notice_sent_here:
     The notice is still on his box. Netherton will ask.
 }
-+ [Bring me in.]
++ [Bring me in. #ending_check]
     // Copied once, never again, so a replayed debrief reads a stable value.
     {not start_debrief:
         ~ debrief_notice_before = albion_notified
     }
-    // Warn before the one-shot debrief if optional objectives are still open.
-    // "Keep going" skips the tags below (start_debrief never fires, the phone
-    // stays open), so the player can finish up and pick this again later.
-    #ending_check
+    // The #ending_check on the choice warns before the one-shot debrief if
+    // optional objectives are still open. "Keep going" returns before the choice
+    // is taken (no bubble, no tags, the buttons stay), so the player can finish
+    // up and pick this again later.
     // A tag, so it re-emits even when already true (a reload reopens the debrief).
     #set_global:start_debrief:true
     Bringing you in. Netherton's in the hangar.

@@ -519,6 +519,12 @@ function choiceBody(lines, i) {
 }
 
 
+// Per-line silencer for a deliberate fixture: a trailing `// lint: ignore <rule>[, <rule>]` comment on the line.
+function lintIgnores(rawLine, rule) {
+  const m = /\/\/\s*lint:\s*ignore\s+([\w-]+(?:\s*,\s*[\w-]+)*)/i.exec(rawLine || '');
+  return !!m && m[1].split(',').map(x => x.trim().toLowerCase()).includes(rule);
+}
+
 export function structureFindings(text, { channel = 'person', names = [], home = 'start' } = {}) {
   const lines = parseInkLines(text);
   const idx = knotIndex(lines);
@@ -692,6 +698,7 @@ export function structureFindings(text, { channel = 'person', names = [], home =
       if (L.kind === 'choice' || L.kind === 'comment' || L.kind === 'blank' || L.kind === 'knot') continue;
       const code = L.t.replace(/(^|\s)\/\/.*$/, '');
       if (!/#\s*ending_check\b/.test(code)) continue;
+      if (lintIgnores(L.t, 'ending-check-line-in-call')) continue;                // `// lint: ignore <rule>` on the line
       F.push({ level: 'warn', rule: 'ending-check-line-in-call', line: L.n, text: cleanInkText(L.t) || L.t,
         note: 'a line-level #ending_check in a call knot leaves the call up on Keep going and reopens the thread when it ends; put the tag inside the choice\'s brackets (`+ [On my way. #ending_check]`)' });
     }

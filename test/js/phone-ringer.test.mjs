@@ -1785,16 +1785,26 @@ test('answering: the adapter hook runs once on answer, before the call opens, an
 });
 
 test('row 25 with noReopen (ending "Keep going" on an incoming call): the displaced popup is dropped, not reopened', () => {
-    const a = setup({ popup: { kind: 'laptop' } });
+    const logDrop = (ad, ctx) => { ad.dropDisplaced = (d) => ctx.log.push(['dropDisplaced', d]); };
+    const a = setup({ popup: { kind: 'laptop' } }, logDrop);
     a.ringer.offer(offer()); a.ringer.answer('ceo'); connect(a);
     a.w.callOpen = false;
     endCall(a, { endedByCall: true, noReopen: true });
     assert.equal(a.count('reopen'), 0, 'the popup it put aside does not come back');
+    assert.equal(a.count('dropDisplaced'), 1, 'it is dropped, so a phone thread is owed its close');
     assert.equal(a.ringer.callActive(), false);
     assert.equal(a.last('outcome')[1], 'ended');
-    const b = setup({ popup: { kind: 'laptop' } });
+    const b = setup({ popup: { kind: 'laptop' } }, logDrop);
     b.ringer.offer(offer()); b.ringer.answer('ceo'); connect(b);
     b.w.callOpen = false;
     endCall(b, { endedByCall: true });
     assert.equal(b.count('reopen'), 1, 'without the flag it still reopens');
+    assert.equal(b.count('dropDisplaced'), 0, 'and is not dropped');
+    // a phone thread put aside is dropped too
+    const c = setup({ popup: { kind: 'phone', thread: 'other' } }, logDrop);
+    c.ringer.offer(offer()); c.ringer.answer('ceo'); connect(c);
+    c.w.callOpen = false;
+    endCall(c, { endedByCall: true, noReopen: true });
+    assert.equal(c.count('dropDisplaced'), 1);
+    assert.equal(c.count('reopen'), 0);
 });
