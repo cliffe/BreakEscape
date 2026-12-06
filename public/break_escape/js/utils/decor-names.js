@@ -1,28 +1,39 @@
 // Default text for undressed room decor (no authored name or observations).
 // describeDecor builds the hover/observation sentence; decorDisplayName builds the
-// toast title. Both read the asset key the same way so title and text agree.
+// toast title. Both read the asset key through decorWords, so title and text agree.
+
+// Room-set codes that lead an asset key ("aes_tool_trolley1"): dropped, they are not nouns.
+// m09_/m10_ are mission sets. "lodge" (lodge_cable1) is a real word, so it is left alone.
+export const DECOR_SET_PREFIX = /^(aes|pnw|hq|qdc|hce|uni|zds|lw|aw|se|m\d{2})_/i;
+
+// Facing words anywhere after the first word ("hospital_chair_north", "aw_chair_north_slate1").
+const DECOR_FACING_WORD = /^(north|south|east|west)$/i;
+
+// The words of an asset key: set prefix, variant number, separators, facing words and
+// single-letter variant or facing tokens (lw_chair_e1, pnw_office_chair_m1, hq_locker_a1)
+// removed (digits also trail inner words: pnw_console1_p2). The first word is always kept so a key never empties out.
+function decorWords(key) {
+    const all = String(key).replace(DECOR_SET_PREFIX, '').replace(/[_-]+/g, ' ').trim().split(/\s+/)
+        .map(w => w.replace(/\d+$/, '')).filter(Boolean);
+    const kept = all.filter((w, i) => i === 0 || !(w.length === 1 && /[a-z]/i.test(w) || DECOR_FACING_WORD.test(w)));
+    return kept.join(' ');
+}
 
 // Default hover text for decor: "drug_trolley1" -> "A drug trolley."
 // The site-set prefix on an asset name is dropped, so "aes_tool_trolley1" reads
 // "A tool trolley.", not "An aes tool trolley." (m04 engine regression F6).
-export const DECOR_SET_PREFIX = /^(aes|pnw|hq|qdc|hce|uni|zds)_/i;
-
+// A trailing facing or variant letter is dropped too: "hospital_chair_north" -> "A hospital chair."
 export function describeDecor(name) {
-    const words = String(name).replace(DECOR_SET_PREFIX, '').replace(/\d+$/, '').replace(/[_-]+/g, ' ').trim();
+    const words = decorWords(name);
     return `${/^[aeiou]/i.test(words) ? 'An' : 'A'} ${words}.`;
 }
 
-// A trailing facing token on an asset key ("hospital_chair_north", "lw_chair_n1").
-const DECOR_DIRECTION_TAIL = /(?:^|[_\-\s])(?:north|south|east|west|n|s|e|w)$/i;
-
 // Title for the toast: "hospital_chair_north" -> "Hospital chair". Same words as
-// describeDecor, minus the trailing facing and variant number, first letter capitalised.
-// Display only: the object's type and id keep the raw asset key.
+// describeDecor, first letter capitalised. Display only: the object's type and id keep
+// the raw asset key.
 export function decorDisplayName(key) {
     if (typeof key !== 'string') return 'Object';
-    let words = key.replace(DECOR_SET_PREFIX, '').replace(/\d+$/, '').replace(/[_-]+/g, ' ').trim();
-    const trimmed = words.replace(DECOR_DIRECTION_TAIL, '').trim();
-    if (trimmed) words = trimmed;
+    const words = decorWords(key);
     if (!words) return 'Object';
     return words.charAt(0).toUpperCase() + words.slice(1);
 }
