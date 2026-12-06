@@ -2048,6 +2048,9 @@ export async function create() {
         // Create UI panel (dynamically import to avoid circular dependencies)
         import('../ui/objectives-panel.js').then(module => {
             window.objectivesPanel = new module.ObjectivesPanel(window.objectivesManager);
+            // An ending overlay (credits, mission over, success screen) opened before this import resolved,
+            // as on a reload of a finished mission, and asked for the panel to be hidden: do it now.
+            if (window.__objectivesPanelHideWanted) window.objectivesPanel.hide();
             console.log('✅ Objectives panel created');
         }).catch(err => {
             console.error('Failed to load objectives panel:', err);

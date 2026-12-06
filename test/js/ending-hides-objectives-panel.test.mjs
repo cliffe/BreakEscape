@@ -55,7 +55,7 @@ const close = vis.match(/function _close_overlay\(\) \{[\s\S]*?\n\}\n/)[0];
 test('credits / mission-over open hides the panel, before the credits hold starts', () => {
     const hide = open.indexOf("if (opts.credits?.length || opts.missionOver) {");
     assert.ok(hide > 0);
-    assert.match(open.slice(hide, hide + 200), /window\.objectivesPanel\?\.hide\?\.\(\)/);
+    assert.match(open.slice(hide, hide + 500), /window\.objectivesPanel\.hide\(\)/);
     assert.ok(hide < open.indexOf('_showCreditsHold('), 'hidden before the hold shows');
     assert.ok(hide < open.indexOf('_startCredits(opts.credits)'));
 });
@@ -88,6 +88,26 @@ test('closing the success screen restores the panel only when this screen hid it
 });
 test('the overlay restores the panel only when it hid it (flag in the source)', () => {
     assert.match(vis, /let _panelHiddenHere = false/);
-    assert.match(open, /hide\?\.\(\); _panelHiddenHere = true;/);
+    assert.match(open, /_panelHiddenHere = true;/);
     assert.match(close, /if \(_panelHiddenHere\) \{\s*_panelHiddenHere = false;[\s\S]*?show\?\.\(\)/);
+});
+
+// A reload of a finished mission: the ending overlay opens before game.js's dynamic import has built
+// the panel. The overlay leaves a note, game.js applies it when it builds the panel.
+test('success screen opened before the panel exists leaves a note; closing it clears the note', () => {
+    delete window.objectivesPanel;
+    delete window.__objectivesPanelHideWanted;
+    S._resetSuccessScreen();
+    S.showSuccessScreen({ title: 'Done' }, { idleMs: 1000, pollMs: 250, schedule: (fn) => fn() });
+    assert.equal(window.__objectivesPanelHideWanted, true);
+    S.closeSuccessScreen();
+    assert.equal(window.__objectivesPanelHideWanted, false);
+});
+test('game.js hides a panel it builds while an ending overlay is waiting; the credits overlay leaves the same note', () => {
+    const game = readFileSync(join(js, 'core/game.js'), 'utf8');
+    const built = game.indexOf('window.objectivesPanel = new module.ObjectivesPanel(window.objectivesManager);');
+    assert.ok(built > 0);
+    assert.match(game.slice(built, built + 500), /if \(window\.__objectivesPanelHideWanted\) window\.objectivesPanel\.hide\(\);/);
+    assert.match(open, /else window\.__objectivesPanelHideWanted = true;/);
+    assert.match(close, /window\.__objectivesPanelHideWanted = false;/);
 });
