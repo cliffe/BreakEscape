@@ -55,10 +55,10 @@ def main():
     if REVIEW.search(desc) and rnd >= 2 and "opus" in model and not OPUS_SENSITIVE.search(desc + " " + head):
         msgs.append(
             "Routing reminder (AGENTS.md \"Cheaper later rounds\"): \"%s\" is round %d on Opus. Leave it "
-            "running. From the next round, if this or the previous Opus round found no blockers or majors, "
-            "or from round 4 on, make it a delta review on Sonnet (the diff since the last round plus the "
-            "previous findings). Stay on Opus only if a Sonnet round found a major, or the delta touches "
-            "secrets, server output or access checks, or adds a design decision." % (desc, rnd))
+            "running. From round 2 on, every round is a delta review on Sonnet (the diff since the last "
+            "round plus the previous findings). Use Opus only if the previous round found a blocker, a Sonnet "
+            "round found a major, or the delta touches secrets, server output or access checks, or adds a "
+            "design decision. A clean round (no blocker or major) ends the loop." % (desc, rnd))
     if msgs:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
                                                  "additionalContext": "\n".join(msgs)}}))
