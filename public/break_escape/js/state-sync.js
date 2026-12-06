@@ -779,6 +779,17 @@ export class StateSync {
   }
 
   /**
+   * Contacts whose phone delta the server refused (answer.phoneResync) go whole next time, and
+   * soon. Reads nothing else and confirms nothing.
+   */
+  _readPhoneResync(answer) {
+    const ids = answer?.phoneResync;
+    if (!Array.isArray(ids) || ids.length === 0) return;
+    const added = window.npcManager?.requirePhoneResync?.(ids);
+    if (Array.isArray(added) && added.length > 0) this.requestSoon();
+  }
+
+  /**
    * Record what the server now holds, after a 2xx answer that wasn't stale.
    * Sections in notSaved (the server refused them over a cap and kept its
    * previous copy) are not confirmed, so they are sent again (00 §13).
@@ -791,7 +802,7 @@ export class StateSync {
    * do not re-send this one" -- a new room is sent only when currentRoom
    * actually changes (buildChanges compares against this.confirmed.currentRoom).
    */
-  confirm({ body, ack }, now = Date.now(), notSaved = []) {
+  confirm({ body, ack }, now = Date.now(), notSaved = [], answer = null) {
     const refused = new Set(Array.isArray(notSaved) ? notSaved : []);
     for (const section of [...KEYED_SECTIONS, 'notes']) {
       if (!ack[section] || refused.has(section)) continue;
@@ -807,7 +818,14 @@ export class StateSync {
       if (ack[key] !== undefined) this.confirmed[key] = ack[key];
     }
     if (body.scenarioClock) this.clockConfirmedAt = now;
-    if (body.phoneState && !refused.has('phoneState')) window.npcManager?.markPhoneStateSynced?.(body.phoneState, { keyOf: stableJson });
+    if (body.phoneState && !refused.has('phoneState')) {
+      // The cursors the server stated and the deltas it refused (PHONE_STATE_DELTA_SYNC_PLAN 3.5).
+      // A contact left needing a whole form is sent again soon, not at the next 30 s tick.
+      const needWhole = window.npcManager?.markPhoneStateSynced?.(body.phoneState, {
+        keyOf: stableJson, serverSeq: answer?.phoneSeq, resync: answer?.phoneResync
+      });
+      if (Array.isArray(needWhole) && needWhole.length > 0) this.requestSoon();
+    }
   }
 
   /**
@@ -1028,6 +1046,7 @@ export class StateSync {
           // A reduced body left sections out, but the server's own writes still apply
           if (reduced) {
             this.applyServerWrites(answer, clientTs);
+            this._readPhoneResync(answer);
             return !answer?.stale;
           }
           return !this._applyAnswer(changes, clientTs, answer).stale;
@@ -1120,6 +1139,8 @@ export class StateSync {
    */
   _applyAnswer(changes, clientTs, answer) {
     for (const part of this._parts.values()) part.onAnswer?.(answer);
+    // A refused phone delta is flagged even on a stale answer, so the whole form follows at once
+    this._readPhoneResync(answer);
     // What the server wrote is its state after this request, so it applies on a stale answer too
     this.applyServerWrites(answer, clientTs);
     // A stale answer confirms nothing, so this request's sections are all resent on the
@@ -1147,7 +1168,7 @@ export class StateSync {
       }
     }
     if (clientTs >= this._confirmedTs) {
-      this.confirm(changes, Date.now(), notSaved);
+      this.confirm(changes, Date.now(), notSaved, answer);
       this._confirmedTs = clientTs;
     } else {
       console.log('State sync: an older request answered after a newer one; not confirmed');
