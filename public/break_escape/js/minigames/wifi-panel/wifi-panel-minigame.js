@@ -53,7 +53,7 @@ export class WifiPanelMinigame extends MinigameScene {
         const list = el('ul', 'tri-wifi-list');
         list.setAttribute('aria-label', 'Networks in range');
         for (const r of rows) {
-                        const li = wifiRow({ ssid: r.label, secured: r.secured, signal: r.signal, note: r.joined ? 'Joined' : (r.extra ? null : undefined) }, LABELS);
+            const li = wifiRow({ ssid: r.label, secured: r.secured, signal: r.signal, note: r.joined ? 'Joined' : (r.extra ? null : undefined) }, LABELS);
             if (r.extra && r.joined) li.classList.add('wifi-panel-row-joined');
             li.classList.add('wifi-panel-row');
             li.dataset.apId = r.apId || '';
