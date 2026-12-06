@@ -61,8 +61,8 @@ test('real keys: set codes, variant letters and facings drop from name and obser
     const cases = [
         ['hospital_chair_north', 'Hospital chair', 'A hospital chair.'],
         ['hospital_chair_south', 'Hospital chair', 'A hospital chair.'],
-        ['aw_chair_north_charcoal1', 'Chair charcoal', 'A chair charcoal.'],
-        ['aw_chair_w_slate1', 'Chair slate', 'A chair slate.'],
+        ['aw_chair_north_charcoal1', 'Charcoal chair', 'A charcoal chair.'],
+        ['aw_chair_w_slate1', 'Slate chair', 'A slate chair.'],
         ['lw_chair_e1', 'Chair', 'A chair.'],
         ['pnw_office_chair_m1', 'Office chair', 'An office chair.'],
         ['hq_locker_a1', 'Locker', 'A locker.'],
@@ -109,12 +109,12 @@ function asRoomsJsDoes(imageName) {
 
 test('dashed keys keep every word in the name while type stays the cut key', () => {
     const cases = [
-        ['office-misc-lamp4', 'Office misc lamp', 'office'],
+        ['office-misc-lamp4', 'Lamp', 'office'],
         ['vitals-monitor3', 'Vitals monitor', 'vitals'],
         ['club-chair', 'Club chair', 'club'],
-        ['plant-large11', 'Plant large', 'plant'],
-        ['plant-large11-top-ani1', 'Plant large top ani', 'plant'],
-        ['chair-grey-1-rotate', 'Chair grey rotate', 'chair'],
+        ['plant-large11', 'Large plant', 'plant'],
+        ['plant-large11-top-ani1', 'Large plant', 'plant'],
+        ['chair-grey-1-rotate', 'Grey chair', 'chair'],
     ];
     for (const [key, name, type] of cases) {
         const got = asRoomsJsDoes(key);
@@ -148,6 +148,63 @@ test('plural keys pass through as written', () => {
     assert.equal(decorDisplayName('deed_boxes1'), 'Deed boxes');
     assert.equal(decorDisplayName('coat_hooks'), 'Coat hooks');
     assert.equal(describeDecor('servers1'), 'A servers.');
+});
+
+test('rule 1: a leading office-misc- is a set prefix', () => {
+    const cases = {
+        'office-misc-fan2': 'Fan', 'office-misc-pencils6': 'Pencils', 'office-misc-lamp4': 'Lamp',
+        'office-misc-cup3': 'Cup', 'office-misc-stapler': 'Stapler',
+    };
+    for (const [key, want] of Object.entries(cases)) assert.equal(decorDisplayName(key), want, key);
+    // only a leading prefix: it is not stripped from the middle, and other "misc" keys keep it
+    assert.equal(decorDisplayName('desk_office-misc-lamp'), 'Desk office misc lamp');
+    assert.equal(decorDisplayName('misc-box1'), 'Misc box');
+    // a drinkable cup gets its name from consumables.js, not from here
+    assert.equal(asRoomsJsDoes('office-misc-cup3').type, 'office');
+});
+
+test('rule 2: file fragments after the first word drop, as whole tokens only', () => {
+    assert.equal(decorDisplayName('chair-white-2-rotate6'), 'White chair');
+    assert.equal(decorDisplayName('plant-large11-top-ani3'), 'Large plant');
+    assert.equal(decorDisplayName('m09_shelves_flip1'), 'Shelves');
+    assert.equal(decorDisplayName('planter-fig1-top-ani1'), 'Planter fig');
+    // negatives: first word kept; real nouns that contain a fragment are not cut
+    assert.equal(decorDisplayName('top_shelf1'), 'Top shelf');
+    assert.equal(decorDisplayName('flip_chart1'), 'Flip chart');
+    assert.equal(decorDisplayName('rotate'), 'Rotate');
+    assert.equal(decorDisplayName('laptop1'), 'Laptop');
+    assert.equal(decorDisplayName('desktop_pc1'), 'Desktop pc');
+    assert.equal(decorDisplayName('animal_statue1'), 'Animal statue');
+    assert.equal(decorDisplayName('topiary1'), 'Topiary');
+});
+
+test('rule 3: a colour or size word moves before a noun-first key', () => {
+    const cases = {
+        'chair-white-1': ['White chair', 'A white chair.'],
+        aw_chair_charcoal: ['Charcoal chair', 'A charcoal chair.'],
+        'plant-large6': ['Large plant', 'A large plant.'],
+        'chair-exec-rotate6': ['Executive chair', 'An executive chair.'],
+        m09_box_open1: ['Open box', 'An open box.'],
+        m09_mesh_low1: ['Low mesh', 'A low mesh.'],
+        'chair-gray-1': ['Grey chair', 'A grey chair.'],
+        'briefcase-red-1': ['Red briefcase', 'A red briefcase.'],
+        aes_lockers_grey1: ['Grey lockers', 'A grey lockers.'],
+        thermometer_low: ['Low thermometer', 'A low thermometer.'],
+    };
+    for (const [key, [name, obs]] of Object.entries(cases)) {
+        assert.equal(decorDisplayName(key), name, key);
+        assert.equal(describeDecor(key), obs, key);
+    }
+    // negatives: first word already a describer, or the describer is not second, or not in the list
+    assert.equal(decorDisplayName('white_board1'), 'White board');
+    assert.equal(decorDisplayName('open_box1'), 'Open box');
+    assert.equal(decorDisplayName('grey_red_chair'), 'Grey red chair');
+    assert.equal(decorDisplayName('chair_big1'), 'Chair big');
+    assert.equal(decorDisplayName('chair_pink'), 'Chair pink');
+    assert.equal(decorDisplayName('desk_chair_white'), 'Desk chair white');
+    assert.equal(decorDisplayName('exec_desk1'), 'Exec desk');
+    assert.equal(decorDisplayName('whiteboard1'), 'Whiteboard');
+    assert.equal(decorDisplayName('greyhound1'), 'Greyhound');
 });
 
 // Every image key a room map can place (tileset images), the way cmp.mjs lists keys.
