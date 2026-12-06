@@ -10,7 +10,7 @@
 // Route file: { "globals": {...}, "imports": {...}, "steps": [ step, ... ] } where a step is one of
 //   {"note": "..."}                          a heading in the output
 //   {"set": {...}}                           globals the engine would set
-//   {"talk": "press"} is the press terminal (S10b); the others are briefing, debrief, phone
+//   {"talk": "press"} is the press terminal (S10b); the others are briefing, debrief, phone, gary (Gary Whitlock, slice 6)
 //   {"talk": "briefing", "knot": "opt", "picks": ["substr", 0, ...], "reload": true|"page"|"wipe"}
 //   {"expect": {"global": value, ...}}       assert globals
 //   {"maxRun": 9}                            assert the longest run without a choice so far is <= 9
@@ -27,7 +27,7 @@ const REPO = path.resolve(__dirname, '../../..');
 const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'));
 const MISSION = 'scenarios/m02_ransomed_trust';
 const DIR = path.join(REPO, MISSION, 'ink');
-const FILES = { briefing: 'm02_opening_briefing', debrief: 'm02_closing_debrief', phone: 'm02_phone_agent0x99', press: 'm02_object_press_terminal' };
+const FILES = { briefing: 'm02_opening_briefing', debrief: 'm02_closing_debrief', phone: 'm02_phone_agent0x99', press: 'm02_object_press_terminal', gary: 'm02_npc_gary_whitlock' };
 
 // Plan step 5: one binding for every renderer. Renders through the server's BreakEscape::ScenarioBinding.
 const RUBY = `print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))`;

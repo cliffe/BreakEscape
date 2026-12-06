@@ -101,9 +101,17 @@ test('flag 4 text names the key drive, at most 25 words', () => {
 test('Ghost takes they/them in HaX ink, the debrief and the scenario texts', () => {
     const bad = /\b(?:he|his|him|he's|himself)\b/i;
     const ink = inkSrc('m02_phone_agent0x99.ink').split('\n');
-    // slice 5 added `VAR field_kit_connected` (line 47) and a four-line H block (after 950), so these sit one line lower, and the last one five
-    for (const n of [149, 245, 249, 775, 978]) assert.ok(!bad.test(ink[n - 1]), `HaX ink line ${n}: ${ink[n - 1]}`);
-    assert.match(ink[244], /which pump is still on the network/);
+    // Found by text, not line number: slice 6 moved the crisis_nudge block into `{ghost_clinical_cut:` arms and shifted every later line.
+    const knotText = (name) => { const i = ink.findIndex(l => l.trim() === `=== ${name} ===`); assert.ok(i >= 0, name); let j = i + 1; while (j < ink.length && !/^===/.test(ink[j])) j++; return ink.slice(i, j); };
+    const choiceLine = ink.find(l => /\[Ghost says one of the Ward 3 pumps is theirs\. Where do I look\?\]/.test(l));
+    assert.ok(choiceLine && !bad.test(choiceLine), 'the Ward 3 pump choice line');
+    const nudge = knotText('crisis_nudge');
+    assert.ok(nudge.some(l => /which pump is still on the network/.test(l)));
+    for (const l of nudge) assert.ok(!bad.test(l), `crisis_nudge: ${l}`);
+    const advice = knotText('general_advice');
+    const bed2 = advice.slice(0, advice.findIndex(l => /->\s*support_hub/.test(l)) + 1);
+    assert.ok(bed2.some(l => /Ward 3 first\. Ghost/.test(l)));
+    for (const l of bed2) assert.ok(!bad.test(l), `general_advice bed2 arm: ${l}`);
     const deb = inkSrc('m02_closing_debrief.ink').split('\n').filter(l => /Ghost turned Bed 2's noradrenaline/.test(l));
     assert.ok(deb.length >= 6);
     for (const l of deb) assert.ok(!bad.test(l), l);

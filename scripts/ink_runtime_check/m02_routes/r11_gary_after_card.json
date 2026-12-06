@@ -1,0 +1,301 @@
+{
+ "globals": {
+  "gave_keycard": true,
+  "cover_burned": true
+ },
+ "steps": [
+  {
+   "note": "R11 (slice 6B): Gary's four once-only greetings after the card, the way-out guard, and the two gates. Globals stand in for the card hand-over."
+  },
+  {
+   "talk": "gary"
+  },
+  {
+   "said": [
+    "[choice] Walk me through the vulnerability.",
+    "[choice] Is there anything reused"
+   ],
+   "notSaid": [
+    "Port seventeen",
+    "I heard they paid",
+    "keys the attackers handed over",
+    "my offline keys"
+   ]
+  },
+  {
+   "set": {
+    "ghost_clinical_cut": true
+   }
+  },
+  {
+   "talk": "gary"
+  },
+  {
+   "said": [
+    "Port seventeen. That lead was never mine"
+   ]
+  },
+  {
+   "talk": "gary"
+  },
+  {
+   "said": [
+    "[choice] I should get on."
+   ],
+   "notSaid": [
+    "Port seventeen"
+   ]
+  },
+  {
+   "talk": "gary",
+   "reload": "page"
+  },
+  {
+   "said": [
+    "You've gone grey. What's happened?"
+   ],
+   "notSaid": [
+    "Port seventeen"
+   ]
+  },
+  {
+   "set": {
+    "ghost_clinical_cut": false,
+    "ransom_decision_made": true,
+    "paid_ransom": true
+   }
+  },
+  {
+   "talk": "gary",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "I heard they paid"
+   ],
+   "notSaid": [
+    "keys the attackers handed over",
+    "my offline keys"
+   ]
+  },
+  {
+   "talk": "gary"
+  },
+  {
+   "notSaid": [
+    "I heard they paid"
+   ]
+  },
+  {
+   "set": {
+    "paid_ransom": false,
+    "ghost_keys_used": true
+   }
+  },
+  {
+   "talk": "gary",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "keys the attackers handed over"
+   ],
+   "notSaid": [
+    "my offline keys",
+    "I heard they paid"
+   ]
+  },
+  {
+   "talk": "gary"
+  },
+  {
+   "notSaid": [
+    "keys the attackers handed over"
+   ]
+  },
+  {
+   "set": {
+    "ghost_keys_used": false
+   }
+  },
+  {
+   "talk": "gary",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "They're restoring with my offline keys"
+   ],
+   "notSaid": [
+    "keys the attackers handed over",
+    "I heard they paid"
+   ]
+  },
+  {
+   "talk": "gary",
+   "reload": "page"
+  },
+  {
+   "said": [
+    "You've gone grey. What's happened?"
+   ],
+   "notSaid": [
+    "my offline keys"
+   ]
+  },
+  {
+   "set": {
+    "ghost_clinical_cut": true
+   }
+  },
+  {
+   "talk": "gary",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "Port seventeen"
+   ],
+   "notSaid": [
+    "my offline keys"
+   ]
+  },
+  {
+   "talk": "gary"
+  },
+  {
+   "said": [
+    "my offline keys"
+   ],
+   "notSaid": [
+    "Port seventeen"
+   ]
+  },
+  {
+   "talk": "gary"
+  },
+  {
+   "notSaid": [
+    "Port seventeen",
+    "my offline keys"
+   ]
+  },
+  {
+   "talk": "gary",
+   "reload": "wipe",
+   "picks": [
+    "I should get on."
+   ]
+  },
+  {
+   "said": [
+    "Port seventeen",
+    "Yeah."
+   ],
+   "notSaid": [
+    "my offline keys"
+   ]
+  },
+  {
+   "talk": "gary"
+  },
+  {
+   "said": [
+    "my offline keys"
+   ],
+   "notSaid": [
+    "Port seventeen"
+   ]
+  },
+  {
+   "talk": "gary",
+   "reload": "wipe",
+   "knot": "the_ask",
+   "picks": [
+    "Nothing yet"
+   ]
+  },
+  {
+   "said": [
+    "Port seventeen"
+   ],
+   "notSaid": [
+    "my offline keys"
+   ]
+  },
+  {
+   "talk": "gary"
+  },
+  {
+   "said": [
+    "my offline keys"
+   ],
+   "notSaid": [
+    "Port seventeen"
+   ]
+  },
+  {
+   "set": {
+    "gary_defensive": true
+   }
+  },
+  {
+   "talk": "gary",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "Port seventeen"
+   ]
+  },
+  {
+   "talk": "gary"
+  },
+  {
+   "said": [
+    "my offline keys"
+   ],
+   "notSaid": [
+    "Port seventeen"
+   ]
+  },
+  {
+   "set": {
+    "gary_defensive": false,
+    "gave_keycard": false
+   }
+  },
+  {
+   "talk": "gary",
+   "reload": "wipe",
+   "knot": "hub"
+  },
+  {
+   "notSaid": [
+    "Port seventeen",
+    "my offline keys"
+   ]
+  },
+  {
+   "set": {
+    "gave_keycard": true,
+    "flag_ssh_submitted": true,
+    "flag_proftpd_submitted": true
+   }
+  },
+  {
+   "talk": "gary",
+   "reload": "wipe",
+   "knot": "hub"
+  },
+  {
+   "notSaid": [
+    "[choice] Walk me through the vulnerability.",
+    "[choice] Is there anything reused"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
