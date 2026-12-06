@@ -5,8 +5,8 @@
 // Room-set codes that lead an asset key ("aes_tool_trolley1"): dropped, they are not nouns.
 // lw_/aw_/se_ and m09_/m10_ (any m plus two digits) are mission and set codes. The prefix needs
 // its underscore, so security_monitor1 and server_rack1 are not eaten by se_. "lodge" (lodge_cable1) is a real word, so it is left alone.
-// "office-misc-" (office-misc-fan2) is a set prefix too, joined by dashes.
-export const DECOR_SET_PREFIX = /^((aes|pnw|hq|qdc|hce|uni|zds|lw|aw|se|m\d{2})_|office-misc-)/i;
+// "office-misc-" (office-misc-fan2, also with underscores) is a set prefix too.
+export const DECOR_SET_PREFIX = /^((aes|pnw|hq|qdc|hce|uni|zds|lw|aw|se|m\d{2})_|office[_-]misc[_-])/i;
 
 // Facing words anywhere after the first word ("hospital_chair_north", "aw_chair_north_slate1").
 const DECOR_FACING_WORD = /^(north|south|east|west)$/i;
@@ -22,7 +22,7 @@ const DECOR_FILE_FRAGMENT = /^(rotate|ani|top|flip|sheet|displacement)$/i;
 const DECOR_DESCRIBER = {
     white: 'white', black: 'black', grey: 'grey', gray: 'grey', red: 'red', blue: 'blue',
     green: 'green', brown: 'brown', charcoal: 'charcoal', slate: 'slate', cream: 'cream',
-    large: 'large', small: 'small', tall: 'tall', low: 'low', exec: 'executive', open: 'open'
+    large: 'large', small: 'small', tall: 'tall', exec: 'executive', open: 'open'
 };
 
 // Words shown differently: a joined word and the one acronym that is spelled out.
@@ -66,7 +66,7 @@ export function decorTypeKey(imageName) {
 // "A tool trolley.", not "An aes tool trolley." (m04 engine regression F6).
 // A trailing facing or variant letter is dropped too: "hospital_chair_north" -> "A hospital chair."
 export function describeDecor(name) {
-    const words = decorWords(name);
+    const words = decorWords(name) || 'object';
     return `${/^[aeiou]/i.test(words) ? 'An' : 'A'} ${words}.`;
 }
 

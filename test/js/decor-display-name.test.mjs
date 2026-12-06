@@ -185,17 +185,20 @@ test('rule 3: a colour or size word moves before a noun-first key', () => {
         'plant-large6': ['Large plant', 'A large plant.'],
         'chair-exec-rotate6': ['Executive chair', 'An executive chair.'],
         m09_box_open1: ['Open box', 'An open box.'],
-        m09_mesh_low1: ['Low mesh', 'A low mesh.'],
         'chair-gray-1': ['Grey chair', 'A grey chair.'],
         'briefcase-red-1': ['Red briefcase', 'A red briefcase.'],
-        aes_lockers_grey1: ['Grey lockers', 'A grey lockers.'],
-        thermometer_low: ['Low thermometer', 'A low thermometer.'],
     };
     for (const [key, [name, obs]] of Object.entries(cases)) {
         assert.equal(decorDisplayName(key), name, key);
         assert.equal(describeDecor(key), obs, key);
     }
     // negatives: first word already a describer, or the describer is not second, or not in the list
+    // low is not a describer: thermometer_low sits beside thermometer_high
+    assert.equal(decorDisplayName('thermometer_low'), 'Thermometer low');
+    assert.equal(decorDisplayName('thermometer_high'), 'Thermometer high');
+    assert.equal(decorDisplayName('m09_mesh_low1'), 'Mesh low');
+    // plural nouns get the same name; the article is not fixed here
+    assert.equal(decorDisplayName('aes_lockers_grey1'), 'Grey lockers');
     assert.equal(decorDisplayName('white_board1'), 'White board');
     assert.equal(decorDisplayName('open_box1'), 'Open box');
     assert.equal(decorDisplayName('grey_red_chair'), 'Grey red chair');
@@ -216,6 +219,13 @@ test('follow-up: sheet and displacement drop after the first word', () => {
     assert.equal(decorDisplayName('displacement'), 'Displacement');
 });
 
+test('an empty key keeps a sane observation and name', () => {
+    assert.equal(describeDecor('office-misc-'), 'An object.');
+    assert.equal(decorDisplayName('office-misc-'), 'Object');
+    assert.equal(describeDecor(''), 'An object.');
+    assert.equal(decorDisplayName('office_misc_lamp2'), 'Lamp');
+});
+
 test('follow-up: a .aseprite extension and its stuck digits go', () => {
     assert.equal(decorDisplayName('chair-white-1.aseprite'), 'White chair');
     assert.equal(decorDisplayName('briefcase1.aseprite'), 'Briefcase');
@@ -228,7 +238,7 @@ test('follow-up: smallplant and hdd are spelled out', () => {
     assert.equal(decorDisplayName('office-misc-hdd4'), 'Hard drive');
     assert.equal(describeDecor('office-misc-hdd'), 'A hard drive.');
     assert.equal(decorDisplayName('hddx1'), 'Hddx');
-    assert.equal(decorDisplayName('plant_smallplant'), 'Plant smallplant'.replace('smallplant', 'small plant'));
+    assert.equal(decorDisplayName('plant_smallplant'), 'Plant small plant');
 });
 
 // Every image key a room map can place (tileset images), the way cmp.mjs lists keys.
@@ -256,6 +266,8 @@ test('sweep: every map image key gives a clean name and observation', () => {
         assert.ok(name.length > 0, `${key} empty`);
         assert.doesNotMatch(name, /[_-]/, `${key} -> ${name}`);
         assert.doesNotMatch(name, /\d$/, `${key} -> ${name}`);
+        assert.doesNotMatch(name, /\./, `${key} -> ${name}`);
+        assert.doesNotMatch(name.split(' ').slice(1).join(' '), /\b(rotate|ani|sheet|displacement|misc)\b/i, `${key} -> ${name}`);
         assert.ok(name.split(' ')[0].length > 1, `${key} -> ${name} one-letter first word`);
         assert.doesNotMatch(observations, /[_-]/, `${key} -> ${observations}`);
         assert.doesNotMatch(observations, /^A [aeiou]|^An [^aeiou]/i, `${key} -> ${observations}`);
