@@ -1,0 +1,13 @@
+{
+  "key": "70c5e95c7b7cea301354c581d63815b6",
+  "npc": "roaming_ward_nurse",
+  "text": "Mrs Hargreaves has died. I'm breathing for Mr Pryce and I'm not letting go of him.",
+  "voice": "Erinome",
+  "style": "Staff nurse, late twenties, four hours into doing the work of a monitoring system by hand. Consistent West Yorkshire accent -- Bradford, flat and quick. Brisk to the point of curt, not unkind, genuinely has no time for you. Talks while walking.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T08:58:53Z"
+}
