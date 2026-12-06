@@ -307,6 +307,10 @@ test('A13: the KO line says the card came off, and does not say she is wearing i
 test('M2: every directive answer names hospitals on generator, so the right one is not given away', () => {
     const s = run('m03_phone_agent0x99.json', {}, 'directive_answer_choices');
     assert.equal(s.choices.filter(c => /hospitals/i.test(c) && /generator/i.test(c)).length, 3);
+    // m1: the wrong answers differ from the right one only in what a reader of the decoded text has (order, who supplies); season is shared
+    assert.equal(s.choices.filter(c => /Winter/.test(c)).length, 3);
+    assert.equal(s.choices.filter(c => /Zero Day supplies, Critical Mass executes/.test(c)).length, 2);
+    assert.equal(s.choices.filter(c => /Critical Mass supplies, Zero Day executes/.test(c)).length, 1);
 });
 
 // ---- A14 / M6: the name Zero Day is offered only after Ffion has said it.
@@ -315,9 +319,9 @@ test('A14/M6: Sterling\'s hub offers the Zero Day question only when the name wa
     const heard = run('m03_npc_victoria.json', { ...HUB, ffion_said_zero_day: true }, 'hub').choices;
     const unheard = run('m03_npc_victoria.json', { ...HUB, ffion_said_zero_day: false }, 'hub').choices;
     assert.ok(heard.includes('What is Zero Day actually for?'), 'name heard: named question');
-    assert.ok(!heard.some(c => c.startsWith("What's the training side")), 'name heard: no twin');
+    assert.ok(!heard.some(c => c.startsWith("What is the training network")), 'name heard: no twin');
     assert.ok(!unheard.includes('What is Zero Day actually for?'), 'name unheard: no named question');
-    assert.ok(unheard.some(c => c.startsWith("What's the training side")), 'name unheard: the twin');
+    assert.ok(unheard.some(c => c.startsWith("What is the training network")), 'name unheard: the twin');
 });
 test('A14: the first-impression Zero Day choice is hidden until the name is heard', () => {
     const heard = run('m03_npc_victoria.json', { ffion_said_zero_day: true }, 'first_impression').choices;
@@ -325,11 +329,16 @@ test('A14: the first-impression Zero Day choice is hidden until the name is hear
     assert.ok(heard.some(c => c.includes('training programmes')));
     assert.ok(!unheard.some(c => c.includes('training programmes')));
 });
-test("M6: Ffion's Zero Day training question needs influence 10", () => {
-    const low = run('m03_npc_ffion_rees.json', { receptionist_influence: 5, topic_company_history: false }, 'company_overview').choices;
-    const high = run('m03_npc_ffion_rees.json', { receptionist_influence: 10 }, 'company_overview').choices;
-    assert.ok(!low.some(c => c.includes('Zero Day offer')));
-    assert.ok(high.some(c => c.includes('Zero Day offer')));
+test("M6/m3: company_overview names Zero Day and offers its training question, through the real route", () => {
+    const s = story('m03_npc_ffion_rees.json');
+    s.variablesState.mission_phase = '';
+    s.ChoosePathString('badge_process');
+    while (s.canContinue) s.Continue();
+    s.ChooseChoiceIndex(s.currentChoices.findIndex(c => c.text.startsWith('Before I go in')));
+    const lines = [];
+    while (s.canContinue) lines.push(s.Continue().trim());
+    assert.ok(lines.join('\n').includes('Ms. Sterling calls it Zero Day'));
+    assert.ok(s.currentChoices.some(c => c.text.includes('Zero Day offer')));
 });
 
 // ---- M1: the phone call comes as she is left, and she owns up to it once.
@@ -354,20 +363,28 @@ test('M1: signing in no longer puts her on the phone before her directions', () 
 });
 test('M1: back at a locked reader, she owns up to the call once', () => {
     const vars = { badge_received: true, conference_reader_tried: true, reception_badge_cloned: false };
-    const a = run('m03_npc_ffion_rees.json', vars, 'start');
-    assert.ok(a.text.includes("The buzzer's playing up again"));
+    // A reopen re-enters the hub (the engine restores the story at the hub choices, never start), so the test runs the hub.
+    const LINE = "I can't get you through";
+    const a = run('m03_npc_ffion_rees.json', { ...vars, ffion_phone_rang: true }, 'hub');
+    assert.ok(a.text.includes(LINE));
     assert.ok(a.choices.some(c => c.startsWith('Lean in and let the cloner')));
-    const b = run('m03_npc_ffion_rees.json', { ...vars, buzzer_line_said: true }, 'start');
-    assert.ok(!b.text.includes("The buzzer's playing up again"));
-    const c = run('m03_npc_ffion_rees.json', { ...vars, reception_badge_cloned: true }, 'start');
-    assert.ok(!c.text.includes("The buzzer's playing up again"));
+    const b = run('m03_npc_ffion_rees.json', { ...vars, ffion_phone_rang: true, buzzer_line_said: true }, 'hub');
+    assert.ok(!b.text.includes(LINE));
+    const c = run('m03_npc_ffion_rees.json', { ...vars, ffion_phone_rang: true, reception_badge_cloned: true }, 'hub');
+    assert.ok(!c.text.includes(LINE));
+    // closed with X before the ring played: no "that call ran on"
+    const d = run('m03_npc_ffion_rees.json', { ...vars, ffion_phone_rang: false }, 'hub');
+    assert.ok(!d.text.includes(LINE));
+    // the line is not left in start, which a reopen never runs
+    const e = run('m03_npc_ffion_rees.json', { ...vars, ffion_phone_rang: true }, 'start');
+    assert.ok(!e.text.includes(LINE));
 });
 
 // ---- M5: Sterling says only what she can infer.
 test('M5: the recruit line does not leak Danny\'s statement and follows the new label', () => {
     const t = run('m03_npc_victoria.json', { danny_fate: 'protected', usb_seen: true }, 'confrontation_recruit').text;
     assert.ok(!/statement|sealed/.test(t));
-    assert.ok(t.includes("You've seen the directive, so you have the what."));
+    assert.ok(t.includes("You know about Phase 2, so you have the what."));
 });
 
 // ---- M8: the night task does not name Danny; the induction sheet carries the job id.

@@ -233,7 +233,7 @@ Victoria Sterling: What matters is who knows first, and who pays them for knowin
 // R1 fix (M6): the name Zero Day is only offered once Ffion has said it; otherwise the same topic is asked without it.
 + {not topic_zero_day_philosophy && ffion_said_zero_day} [What is Zero Day actually for?]
     -> zero_day_philosophy
-+ {not topic_zero_day_philosophy && not ffion_said_zero_day} [What's the training side actually for?]
++ {not topic_zero_day_philosophy && not ffion_said_zero_day} [What is the training network actually for?]
     -> zero_day_philosophy
 + {not topic_ethics} [Can I ask about the ethics of it?]
     -> ethics_discussion
@@ -807,7 +807,7 @@ Victoria Sterling: A desk instead of a cell. Fine.
     // R1 fix (M5): she only knows the player has met him, not what he said to SAFETYNET.
     Victoria Sterling: And Foster. Whatever he's told you, he keeps quiet now, or I'm no use to you.
 }
-Victoria Sterling: You've seen the directive, so you have the what. I'm the when.
+Victoria Sterling: You know about Phase 2, so you have the what. I'm the when.
 Narrator: She lets the bag slide off her shoulder onto the desk.
 Victoria Sterling: I don't have the Architect's name. Nobody does. But I have the comms protocol, the rails the money moves on, and the Phase 2 window.
 Victoria Sterling: The window opens in weeks. Some of what they bought from me is already installed.

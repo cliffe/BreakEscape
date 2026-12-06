@@ -24,7 +24,7 @@ VAR night_greeted = false
 VAR ffion_night_story = ""
 // D5-10: suppresses the re-ask on the first pass.
 VAR night_answer_quiet = false
-// R1 fix (M1): her phone call comes as the player leaves, and she owns up to it once if they come back to the locked reader.
+// R1/R2 fix (M1): her phone call comes as the player leaves, and she owns up to it once (in the hub) if they come back to the locked reader.
 VAR ffion_phone_rang = false
 VAR buzzer_line_said = false
 
@@ -47,13 +47,6 @@ VAR buzzer_line_said = false
 }
 { badge_received:
     #display:receptionist-friendly
-    // R1 fix (M1): the buzz she promised never came; the reader is still locked.
-    { conference_reader_tried and not reception_badge_cloned and not buzzer_line_said:
-        ~ buzzer_line_said = true
-        Ffion Rees: Sorry, that call ran on. The buzzer's playing up again, bear with me.
-        ~ hub_quiet = true
-        -> hub
-    }
     // D3-20: varied re-entry.
     Ffion Rees: {&Back again? Forgotten something?|Hiya again.|You're getting to be a regular.}
     ~ hub_quiet = true
@@ -105,13 +98,12 @@ VAR buzzer_line_said = false
     -> start
 }
 Ffion Rees: Ms. Sterling started it in 2010.
-{ receptionist_influence >= 10:
-    // Pass 2 blind fixes 2 (A3): Zero Day is the in-house name of Sterling's training
-    // programme (Victoria and the recruit both use it by day), so Ffion can say it;
-    // she now says it as Sterling's name for the back rooms.
-    #set_global:ffion_said_zero_day:true
-    Ffion Rees: There's the training side too, in the back. Ms. Sterling calls it Zero Day. Don't ask me what they do in there, I only order the pizzas.
-}
+// Pass 2 blind fixes 2 (A3): Zero Day is the in-house name of Sterling's training
+// programme (Victoria and the recruit both use it by day), so Ffion can say it as
+// Sterling's name for the back rooms. R2 fix (m3): no influence gate; this knot is only
+// entered from the +10 choice, so the old ">= 10" test was always true.
+#set_global:ffion_said_zero_day:true
+Ffion Rees: There's the training side too, in the back. Ms. Sterling calls it Zero Day. Don't ask me what they do in there, I only order the pizzas.
 ~ topic_company_history = true
 ~ pin_hint_given = true
 * [2010. She must be proud of how far it's come.]
@@ -119,8 +111,8 @@ Ffion Rees: Ms. Sterling started it in 2010.
     # influence_increased
     Ffion Rees: Oh, very much so. Mind, she'd tell you it's barely started.
     -> badge_process
-* {receptionist_influence >= 10} [What kind of training does Zero Day offer?]
-    // R1 fix (M6): offered only once she has said the name. D3-9: she doesn't know what the back rooms do, and says so.
+* [What kind of training does Zero Day offer?]
+    // R1 fix (M6): she has just said the name (always, see above). D3-9: she doesn't know what the back rooms do, and says so.
     Ffion Rees: Told you, I just do the pizzas. Advanced something. She picks them herself, mind.
     Ffion Rees: Turned away a lad who'd been on the telly last spring.
     ~ receptionist_influence = receptionist_influence + 5
@@ -177,7 +169,14 @@ Ffion Rees: First time at a place like this, is it?
         // D2-15: she has found the charger, so she isn't searching and leaving at once.
         Ffion Rees: {Found it. Charger was in the biscuit tin, don't ask.|I'm going, I'm going.}
     - else:
-        Ffion Rees: {&Anything else, love?|What else can I do for you?|Still here? I don't mind.}
+        // R2 fix (M1): a reopen lands here, never in start. The buzz she promised never came; the reader is still locked.
+        // Gated on the ring having played, so a player who closed with X (no call heard) never gets "that call ran on".
+        { badge_received and ffion_phone_rang and conference_reader_tried and not reception_badge_cloned and not buzzer_line_said:
+            ~ buzzer_line_said = true
+            Ffion Rees: Sorry, that call ran on. The buzzer's playing up, I can't get you through.
+        - else:
+            Ffion Rees: {&Anything else, love?|What else can I do for you?|Still here? I don't mind.}
+        }
     }
 }
 + {mission_phase == "act2_infiltration"} [Night, Ffion.]
