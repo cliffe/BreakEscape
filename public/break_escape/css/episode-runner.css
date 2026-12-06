@@ -337,6 +337,20 @@
     .aw-debrief > .aw-band { margin-bottom: 8px; }
     .aw-debrief > .aw-heading { margin-bottom: 4px; }
 }
+/* Short landscape: the kiosk's first screen (the brief and its Start) is taller than the scroll area
+   (393px of panel in 282px at 844x390), so Start sat below the fold. Pin the brief's buttons to the
+   bottom of the scroll area; a 4px hard-edged ring of the screen colour (no blur) keeps scrolled text
+   from showing around them. */
+@media (max-height: 500px) {
+    .epr-panel > .epr-start,
+    .epr-brief-card > .epr-next,
+    .epr-brief-card > .epr-back {
+        position: sticky;
+        bottom: 4px;
+        z-index: 2;
+        box-shadow: 0 0 0 4px var(--aw-surface, #f6f8f7);
+    }
+}
 /* the runner focuses the debrief band by script (tabindex -1): no browser focus ring on it, the
    same convention as .epr-heading:focus (CSL R3 m3) */
 .aw-debrief > .aw-band:focus { outline: none; }

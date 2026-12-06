@@ -409,6 +409,25 @@
     .ob-tool { flex-basis: 100%; }
 }
 
+/* Short landscape (a phone held sideways: 667x375, 844x390, 932x430). The chrome above the page
+   (frame, title bar, address bar, site tabs) took about 250px of 390 and left the page area about
+   100px tall. Compact each piece, keeping the text at 16px and the frame art at its native 1x
+   scale, so the page gets most of the height. Placed after the narrow-width block so it wins at
+   667px too. */
+@media (max-height: 500px) {
+    .osint-browser-game-container {
+        max-height: 100vh;
+        max-height: 100dvh;
+        border-width: 8px;
+        border-image-width: 8px;
+    }
+    .ob-head { padding: 4px 8px; gap: 4px 16px; }
+    .ob-address { margin: 4px 8px 0; padding: 2px 10px; min-height: 0; }
+    .ob-strip { padding: 4px 8px; }
+    .ob-site { min-height: 40px; padding: 2px 12px; }
+    .ob-main { margin: 0 8px 6px; padding: 8px 12px; }
+}
+
 /* osint.noteToast: a line drawn inside the browser at the moment a block is recorded */
 .ob-note-toast {
     position: fixed;
