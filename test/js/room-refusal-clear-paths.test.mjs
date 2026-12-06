@@ -2,7 +2,7 @@
 // room, through the one helper ApiClient.clearRoomRefusal: the unlock_door action
 // (systems/apply-actions.js), an NPC unlock (systems/npc-game-bridge.js), a propped door
 // (systems/npc-workarounds.js). Door unlocks are covered in room-load-refusal-clear.test.mjs.
-// Run with: node --test test/js/room-refusal-clear-paths.test.mjs
+// Run with: node test/js/room-refusal-clear-paths.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync, mkdtempSync, rmSync, readFileSync, copyFileSync } from 'node:fs';
@@ -35,7 +35,8 @@ copyFileSync(join(js, 'systems/npc-game-bridge.js'), join(dir, 'npc-game-bridge.
 copyFileSync(join(js, 'systems/npc-workarounds.js'), join(dir, 'npc-workarounds.mjs'));
 
 const memo = createRefusalMemo();
-globalThis.window = { clearRoomRefusal: id => memo.clear(id), gameState: { globalVariables: {} } };
+const memoClearer = id => memo.clear(id);
+globalThis.window = { clearRoomRefusal: memoClearer, gameState: { globalVariables: {} } };
 const { ApiClient } = await import(pathToFileURL(join(dir, 'api-client.js')));
 const { applyActions } = await import(pathToFileURL(join(dir, 'apply-actions.mjs')));
 const { NPCGameBridge } = await import(pathToFileURL(join(dir, 'npc-game-bridge.mjs')));
@@ -57,6 +58,7 @@ function setup() {
     assert.equal(speculativeLoad('vault'), 'skipped', 'the refusal holds before the unlock');
     requests = [];
     window.ApiClient = ApiClient;
+    window.clearRoomRefusal = memoClearer;   // importing doors.js pulls in the real rooms module, which replaces it
 }
 
 test('unlock_door action (server-sent): clears the room, a later speculative load asks again, others stay refused', () => {
@@ -76,25 +78,56 @@ test('unlock_door action from a deduction server effect clears it too', () => {
     assert.equal(speculativeLoad('vault'), 'skipped');
 });
 
-test('NPC unlock (NPCGameBridge.unlockDoor): clears the room it unlocked, and only that room', async () => {
+test('NPC unlock (NPCGameBridge.unlockDoor): the real ApiClient.unlock clears the room, and only that room', async () => {
     setup();
-    // The unlock mock does not clear the memo itself: only the bridge's own call can
-    window.ApiClient = { unlock: async () => ({ success: true }), clearRoomRefusal: ApiClient.clearRoomRefusal.bind(ApiClient) };
-    window.breakEscapeConfig = { gameId: 7 };
-    window.rooms = {}; window.gameScenario = { rooms: { vault: { locked: true } } };
-    const out = await new NPCGameBridge().unlockDoor('vault', 'guard');
-    assert.equal(out.success, true);
-    assert.equal(speculativeLoad('vault'), 'requested');
-    assert.equal(speculativeLoad('annex'), 'skipped');
+    // Real ApiClient.unlock and clearRoomRefusal; only the network post is stubbed
+    const realPost = ApiClient.post;
+    ApiClient.post = async () => ({ success: true });
+    try {
+        window.breakEscapeConfig = { gameId: 7 };
+        window.rooms = {}; window.gameScenario = { rooms: { vault: { locked: true } } };
+        const out = await new NPCGameBridge().unlockDoor('vault', 'guard');
+        assert.equal(out.success, true);
+        assert.equal(speculativeLoad('vault'), 'requested');
+        assert.equal(speculativeLoad('annex'), 'skipped');
+    } finally { ApiClient.post = realPost; }
 });
 
 test('NPC unlock the server denies leaves the refusal in place', async () => {
     setup();
-    window.ApiClient = { unlock: async () => ({ success: false }), clearRoomRefusal: ApiClient.clearRoomRefusal.bind(ApiClient) };
-    window.breakEscapeConfig = { gameId: 7 };
-    const out = await new NPCGameBridge().unlockDoor('vault', 'guard');
-    assert.equal(out.success, false);
+    const realPost = ApiClient.post;
+    ApiClient.post = async () => ({ success: false });
+    try {
+        window.breakEscapeConfig = { gameId: 7 };
+        const out = await new NPCGameBridge().unlockDoor('vault', 'guard');
+        assert.equal(out.success, false);
+        assert.equal(speculativeLoad('vault'), 'skipped');
+    } finally { ApiClient.post = realPost; }
+});
+
+test('unlock_door action from a client-only source leaves the refusal in place', () => {
+    setup();
+    applyActions([{ type: 'unlock_door', room_id: 'vault' }], { source: 'client' });
     assert.equal(speculativeLoad('vault'), 'skipped');
+});
+
+test('doors.js unlockDoor clears the door\'s connected room, and a throwing clearer cannot escape', async () => {
+    setup();
+    const { unlockDoor } = await import(pathToFileURL(join(js, 'systems/doors.js')));
+    window.clearRoomRefusal = memoClearer;
+    Object.assign(window, { eventDispatcher: { emit() {} }, game: { scene: { isActive: () => true } },
+        rooms: { lobby: { doorSprites: [] }, vault: { doorSprites: [] } }, roomPositions: {}, gameScenario: { rooms: {} }, pathfindingManager: null });
+    const sprite = () => ({ x: 1, y: 1, body: { enable: true }, scene: null, setActive() {}, destroy() {},
+        doorProperties: { roomId: 'lobby', connectedRoom: 'vault', direction: 'north', worldX: 1, worldY: 1, locked: true } });
+    unlockDoor(sprite(), null);
+    assert.equal(speculativeLoad('vault'), 'requested');
+    assert.equal(speculativeLoad('annex'), 'skipped');
+    const keep = window.ApiClient;
+    window.ApiClient = { clearRoomRefusal() { throw new Error('boom'); } };
+    const s = sprite();
+    assert.doesNotThrow(() => unlockDoor(s, null));
+    assert.equal(s.doorProperties.locked, false);
+    window.ApiClient = keep;
 });
 
 test('propped door (openProppedDoor) clears the room even with no room data to cache', () => {

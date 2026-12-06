@@ -963,6 +963,10 @@ function unlockDoor(doorSprite, roomData) {
         window.roomDataCache.set(props.connectedRoom, roomData);
     }
 
+    // The door's room is open: a speculative load refused earlier may ask again. Covers sprites
+    // opened with no unlock answer (a propped door restored after a reload). Cold path, one call.
+    try { window.ApiClient?.clearRoomRefusal?.(props.connectedRoom); } catch (e) { /* never block the open */ }
+
     // TODO: Implement unlock animation/effect
 
     // Open the door, unless it is already open (an NPC opened it first: openProppedDoor

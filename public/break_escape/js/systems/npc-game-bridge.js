@@ -169,8 +169,7 @@ export class NPCGameBridge {
                     console.log(`🔓 Unlocked room ${roomId} in runtime rooms`);
                 }
 
-                // The room is open: a speculative load refused earlier may ask again
-                apiClient.clearRoomRefusal?.(roomId);
+                // apiClient.unlock above already cleared the room's load-refusal memo
 
                 // Emit event
                 if (window.eventDispatcher) {
