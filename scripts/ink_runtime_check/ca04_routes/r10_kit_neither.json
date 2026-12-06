@@ -1,0 +1,47 @@
+{
+ "globals": {
+  "kit_ep": "ca04",
+  "kit_defend_done": true,
+  "kit_key_caught": false,
+  "kit_ca04_vm_caught": false,
+  "kit_caught": false
+ },
+ "steps": [
+  {
+   "talk": "thandiwe",
+   "picks": [
+    "Thanks, Thandiwe"
+   ]
+  },
+  {
+   "said": [
+    "That payment went out on an email that only looked like hers, straight to an account the attacker holds.",
+    "A name can be copied as easily as a voice. Ring her back on a number you already hold before anything leaves the account."
+   ],
+   "notSaid": [
+    "You checked it before it moved"
+   ]
+  },
+  {
+   "talk": "julian",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "The real supplier's chasing money that went to the wrong account. Messy."
+   ]
+  },
+  {
+   "talk": "lorna",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "The partner came back knowing nothing about any payment. Awful moment."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "globals": {
+  "kit_ep": "ca04",
+  "kit_defend_done": true,
+  "kit_key_caught": true,
+  "kit_ca04_vm_caught": false,
+  "kit_caught": false
+ },
+ "steps": [
+  {
+   "talk": "thandiwe",
+   "picks": [
+    "Thanks, Thandiwe"
+   ]
+  },
+  {
+   "said": [
+    "You held the payment that mattered, so nothing left. A couple of the others are worth a second look in the debrief.",
+    "A voice can be copied. Ring her back on a number you already hold before anything leaves the account."
+   ],
+   "notSaid": [
+    "You checked it before it moved"
+   ]
+  },
+  {
+   "talk": "julian",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "You held the payment itself, and that's what counts. A voicemail in her voice still nearly got one through, so give the debrief another look."
+   ]
+  },
+  {
+   "talk": "lorna",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "You stopped the big one. A voicemail still slipped past, though, so it's worth a second look in the debrief."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

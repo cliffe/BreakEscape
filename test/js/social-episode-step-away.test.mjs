@@ -1381,3 +1381,28 @@ test('D254 R5: a twin and a facilitated run never store stepAwayPicked', () => {
 test('EC1: no console errors across the cases', () => {
     assert.ok(isDeepStrictEqual(allErrors, []));
 });
+
+test('ca15 R1205: the found_stick beat holds Finish while Fatima\'s beat runs, and Carry on still finishes', () => {
+    const CA15 = JSON.parse(readFileSync(join(here, '../../scenarios/ca15_shadow_it/scenario.json.erb'), 'utf8'));
+    const ep = CA15.social.awarenessEpisode;
+    const beat = M.stepAwayBeats(ep).find((b) => b.id === 'found_stick');
+    assert.ok(beat, 'ca15 has the found_stick beat');
+    // the beat names the done global the kit's chain ends on, like red_stick names ca15_drop_done
+    assert.equal(beat.doneGlobal, 'kit_ca15_done');
+    assert.equal(M.stepAwayBeats(ep).find((b) => b.id === 'red_stick').doneGlobal, 'ca15_drop_done');
+    const finished = { v: 1, done: ['brief', 'mistake', 'flip', 'defend', 'debrief'], debriefSeen: true };
+    // Look up taken, beat running: Finish does not release the success screen
+    assert.ok(M.stepAwayHeld(ep, finished, { kit_ca15_out: true, kit_ca15_done: false }) === true, 'Finish mid-beat waits');
+    assert.ok(M.stepAwayHeld(ep, finished, { kit_ca15_out: true }) === true);
+    // the beat ends: released
+    assert.ok(M.stepAwayHeld(ep, finished, { kit_ca15_out: true, kit_ca15_done: true }) === false);
+    // "Straight to the debrief": never went out, so nothing holds the finish (Carry on writes done true, out stays false)
+    assert.ok(M.stepAwayHeld(ep, finished, { kit_ca15_out: false, kit_ca15_done: false }) === false, 'skip path is not blocked');
+    assert.ok(M.stepAwayHeld(ep, finished, { kit_ca15_out: false, kit_ca15_done: true }) === false);
+    assert.ok(M.stepAwayHeld(ep, finished, {}) === false);
+    // the timer gives the learner 90 s to answer, with the ask cue lasting as long
+    const maps = JSON.stringify(CA15);
+    assert.ok(!/"askCueMs":45000/.test(maps), 'no 45 s ask cue left');
+    assert.equal(CA15.timers.find((t) => t.id === 'kit_ca15_t_tail').delayMs, 90000);
+    assert.equal((maps.match(/"askCueMs":90000/g) || []).length, 3);
+});

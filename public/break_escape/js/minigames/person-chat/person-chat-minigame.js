@@ -2002,9 +2002,11 @@ export class PersonChatMinigame extends MinigameScene {
      */
     showConversationOverMessage(message) {
         // A pretext call finalises here: outcome, debrief, session closed (06 §6).
-        // The "press ESC" line is for an ordinary conversation.
-        if (this._pretext && !this._pretext.finished) {
-            this._pretext.finish();
+        // The "press ESC" line is for an ordinary conversation, and so is the 2 s
+        // auto-close below: a finished pretext must never reach either (the card may still
+        // be waiting for the last spoken line).
+        if (this._pretext) {
+            if (!this._pretext.finished) this._pretext.finish();
             return;
         }
         this.ui.showDialogue(message, 'system');
