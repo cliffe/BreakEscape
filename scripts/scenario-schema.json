@@ -5510,6 +5510,7 @@
         "currentCount": { "type": "integer" },
         "showProgress": { "type": "boolean" },
         "completionText": { "type": "string", "description": "The line the Task Complete toast shows instead of repeating the title (ca16)" },
+        "waitingLine": { "type": "string", "description": "Opt-in, collect_items tasks. While the task is found complete on load and waits for an NPC to hear its completion (the server's waitFor), the objectives panel shows it ticked-pending with this line under it, e.g. \"Go and tell the locksmith.\" Scenario text so it can be voiced and translated; with no line the task shows as an ordinary open task." },
         "skippedLabel": { "type": "string", "description": "The word the objectives panel shows beside this task when it is skipped (default \"skipped\"), e.g. \"lost\"." },
         "requireServerGlobal": { "type": "string", "description": "Opt-in. The task completes only while this server-written global is true (complete_task! refuses otherwise; a forged client write never counts). A locked task carrying it may be completed. The global must be one a server list writes (a deduction onClose set_global, DL33)." },
         "refuseWhenServerGlobal": { "type": "string", "description": "Opt-in. While this server-written global is true the task cannot be completed and an untrusted skip (POST skip_task) is refused; the server's own skip still runs. The global must be one a server list writes (DL33)." },

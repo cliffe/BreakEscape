@@ -74,6 +74,7 @@ test('C3 collect chain: pickups while locked count nothing; the recount at unloc
   const { st, answer } = gated('open_cab');
   const h = makeHarness(answer, { aims: [aimOf(collectChain())], delays: [] });
   t.after(h.stop);
+  h.emit('game_loaded'); // live play: an unlock at target completes once the game has loaded
   await h.m.completeTask('open_cab', { single: true });
   h.win.inventory.items.push(item('n1'), item('n2'));
   pickup(h, 'n1'); pickup(h, 'n2');
@@ -272,12 +273,15 @@ test('C10b held: a hook completion that would conclude the mission waits for the
   assert.equal(h.count('conclude_enter'), 1);
 });
 
-test('C11 the load-time collect reconcile is unchanged: same completion, same currentCount in the POST', async (t) => {
+test('C11 the load-time collect reconcile completes after game_loaded (slice 3a), same currentCount in the POST', async (t) => {
   const tasks = [task('collect_items', 'collect_docs', { targetItems: ['notes4'], targetCount: 2 })];
   const h = makeHarness(() => OK, { aims: [aimOf(tasks)], delays: [] });
   t.after(h.stop);
   h.win.inventory.items.push(item('n1'), item('n2'));
   h.m.reconcileWithGameState();
+  await tick(10);
+  assert.equal(h.count('collect_docs'), 0, 'nothing posts before game_loaded');
+  h.emit('game_loaded');
   assert.ok(await waitFor(() => status(h, 'collect_docs') === 'completed'));
   assert.equal(h.count('collect_docs'), 1);
   assert.equal(h.reqs.find((r) => r.taskId === 'collect_docs').body.currentCount, 2);
@@ -318,6 +322,7 @@ test('C13 notes-type collect task: pickups while locked (none in the inventory) 
   const { st, answer } = gated('open_cab');
   const h = makeHarness(answer, { aims: [aimOf(notesChain(3))], delays: [] });
   t.after(h.stop);
+  h.emit('game_loaded'); // live play: an unlock at target completes once the game has loaded
   await h.m.completeTask('open_cab', { single: true });
   notesPickup(h, 'n1'); notesPickup(h, 'n2'); notesPickup(h, 'n3');
   const child = h.m.taskIndex.collect_docs;
