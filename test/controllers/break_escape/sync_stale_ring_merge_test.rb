@@ -182,6 +182,37 @@ module BreakEscape
       assert_equal %w[Bob], ps.dig('phoneState', 'bob', 'history').map { |m| m['text'] }, 'bob is applied'
     end
 
+    # ---- phone delta (PHONE_STATE_DELTA_SYNC plan 3.4): a delta entry rides the same ring filter ----
+
+    def phone_rows(count, from: 1)
+      (from...(from + count)).map { |i| { 'type' => 'npc', 'text' => "text #{i}", 'timestamp' => 1000 + i, 'read' => false } }
+    end
+
+    test 'a phone delta for a contact a newer entry claimed merges nothing; an unclaimed contact merges and the answer carries phoneSeq' do
+      sync(clientTs: 2998, phoneState: { 'bob' => { 'history' => phone_rows(2) } })
+      sync(clientTs: 2999, globalVariables: { 'base' => 1 })
+      sync(clientTs: 3001, phoneState: { 'alice' => { 'history' => phone_rows(2) } })
+      sync(clientTs: 3000, phoneState: {
+             'alice' => { 'seq' => 2, 'after' => ['npc', 1002, 6], 'add' => phone_rows(1, from: 3) },
+             'bob' => { 'seq' => 2, 'after' => ['npc', 1002, 6], 'add' => phone_rows(1, from: 3) }
+           })
+      assert_response :success
+      body = JSON.parse(response.body)
+      assert_equal true, body['stale']
+      assert_equal 2, ps.dig('phoneState', 'alice', 'history').length, 'alice is claimed, kept'
+      assert_equal 3, ps.dig('phoneState', 'bob', 'history').length, 'bob is applied'
+      assert_equal({ 'bob' => 3 }, body['phoneSeq'])
+    end
+
+    test 'a refused phone delta on a stale-but-recent request lists phoneResync on the stale answer' do
+      sync(clientTs: 2999, globalVariables: { 'base' => 1 })
+      sync(clientTs: 3001, phoneState: { 'alice' => { 'history' => phone_rows(2) } })
+      sync(clientTs: 3000, phoneState: { 'bob' => { 'seq' => 4, 'add' => [] } })
+      body = JSON.parse(response.body)
+      assert_equal true, body['stale']
+      assert_equal %w[bob], body['phoneResync']
+    end
+
     # ---- chunk 3: currentRoom under the stale-but-recent path ------------
 
     # A newer ring entry claimed currentRoom (recorded as a whole-section claim), so an older room

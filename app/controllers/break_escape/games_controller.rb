@@ -461,6 +461,11 @@ module BreakEscape
         if @game.player_state['phoneState'].present?
           filtered['savedPhoneState'] = @game.player_state['phoneState']
         end
+        # The server-stated cursor of each stored contact: the page sends a per-contact delta only
+        # for a contact it holds one for (PHONE_STATE_DELTA_SYNC plan 3.6).
+        if PHONE_DELTA_ANSWERS && @game.player_state['phoneState'].present?
+          filtered['savedPhoneSeq'] = @game.phone_seq_map
+        end
 
         # Mail client state (mailboxes, pending reply jobs, threads, drafts,
         # metrics; 00 §10a). Absent for a mission that never used mail.
@@ -997,6 +1002,7 @@ module BreakEscape
         # nothing, so neither is set.
         body[:notSaved] = @not_saved if @not_saved.any?
         body[:mailTrimmed] = @mail_trimmed if @mail_trimmed.present?
+        add_phone_delta_answer_fields(body)
         add_capture_answer_fields(body)
         body[:endedRelayPcIds] = @ended_relay_pc_ids if @ended_relay_pc_ids.present?
         # Globals and tasks a server credit wrote during this sync (a viaPass tailgate)
@@ -1006,6 +1012,7 @@ module BreakEscape
         body = { success: true }
         body[:notSaved] = @not_saved if @not_saved.any?
         body[:mailTrimmed] = @mail_trimmed if @mail_trimmed.present?
+        add_phone_delta_answer_fields(body)
         add_capture_answer_fields(body)
         body[:endedRelayPcIds] = @ended_relay_pc_ids if @ended_relay_pc_ids.present?
         # Globals and tasks a server credit wrote during this sync (a viaPass tailgate)
@@ -3049,6 +3056,19 @@ module BreakEscape
     # checks read saved_changes only, and nothing here changes their columns.
     SYNC_STATE_COLUMNS = %i[id player_type player_id player_state updated_at].freeze
 
+    # Off switch for the per-contact phone delta (PHONE_STATE_DELTA_SYNC plan 3.6). While true the
+    # bootstrap states a cursor per stored contact (savedPhoneSeq) and sync answers list the
+    # cursors they wrote (phoneSeq). With it false no page is ever given a cursor, so every page
+    # sends whole forms; the server still accepts both forms.
+    PHONE_DELTA_ANSWERS = true
+
+    # phoneSeq: the cursor of each contact this request wrote or matched. phoneResync: contacts whose
+    # delta was refused (their ids passed the id check; at most 64). Each key is omitted when empty.
+    def add_phone_delta_answer_fields(body)
+      body[:phoneSeq] = @phone_seq if PHONE_DELTA_ANSWERS && @phone_seq.present?
+      body[:phoneResync] = @phone_resync if @phone_resync.present?
+    end
+
     # A stale clientTs this much older than the stored one is accepted and
     # resets it. Wall-clock time is enough because a reload happens on one
     # machine, but a clock set back during a reload would otherwise make every
@@ -3399,7 +3419,12 @@ module BreakEscape
 
       if params[:phoneState].respond_to?(:to_unsafe_h)
         phone = ring_filter_section('phoneState', params[:phoneState].to_unsafe_h, skip)
-        @not_saved << 'phoneState' if phone && @game.merge_phone_state!(phone) == false
+        if phone
+          @not_saved << 'phoneState' if @game.merge_phone_state!(phone) == false
+          result = @game.phone_sync_result
+          @phone_seq = result[:seq]
+          @phone_resync = result[:resync]
+        end
       end
 
       # mailState: each key replaces the saved message, thread or list whole, so
