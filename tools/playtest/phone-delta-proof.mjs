@@ -201,6 +201,10 @@ class Session {
     }
   }
   async _forward(route, put, sum, opts) {
+    if (this.crossAuth) { // the browser's cookie came from the other server (own secret): use a session of this server's own
+      const auth = await preAuthFor(this.gameId, this.port);
+      opts = { ...opts, headers: { ...route.request().headers(), cookie: auth.cookie, 'x-csrf-token': auth.csrf } };
+    }
     const r = await route.fetch(opts);
     let txt = await r.text();
     put.answer = safeJson(txt); put.status = r.status();
@@ -779,6 +783,7 @@ MODES.rollback = async () => {
 MODES['old-save'] = async () => {
   const g = newGame('test_phone_calls', ['--set', 'briefing_played=true'], prePort);
   const s = new Session('A', g.id, prePort);
+  s.crossAuth = true; // the page moves between two servers with different session secrets: a PUT would get 422 on the CSRF check
   await s.open();
   await growThread(s, TX, 3); await syncNow(s); await quiet(s);
   let page = await readPhone(s);
