@@ -96,6 +96,10 @@ export class ObjectivesManager {
     this._throttledIds = new Set();      // queued ids whose last answer was a 429: event-triggered drains leave them to the clock
     this._reloadAlerted = new Set();     // ids whose reload message showed this page load
     this._refreshCsrf = null;            // test seam for the CSRF token refresh
+    // Unlock hook: ids of locked tasks whose own event arrived while a completion was pending, so the
+    // task is completed at the moment it unlocks (see _reconcileUnlocked). Client-only, never synced.
+    this._missedWhileLocked = new Set();
+    this._missedPickups = new Map();     // taskId -> matched pickup events seen while a collect task was locked (replayed at unlock)
 
     this.setupEventListeners();
 
@@ -137,6 +141,8 @@ export class ObjectivesManager {
     this._transientQueued.clear();
     this._retryAlerted.clear();
     this._reloadAlerted.clear();
+    this._missedWhileLocked.clear();
+    this._missedPickups.clear();
     if (!objectivesData || !objectivesData.length) {
       console.log('📋 No objectives defined in scenario');
       return;
@@ -314,86 +320,96 @@ export class ObjectivesManager {
   }
   
   /**
+   * Recount a collect_items task from the inventory (and key ring): update its count, and return
+   * true when it has reached its target. The load-time reconcile completes the task on true; the
+   * unlock hook does the same for a task whose pickups arrived while it was locked.
+   */
+  _recountCollectTask(task) {
+    // Check inventory for items matching the collect_items task
+    const inventoryItems = window.inventory?.items || [];
+
+    const matchingItems = inventoryItems.filter(item => {
+      const itemType = item.scenarioData?.type || item.getAttribute?.('data-type');
+      const itemId = item.scenarioData?.id;
+      const itemName = item.scenarioData?.name;
+      const idMatch = () => targetIdMatches(task.targetItemIds, itemId, lockRefOf(item.scenarioData), itemName);
+      
+      let matches = false;
+      
+      // Type-based matching
+      if (task.targetItems && task.targetItems.length > 0) {
+        matches = task.targetItems.includes(itemType);
+      }
+      
+      // ID-based matching (more specific): id, lock ref or name (review R5 M2)
+      if (task.targetItemIds && task.targetItemIds.length > 0) {
+        matches = idMatch();
+      }
+      
+      // If both specified, match either
+      if (task.targetItems && task.targetItems.length > 0 && 
+          task.targetItemIds && task.targetItemIds.length > 0) {
+        matches = task.targetItems.includes(itemType) || idMatch();
+      }
+      
+      return matches;
+    });
+    
+    // Also count keys from keyRing
+    const keyRingItems = window.inventory?.keyRing?.keys || [];
+    const matchingKeys = keyRingItems.filter(key => {
+      const keyType = key.scenarioData?.type;
+      const keyName = key.scenarioData?.name;
+      const idMatch = () => targetIdMatches(task.targetItemIds, key.scenarioData?.id, lockRefOf(key.scenarioData), keyName);
+      
+      let matches = false;
+      
+      // Type-based matching
+      if (task.targetItems && task.targetItems.length > 0) {
+        matches = task.targetItems.includes(keyType) || task.targetItems.includes('key');
+      }
+      
+      // ID-based matching: id, lock ref or name (review R5 M2)
+      if (task.targetItemIds && task.targetItemIds.length > 0) {
+        matches = idMatch();
+      }
+      
+      // If both specified, match either
+      if (task.targetItems && task.targetItems.length > 0 && 
+          task.targetItemIds && task.targetItemIds.length > 0) {
+        const typeMatch = task.targetItems.includes(keyType) || task.targetItems.includes('key');
+        matches = typeMatch || idMatch();
+      }
+      
+      return matches;
+    });
+    
+    const totalCount = matchingItems.length + matchingKeys.length;
+    
+    if (totalCount > (task.currentCount || 0)) {
+      task.currentCount = totalCount;
+      console.log(`📋 Reconciled ${task.taskId}: ${totalCount}/${task.targetCount}`);
+      
+      if (totalCount >= task.targetCount) return true;
+    }
+    return false;
+  }
+
+  /**
    * Reconcile objectives with current game state
    * Handles case where player collected items BEFORE objectives system initialized
    */
   reconcileWithGameState() {
     console.log('📋 Reconciling objectives with current game state...');
     
-    // Check inventory for items matching collect_items tasks
-    const inventoryItems = window.inventory?.items || [];
+    // Check inventory for items matching collect_items tasks (_recountCollectTask reads it)
     
     Object.values(this.taskIndex).forEach(task => {
       if (task.status !== 'active') return;
       
       switch (task.type) {
         case 'collect_items':
-          const matchingItems = inventoryItems.filter(item => {
-            const itemType = item.scenarioData?.type || item.getAttribute?.('data-type');
-            const itemId = item.scenarioData?.id;
-            const itemName = item.scenarioData?.name;
-            const idMatch = () => targetIdMatches(task.targetItemIds, itemId, lockRefOf(item.scenarioData), itemName);
-            
-            let matches = false;
-            
-            // Type-based matching
-            if (task.targetItems && task.targetItems.length > 0) {
-              matches = task.targetItems.includes(itemType);
-            }
-            
-            // ID-based matching (more specific): id, lock ref or name (review R5 M2)
-            if (task.targetItemIds && task.targetItemIds.length > 0) {
-              matches = idMatch();
-            }
-            
-            // If both specified, match either
-            if (task.targetItems && task.targetItems.length > 0 && 
-                task.targetItemIds && task.targetItemIds.length > 0) {
-              matches = task.targetItems.includes(itemType) || idMatch();
-            }
-            
-            return matches;
-          });
-          
-          // Also count keys from keyRing
-          const keyRingItems = window.inventory?.keyRing?.keys || [];
-          const matchingKeys = keyRingItems.filter(key => {
-            const keyType = key.scenarioData?.type;
-            const keyName = key.scenarioData?.name;
-            const idMatch = () => targetIdMatches(task.targetItemIds, key.scenarioData?.id, lockRefOf(key.scenarioData), keyName);
-            
-            let matches = false;
-            
-            // Type-based matching
-            if (task.targetItems && task.targetItems.length > 0) {
-              matches = task.targetItems.includes(keyType) || task.targetItems.includes('key');
-            }
-            
-            // ID-based matching: id, lock ref or name (review R5 M2)
-            if (task.targetItemIds && task.targetItemIds.length > 0) {
-              matches = idMatch();
-            }
-            
-            // If both specified, match either
-            if (task.targetItems && task.targetItems.length > 0 && 
-                task.targetItemIds && task.targetItemIds.length > 0) {
-              const typeMatch = task.targetItems.includes(keyType) || task.targetItems.includes('key');
-              matches = typeMatch || idMatch();
-            }
-            
-            return matches;
-          });
-          
-          const totalCount = matchingItems.length + matchingKeys.length;
-          
-          if (totalCount > (task.currentCount || 0)) {
-            task.currentCount = totalCount;
-            console.log(`📋 Reconciled ${task.taskId}: ${totalCount}/${task.targetCount}`);
-            
-            if (totalCount >= task.targetCount) {
-              this.completeTask(task.taskId);
-            }
-          }
+          if (this._recountCollectTask(task)) this.completeTask(task.taskId);
           break;
           
         case 'unlock_object':
@@ -735,6 +751,7 @@ export class ObjectivesManager {
     const itemName = data.itemName;
     
     // Find all active collect_items tasks that target this item
+    const pending = this._completionPending();
     Object.values(this.taskIndex).forEach(task => {
       if (task.type !== 'collect_items') return;
       if (task.status === 'completing') {
@@ -744,7 +761,8 @@ export class ObjectivesManager {
         task._pendingPickups.push(data);
         return;
       }
-      if (task.status !== 'active') return;
+      const missed = pending && task.status === 'locked';
+      if (task.status !== 'active' && !missed) return;
 
       // Check if item matches task criteria
       let matches = false;
@@ -775,33 +793,47 @@ export class ObjectivesManager {
 
       if (!matches) return;
 
-      // Don't count past the target (guard against server rejection + revert loops)
-      if ((task.currentCount || 0) >= task.targetCount) return;
+      // A locked task whose pickup arrives while a completion is pending: keep the pickup, count
+      // nothing (the unlock hook replays it through _countPickup when the task unlocks).
+      if (missed) { this._recordMissedPickup(task.taskId, data); return; }
 
-      // Dedup: track which specific items have already been counted for this task
-      if (!task._collectedItemKeys) task._collectedItemKeys = new Set();
-      const itemKey = itemId || itemName;
-      if (itemKey && task._collectedItemKeys.has(itemKey)) return;
-      if (itemKey) task._collectedItemKeys.add(itemKey);
-
-      // Increment progress
-      task.currentCount = (task.currentCount || 0) + 1;
-      
-      console.log(`📋 Task progress: ${task.title} (${task.currentCount}/${task.targetCount})`);
-      
-      // Check completion
-      if (task.currentCount >= task.targetCount) {
+      const outcome = this._countPickup(task, data);
+      if (outcome === 'complete') {
         this.completeTask(task.taskId);
-      } else {
-        // Partial progress counts as progress: show the aim it belongs to
-        this.revealAimForTask(task);
-        // Sync progress to server
-        this.syncTaskProgress(task.taskId, task.currentCount);
-        this.notifyListeners();
+      } else if (outcome === 'progress') {
+        this._announceProgress(task);
       }
     });
   }
-  
+
+  /**
+   * Count one matched pickup toward a collect_items task (the live path and the unlock hook's
+   * replay both come here). Returns 'complete' at the target, 'progress' below it, or null when the
+   * pickup counts for nothing (past the target, or an item already counted).
+   */
+  _countPickup(task, data) {
+    // Don't count past the target (guard against server rejection + revert loops)
+    if ((task.currentCount || 0) >= task.targetCount) return null;
+
+    // Dedup: track which specific items have already been counted for this task
+    if (!task._collectedItemKeys) task._collectedItemKeys = new Set();
+    const itemKey = data.itemId || data.itemName;
+    if (itemKey && task._collectedItemKeys.has(itemKey)) return null;
+    if (itemKey) task._collectedItemKeys.add(itemKey);
+
+    // Increment progress
+    task.currentCount = (task.currentCount || 0) + 1;
+    console.log(`📋 Task progress: ${task.title} (${task.currentCount}/${task.targetCount})`);
+    return task.currentCount >= task.targetCount ? 'complete' : 'progress';
+  }
+
+  /** Partial progress counts as progress: show the aim it belongs to, sync it, redraw. */
+  _announceProgress(task) {
+    this.revealAimForTask(task);
+    this.syncTaskProgress(task.taskId, task.currentCount);
+    this.notifyListeners();
+  }
+
   /**
    * Handle flag submission event.
    * Task completion is now server-authoritative and handled via handleFlagTasksUpdated.
@@ -864,10 +896,13 @@ export class ObjectivesManager {
   handleRoomUnlock(roomId) {
     if (!this.initialized) return;
     
+    const pending = this._completionPending();
     Object.values(this.taskIndex).forEach(task => {
       if (task.type !== 'unlock_room') return;
-      if (task.status !== 'active') return;
+      const missed = pending && task.status === 'locked';
+      if (task.status !== 'active' && !missed) return;
       if (task.targetRoom !== roomId) return;
+      if (missed) { this._missedWhileLocked.add(task.taskId); return; }
       
       this.completeTask(task.taskId);
     });
@@ -880,15 +915,18 @@ export class ObjectivesManager {
   handleObjectUnlock(itemName, itemType, itemId) {
     if (!this.initialized) return;
 
+    const pending = this._completionPending();
     Object.values(this.taskIndex).forEach(task => {
       if (task.type !== 'unlock_object') return;
-      if (task.status !== 'active') return;
+      const missed = pending && task.status === 'locked';
+      if (task.status !== 'active' && !missed) return;
 
       // Match by object ID (preferred), display name, or type
       const matches = (itemId && task.targetObject === itemId) ||
                       task.targetObject === itemName ||
                       task.targetObject === itemType;
       if (!matches) return;
+      if (missed) { this._missedWhileLocked.add(task.taskId); return; }
 
       this.completeTask(task.taskId);
     });
@@ -900,10 +938,13 @@ export class ObjectivesManager {
   handleRoomEntered(roomId) {
     if (!this.initialized) return;
     
+    const pending = this._completionPending();
     Object.values(this.taskIndex).forEach(task => {
       if (task.type !== 'enter_room') return;
-      if (task.status !== 'active') return;
+      const missed = pending && task.status === 'locked';
+      if (task.status !== 'active' && !missed) return;
       if (task.targetRoom !== roomId) return;
+      if (missed) { this._missedWhileLocked.add(task.taskId); return; }
       
       this.completeTask(task.taskId);
     });
@@ -1176,6 +1217,7 @@ export class ObjectivesManager {
       this._drainingRetryQueue = false;
       this._drainRequested = false;
       this._syncRetryBookkeeping();
+      this._forgetMissedIfIdle();
       this._armRetryTimer();
     }
   }
@@ -1371,6 +1413,14 @@ export class ObjectivesManager {
    * @param {boolean} [opts.toast] false: no task toast and no aim toast for this completion (a mapping's "toast": false)
    */
   async completeTask(taskId, opts = {}) {
+    // The wrapper keeps the old name (callers, tests and the ending hold replace or call it) and
+    // drops the unlock hook's record after every exit of the body. The body marks `completing`
+    // before its first await, so the synchronous mark is unchanged.
+    try { return await this._completeTask(taskId, opts); }
+    finally { this._forgetMissedIfIdle(); }
+  }
+
+  async _completeTask(taskId, opts = {}) {
     const task = this.taskIndex[taskId];
     if (!task || task.status === 'completed' || task.status === 'completing') return;
     // A non-quiet call is a fresh player or in-session action: a stale reconcile mark must not silence its toast.
@@ -1875,6 +1925,60 @@ export class ObjectivesManager {
     
     this.queueTaskUnlockToast(task);
     this.notifyListeners();
+    this._reconcileUnlocked(task);
+  }
+
+  /** True while a completion is in flight or waiting on a transient failure (a `retryable` refusal alone is not). */
+  _completionPending() {
+    if (this._transientQueued.size > 0) return true;
+    return Object.values(this.taskIndex).some(t => t.status === 'completing');
+  }
+
+  /** Forget the unlock hook's record once no completion is pending (its window closed). The window stays open while any completion is pending, not only the one that opened it. */
+  _forgetMissedIfIdle() {
+    if (this._missedWhileLocked.size && !this._completionPending()) {
+      this._missedWhileLocked.clear();
+      this._missedPickups.clear();
+    }
+  }
+
+  /** Keep a matched pickup for a locked collect task so the unlock hook can count it (notes never reach the inventory). */
+  _recordMissedPickup(taskId, data) {
+    this._missedWhileLocked.add(taskId);
+    if (!this._missedPickups.has(taskId)) this._missedPickups.set(taskId, []);
+    const held = this._missedPickups.get(taskId);
+    const key = data?.itemId || data?.itemName;
+    if (key && held.some(d => (d.itemId || d.itemName) === key)) return;
+    held.push(data);
+  }
+
+  /**
+   * Unlock hook: a task that just became active, whose own event arrived while it was locked and a
+   * completion was pending (a late door unlock, say), is completed now. Only a recorded task is
+   * touched, so ordinary play with nothing pending is unchanged. The server still validates it.
+   */
+  _reconcileUnlocked(task) {
+    if (!task || !this._missedWhileLocked.delete(task.taskId)) return;
+    if (task.type === 'collect_items') {
+      // Count what was picked up while locked the way the live handler does (a note goes to the
+      // Notepad and is never in the inventory), then take the inventory's count if it is higher. The
+      // two are a max, not a sum: items held from before the window and not in the record count only
+      // when they alone outnumber the replayed ones.
+      const seen = this._missedPickups.get(task.taskId) || [];
+      this._missedPickups.delete(task.taskId);
+      const before = task.currentCount || 0;
+      seen.forEach(data => this._countPickup(task, data));
+      const reached = this._recountCollectTask(task) || (task.currentCount || 0) >= task.targetCount;
+      if (!reached) {
+        if ((task.currentCount || 0) > before) this._announceProgress(task);
+        return;
+      }
+    }
+    // Quiet from the first POST and every re-post (and the held branch's scene-close drain): the
+    // player pressed nothing for this task
+    this._quietIds.add(task.taskId);
+    if (this._heldBack(task)) { this.enqueueRetry(task.taskId); return; }
+    void Promise.resolve(this.completeTask(task.taskId, { quiet: true })).catch(() => {});
   }
   
   /**
@@ -1898,6 +2002,7 @@ export class ObjectivesManager {
     if (firstTask && firstTask.status === 'locked') {
       firstTask.status = 'active';
       this.persistUnlock('task', firstTask.taskId);
+      this._reconcileUnlocked(firstTask);
     }
     
     console.log(`🔓 Aim unlocked: ${aim.title}`);
