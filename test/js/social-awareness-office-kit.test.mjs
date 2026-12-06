@@ -1005,7 +1005,7 @@ const W6 = {
   },
   ca07_voice_ceo: {
     ep: 'ca07', company: 'brightwell_foods', setPiece: 'ca07_call_on_hold', colleague: 'kit_graham_whitfield', stub: 'graham_whitfield', hostId: 'agnieszka_duda',
-    hostSpeaks: true, hostBarks: 1, staffBarks: 3,   // 3: the Trust variant (chg_out_trusted) joins Graham's plain on-the-line bark
+    hostSpeaks: true, hostBarks: 1, staffBarks: 4,   // 4: the Trust variant (chg_out_trusted) joins Graham's plain on-the-line bark, and the trust-path ask copy (chg_ca07_there_knot_ca07_call_trusted) joins the plain ask
     partner: 'kit_gwen_pritchard', partnerStub: 'gwen_pritchard', partnerGuard: 'kit_ca07_moved && kit_key_caught',
     there: 'kit_ca07_there', choice: 'kit_ca07_call_choice', silent: 'silent', knot: 'ca07_call', right: 'ringback', wrong: 'pay', values: ['ringback', 'pay', 'silent'],
     askedFirst: 'kit_ca13_asked', kioskVariants: 1, requestDelay: 5500, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
@@ -1951,8 +1951,10 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     const r6 = cm.find((m) => m.eventPattern === there && m.setGlobal && m.setGlobal[`kit_${ep}_asked`] === true);
     only(r5, 'row 5'); only(r6, 'row 6');
     // the ask carries no kit_quiet (reopening the debrief clears it and dropped the ask): it reads an empty choice and !done
-    assert.equal(r5.condition, LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === '' && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
-    assert.equal(r6.condition, `${c.v} && ${c.nD} && globalVars.${ch} === ''`, `${name}: row 6 reads not done and an empty choice, no quiet`);
+    // ca07 only: the plain ask rows also wait for the voicemail not to be trusted (the trust-path copies, later delay, are tail mappings)
+    const tr = ep === 'ca07' ? ' && globalVars.kit_ca07_vm_trusted !== true' : '';
+    assert.equal(r5.condition, LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === ''${tr} && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
+    assert.equal(r6.condition, `${c.v}${tr} && ${c.nD} && globalVars.${ch} === ''`, `${name}: row 6 reads not done and an empty choice, no quiet`);
     assert.ok(!/kit_quiet/.test(r5.condition + r6.condition), `${name}: neither ask row reads kit_quiet`);
     assert.deepEqual([r6.askCue, r6.askCueUntil, r6.askCueMs, r6.whenPerceivable], [true, ch, 45000, true], `${name}: row 6 marker lasts the reply window and until the answer`);
     const rd = w.requestDelay ?? 4500;   // 5500 after Fc (the first-line clip runs 4.70 s from 1.5 s)

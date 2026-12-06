@@ -472,7 +472,8 @@
       }
     },
     "ca07_call_on_hold": {
-      "tailKeys": ["chg_out_trusted"],
+      "noRearmKeys": ["chg_ca07_there_sets_ca07_asked_trusted"],
+      "tailKeys": ["chg_out_trusted", "chg_ca07_there_knot_ca07_call_trusted", "chg_ca07_there_sets_ca07_asked_trusted"],
       "_note": "ca07 colleague request (WAVE6_BUILD.md s5). Graham has Ravinder on hold: the phone app shows Ravinder's saved mobile, and Ashcarr Haulage have changed bank and must be paid today. The room teaches that the number on an incoming call can be faked. Wrong or no answer: Agnieszka (host, row 8) says Ravinder has rung her too, knew about Ashcarr and wants his salary paid somewhere new, and the PC shows the payment sent (moved). Right answer (ringback): done after 4 s. Graham is frozen on needs and never suspended; Gwen is suspended and walked to her post (3, 3). No mapping reads her arrival.",
       "globals": {
         "kit_ca07_there": false,
@@ -721,7 +722,7 @@
             {
               "_kitKey": "chg_ca07_there_knot_ca07_call",
               "eventPattern": "global_variable_changed:kit_ca07_there",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_call_choice === ''",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
@@ -730,7 +731,7 @@
             {
               "_kitKey": "chg_ca07_there_sets_ca07_asked",
               "eventPattern": "global_variable_changed:kit_ca07_there",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "setGlobal": {
@@ -795,6 +796,25 @@
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Ravinder's on the line, from his mobile. He says the Leeds deposit came through, and now he wants another payment made."
+            },
+            {
+              "_kitKey": "chg_ca07_there_knot_ca07_call_trusted",
+              "eventPattern": "global_variable_changed:kit_ca07_there",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted === true",
+              "onceOnly": true,
+              "delayMs": 9000,
+              "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
+              "targetKnot": "ca07_call"
+            },
+            {
+              "_kitKey": "chg_ca07_there_sets_ca07_asked_trusted",
+              "eventPattern": "global_variable_changed:kit_ca07_there",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted === true",
+              "onceOnly": true,
+              "delayMs": 9000,
+              "setGlobal": {
+                "kit_ca07_asked": true
+              }
             }
           ]
         }

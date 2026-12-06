@@ -24,8 +24,8 @@
   "npc:kit_graham_whitfield": [
    {"k": "chg_out_sets_ca07_there", "h": "cd610333"},
    {"k": "chg_out", "h": "cd205abf"},
-   {"k": "chg_ca07_there_knot_ca07_call", "h": "6eab1b58"},
-   {"k": "chg_ca07_there_sets_ca07_asked", "h": "316a6101"},
+   {"k": "chg_ca07_there_knot_ca07_call", "h": "beaa0e58"},
+   {"k": "chg_ca07_there_sets_ca07_asked", "h": "dd5b4e91"},
    {"k": "conversation_closed_graham_whitfield_sets_ca07_call_choice", "h": "f5738839"},
    {"k": "chg_ca07_call_choice_sets_ca07_moved", "h": "bba5e105"},
    {"k": "chg_ca07_call_choice_sets_ca07_done", "h": "6ed29118"},
@@ -34,7 +34,9 @@
    {"k": "chg_ca07_there_knot_ca07_call~rearm", "h": "e2131033"},
    {"k": "chg_ca07_there_sets_ca07_asked~rearm", "h": "d36e0314"},
    {"k": "chg_ca07_there_sets_ca07_asked~rearm_cue", "h": "c8201c4a"},
-   {"k": "chg_out_trusted", "h": "912e9026"}
+   {"k": "chg_out_trusted", "h": "912e9026"},
+   {"k": "chg_ca07_there_knot_ca07_call_trusted", "h": "d9667758"},
+   {"k": "chg_ca07_there_sets_ca07_asked_trusted", "h": "b3843509"}
   ],
   "npc:kit_gwen_pritchard": [
    {"k": "chg_out", "h": "8d1c7ea7"},

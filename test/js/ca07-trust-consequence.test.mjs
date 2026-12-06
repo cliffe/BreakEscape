@@ -81,7 +81,7 @@ test('Graham: the Trust bark and the plain bark are mutually exclusive, and unre
     }
     const both = fires(graham, 'global_variable_changed:kit_ca07_out', { ...base, kit_ca07_vm_caught: true, kit_ca07_vm_trusted: true }).filter((m) => m.bark);
     assert.equal(both.filter((m) => TRUST_BARK.test(m.bark)).length, 0, 'both flags true: no Trust bark');
-    assert.match(graham.eventMappings.at(-1).bark, TRUST_BARK, 'the Trust bark is appended last (server keys by index)');
+    assert.match(graham.eventMappings.at(-3).bark, TRUST_BARK, 'the Trust bark and its two follow-up copies are appended last (server keys by index)');
 });
 
 test('Agnieszka: Trust line, caught line, neither when unrecorded, neither when the call was skipped', () => {
@@ -153,8 +153,8 @@ test('fragment and kit carry the same text and conditions as the scenarios', () 
     const cond = (o) => JSON.stringify(o);
     const fragWire = JSON.stringify(frag).match(/£18,400 (went|would go) to an account the sender controls/);
     assert.equal(fragWire[1], 'went');
-    const kitGraham = kit.setPieces.ca07_call_on_hold.staff.graham_whitfield.eventMappings.at(-1);
-    const scGraham = npc(sc, 'kit_graham_whitfield').eventMappings.at(-1);
+    const kitGraham = kit.setPieces.ca07_call_on_hold.staff.graham_whitfield.eventMappings.at(-3);
+    const scGraham = npc(sc, 'kit_graham_whitfield').eventMappings.at(-3);
     assert.equal(kitGraham.bark, scGraham.bark);
     assert.equal(kitGraham.condition, scGraham.condition);
     assert.match(scGraham.condition, /kit_ca07_vm_caught !== true/);
@@ -243,3 +243,34 @@ test('both "on the line" barks stop once the call is answered (kit_ca07_call_cho
     }
 });
 function window_gs(g) { globalThis.window = { gameState: { globalVariables: { kit_ca07_call_choice: '', ...g } } }; }
+
+// The trust-path long bark runs 8.04 s (ffprobe of tts_cache/ca07_voice_ceo/52913670ae18eacb745261f1b446e434.mp3).
+// Graham's ask must start after it ends, with a short pause, or it cuts the bark off.
+test('the ask follows the long Trust bark: one eligible follow-up per event in each state, trust delay clears the clip', () => {
+    const CLIP_MS = 8040;
+    const graham = npc(sc, 'kit_graham_whitfield');
+    const sidecar = JSON.parse(readFileSync(join(here, '../../tts_cache/ca07_voice_ceo/52913670ae18eacb745261f1b446e434.json'), 'utf8'));
+    assert.match(JSON.stringify(sidecar), /wants another payment made/);
+    const longBark = graham.eventMappings.find((m) => TRUST_BARK.test(m.bark || ''));
+    const thereSet = graham.eventMappings.find((m) => m.setGlobal && m.setGlobal.kit_ca07_there === true);
+    const base = { kit_ca07_out: true, kit_quiet: true, kit_ca07_call_choice: '', kit_ca07_done: false, kit_ca07_there: true, kit_ca07_vm_caught: false };
+    for (const [trusted, delayCheck] of [[true, true], [false, false]]) {
+        const g = { ...base, kit_ca07_vm_trusted: trusted };
+        const ev = fires(graham, 'global_variable_changed:kit_ca07_there', g);
+        const ask = ev.filter((m) => m.bark), cue = ev.filter((m) => m.setGlobal && m.setGlobal.kit_ca07_asked === true);
+        assert.equal(ask.length, 1, `trusted=${trusted}: one ask bark`);
+        assert.equal(cue.length, 1, `trusted=${trusted}: one ask cue`);
+        assert.equal(ask[0].delayMs, cue[0].delayMs, 'bark and cue wait the same');
+        if (delayCheck) {
+            const startsAt = thereSet.delayMs + ask[0].delayMs;           // ms after kit_ca07_out
+            const longEnds = longBark.delayMs + CLIP_MS;
+            assert.ok(startsAt >= longEnds + 700 && startsAt <= longEnds + 1100, `ask at ${startsAt} ms, long bark ends ${longEnds} ms`);
+        } else assert.equal(ask[0].delayMs, 5500, 'the short plain bark keeps its timing');
+    }
+    // reload: the long bark is once-only on kit_ca07_out and has no game_loaded copy, so the reload re-arms stay at 5500 for both states
+    for (const trusted of [true, false]) {
+        const re = fires(graham, 'game_loaded', { ...base, kit_ca07_vm_trusted: trusted, kit_ca07_asked: false }).filter((m) => m.bark || m.setGlobal);
+        assert.equal(re.length, 2, `trusted=${trusted}: one reload ask bark and one reload cue`);
+        for (const m of re) assert.equal(m.delayMs, 5500);
+    }
+});
