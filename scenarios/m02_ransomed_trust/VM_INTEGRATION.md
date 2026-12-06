@@ -21,7 +21,7 @@ builds the VMs from it and matches them to the mission via
 
 1. The SecGen XML declares two `<system>`s, each with a **`system_name`**:
    - `attack_vm` — the Kali attack box (172.16.0.2). The player's console. Holds **no flags**.
-   - `hospital_backup_server` — the Debian target (172.16.0.3). Holds **all four flags**.
+   - `hospital_backup_server` — the Debian target (172.16.0.3 in the default build; the in-game notes take the real address from the VM set, or say "the backup server on your VM list"). Holds **all four flags**.
 2. On build, SecGen emits a marker file (`flag_hints.xml`). Break Escape parses it
    in `mission.rb#parse_flag_hints_xml`, producing `flags_by_vm = { system_name => [flag, …] }`.
    **The key is the SecGen `system_name`, verbatim.**

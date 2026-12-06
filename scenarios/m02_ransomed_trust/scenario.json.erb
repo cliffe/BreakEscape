@@ -139,6 +139,18 @@ ops_escrow_bed2 = [
   ["globalVars.bed2_arrest_known_at_decision && globalVars.bed2_warning_seen && !globalVars.patient_bed2_deceased", "Ward 3 Bed 2: post-arrest, failing on paper obs"],
   [nil, nil]
 ]
+# Playtest 2 F13: the backup server's address differs per VM set, so the notes that
+# name it read it from the binding (Hacktivity: the VmSet's VM by title; standalone:
+# vm_ips) and fall back to wording when neither has it. Same pattern as m09/m04/m10.
+# The title matches the one the flags and the Drop-Site Terminal use below.
+vm_ip_for = lambda do |title, fallback|
+  if vm_context && vm_context['hacktivity_mode'] && vm_context['vms']
+    vm = vm_context['vms'].find { |v| v['title'] == title }
+    return vm['ip'] if vm && vm['ip']
+  end
+  (vm_context && vm_context['vm_ips'] && vm_context['vm_ips'][title]) || fallback
+end
+backup_server_ip = vm_ip_for.call('hospital_backup_server', 'the backup server on your VM list')
 ops_escrow_bed4 = [
   ["globalVars.patient_bed4_deceased", "Ward 3 Bed 4: died"],
   ["globalVars.bed4_manually_stabilised", "Ward 3 Bed 4: on manual ventilation"],
@@ -1116,7 +1128,7 @@ ops_escrow_bed4 = [
               "condition": "value === true",
               "onceOnly": true,
               "completeTask": "obtain_password_hints",
-              "sendTimedMessage": { "delay": 1200, "message": "Shared admin credential on a sticky note, three candidates. Try them on his own workstation first. People reuse. Then the backup box over SSH, as gary." }
+              "sendTimedMessage": { "delay": 1200, "message": "Shared admin credential on Gary's own password list, three candidates. Try them on his own workstation first. People reuse. Then the backup box over SSH, as gary." }
             },
             {
               "eventPattern": "global_variable_changed:cover_restored",
@@ -1225,7 +1237,7 @@ ops_escrow_bed4 = [
               "condition": "value === true",
               "onceOnly": true,
               "completeTask": "obtain_password_hints",
-              "sendTimedMessage": { "delay": 2000, "message": "Gary's down. His passwords are on the sticky note by his monitor, and the same ones unlock the backup server over SSH." }
+              "sendTimedMessage": { "delay": 2000, "message": "Gary's down. His passwords are on his own list by the monitor, and the same ones unlock the backup server over SSH." }
             },
 <%# Eight different things set insider_evidence_partial (the Proposal, the Night
     Rota, Val's notebook and drill answer, Kim's fire_drill knot, the ENTROPY Asset Tag,
@@ -2900,16 +2912,16 @@ ops_escrow_bed4 = [
           "locked": true,
           "lockType": "password",
           "requires": "Hospital1987",
-          "observations": "Gary's admin workstation -- password locked. A sticky note is stuck to the monitor bezel.",
+          "observations": "Gary's admin workstation -- password locked. Gary's own password list is taped to the monitor bezel.",
           "puzzle_graph_role": "lock",
-          "puzzle_graph_note": "Password reuse -- same weak credentials Gary wrote on the sticky note also unlock his workstation",
+          "puzzle_graph_note": "Password reuse -- same weak credentials Gary wrote on his password list also unlock his workstation",
           "contents": [
             {
               "type": "text_file",
               "name": "Backup Server SSH Notes",
               "takeable": true,
               "readable": true,
-              "text": "BACKUP SERVER -- ACCESS NOTES (Gary)\n\nHost: 172.16.0.3  (ProFTPD 1.3.3c)\nSSH login (account: gary) still uses the old shared admin password -- I KNOW, I keep meaning to rotate it.\n\nReminder to self: the FTP service is the real problem. It's the 1.3.3c backdoor -- the poisoned source release. I flagged this to the board SIX MONTHS ago.\n\nIf you're reading this and you're not me: yes, the password policy here is a disgrace.",
+              "text": "BACKUP SERVER -- ACCESS NOTES (Gary)\n\nHost: <%= json_text(backup_server_ip) %>  (ProFTPD 1.3.3c)\nSSH login (account: gary) still uses the old shared admin password -- I KNOW, I keep meaning to rotate it.\n\nReminder to self: the FTP service is the real problem. It's the 1.3.3c backdoor -- the poisoned source release. I flagged this to the board SIX MONTHS ago.\n\nIf you're reading this and you're not me: yes, the password policy here is a disgrace.",
               "observations": "Gary's own notes -- confirms the backup server password reuse and the ProFTPD vulnerability",
               "puzzle_graph_role": "clue",
               "puzzle_graph_reveals": "password_reuse_same_weak_credential_across_workstation_and_ssh"
@@ -3005,7 +3017,7 @@ ops_escrow_bed4 = [
           "readDisplay": "gameDisplay",
           "takeable": false,
           "readable": true,
-          "text": "HOSPITAL NETWORK DIAGRAM\n\nBackup Server:\n- ProFTPD 1.3.3c\n- Port 21 (FTP)\n- IP: 172.16.0.3\n- Status: VULNERABLE (1.3.3c source backdoor)\n\nGary's note: 'WARNED THEM 6 MONTHS AGO!!!'",
+          "text": "HOSPITAL NETWORK DIAGRAM\n\nBackup Server:\n- ProFTPD 1.3.3c\n- Port 21 (FTP)\n- IP: <%= json_text(backup_server_ip) %>\n- Status: VULNERABLE (1.3.3c source backdoor)\n\nGary's note: 'WARNED THEM 6 MONTHS AGO!!!'",
           "observations": "Network diagram showing the vulnerable ProFTPD backup server",
           "puzzle_graph_role": "clue",
           "puzzle_graph_unlocks": "vm_launcher_rooting_for_a_win",
@@ -3117,6 +3129,7 @@ ops_escrow_bed4 = [
           "type": "vm-launcher",
           "id": "vm_launcher_rooting_for_a_win",
           "name": "SAFETYNET Field Console",
+          "sprite": "vm-launcher-kali",
           "takeable": false,
           "observations": "Your SAFETYNET field box -- the Kali kit you patched into the server room's isolated segment, the one point in the building that can still reach the backup server's network. HaX pushes your tools and field guides to it from here.",
           "hacktivityMode": <%= vm_context && vm_context['hacktivity_mode'] ? 'true' : 'false' %>,
@@ -3199,7 +3212,7 @@ ops_escrow_bed4 = [
               "name": "Verified Restore Manifest",
               "takeable": true,
               "readable": true,
-              "text": "SAFETYNET DROP-SITE // VERIFIED RESTORE MANIFEST\nCut from the backup catalogue inside the database backup you located on 172.16.0.3.\n\nSNAPSHOT     TYPE           STATUS\nTue 23:00    nightly full   CLEAN     <-- restore point\nWed 23:00    nightly full   TAINTED   (dropper staged Wed 21:12)\nThu 23:00    nightly full   TAINTED\nFri 01:00    incremental    TAINTED\nFri 02:47    --             ENCRYPTION EVENT\n\nEvery system image since Tuesday night carries ENTROPY's dropper. Rebuild from any of them and the wards go dark again inside the hour.\n\nLoad into the Hospital Recovery Console, server room. This tells the console which images it can trust. Patient records are decrypted in place with whichever key set you give it -- and that decides how long it takes.",
+              "text": "SAFETYNET DROP-SITE // VERIFIED RESTORE MANIFEST\nCut from the backup catalogue inside the database backup you located on <%= json_text(backup_server_ip) %>.\n\nSNAPSHOT     TYPE           STATUS\nTue 23:00    nightly full   CLEAN     <-- restore point\nWed 23:00    nightly full   TAINTED   (dropper staged Wed 21:12)\nThu 23:00    nightly full   TAINTED\nFri 01:00    incremental    TAINTED\nFri 02:47    --             ENCRYPTION EVENT\n\nEvery system image since Tuesday night carries ENTROPY's dropper. Rebuild from any of them and the wards go dark again inside the hour.\n\nLoad into the Hospital Recovery Console, server room. This tells the console which images it can trust. Patient records are decrypted in place with whichever key set you give it -- and that decides how long it takes.",
               "observations": "The drop-site's payout for the database backup: a verified restore manifest, cut from the catalogue you pulled off the backup server. It names the one clean snapshot. The recovery console will not restore anything without it.",
               "puzzle_graph_role": "key",
               "puzzle_graph_unlocks": "hospital_recovery_console"
