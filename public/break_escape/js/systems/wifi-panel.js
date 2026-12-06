@@ -146,6 +146,7 @@ export const wifiPanel = {
         const d = win().eventDispatcher;
         if (!d?.on) return;
         this._attached = true;
+        current = null; // a new game or re-attach starts with no joined network
         d.on('network_joined', (data) => {
             if (data?.apId) current = { apId: data.apId };
             this.maybeOpenPortal(data);

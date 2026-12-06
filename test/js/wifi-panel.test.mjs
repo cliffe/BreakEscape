@@ -249,3 +249,21 @@ test('the hotspot row keeps its Joined text and class when the panel is reopened
     assert.equal(li.classList.contains('wifi-panel-row-joined'), true);
     wifiPanel._resetCurrent();
 });
+
+test('attach clears the current network, so a new game does not inherit the last one', () => {
+    world({ a: ap({ id: 'guest', ssid: 'G', wifiSignal: 2 }) });
+    const handlers = {};
+    const before = window.eventDispatcher;
+    window.eventDispatcher = { on: (n, f) => { handlers[n] = f; }, emit() {} };
+    wifiPanel._resetCurrent();
+    wifiPanel._attached = false;
+    wifiPanel.attach();
+    handlers.network_joined({ apId: 'guest' });
+    window.networkLinks.heldAt = () => null;
+    assert.equal(wifiPanel.rows()[0].joined, true);
+    wifiPanel._attached = false;
+    wifiPanel.attach();
+    assert.equal(wifiPanel.rows()[0].joined, false, 'nothing current after a re-attach, and nothing held');
+    window.eventDispatcher = before;
+    wifiPanel._attached = false;
+});
