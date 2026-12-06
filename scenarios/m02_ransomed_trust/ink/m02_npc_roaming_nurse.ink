@@ -10,6 +10,10 @@
 VAR patient_bed4_state = "stable"
 VAR bed4_manually_stabilised = false // Synced scenario global: Mr Pryce (Bed 4) bagged by hand, which cancels his death timers; also set at his bedside (m02_npc_patient_bed4)
 VAR patient_bed4_deceased = false
+// Ward 3 strike (S39): synced scenario globals Doyle's ink also reads.
+VAR bed2_crisis_live = false
+VAR bed2_arrested = false
+VAR bed2_back = false
 
 === start ===
 // Round 3: when Bed 4 alarms, Raval runs to his bedside (patrolOverride). Talking to
@@ -18,6 +22,11 @@ VAR patient_bed4_deceased = false
 // Raval is the second route, and the one HaX points at.
 {bed4_manually_stabilised == false and patient_bed4_deceased == false and (patient_bed4_state == "distressed" or patient_bed4_state == "critical"):
     -> bed4_assist
+}
+{bed2_crisis_live or (bed2_arrested and not bed2_back):
+    Nurse Raval: Bed 2's going. Out the way.
+    #exit_conversation
+    -> DONE
 }
 Nurse Raval: Can't stop. Manual obs on all six, every fifteen minutes, no monitors.
 

@@ -902,39 +902,30 @@ ops_escrow_bed4 = [
             }
           ],
           "eventMappings": [
-<%# Phase 5: the "kept your word to Kim" beat, surfaced live at the moment of the ransom
-    decision, mirroring the debrief's four-way final_reflection cross-check of what the player
-    ADVISED Kim (advised_board_pay/refuse) vs how it actually ENDED (paid_ransom). Delivered as
-    non-interrupting handler texts with a delay, so they land after Ghost's on_recovery_console
-    video-call and the console's own 3s message rather than clobbering them (a video-call here
-    would seize the screen from Ghost). Guarded on !dr_kim_ko so a knocked-out Kim isn't quoted.
-    If the player never advised Kim, neither advised flag is set and none of the four fire.
-    The exposure / Gary reactions are intentionally left to the closing debrief, which fires
-    immediately after the press terminal and covers them in full — a live beat there would
-    collide with the debrief and, if the insider was never identified, the Reeves ambush. %>
-<%# The !advised_board_pay guard on the two refuse texts is redundant at runtime (Kim's ink clears
-    one advice flag when it sets the other) but tells the validator the four texts cannot stack. %>
+<%# Retired in place (slice 4D): HaX's four texts about Kim. Kim now says the outcome herself in her hub,
+    and the advised-against-outcome comparison is made in the debrief's final reflection. The mappings stay,
+    with a condition that is never true, so the list's indexes do not move. %>
             {
               "eventPattern": "objective_task_completed:make_ransom_decision",
-              "condition": "globalVars.advised_board_refuse && !globalVars.advised_board_pay && !globalVars.paid_ransom && !globalVars.dr_kim_ko",
+              "condition": "globalVars.advised_board_refuse && !globalVars.advised_board_pay && !globalVars.paid_ransom && !globalVars.dr_kim_ko && globalVars.debrief_played && !globalVars.debrief_played",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 18000, "message": "Dr Kim messaged the team. You told her you'd bring the wards back without paying, and you did. She held the board off on your word. People remember that." }
             },
             {
               "eventPattern": "objective_task_completed:make_ransom_decision",
-              "condition": "globalVars.advised_board_refuse && !globalVars.advised_board_pay && globalVars.paid_ransom && !globalVars.dr_kim_ko",
+              "condition": "globalVars.advised_board_refuse && !globalVars.advised_board_pay && globalVars.paid_ransom && !globalVars.dr_kim_ko && globalVars.debrief_played && !globalVars.debrief_played",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 18000, "message": "Word from Dr Kim. She held the board off on your word, and they paid anyway. That's a debt." }
             },
             {
               "eventPattern": "objective_task_completed:make_ransom_decision",
-              "condition": "globalVars.advised_board_pay && globalVars.paid_ransom && !globalVars.dr_kim_ko",
+              "condition": "globalVars.advised_board_pay && globalVars.paid_ransom && !globalVars.dr_kim_ko && globalVars.debrief_played && !globalVars.debrief_played",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 18000, "message": "Dr Kim's noted it. You told her to pay and that's how it ended. No surprises, your read held. That's why an insider trusts you the next time." }
             },
             {
               "eventPattern": "objective_task_completed:make_ransom_decision",
-              "condition": "globalVars.advised_board_pay && !globalVars.paid_ransom && !globalVars.dr_kim_ko",
+              "condition": "globalVars.advised_board_pay && !globalVars.paid_ransom && !globalVars.dr_kim_ko && globalVars.debrief_played && !globalVars.debrief_played",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 18000, "message": "Dr Kim clocked it. You told her to pay, then found a way that didn't need paying. She argued for a cheque nobody had to write. She noticed." }
             },
@@ -1129,7 +1120,7 @@ ops_escrow_bed4 = [
               "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "cyberchef_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Their operator's handwriting. Word lengths kept, every letter shifted a fixed number of places. Thirteen's the usual. Decode it on the CyberChef workstation. CyberChef guide on request." }
+              "sendTimedMessage": { "delay": 1500, "message": "Their operator's note, and it's encoded. Worth reading. CyberChef guide on request." }
             },
             {
               "eventPattern": "global_variable_changed:password_hints_found",
@@ -1231,14 +1222,14 @@ ops_escrow_bed4 = [
               "condition": "data.itemId === 'verified_restore_manifest'",
               "onceOnly": true,
               "setGlobal": { "restore_manifest_obtained": true },
-              "sendTimedMessage": { "delay": 9000, "message": "The drop-site's cut you a restore manifest. Every snapshot since Tuesday carries their dropper, which is why the console refused. What's left is which keys you hand it." }
+              "sendTimedMessage": { "delay": 9000, "message": "The restore manifest: one clean snapshot, Tuesday night. The Recovery Console will work now. What's left is which keys you hand it." }
             },
             {
               "eventPattern": "item_picked_up:text_file",
               "condition": "data.itemId === 'entropy_key_material'",
               "onceOnly": true,
               "setGlobal": { "ghost_key_material_obtained": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Ghost's own key material. Pair it with the offline escrow set from the safe and the console runs a four-hour restore." }
+              "sendTimedMessage": { "delay": 1500, "message": "Ghost's key drive. Pair it with the offline keys from the safe and the console runs a four-hour restore." }
             },
             {
               "eventPattern": "global_variable_changed:gary_ko",
@@ -1277,7 +1268,7 @@ ops_escrow_bed4 = [
                   pattern here). Now fires directly off the flag submission. %>
               "eventPattern": "objective_task_completed:submit_database_flag",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "That's their server notice off anonymous FTP. It points at the database backups and a directory Ghost had no business creating. Keep digging." }
+              "sendTimedMessage": { "delay": 2500, "message": "Backups found. There's more on that server than the hospital put there. Keep digging." }
             },
             {
               <%# Playtest loop round 1 (11.1): quotes flag_2's VM document (Ghost's
@@ -1345,7 +1336,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:offline_keys_recovered",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "The offline escrow keys. Your alternative to paying: eight hours to the wards alone, four paired with Ghost's key material. The console takes them with a clean restore point." }
+              "sendTimedMessage": { "delay": 1000, "message": "The offline keys. That's a restore without paying, and it's slow: eight hours." }
             },
             {
               "eventPattern": "global_variable_changed:pin_cracker_found",
@@ -1386,7 +1377,7 @@ ops_escrow_bed4 = [
               "condition": "value === 'offline_keys_only'",
               "onceOnly": true,
               "setGlobal": { "paid_ransom": false, "ransom_decision_made": true, "slow_path_window_open": true, "patient_bed4_state": "distressed" },
-              "sendTimedMessage": { "delay": 20000, "message": "Escrow's running. Eight more hours on paper." },
+              "sendTimedMessage": { "delay": 20000, "message": "Offline keys are running. Eight more hours on paper." },
               "completeTask": "make_ransom_decision"
             },
 <%# Combined recovery (4 h): fast enough. ward_recovering as with ransom. %>
@@ -1581,7 +1572,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_crisis_over",
               "condition": "value === true && !globalVars.ransom_decision_made",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Now the Recovery Console. It's in the server room, near the drop-site terminal." }
+              "sendTimedMessage": { "delay": 4000, "message": "Back to the server room. If Ghost's key drive is still in the lockbox, take it. Then the Recovery Console." }
             },
             {
               "_comment": "S7a 2.3.9: a bedside save leaves Ghost on the ward network, so Estates bring the lights back by hand (timer ward3_lights_estates). After a port-17 cut the lights came back at once and this stays silent.",

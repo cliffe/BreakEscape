@@ -7,6 +7,7 @@
 VAR spoke_to_player = false
 // Pass 4 dialogue: re-entry line for a re-talk, skipped once after an answer or a goodbye.
 VAR hub_quiet = false
+VAR cover_burned = false
 
 === start ===
 {not spoke_to_player:
@@ -48,8 +49,8 @@ Ms Chen: Forty years I taught in Edinburgh and never once had to think about it.
     ~ hub_quiet = true
     -> hub
 
-* [You've been awake all night?]
-    Ms Chen: Every minute. A man in a dark suit came through about twenty to four, heading for reception. No uniform.
+* {cover_burned} [You've been awake all night?]
+    Ms Chen: Every minute. A man in a dark suit went through towards reception, not long before security started asking about you. No uniform.
     Ms Chen: He came back five minutes later.
     ~ hub_quiet = true
     -> hub

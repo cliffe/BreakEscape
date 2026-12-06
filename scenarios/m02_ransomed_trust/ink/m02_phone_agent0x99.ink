@@ -373,12 +373,12 @@ You made a deal with Ghost. Free keys and no ransom, and in exchange you publish
 Narrator: A pause.
 
 #speaker:agent_0x99
-Ghost gets exactly what they wanted without spending £150,000.
+Ghost gets exactly what they wanted, and you do the publishing.
 
 You still make the final choice at that relay.
 
 + [Is it wrong to have taken it?]
-    I don't know. You took a terrorist's keys to save lives, and kept the money off them.
+    I don't know. You took an extortionist's keys to save lives, and kept the money off them.
     The ethics depend entirely on what you do at the comms relay. Don't let Ghost own that decision.
     -> support_hub
 
@@ -387,7 +387,7 @@ You still make the final choice at that relay.
     -> support_hub
 
 + [I might not honour it]
-    That's your call. Ghost will notice the breach. So will I.
+    That's your call. Ghost will notice.
     -> support_hub
 
 === board_email_reaction ===
@@ -592,7 +592,7 @@ Go on. Whose is it?
 + {read_night_rota and named_suspect == "val"} [Her rota number isn't 4471.]
     Then you've just cleared her. Who's left?
     -> name_the_badge_choices
-+ {inspected_asset_post} [Ghost's badge is the badge on the boardroom post log.]
++ {inspected_asset_post} [The badge in Ghost's log is the one on the boardroom post log.]
     {named_suspect == "reeves":
         -> badge_named_reeves
     }
@@ -608,7 +608,7 @@ Go on. Whose is it?
 #set_global:insider_identified:true
 #complete_task:unmask_identify
 That's how I read it.
-Badge SC-4471, the boardroom comms post, a man on nobody's rota. And the call that pulled your booking came from the phone on his post.
+Badge SC-4471, the boardroom comms post, a man on nobody's rota. And an internal phone pulled your booking. He's stood next to one.
 He's still standing next to that relay. Your call how you handle him.
 -> support_hub
 
@@ -783,7 +783,7 @@ Four digits, and the code isn't in his procedures. It'll be a number that means 
         You have the offline keys. That's eight hours to the wards on its own. Ghost's key drive from the lockbox would make it four.
     - else:
         Right now the console takes a restore manifest and a ransom payment, and that's all.
-    The escrow keys in the storage safe are what give you a choice.
+    The offline keys in the emergency store safe are what give you a choice.
     }
 }
 
@@ -820,7 +820,7 @@ Paying is faster, and it pays them. Doing it yourself is slower, and it doesn't.
 === ghost_deal_recovery_advice ===
 #speaker:agent_0x99
 
-If Ghost's keys are legitimate, that's your fastest path: no ransom, no ENTROPY funding, recovery inside the hour.
+If Ghost's free keys are real, that's fast: no ransom, no ENTROPY funding, recovery inside the hour.
 
 The cost is twofold. You publish the evidence at the comms relay.
 And the keys are Ghost's, so whatever they unlock, Ghost can reach again. We'd be weeks getting them out of that network.
@@ -832,12 +832,11 @@ And the keys are Ghost's, so whatever they unlock, Ghost can reach again. We'd b
     -> support_hub
 }
 + [The keys are real  --  Ghost transmitted them]
-    Then use them. And follow through at the comms relay.
-    Or don't. You're the one who has to decide what that means.
+    Then use them. What you send from the boardroom afterwards is still your decision.
     -> support_hub
 
 + [I haven't decided what to do with Ghost's deal yet]
-    Then decide before you walk into the recovery console. Don't go in uncertain.
+    Then decide before you touch the Recovery Console. Don't go in uncertain.
     -> support_hub
 
 === discuss_ideology ===
@@ -846,18 +845,16 @@ And the keys are Ghost's, so whatever they unlock, Ghost can reach again. We'd b
 
 You've read Ghost's calculations. They projected deaths before the operation started and proceeded anyway.
 
-This is what ENTROPY looks like across every cell we've uncovered. True believers, with risk models.
+This is what ENTROPY looks like in every cell we've uncovered. They want paying, and they call it a cause.
 
 + [How do you fight that?]
-    Evidence and consequences, long term.
-    True believers lose credibility when their predicted outcomes don't materialise.
-    If hospitals sector-wide improve security after this -- and attacks drop -- Ghost's ideology loses its proof of concept.
+    Evidence and consequences. We take the money out of it.
     -> support_hub
 
-+ [Ghost's diagnosis is hard to argue with]
++ [Ghost is right about the board, though]
     I know. Institutional negligence is real. The board's decisions were genuinely bad.
     The diagnosis is accurate. The question is whether you can count deaths as acceptable costs, carry on, and still be the good guys.
-    Ghost crossed it. That's why we're here.
+    Ghost decided they could. That's why we're here.
     -> support_hub
 
 + [Understood. Staying focused.]
@@ -993,7 +990,7 @@ That's the last decision tonight.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered:
-    The console has its restore point. The escrow keys in the emergency storage safe are what stop the ransom being your only way through it.
+    The console has its restore point. The offline keys in the emergency store safe stop the ransom being your only way through.
     {flag_ssh_submitted and flag_proftpd_submitted and flag_database_submitted and not flag_ghost_log_submitted: Next is Ghost's operational log, still on that server. It's the last flag, and it holds the code for the lockbox in the rack.}
     -> support_hub
 }

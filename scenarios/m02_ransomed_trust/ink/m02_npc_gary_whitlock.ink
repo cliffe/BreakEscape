@@ -135,7 +135,7 @@ Gary Whitlock: You know.
 
 Narrator: He turns round properly for the first time.
 
-Gary Whitlock: Nobody's read them. Kim read the first one. Finance read the one with the number in it. Eighty-five thousand.
+Gary Whitlock: Nobody's read them. Kim read the first one. Finance read the one with the number. Eighty-five thousand, to replace a backup box nobody can patch.
 
 Gary Whitlock: After that it was "noted", and "noted", and "noted".
 
@@ -414,7 +414,7 @@ Gary Whitlock: So I thought: at least when they come for me, it'll be on paper.
 
 Gary Whitlock: And now you've walked in with one of them in your hand.
 
-* [All seven go in the SAFETYNET record. You won't carry this alone.]
+* [All seven go in the incident record. You won't carry this alone.]
     #complete_task:learn_about_scapegoating
     #set_global:gary_protected:true
     Narrator: He has to look away for a second.

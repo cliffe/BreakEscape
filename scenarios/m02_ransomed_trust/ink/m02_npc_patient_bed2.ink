@@ -36,6 +36,11 @@ VAR bed2_back = false
     #exit_conversation
     -> DONE
 }
+{patient_bed2_state == "critical":
+    Narrator: Mrs Hargreaves is asleep. The pump beside her is back on its set rate.
+    #exit_conversation
+    -> DONE
+}
 {not spoke_to_player:
     ~ spoke_to_player = true
     Mrs Hargreaves: ...that you, love? #delivery: barely audible
@@ -72,7 +77,9 @@ Mrs Hargreaves: Three weeks I've watched it.
 - else:
     {
     - patient_bed2_state == "critical":
-        Mrs Hargreaves: Can't get me breath. Is it back yet?
+        Narrator: Mrs Hargreaves is asleep. The pump beside her is back on its set rate.
+        #exit_conversation
+        -> DONE
     - patient_bed2_state == "distressed":
         Mrs Hargreaves: Can't get me breath right, love. Is it back yet?
     - bed2_saved_at_bed or bed2_found_by_doyle:
