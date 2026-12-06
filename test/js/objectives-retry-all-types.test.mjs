@@ -102,18 +102,18 @@ test('A5 fast attempts, then the slow tail, one alert; a hidden tab makes no tai
 });
 
 test('A6 each id keeps its own pace: a new failure replaces a later pending timer', async (t) => {
-  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a', 'b'), delays: [20, 400] });
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a', 'b'), delays: [20, 1500] });
   t.after(h.stop);
   await h.m.completeTask('a', { single: true });
   assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 1200 }), 'first timed attempt of a');
   await tick(5);
   const aSecondFail = Date.now();
-  assert.ok(h.m._retryDueAt.get('a') - aSecondFail > 300, 'a is now due about 400 ms on');
+  assert.ok(h.m._retryDueAt.get('a') - aSecondFail > 1300, 'a is now due about 1500 ms on');
   await h.m.completeTask('b', { single: true });
-  assert.ok(await waitFor(() => h.count('b') === 2, { timeout: 800 }), 'b re-posted about 20 ms later');
+  assert.ok(await waitFor(() => h.count('b') === 2, { timeout: 1000 }), 'b re-posted about 20 ms later');
   assert.equal(h.count('a'), 2, 'a gets no POST at that firing');
   assert.ok(await waitFor(() => h.count('a') === 3, { timeout: 3200 }));
-  assert.ok(Date.now() - aSecondFail >= 330, 'a is posted at its own due time');
+  assert.ok(Date.now() - aSecondFail >= 1300, 'a is posted at its own due time');
 });
 
 test('A6b a second pass posts an id that is not yet due, once, counting nothing', async (t) => {
