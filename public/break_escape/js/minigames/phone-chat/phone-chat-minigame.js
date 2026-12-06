@@ -1424,7 +1424,8 @@ export class PhoneChatMinigame extends MinigameScene {
      * before the choice is taken (chat-helpers.js confirmEndingBeforeChoice). Resolves true to
      * take the choice; false on "Keep going" (nothing is taken, so ink does not move and the
      * same choices stay on screen), while the question is already up, or when the phone closed
-     * or moved on meanwhile.
+     * or moved on meanwhile. Resolves the string 'kept' for a real "Keep going" answer on a
+     * phone that is still open, so a ringer call can hang up (handleChoice).
      */
     async _askEndingBeforeChoice(choiceIndex) {
         if (this._endingAsking) {
@@ -1442,7 +1443,8 @@ export class PhoneChatMinigame extends MinigameScene {
         let endNow = true;
         try { endNow = await confirmEndingBeforeChoice(askedTags); }
         finally { this._endingAsking = false; }
-        return !!endNow && this.conversation === asking && !!this.isConversationActive;
+        if (this.conversation !== asking || !this.isConversationActive) return false;
+        return endNow ? true : 'kept';
     }
 
     /**
@@ -1516,7 +1518,16 @@ export class PhoneChatMinigame extends MinigameScene {
         const choiceText = choiceButton.dataset.text ?? choiceButton.textContent;
 
         // A choice tagged #ending_check inside its brackets asks before it is taken
-        if (this._askEndingBeforeChoice && !(await this._askEndingBeforeChoice(choiceIndex))) return;
+        if (this._askEndingBeforeChoice) {
+            const taken = await this._askEndingBeforeChoice(choiceIndex);
+            if (taken === 'kept') {
+                // "Keep going" on a call hangs up (as _endingKeptGoing does) so the open phone does
+                // not block movement; the call resets to its home knot and rings again from the hub.
+                if (this.params?.ringerCall) this._exitRingerCall();
+                return;
+            }
+            if (!taken) return;
+        }
 
         console.log(`👆 Player chose: ${choiceText}`);
 

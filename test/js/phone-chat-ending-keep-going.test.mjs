@@ -35,3 +35,42 @@ test('ending_check without the module: not kept going', async () => {
 test('both display paths call the gate before typing', () => {
     assert.equal((src.match(/await this\._endingKeptGoing\?\.\(/g) || []).length, 2);
 });
+
+// The in-brackets path (a choice tagged #ending_check): "Keep going" on a ringer call hangs up.
+const ask = src.match(/\n    async _askEndingBeforeChoice\(([^)]*)\) \{\n([\s\S]*?)\n    \}\n/);
+assert.ok(ask, '_askEndingBeforeChoice found');
+function makeAsk(confirmResult) {
+    const fn = new Function('choiceAsksEnding', 'confirmEndingBeforeChoice',
+        `return async function (${ask[1]}) {\n${ask[2]}\n};`);
+    return fn(() => true, async () => confirmResult);
+}
+function ctx() {
+    const conversation = { engine: { story: { currentChoices: [{ tags: ['ending_check'] }] } } };
+    return { conversation, isConversationActive: true, _endingAsking: false };
+}
+globalThis.window = {};
+test('in-brackets check: End takes the choice (true)', async () => {
+    assert.equal(await makeAsk(true).call(ctx(), 0), true);
+});
+test('in-brackets check: Keep going resolves "kept"', async () => {
+    assert.equal(await makeAsk(false).call(ctx(), 0), 'kept');
+});
+test('in-brackets check: phone closed meanwhile is false, not kept', async () => {
+    const c = ctx();
+    const fn = new Function('choiceAsksEnding', 'confirmEndingBeforeChoice',
+        `return async function (${ask[1]}) {\n${ask[2]}\n};`)(() => true, async () => { c.isConversationActive = false; return false; });
+    assert.equal(await fn.call(c, 0), false);
+});
+test('in-brackets check: the nudge branch is false, not kept', async () => {
+    const c = ctx();
+    c._endingAsking = true;
+    globalThis.window = { endingCheck: { isAsking: () => true, nudge() {} } };
+    assert.equal(await makeAsk(false).call(c, 0), false);
+    globalThis.window = {};
+});
+test('handleChoice hangs up a ringer call only on "kept"', () => {
+    const h = src.match(/const taken = await this\._askEndingBeforeChoice\(choiceIndex\);\n([\s\S]*?)if \(!taken\) return;/);
+    assert.ok(h, 'handleChoice branch found');
+    assert.match(h[1], /taken === 'kept'/);
+    assert.match(h[1], /if \(this\.params\?\.ringerCall\) this\._exitRingerCall\(\);/);
+});
