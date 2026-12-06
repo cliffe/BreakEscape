@@ -28,7 +28,9 @@ module BreakEscape
   module DeclaredGrants
     module_function
 
-    ALWAYS_ALLOWED = %w[notepad].freeze
+    # The one spelling of the notepad's item type (server short-circuit, held check, exemptions).
+    NOTEPAD_TYPE = 'notepad'
+    ALWAYS_ALLOWED = [NOTEPAD_TYPE].freeze
     DECOR_CUPS = %w[office-misc-cup office-misc-cup2 office-misc-cup3 office-misc-cup4
                     office-misc-cup5 coffee_cups1 mugs_tray1].freeze
     # Server-delivered or start items: neither grants nor reported as unexecuted.

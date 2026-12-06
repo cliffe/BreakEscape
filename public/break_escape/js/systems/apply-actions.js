@@ -408,6 +408,10 @@ export function applyActions(actions, options = {}) {
                         }));
                         if (window.gameScenario?.rooms?.[action.room_id]) window.gameScenario.rooms[action.room_id].locked = false;
                         if (window.rooms?.[action.room_id]) window.rooms[action.room_id].locked = false;
+                        // The server has really opened the room: a speculative load refused
+                        // earlier may ask again. A client-only source leaves the room shut on the
+                        // server, so its refusal stays until the TTL.
+                        (window.ApiClient || window.APIClient)?.clearRoomRefusal?.(action.room_id);
                     }
                     // connectedRoom is the room unlocked, as in unlock-system.js's door_unlocked:
                     // objectives-manager and eventMapping conditions (data.connectedRoom) read it

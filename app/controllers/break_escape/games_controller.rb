@@ -1490,9 +1490,15 @@ module BreakEscape
       action_type = params[:action_type] || params[:actionType]
       item = params[:item]
 
-      Rails.logger.info "[BreakEscape] inventory endpoint: action=#{action_type}, item=#{item.inspect}"
+      Rails.logger.info "[BreakEscape] inventory endpoint: action=#{action_type}, #{loggable_item_summary(item)}"
 
       begin
+        # An add or a remove names an item as an object; a missing item, a string or an array
+        # is a malformed request, answered with fixed text (never an exception message).
+        if %w[add remove].include?(action_type) && !item.is_a?(ActionController::Parameters)
+          return render json: { success: false, message: 'Invalid item' }, status: :bad_request
+        end
+
         case action_type
         when 'add'
           # Validate item exists and is collectible
@@ -1506,6 +1512,14 @@ module BreakEscape
           # here only for an add that names an id or a name: identity matches a bare type
           # against any item of that type. The item the add resolves to is checked below.
           client_item = item.to_unsafe_h
+          # The Notepad: the client's hash only says "add it". The server stores its own fixed
+          # copy, at most one per game; a repeat is a quiet success.
+          if client_item['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE
+            return render json: { success: true, already: true } if @game.notepad_held?
+
+            @game.add_inventory_item!(NOTEPAD_ITEM.deep_dup)
+            return render json: { success: true }
+          end
           if (client_item['id'].present? || client_item['name'].present?) && @game.planted_device?(client_item)
             return render json: { success: false, message: BreakEscape::NetworkAccess::DEVICE_IN_USE },
                          status: :unprocessable_entity
@@ -1598,7 +1612,7 @@ module BreakEscape
             end
           end
           @game.record_planted_item!(item['id'], used_on) if used_on.present?
-          @game.remove_inventory_item!(item['id'])
+          @game.remove_inventory_item!(item['id'], item.to_unsafe_h)
           render json: { success: true }
 
         when 'hide'
@@ -1634,14 +1648,18 @@ module BreakEscape
         else
           render json: { success: false, message: 'Invalid action' }, status: :bad_request
         end
+      rescue NoServerCopy => e
+        Rails.logger.error "[BreakEscape] Inventory add refused, no server copy: #{e.message}"
+        render json: { success: false, message: 'Item not found in scenario' },
+               status: :unprocessable_entity
       rescue ActiveRecord::RecordInvalid => e
         Rails.logger.error "[BreakEscape] Inventory save failed: #{e.message}"
-        render json: { success: false, message: "Failed to save inventory: #{e.message}" },
+        render json: { success: false, message: 'Failed to save inventory' },
                status: :unprocessable_entity
       rescue => e
         Rails.logger.error "[BreakEscape] Inventory error: #{e.class} - #{e.message}"
         Rails.logger.error e.backtrace.join("\n")
-        render json: { success: false, message: "Inventory error: #{e.message}" },
+        render json: { success: false, message: 'Inventory error' },
                status: :internal_server_error
       end
     end
@@ -4038,8 +4056,23 @@ module BreakEscape
       BreakEscape::ItemIdentity.held_in?(item, inventory)
     end
 
-    # Items that are always allowed in inventory (core game mechanics)
-    ALWAYS_ALLOWED_ITEMS = %w[notepad].freeze
+    # Raised when an add passed validation but there is no server copy to store. The action
+    # answers it as an invented item; nothing is stored.
+    class NoServerCopy < StandardError; end
+
+    # The one stored Notepad entry. The notepad is not a scenario item: the client asks for it
+    # (sendNotepadAddIfMissing) and the server stores this fixed copy, never the client's
+    # fields. Same fields as the client's notepadItemData(); nothing else is kept, so no lock
+    # reference, flag list, scenarioData or client text can ride in on it.
+    NOTEPAD_ITEM = {
+      'type' => BreakEscape::DeclaredGrants::NOTEPAD_TYPE,
+      'name' => 'Notepad',
+      'sprite' => 'notes5',
+      'takeable' => true,
+      'readable' => true,
+      'text' => 'Use this notepad to review your collected notes and observations.',
+      'observations' => 'A handy notepad for keeping track of important information.'
+    }.freeze
 
     # Cups of coffee or tea standing in a room are Tiled map decor, not scenario
     # objects, so they are never "found in the scenario". The client picks one up
@@ -4059,28 +4092,6 @@ module BreakEscape
       'office-misc-cup5' => 'Iced coffees', 'coffee_cups1' => 'Takeaway coffees',
       'mugs_tray1' => 'Tray of coffee'
     }.freeze
-
-    # Fields a client-built inventory item (notepad, decor cup) must not carry:
-    # lock references the key check reads, the lockType/PIN-cracker fields, the
-    # flag-station list, the card fields, and the authored-behaviour fields a
-    # client must not invent (a forged droppable would pass the player_drop check
-    # in Game#add_item_to_room!, a forged needsTag would feed an NPC need, a forged
-    # wearable would let POST wear put on a costume the scenario never offered).
-    # Single source with the model's FORGEABLE_LOCK_FIELDS, via
-    # ItemIdentity::FORGEABLE_ITEM_FIELDS, plus the whole scenarioData, which a
-    # client-built item has no business carrying (code review R1, m1).
-    # The clientAdded marker (ItemIdentity::CLIENT_ADDED_MARKER) is server-only: only
-    # Game#add_item_to_room! stamps it. A client must not set it on an item it builds
-    # (an always-allowed item reaches the non-Hash branch below with just this filter),
-    # so a security marker is never client-writable (code review R2, m2).
-    # owner names whose thing an item is (a Friendface phone's owner, since format 2); only the
-    # scenario sets it, so a client-built item could otherwise mint one (q35 review R1 m1). phoneOf
-    # stays listed so a tab still running pre-format-2 code cannot send the old name either.
-    CLIENT_ITEM_FORBIDDEN_FIELDS = (
-      BreakEscape::ItemIdentity::FORGEABLE_ITEM_FIELDS +
-      %w[scenarioData phoneOf owner] +
-      [BreakEscape::ItemIdentity::CLIENT_ADDED_MARKER]
-    ).freeze
 
     # The revealsFacts ids of an item's stored copy (the same level the stamp reads).
     # The stored inventory copy an already-held add matches (Game#inventory_includes?'s rule), or the
@@ -4109,13 +4120,19 @@ module BreakEscape
     # client received it, so nothing in the client's hash can add a lock
     # reference, a lockpick type or a flag list. A held container the player
     # has unlocked is stored unlocked, as the client would have sent it.
+    # What the log may say about a client's item: type and name, cut short. Never the whole item.
+    def loggable_item_summary(item)
+      return 'item=none' unless item.is_a?(ActionController::Parameters)
+
+      "item type=#{item['type'].to_s[0, 40].inspect} name=#{item['name'].to_s[0, 40].inspect}"
+    end
+
     def canonical_inventory_item(client_item)
       return decor_cup_item(client_item) if @decor_cup
 
       source = @collectible_item
-      unless source.is_a?(Hash)
-        return client_item.except(*CLIENT_ITEM_FORBIDDEN_FIELDS)
-      end
+      # No server copy means no add: the client's own hash is never stored.
+      raise NoServerCopy, "no server copy for #{client_item['type'].to_s[0, 40].inspect}" unless source.is_a?(Hash)
 
       copy = source.deep_dup
       # A declared grant's contents stay on the server, served from the held grant
@@ -4207,11 +4224,7 @@ module BreakEscape
         return nil
       end
 
-      # Always allow core game items like notepad
-      if ALWAYS_ALLOWED_ITEMS.include?(item_type)
-        Rails.logger.info "[BreakEscape] Item is always allowed: #{item_type}"
-        return nil
-      end
+      # The notepad never reaches here: the add action stores its fixed copy first.
 
       # A room-map cup picked up as decor has no scenario entry to check, so the map is the check:
       # the id must be a cup the client draws in a scenario room (Dispensers.decor_cup_room), and
