@@ -48,6 +48,11 @@ VAR named_target_selection = false
 VAR defended_danny = false // Synced scenario global: the player spoke up for Danny's survey to Sterling
 // Story pass (flag 2): synced; Danny named the other survey sites on the FTP build.
 VAR danny_named_sites = false
+// Synced scenario globals for the day-staff knock-outs (ND-3): the debrief gate must see them.
+VAR zainab_ko = false
+VAR yusuf_ko = false
+VAR wh_staff_attacked = false
+VAR wh_staff_witnessed = false
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -106,11 +111,11 @@ Agent HaX: There you are. Sit down before you fall down.
     Agent HaX: The guard clocked you {guard_detection_count == 2:twice|more than twice}. You got it done. Nobody's going to call it quiet.
 }
 { guard_told_safetynet:
-    Agent HaX: You told Sterling's own guard who you work for. He rang her.{victoria_fate != "ko": That's one reason she had her coat on when you walked in.}
+    Agent HaX: You told Sterling's own guard who you work for. He rang her.{victoria_fate != "ko": She knew who you were before you opened the door.}
 }
 // D187 (owner-approved): only a player who lied to Terry and was believed.
 { guard_lie_believed and not guard_told_safetynet and not guard_bribed:
-    Agent HaX: The guard believed you. That's one more reason to stop trusting a torch and a good story.
+    Agent HaX: The guard believed you. Good work, and a gap in their security.
 }
 { guard_bribed and (guard_detection_count > 0 or guard_knocked_out):
     Agent HaX: And there's five hundred pounds of ours in a security guard's pocket. Finance will want a receipt.
@@ -154,7 +159,7 @@ Agent HaX: Victoria Sterling. Sable.
 #speaker:agent_0x99
 Agent HaX: And now she's ours. That was a hell of a call -- turning her instead of taking her.
 * [She's worth more as a source than a headline.]
-    Agent HaX: I agree. Just stay clear-eyed. Someone who thinks they're right is the hardest asset to hold.
+    Agent HaX: I agree. Just stay clear-eyed. She'll lie to us when it suits her.
     -> victoria_recruited_path
 * [Phase 2 puts thousands at risk. Her intelligence gets us in front of it.]
     Agent HaX: If she delivers. If she isn't burned. If the Architect doesn't smell it. A lot of ifs, and she signed those invoices herself.
@@ -226,7 +231,7 @@ Agent HaX: We've got the evidence and the name either way. The Architect loses a
 Agent HaX: Sterling's in the wind. She had a bag packed before you ever crossed the threshold.
 Agent HaX: We've got the case. The transaction log puts Sable's name on the sale. What we don't have is her.
 Agent HaX: Netherton put her on every watch list we can reach. Did it himself, before I'd finished the sentence.
-* [The proof doesn't run. She's a signature on it now, wherever she is.]
+* [She can run. The proof stays here.]
     ~ handler_trust = handler_trust + 5
     # influence_increased
     Agent HaX: A cold read, and a defensible one. She'll surface. We'll be holding the file when she does.
@@ -315,10 +320,10 @@ Agent HaX: The Phase 2 target list goes out unsigned. Substations get hardened, 
 { danny_fate == "protected":
     // D2-7 / weakest line #16: what he did, not a verdict on him. Pays off the photo.
     // D3-14: he rang in, so "came in by himself" and the credit stay true.
-    Agent HaX: Danny Foster took the way in you gave him. He rang us just after midnight, and our people collected him at two.
+    Agent HaX: Danny Foster took your offer. He rang us just after midnight, and our people collected him at two.
     Agent HaX: He brought a box file and the photo off his desk, and he hasn't stopped talking since.
     { player_approach == "diplomatic":
-        Agent HaX: You didn't push. He noticed.
+        Agent HaX: You gave him a way out. He noticed.
     }
     Agent HaX: He won't be charged. He'll carry it anyway.
     // A4 fix pass: says only what the player did (put his survey to Sterling).
@@ -335,7 +340,7 @@ Agent HaX: The Phase 2 target list goes out unsigned. Substations get hardened, 
         Agent HaX: He asked which floor they're holding Sterling on. I didn't tell him.
     }
     { victoria_fate == "escaped":
-        Agent HaX: You told him she'd answer for it. She's in the wind. He asked me this morning if that was still true. I said "not yet".
+        Agent HaX: He thought she'd answer for it. She's in the wind. He asked me this morning if she still would. I said "not yet".
     }
     -> danny_reply_protected
 }
@@ -343,9 +348,9 @@ Agent HaX: The Phase 2 target list goes out unsigned. Substations get hardened, 
     // D3-17: the fact, not a verdict.
     Agent HaX: Danny Foster's been arrested. He'd worked out what the raise was for before he took it, and a court will care about the date.
     { player_approach == "aggressive":
-        Agent HaX: You went in hard and stayed hard. I won't argue with it.
+        Agent HaX: You held him to it. I won't argue.
     }
-    Agent HaX: He'll likely get years, not a life sentence -- the deception's real and he's cooperating. But he serves.
+    Agent HaX: He'll likely serve time. The deception's real and he's cooperating, so less than he fears.
     { defended_danny:
         Agent HaX: His solicitor's heard the part of the comms log where you told Sterling what drawing that survey had cost him. She'll use it. It won't change the charge.
     }
@@ -354,12 +359,12 @@ Agent HaX: The Phase 2 target list goes out unsigned. Substations get hardened, 
         Agent HaX: So the woman who lied to him gets a deal, and he gets a court date. I'll sign off on it. I won't pretend it's tidy.
     }
     { victoria_fate == "escaped":
-        Agent HaX: And with Sterling in the wind, he's the only one from Zero Day standing in the dock. Juries notice that.
+        Agent HaX: And with Sterling in the wind, he's the only one standing in the dock for St. Catherine's. Juries notice that.
     }
     -> danny_reply_exposed
 }
 { danny_fate == "left":
-    Agent HaX: Danny Foster. You left the decision with him.
+    Agent HaX: Danny Foster.
     Agent HaX: He hasn't called. His phone's been off since last night and he's not at home.
     { player_approach == "cautious":
         Agent HaX: You let him choose. He chose to switch his phone off.
@@ -369,7 +374,7 @@ Agent HaX: The Phase 2 target list goes out unsigned. Substations get hardened, 
 }
 { danny_fate == "ko":
     Agent HaX: Danny Foster was found unconscious in his own office. We've got him in protective custody.
-    Agent HaX: He'll cooperate when he comes round. He was halfway to us before you got there -- you just took the choice out of his hands.
+    Agent HaX: He'll cooperate when he comes round. His notes say he was about to come to us. You took the choice out of his hands.
     -> danny_reply_ko
 }
 { danny_fate == "":
@@ -392,7 +397,7 @@ Agent HaX: The Phase 2 target list goes out unsigned. Substations get hardened, 
 * {danny_fate == "protected" and victoria_fate == "recruited"} [Not yet. Let him have a week.]
     Agent HaX: A week, then. After that he hears it from someone who doesn't care how it lands.
     -> final_assessment
-* {danny_fate == "protected" and victoria_fate == "recruited"} [He was told she'd answer for it. She will. Just not to him.]
+* {danny_fate == "protected" and victoria_fate == "recruited"} [He thinks she'll answer for it. She will. Just not to him.]
     Agent HaX: That's the version I'd use. He won't thank you for it.
     -> final_assessment
 * {danny_fate == "protected" and victoria_fate == "arrested"} [Tell him she isn't going anywhere.]
@@ -443,17 +448,17 @@ Agent HaX: The Phase 2 target list goes out unsigned. Substations get hardened, 
 
 === danny_reply_ko ===
 #speaker:agent_0x99
-* {danny_fate == "ko"} [It was the only way to keep him safe.]
+* {danny_fate == "ko" or danny_ko} [It was the only way to keep him safe.]
     Agent HaX: It's one way. Write down why, before you forget.
     -> final_assessment
-* {danny_fate == "ko"} [I lost my temper.]
+* {danny_fate == "ko" or danny_ko} [I lost my temper.]
     Agent HaX: Then say so in the report. It reads better than a reason.
     -> final_assessment
 
 // D5-13: the one Danny fate that had no reply.
 === danny_reply_none ===
 #speaker:agent_0x99
-* [Find him before they do.]
+* [Bring him in.]
     Agent HaX: That's the plan. You could have saved us the trouble.
     -> final_assessment
 * [He wasn't my job.]
@@ -462,9 +467,9 @@ Agent HaX: The Phase 2 target list goes out unsigned. Substations get hardened, 
 
 === danny_ko_after_choice ===
 #speaker:agent_0x99
-Agent HaX: Danny Foster. You talked to him, and then somebody left him out cold in his own office.
-Agent HaX: We picked him up this morning. Whatever he'd decided, he'll be explaining it from a hospital bed first.
--> final_assessment
+Agent HaX: Danny Foster. You talked to him, then knocked him out in his own office.
+Agent HaX: We picked him up this morning. He'll be explaining himself from a hospital bed first.
+-> danny_reply_ko
 
 // Pass 4 (fix 7), cycle 3 (D4-4): the defender's view of what let the player in,
 // now asked for from aftermath_choices. One line each, only for what the player did;
@@ -543,9 +548,9 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
     }
 }
 // Pass 5 (R1-3): no praise for a clean job when bystanders were knocked out.
-{ handler_trust >= 50 and (receptionist_ko or guard_knocked_out or danny_ko or danny_fate == "ko"):
+{ handler_trust >= 50 and (receptionist_ko or guard_knocked_out or danny_ko or danny_fate == "ko" or zainab_ko or yusuf_ko or wh_staff_attacked or wh_staff_witnessed):
     // D5-16: no "we'll need you soon" tails; the closing line says what's next.
-    Agent HaX: It got done. Not cleanly. Some people who never signed up for this will remember last night.
+    Agent HaX: It got done. Not cleanly. Some people who never signed up for this will remember yesterday.
 - else:
     // Pass 5 round 2: "saw the people in it" only for a player who met Danny.
     { handler_trust >= 70 and danny_fate != "":
