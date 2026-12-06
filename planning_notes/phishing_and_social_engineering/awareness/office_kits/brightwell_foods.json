@@ -633,6 +633,24 @@
           "condition": "value === true",
           "onceOnly": true,
           "setGlobal": { "kit_ca07_vm_trusted": false }
+        },
+        {
+          "_kitKey": "done_trusted_bark",
+          "eventPattern": "global_variable_changed:kit_ca07_done",
+          "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== '' && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
+          "onceOnly": true,
+          "delayMs": 2500,
+          "whenPerceivable": true,
+          "bark": "That was the bank. They can't get the Leeds deposit back. Eighteen thousand four hundred, moved on within the hour."
+        },
+        {
+          "_kitKey": "done_caught_bark",
+          "eventPattern": "global_variable_changed:kit_ca07_done",
+          "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== '' && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true",
+          "onceOnly": true,
+          "delayMs": 2500,
+          "whenPerceivable": true,
+          "bark": "IT reached Ravinder on the train. He never left that voicemail, so the Leeds deposit didn't go."
         }
       ],
       "staff": {
