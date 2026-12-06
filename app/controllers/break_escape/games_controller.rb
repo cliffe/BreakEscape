@@ -1490,7 +1490,7 @@ module BreakEscape
       action_type = params[:action_type] || params[:actionType]
       item = params[:item]
 
-      Rails.logger.info "[BreakEscape] inventory endpoint: action=#{action_type}, item=#{item.inspect}"
+      Rails.logger.info "[BreakEscape] inventory endpoint: action=#{action_type}, #{loggable_item_summary(item)}"
 
       begin
         # An add or a remove names an item as an object; a missing item, a string or an array
@@ -1612,7 +1612,7 @@ module BreakEscape
             end
           end
           @game.record_planted_item!(item['id'], used_on) if used_on.present?
-          @game.remove_inventory_item!(item['id'])
+          @game.remove_inventory_item!(item['id'], item.to_unsafe_h)
           render json: { success: true }
 
         when 'hide'
@@ -4120,12 +4120,19 @@ module BreakEscape
     # client received it, so nothing in the client's hash can add a lock
     # reference, a lockpick type or a flag list. A held container the player
     # has unlocked is stored unlocked, as the client would have sent it.
+    # What the log may say about a client's item: type and name, cut short. Never the whole item.
+    def loggable_item_summary(item)
+      return 'item=none' unless item.is_a?(ActionController::Parameters)
+
+      "item type=#{item['type'].to_s[0, 40].inspect} name=#{item['name'].to_s[0, 40].inspect}"
+    end
+
     def canonical_inventory_item(client_item)
       return decor_cup_item(client_item) if @decor_cup
 
       source = @collectible_item
       # No server copy means no add: the client's own hash is never stored.
-      raise NoServerCopy, "no server copy for #{client_item['type'].inspect}" unless source.is_a?(Hash)
+      raise NoServerCopy, "no server copy for #{client_item['type'].to_s[0, 40].inspect}" unless source.is_a?(Hash)
 
       copy = source.deep_dup
       # A declared grant's contents stay on the server, served from the held grant
