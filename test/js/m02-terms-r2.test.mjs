@@ -124,8 +124,8 @@ test('8b: the Ward 3 store room has one name, the emergency store', () => {
     assert.equal(findAll(SC, n => /Emergency Storage|emergency equipment storage/i.test(`${n.door_sign || ''} ${n.title || ''}`)).length, 0);
 });
 
-test('9: no old term anywhere in player-facing text', { skip: 'enable at the end of slice 4' }, () => {
-    const skipKeys = new Set(['id', 'global', 'globalVariable', 'condition', 'eventPattern', 'targetKnot']);
+test('9: no old term anywhere in player-facing text', () => {
+    const skipKeys = new Set(['id', 'global', 'globalVariable', 'condition', 'eventPattern', 'targetKnot', '_comment', 'needs']);
     const strings = [];
     const walk = (n, key) => {
         if (key === 'globalVariables') return;
@@ -134,7 +134,7 @@ test('9: no old term anywhere in player-facing text', { skip: 'enable at the end
         else if (n && typeof n === 'object') for (const [k, v] of Object.entries(n)) walk(v, k);
     };
     walk(SC, '');
-    for (const s of strings) assert.doesNotMatch(s, /escrow|key material|staging cache|offline set/i, s.slice(0, 80));
+    for (const s of strings) assert.doesNotMatch(s, /escrow|key material|staging cache|press terminal|conference room|unwrap|offline set/i, s.slice(0, 80));
 });
 
 test('10: slice 1 review fixes: the old wording is gone and the new is in', () => {

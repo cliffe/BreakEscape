@@ -1,0 +1,316 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "R14 run 1: first met after the strike, Bed 2 died"
+  },
+  {
+   "set": {
+    "patient_bed2_deceased": true
+   }
+  },
+  {
+   "talk": "doyle"
+  },
+  {
+   "said": [
+    "Mrs Hargreaves is gone.",
+    "How are you managing without the systems?",
+    "What worries you most now?"
+   ],
+   "notSaid": [
+    "Are you meant to be on my ward?",
+    "Six beds.",
+    "You caught that pump before I did.",
+    "That pump changed its own rate."
+   ]
+  },
+  {
+   "talk": "doyle",
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Still here, then."
+   ],
+   "notSaid": [
+    "Mrs Hargreaves is gone.",
+    "Are you meant to be on my ward?"
+   ]
+  },
+  {
+   "note": "R14 run 2: first met after the strike, Bed 2 saved at the bed"
+  },
+  {
+   "set": {
+    "patient_bed2_deceased": false,
+    "bed2_saved_at_bed": false,
+    "bed2_arrested": false,
+    "bed2_back": false,
+    "cover_burned": false
+   }
+  },
+  {
+   "set": {
+    "bed2_saved_at_bed": true
+   }
+  },
+  {
+   "talk": "doyle",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "You caught that pump before I did.",
+    "How are you managing without the systems?",
+    "What worries you most now?"
+   ],
+   "notSaid": [
+    "Are you meant to be on my ward?",
+    "Six beds.",
+    "Mrs Hargreaves is gone.",
+    "That pump changed its own rate."
+   ]
+  },
+  {
+   "talk": "doyle",
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Still here, then."
+   ],
+   "notSaid": [
+    "You caught that pump before I did.",
+    "Are you meant to be on my ward?"
+   ]
+  },
+  {
+   "note": "R14 run 3: first met after the strike, Bed 2 arrested and back"
+  },
+  {
+   "set": {
+    "patient_bed2_deceased": false,
+    "bed2_saved_at_bed": false,
+    "bed2_arrested": false,
+    "bed2_back": false,
+    "cover_burned": false
+   }
+  },
+  {
+   "set": {
+    "bed2_arrested": true,
+    "bed2_back": true
+   }
+  },
+  {
+   "talk": "doyle",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "That pump changed its own rate.",
+    "How are you managing without the systems?",
+    "What worries you most now?"
+   ],
+   "notSaid": [
+    "Are you meant to be on my ward?",
+    "Six beds.",
+    "Mrs Hargreaves is gone.",
+    "You caught that pump before I did."
+   ]
+  },
+  {
+   "talk": "doyle",
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Still here, then."
+   ],
+   "notSaid": [
+    "That pump changed its own rate.",
+    "Are you meant to be on my ward?"
+   ]
+  },
+  {
+   "note": "R14 run 4: a reload with a burned cover"
+  },
+  {
+   "set": {
+    "patient_bed2_deceased": false,
+    "bed2_saved_at_bed": false,
+    "bed2_arrested": false,
+    "bed2_back": false,
+    "cover_burned": false
+   }
+  },
+  {
+   "talk": "doyle",
+   "picks": [
+    "Security consultant.",
+    "I'll let you work."
+   ],
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "Are you meant to be on my ward?"
+   ]
+  },
+  {
+   "set": {
+    "cover_burned": true,
+    "bed2_saved_at_bed": true
+   }
+  },
+  {
+   "talk": "doyle",
+   "reload": "page"
+  },
+  {
+   "said": [
+    "You caught that pump before I did."
+   ],
+   "notSaid": [
+    "A man's been round"
+   ]
+  },
+  {
+   "talk": "doyle"
+  },
+  {
+   "said": [
+    "A man's been round"
+   ],
+   "notSaid": [
+    "You caught that pump"
+   ]
+  },
+  {
+   "note": "R14 run 5: an open that resumes inside a topic knot"
+  },
+  {
+   "set": {
+    "patient_bed2_deceased": false,
+    "bed2_saved_at_bed": false,
+    "bed2_arrested": false,
+    "bed2_back": false,
+    "cover_burned": false
+   }
+  },
+  {
+   "talk": "doyle",
+   "picks": [
+    "Security consultant.",
+    "I'll let you work."
+   ],
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "Are you meant to be on my ward?"
+   ]
+  },
+  {
+   "set": {
+    "bed2_saved_at_bed": true
+   }
+  },
+  {
+   "talk": "doyle",
+   "knot": "timeline",
+   "picks": [
+    "I'll be as fast as I can."
+   ]
+  },
+  {
+   "notSaid": [
+    "You caught that pump before I did.",
+    "What worries you most now?"
+   ]
+  },
+  {
+   "talk": "doyle"
+  },
+  {
+   "said": [
+    "You caught that pump before I did."
+   ],
+   "notSaid": [
+    "Still here, then.",
+    "What is it?",
+    "Quick, then.",
+    "What worries you most now?"
+   ]
+  },
+  {
+   "talk": "doyle"
+  },
+  {
+   "notSaid": [
+    "You caught that pump before I did.",
+    "What worries you most now?"
+   ]
+  },
+  {
+   "note": "R14 run 6: Doyle's trust for a player first met after the strike"
+  },
+  {
+   "set": {
+    "patient_bed2_deceased": false,
+    "bed2_saved_at_bed": false,
+    "bed2_arrested": false,
+    "bed2_back": false,
+    "cover_burned": false
+   }
+  },
+  {
+   "set": {
+    "bed2_saved_at_bed": true
+   }
+  },
+  {
+   "talk": "doyle",
+   "reload": "wipe",
+   "picks": [
+    "What worries you most now?",
+    "Nobody could be. Nobody should have to be.",
+    "How long can you keep this up?",
+    "Thank you, Sister."
+   ]
+  },
+  {
+   "said": [
+    "You caught that pump before I did.",
+    "The small thing. Always the small one.",
+    "The override's the year this place was founded"
+   ],
+   "notSaid": [
+    "The code's on Estates' snag list",
+    "Are you meant to be on my ward?"
+   ]
+  },
+  {
+   "talk": "doyle"
+  },
+  {
+   "notSaid": [
+    "What worries you most now?"
+   ]
+  },
+  {
+   "talk": "doyle",
+   "reload": "page"
+  },
+  {
+   "notSaid": [
+    "What worries you most now?",
+    "You caught that pump before I did."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

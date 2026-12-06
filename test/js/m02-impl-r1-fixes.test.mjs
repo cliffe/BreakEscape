@@ -92,7 +92,8 @@ test('Mrs Hargreaves: nothing ordinary during the crisis or the arrest; her usua
     assert.deepEqual(arrest.lines, ['Narrator: The crash team are working on her.']);
     assert.ok(arrest.tags.includes('exit_conversation'));
     const back = play('m02_npc_patient_bed2', 'start', { bed2_arrested: true, bed2_back: true, spoke_to_player: true, patient_bed2_state: 'critical' });
-    assert.match(back.text, /Can't get me breath/);
+    assert.match(back.text, /Mrs Hargreaves is asleep/);
+    assert.ok(back.tags.includes('exit_conversation'));
     const calm = play('m02_npc_patient_bed2', 'start', {});
     assert.match(calm.text, /that you, love/);
     for (const l of [...crisis.lines, ...arrest.lines]) assert.ok(words(l) <= 30);
