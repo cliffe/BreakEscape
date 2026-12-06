@@ -30,9 +30,13 @@ end
 #              m02's invoice reads "TOTAL: $55,000 (15% ENTROPY discount applied)",
 #              so the line items are the discounted prices (pass 2 blind fixes 2)
 #   attack   - Friday 15 November 2024, 02:47; ransom GBP 150,000 in Bitcoin
-#   deaths   - m02 always ends with at least one dead (1, 2, 5 or 6, by the
-#              player's recovery choice), so m03 never states a count and its
-#              lines hold for a single death as well as many
+#   deaths   - m02's credits give 1 (paid, or Ghost's keys), 2 (combined) or,
+#              on offline keys alone, 3 (Mr Pryce bagged) or 4, each one
+#              higher if Mrs Hargreaves died. Only the briefing's carried-over
+#              recap states a count; it says "at least" for the offline route
+#              because her death is not exported. Everywhere else m03 states
+#              no count, so its lines hold for one death as well as many.
+#              test/js/m02-carryover-counts.test.mjs pins the recap to m02.
 #   zdlink   - m02's link to Zero Day is the boardroom-safe invoice (or, if the
 #              player never found it, analysts tracing it "after you left").
 #              m02's Ghost log named an insider badge, NOT the seller, so m03
