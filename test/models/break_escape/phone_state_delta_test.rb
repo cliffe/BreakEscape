@@ -24,7 +24,7 @@ module BreakEscape
     end
 
     def after_of(item)
-      [item['type'], item['timestamp'], item['text'].length]
+      [item['type'], item['timestamp'] || 0, item['text'].length]
     end
 
     def merge(incoming)
@@ -406,6 +406,12 @@ module BreakEscape
       assert_equal [true, false], stored['history'].map { |m| m['read'] }, 'a mark never sets read to false'
     end
 
+    test 'read marks: negative positions alone mark nothing (no counting from the end)' do
+      whole('dev', rows(4))
+      delta('dev', 4, add: [], read: [-1, -4])
+      assert_equal [false] * 4, stored['history'].map { |m| m['read'] }
+    end
+
     test 'read marks: only the first 150 members are used, and a non-Array is ignored' do
       whole('dev', rows(3))
       delta('dev', 3, add: [], read: ([nil] * 150) + [1])
@@ -546,18 +552,39 @@ module BreakEscape
       Rails.logger = original
     end
 
-    test 'the refused 65th contact is logged for a whole form and a delta, with a cut, inspected id' do
+    test 'the refused 65th contact is logged once per request, with a count, a cut, dumped id' do
       merge((1..64).to_h { |i| ["c#{i}", { 'history' => rows(1) }] })
       hostile = "evil\nFORGED LINE #{'z' * 80}"
       log = captured_log do
         whole(hostile, rows(1))
+      end
+      assert_equal 1, log.lines.grep(/over 64 contacts/).length, log
+      log = captured_log do
         merge(hostile => { 'seq' => 0, 'add' => rows(1) })
       end
-      assert_equal 2, log.lines.grep(/over 64 contacts/).length, log
+      assert_equal 1, log.lines.grep(/over 64 contacts; 1 new contacts ignored/).length, log
       refute_includes log, 'FORGED LINE zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz'
       refute_match(/^FORGED/, log)
       refute_includes log, 'z' * 41
       assert_includes log, 'evil\\nFORGED'
+    end
+
+    test 'many refused contacts in one request write one line with the count and the first id' do
+      merge((1..64).to_h { |i| ["c#{i}", { 'history' => rows(1) }] })
+      incoming = (65..70).to_h { |i| ["x#{i}", { 'history' => rows(1) }] }
+      incoming['x71'] = { 'seq' => 0, 'add' => rows(1) }
+      log = captured_log { merge(incoming) }
+      assert_equal 1, log.lines.grep(/over 64 contacts/).length, log
+      assert_includes log, '7 new contacts ignored, first "x65"'
+    end
+
+    test 'the logged refused id is ASCII only, even for bidi and C1 characters' do
+      merge((1..64).to_h { |i| ["c#{i}", { 'history' => rows(1) }] })
+      hostile = "dev\u202e)derongi( tcatnoc wen\u0085x"
+      log = captured_log { whole(hostile, rows(1)) }
+      assert_includes log, 'over 64 contacts'
+      refute_match(/[^\x20-\x7e\n]/, log)
+      assert_includes log, '\\u202E'
     end
 
     test 'nothing is logged for an accepted contact or a refused delta of a stored one' do

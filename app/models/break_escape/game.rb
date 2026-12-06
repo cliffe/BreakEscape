@@ -7405,6 +7405,7 @@ module BreakEscape
     # phone_sync_result.
     def merge_phone_state!(incoming)
       @phone_sync_result = { seq: {}, resync: [] }
+      @phone_refused = []
       return unless incoming.is_a?(Hash)
 
       merged = (player_state['phoneState'] || {}).dup
@@ -7442,6 +7443,7 @@ module BreakEscape
         end
       end
 
+      log_phone_contacts_refused
       if merged.to_json.bytesize > MAX_PHONE_STATE_BYTES
         Rails.logger.warn "[BreakEscape] phoneState over #{MAX_PHONE_STATE_BYTES} bytes; update not saved"
         return false # the caller reports it as notSaved, so the client resends
@@ -7555,11 +7557,21 @@ module BreakEscape
     end
     private :merge_phone_delta_entry
 
-    # The 65th contact is ignored, not an error; say so in the log without echoing the id raw.
+    # The 65th contact is ignored, not an error. The loop notes each refusal and the request
+    # writes one counted line afterwards, so a forged body cannot write 64 lines per sync.
     def log_phone_contact_refused(npc_id)
-      Rails.logger.warn "[BreakEscape] phoneState: over #{MAX_PHONE_CONTACTS} contacts; new contact #{npc_id.to_s[0, 40].inspect} ignored"
+      @phone_refused << npc_id
     end
     private :log_phone_contact_refused
+
+    # The first refused id is cut to 40 characters and dumped (ASCII only), never echoed raw.
+    def log_phone_contacts_refused
+      return if @phone_refused.blank?
+
+      Rails.logger.warn "[BreakEscape] phoneState: over #{MAX_PHONE_CONTACTS} contacts; " \
+                        "#{@phone_refused.length} new contacts ignored, first #{@phone_refused.first[0, 40].dump}"
+    end
+    private :log_phone_contacts_refused
 
     # `after` is [type, timestamp, text length] of the stored row just before the cursor. The
     # timestamp is always a number: 0 when the row has none (a JSON null would be stripped from
