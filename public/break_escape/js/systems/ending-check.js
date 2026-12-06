@@ -5,8 +5,11 @@
  * Every ending trigger asks this one module (confirmEnding):
  *   - the ink tag `# ending_check` inside a choice's brackets (`+ [Walk me through it. #ending_check]`):
  *     the chat asks before the choice is taken (chat-helpers.js confirmEndingBeforeChoice), and
- *     "Keep going" leaves the story where it was, with the same choices on screen. This is the
- *     placement for a debrief that is the conversation itself.
+ *     "Keep going" takes nothing: ink does not move. On a text thread the same choices stay on
+ *     screen. On a ringer call (the phone hub's #place_call) it also hangs the call up and closes
+ *     the phone, so the player is back in the room; the call resets to its home knot and the hub's
+ *     sticky choice rings it again. An overlay that vanishes unanswered counts as "Keep going".
+ *     This is the placement for a debrief that is the conversation itself.
  *   - the ink tag `# ending_check` after the brackets (chat-helpers.js), put first in the
  *     choice that starts the debrief. "Keep going" skips the rest of that line's tags, so a
  *     `# set_global:start_debrief_cutscene:true` after it never runs and the debrief does not

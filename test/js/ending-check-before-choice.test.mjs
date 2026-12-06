@@ -170,7 +170,7 @@ test('phone chat: asks before showing the player line or calling makeChoice', as
     let p = gate.call(phone, 0);
     await tick();
     clickButton('ending-check-keep');
-    assert.equal(await p, false, 'Keep going: not taken');
+    assert.equal(await p, 'kept', 'Keep going: not taken, reported as kept (a ringer call hangs up)');
     p = gate.call(phone, 0);
     await tick();
     clickButton('ending-check-end');
