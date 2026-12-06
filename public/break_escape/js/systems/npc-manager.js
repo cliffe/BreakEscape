@@ -433,6 +433,8 @@ export default class NPCManager {
       if (hasMappings && om?.hasActiveGatedTasks?.()) {
         try { om.reconcileGatedTasks(realId); } catch (_e) { /* never block registration */ }
       }
+      // A collect task restored at target may be waiting for this NPC's listener (3.7)
+      try { om?.onNpcRegistered?.(realId); } catch (_e) { /* never block registration */ }
     }
 
     // Timed messages and conversations are scheduled once per NPC; a

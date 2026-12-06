@@ -1,0 +1,140 @@
+<%
+  # Feature-demo scenario for the collect-count plan's load completion (slice 3b, owner card 21).
+  # The task collect_two is heard by the locksmith in the workshop (objective_task_completed:collect_two).
+  # After a reload with the completion lost, the task waits for him and the panel shows waitingLine.
+  ink = "scenarios/test_collect_wait/ink/locksmith_wait.ink.json"
+%>
+{
+  "scenario_id": "test_collect_wait",
+  "scenario_name": "Test: Collect wait",
+  "scenario_brief": "COLLECT WAIT TEST\n\nTwo notes, one in the archive and one in the workshop next door. The locksmith in the workshop wants to see both.\n\nTake both notes. If the game is reloaded after you have them but before the locksmith has heard, the task waits (ticked, with a line saying where to go) until you walk into the workshop.",
+  "endGoal": "Take both notes and let the locksmith hear about it, then use the Mission Terminal.",
+  "startRoom": "wait_archive",
+  "player": {
+    "id": "player",
+    "displayName": "Agent 0x00",
+    "spriteSheet": "hacker",
+    "spriteTalk": "assets/characters/hacker-talk.png",
+    "spriteConfig": { "idleFrameStart": 20, "idleFrameEnd": 23 }
+  },
+  "objectives": [
+    {
+      "aimId": "collect_notes",
+      "title": "Bring the locksmith both notes",
+      "description": "One note is here, one is next door.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "collect_two",
+          "title": "Find the two notes",
+          "type": "collect_items",
+          "targetItemIds": ["wait_note_archive", "wait_note_workshop"],
+          "targetCount": 2,
+          "currentCount": 0,
+          "showProgress": true,
+          "waitingLine": "Go and tell the locksmith.",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "aimId": "complete_mission",
+      "title": "Complete the Mission",
+      "description": "Interact with the Mission Terminal.",
+      "status": "active",
+      "order": 1,
+      "missionConclusion": true,
+      "conclusionScreen": { "type": "end_screen" },
+      "tasks": [
+        {
+          "taskId": "activate_terminal",
+          "title": "Activate the Mission Terminal",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "wait_archive": {
+      "type": "room_office",
+      "door_sign": "Archive",
+      "connections": { "north": "wait_workshop" },
+      "locked": false,
+      "objects": [
+        {
+          "type": "notes",
+          "id": "wait_note_archive",
+          "name": "Archive note",
+          "position": { "x": 3, "y": 4 },
+          "takeable": true,
+          "readable": true,
+          "text": "Archive note.\n\nThe first half of the safe notice. The locksmith wants it with the workshop note.",
+          "observations": "A note on the archive shelf."
+        },
+        {
+          "type": "pc",
+          "id": "success_terminal",
+          "name": "Mission Terminal",
+          "position": { "x": 6, "y": 6 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Completes the test.",
+          "triggerOnInteract": [
+            { "type": "complete_task", "taskId": "activate_terminal" },
+            {
+              "type": "show_end_screen",
+              "outcome": "success",
+              "title": "MISSION COMPLETE",
+              "body": "<strong>Test passed.</strong>",
+              "buttonText": "Return to Missions"
+            }
+          ]
+        }
+      ]
+    },
+    "wait_workshop": {
+      "type": "room_office",
+      "door_sign": "Workshop",
+      "connections": { "south": "wait_archive" },
+      "locked": false,
+      "npcs": [
+        {
+          "id": "wait_locksmith",
+          "displayName": "Locksmith",
+          "npcType": "person",
+          "position": { "x": 5, "y": 4 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "<%= ink %>",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "objective_task_completed:collect_two",
+              "targetKnot": "well_done",
+              "conversationMode": "person-chat",
+              "background": "assets/backgrounds/hospital1.png",
+              "cooldown": 0
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "wait_note_workshop",
+          "name": "Workshop note",
+          "position": { "x": 3, "y": 6 },
+          "takeable": true,
+          "readable": true,
+          "text": "Workshop note.\n\nThe second half of the safe notice.",
+          "observations": "A note on the workshop bench."
+        }
+      ]
+    }
+  }
+}

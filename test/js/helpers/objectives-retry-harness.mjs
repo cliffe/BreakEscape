@@ -120,6 +120,7 @@ export function makeHarness(answer, o = {}) {
   const alerts = [];
   const events = [];           // { name, data }
   const onlineListeners = [];
+  const winListeners = {};
   const visibilityListeners = [];
   const handlers = [];
   const doc = {
@@ -136,7 +137,12 @@ export function makeHarness(answer, o = {}) {
     npcManager: { npcs: new Map(), triggeredEvents: new Map() },
     stateSync: { sync: async () => true },
     inventory: { items: [] },
-    addEventListener: (type, fn) => { if (type === 'online') onlineListeners.push(fn); },
+    addEventListener: (type, fn) => {
+      if (type === 'online') onlineListeners.push(fn);
+      else (winListeners[type] ||= []).push(fn);
+    },
+    // Fire the listeners kept for a window event type (not 'online', which has its own list)
+    fireWindowEvent: (type, ev = {}) => { for (const fn of winListeners[type] || []) fn(ev); },
   };
   if (o.navigator) win.navigator = o.navigator;
   globalThis.window = win;
