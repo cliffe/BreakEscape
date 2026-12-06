@@ -1,12 +1,15 @@
 // After a real reload gameState.unlockedObjects is empty, so an opened safe or cabinet whose completion
 // POST was lost never met its unlock_object task again. The room payload carries the evidence: the server
 // keeps lockType on a lock and serves an opened one with locked:false. objectives-manager's
-// reconcileRoomObjects (called from core/rooms.js when a room arrives, and once at the end of
+// reconcileRoomObjects (called from createRoom in core/rooms.js, which the boot room and every later room reach, and once at the end of
 // initialize() for rooms that came first) posts the completion, quietly, once per task per page load.
 //
 // Run with: node test/js/objectives-room-object-reconcile.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import { makeHarness, task, aimOf, waitFor, tick, OK, PLAIN_REFUSAL, http } from './helpers/objectives-retry-harness.mjs';
 
 const tasks = (extra = {}) => [task('unlock_object', 'unlock_safe', { targetObject: 'office_safe', ...extra })];
@@ -113,4 +116,27 @@ test('a room that arrives after initialize() is read at once, and nothing is add
   h.m.reconcileRoomObjects(room(safe()));
   assert.ok(await waitFor(() => h.m.taskIndex.unlock_safe.status === 'completed'));
   assert.deepEqual(h.win.gameState.unlockedObjects, [], 'gameState.unlockedObjects untouched');
+});
+
+test('after a reload only the start room is delivered: the task stays active until the safe\'s room arrives', async (t) => {
+  const h = makeHarness(() => OK, { tasks: tasks() });
+  t.after(h.stop);
+  h.m.reconcileRoomObjects(room({ id: 'plant', type: 'plant' }, { id: 'door_pc', type: 'pc', locked: true, lockType: 'password' })); // the start room
+  await tick(60);
+  assert.equal(h.count('unlock_safe'), 0, 'nothing posted from the start room alone');
+  assert.equal(h.m.taskIndex.unlock_safe.status, 'active', 'the documented limit: unticked until the object\'s room loads');
+  h.m.reconcileRoomObjects(room(safe())); // office1 arrives when the player enters it
+  assert.ok(await waitFor(() => h.m.taskIndex.unlock_safe.status === 'completed'));
+  assert.equal(h.count('unlock_safe'), 1);
+});
+
+test('source guard: the boot room reaches reconcileRoomObjects through createRoom, once per path', () => {
+  const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js/core');
+  const rooms = readFileSync(join(js, 'rooms.js'), 'utf8');
+  const game = readFileSync(join(js, 'game.js'), 'utf8');
+  const create = rooms.slice(rooms.indexOf('export function createRoom('));
+  const loader = rooms.slice(rooms.indexOf('async function loadRoomOnce'), rooms.indexOf('export function createRoom('));
+  assert.ok(create.slice(0, create.indexOf('\nexport ')  > 0 ? create.indexOf('\nexport ') : undefined).includes('reconcileRoomObjects'), 'createRoom calls the reconcile');
+  assert.ok(!loader.includes('reconcileRoomObjects'), 'loadRoomOnce does not also call it (createRoom is the one place)');
+  assert.match(game, /createRoom\(startRoomId, startingRoomData,/, 'the boot path still goes through createRoom with the server payload');
 });

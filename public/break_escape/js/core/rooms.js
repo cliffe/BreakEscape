@@ -1055,9 +1055,6 @@ async function loadRoomOnce(roomId, { speculative = false } = {}) {
         }
     }
 
-    // An object the server serves unlocked meets its unlock_object task (reload heal)
-    try { window.objectivesManager?.reconcileRoomObjects?.(roomData); } catch (error) { console.warn('Objects reconcile failed:', error); }
-
     // Load NPCs BEFORE creating room visuals
     // This ensures NPCs are registered before room objects/sprites are created
     if (window.npcLazyLoader && roomData) {
@@ -1998,6 +1995,10 @@ export function createRoom(roomId, roomData, position) {
         }
 
         console.log(`Creating room ${roomId} of type ${roomData.type}`);
+
+        // An object the server serves unlocked meets its unlock_object task (reload heal). Here, not in
+        // loadRoomOnce, because the boot room (core/game.js) reaches createRoom without the loader.
+        try { window.objectivesManager?.reconcileRoomObjects?.(roomData); } catch (error) { console.warn('Objects reconcile failed:', error); }
         const gameScenario = window.gameScenario;
 
         // Build a set of item types that are in startItemsInInventory
