@@ -360,7 +360,7 @@ You took them. Good. The wards are coming up and nobody paid me a penny for it.
 
 Now we find out what your word is worth. The relay in the boardroom is still on.
 
-And you know the rest. My keys, my doors.
+And you know what the keys cost. I can get back in.
 I'll be in this network a good while after your people think they've swept it.
 
 + [I'll keep it.]

@@ -136,11 +136,24 @@ test('E64: Kim\'s reply to "go and tell Gary" reads true on each side of the dec
 // ---------------------------------------------------------------- A58 / A11
 
 test('A58: ghost_offer_made is set only after the way-back-in price is spoken', () => {
-    const price = GHOST_INK.indexOf('The keys are mine, so I keep a way back into your network.');
-    const set = GHOST_INK.indexOf('~ ghost_offer_made = true');
-    const tag = GHOST_INK.indexOf('#set_global:ghost_offer_made:true');
-    assert.ok(price > 0 && set > price && tag > set);
-    assert.equal(GHOST_INK.split('~ ghost_offer_made = true').length, 2, 'one place sets it');
+    const s = new Story(load('m02_phone_ghost.json'));
+    try { s.BindExternalFunction('player_name', () => 'Agent'); } catch { /* not declared */ }
+    s.ChoosePathString('ghost_states_terms');
+    let spokeAt = -1;
+    let madeAtPrice = null;
+    let n = 0;
+    while (s.canContinue) {
+        const t = s.Continue().trim();
+        n++;
+        if (t.includes('The keys are mine, so I keep a way back into your network.')) {
+            spokeAt = n;
+            madeAtPrice = s.variablesState.ghost_offer_made;
+        }
+    }
+    assert.ok(spokeAt > 0, 'the price line is spoken');
+    assert.equal(madeAtPrice, false, 'not yet set when the price line is the latest line');
+    assert.equal(s.variablesState.ghost_offer_made, true, 'set once the choices show');
+    assert.equal(s.currentChoices.length, 3);
 });
 
 test('A58: reaching the offer in play marks it made and shows the three choices', () => {
@@ -156,4 +169,24 @@ test('A57: a second call after an early hang-up goes to the mid-mission contact,
     const again = play(G, 'start', { ghost_contacted_player: true });
     assert.doesNotMatch(again.text, /hundred and fifty thousand/i);
     assert.ok(!hasChoice(again, "I've heard enough of this"));
+});
+
+// ---------------------------------------------------------------- A11: relay_closed
+
+const PRESS = load('m02_object_press_terminal.json');
+function tagsOf(knot, vars = {}) {
+    const s = new Story(PRESS);
+    try { s.BindExternalFunction('player_name', () => 'Agent'); } catch { /* not declared */ }
+    for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+    s.ChoosePathString(knot);
+    const tags = [];
+    while (s.canContinue) { s.Continue(); tags.push(...(s.currentTags || [])); }
+    return tags;
+}
+
+test('A11: both relay endings (send, stay quiet) set relay_closed', () => {
+    for (const knot of ['do_upload', 'do_stay_quiet']) {
+        const tags = tagsOf(knot);
+        assert.ok(tags.includes('set_global:relay_closed:true'), `${knot} sets relay_closed, got ${JSON.stringify(tags)}`);
+    }
 });
