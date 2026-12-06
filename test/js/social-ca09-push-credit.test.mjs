@@ -75,4 +75,6 @@ test('annual: a plain Deny (or Deny and report) on the sign-in prompt is full ma
         }
     }
     assert.equal(run(set, [{ id: 'e3_push_early', verdict: 'trust', flags: [] }]).perMessage.find((m) => m.id === 'e3_push_early').score, 0);
+    const text = JSON.stringify(set.messages.find((m) => m.id === 'e3_push_early'));
+    assert.ok(!/asleep|service desk access/.test(text));
 });
