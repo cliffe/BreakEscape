@@ -23,7 +23,7 @@
   ],
   "npc:kit_graham_whitfield": [
    {"k": "chg_out_sets_ca07_there", "h": "cd610333"},
-   {"k": "chg_out", "h": "4cca4daa"},
+   {"k": "chg_out", "h": "cd205abf"},
    {"k": "chg_ca07_there_knot_ca07_call", "h": "6eab1b58"},
    {"k": "chg_ca07_there_sets_ca07_asked", "h": "316a6101"},
    {"k": "conversation_closed_graham_whitfield_sets_ca07_call_choice", "h": "f5738839"},
@@ -34,7 +34,7 @@
    {"k": "chg_ca07_there_knot_ca07_call~rearm", "h": "e2131033"},
    {"k": "chg_ca07_there_sets_ca07_asked~rearm", "h": "d36e0314"},
    {"k": "chg_ca07_there_sets_ca07_asked~rearm_cue", "h": "c8201c4a"},
-   {"k": "chg_out_trusted", "h": "a066e50a"}
+   {"k": "chg_out_trusted", "h": "912e9026"}
   ],
   "npc:kit_gwen_pritchard": [
    {"k": "chg_out", "h": "8d1c7ea7"},

@@ -69,12 +69,15 @@ test('the trusted flag: set on completion unless caught, cleared when a later ro
 
 test('Graham: the Trust bark and the plain bark are mutually exclusive, and unrecorded gets the plain one', () => {
     const graham = npc(sc, 'kit_graham_whitfield');
-    const base = { kit_ca07_out: true, kit_quiet: true };
+    const base = { kit_ca07_out: true, kit_quiet: true, kit_ca07_call_choice: '' };
     for (const [name, st] of Object.entries(STATES)) {
         const f = fires(graham, 'global_variable_changed:kit_ca07_out', { ...base, ...st }).filter((m) => m.bark);
         assert.equal(f.length, 1, `${name}: exactly one opening bark`);
         if (name === 'trust') assert.match(f[0].bark, TRUST_BARK);
         else assert.equal(f[0].bark, PLAIN_BARK, name);
+    }
+    for (const [name, st] of Object.entries(STATES)) {
+        assert.equal(fires(graham, 'global_variable_changed:kit_ca07_out', { ...base, ...st, kit_ca07_call_choice: 'pay' }).filter((m) => m.bark).length, 0, `${name}: no opening bark once the call is answered`);
     }
     const both = fires(graham, 'global_variable_changed:kit_ca07_out', { ...base, kit_ca07_vm_caught: true, kit_ca07_vm_trusted: true }).filter((m) => m.bark);
     assert.equal(both.filter((m) => TRUST_BARK.test(m.bark)).length, 0, 'both flags true: no Trust bark');
@@ -205,3 +208,38 @@ test('the engine\'s own condition evaluator agrees with the debrief conditions o
         }
     }
 });
+
+// A bark held behind a chat is re-checked at release through its mapping's own condition
+// (npc-manager _barkStillValid), so the "on the line" barks must go false once the held call is answered.
+test('both "on the line" barks stop once the call is answered (kit_ca07_call_choice set), in the shell and the kit', async () => {
+    const src = readFileSync(join(here, '../../public/break_escape/js/systems/npc-manager.js'), 'utf8');
+    const start = src.indexOf('function safeEvaluateCondition(');
+    const end = src.indexOf('\n}\n', start) + 3;
+    const mod = await import(`data:text/javascript;base64,${Buffer.from(`${src.slice(start, end)}\nexport { safeEvaluateCondition };`).toString('base64')}`);
+    const kitMaps = [];
+    (function walk(o) {
+        if (Array.isArray(o)) o.forEach(walk);
+        else if (o && typeof o === 'object') {
+            if (typeof o.bark === 'string' && /^Ravinder's on the line/.test(o.bark)) kitMaps.push(o);
+            Object.values(o).forEach(walk);
+        }
+    })(kit.pieces?.ca07_call_on_hold || kit);
+    const shellMaps = npc(sc, 'kit_graham_whitfield').eventMappings.filter((m) => /^Ravinder's on the line/.test(m.bark || ''));
+    assert.equal(shellMaps.length, 2);
+    assert.ok(kitMaps.length >= 2);
+    for (const maps of [shellMaps, kitMaps]) {
+        for (const m of maps) {
+            const trustBark = TRUST_BARK.test(m.bark);
+            const base = { kit_ca07_out: true, kit_quiet: true, kit_ca07_vm_caught: false, kit_ca07_vm_trusted: trustBark };
+            window_gs(base);
+            assert.equal(mod.safeEvaluateCondition(m.condition, { value: true }), true, `fires before the call is answered: ${m.bark}`);
+            for (const choice of ['asked', 'ringback', 'pay']) {
+                window_gs({ ...base, kit_ca07_call_choice: choice });
+                assert.equal(mod.safeEvaluateCondition(m.condition, { value: true }), false, `silent once answered (${choice}): ${m.bark}`);
+            }
+            window_gs({ ...base, kit_ca07_call_choice: '' });
+            assert.equal(mod.safeEvaluateCondition(m.condition, { value: true }), true);
+        }
+    }
+});
+function window_gs(g) { globalThis.window = { gameState: { globalVariables: { kit_ca07_call_choice: '', ...g } } }; }
