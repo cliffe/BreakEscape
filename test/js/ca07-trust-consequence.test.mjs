@@ -11,24 +11,27 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { evaluateActionCondition } from '../../public/break_escape/js/utils/global-condition.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sc = JSON.parse(readFileSync(join(here, '../../scenarios/ca07_voice_ceo/scenario.json.erb'), 'utf8'));
+const frag = JSON.parse(readFileSync(join(here, '../../planning_notes/phishing_and_social_engineering/awareness/e7/defend.json'), 'utf8'));
+const kit = JSON.parse(readFileSync(join(here, '../../planning_notes/phishing_and_social_engineering/awareness/office_kits/brightwell_foods.json'), 'utf8'));
 const twin = JSON.parse(readFileSync(join(here, '../../scenarios/ca07_voice_ceo_defend/scenario.json.erb'), 'utf8'));
 const npcs = (s) => Object.values(s.rooms).flatMap((r) => r.npcs || []);
 const npc = (s, id) => npcs(s).find((n) => n.id === id);
 const holds = (m, g, value = true, data = {}) => (m.condition === undefined) || new Function('value', 'data', 'globalVars', `return (${m.condition});`)(value, data, g);
 const fires = (n, pattern, g, value = true) => n.eventMappings.filter((m) => m.eventPattern === pattern && holds(m, g, value));
 
-const TRUST_BARK = /Leeds deposit came through/;
+const TRUST_BARK = /^Ravinder's on the line, from his mobile\. He says the Leeds deposit came through, and now he wants another payment made\.$/;
 const PLAIN_BARK = "Ravinder's on the line, from his mobile.";
-const TRUST_LINE = /bank can't get the Leeds deposit back/;
+const TRUST_LINE = /^That was the bank\. They can't get the Leeds deposit back\. Eighteen thousand four hundred, moved on within the hour\.$/;
 const CAUGHT_LINE = /He never left that voicemail/;
 
 // the three states: recorded trust, recorded caught, and no recorded outcome (a game past triage)
 const STATES = {
     trust: { kit_ca07_vm_caught: false, kit_ca07_vm_trusted: true },
-    caught: { kit_ca07_vm_caught: true, kit_ca07_vm_trusted: false },
+    caught: { kit_ca07_vm_caught: true, kit_ca07_vm_trusted: false, kit_key_caught: true },
     unrecorded: { kit_ca07_vm_caught: false, kit_ca07_vm_trusted: false },
 };
 
@@ -73,6 +76,8 @@ test('Graham: the Trust bark and the plain bark are mutually exclusive, and unre
         if (name === 'trust') assert.match(f[0].bark, TRUST_BARK);
         else assert.equal(f[0].bark, PLAIN_BARK, name);
     }
+    const both = fires(graham, 'global_variable_changed:kit_ca07_out', { ...base, kit_ca07_vm_caught: true, kit_ca07_vm_trusted: true }).filter((m) => m.bark);
+    assert.equal(both.filter((m) => TRUST_BARK.test(m.bark)).length, 0, 'both flags true: no Trust bark');
     assert.match(graham.eventMappings.at(-1).bark, TRUST_BARK, 'the Trust bark is appended last (server keys by index)');
 });
 
@@ -83,6 +88,11 @@ test('Agnieszka: Trust line, caught line, neither when unrecorded, neither when 
         const t = done(STATES.trust, choice), c = done(STATES.caught, choice), u = done(STATES.unrecorded, choice);
         assert.equal(t.length, 1, `trust/${choice}`); assert.match(t[0].bark, TRUST_LINE);
         assert.equal(c.length, 1, `caught/${choice}`); assert.match(c[0].bark, CAUGHT_LINE);
+        // caught the voicemail but trusted the email (which pays the same deposit): she says nothing
+        assert.equal(done({ ...STATES.caught, kit_key_caught: false }, choice).length, 0, `caught voicemail, trusted email/${choice}`);
+        assert.equal(done({ ...STATES.caught, kit_key_caught: undefined }, choice).length, 0, `caught voicemail, email unrecorded/${choice}`);
+        // both flags true: no Trust line
+        assert.equal(done({ kit_ca07_vm_caught: true, kit_ca07_vm_trusted: true, kit_key_caught: true }, choice).filter((m) => TRUST_LINE.test(m.bark)).length, 0, `both flags/${choice}`);
         assert.equal(u.length, 0, `unrecorded/${choice}`);
     }
     for (const st of Object.values(STATES)) assert.equal(done(st, '').length, 0, 'skipped scene: silent');
@@ -98,19 +108,24 @@ test('new mappings are appended after every existing one (the server keys by ind
     assert.match(tail[2].bark, TRUST_LINE); assert.match(tail[3].bark, CAUGHT_LINE);
 });
 
-test('the step-away beat gives the line 8 s before the kiosk reopens', () => {
-    assert.equal(sc.social.awarenessEpisode.stepAways[0].resumeGraceMs, 8000);
+test('the step-away beat gives the line time to land (2.5 s delay, 10 s grace; engine clamps grace to 2-20 s)', () => {
+    assert.equal(sc.social.awarenessEpisode.stepAways[0].resumeGraceMs, 10000);
+    for (const m of npc(sc, 'agnieszka_duda').eventMappings.filter((x) => x.bark && /Leeds deposit/.test(x.bark))) assert.equal(m.delayMs, 2500);
 });
 
 const panelsFor = (s, g) => s.social.awarenessEpisode.strings.conceptPanel.filter((p) => !p.condition || new Function('globalVars', `return (${p.condition});`)(g));
 test('debrief: one "The Leeds deposit" paragraph per recorded path, none when unrecorded, base always', () => {
     const cases = [
-        ['trust, email reported', STATES.trust, true, /on the voicemail alone/],
+        ['trust, email caught', STATES.trust, true, /on the voicemail alone, then caught the email/],
         ['trust, email trusted', STATES.trust, false, /on a voicemail and an email that agreed/],
         ['caught, email trusted', STATES.caught, false, /You stopped the voicemail, then released/],
         ['caught, email caught', STATES.caught, true, /You didn't release the deposit/],
     ];
     for (const s of [sc, twin]) {
+        for (const key of [true, false]) {
+            const t = panelsFor(s, { kit_ca07_vm_trusted: true, kit_ca07_vm_caught: true, kit_key_caught: key }).filter((x) => x.heading === 'The Leeds deposit');
+            assert.ok(t.every((x) => !/on (the|a) voicemail/.test(x.text) || /You stopped|You didn't/.test(x.text)), 'both flags true: no Trust paragraph');
+        }
         for (const [name, st, key, re] of cases) {
             const p = panelsFor(s, { ...st, kit_key_caught: key }).filter((x) => x.heading === 'The Leeds deposit');
             assert.equal(p.length, 1, name);
@@ -124,9 +139,69 @@ test('debrief: one "The Leeds deposit" paragraph per recorded path, none when un
     }
 });
 
+const lines = (s) => s.social.awarenessEpisode.strings.conceptPanel.filter((p) => p.heading === 'The Leeds deposit').map((p) => [p.text, p.condition]);
+test('fragment and kit carry the same text and conditions as the scenarios', () => {
+    const fragPanels = JSON.stringify(frag).includes('The Leeds deposit');
+    assert.ok(fragPanels);
+    const fragLines = [];
+    (function walk(o) { if (o && typeof o === 'object') { if (o.heading === 'The Leeds deposit') fragLines.push([o.text, o.condition]); Object.values(o).forEach(walk); } })(frag);
+    assert.deepEqual(fragLines, lines(twin), 'fragment == twin debrief');
+    assert.deepEqual(lines(sc), lines(twin), 'main == twin debrief');
+    const cond = (o) => JSON.stringify(o);
+    const fragWire = JSON.stringify(frag).match(/£18,400 (went|would go) to an account the sender controls/);
+    assert.equal(fragWire[1], 'went');
+    const kitGraham = kit.setPieces.ca07_call_on_hold.staff.graham_whitfield.eventMappings.at(-1);
+    const scGraham = npc(sc, 'kit_graham_whitfield').eventMappings.at(-1);
+    assert.equal(kitGraham.bark, scGraham.bark);
+    assert.equal(kitGraham.condition, scGraham.condition);
+    assert.match(scGraham.condition, /kit_ca07_vm_caught !== true/);
+    for (const key of ['ca07_defend_react', 'ca07_call_on_hold']) {
+        const sp = kit.setPieces[key];
+        const set = sp.mappings.find((m) => m._kitKey === 'vm_trusted_set');
+        assert.ok(set, key + ' has vm_trusted_set');
+        assert.match(set.condition, /kit_ca07_vm_caught !== true/);
+        assert.equal(/kit_ca07_out/.test(set.condition), key === 'ca07_call_on_hold', key + ': the out guard is in the full shell only');
+    }
+    assert.match(kit.setPieces.ca07_defend_react._note, /no kit_ca07_out guard on purpose/);
+    void cond;
+});
+
+test('every Trust-path item is also guarded against a caught voicemail', () => {
+    for (const s of [sc, twin]) for (const p of s.social.awarenessEpisode.strings.conceptPanel.filter((x) => /kit_ca07_vm_trusted === true/.test(x.condition || ''))) assert.match(p.condition, /kit_ca07_vm_caught !== true/);
+    for (const m of npc(sc, 'agnieszka_duda').eventMappings.filter((x) => TRUST_LINE.test(x.bark || ''))) assert.match(m.condition, /kit_ca07_vm_caught !== true/);
+});
+
+test('ifTrusted feedback uses the past tense and the banned terms stay out', () => {
+    const all = [];
+    (function walk(o) { if (o && typeof o === 'object') { if (typeof o.ifTrusted === 'string') all.push(o.ifTrusted); Object.values(o).forEach(walk); } })([sc, twin, frag]);
+    assert.ok(all.length >= 6);
+    for (const t of all) assert.doesNotMatch(t, /—|Break Escape|red team|authorised exercise|exercise|fictional firm|would go to/i, t);
+    for (const s of [sc, twin]) {
+        const set = s.social.triageSets.find((t) => t.id === 'e7_finance_line');
+        assert.match(JSON.stringify(set), /£18,400 went to an account the sender controls\. The real Ravinder never asked for it\./);
+    }
+});
+
 test('learner copy has no banned terms or em dashes', () => {
     const copy = [];
     for (const n of [npc(sc, 'agnieszka_duda'), npc(sc, 'kit_graham_whitfield')]) for (const m of n.eventMappings) if (m.bark) copy.push(m.bark);
     for (const s of [sc, twin]) for (const p of s.social.awarenessEpisode.strings.conceptPanel) copy.push(p.text);
     for (const t of copy) assert.doesNotMatch(t, /—|Break Escape|red team|authorised exercise|exercise|fictional firm/i, t);
+});
+
+test('the engine\'s own condition evaluator agrees with the debrief conditions on every flag combination', () => {
+    const bool = [true, false, undefined];
+    for (const s of [sc, twin]) {
+        const panels = s.social.awarenessEpisode.strings.conceptPanel.filter((p) => p.heading === 'The Leeds deposit');
+        for (const t of bool) for (const c of bool) for (const k of bool) {
+            const g = { kit_ca07_vm_trusted: t, kit_ca07_vm_caught: c, kit_key_caught: k };
+            for (const p of panels) {
+                const viaEngine = evaluateActionCondition(p.condition, g);
+                assert.equal(viaEngine, new Function('globalVars', `return (${p.condition});`)(g), `${p.condition} ${JSON.stringify(g)}`);
+            }
+            const shown = panels.filter((p) => evaluateActionCondition(p.condition, g));
+            assert.ok(shown.length <= 1, `at most one paragraph for ${JSON.stringify(g)}`);
+            if (t === true && c === true) assert.ok(shown.every((p) => !/on (the|a) voicemail/.test(p.text) || /You stopped|You didn't/.test(p.text)));
+        }
+    }
 });

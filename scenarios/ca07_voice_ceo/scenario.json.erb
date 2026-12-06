@@ -341,7 +341,7 @@
                 "urgencyCalibrated": "'Today' and 'in meetings all afternoon' leave no time to check before the money would move",
                 "vish_callback_pressure": "'Reply here rather than calling' is there to stop you doing the one thing that would catch this: ringing Ravinder back on the number you already hold. A sender who talks you out of checking is the warning sign, not the reassurance."
               },
-              "ifTrusted": "£18,400 would go to an account the sender controls. The real Ravinder never asked for it.",
+              "ifTrusted": "£18,400 went to an account the sender controls. The real Ravinder never asked for it.",
               "reportReply": "Thanks. Ravinder knows nothing about it, and his real address is on brightwellfoods.example. The voicemail it mentions is the same trick from the same sender, so the same check settles it."
             }
           },
@@ -447,13 +447,13 @@
           },
           {
             "heading": "The Leeds deposit",
-            "text": "You released the £18,400 on the voicemail alone, then reported the email that backed it up. The report came after the money. A payment that has gone is the caller's reference for his next request.",
-            "condition": "globalVars.kit_ca07_vm_trusted === true && globalVars.kit_key_caught === true"
+            "text": "You released the £18,400 on the voicemail alone, then caught the email that backed it up. The report came after the money. Once one payment has gone, the caller uses it to ask for the next.",
+            "condition": "globalVars.kit_ca07_vm_trusted === true && globalVars.kit_key_caught === true && globalVars.kit_ca07_vm_caught !== true"
           },
           {
             "heading": "The Leeds deposit",
-            "text": "You released the £18,400 on a voicemail and an email that agreed. Both came from the same caller, so two messages were still one unchecked source. A payment that has gone is his reference for the next request.",
-            "condition": "globalVars.kit_ca07_vm_trusted === true && globalVars.kit_key_caught !== true"
+            "text": "You released the £18,400 on a voicemail and an email that agreed. Both came from the same caller, so two messages were still one unchecked source. Once one payment has gone, the caller uses it to ask for the next.",
+            "condition": "globalVars.kit_ca07_vm_trusted === true && globalVars.kit_key_caught !== true && globalVars.kit_ca07_vm_caught !== true"
           },
           {
             "heading": "The Leeds deposit",
@@ -462,7 +462,7 @@
           },
           {
             "heading": "The Leeds deposit",
-            "text": "You didn't release the deposit. Ringing Ravinder back, or reporting it, put the request in front of someone who could check it before any money moved.",
+            "text": "You didn't release the deposit. Checking or reporting it put the request in front of someone who could check it before any money moved.",
             "condition": "globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true"
           },
           {
@@ -493,7 +493,7 @@
           "pickedKey": "stepAwayPicked",
           "strings": "stepAway",
           "resumeOnDone": true,
-          "resumeGraceMs": 8000
+          "resumeGraceMs": 10000
         }
       ]
     },
@@ -1045,17 +1045,17 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_done",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== '' && globalVars.kit_ca07_vm_trusted === true",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== '' && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
               "onceOnly": true,
-              "delayMs": 500,
+              "delayMs": 2500,
               "whenPerceivable": true,
-              "bark": "The bank can't get the Leeds deposit back. Eighteen thousand four hundred, and it was moved on within the hour."
+              "bark": "That was the bank. They can't get the Leeds deposit back. Eighteen thousand four hundred, moved on within the hour."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_done",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== '' && globalVars.kit_ca07_vm_caught === true",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== '' && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
-              "delayMs": 500,
+              "delayMs": 2500,
               "whenPerceivable": true,
               "bark": "IT reached Ravinder on the train. He never left that voicemail, so the Leeds deposit didn't go."
             }
@@ -1302,10 +1302,10 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_out",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted === true",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
               "onceOnly": true,
               "delayMs": 1500,
-              "bark": "Ravinder's on the line, from his mobile. He says the Leeds deposit came through, and he wants another one paid."
+              "bark": "Ravinder's on the line, from his mobile. He says the Leeds deposit came through, and now he wants another payment made."
             }
           ]
         }
