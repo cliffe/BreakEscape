@@ -99,6 +99,7 @@ export class ObjectivesManager {
     // Unlock hook: ids of locked tasks whose own event arrived while a completion was pending, so the
     // task is completed at the moment it unlocks (see _reconcileUnlocked). Client-only, never synced.
     this._missedWhileLocked = new Set();
+    this._missedPickups = new Map();     // taskId -> matched pickup events seen while a collect task was locked (replayed at unlock)
 
     this.setupEventListeners();
 
@@ -141,6 +142,7 @@ export class ObjectivesManager {
     this._retryAlerted.clear();
     this._reloadAlerted.clear();
     this._missedWhileLocked.clear();
+    this._missedPickups.clear();
     if (!objectivesData || !objectivesData.length) {
       console.log('📋 No objectives defined in scenario');
       return;
@@ -400,8 +402,7 @@ export class ObjectivesManager {
   reconcileWithGameState() {
     console.log('📋 Reconciling objectives with current game state...');
     
-    // Check inventory for items matching collect_items tasks
-    const inventoryItems = window.inventory?.items || [];
+    // Check inventory for items matching collect_items tasks (_recountCollectTask reads it)
     
     Object.values(this.taskIndex).forEach(task => {
       if (task.status !== 'active') return;
@@ -792,37 +793,47 @@ export class ObjectivesManager {
 
       if (!matches) return;
 
-      // A locked task whose pickup arrives while a completion is pending: note it, count nothing
-      // (the unlock hook recounts from the inventory when the task unlocks).
-      if (missed) { this._missedWhileLocked.add(task.taskId); return; }
+      // A locked task whose pickup arrives while a completion is pending: keep the pickup, count
+      // nothing (the unlock hook replays it through _countPickup when the task unlocks).
+      if (missed) { this._recordMissedPickup(task.taskId, data); return; }
 
-      // Don't count past the target (guard against server rejection + revert loops)
-      if ((task.currentCount || 0) >= task.targetCount) return;
-
-      // Dedup: track which specific items have already been counted for this task
-      if (!task._collectedItemKeys) task._collectedItemKeys = new Set();
-      const itemKey = itemId || itemName;
-      if (itemKey && task._collectedItemKeys.has(itemKey)) return;
-      if (itemKey) task._collectedItemKeys.add(itemKey);
-
-      // Increment progress
-      task.currentCount = (task.currentCount || 0) + 1;
-      
-      console.log(`📋 Task progress: ${task.title} (${task.currentCount}/${task.targetCount})`);
-      
-      // Check completion
-      if (task.currentCount >= task.targetCount) {
+      const outcome = this._countPickup(task, data);
+      if (outcome === 'complete') {
         this.completeTask(task.taskId);
-      } else {
-        // Partial progress counts as progress: show the aim it belongs to
-        this.revealAimForTask(task);
-        // Sync progress to server
-        this.syncTaskProgress(task.taskId, task.currentCount);
-        this.notifyListeners();
+      } else if (outcome === 'progress') {
+        this._announceProgress(task);
       }
     });
   }
-  
+
+  /**
+   * Count one matched pickup toward a collect_items task (the live path and the unlock hook's
+   * replay both come here). Returns 'complete' at the target, 'progress' below it, or null when the
+   * pickup counts for nothing (past the target, or an item already counted).
+   */
+  _countPickup(task, data) {
+    // Don't count past the target (guard against server rejection + revert loops)
+    if ((task.currentCount || 0) >= task.targetCount) return null;
+
+    // Dedup: track which specific items have already been counted for this task
+    if (!task._collectedItemKeys) task._collectedItemKeys = new Set();
+    const itemKey = data.itemId || data.itemName;
+    if (itemKey && task._collectedItemKeys.has(itemKey)) return null;
+    if (itemKey) task._collectedItemKeys.add(itemKey);
+
+    // Increment progress
+    task.currentCount = (task.currentCount || 0) + 1;
+    console.log(`📋 Task progress: ${task.title} (${task.currentCount}/${task.targetCount})`);
+    return task.currentCount >= task.targetCount ? 'complete' : 'progress';
+  }
+
+  /** Partial progress counts as progress: show the aim it belongs to, sync it, redraw. */
+  _announceProgress(task) {
+    this.revealAimForTask(task);
+    this.syncTaskProgress(task.taskId, task.currentCount);
+    this.notifyListeners();
+  }
+
   /**
    * Handle flag submission event.
    * Task completion is now server-authoritative and handled via handleFlagTasksUpdated.
@@ -1912,9 +1923,19 @@ export class ObjectivesManager {
     return Object.values(this.taskIndex).some(t => t.status === 'completing');
   }
 
-  /** Forget the unlock hook's record once nothing is pending (its window closed). */
+  /** Forget the unlock hook's record once no completion is pending (its window closed). The window stays open while any completion is pending, not only the one that opened it. */
   _forgetMissedIfIdle() {
-    if (this._missedWhileLocked.size && !this._completionPending()) this._missedWhileLocked.clear();
+    if (this._missedWhileLocked.size && !this._completionPending()) {
+      this._missedWhileLocked.clear();
+      this._missedPickups.clear();
+    }
+  }
+
+  /** Keep a matched pickup for a locked collect task so the unlock hook can count it (notes never reach the inventory). */
+  _recordMissedPickup(taskId, data) {
+    this._missedWhileLocked.add(taskId);
+    if (!this._missedPickups.has(taskId)) this._missedPickups.set(taskId, []);
+    this._missedPickups.get(taskId).push(data);
   }
 
   /**
@@ -1924,7 +1945,22 @@ export class ObjectivesManager {
    */
   _reconcileUnlocked(task) {
     if (!task || !this._missedWhileLocked.delete(task.taskId)) return;
-    if (task.type === 'collect_items' && !this._recountCollectTask(task)) return;
+    if (task.type === 'collect_items') {
+      // Count what was picked up while locked the way the live handler does (a note goes to the
+      // Notepad and is never in the inventory), then raise the count to the inventory's if higher.
+      const seen = this._missedPickups.get(task.taskId) || [];
+      this._missedPickups.delete(task.taskId);
+      const before = task.currentCount || 0;
+      seen.forEach(data => this._countPickup(task, data));
+      const reached = this._recountCollectTask(task) || (task.currentCount || 0) >= task.targetCount;
+      if (!reached) {
+        if ((task.currentCount || 0) > before) this._announceProgress(task);
+        return;
+      }
+    }
+    // Quiet from the first POST and every re-post (and the held branch's scene-close drain): the
+    // player pressed nothing for this task
+    this._quietIds.add(task.taskId);
     if (this._heldBack(task)) { this.enqueueRetry(task.taskId); return; }
     void Promise.resolve(this.completeTask(task.taskId, { quiet: true })).catch(() => {});
   }

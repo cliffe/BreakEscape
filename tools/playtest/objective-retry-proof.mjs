@@ -93,7 +93,8 @@ function watch(page) {
     const m = req.method() === 'POST' && taskPathRe.exec(new URL(r.url()).pathname);
     if (!m) return;
     let body = null; try { body = (await r.text()).slice(0, 160); } catch { /* body gone */ }
-    reqLog.push({ t: Date.now(), taskId: m[1], status: r.status(), body });
+    let sent = null; try { sent = JSON.parse(req.postData() || 'null'); } catch { /* not JSON */ }
+    reqLog.push({ t: Date.now(), taskId: m[1], status: r.status(), body, sent });
     log(`  REQ ${ts()} POST ${m[1]} -> ${r.status()} ${JSON.stringify(body)}`);
   });
   page.on('requestfailed', (req) => {
@@ -192,7 +193,7 @@ async function blockedRun(page, o) {
     else check(!seen.blocked && !seen.reload, 'no "Objective Blocked" and no reload message');
     // 2. the first timed re-post is due 5 s after queueing: wait for exactly one more hit, 20 s allowed
     const got = await until(() => state.hits >= inline + 1, 20000);
-    check(got, `the timer re-posted once with no input (hits=${state.hits}, expected ${inline + 1})`);
+    check(got, `a re-post came with no input (hits=${state.hits}, expected ${inline + 1})`);
     await sleep(2000);
     check(state.hits === inline + 1, `a timed attempt is a single POST: no further hit in 2 s (hits=${state.hits})`);
     // 3. unblock at once; the next timed attempt is due delays[min(k,4)] after the previous one
@@ -251,7 +252,6 @@ async function modeUnlockObject(page) {
   if (!reachable.ok) {
     log('SKIP the safe has a name and no id and the bridge could not address it; leave this path to the unit cases (hand-over note)');
     skipped = 'the safe could not be addressed through the bridge';
-    process.exitCode = 3;
     return;
   }
   await page.evaluate(() => window.__test.minigame.close().catch(() => {}));
@@ -394,7 +394,7 @@ async function modeEnterRoom(page) {
     check(await taskStatus(page, 'enter_office') !== 'completed', `enter_office is not complete while ${id} is blocked (${await taskStatus(page, 'enter_office')})`);
     check(hitsFor('enter_office').length === 0, 'no enter_office POST while its parent is blocked');
     const got = await until(() => state.hits >= 5, 20000);
-    check(got, `the timer re-posted ${id} with no input (hits=${state.hits})`);
+    check(got, `${id} was re-posted with no input, by the timer or an event-driven drain (hits=${state.hits})`);
     const k = Math.max(1, state.hits - 4);
     state.blocking = false;
     const waitMs = (DELAYS_S[Math.min(k, 4)] + 15) * 1000;
@@ -433,7 +433,7 @@ async function modeLateCollect(page) {
     await sleep(500);
     check(await taskStatus(page, id) !== 'completed' && await taskStatus(page, child) === 'locked', 'while blocked: the cabinet task is open and the evidence task still locked');
     const got = await until(() => state.hits >= 5, 20000);
-    check(got, `the timer re-posted ${id} with no input (hits=${state.hits})`);
+    check(got, `${id} was re-posted with no input, by the timer or an event-driven drain (hits=${state.hits})`);
     const k = Math.max(1, state.hits - 4);
     state.blocking = false;
     const waitMs = (DELAYS_S[Math.min(k, 4)] + 15) * 1000;
@@ -441,8 +441,9 @@ async function modeLateCollect(page) {
     check(await until(async () => (await taskStatus(page, id)) === 'completed' && (await taskStatus(page, child)) === 'completed', waitMs, 500),
       `${id} and ${child} both completed with no input (${await taskStatus(page, id)}, ${await taskStatus(page, child)})`);
     check((await shownComplete(page, id)) && (await shownComplete(page, child)), 'both are ticked in the objectives panel');
-    const body = hitsFor(child).find((r) => r.status === 200);
-    check(!!body, `${child} was posted and answered 200 (${hitsFor(child).length} hit(s))`);
+    const ok200 = hitsFor(child).filter((r) => r.status === 200);
+    check(ok200.length === 1, `${child} was posted once and answered 200 (${ok200.length} x 200, ${hitsFor(child).length} hit(s))`);
+    check(ok200[0]?.sent?.currentCount === 3, `${child}'s POST body carried currentCount 3 (${ok200[0]?.sent?.currentCount})`);
     check(!seen.blocked && !seen.reload, 'no "Objective Blocked" toast and no reload message');
   } finally { clearInterval(sampler); state.blocking = false; }
 }
@@ -493,3 +494,4 @@ try {
   await browser.close();
 }
 if (failed) process.exitCode = 1;
+else if (skipped) process.exitCode = 3; // a skipped mode never exits 0

@@ -47,6 +47,7 @@ test('C1 room chain: the child, entered while locked, completes when the late pa
   st.bad = false;
   await h.m.drainRetryQueue();
   assert.equal(status(h, 'unlock_office'), 'completed');
+  assert.equal(h.m._missedWhileLocked.has('enter_office'), false, 'the hook took the child out of the record');
   assert.ok(await waitFor(() => status(h, 'enter_office') === 'completed'), 'the child completed with no new event');
   assert.equal(h.count('enter_office'), 1, 'posted exactly once');
   assert.equal(h.eventCount('objective_task_completed:enter_office'), 1);
@@ -287,4 +288,171 @@ test('C12 the wrapper keeps the synchronous completing mark, and replacing compl
   h.m.completeTask = (id) => { seen.push(id); };
   h.emit('room_entered', ENTER_OFFICE);
   assert.deepEqual(seen, ['enter_office']);
+});
+
+// ---- R1 fix round -------------------------------------------------------------------------------
+
+// m01's collect_operational_evidence: notes go to the Notepad and never into window.inventory.items,
+// so the unlock hook has to count the pickups it saw, as the live handler does.
+const notesPickup = (h, id, extra = {}) => h.emit('item_picked_up:notes4', { itemType: 'notes4', itemId: id, itemName: id, ...extra });
+const notesChain = (count = 3) => [
+  task('unlock_object', 'open_cab', { targetObject: 'cab', onComplete: { unlockTask: 'collect_docs' } }),
+  task('collect_items', 'collect_docs', { targetItems: ['notes4'], targetCount: count, status: 'locked', showProgress: true }),
+];
+
+test('C13 notes-type collect task: pickups while locked (none in the inventory) complete it at unlock with the right count', async (t) => {
+  const { st, answer } = gated('open_cab');
+  const h = makeHarness(answer, { aims: [aimOf(notesChain(3))], delays: [] });
+  t.after(h.stop);
+  await h.m.completeTask('open_cab', { single: true });
+  notesPickup(h, 'n1'); notesPickup(h, 'n2'); notesPickup(h, 'n3');
+  const child = h.m.taskIndex.collect_docs;
+  assert.equal(child.currentCount || 0, 0, 'nothing counted while locked');
+  assert.equal(h.win.inventory.items.length, 0, 'the notes are not in the inventory');
+  st.bad = false;
+  await h.m.drainRetryQueue();
+  assert.ok(await waitFor(() => child.status === 'completed'));
+  assert.equal(h.count('collect_docs'), 1);
+  assert.equal(h.reqs.find((r) => r.taskId === 'collect_docs').body.currentCount, 3);
+  assert.ok(!h.alertTitles().includes('Objective Blocked'));
+});
+
+test('C13b notes-type collect task: short of the target at unlock keeps the count and posts nothing; a live pickup then finishes it', async (t) => {
+  const { st, answer } = gated('open_cab');
+  const h = makeHarness(answer, { aims: [aimOf(notesChain(3))], delays: [] });
+  t.after(h.stop);
+  await h.m.completeTask('open_cab', { single: true });
+  notesPickup(h, 'n1'); notesPickup(h, 'n2');
+  st.bad = false;
+  await h.m.drainRetryQueue();
+  await tick(30);
+  const child = h.m.taskIndex.collect_docs;
+  assert.equal(child.status, 'active');
+  assert.equal(child.currentCount, 2);
+  assert.equal(h.count('collect_docs'), 0);
+  notesPickup(h, 'n3');
+  assert.ok(await waitFor(() => child.status === 'completed'));
+  assert.equal(h.reqs.find((r) => r.taskId === 'collect_docs').body.currentCount, 3);
+});
+
+test('C14 no double count: items both in the inventory and in the record count once, a repeated pickup once', async (t) => {
+  const { st, answer } = gated('open_cab');
+  const h = makeHarness(answer, { aims: [aimOf(notesChain(3))], delays: [] });
+  t.after(h.stop);
+  await h.m.completeTask('open_cab', { single: true });
+  h.win.inventory.items.push(item('n1'), item('n2'));
+  notesPickup(h, 'n1'); notesPickup(h, 'n2'); notesPickup(h, 'n2');
+  st.bad = false;
+  await h.m.drainRetryQueue();
+  await tick(30);
+  const child = h.m.taskIndex.collect_docs;
+  assert.equal(child.currentCount, 2, 'two items, not four');
+  assert.equal(child.status, 'active');
+  assert.equal(h.count('collect_docs'), 0);
+});
+
+test('C15 a pickup that does not match the task is not kept', async (t) => {
+  const { answer } = gated('open_cab');
+  const h = makeHarness(answer, { aims: [aimOf(notesChain(3))], delays: [] });
+  t.after(h.stop);
+  await h.m.completeTask('open_cab', { single: true });
+  h.emit('item_picked_up:lockpick', { itemType: 'lockpick', itemId: 'lp', itemName: 'lp' });
+  assert.equal(h.m._missedWhileLocked.size, 0);
+  assert.equal(h.m._missedPickups.size, 0);
+});
+
+test('m2a events that match no locked task record nothing while a completion is pending', async (t) => {
+  const { answer } = gated('unlock_office');
+  const tasks = [
+    task('unlock_room', 'unlock_office', { targetRoom: 'office1' }),
+    task('enter_room', 'enter_office', { targetRoom: 'office1', status: 'locked' }),
+    task('unlock_object', 'open_safe', { targetObject: 'safe', status: 'locked' }),
+    task('collect_items', 'collect_docs', { targetItems: ['notes4'], targetCount: 2, status: 'locked' }),
+    task('unlock_room', 'unlock_vault', { targetRoom: 'vault', status: 'locked' }),
+  ];
+  const h = makeHarness(answer, { aims: [aimOf(tasks)], delays: [] });
+  t.after(h.stop);
+  await h.m.completeTask('unlock_office', { single: true });
+  assert.ok(h.m._completionPending());
+  h.emit('room_entered', { roomId: 'lobby' });
+  h.emit('item_unlocked', { itemId: 'other', itemType: 'other', itemName: 'other' });
+  h.emit('item_picked_up:lockpick', { itemType: 'lockpick', itemId: 'lp', itemName: 'lp' });
+  h.emit('door_unlocked', { roomId: 'x', connectedRoom: 'lobby' });
+  assert.equal(h.m._missedWhileLocked.size, 0);
+  assert.equal(h.m._missedPickups.size, 0);
+});
+
+test('m2b a locked unlock_room child whose door opens while the parent is pending completes at unlock', async (t) => {
+  const { st, answer } = gated('open_cab');
+  const tasks = [
+    task('unlock_object', 'open_cab', { targetObject: 'cab', onComplete: { unlockTask: 'unlock_vault' } }),
+    task('unlock_room', 'unlock_vault', { targetRoom: 'vault', status: 'locked' }),
+  ];
+  const h = makeHarness(answer, { aims: [aimOf(tasks)], delays: [] });
+  t.after(h.stop);
+  await h.m.completeTask('open_cab', { single: true });
+  h.emit('door_unlocked', { roomId: 'office1', connectedRoom: 'vault' });
+  assert.ok(h.m._missedWhileLocked.has('unlock_vault'));
+  assert.equal(h.count('unlock_vault'), 0);
+  st.bad = false;
+  await h.m.drainRetryQueue();
+  assert.ok(await waitFor(() => status(h, 'unlock_vault') === 'completed'));
+  assert.equal(h.count('unlock_vault'), 1);
+});
+
+test('m2c initialize clears the record, also when the new task list is empty', async (t) => {
+  const { answer } = gated('unlock_office');
+  const h = makeHarness(answer, { aims: [aimOf(roomChain())], delays: [] });
+  t.after(h.stop);
+  await h.m.completeTask('unlock_office', { single: true });
+  h.emit('room_entered', ENTER_OFFICE);
+  assert.ok(h.m._missedWhileLocked.size > 0);
+  await h.m.initialize([aimOf(roomChain())]);
+  assert.equal(h.m._missedWhileLocked.size, 0);
+  h.m._missedWhileLocked.add('enter_office');
+  h.m._missedPickups.set('enter_office', [{}]);
+  await h.m.initialize([]);
+  assert.equal(h.m._missedWhileLocked.size, 0);
+  assert.equal(h.m._missedPickups.size, 0);
+});
+
+test('m1a quiet stays on a re-post: a hook POST answered 503, then refused for good on a drain, raises no Objective Blocked', async (t) => {
+  const { st, answer } = gated('unlock_office', { other: { enter_office: FIVE_XX } });
+  const h = makeHarness(answer, { aims: [aimOf(roomChain())], delays: [] });
+  t.after(h.stop);
+  await h.m.completeTask('unlock_office', { single: true });
+  h.emit('room_entered', ENTER_OFFICE);
+  st.bad = false;
+  await h.m.drainRetryQueue();
+  assert.ok(await waitFor(() => h.count('enter_office') >= 1));
+  assert.ok(await waitFor(() => h.m.retryQueue.has('enter_office')), 'the 503 queued it');
+  assert.ok(h.m._quietIds.has('enter_office'));
+  st.other.enter_office = PLAIN_REFUSAL;
+  await h.m.drainRetryQueue();
+  await tick(30);
+  assert.equal(status(h, 'enter_office'), 'active');
+  assert.ok(!h.alertTitles().includes('Objective Blocked'), `alerts: ${h.alertTitles()}`);
+});
+
+test('m1b quiet on the held branch: the scene-close drain refused for good raises no Objective Blocked', async (t) => {
+  const { st, answer } = gated('unlock_vault', { other: { conclude_enter: PLAIN_REFUSAL } });
+  const aims = [
+    aimOf([task('unlock_room', 'unlock_vault', { targetRoom: 'vault', onComplete: { unlockTask: 'conclude_enter' } })]),
+    { aimId: 'ending', title: 'Ending', status: 'active', order: 1, missionConclusion: true,
+      tasks: [task('enter_room', 'conclude_enter', { targetRoom: 'vault', status: 'locked' })] },
+  ];
+  const h = makeHarness(answer, { aims, delays: [] });
+  t.after(h.stop);
+  h.win.MinigameFramework = { currentMinigame: { container: { isConnected: true } } };
+  await h.m.completeTask('unlock_vault', { single: true });
+  h.emit('room_entered', { roomId: 'vault' });
+  st.bad = false;
+  await h.m.drainRetryQueue();
+  assert.ok(h.m.retryQueue.has('conclude_enter'));
+  assert.ok(h.m._quietIds.has('conclude_enter'));
+  h.win.MinigameFramework.currentMinigame = null;
+  h.emit('minigame_ended', {});
+  assert.ok(await waitFor(() => h.count('conclude_enter') >= 1));
+  await tick(30);
+  assert.ok(!h.alertTitles().includes('Objective Blocked'), `alerts: ${h.alertTitles()}`);
 });
