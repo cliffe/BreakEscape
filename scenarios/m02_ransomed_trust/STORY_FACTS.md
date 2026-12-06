@@ -105,6 +105,7 @@ Cover = what the character believes the player is.
 - Knows the player's true identity; arranged the cover.
 - Learns with the player: each evidence find. Does not name Reeves until the player does (`hax:badge_named_reeves`). After flag 2: the contact is unpaid, with a grievance, "No number yet" (`sc`). After flag 4: the badge number.
 - Will not choose the route or the exposure for the player (`hax:hint_ransom_decision_choices` "I'm not going to answer that").
+- Hints retire as the decision lands: the offline-keys and PIN-safe hints stop at `ransom_decision_made` (`hax:hint_pin_safe_choices` hands back to the hub once the keys are recovered or the decision is made; the "I need the offline backup keys" choice carries `not ransom_decision_made`), and the "Ghost just reached out to me" topic stops once flag 4 is in (`not flag_ghost_log_submitted`). A port 17 HaX text is also gated on `bed2_pump_isolated` being unset (R2 fix record; †, not found in the source). The flag-4 text and the key-drive text stay as they were: their mappings set the strike and key globals, so no condition could be added.
 - Debrief: knows every outcome. Ghost's identity stays unknown ("No face, no voice print" `closing:q_ghost_identity`).
 
 ### Ghost
@@ -112,6 +113,8 @@ Cover = what the character believes the player is.
 - Could not reach the offline keys (`sc` recovery_instructions: "I CANNOT REACH THEM FROM HERE"). Learns the player has them when they are taken (`sc` "Thirty minutes if they pay me").
 - Learns from the player that the inside contact never used the cracker ("didn't already know" `ghost:on_cracker_taken`).
 - Says someone on the staff is on their side: "Someone on the staff here is on my side, and they know who you are." (`ghost:act2_reveal`). Never names Reeves.
+- On the paid route he says "Paid. The keys are already on their way. Their monitors will be back within the half hour." (`ghost` "Paid. The keys are already on their way").
+- During the strike (`bed2_crisis_live`) any call, first, return or after the decision, plays one line, "You've less than three minutes and you rang me. Ward 3.", then "Off you go." and ends (`ghost:strike_call`). He does not play his estates talk or the menu until the strike is over.
 - Learns the route from the console result. Speaks of Mrs Hargreaves's death only when her fate is settled (`ghost:ransom_refused_response`).
 
 ### Dr Kim
@@ -121,6 +124,7 @@ Cover = what the character believes the player is.
 - Did not approve any drill: "Not one I approved" (`kim:fire_drill`).
 - Before the decision she does NOT know: who the insider is; that the board chair has written to Legal about Gary (learns only if the player tells her, `kim:board_coverup`); that the player holds the offline keys (learns only if shown, `kim:hand_keys`); who rang control ("it wasn't this office" `kim:cover_reaction`, after `cover_burned`).
 - Learns Reeves's name only after `insider_identified` and only if the player tells her (`kim:hub`).
+- Once `ransom_decision_made` is set her decision conversation cannot be re-entered: a call left open on it, or the "I'll answer properly now" choice, goes back to the hub (`kim:ransom_decision_input`).
 - After the decision (`ransom_decision_made`): knows which route ran ("It's paid", "Free keys, from the people who locked us out", "nobody was paid" `kim:first_meeting`/`kim:hub`).
 - Never knows: SAFETYNET, Ghost's offer terms, the Ward 3 pump strike (no line in her file).
 
@@ -148,16 +152,21 @@ Cover = what the character believes the player is.
 - Cover: none at first beyond what the player says. After `cover_burned` she has been asked by security and lied for the player: "I said I'd seen nobody" (`doyle:burned_entry`).
 - Start: every patient's state; monitoring died at quarter to three; the registrar's risk per hour; Bay B has two who were critical before; fuel lasts to the afternoon. Knows IT keep a safe in the emergency store ("Gary said whatever's in it is the way back" `doyle:timeline`) and where its code comes from (code: see scenario; told only on the empathy route, else she points to Estates' snag list).
 - During the strike she does not know why Bed 2 is dropping ("I can't see why" `sc`) until the pump is isolated or found; then "a tenth of her dose".
+- Her topics close as the story moves on: "How long can you keep this up?" needs no decision yet (`doyle:timeline`); "I've got the offline keys" needs no decision and Mrs Hargreaves alive (`doyle:good_news`); "How are you managing without the systems?" is gone once the wards are recovering or Mrs Hargreaves has died (`doyle:manual_work`).
+- Her Bay B barks ("Monitors are coming back. Too late for one of the two in Bay B.") wait while Bed 2 is in crisis (`bed2_ward_busy`); the ward-entry catch-ups say them on the player's next visit. On the combined route the "ward recovering" barks do not fire for Doyle, Mrs Hargreaves or Ms Chen (`backup_recovery_source` is `combined_recovery`).
 - Learns the offline keys exist only from the player (`doyle:good_news`). Learns restore times as ward rumour after the decision ("Word is eight hours" `sc`).
 - Never knows Ghost, ENTROPY or SAFETYNET by name.
 
 ### Nurse Raval
 - Knows the obs routine and that Sister has not left Bed 2 since quarter to three (`raval` "Sister hasn't left Bed 2 since quarter to three"). Reacts to Bed 4 and Bed 2 events as they fire. No knowledge of the attacker or the cover.
+- Once Mr Pryce is bagged she stays on his bag. She is sent back to Bed 4 whenever the ward is entered while the bag is on (`sc` Raval mappings on `bed4_manually_stabilised` and `room_entered:hospital_ward`, tile 4,8). Her lines: "I've got Mr Pryce. I'm breathing for him, so I'm going nowhere. You get on." (or "Mrs Hargreaves has died. I'm breathing for Mr Pryce and I'm not letting go of him." if Bed 2 has died). They come before her Bed 2 and route lines (`raval:start`).
+- After the decision (`raval:after_decision`, only when the wards are recovering or Mr Pryce has died). In order: both dead, "Mr Pryce has died, and Mrs Hargreaves after him. I can't talk about it and do my round."; Mr Pryce dead, "Mr Pryce has died. I couldn't hold him on my own. I've the rest still to check."; Bed 2 arrested and revived, "We got Mrs Hargreaves back. Her pump cut its own dose, so I'm checking pumps by hand as well now." (once, `said_bed2_strike`); revived without an arrest, "Mrs Hargreaves is steady again. ..." (once); then the route line, "Screens are coming back a bed at a time. I'm checking each one by hand till they all are." on paid and free keys, "Four more hours on paper, they're saying. Obs by hand every fifteen minutes till then." on combined. Before the decision she gives the same two Bed 2 lines once, then "If it's the computers you're here for, get on with it."
+- Offline-only route: `after_decision` is not used unless Mr Pryce has died; otherwise she is on his bag or keeps the pre-decision lines.
 
 ### Patients
-- Mrs Hargreaves: knows her screen is down ("Sister says it's down"). Feels the pump change as dizziness. No knowledge of the cause.
-- Mr Pryce: takes the player as "Fixing it." Knows the nurse comes every fifteen minutes (`bed4:start`).
-- Ms Chen: takes the player as "the one they've brought in about the computers". After `cover_burned`: saw a man in a dark suit go towards reception shortly before security started asking, and come back five minutes later (`bed5:hub`).
+- Mrs Hargreaves: knows her screen is down until the screens come back ("Sister says it's down"). She knows it is back only on the paid and free-keys routes: "...there's me screen. There it is." (`bed2:first_words`, `bed2:hub`); on the combined and offline routes the screens stay dark and she keeps the dark-screen lines. Saved at the bed or by Doyle: "Better now, love. Whatever you did." Feels the pump change as dizziness. No knowledge of the cause.
+- Mr Pryce: takes the player as "Fixing it." Knows the nurse comes every fifteen minutes (`bed4:start`). After the decision he knows his screen: paid and free keys, the monitor is lit and "...screen's back. Good." ("That nurse... can sit down now."); combined, "Four hours... right."; offline, the screen stays dark ("...still here."). Bagged, he cannot speak (narration only, he lifts two fingers; the "...ta." at the save is his last word). During the strike he says only "...not me. Bed 2. Go."
+- Ms Chen: takes the player as "the one they've brought in about the computers". Her remarks after the decision are said once each (`bed5:hub`, `said_*` flags): both curtains drawn, Mrs Hargreaves dead, Mr Pryce dead, Mrs Hargreaves brought back after an arrest ("Please finish this quickly."), or caught in time ("I have never seen Sister move that fast.", or "Thank goodness somebody got there." if Doyle is knocked out), then the route line (screens back on paid and free keys, "Four more hours on paper" on combined, "eight more hours" on offline). Her Bed 2 arrest line is reachable after a decision. Once everything has been said she gives only the two choices. After `cover_burned`: saw a man in a dark suit go towards reception shortly before security started asking, and come back five minutes later (`bed5:hub`).
 
 ### Graham Reeves
 - Cover: knows the player is the responder and made the call that burned them: "I rang control from that phone" (`asset:confrontation_the_call`). In cover he says "You'll be the consultant Dr Kim brought in" before the burn and "some confusion about your booking" after it (`asset:cover_friendly`).
