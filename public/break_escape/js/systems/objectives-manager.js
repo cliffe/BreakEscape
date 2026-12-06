@@ -79,9 +79,13 @@ export class ObjectivesManager {
     this._sceneRecheckTimer = null;      // slow re-check for a scene that left with no event
     this._retryDelaysMs = [5000, 10000, 20000, 40000, 60000]; // by attempt count; last repeats; [] = no timers
     this._retryMaxTimedAttempts = 8;     // fast attempts per id before the slow tail
-    this._retryTailMs = 300000;          // spacing of attempts after the cap
+    this._retryTailMs = 300000;          // longest spacing of attempts after the cap
+    this._retryTailJitter = 0.2;         // tail delay is drawn from tail * (1 - jitter) .. tail
+    this._retryAfterJitter = 0.2;        // a Retry-After floor gains 0 .. jitter, never less than the header
+    this._retryRandom = Math.random;     // jitter source; tests set () => 0 for exact figures
     this._retryPostTimeoutMs = 15000;    // abort time for a single-POST re-post
     this._retryNotBefore = 0;            // epoch ms before which the timer must not fire (Retry-After)
+    this._retryStopped = false;          // the mission concluded: no more clock-driven retries
     this._lastThrottled = false;         // set after each failed answer; a timed drain stops on a 429
     this._reloadAlerted = new Set();     // ids whose reload message showed this page load
     this._refreshCsrf = null;            // test seam for the CSRF token refresh
@@ -121,6 +125,7 @@ export class ObjectivesManager {
   initialize(objectivesData, options = {}) {
     // A re-initialise (test harnesses) must not leave an old timer or stale retry state running.
     this.stopRetryTimer();
+    this._retryStopped = false;
     this.retryQueue.clear();
     this._transientQueued.clear();
     this._retryAlerted.clear();
@@ -969,7 +974,11 @@ export class ObjectivesManager {
   /** Delay before the next timed re-post of an id: by attempts used so far, then the slow tail. */
   _retryDelayFor(taskId) {
     const count = this._retryAttempts.get(taskId) || 0;
-    if (count >= this._retryMaxTimedAttempts) return this._retryTailMs;
+    // The tail is jittered: the host's throttle window is fixed (300 s), so a fixed 300 s period
+    // would land on the same offset in every window and clients would share one schedule.
+    if (count >= this._retryMaxTimedAttempts) {
+      return Math.round(this._retryTailMs * (1 - this._retryTailJitter * this._retryRandom()));
+    }
     if (!this._retryDelaysMs.length) return 0;
     return this._retryDelaysMs[Math.min(count, this._retryDelaysMs.length - 1)];
   }
@@ -1074,9 +1083,9 @@ export class ObjectivesManager {
               // (a setTimeout can fire just before Date.now() reaches the due time) would find the old
               // due still ahead, keep it, and post this id again at once with the next backoff skipped.
               if (timed && firstPass) this._retryDueAt.delete(taskId);
-              await this.completeTask(taskId, { single: true, quiet: timed });
+              await this.completeTask(taskId, { single: true, quiet: timed, timeout: true });
             } else {
-              await this.completeTask(taskId, timed ? { quiet: true } : {});
+              await this.completeTask(taskId, timed ? { quiet: true, timeout: true } : { timeout: true });
             }
           } catch (_e) {
             // completeTask handles its own failures; never let one entry stop the pass.
@@ -1085,6 +1094,13 @@ export class ObjectivesManager {
           }
           if (timed && this._lastThrottled) {
             throttled = true;
+            // One shared not-before floor: the whole queue waits for this id's next delay (capped at
+            // the longest fast delay), so N stuck ids cost one probe per step, not N.
+            const ownDue = this._retryDueAt.get(taskId);
+            if (ownDue !== undefined) {
+              const cap = this._retryDelaysMs.length ? this._retryDelaysMs[this._retryDelaysMs.length - 1] : 60000;
+              this._retryNotBefore = Math.max(this._retryNotBefore, Math.min(ownDue, Date.now() + cap));
+            }
             // Everything still queued and due waits a full delay of its own, with no attempt counted.
             for (const id of Array.from(this._transientQueued)) {
               if (this.retryQueue.has(id) && (this._retryDueAt.get(id) ?? 0) <= Math.max(Date.now(), now)) {
@@ -1153,7 +1169,7 @@ export class ObjectivesManager {
 
   /** Arm the one backoff timer for the earliest due candidate (replacing a later pending timer). */
   _armRetryTimer() {
-    if (!this._retryDelaysMs.length || this._isOffline()) return;
+    if (!this._retryDelaysMs.length || this._retryStopped) return;
     this._armSceneRecheck();
     let wake = Infinity;
     for (const id of this._timedCandidates()) {
@@ -1162,6 +1178,9 @@ export class ObjectivesManager {
     }
     if (wake === Infinity) return; // a pending timer is left alone; it fires, finds nothing due, ends
     wake = Math.max(wake, this._retryNotBefore);
+    // navigator.onLine gives false negatives on some VM and Linux set-ups: offline still gets a
+    // clock-driven attempt, at tail spacing (one POST per period costs nothing if the network is down).
+    if (this._isOffline()) wake = Math.max(wake, Date.now() + Math.round(this._retryTailMs * (1 - this._retryTailJitter * this._retryRandom())));
     if (this._retryTimer && this._retryTimerDueAt <= wake) return;
     if (this._retryTimer) clearTimeout(this._retryTimer);
     this._retryTimerDueAt = wake;
@@ -1175,8 +1194,6 @@ export class ObjectivesManager {
     this._retryTimerDueAt = 0;
     // A Retry-After arrived after this timer was armed: nothing posts earlier than it allows.
     if (now < this._retryNotBefore) { this._armRetryTimer(); return; }
-    // Offline: the `online` listener drains the whole queue on return, and that drain re-arms.
-    if (this._isOffline()) return;
     // The running drain's `finally` arms the timer; the timer never sets _drainRequested.
     if (this._drainingRetryQueue) return;
     try {
@@ -1282,6 +1299,7 @@ export class ObjectivesManager {
         task._endingChecking = false;
       }
       if (!endNow) {
+        this._retryAttempts.delete(taskId); // "Keep going" ends this failure episode
         window.endingCheck.hold(() => this.completeTask(taskId), { reason: 'aim', persist });
         return;
       }
@@ -1306,8 +1324,9 @@ export class ObjectivesManager {
         void this.drainRetryQueue({ from: taskId }); // fire-and-forget: drain swallows its own errors
       }
 
-      let response = await this.serverCompleteTaskWithRetry(
-        taskId, opts.single ? 1 : 4, opts.single ? { timeoutMs: this._retryPostTimeoutMs } : {});
+      // Every re-post made by a drain carries the abort timeout, so one hung request cannot hold the queue.
+      const postOpts = (opts.single || opts.timeout) ? { timeoutMs: this._retryPostTimeoutMs } : {};
+      let response = await this.serverCompleteTaskWithRetry(taskId, opts.single ? 1 : 4, postOpts);
 
       // Inline retryable re-post (plan section 8.3): a `retryable` refusal
       // ('Room not reached') means the durable membership may not have reached the
@@ -1327,7 +1346,7 @@ export class ObjectivesManager {
       if (!response.success && response.retryable) {
         await this.safeSyncOnce();
         void this.drainRetryQueue({ from: taskId }); // fire-and-forget: drain swallows its own errors
-        response = await this.serverCompleteTask(taskId);
+        response = await this.serverCompleteTask(taskId, postOpts);
       }
 
       if (!response.success && task._serverCompleted) {
@@ -1402,7 +1421,7 @@ export class ObjectivesManager {
         // met. Only a gate that is STILL unmet after that reaches the player, so the
         // warning is never merely dropped.
         await this.flushPendingGlobals();
-        const retry = await this.serverCompleteTask(taskId);
+        const retry = await this.serverCompleteTask(taskId, postOpts);
         if (retry.missionConcluded) {
           this.handleMissionConcluded(this.aimIndex[task.aimId]);
         } else if (retry.warning) {
@@ -1946,14 +1965,17 @@ export class ObjectivesManager {
       response = await fetch(`/break_escape/games/${gameId}/objectives/tasks/${taskId}`, init);
     } catch (error) {
       // fetch() rejects on a network failure or an abort. Both are retryable.
-      console.error('Server task completion error:', error);
-      return { success: false, transient: true, error: error.message };
+      console.warn(`Server task completion error: ${error?.message || error}`);
+      return { success: false, transient: true, error: error?.message };
     }
 
     // A throttle (the host's default answer is plain text, so no body is read) or a timeout answer.
     if (response.status === 429) {
       const ms = this._retryAfterMs(response);
-      if (ms > 0) this._retryNotBefore = Date.now() + ms;
+      if (ms > 0) {
+        const spread = Math.round(ms * this._retryAfterJitter * this._retryRandom());
+        this._retryNotBefore = Math.max(this._retryNotBefore, Date.now() + ms + spread);
+      }
       return { success: false, transient: true, throttled: true, error: 'Server busy (429)' };
     }
     if (response.status === 408 || response.status === 425) {
@@ -2050,6 +2072,11 @@ export class ObjectivesManager {
    */
   handleMissionConcluded(aim, { replay = false } = {}) {
     if (!aim) return;
+
+    // The server has concluded the mission: stop the retry clock, so a late "Task Complete"
+    // toast never shows over the credits. (A player-driven or `online` drain still runs.)
+    this._retryStopped = true;
+    this.stopRetryTimer();
 
     console.log(`🏁 Mission concluded via aim: ${aim.aimId}`);
 

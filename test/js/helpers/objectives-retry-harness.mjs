@@ -188,6 +188,7 @@ export function makeHarness(answer, o = {}) {
 
   const m = new ObjectivesManager(dispatcher);
   m._retryDelaysMs = o.delays || [20, 40];
+  m._retryRandom = () => 0;   // no jitter: timing cases keep exact figures (a test may override)
   Object.assign(m, o.set || {});
   m.initialize(o.aims || [aimOf(o.tasks || plainTasks('a', 'b', 'c'))]);
 
