@@ -99,6 +99,11 @@ Fatima Begum: No name on it, nothing. What do you reckon I do with it?
 // choice is reported as ended on that same continue, and person-chat then shows only
 // "(End of conversation)" (GATE_A.md Diagnosis).
 === bye ===
+// A reopen re-navigates to a saved bye and skips start, so a player who talked to Fatima earlier would
+// meet her old line in the gap between kit_ca15_out and the stick question. Route that reopen to the question.
+{ (kit_ca15_asked || (kit_ca15_out && not kit_ca15_done)) && kit_ca15_stick_choice == "":
+    -> ca15_stick
+}
 + [See you later.]
     #exit_conversation
     -> DONE
