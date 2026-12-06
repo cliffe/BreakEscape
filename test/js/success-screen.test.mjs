@@ -63,8 +63,12 @@ test('handleMissionConcluded: success calls showSuccessScreen; the other types a
         const om = new ObjectivesManager({ on() {}, emit() {} });
         const success = { type: 'success', title: 'Inbox sorted', body: 'Done.' };
         om.handleMissionConcluded({ aimId: 'a', conclusionScreen: success });
+        // One manager stands in for several pages here: a real page handles one conclusion (R1 m2).
+        om._conclusionHandled = false;
         om.handleMissionConcluded({ aimId: 'b', conclusionScreen: { type: 'bond_visualiser' } });
+        om._conclusionHandled = false;
         om.handleMissionConcluded({ aimId: 'c', conclusionScreen: { type: 'end_screen', title: 'X' } });
+        om._conclusionHandled = false;
         om.handleMissionConcluded({ aimId: 'd' });
         assert.deepEqual(calls.map((c) => c[0]), ['success', 'bond_visualiser', 'end_screen']);
         assert.equal(calls[0][1], success);

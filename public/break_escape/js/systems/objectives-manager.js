@@ -96,6 +96,8 @@ export class ObjectivesManager {
     this._throttledIds = new Set();      // queued ids whose last answer was a 429: event-triggered drains leave them to the clock
     this._reloadAlerted = new Set();     // ids whose reload message showed this page load
     this._refreshCsrf = null;            // test seam for the CSRF token refresh
+    this._pendingConclusionTaskId = null; // a lost conclusion waiting for the open scene to close
+    this._conclusionHandled = false;     // handleMissionConcluded has run this page load
     // Unlock hook: ids of locked tasks whose own event arrived while a completion was pending, so the
     // task is completed at the moment it unlocks (see _reconcileUnlocked). Client-only, never synced.
     this._missedWhileLocked = new Set();
@@ -141,6 +143,8 @@ export class ObjectivesManager {
     this._transientQueued.clear();
     this._retryAlerted.clear();
     this._reloadAlerted.clear();
+    this._pendingConclusionTaskId = null;
+    this._conclusionHandled = false;
     this._missedWhileLocked.clear();
     this._missedPickups.clear();
     if (!objectivesData || !objectivesData.length) {
@@ -1318,9 +1322,10 @@ export class ObjectivesManager {
    */
   _armSceneRecheck() {
     if (this._sceneRecheckTimer || !this._retryDelaysMs.length || !this._sceneOpen()) return;
-    let held = false;
+    let held = !!this._pendingConclusionTaskId;
     for (const id of this.retryQueue) {
-      if (this._heldBack(this.taskIndex[id])) { held = true; break; }
+      if (held) break;
+      if (this._heldBack(this.taskIndex[id])) held = true;
     }
     if (!held) return;
     const ms = this._retryDelaysMs[this._retryDelaysMs.length - 1];
@@ -1334,6 +1339,11 @@ export class ObjectivesManager {
   /** A scene closed (or the re-check fired): release held concluding ids, then re-arm the clock. */
   _onSceneClosed() {
     if (this._sceneOpen()) { this._armSceneRecheck(); return; }
+    if (this._pendingConclusionTaskId) {
+      const pending = this._pendingConclusionTaskId;
+      this._pendingConclusionTaskId = null;
+      this._replayLostConclusion(pending);
+    }
     let concluding = false;
     for (const id of this.retryQueue) {
       const task = this.taskIndex[id];
@@ -1341,6 +1351,26 @@ export class ObjectivesManager {
     }
     if (concluding) void this.drainRetryQueue();
     this._armRetryTimer();
+  }
+
+  /**
+   * An "Already completed" answer carried missionConcludedAt: the first answer for the concluding
+   * task was lost after the server concluded. Show the ending once, unless one is already shown or
+   * on its way; while a scene is open, wait for it to close.
+   * @param {string} taskId the task whose re-post got the answer
+   */
+  _replayLostConclusion(taskId) {
+    if (this._conclusionHandled) return;
+    if (window.breakEscapeConfig?.missionConcludedAt) return; // the page loaded concluded; main.js replays it
+    if (this._deferredScreenAim) return;
+    if (window.BondVisualiser?.isOpen?.()) return;
+    if (window.endingCheck?.caEnded?.()) return;
+    if (this._sceneOpen()) {
+      this._pendingConclusionTaskId = taskId;
+      this._armSceneRecheck();
+      return;
+    }
+    this.applyServerMissionConcluded(taskId);
   }
 
   /** Stop both timers and forget the schedule. Called first thing in initialize(). */
@@ -1557,6 +1587,10 @@ export class ObjectivesManager {
       if (response.missionConcluded) {
         const aim = this.aimIndex[task.aimId];
         this.handleMissionConcluded(aim);
+      } else if (response.message === 'Already completed' && response.missionConcludedAt) {
+        // The first answer was lost: the server concluded the mission on that request. Presence only,
+        // the timestamp is never compared.
+        this._replayLostConclusion(taskId);
       } else if (response.warning) {
         // Conclude race fallback (second line of defence). The gate is blocked
         // because a concludeRequires global had not reached the server when this
@@ -1566,6 +1600,20 @@ export class ObjectivesManager {
         // warning is never merely dropped.
         await this.flushPendingGlobals();
         const retry = await this.serverCompleteTask(taskId, postOpts);
+        if (!retry.success && (retry.transient || retry.retryable)) {
+          // The re-post's answer was lost (it may have concluded the mission on the server): do not
+          // finish the task locally, or nothing would post it again. Queue it; the queue's re-post
+          // gets "Already completed" with missionConcludedAt and takes the branch above.
+          // The throttle marks are set as in the ordinary failure branch, so a 429 here is waited out like any other.
+          // The answered first POST cleared _retryAttempts, so each such cycle restarts at the 5 s step; that is
+          // bounded, because a second answered POST in a row ends the branch.
+          task.status = 'active';
+          this.replayPendingPickups(task);
+          this._lastThrottled = !!retry.throttled;
+          if (retry.throttled) this._throttledIds.add(taskId); else this._throttledIds.delete(taskId);
+          this.enqueueRetry(taskId, { transient: !retry.retryable });
+          return;
+        }
         if (retry.missionConcluded) {
           this.handleMissionConcluded(this.aimIndex[task.aimId]);
         } else if (retry.warning) {
@@ -2273,6 +2321,11 @@ export class ObjectivesManager {
    */
   handleMissionConcluded(aim, { replay = false } = {}) {
     if (!aim) return;
+    // A conclusion already shown (a replay of a lost answer, then the ordinary answer of a second
+    // request) must not show again. A reload replay passes replay:true on a fresh page, so it is not held.
+    if (this._conclusionHandled && !replay) return;
+    this._conclusionHandled = true;
+    this._pendingConclusionTaskId = null; // a held replay has nothing left to show
 
     // The server has concluded the mission: stop the retry clock, so a late "Task Complete"
     // toast never shows over the credits. (A player-driven or `online` drain still runs.)
@@ -2623,6 +2676,8 @@ export class ObjectivesManager {
    * Reset all objectives to initial state
    */
   reset() {
+    this._conclusionHandled = false;
+    this._pendingConclusionTaskId = null;
     this.aims.forEach(aim => {
       aim.status = aim.originalStatus || 'active';
       aim.completedAt = null;
