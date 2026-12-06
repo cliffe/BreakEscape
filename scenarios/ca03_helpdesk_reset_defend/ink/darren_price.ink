@@ -22,11 +22,11 @@ VAR ca03_rang_caller_number = false
 - else:
     { episode_e3_helpdesk_reset_defend_defend_complete:
         { kit_key_caught:
-            Darren Price: You turned down that overnight sign-in prompt Leila hadn't started, so no stranger got into her account or her service desk access.
-            Darren Price: A prompt you didn't start means someone has your password. Deny it and report it, whatever the hour.
+            Darren Price: You turned down that overnight sign-in prompt Leila hadn't started, so no stranger got into her account.
+            Darren Price: A prompt you didn't start is one to deny and report, whatever the hour.
         - else:
             Darren Price: That sign-in prompt at two in the morning, the one Leila hadn't started, was the one to turn down.
-            Darren Price: One tap on Approve and a stranger is in Leila's account, with her service desk access, from a computer she's never used.
+            Darren Price: One tap on Approve and a stranger could be in Leila's account, from a PC outside the UK.
         }
         { ca03_rang_caller_number:
             Darren Price: On that first call you rang the number the caller gave you, and of course he vouched for himself. Ring the number we hold on file.

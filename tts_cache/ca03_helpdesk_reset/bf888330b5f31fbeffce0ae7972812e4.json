@@ -1,13 +1,13 @@
 {
-  "key": "1f2322538c742df85eae35ef3ddc9529",
+  "key": "bf888330b5f31fbeffce0ae7972812e4",
   "npc": "darren_price",
-  "text": "A prompt you didn't start is one to report, not approve. Number matching stops a careless tap cold.",
+  "text": "That approval went through, and the prompt came from outside the UK at 02:14, so a stranger could have been in your account.",
   "voice": "Orus",
   "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "ca03_helpdesk_reset",
   "source": "generate",
-  "generated": "2026-11-21",
-  "recorded_at": "2026-11-21T00:13:36Z"
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T08:33:24Z"
 }
