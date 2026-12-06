@@ -1,0 +1,9 @@
+{
+  "mission": "ca15_shadow_it",
+  "globals": { "kit_ca15_out": true, "kit_ca15_asked": true, "kit_ca15_stick_choice": "leave", "kit_defend_done": true, "kit_ep": "ca15" },
+  "steps": [
+    { "note": "The reply timer lapsed to leave and Chidi took the stick. A late chat tells what happened and never says Good call (game 17824)." },
+    { "talk": "fatima", "knot": "start" },
+    { "said": ["Chidi ended up taking it to Nilesh"], "notSaid": ["Good call"] }
+  ]
+}

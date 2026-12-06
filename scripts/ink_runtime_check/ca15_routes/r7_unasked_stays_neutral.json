@@ -1,0 +1,9 @@
+{
+  "mission": "ca15_shadow_it",
+  "globals": { "kit_defend_done": true, "kit_ep": "ca15" },
+  "steps": [
+    { "note": "No ask yet and no choice: the neutral line, no praise." },
+    { "talk": "fatima", "knot": "ca15" },
+    { "said": ["found a USB stick by the desks"], "notSaid": ["Good call", "Chidi ended up"] }
+  ]
+}
