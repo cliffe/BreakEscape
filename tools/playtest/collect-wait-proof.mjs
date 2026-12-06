@@ -157,9 +157,13 @@ async function closeBrief(page) {
   await sleep(300);
   await clearPrompts(page);
 }
+// Returns the time the new page was committed: requests before it belong to the old page (its retry timer).
 async function reload(page) {
-  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.reload({ waitUntil: 'commit' });
+  const at = Date.now();
+  await page.waitForLoadState('domcontentloaded');
   await ready(page);
+  return at;
 }
 async function pressPin(page, digits) {
   for (const d of digits) await page.locator('.pin-minigame-key', { hasText: new RegExp(`^${d}$`) }).first().click();
@@ -216,8 +220,7 @@ async function modeReloadDebounce(page) {
   check(invAnswers.filter((r) => r.ok).length >= 2, `both adds were accepted by the server (${invAnswers.filter((r) => r.ok).length})`);
   await shot(page, 'before-reload');
 
-  const reloadAt = Date.now();
-  await reload(page);
+  const reloadAt = await reload(page);
   const brief = await waitBrief(page);
   log(`  after reload: brief shown=${brief} (active=${await activeId(page)})`);
   check(postsFor(CHILD, reloadAt).length === 0, 'no completion POST while the brief is open after the reload');
@@ -258,8 +261,7 @@ async function modeLostPost(page) {
   await shot(page, 'lost');
 
   // Reload with the abort still in place, so a stray retry cannot complete the task before the brief.
-  const reloadAt = Date.now();
-  await reload(page);
+  const reloadAt = await reload(page);
   const brief = await waitBrief(page);
   log(`  after reload: brief shown=${brief} (active=${await activeId(page)})`);
   check(brief, 'the brief shows after the reload');
@@ -332,8 +334,7 @@ async function modeWaitBody(page) {
   check(invAnswers.filter((r) => r.ok).length >= 2, 'the server accepted both adds');
   await shot(page, 'lost');
 
-  const reloadAt = Date.now();
-  await reload(page);
+  const reloadAt = await reload(page);
   const here = await page.evaluate(() => window.currentPlayerRoom);
   log(`  after reload the player is in ${here}`);
   check(here === 'wait_archive', 'after the reload the player is back in the archive, not the locksmith\'s room');
