@@ -62,7 +62,9 @@
     "kit_caught": false,
     "kit_ep": "ca07",
     "kit_ca07_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca07_vm_caught": false,
+    "kit_ca07_vm_trusted": false
   },
   "chatter": {
     "kit_brightwell": {
@@ -97,7 +99,8 @@
           "setGlobalPrefix": "episode_e7_voice_ceo_defend_defend_",
           "passPercent": 0,
           "messageGlobals": {
-            "e7_ceo_wire": "kit_key_caught"
+            "e7_ceo_wire": "kit_key_caught",
+            "e7_vm_ravinder_cloned": "kit_ca07_vm_caught"
           }
         },
         "messages": [
@@ -169,7 +172,7 @@
                 "secrecy_or_bypass": "'Keep it between us' and 'don't wait for Adaeze' ask you to skip the approval that would catch this, and 'before five today' leaves no time to ask anyone",
                 "borrowed_authority": "The chief executive's own voice is doing the job the approval process should do. It sounded like him, and a voice on its own doesn't prove who is speaking"
               },
-              "ifTrusted": "£18,400 would go to an account the caller controls. Ravinder was on the train from Leeds and never made this call.",
+              "ifTrusted": "£18,400 went to an account the caller controls. Ravinder was on the train from Leeds and never made this call.",
               "reportReply": "Thanks. We rang Ravinder on his usual mobile: he hadn't called, and there is no deposit due on a Leeds site. We've warned finance and the other directors' assistants."
             }
           },
@@ -304,10 +307,32 @@
         "noBlameLine": "A familiar voice is hard to doubt, and these calls were built to lean on exactly that trust, so anyone can be caught by one.",
         "mondayCard": "On Monday: a voice you recognise is not proof of who is calling, and neither is an email that backs it up. If a call or voicemail asks for money, secrecy or a skipped step, ring the person back on a number you already hold, then report it using the route in the box below.",
         "defendOnly": "A familiar voice feels like proof, and these messages were made to use that, so anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away and why ringing back on a number you already hold works whoever is speaking.",
-        "conceptPanel": {
-          "heading": "When the voice wins",
-          "text": "A voice that sounds like the boss, backed by an email that agrees, can release a large payment that is moved on before anyone looks, and every recent payment may then need re-checking by hand to be sure nothing else slipped through."
-        },
+        "conceptPanel": [
+          {
+            "heading": "When the voice wins",
+            "text": "To an attacker, a payment released on a familiar voice is money moved on the same day, and 'keep it quiet' buys the time to move it. Ringing back on a number you already hold breaks the chain, because the payment is checked before it leaves."
+          },
+          {
+            "heading": "The Leeds deposit",
+            "text": "You released the £18,400 on the voicemail alone, then reported the email that backed it up. The report came after the money. A payment that has gone is the caller's reference for his next request.",
+            "condition": "globalVars.kit_ca07_vm_trusted === true && globalVars.kit_key_caught === true"
+          },
+          {
+            "heading": "The Leeds deposit",
+            "text": "You released the £18,400 on a voicemail and an email that agreed. Both came from the same caller, so two messages were still one unchecked source. A payment that has gone is his reference for the next request.",
+            "condition": "globalVars.kit_ca07_vm_trusted === true && globalVars.kit_key_caught !== true"
+          },
+          {
+            "heading": "The Leeds deposit",
+            "text": "You stopped the voicemail, then released the same £18,400 on the email that backed it up. The email came from the same caller.",
+            "condition": "globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught !== true"
+          },
+          {
+            "heading": "The Leeds deposit",
+            "text": "You didn't release the deposit. Ringing Ravinder back, or reporting it, put the request in front of someone who could check it before any money moved.",
+            "condition": "globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true"
+          }
+        ],
         "defendIntro": "Go through the voicemails and emails and decide what to do with each one. Read each voicemail's transcript: what it asks you to do matters more than whose voice it is. Work through them at your own pace; it all comes back to ringing the person yourself.",
         "voicePanel": {
           "heading": "How a voice gets copied",
@@ -432,6 +457,22 @@
               "onceOnly": true,
               "setGlobal": {
                 "kit_quiet": false
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e7_voice_ceo_defend_defend_complete",
+              "condition": "value === true && globalVars.kit_ca07_vm_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca07_vm_trusted": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_vm_caught",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca07_vm_trusted": false
               }
             }
           ]
