@@ -1,37 +1,81 @@
-// A reload of a concluded mission goes straight to the credits: no "Resume session?" overlay, no title
-// screen and no Mission Brief under them (ui/load-gates.js, main.js, games/show.html.erb). An unfinished
-// mission keeps all three. Run with: node --test test/js/concluded-load-gates.test.mjs
+// A reload that replays the mission's credits (concluded game, conclusion screen of type bond_visualiser)
+// raises no "Resume session?" overlay, title screen, Mission Brief popup or tutorial prompt under them.
+// Every other load, including a concluded one with a success screen, end_screen or no screen, keeps all four.
+// One predicate (ui/load-gates.js willReplayCredits) decides it; main.js's replay shares its pieces.
+// Run with: node test/js/concluded-load-gates.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { JSDOM } from 'jsdom';
+
+for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
-const dir = mkdtempSync(join(tmpdir(), 'load-gates-'));
-writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const f of ['ui/load-gates.js', 'utils/scenario-brief.js']) {
-  const out = join(dir, f.replace('/', '-'));
-  writeFileSync(out, readFileSync(join(js, f), 'utf8'));
-}
-const G = await import(pathToFileURL(join(dir, 'ui-load-gates.js')).href);
-const B = await import(pathToFileURL(join(dir, 'utils-scenario-brief.js')).href);
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
 
-const concluded = { hasProgress: true, missionConcludedAt: '2026-12-06T10:00:00Z' };
-const unfinished = { hasProgress: true, missionConcludedAt: null };
+const G = await import(pathToFileURL(join(js, 'ui/load-gates.js')).href);
+const B = await import(pathToFileURL(join(js, 'utils/scenario-brief.js')).href);
+const { introduceScenario } = await import(pathToFileURL(join(js, 'utils/helpers.js')).href);
 
-test('a concluded load raises neither the resume overlay nor the title screen', () => {
-  assert.equal(G.isConcludedLoad(concluded), true);
-  assert.equal(G.shouldShowResumeOverlay(concluded, false), false);
-  assert.equal(G.shouldShowTitleScreen(concluded), false);
+const NOW = '2026-12-06T10:00:00Z';
+const scenarioWith = (type, extra = {}) => ({
+  objectives: [{ aimId: 'finish', missionConclusion: true, ...(type ? { conclusionScreen: { type } } : {}) }],
+  ...extra
+});
+const credits = scenarioWith('bond_visualiser');
+const concludedCredits = { hasProgress: true, missionConcludedAt: NOW, replaysCredits: true };
+const unfinished = { hasProgress: true, missionConcludedAt: null, replaysCredits: false };
+const otherTypes = [['success', scenarioWith('success')], ['end_screen', scenarioWith('end_screen')], ['no screen', scenarioWith(null)]];
+const concludedOther = { hasProgress: true, missionConcludedAt: NOW, replaysCredits: false };
+
+test('willReplayCredits: only a concluded game with a credits conclusion screen', () => {
+  assert.equal(G.willReplayCredits(concludedCredits, credits), true);
+  assert.equal(G.willReplayCredits({ ...concludedCredits, replaysCredits: undefined }, credits), true, 'scenario wins over the flag');
+  assert.equal(G.willReplayCredits({ hasProgress: true, missionConcludedAt: null }, credits), false, 'not concluded');
+  for (const [label, sc] of otherTypes) assert.equal(G.willReplayCredits(concludedOther, sc), false, label);
+  assert.equal(G.willReplayCredits(null, credits), false);
+  assert.equal(G.willReplayCredits(concludedCredits, { objectives: [] }), false, 'no conclusion aim: nothing replays');
 });
 
-test('an unfinished load still raises both', () => {
-  assert.equal(G.isConcludedLoad(unfinished), false);
+test('willReplayCredits: with no scenario yet, the server flag answers', () => {
+  assert.equal(G.willReplayCredits(concludedCredits), true);
+  assert.equal(G.willReplayCredits(concludedOther), false);
+  assert.equal(G.willReplayCredits({ missionConcludedAt: NOW }), false, 'flag absent');
+  assert.equal(G.willReplayCredits({ missionConcludedAt: null, replaysCredits: true }), false, 'not concluded');
+});
+
+test('concludedReplayAim is what main.js replays: any conclusion screen type, only when concluded', () => {
+  assert.equal(G.concludedReplayAim(concludedCredits, credits).aimId, 'finish');
+  for (const [label, sc] of otherTypes) assert.equal(G.concludedReplayAim(concludedOther, sc).aimId, 'finish', label);
+  assert.equal(G.concludedReplayAim(unfinished, credits), null);
+  assert.equal(G.concludedReplayAim(concludedCredits, {}), null);
+  assert.equal(G.concludedReplayAim(concludedCredits, null), null);
+});
+
+test('credits replay: no resume overlay, no title screen, no tutorial prompt', () => {
+  assert.equal(G.shouldShowResumeOverlay(concludedCredits, false), false);
+  assert.equal(G.shouldShowTitleScreen(concludedCredits), false);
+  assert.equal(G.shouldShowTutorialPrompt(concludedCredits, credits), false);
+  assert.equal(G.shouldShowTutorialPrompt(concludedCredits, null), false, 'before the scenario loads');
+});
+
+test('concluded with a success screen, end_screen or none: all three are raised as on main', () => {
+  for (const [label, sc] of otherTypes) {
+    assert.equal(G.shouldShowResumeOverlay(concludedOther, false), true, `overlay ${label}`);
+    assert.equal(G.shouldShowTitleScreen(concludedOther), true, `title ${label}`);
+    assert.equal(G.shouldShowTutorialPrompt(concludedOther, sc), true, `tutorial ${label}`);
+  }
+});
+
+test('an unfinished load still raises everything', () => {
   assert.equal(G.shouldShowResumeOverlay(unfinished, false), true);
   assert.equal(G.shouldShowTitleScreen(unfinished), true);
+  assert.equal(G.shouldShowTutorialPrompt(unfinished, credits), true);
 });
 
 test('resume overlay rules that were already there are unchanged', () => {
@@ -42,28 +86,101 @@ test('resume overlay rules that were already there are unchanged', () => {
   assert.equal(G.shouldShowTitleScreen(undefined), true);
 });
 
-test('the Mission Brief reappears on an unfinished reload and not on a concluded one', () => {
-  for (const mode of [undefined, 'on_start', 'on_resume']) {
-    const sc = { show_scenario_brief: mode };
-    assert.equal(B.shouldShowBriefPopup(sc, unfinished, {}), true, `unfinished ${mode}`);
-    assert.equal(B.shouldShowBriefPopup(sc, concluded, {}), false, `concluded ${mode}`);
+test('the module publishes its gates on window for the inline overlay script', () => {
+  for (const name of ['willReplayCredits', 'shouldShowResumeOverlay', 'shouldShowTitleScreen', 'shouldShowTutorialPrompt']) {
+    assert.equal(typeof window.BreakEscapeLoadGates[name], 'function', name);
   }
 });
 
-test('main.js gates the title screen and show.html.erb gates the overlay on the same module', () => {
-  const main = readFileSync(join(js, 'main.js'), 'utf8');
-  assert.match(main, /import \{ shouldShowTitleScreen \} from '\.\/ui\/load-gates\.js';/);
-  assert.match(main, /window\.startTitleScreenMinigame && shouldShowTitleScreen\(window\.breakEscapeConfig\)/);
+test('the inline fallback in show.html.erb (module missing) agrees with the module', () => {
   const erb = readFileSync(join(here, '../../app/views/break_escape/games/show.html.erb'), 'utf8');
-  const mod = erb.indexOf("src=\"<%= be_asset_path('/break_escape/js/ui/load-gates.js') %>\"");
-  const use = erb.indexOf('shouldShowResumeOverlay(window.breakEscapeConfig, skipResume)');
-  assert.ok(mod > 0 && use > mod, 'module tag comes before the overlay script that uses it');
-  assert.match(erb, /missionConcludedAt: <%= raw json_escape/, 'the config field it reads is still emitted');
+  const m = erb.match(/: \((skipResume \|\| [^\n]*)\)\) return;/);
+  assert.ok(m, 'fallback expression found');
+  const fallback = new Function('window', 'skipResume', `return (${m[1]});`);
+  const cases = [
+    [concludedCredits, false], [concludedOther, false], [unfinished, false], [unfinished, true],
+    [{ hasProgress: false }, false], [{ hasProgress: true, missionConcludedAt: NOW }, false]
+  ];
+  for (const [cfg, skip] of cases) {
+    const hidesOverlay = !!fallback({ breakEscapeConfig: cfg }, skip);
+    assert.equal(hidesOverlay, !G.shouldShowResumeOverlay(cfg, skip), JSON.stringify([cfg, skip]));
+  }
+  assert.equal(!!fallback({ breakEscapeConfig: undefined }, false), true, 'no config at all');
 });
 
-test('the module publishes its gates on window for the inline overlay script', async () => {
-  globalThis.window = {};
-  await import(pathToFileURL(join(dir, 'ui-load-gates.js')).href + '?w');
-  assert.equal(typeof window.BreakEscapeLoadGates.shouldShowResumeOverlay, 'function');
-  delete globalThis.window;
+test('show.html.erb loads the module before the overlay script and still emits both config fields', () => {
+  const erb = readFileSync(join(here, '../../app/views/break_escape/games/show.html.erb'), 'utf8');
+  const mod = erb.indexOf("be_asset_path('/break_escape/js/ui/load-gates.js')");
+  const use = erb.indexOf('shouldShowResumeOverlay(window.breakEscapeConfig, skipResume)');
+  assert.ok(mod > 0 && use > mod, 'module tag comes before the overlay script that uses it');
+  assert.match(erb, /missionConcludedAt: <%= raw json_escape/);
+  assert.match(erb, /replaysCredits: <%=/);
+});
+
+test('main.js and game.js use the shared module', () => {
+  const main = readFileSync(join(js, 'main.js'), 'utf8');
+  assert.match(main, /import \{[^}]*shouldShowTitleScreen[^}]*concludedReplayAim[^}]*\} from '\.\/ui\/load-gates\.js'/);
+  assert.match(main, /shouldShowTitleScreen\(window\.breakEscapeConfig\)/);
+  assert.match(main, /concludedReplayAim\(window\.breakEscapeConfig, window\.gameScenario\)/);
+  const game = readFileSync(join(js, 'core/game.js'), 'utf8');
+  assert.match(game, /shouldShowTutorialPrompt\(window\.breakEscapeConfig, window\.gameScenario\)/);
+});
+
+test('shouldShowBriefPopup itself is unchanged by conclusion (introduceScenario owns that gate)', () => {
+  for (const mode of [undefined, 'on_start', 'on_resume']) {
+    assert.equal(B.shouldShowBriefPopup({ show_scenario_brief: mode }, unfinished, {}), true, String(mode));
+  }
+});
+
+// ---- introduceScenario on a concluded game ----
+function setup(scenario, config) {
+  const notes = [];
+  const briefs = [];
+  window.gameScenario = scenario;
+  window.breakEscapeConfig = config;
+  window.gameState = {};
+  window.loadFollowsRespawn = false;
+  window.addNote = (title, text) => notes.push({ title, text });
+  window.showMissionBrief = () => briefs.push(true);
+  window.MinigameFramework = { currentMinigame: null };
+  window.npcManager = undefined;
+  return { notes, briefs };
+}
+const settle = () => new Promise(r => setTimeout(r, 700));
+const BRIEF = 'Get in, find the drive.';
+
+for (const mode of [undefined, 'on_start', 'on_resume', 'once']) {
+  test(`concluded credits reload, brief mode ${mode}: note added, no popup`, async () => {
+    const { notes, briefs } = setup(scenarioWith('bond_visualiser', { show_scenario_brief: mode, scenario_brief: BRIEF }), concludedCredits);
+    introduceScenario();
+    assert.deepEqual(notes, [{ title: 'Mission Brief', text: BRIEF }]);
+    await settle();
+    assert.deepEqual(briefs, []);
+  });
+
+  test(`unfinished reload, brief mode ${mode}: popup raised as before`, async () => {
+    const { notes, briefs } = setup(scenarioWith('bond_visualiser', { show_scenario_brief: mode, scenario_brief: BRIEF }), unfinished);
+    introduceScenario();
+    await settle();
+    assert.equal(notes.length, 1);
+    assert.equal(briefs.length, 1);
+  });
+
+  for (const [label, sc] of otherTypes) {
+    test(`concluded ${label} reload, brief mode ${mode}: brief behaves exactly as on main`, async () => {
+      const { notes, briefs } = setup({ ...sc, show_scenario_brief: mode, scenario_brief: BRIEF }, concludedOther);
+      introduceScenario();
+      await settle();
+      assert.equal(notes.length, 1);
+      assert.equal(briefs.length, 1, 'popup raised');
+    });
+  }
+}
+
+test('a concluded credits reload of a "once" brief does not record it as shown', async () => {
+  const { briefs } = setup(scenarioWith('bond_visualiser', { show_scenario_brief: 'once', scenario_brief: BRIEF }), concludedCredits);
+  introduceScenario();
+  await settle();
+  assert.deepEqual(briefs, []);
+  assert.equal(window.gameState.scenarioBriefShown, undefined);
 });

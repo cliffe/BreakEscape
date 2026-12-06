@@ -61,7 +61,7 @@ import { initVmContextPause } from './systems/vm-context-pause.js';
 import { getDisplaySettings, applyTheme } from './ui/display-settings.js';
 import { createGameMenu } from './ui/game-menu.js';
 import { respawnMayAutoContinue } from './core/respawn-checkpoint.js';
-import { shouldShowTitleScreen } from './ui/load-gates.js';
+import { shouldShowTitleScreen, concludedReplayAim } from './ui/load-gates.js';
 
 // Global game variables
 window.game = null;
@@ -237,11 +237,10 @@ function initializeGame() {
 
     // Reload handler: if this game was already concluded, replay the conclusion screen
     // once the scene is fully loaded and objectives are available.
+    // The same pieces decide whether the credits replay (ui/load-gates.js willReplayCredits).
     if (window.breakEscapeConfig?.missionConcludedAt) {
         window.eventDispatcher.once('game_loaded', () => {
-            const scenario = window.gameScenario;
-            if (!scenario?.objectives) return;
-            const conclusionAim = scenario.objectives.find(a => a.missionConclusion);
+            const conclusionAim = concludedReplayAim(window.breakEscapeConfig, window.gameScenario);
             if (!conclusionAim || !window.objectivesManager) return;
             console.log('🔁 Replaying mission conclusion screen on reload');
             window.objectivesManager.handleMissionConcluded(conclusionAim, { replay: true });
