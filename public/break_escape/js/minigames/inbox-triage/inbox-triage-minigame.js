@@ -49,7 +49,7 @@ import {
     FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, redFlagString, skillName, messageScoreLine
 } from './triage-flags.js';
 import {
-    awarenessWeakestLineFor, feedbackScrollTop, kindOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
+    awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
     shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride,
     hintPolicy, verdictHintShown, defaultHintSchedule
 } from './triage-kinds.js';
@@ -1167,10 +1167,45 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             scrollTop: pane.scrollTop, paneTop: pr.top, paneHeight: pane.clientHeight,
             startTop: card.getBoundingClientRect().top, endBottom: end.getBoundingClientRect().bottom,
             verdictTop: target.getBoundingClientRect().top,
-            // an open question inside the card (call callback block) must stay in reach
-            actionBottom: pane.querySelector('.tri-callback')?.getBoundingClientRect?.().bottom
+            // an open ring-back question (call callback block) stays in reach, but only when the
+            // verdict was verify: for any other verdict the block is an optional look, and the verdict
+            // line is worth more than it
+            ...this._openQuestionRect(pane)
         });
         if (top === pane.scrollTop) return;
+        if (typeof pane.scrollTo === 'function') pane.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+        else pane.scrollTop = top;
+    }
+
+    /** Rect numbers of the callback block when its answer is a "verify" verdict, else {}. */
+    _openQuestionRect(pane) {
+        const cb = pane?.querySelector?.('.tri-callback');
+        if (!cb || typeof cb.getBoundingClientRect !== 'function') return {};
+        if (this.answers.get(cb.dataset?.callback)?.verdict !== 'verify') return {};
+        const r = cb.getBoundingClientRect();
+        return { actionTop: r.top, actionBottom: r.bottom };
+    }
+
+    /**
+     * After a ring ends the callback block has grown downward (ring-out line, answer, note, summary,
+     * maybe a second button). Scroll the least that shows its bottom, or Next when no options remain,
+     * without passing the block's own top. Instant under reduced motion.
+     */
+    _scrollToCallbackEnd(recId) {
+        const pane = this.reader?.readPane;
+        const cb = pane?.querySelector?.(`.tri-callback[data-callback="${recId}"]`);
+        if (!pane || !cb || typeof cb.getBoundingClientRect !== 'function') return;
+        const more = !!cb.querySelector('.tri-callback-btn');
+        const next = more ? null : pane.querySelector('.tri-next');
+        const pr = pane.getBoundingClientRect();
+        const cr = cb.getBoundingClientRect();
+        const top = revealScrollTop({
+            scrollTop: pane.scrollTop, paneTop: pr.top, paneHeight: pane.clientHeight,
+            bottom: next ? next.getBoundingClientRect().bottom : cr.bottom, top: cr.top
+        });
+        if (top === pane.scrollTop) return;
+        let reduce = false;
+        try { reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* default */ }
         if (typeof pane.scrollTo === 'function') pane.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
         else pane.scrollTop = top;
     }
@@ -1561,6 +1596,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             this._cbStopTone();
             this._cbState.set(rec.id, {});
             this._redrawCallback(rec.id);
+            this._scrollToCallbackEnd(rec.id);
             if (opt.answer?.speaker) this._cbSpeak(opt.answer.speaker, opt.answer.text);
         };
         const schedule = this._cbDeps().schedule || ((fn, ms) => setTimeout(fn, ms));

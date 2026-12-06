@@ -55,11 +55,14 @@ export function awarenessWeakestLineFor(kinds, it = 'it') {
  * then sit only a few pixels (NEXT_SLACK, under half a text line) below the pane edge: then scroll
  * those few pixels further, so the button is not left clipped (ca03 Fix 4b, 1000px viewport,
  * where verdict-to-Next was 8px taller than the pane). A taller card still keeps the verdict on top,
- * except that an open question in the card (actionBottom: the call callback block) is never left below
- * the pane: scroll until its bottom shows, even if that cuts off the verdict line (ca03 R1205).
+ * except that an open question in the card (actionTop/actionBottom: the call callback block, passed
+ * only when the verdict was "verify", where ringing back is the step the lesson asks for) is not left
+ * below the pane: scroll until its bottom shows, even if that cuts off the verdict line, but never past
+ * the block's own top, so its prompt stays in view (ca03 R1205). Next does not wait on the question;
+ * for any other verdict the block is an optional look, so callers leave actionBottom out.
  */
 export const NEXT_SLACK = 12;
-export function feedbackScrollTop({ scrollTop, paneTop, paneHeight, startTop, endBottom, verdictTop, actionBottom }) {
+export function feedbackScrollTop({ scrollTop, paneTop, paneHeight, startTop, endBottom, verdictTop, actionBottom, actionTop }) {
     const off = (v) => scrollTop + (v - paneTop);
     const start = off(startTop), end = off(endBottom);
     if (end - start <= paneHeight) {
@@ -71,13 +74,34 @@ export function feedbackScrollTop({ scrollTop, paneTop, paneHeight, startTop, en
     // A card that is taller than the pane and still holds a question to answer (the call's "which
     // number do you ring" block): that question must stay reachable, so when it would fall below the
     // pane with the verdict line at the top, scroll until its bottom is in view (verdict cut off).
-    if (Number.isFinite(actionBottom)) {
+    // A zero or above-the-verdict bottom is a hidden or detached block, not a real one (B-n1).
+    if (Number.isFinite(actionBottom) && actionBottom > verdictTop) {
         const act = off(actionBottom);
-        if (act - verdict > paneHeight) return Math.max(0, act - paneHeight);
+        if (act - verdict > paneHeight) {
+            let t = act - paneHeight;
+            if (Number.isFinite(actionTop)) t = Math.min(t, off(actionTop));
+            return Math.max(0, t);
+        }
     }
     const over = end - verdict - paneHeight;
     if (over > 0 && over <= NEXT_SLACK) return Math.max(0, end - paneHeight);
     return Math.max(0, verdict);
+}
+
+/**
+ * After a ring ends the callback block grows downward. Scroll the least that shows `bottom` (the
+ * block's bottom, or Next's when no options remain), never up, and never past `top` (the block's own
+ * top), so a block taller than the pane keeps its lead line. Returns the current scrollTop when the
+ * target is already in view or the numbers are unusable (ca03 R1205 B-M1).
+ */
+export function revealScrollTop({ scrollTop, paneTop, paneHeight, bottom, top }) {
+    if (![scrollTop, paneTop, paneHeight, bottom].every(Number.isFinite) || !(paneHeight > 0)) return scrollTop;
+    const off = (v) => scrollTop + (v - paneTop);
+    const b = off(bottom);
+    if (b <= scrollTop + paneHeight) return scrollTop;
+    let t = b - paneHeight;
+    if (Number.isFinite(top)) t = Math.min(t, off(top));
+    return Math.max(scrollTop, t);
 }
 
 export function isNonEmail(recOrKind) {

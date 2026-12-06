@@ -225,6 +225,18 @@ test('CA-4: feedbackScrollTop shows the card and Next with the least scroll', ()
     eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: 560 }), 160, 'question below the pane: scroll to its bottom');
     eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: 500 }), 130, 'question fits under the verdict: verdict stays on top');
     eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: undefined }), 130, 'no question: unchanged');
+    // R1205 review B-m3: boundaries of the question rule (pane 300, verdict at offset 130)
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: 530 }), 130, 'question ends exactly a pane below the verdict: verdict stays');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: 531 }), 131, 'one over: scroll one pixel');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: null }), 130, 'null: ignored');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: NaN }), 130, 'NaN: ignored');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionBottom: 0 }), 130, 'zero (hidden block): ignored');
+    eq(feedbackScrollTop({ scrollTop: 0, paneTop: 100, paneHeight: 300, startTop: -300, endBottom: 500, verdictTop: -250, actionBottom: 0 }), 0, 'zero with the verdict far above: no wrong target');
+    // B-m1: a question taller than the pane keeps its top (the prompt) in view
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionTop: 300, actionBottom: 700 }), 200, 'tall question: stop at its top');
+    eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 700, verdictTop: 230, actionTop: 400, actionBottom: 560 }), 160, 'question top below the target: bottom wins');
+    // non-zero scrollTop: offsets are relative to the pane
+    eq(feedbackScrollTop({ scrollTop: 50, paneTop: 100, paneHeight: 300, startTop: 100, endBottom: 650, verdictTop: 180, actionBottom: 610 }), 260, 'non-zero scrollTop');
     // Fix 4b: verdict (offset 130) to Next bottom must exceed the 300 pane by at most 12px to show Next
     eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 520, verdictTop: 230 }), 130, 'verdict..Next fits in the pane: verdict stays on top, Next still shown');
     eq(feedbackScrollTop({ ...base, startTop: 150, endBottom: 538, verdictTop: 230 }), 138, 'verdict..Next 8px too tall: Next shown, verdict 8px clipped');
@@ -259,4 +271,17 @@ test('CSL R3 m3 and twin: the script-focused band shows no focus ring; the folde
     eq(find(skin, '.aw-card-fold summary', 'box-sizing'), 'border-box', 'card fold row box');
     eq(find(skin, '.aw-card-fold summary', 'padding'), '12px 0', 'card fold row label centred');
     eq(find(skin, '.aw-card-fold summary', 'cursor'), 'pointer', 'card fold row cursor');
+});
+
+test('R1205 B-M1: revealScrollTop shows a grown block with the least downward scroll', () => {
+    const r = (a) => kinds.revealScrollTop({ scrollTop: 0, paneTop: 100, paneHeight: 300, ...a });
+    eq(r({ bottom: 380 }), 0, 'already in view: stays');
+    eq(r({ bottom: 400 }), 0, 'exactly at the pane bottom: stays');
+    eq(r({ bottom: 450 }), 50, 'below the edge: scroll to its bottom');
+    eq(r({ bottom: 900, top: 250 }), 150, 'taller than the pane: never past its top');
+    eq(r({ bottom: 450, top: 420 }), 50, 'top below the target: bottom wins');
+    eq(kinds.revealScrollTop({ scrollTop: 200, paneTop: 100, paneHeight: 300, bottom: 150 }), 200, 'above the view: never scrolls up');
+    eq(r({ bottom: NaN }), 0, 'NaN: unchanged');
+    eq(r({ bottom: undefined }), 0, 'undefined: unchanged');
+    eq(r({ bottom: 450, paneHeight: 0 }), 0, 'zero pane: unchanged');
 });

@@ -30,11 +30,7 @@ Anjali Rao: Hello. Grab a drink from the cooler whenever you like.
 // Reached from the ask bark. A bark's knot sticks, so a second entry never re-answers. Once an
 // answer is in or the beat is over, a click goes to the after-line in ca03.
 === ca03_ask ===
-{ kit_ca03_choice == "read" || kit_ca03_choice == "silent":
-    Anjali Rao: I should have hung up. IT have locked me out with everyone else. #delivery: rueful
-    -> bye
-}
-{ kit_ca03_choice == "stop" || kit_ca03_done:
+{ kit_ca03_choice == "read" || kit_ca03_choice == "silent" || kit_ca03_choice == "stop" || kit_ca03_done:
     -> ca03
 }
 Anjali Rao: There's a caller saying he's from IT. He wants me to read him the number on this sign-in prompt, to clear the error. Should I?
