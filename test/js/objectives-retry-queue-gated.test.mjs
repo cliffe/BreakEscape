@@ -164,7 +164,7 @@ test('the queue is client-only: state-sync never reads it, and a built payload d
         '_sceneRecheckTimer', '_retryDelaysMs', '_retryMaxTimedAttempts', '_retryTailMs',
         '_retryPostTimeoutMs', '_retryNotBefore', '_lastThrottled', '_reloadAlerted', '_refreshCsrf',
         '_retryStopped', '_retryRandom', '_retryTailJitter', '_retryAfterJitter', '_throttledIds',
-        '_servedOpenObjects', '_roomReconcilePosted']) {
+        '_servedOpenObjects', '_roomReconcilePosted', '_quietIds']) {
         assert.ok(!src.includes(name), `state-sync.js must not mention ${name}`);
     }
     const { m } = harness(() => REFUSE);

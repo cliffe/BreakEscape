@@ -92,6 +92,7 @@ export class ObjectivesManager {
     this._retryNotBefore = 0;            // epoch ms before which the timer must not fire (Retry-After)
     this._retryStopped = false;          // the mission concluded: no more clock-driven retries
     this._lastThrottled = false;         // set after each failed answer; a timed drain stops on a 429
+    this._quietIds = new Set();          // queued ids whose first POST was a quiet one (room reconcile): re-posts and the toast stay quiet
     this._throttledIds = new Set();      // queued ids whose last answer was a 429: event-triggered drains leave them to the clock
     this._reloadAlerted = new Set();     // ids whose reload message showed this page load
     this._refreshCsrf = null;            // test seam for the CSRF token refresh
@@ -221,7 +222,7 @@ export class ObjectivesManager {
    * opened one. So only an object with a lockType and `locked === false` counts. (An object authored
    * with a lockType and `locked: false` looks the same; the server then answers 422 "Object not
    * unlocked", which is dropped quietly.) Matches the task target by id or name.
-   * Client-only and cheap: at most one POST per task per page load from here (a failed one is the
+   * Client-only and cheap: at most one attempt (up to four in-line POSTs) per task per page load from here (a failed one is the
    * retry queue's), never for a task that is not active, queued or completing, nothing synced.
    * @param {Object} [roomData] a room payload; omitted: re-read what earlier payloads served
    */
@@ -241,8 +242,9 @@ export class ObjectivesManager {
       if (!this._servedOpenObjects.has(task.targetObject)) continue;
       if (this.retryQueue.has(task.taskId) || this._roomReconcilePosted.has(task.taskId)) continue;
       this._roomReconcilePosted.add(task.taskId);
+      this._quietIds.add(task.taskId);
       console.log(`📋 Reconciled ${task.taskId}: the server serves the object unlocked`);
-      void Promise.resolve(this.completeTask(task.taskId, { quiet: true })).catch(() => {});
+      void Promise.resolve(this.completeTask(task.taskId, { quiet: true, timeout: true })).catch(() => {});
     }
   }
   
@@ -1038,6 +1040,9 @@ export class ObjectivesManager {
     for (const id of Array.from(this._transientQueued)) {
       if (!this.retryQueue.has(id) && this.taskIndex[id]?.status !== 'completing') this._transientQueued.delete(id);
     }
+    for (const id of Array.from(this._quietIds)) {
+      if (!this.retryQueue.has(id) && this.taskIndex[id]?.status !== 'completing') this._quietIds.delete(id);
+    }
     for (const id of Array.from(this._throttledIds)) {
       if (!this.retryQueue.has(id) && this.taskIndex[id]?.status !== 'completing') this._throttledIds.delete(id);
     }
@@ -1118,7 +1123,7 @@ export class ObjectivesManager {
           // A 429 means the server asked us to wait: an event (another task's success, an /unlock,
           // `online`) does not re-post an id the throttle refused before its own due time, nor any
           // queued transient id while the shared floor stands. The clock posts it when it is due.
-          if (!timed && this._waitsOutThrottle(taskId)) continue;
+          if (!(timed && firstPass) && this._waitsOutThrottle(taskId)) continue;
           this.retryQueue.delete(taskId);
           // A task skipped (or otherwise settled) since it was queued is not re-posted: the
           // server would overwrite 'skipped' with 'completed' if the evidence now exists.
@@ -1137,9 +1142,9 @@ export class ObjectivesManager {
               // (a setTimeout can fire just before Date.now() reaches the due time) would find the old
               // due still ahead, keep it, and post this id again at once with the next backoff skipped.
               if (timed && firstPass) this._retryDueAt.delete(taskId);
-              await this.completeTask(taskId, { single: true, quiet: timed, timeout: true });
+              await this.completeTask(taskId, { single: true, quiet: timed || this._quietIds.has(taskId), timeout: true });
             } else {
-              await this.completeTask(taskId, timed ? { quiet: true, timeout: true } : { timeout: true });
+              await this.completeTask(taskId, (timed || this._quietIds.has(taskId)) ? { quiet: true, timeout: true } : { timeout: true });
             }
           } catch (_e) {
             // completeTask handles its own failures; never let one entry stop the pass.
@@ -1467,6 +1472,8 @@ export class ObjectivesManager {
             // "Not yet": the evidence is not on record. Queue it quietly. The next success,
             // /unlock or online event re-posts it; telling the player of a "sync problem" is wrong.
             console.info(`📋 ${taskId}: evidence not on record yet, queued`);
+          } else if (opts.quiet || this._quietIds.has(taskId)) {
+            console.info(`📋 ${taskId}: quiet save failed, queued`);
           } else if (!this._retryAlerted.has(taskId)) {
             this._retryAlerted.add(taskId); // once per task: drains re-queue the same id
             if (window.gameAlert) {

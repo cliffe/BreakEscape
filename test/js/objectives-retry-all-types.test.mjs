@@ -762,6 +762,30 @@ test('A17f a 5xx id is still re-posted by an event inside its wait (request coun
   bad = false;
 });
 
+test('A17h a timed drain\'s later pass leaves a 429\'d id inside its wait (an event arrived mid-drain)', async (t) => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  let aCalls = 0;
+  const h = makeHarness((id) => {
+    if (id === 'a') { aCalls += 1; return aCalls === 1 ? FIVE_XX : gate; }
+    return http(429, { jsonThrows: true });
+  }, { tasks: plainTasks('a', 'b'), delays: [5000, 5000] });
+  t.after(h.stop);
+  await h.m.completeTask('a', { single: true });
+  await h.m.completeTask('b', { single: true });
+  h.m.stopRetryTimer(); // drive by hand; this clears the marks
+  h.m._throttledIds.add('b');
+  h.m._retryDueAt.set('a', Date.now() - 1);
+  h.m._retryDueAt.set('b', Date.now() + 5000);
+  const nb = h.count('b');
+  const drain = h.m.drainRetryQueue({ timed: true, now: Date.now() });
+  assert.ok(await waitFor(() => aCalls === 2), 'a is in flight');
+  void h.m.drainRetryQueue(); // an event while the timed drain runs: sets _drainRequested
+  release(OK);
+  await drain;
+  assert.equal(h.count('b'), nb, 'the later pass did not post b inside its wait');
+});
+
 test('A34 the tail delay is jittered between 240 and 300 s and two managers do not share a schedule', async () => {
   const mk = () => {
     const h = makeHarness(() => OK, { tasks: plainTasks('a') });

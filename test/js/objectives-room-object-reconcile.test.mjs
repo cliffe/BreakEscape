@@ -96,6 +96,21 @@ test('a failed POST is left to the retry queue, not re-posted by a second room p
   assert.equal(h.count('unlock_safe'), n);
 });
 
+test('a quiet reconcile POST that fails (503) and is then refused (422) by an online drain shows no alert', async (t) => {
+  let refuse = false;
+  const h = makeHarness(() => (refuse ? { success: false, error: 'Object not unlocked' } : http(503)), { tasks: tasks(), delays: [60000] });
+  t.after(h.stop);
+  h.m.reconcileRoomObjects(room(safe()));
+  assert.ok(await waitFor(() => h.m.retryQueue.has('unlock_safe')));
+  assert.ok(h.m._quietIds.has('unlock_safe'), 'the quiet mark survives the queue');
+  refuse = true;
+  const n = h.count('unlock_safe');
+  await h.fireOnline();
+  assert.ok(h.count('unlock_safe') > n, 'the online drain re-posted it');
+  assert.deepEqual(h.alertTitles(), [], 'no Sync Pending, no Objective Blocked');
+  assert.ok(!h.m._quietIds.has('unlock_safe'), 'the mark is cleared once the id leaves the queue');
+});
+
 test('a room that arrives before initialize() is read when initialize ends', async (t) => {
   const h = makeHarness(() => OK, { tasks: tasks() });
   t.after(h.stop);
