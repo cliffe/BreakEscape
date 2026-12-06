@@ -864,7 +864,6 @@ module BreakEscape
     end
     private :same_type_and_name?
 
-
     # True when any held item is a notepad, whatever name or id an old client-built copy carries.
     def notepad_held?
       Array(player_state['inventory']).any? { |i| i.is_a?(Hash) && i['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE }
