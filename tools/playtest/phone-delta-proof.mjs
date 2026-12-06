@@ -588,29 +588,42 @@ async function historyOnlyGame() {
   const s = await new Session('A', g.id, g.port).open();
   return s;
 }
-// A history-only thread has rows but no story position (the marker and the deleted entry are only for those); the texter
-// has a story, so its entry survives a clear with an empty history. Found from the first whole form the page sends.
-const historyOnlyIn = (phone) => Object.entries(phone || {}).find(([, e]) => isWhole(e) && e.history.length > 0 && !e.storyState && !e.pendingCall)?.[0] || null;
+// A history-only thread has rows but no story position (the marker and the deleted entry are only for those). Every contact in
+// test_phone_calls has an ink story, and a thread cleared with its story keeps an entry with an empty history, so this emulates the
+// story-less record contact of a pretext call: the story fields are dropped in the page (npc fields only, no global, no game row) in the
+// same tick as the clear. Said plainly in RESULTS.md: it exercises the sync path, not how such a thread arises.
+const clearStoryless = (s, id) => s.page.evaluate((i) => {
+  const npc = window.npcManager.getNPC(i);
+  for (const k of ['storyState', 'currentKnot', 'lastEnteredKnot', 'preloadedKnot', 'deferredTags', 'deferredGlobals', 'deferredGlobalsBase', 'pendingCall']) npc[k] = null;
+  window.npcManager.clearConversationHistory(i);
+}, id);
 MODES.clear = async () => {
   const s = await historyOnlyGame();
+  await lever(s, 'lever_text');
+  await until(async () => (await readPhone(s))[TX].rows >= 2, 8000);
   await syncNow(s); await quiet(s);
-  const first = s.puts.find((p) => historyOnlyIn(p.phone));
-  const CT = first ? historyOnlyIn(first.phone) : null;
-  check(!!CT, `a history-only thread exists to clear (${CT})`);
-  if (!CT) { await s.close(); return; }
   let st = await readStored(s);
-  log(`  stored ${CT}: keys ${Object.keys(st.state[CT] || {}).join(',')}, ${(st.state[CT]?.history || []).length} rows`);
-  check(!!st.state[CT] && !st.state[CT].storyState, 'it is a history-only thread (no story position)');
-  const m = s.mark();
-  await s.page.evaluate((id) => window.npcManager.clearConversationHistory(id), CT); // the call the phone's reset and a fresh pretext call make
+  log(`  stored ${TX}: keys ${Object.keys(st.state[TX] || {}).join(',')}, ${(st.state[TX]?.history || []).length} rows`);
+  check(!!st.state[TX] && st.state[TX].history.length >= 2, 'the contact has a stored thread');
+  let m = s.mark();
+  await s.page.evaluate((id) => window.npcManager.clearConversationHistory(id), TX); // the plain clear: the story position stays with the contact
   await syncNow(s); await quiet(s);
-  const mk = puts4(s, m, CT);
-  check(mk.some((p) => hasMarker(CT)(p)), `the marker is sent (${mk.map((p) => kindOf(p.phone[CT])).join(' | ') || 'none'})`);
+  let mk = puts4(s, m, TX);
   st = await readStored(s);
-  check(!st.state[CT], 'the stored entry is gone');
-  check((await readPhone(s))[CT].rows === 0, 'the page thread is empty');
+  check(mk.length >= 1 && isWhole(mk[0].phone[TX]) && st.state[TX] && st.state[TX].history.length === 0, `a cleared thread that still has a story is sent whole with an empty history and keeps its entry (${mk.map((p) => kindOf(p.phone[TX])).join(' | ')})`);
+  await lever(s, 'lever_text');
+  await until(async () => (await readPhone(s))[TX].rows >= 2, 8000);
+  await syncNow(s); await quiet(s);
+  m = s.mark();
+  await clearStoryless(s, TX);
+  await syncNow(s); await quiet(s);
+  mk = puts4(s, m, TX);
+  check(mk.some((p) => hasMarker(TX)(p)), `the marker is sent for a history-only thread (${mk.map((p) => kindOf(p.phone[TX])).join(' | ') || 'none'})`);
+  st = await readStored(s);
+  check(!st.state[TX], 'the stored entry is gone');
+  check((await readPhone(s))[TX].rows === 0, 'the page thread is empty');
   await s.reload(); await sleep(3000);
-  check((await readPhone(s))[CT].rows === 0, 'after a reload the cleared thread stays cleared');
+  check((await readPhone(s))[TX].rows === 0, 'after a reload the cleared thread stays cleared');
   await s.close();
 };
 
@@ -618,25 +631,28 @@ MODES['clear-held'] = async () => {
   const g = newGame('test_phone_calls', ['--set', 'briefing_played=true']);
   const s = new Session('A', g.id, g.port);
   const rel = defer();
-  let CT = null;
-  // The first save of every thread is a whole form; hold the answer to the one that carries a history-only contact.
-  const rule = s.addRule({ name: 'hold-whole', when: (p) => { CT = historyOnlyIn(p.phone); return !!CT; }, act: 'hold', hold: rel.p });
+  // The first save of every thread is a whole form; hold the answer to the one that carries the texter.
+  const rule = s.addRule({ name: 'hold-whole', when: (p) => !!p.phone && !!p.phone[TX] && isWhole(p.phone[TX]), act: 'hold', hold: rel.p });
   await s.open();
-  const held = await until(() => rule.used, 12000);
-  check(held && !!CT, `a whole-form PUT carrying a history-only thread (${CT}) is held (the server has it, the page has no answer)`);
+  await lever(s, 'lever_text');
+  await until(async () => (await readPhone(s))[TX].rows >= 2, 8000);
+  await s.page.evaluate(() => { window.__syncP = window.stateSync.sync(); }); // not awaited: the PUT is held
+  const held = await until(() => rule.used, 8000);
+  check(held, 'a whole-form PUT carrying the texter is held (the server has it, the page has no answer)');
   if (!held) { await s.close(); return; }
   const m = s.mark();
-  await s.page.evaluate((id) => window.npcManager.clearConversationHistory(id), CT);
-  log('  thread cleared while the whole form is in flight');
+  await clearStoryless(s, TX);
+  log('  thread cleared (history-only) while the whole form is in flight');
   rel.res(); await sleep(500);
+  await s.page.evaluate(() => window.__syncP).catch(() => {});
   await syncNow(s); await quiet(s, 3000);
-  const mk = puts4(s, m, CT);
-  log(`  PUTs after the clear: ${mk.map((p) => kindOf(p.phone[CT])).join(' | ') || 'none'}`);
+  const mk = puts4(s, m, TX);
+  log(`  PUTs after the clear: ${mk.map((p) => kindOf(p.phone[TX])).join(' | ') || 'none'}`);
   const st = await readStored(s);
-  check(mk.some((p) => hasMarker(CT)(p)), 'a marker for the contact is sent after the held form is answered');
-  check(!st.state[CT], `the stored thread is gone (review m1); stored rows ${(st.state[CT]?.history || []).length}`);
+  check(mk.some((p) => hasMarker(TX)(p)), 'a marker for the texter is sent after the held form is answered');
+  check(!st.state[TX], `the stored thread is gone (review m1); stored rows ${(st.state[TX]?.history || []).length}`);
   await s.reload(); await sleep(2500);
-  check((await readPhone(s))[CT].rows === 0, 'after a reload the cleared thread has not come back');
+  check((await readPhone(s))[TX].rows === 0, 'after a reload the cleared thread has not come back');
   await s.close();
 };
 
