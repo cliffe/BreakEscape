@@ -29,6 +29,17 @@ The owner answers story calls on an artifact page, not in chat. A side session b
 - [ ] Escape every string inserted into the page.
 - [ ] Pixel-art UI rules apply if the page imitates game UI; a plain document style is fine otherwise.
 
+- [ ] Every input is saved to localStorage as it changes and restored on load. A republish reloads the open page and wipes anything held only in the DOM.
+- [ ] Batch republishes; each one interrupts an owner who is part-way through.
+
+## Calls the orchestrator made
+
+Small calls the plan's intent already settles are made by the orchestrator so the build is not held up (AGENTS.md "Making judgements without asking"). The owner still sees them:
+
+- [ ] Keep a running list in `RESUME.md` of each such call: what was chosen, the alternative, where it shows in the game.
+- [ ] After the build, add them to the page as a "Decided, overrulable" section: one card each with the line or screenshot, the choice made, and an "overrule" box with notes. Departures from an owner pick go at the top.
+- [ ] VM-side doubts go in their own "For the owner: VM-side" list; agents do not investigate them.
+
 ## After publishing
 
 - [ ] Keep the source and update `artifacts/INDEX.md` (slug, link, live version, date, round, localStorage key), so the page can be republished from another account.
