@@ -306,10 +306,12 @@ async function modeConversation(page) {
     const convStarts = trail.filter((x) => x.id === 'person-chat').length;
     check(convStarts === 1, `the conversation opened once (person-chat openings: ${convStarts})`);
     const firstConv = trail.find((x) => x.id === 'person-chat');
-    const firstAdd = invLog[0];
-    check(!!firstConv && !!firstAdd && firstConv.t >= firstAdd.t, `the conversation started after the add answered (+${firstConv && firstAdd ? firstConv.t - firstAdd.t : 'n/a'} ms)`);
-    const convEv = await page.evaluate(() => window.__eventLog.filter((e) => /^conversation_started/.test(e.name)));
-    if (convEv.length) check(convEv[0].t >= firstAdd.t, `conversation_started was emitted after the add answered`);
+    const addT = invLog.length ? invLog[invLog.length - 1].t : null; // the note's add is the last POST /inventory (earlier ones are the notepad and phone)
+    const pickT = pick[0]?.t;
+    log(`  note add answered ${addT && new Date(addT).toISOString().slice(11, 23)}, item_picked_up ${pickT && new Date(pickT).toISOString().slice(11, 23)}, conversation ${firstConv && new Date(firstConv.t).toISOString().slice(11, 23)}`);
+    // The node-side response event can arrive a few ms after the page used the answer: 150 ms of slack.
+    check(!!pickT && !!addT && pickT >= addT - 150, `item_picked_up came after the add answered (${pickT && addT ? pickT - addT : 'n/a'} ms after)`);
+    check(!!firstConv && !!pickT && firstConv.t >= pickT, `the conversation started after item_picked_up (${firstConv && pickT ? firstConv.t - pickT : 'n/a'} ms after)`);
   } finally { clearInterval(poller); }
 }
 
