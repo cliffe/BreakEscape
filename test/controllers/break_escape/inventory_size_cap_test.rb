@@ -110,19 +110,25 @@ module BreakEscape
 
     # Each echoing message of validate_item_collectible, reached through the route.
     test 'the room, container and NPC refusals cut what they echo' do
-      game = create_game(extra_objects: [
+      vault = { 'type' => 'room_office', 'locked' => true, 'lockType' => 'pin', 'requires' => '1', 'connections' => {},
+                'objects' => [{ 'id' => 'vault_note', 'type' => 'notes', 'name' => 'Vault note', 'takeable' => true, 'text' => 'x' }] }
+            game = create_game(rooms: { ('r' * 80) => vault }, extra_objects: [
                            { 'id' => 'plain', 'type' => 'notes', 'name' => 'n' * 80, 'takeable' => false },
                            { 'id' => 'c' * 80, 'type' => 'safe', 'name' => 'Safe', 'locked' => true, 'lockType' => 'pin', 'requires' => '1234',
                              'contents' => [{ 'id' => 'inner', 'type' => 'notes', 'name' => 'Inner', 'takeable' => true, 'text' => 'x' }] }
                          ],
                          npcs: [{ 'id' => 'z' * 80, 'displayName' => 'Zed', 'npcType' => 'person', 'position' => { 'x' => 2, 'y' => 2 },
                                   'itemsHeld' => [{ 'type' => 'notes', 'id' => 'held_note', 'name' => 'Held note', 'takeable' => true, 'text' => 'x' }] }])
+      # An NPC route room counts as reached (no invented-id answer) but is not in unlockedRooms.
+      game.update!(player_state: game.player_state.merge('npcRouteRooms' => ['r' * 80]))
       add(game, { 'type' => 'notes', 'id' => 'plain', 'name' => 'n' * 80 })
       assert_equal cut('Item is not takeable: ', 'n'), answer_message
       add(game, { 'type' => 'notes', 'id' => 'inner', 'name' => 'Inner' })
       assert_equal cut('Container not unlocked: ', 'c'), answer_message
       add(game, { 'type' => 'notes', 'id' => 'held_note', 'name' => 'Held note' })
       assert_equal cut('NPC not encountered: ', 'z'), answer_message
+      add(game, { 'type' => 'notes', 'id' => 'vault_note', 'name' => 'Vault note' })
+      assert_equal cut('Room not unlocked: ', 'r'), answer_message
     end
 
     # The sign-in PC refusals of validate_login_item_collectible and the share refusals of
@@ -135,10 +141,14 @@ module BreakEscape
         'contents' => [
           { 'id' => 'long_plain', 'type' => 'text_file', 'name' => 'n' * 80, 'takeable' => false, 'text' => 'x' },
           { 'id' => 'long_ok', 'type' => 'text_file', 'name' => 'ok.txt', 'takeable' => true, 'text' => 'x' },
-          { 'id' => 'long_box', 'type' => 'safe', 'name' => 'Box', 'locked' => true, 'lockType' => 'pin', 'requires' => '1',
+          { 'id' => 'b' * 80, 'type' => 'safe', 'name' => 'Box', 'locked' => true, 'lockType' => 'pin', 'requires' => '1',
             'contents' => [{ 'id' => 'long_in', 'type' => 'text_file', 'name' => 'in.txt', 'takeable' => true, 'text' => 'x' }] }
         ]
       }
+      data['accountProfiles'] = (data['accountProfiles'] || {}).merge(
+        'finance_only' => { 'for' => { 'roles' => ['finance'] },
+                            'contents' => [{ 'id' => 'fin_note', 'type' => 'u' * 80, 'name' => 'Fin note', 'takeable' => true, 'text' => 'x' }] }
+      )
       data['resources']['scanned_inbox']['contents'] << { 'id' => 'share_plain', 'type' => 'text_file', 'name' => 'm' * 80,
                                                           'takeable' => false, 'text' => 'x' }
       data['resources']['scanned_inbox']['contents'] << { 'id' => 'e' * 80, 'type' => 'safe', 'name' => 'Share safe', 'locked' => true,
@@ -166,7 +176,9 @@ module BreakEscape
       net_add.call('text_file', 'long_plain', 'n' * 80, source_pc_id: long_pc)
       assert_equal cut('Item is not takeable: ', 'n'), answer_message
       net_add.call('text_file', 'long_in', 'in.txt', source_pc_id: long_pc)
-      assert_equal 'Container not unlocked: long_box', answer_message
+      assert_equal cut('Container not unlocked: ', 'b'), answer_message
+      net_add.call('u' * 80, 'fin_note', 'Fin note', source_pc_id: long_pc)
+      assert_equal cut('Not available to this session: ', 'u'), answer_message
       net_add.call('text_file', 'long_ok', 'ok.txt', source_pc_id: long_pc, transfer: 'x' * 300)
       assert_equal cut('Invalid transfer: ', 'x'), answer_message
 
@@ -180,6 +192,20 @@ module BreakEscape
       assert_equal cut('Container not unlocked: ', 'e'), answer_message
       net_add.call('text_file', 'inbox_letter', NetworkModelScenario::INBOX_LETTER_NAME, source_resource_id: 'scanned_inbox', transfer: 'x' * 300)
       assert_equal cut('Invalid transfer: ', 'x'), answer_message
+    end
+
+    # GET /container echoes the id it was asked for; a 300 character id comes back cut.
+    test 'GET container cuts the id it echoes in not-found and not-unlocked answers' do
+      game = create_game(extra_objects: [
+                           { 'id' => 'c' * 80, 'type' => 'safe', 'name' => 'Safe', 'locked' => true, 'lockType' => 'pin', 'requires' => '1234',
+                             'contents' => [{ 'id' => 'inner', 'type' => 'notes', 'name' => 'Inner', 'takeable' => true, 'text' => 'x' }] }
+                           ])
+      get "/break_escape/games/#{game.id}/container/#{'k' * 300}", as: :json
+      assert_response :not_found
+      assert_equal cut('Container not found: ', 'k'), JSON.parse(response.body)['error']
+      get "/break_escape/games/#{game.id}/container/#{'c' * 80}", as: :json
+      assert_response :forbidden
+      assert_equal cut('Container not unlocked: ', 'c'), JSON.parse(response.body)['error']
     end
 
     test 'hostile input is refused or truncated and nothing is stored' do
@@ -205,11 +231,11 @@ module BreakEscape
 
     MEMO_ITEM = { 'type' => 'notes', 'id' => 'memo', 'name' => 'Memo', 'text' => 'Hello', 'takeable' => true }.freeze
 
-    def create_game(inventory: [], extra_objects: [], npcs: [])
+    def create_game(inventory: [], extra_objects: [], npcs: [], rooms: {})
       scenario = {
         'startRoom' => 'lobby',
         'rooms' => { 'lobby' => { 'type' => 'room_office', 'locked' => false, 'connections' => {},
-                                  'objects' => [NOTE.deep_dup, MEMO_ITEM.deep_dup] + extra_objects, 'npcs' => npcs } }
+                                  'objects' => [NOTE.deep_dup, MEMO_ITEM.deep_dup] + extra_objects, 'npcs' => npcs } }.merge(rooms)
       }
       state = {
         'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'], 'unlockedObjects' => [], 'inventory' => inventory,

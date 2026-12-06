@@ -685,7 +685,7 @@ module BreakEscape
       # unlockedObjects, and a folder under a sign-in PC or in a profile needs a session
       # that admits it, with it and every container above it unlocked.
       # S8c unit 14: below a closed step, or a gated object not open, is refused as an invented id
-      return render_error("Container not found: #{container_id}", :not_found) if lock_step_container_refused?(container_id)
+      return render_error("Container not found: #{echo_cut(container_id)}", :not_found) if lock_step_container_refused?(container_id)
       # S4b R1 M1: a container in a locked room the player has not reached answers as an invented
       # id, not "not unlocked". One already in unlockedObjects keeps its answer, as on /unlock: only
       # a server-checked unlock (a remote NPC or flag reward among them) writes that list. A sign-in
@@ -693,7 +693,7 @@ module BreakEscape
       # unlock_scope_refused?.
       if @game.object_room_unreached?(container_id) && !@game.object_unlocked?(container_id) &&
          !@game.find_login_pc(container_id)
-        return render_error("Container not found: #{container_id}", :not_found)
+        return render_error("Container not found: #{echo_cut(container_id)}", :not_found)
       end
 
       located = @game.login_scope_of(container_id)
@@ -702,7 +702,7 @@ module BreakEscape
 
       # S8c R1-SERVER1: judge the object about to be served, not the one the id string resolved to
       if located && lock_step_served_refused?(located[:object])
-        return render_error("Container not found: #{container_id}", :not_found)
+        return render_error("Container not found: #{echo_cut(container_id)}", :not_found)
       end
 
       if located && located[:scope] && located[:scope][:type] == 'resource'
@@ -718,14 +718,14 @@ module BreakEscape
 
       # Find container in scenario data
       container_data = find_container_in_scenario(container_id)
-      return render_error("Container not found: #{container_id}", :not_found) unless container_data
-      return render_error("Container not found: #{container_id}", :not_found) if lock_step_served_refused?(container_data)
+      return render_error("Container not found: #{echo_cut(container_id)}", :not_found) unless container_data
+      return render_error("Container not found: #{echo_cut(container_id)}", :not_found) if lock_step_served_refused?(container_data)
 
       # Check if container is unlocked (check multiple possible identifiers)
       is_unlocked = check_container_unlocked(container_id, container_data)
 
       unless is_unlocked
-        return render_error("Container not unlocked: #{container_id}", :forbidden)
+        return render_error("Container not unlocked: #{echo_cut(container_id)}", :forbidden)
       end
 
       # Return filtered contents
@@ -2993,9 +2993,10 @@ module BreakEscape
     CLONE_CARD_MAX_BODY_BYTES = 8 * 1024
     # POST /inventory: one item per add or remove. Measured in inventory_size_cap_test with 150 items
     # held: an add with 720 characters of note text is 1,427 bytes. The largest takeable item in any
-    # scenario is 5,311 bytes (sis03 coverage_decision_form), so the cap is about 24x that. Even the whole
-    # 150-note inventory as JSON is 108 KB. The widest legitimate body is update_saved_cards, whose stored list is capped at 64 KB
-    # (Game::MAX_SAVED_CARDS_BYTES). 128 KB covers both, about 90x an ordinary add.
+    # scenario is 5,311 bytes (sis03 coverage_decision_form), so the cap is about 24x that. Even the
+    # whole 150-note inventory as JSON is 108 KB. The widest legitimate body is update_saved_cards,
+    # whose stored list is capped at 64 KB (Game::MAX_SAVED_CARDS_BYTES). 128 KB covers both, about
+    # 90x an ordinary add.
     INVENTORY_MAX_BODY_BYTES = 128 * 1024
     OVERSIZED_BODY_LIMITS = {
       'npc_frustration' => NPC_FRUSTRATION_MAX_BYTES,
@@ -3904,12 +3905,12 @@ module BreakEscape
     def render_container_refusal(refusal, container_id, located)
       case refusal
       when :not_found
-        render_error("Container not found: #{container_id}", :not_found)
+        render_error("Container not found: #{echo_cut(container_id)}", :not_found)
       when :unreachable
         pc_id = located[:scope][:type] == 'resource' ? container_id : located[:scope][:id]
-        render json: { error: "PC not reachable: #{pc_id}", reason: 'unreachable' }, status: :forbidden
+        render json: { error: "PC not reachable: #{echo_cut(pc_id)}", reason: 'unreachable' }, status: :forbidden
       else
-        render_error("Container not unlocked: #{container_id}", :forbidden)
+        render_error("Container not unlocked: #{echo_cut(container_id)}", :forbidden)
       end
     end
 
@@ -3946,7 +3947,7 @@ module BreakEscape
       return render json: { error: 'Malformed from', reason: 'malformed' }, status: :bad_request if params.key?(:from) && params[:from].nil?
 
       info = @game.find_login_pc(container_id)
-      return render json: { error: "PC not reachable: #{container_id}", reason: 'unreachable' }, status: :forbidden unless info
+      return render json: { error: "PC not reachable: #{echo_cut(container_id)}", reason: 'unreachable' }, status: :forbidden unless info
 
       pc = info[:object]
       npc = @game.session_identity(pc['id'])
@@ -3956,10 +3957,10 @@ module BreakEscape
         # route (foothold, from, relay) keeps its answer: a remote sign-in there is honest, and a
         # foothold dropped by an unplug looks the same as a made-up one (R3 m1, left as is).
         unless honest_route_named? || @game.login_pc_reachable?(info)
-          return render_error("Container not found: #{container_id}", :not_found)
+          return render_error("Container not found: #{echo_cut(container_id)}", :not_found)
         end
 
-        return render json: { error: "Not signed in: #{container_id}", reason: 'no_session' }, status: :forbidden
+        return render json: { error: "Not signed in: #{echo_cut(container_id)}", reason: 'no_session' }, status: :forbidden
       end
 
       # Keyring K2 (plan 3.8): the route the request names, judged against the server's record
@@ -3974,9 +3975,9 @@ module BreakEscape
         # Keyring K5 (plan 10): a session token that has run out; the client says "{label} has expired."
         return render json: { error: 'Session token expired', reason: 'expired' }, status: :forbidden
       elsif refusal == 'no_session'
-        return render json: { error: "PC not reachable: #{container_id}", reason: 'no_session' }, status: :forbidden
+        return render json: { error: "PC not reachable: #{echo_cut(container_id)}", reason: 'no_session' }, status: :forbidden
       elsif refusal
-        return render json: { error: "PC not reachable: #{container_id}", reason: 'unreachable' }, status: :forbidden
+        return render json: { error: "PC not reachable: #{echo_cut(container_id)}", reason: 'unreachable' }, status: :forbidden
       end
 
       @game.settle_session_at_keyboard!(pc['id']) if route.nil?
