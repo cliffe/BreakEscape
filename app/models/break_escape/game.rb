@@ -846,6 +846,8 @@ module BreakEscape
       return false if item.blank?
 
       (player_state['inventory'] || []).any? do |existing_item|
+        next false unless existing_item.is_a?(Hash)
+
         # Match by ID if both have IDs
         if item['id'].present? && existing_item['id'].present?
           existing_item['id'] == item['id']
@@ -855,6 +857,11 @@ module BreakEscape
           existing_item['name'] == item['name']
         end
       end
+    end
+
+    # True when any held item is a notepad, whatever name or id an old client-built copy carries.
+    def notepad_held?
+      Array(player_state['inventory']).any? { |i| i.is_a?(Hash) && i['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE }
     end
 
     def add_inventory_item!(item, fact_source: false)
@@ -1008,7 +1015,7 @@ module BreakEscape
       found = inventory.any? do |item|
         # A notepad or a room-map cup is built by the client, with no scenario
         # copy to check its id against, so it never counts as a key (M6).
-        next false if item['type'] == 'notepad' || item['decor'] == true
+        next false if item['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE || item['decor'] == true
         # A dispensed coffee, water or fridge item is minted by the server and opens nothing
         next false if item['dispensed'] == true
         # An object added to a room with no server-known source is a bare client
@@ -6256,6 +6263,9 @@ module BreakEscape
             response[:warning] = 'Complete required objectives first to conclude the mission.'
           end
         end
+        stored_skips = stored_skips_on_complete(task)
+        response[:skippedTasks] = stored_skips if stored_skips.any?
+        response[:missionConcludedAt] = mission_concluded_at.iso8601 if mission_concluded_at.present?
         return response
       end
 
@@ -8264,6 +8274,15 @@ module BreakEscape
         skipped << id if result[:success] && result[:status] == 'skipped' && !result.key?(:message)
       end
       skipped
+    end
+
+    # The tasks this task's skipsOnComplete names that the stored state holds as skipped. Read-only:
+    # the idempotent "Already completed" answer reports them so a client whose first answer was lost
+    # can mirror them. Never skips anything.
+    def stored_skips_on_complete(task)
+      Array(task['skipsOnComplete']).map(&:to_s).uniq
+                                    .reject { |id| id == task['taskId'].to_s }
+                                    .select { |id| task_status(id) == 'skipped' }
     end
 
     # conclusionCredit: false on a completed task of the aim: the aim's completion adds nothing to

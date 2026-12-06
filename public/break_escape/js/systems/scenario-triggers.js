@@ -4,9 +4,10 @@
  * `triggers` array installs nothing (4.10). Nothing runs at import time.
  *
  * Armed on `game_loaded`. A one-shot ignore map then drops the pickups the
- * engine itself emits after that event: the notepad add (every load with a game
- * id) and, only when the server sends no saved inventory, the start-items
- * fallback adds. Restored items arrive before `game_loaded` and need no entry.
+ * engine itself emits after that event: only when the server sends no saved
+ * inventory, the start-items fallback adds. Restored items and the notepad (made
+ * synchronously in create(), via initializeInventory) arrive before `game_loaded`
+ * and need no entry, so a later notepad pickup is a real one.
  *
  * Imports only the strict condition evaluator and the shared global writer;
  * applyActions is passed in by the caller (window.applyActions).
@@ -44,11 +45,10 @@ function heldAlready(itemData, existing) {
     return itemData?.type === existingType && itemData?.name === existing?.scenarioData?.name;
 }
 
-/** Build the one-shot ignore map when arming: { notepad: bool, starts: Map<'type|id', count> }. */
+/** Build the one-shot ignore map when arming: { starts: Map<'type|id', count> }. */
 function buildIgnoreMap(win) {
-    const map = { notepad: false, starts: new Map() };
+    const map = { starts: new Map() };
     if (!win?.breakEscapeConfig?.gameId) return map; // no game id: every emit already ran in create()
-    map.notepad = true;
     const scenario = win.gameScenario;
     if (!scenario || Array.isArray(scenario.playerInventory)) return map; // restored: before game_loaded
     if (!Array.isArray(scenario.startItemsInInventory)) return map;
@@ -67,11 +67,6 @@ function buildIgnoreMap(win) {
 function takeIgnored(map, data) {
     if (!data || typeof data !== 'object') return false;
     if (droppedPayloads.has(data)) return true;
-    if (data.itemType === 'notepad' && map.notepad) {
-        map.notepad = false;
-        droppedPayloads.add(data);
-        return true;
-    }
     const key = `${data.itemType}|${String(data.itemId)}`;
     const left = map.starts.get(key);
     if (left > 0) {
@@ -95,7 +90,7 @@ export function installScenarioTriggers({ scenario, dispatcher, applyActions } =
 
     const subscriptions = [];   // { event, fn }
     const running = new Set();  // trigger ids whose actions are running
-    let ignore = { notepad: false, starts: new Map() };
+    let ignore = { starts: new Map() };
     let armed = false;
     let gone = false;
 
@@ -169,7 +164,6 @@ export function installScenarioTriggers({ scenario, dispatcher, applyActions } =
             return {
                 armed,
                 listeners: subscriptions.length,
-                notepadIgnored: ignore.notepad,
                 startIgnored: Object.fromEntries(ignore.starts)
             };
         }

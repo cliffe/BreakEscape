@@ -20,6 +20,17 @@ const LEGACY_TALK = Object.freeze({
     'hacker-red': 'assets/characters/hacker-red-talk.png'
 });
 
+// `<key>_v2` sprites redrawn without a talk sheet of their own: their portrait is the original
+// character's `<key>_talk.png`. Asking for `<key>_v2_talk.png` first was a 404 on every page load
+// (female_office_worker_v2). Checked against assets/characters by test/js/player-avatar-talk.test.mjs,
+// which fails when a sheet is added or removed without this list.
+export const V2_USING_BASE_TALK = Object.freeze([
+    'female_blowse_v2', 'female_nurse1_v2', 'female_nurse2_v2', 'female_office_worker_v2',
+    'female_scientist_v2', 'female_security_guard_v2', 'female_telecom_v2', 'male_nerd_v2',
+    'male_office_worker_v2', 'male_security_guard_v2', 'male_spy_v2', 'male_telecom_v2'
+]);
+const BASE_TALK_SET = new Set(V2_USING_BASE_TALK);
+
 const win = () => (typeof window !== 'undefined' ? window : {});
 
 /** The sprite the player is shown as: the chosen avatar, else the scenario's, else the fallback. */
@@ -44,6 +55,7 @@ export function playerTalkPath(sprite, configuredTalk) {
         const stem = talkStem(configuredTalk);
         if (stem && stem === key.replace(/_v2$/, '')) return configuredTalk;
     }
+    if (BASE_TALK_SET.has(key)) return `assets/characters/${key.replace(/_v2$/, '')}_talk.png`;
     return LEGACY_TALK[key] || `assets/characters/${key}_talk.png`;
 }
 

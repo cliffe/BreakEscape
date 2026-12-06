@@ -108,6 +108,7 @@ module BreakEscape
 
       game.reload
       assert_not_nil game.mission_concluded_at
+      assert_equal game.mission_concluded_at.iso8601, json['missionConcludedAt'], 'the concluding re-post also carries the time'
       assert_equal 'completed', game.status
     end
 

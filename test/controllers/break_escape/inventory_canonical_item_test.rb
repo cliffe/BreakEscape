@@ -64,7 +64,8 @@ module BreakEscape
       add(game, { 'type' => 'notepad', 'id' => 'vault_lock', 'name' => 'Notepad' })
       assert_response :success, response.body
       add(game, { 'type' => 'office-misc-cup', 'id' => 'vault_lock', 'decor' => true, 'opens_lock' => 'vault_lock' })
-      assert_response :success, response.body # already held under that id (the notepad), nothing new stored
+      assert_response :unprocessable_entity # the stored notepad carries no client id, and no such cup is in the scenario
+      assert_equal ['notepad'], game.reload.player_state['inventory'].map { |i| i['type'] }
 
       door_unlock(game, 'key')
       assert_response :unprocessable_entity
@@ -328,6 +329,209 @@ module BreakEscape
       }, as: :json
       added = game.reload.player_state.dig('room_states', 'lobby', 'objects_added') || []
       assert_empty added, 'a forged droppable is not dropped'
+    end
+
+    # ---- the Notepad is the server's fixed copy ---------------------------------
+
+    def notepads(game)
+      game.reload.player_state['inventory'].select { |i| i.is_a?(Hash) && i['type'] == 'notepad' }
+    end
+
+    HOSTILE_NOTEPAD = {
+      'type' => 'notepad', 'id' => 'vault_lock', 'name' => '<img src=x onerror=alert(1)>',
+      'opens_lock' => 'vault_lock', 'key_id' => 'vault_lock', 'requires' => 'vault_lock',
+      'lockType' => 'key', 'locked' => false, 'revealsFacts' => %w[a b], 'flags' => %w[f1],
+      'scenarioData' => { 'type' => 'lockpick' }, 'text' => '<script>x</script>',
+      'sprite' => 'x' * 100_000, 'takeable' => 'yes', 'readable' => { 'a' => 1 }, 'droppable' => true,
+      'extra' => ['x' * 1000]
+    }.freeze
+
+    test 'a notepad add with hostile fields stores exactly the fixed definition' do
+      game = create_game
+      add(game, HOSTILE_NOTEPAD.deep_dup)
+      assert_response :success, response.body
+      assert_equal [GamesController::NOTEPAD_ITEM], notepads(game)
+      assert_equal GamesController::NOTEPAD_ITEM.keys.sort, notepads(game).first.keys.sort
+    end
+
+    test 'a bare notepad add stores the fixed definition' do
+      game = create_game
+      add(game, { 'type' => 'notepad' })
+      assert_response :success, response.body
+      assert_equal [GamesController::NOTEPAD_ITEM], notepads(game)
+    end
+
+    test 'a notepad add with a wrong-typed name or id still stores the fixed definition' do
+      game = create_game
+      add(game, { 'type' => 'notepad', 'name' => { 'a' => 1 }, 'id' => [1, 2] })
+      assert_response :success, response.body
+      assert_equal [GamesController::NOTEPAD_ITEM], notepads(game)
+    end
+
+    test 'a second notepad add, however named, answers already and changes nothing stored' do
+      game = create_game
+      add(game, { 'type' => 'notepad', 'name' => 'Notepad' })
+      assert_response :success, response.body
+      assert_nil response.parsed_body['already']
+      before = game.reload
+      stored = before.player_state.to_json
+      stamp = before.updated_at
+      [{ 'type' => 'notepad', 'name' => 'Other', 'id' => 'second' }, { 'type' => 'notepad', 'name' => 'Notepad' }].each do |again|
+        add(game, again)
+        assert_response :success, response.body
+        assert_equal true, response.parsed_body['success']
+        assert_equal true, response.parsed_body['already']
+      end
+      after = game.reload
+      assert_equal stored, after.player_state.to_json, 'stored state is byte-for-byte unchanged'
+      assert_equal stamp, after.updated_at
+      assert_equal [GamesController::NOTEPAD_ITEM], notepads(game)
+    end
+
+    test 'an old client-built notepad with its own name and id stays and is not duplicated or rewritten' do
+      game = create_game
+      old = { 'type' => 'notepad', 'id' => 'np1', 'name' => 'My pad', 'sprite' => 'notes5', 'extra' => 'old' }
+      game.player_state['inventory'] << old
+      game.save!
+      add(game, { 'type' => 'notepad', 'name' => 'Notepad' })
+      assert_response :success, response.body
+      assert_equal true, response.parsed_body['already']
+      assert_equal [old], notepads(game)
+    end
+
+    test 'a notepad add naming a source PC, NPC or share is accepted, the source is ignored and nothing else is granted' do
+      [{ source_pc_id: 'pc1' }, { source_npc_id: 'npc1' }, { source_resource_id: 'share1' }].each do |source|
+        game = create_game
+        rest = game.player_state.except('inventory')
+        post inventory_game_url(game), params: { action_type: 'add', item: { 'type' => 'notepad', 'id' => 'x' } }.merge(source), as: :json
+        assert_response :success, response.body
+        assert_equal [GamesController::NOTEPAD_ITEM], game.reload.player_state['inventory'], source.inspect
+        assert_equal rest, game.player_state.except('inventory'), 'no gift, copy or other record is written'
+      end
+    end
+
+    test 'a type that is an array or a hash is not a notepad and stores nothing' do
+      game = create_game
+      [['notepad'], { 'a' => 'notepad' }, 7, nil].each do |bad|
+        add(game, { 'type' => bad, 'name' => 'Notepad' })
+        assert_includes [422, 200], response.status, bad.inspect
+        assert_not_equal 500, response.status
+      end
+      assert_empty notepads(game)
+      assert_empty game.reload.player_state['inventory']
+    end
+
+    test 'after the notepad is removed a new add stores exactly one fixed copy' do
+      game = create_game
+      add(game, { 'type' => 'notepad' })
+      game.reload.player_state['inventory'].reject! { |i| i['type'] == 'notepad' }
+      game.save!
+      assert_empty notepads(game)
+      add(game, { 'type' => 'notepad', 'name' => 'Whatever' })
+      add(game, { 'type' => 'notepad' })
+      assert_equal [GamesController::NOTEPAD_ITEM], notepads(game)
+    end
+
+    test 'the stored notepad definition matches the client notepadItemData()' do
+      js = File.read(Engine.root.join('public/break_escape/js/systems/inventory.js'))
+      body = js[/export function notepadItemData\(\) \{\s*return \{(.*?)\};/m, 1]
+      assert body, 'notepadItemData() not found in inventory.js'
+      client = body.scan(/^\s*(\w+):\s*('(?:[^'\\]|\\.)*'|true|false)\s*,?\s*$/).to_h do |key, raw|
+        [key, raw.start_with?("'") ? raw[1..-2].gsub("\\'", "'") : raw == 'true']
+      end
+      assert_equal GamesController::NOTEPAD_ITEM.sort.to_h, client.sort.to_h
+    end
+
+    test 'one game adding a notepad does not touch another player\'s game' do
+      a = create_game
+      other = Game.create!(mission: @mission, player: break_escape_demo_users(:other_user),
+                           scenario_data: a.scenario_data.deep_dup, player_state: a.player_state.deep_dup)
+      add(a, HOSTILE_NOTEPAD.deep_dup)
+      assert_equal 1, notepads(a).size
+      assert_empty notepads(other)
+      # the signed-in player cannot write into the other player's game either
+      add(other, { 'type' => 'notepad' })
+      assert_response :forbidden
+      assert_empty notepads(other)
+      assert_equal [GamesController::NOTEPAD_ITEM], notepads(a)
+    end
+
+    # Test hook: lets an add pass validation with no server copy, as a later always-allowed
+    # type or a changed short-circuit would.
+    module SkipCollectibleValidation
+      class << self
+        attr_accessor :on
+      end
+
+      def validate_item_collectible(*args, **kwargs)
+        return super unless SkipCollectibleValidation.on
+        raise 'secret internal detail' if SkipCollectibleValidation.on == :raise
+
+        @collectible_location = nil
+        @collectible_item = nil
+        @decor_cup = false
+        nil
+      end
+    end
+    GamesController.prepend(SkipCollectibleValidation)
+
+    test 'a non-scenario, non-notepad item is refused and nothing is stored' do
+      game = create_game
+      add(game, { 'type' => 'widget', 'id' => 'w1', 'name' => 'Widget', 'opens_lock' => 'vault_lock' })
+      assert_response :unprocessable_entity
+      assert_empty game.reload.player_state['inventory']
+    end
+
+    test 'an add that passes validation with no server copy is refused and never stores the client hash' do
+      game = create_game
+      SkipCollectibleValidation.on = true
+      add(game, { 'type' => 'widget', 'id' => 'w1', 'name' => 'Widget', 'opens_lock' => 'vault_lock' })
+      assert_response :unprocessable_entity
+      assert_equal 'Item not found in scenario', response.parsed_body['message']
+      assert_empty game.reload.player_state['inventory']
+    ensure
+      SkipCollectibleValidation.on = false
+    end
+
+    test 'an old row holding a nil or non-Hash inventory entry still takes an add without a 500' do
+      game = create_game
+      game.player_state['inventory'] = [nil, 'stray', 7]
+      game.save!
+      add(game, MEMO.deep_dup)
+      assert_response :success, response.body
+      assert_equal ['memo'], game.reload.player_state['inventory'].grep(Hash).map { |i| i['id'] }
+      add(game, { 'type' => 'notepad' })
+      assert_response :success, response.body
+      assert_equal 1, notepads(game).size
+      assert_not game.inventory_includes?('type' => 'notes', 'name' => 'Absent')
+    end
+
+    # ---- malformed item: a 4xx with fixed text, never a 500 or the exception text -----
+
+    [['missing', nil], ['a string', 'notepad'], ['an array', [{ 'type' => 'notepad' }]]].each do |label, bad|
+      %w[add remove].each do |action|
+        test "#{action} with an item that is #{label} is a 400 with a fixed message" do
+          game = create_game
+          params = { action_type: action }
+          params[:item] = bad unless bad.nil?
+          post inventory_game_url(game), params: params, as: :json
+          assert_response :bad_request, response.body
+          assert_equal false, response.parsed_body['success']
+          assert_equal 'Invalid item', response.parsed_body['message']
+          assert_empty game.reload.player_state['inventory']
+        end
+      end
+    end
+
+    test 'an unexpected error answers fixed text, not the exception message' do
+      game = create_game
+      SkipCollectibleValidation.on = :raise
+      add(game, MEMO.deep_dup)
+      assert_response :internal_server_error
+      assert_equal 'Inventory error', response.parsed_body['message']
+      assert_not_includes response.body, 'secret internal detail'
+    ensure
+      SkipCollectibleValidation.on = false
     end
 
     # ---- allowed: real keys, lockpicks and containers still work ---------------
