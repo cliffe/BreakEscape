@@ -2,7 +2,7 @@
 
 # m03_ghost_in_the_machine — Scenario Graph Reference
 
-Somebody sold Ghost the way into St. Catherine's. The trail leads to WhiteHat Security, a respectable pentest firm with Zero Day Syndicate's exploit market running out of its back rooms. Walk in as a recruit, clone your way past the card readers, and go after their training network and the paper trail. Then decide what happens to the people who made that night possible.
+Zero Day Syndicate sold Ghost the way into St. Catherine's, picked from a survey of 214 hospitals. One of the others is next. Zero Day runs its exploit market out of the back rooms of WhiteHat Security, a respectable pentest firm. Walk in as a recruit, clone your way past the card readers, and go after their training network and the paper trail. Find out which hospital is next, then decide what happens to the people who made that night possible.
 
 ## Scenario Statistics
 
