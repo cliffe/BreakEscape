@@ -1376,7 +1376,9 @@ export class ObjectivesManager {
     // A non-quiet call is a fresh player or in-session action: a stale reconcile mark must not silence its toast.
     // (Every drain re-post of a marked id passes quiet: true.)
     if (!opts?.quiet) this._quietIds.delete(taskId);
-    // Transient and unsynced: read once by _completeTaskLocally.
+    // Transient and unsynced: read once by _completeTaskLocally. It survives a failure that queues a
+    // retry (the drain re-posts without opts, so the mark must still be there), and is dropped where
+    // no retry is queued (a reload-needed or plain refusal), so a later ordinary completion toasts.
     if (opts?.toast === false) task._noToast = true;
 
     // The ending warning: the task that would end the mission waits while optional
@@ -1458,6 +1460,7 @@ export class ObjectivesManager {
         if (response.needsReload) {
           // Session, access or CSRF answer: a re-post cannot succeed until the page is reloaded,
           // so it is not queued. One message per task, from any trigger.
+          delete task._noToast; // no retry is queued
           this._retryAttempts.delete(taskId);
           if (!this._reloadAlerted.has(taskId)) {
             this._reloadAlerted.add(taskId);
@@ -1488,6 +1491,7 @@ export class ObjectivesManager {
             }
           }
         } else {
+          delete task._noToast; // refused, no retry is queued
           this._retryAttempts.delete(taskId);
           console.warn(`⚠️ Server rejected task completion: ${response.error}`);
           if (opts.quiet) {

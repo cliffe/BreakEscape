@@ -16,6 +16,8 @@ const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toStr
 globalThis.window = { gameState: { globalVariables: {} } };
 globalThis.document = { querySelector: () => null };
 const toasts = [];
+let chimes = 0;
+window.playUISound = () => { chimes += 1; };
 window.gameAlert = (message, type, title) => { toasts.push(`${title}: ${message}`); };
 
 const { ObjectivesManager } = await import(dataUrl(shimAim(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8'))));
@@ -27,6 +29,7 @@ function manager(episode = false) {
     window.breakEscapeConfig = {};
     window.gameScenario = episode ? { social: { awarenessEpisode: {} } } : {};
     toasts.length = 0;
+    chimes = 0;
     const m = new ObjectivesManager({ on() {}, emit() {} });
     m.initialize([
         { aimId: 'one', title: 'AimOne', status: 'active', order: 0, tasks: [task('t_one')] },
@@ -42,6 +45,7 @@ for (const episode of [false, true]) {
         await m.completeTask('t_one', { toast: false });
         await new Promise((r) => setTimeout(r, 5));
         assert.deepEqual(toasts, []);
+        assert.equal(chimes, 0, 'no chime');
         assert.equal(m.taskIndex.t_one.status, 'completed');
         assert.equal(m.aimIndex.one.status, 'completed');
         assert.equal(m.taskIndex.t_one._noToast, undefined, 'the mark is spent');
@@ -53,6 +57,7 @@ for (const episode of [false, true]) {
         await m.completeTask('t_two');
         await new Promise((r) => setTimeout(r, 5));
         assert.ok(toasts.some((t) => t.includes('AimTwo')), toasts.join('|'));
+        assert.ok(chimes >= 1, 'an ordinary completion chimes');
         assert.ok(!toasts.some((t) => t.includes('AimOne') || t.includes('t_one')));
     });
     test(`${label}: default and toast true still toast`, async () => {
@@ -62,6 +67,21 @@ for (const episode of [false, true]) {
         assert.ok(toasts.some((t) => t.includes('AimOne')));
     });
 }
+
+test('a refused completion drops the no-toast mark; a retry-queued one keeps it', async () => {
+    for (const [label, answer, kept] of [
+        ['plain refusal', { success: false, error: 'no' }, false],
+        ['needs reload', { success: false, needsReload: true }, false],
+        ['transient (retry queued)', { success: false, transient: true }, true]
+    ]) {
+        const m = manager(false);
+        m.serverCompleteTask = async () => answer;
+        m.enqueueRetry = () => {};
+        await m.completeTask('t_one', { toast: false });
+        assert.equal(m.taskIndex.t_one._noToast === true, kept, label);
+        assert.equal(m.taskIndex.t_one.status, 'active', label);
+    }
+});
 
 test('npc-manager passes the mapping flag to completeTask and the schema knows the key', () => {
     const npc = readFileSync(join(js, 'systems/npc-manager.js'), 'utf8');
