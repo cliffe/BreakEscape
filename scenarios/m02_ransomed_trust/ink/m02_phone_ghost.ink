@@ -360,7 +360,7 @@ You took them. Good. The wards are coming up and nobody paid me a penny for it.
 
 Now we find out what your word is worth. The relay in the boardroom is still on.
 
-And you'll have worked out the rest by now. My keys, my doors.
+And you know the rest. My keys, my doors.
 I'll be in this network a good while after your people think they've swept it.
 
 + [I'll keep it.]
@@ -619,12 +619,12 @@ I'll waive the fee, because the story is worth more. Once it's published, every 
 
 Fourteen months I've been doing this. I knew what the downtime would cost in people before I wrote a line.
 
-// Run 5: the offer counts as made only once its price has been heard.
-~ ghost_offer_made = true
-#set_global:ghost_offer_made:true
 Put this in daylight and boards stop gambling with me. They pay, and nobody on their wards dies waiting.
 
 The keys are mine, so I keep a way back into your network. I'd rather you heard that from me.
+// Run 5: the offer counts as made only once its price has been heard, the way-back-in cost included.
+~ ghost_offer_made = true
+#set_global:ghost_offer_made:true
 
 + [I accept. I'll send the evidence. Give me the keys.]
     -> act3_accept
