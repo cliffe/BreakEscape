@@ -1370,7 +1370,9 @@ export class ObjectivesManager {
 
   /** True while a collect task restored at its target waits for its listener (the panel's waitingLine). */
   isWaitingForListener(taskId) {
-    return this._loadCompletions.has(taskId);
+    const waitFor = this._loadCompletions.get(taskId);
+    if (!Array.isArray(waitFor) || waitFor.length === 0) return false; // no listener to wait for
+    return this.taskIndex[taskId]?.status === 'active';
   }
 
   /** An NPC walked into another room: a waiting person listener may now be in the player's room. */

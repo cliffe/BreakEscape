@@ -6,7 +6,7 @@ COLLECT WAIT TEST
 
 Two notes, one in the archive and one in the workshop next door. The locksmith in the workshop wants to see both.
 
-Take both notes. If the game is reloaded after you have them but before the locksmith has heard, the task waits (ticked, with a line saying where to go) until you walk into the workshop.
+Take the archive note first, then the workshop note, so the locksmith hears you finish. If the game is reloaded after you have them but before the locksmith has heard, the task waits (ticked, with a line saying where to go) until you walk into the workshop.
 
 ## Scenario Statistics
 
