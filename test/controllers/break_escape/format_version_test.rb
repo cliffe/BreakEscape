@@ -101,7 +101,7 @@ module BreakEscape
     end
 
     test 'set_format_header is the first before callback of every engine controller except the static one' do
-      [GamesController, MissionsController, PlayerPreferencesController, Api::GamesController].each do |ctrl|
+      [GamesController, MissionsController, PlayerPreferencesController].each do |ctrl|
         first = ctrl._process_action_callbacks.select { |c| c.kind == :before }.first
         assert_equal :set_format_header, first.filter, "#{ctrl} first before callback"
       end

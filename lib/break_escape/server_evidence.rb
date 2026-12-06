@@ -4,6 +4,7 @@ require 'set'
 require_relative 'capture_model' unless defined?(BreakEscape::CaptureModel)
 require_relative 'network_model' unless defined?(BreakEscape::NetworkModel)
 require_relative 'npc_records' unless defined?(BreakEscape::NpcRecords)
+require_relative 'declared_grants' unless defined?(BreakEscape::DeclaredGrants)
 
 module BreakEscape
   # Server evidence (planning_notes/security/SERVER_TRUST_FIX_PLAN.md section 3): does a record
@@ -204,7 +205,7 @@ module BreakEscape
     def holding?(state, item_id)
       Array(state['inventory']).any? do |item|
         next false unless item.is_a?(Hash)
-        next false if item['type'] == 'notepad' || item['decor'] == true || item['dispensed'] == true
+        next false if item['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE || item['decor'] == true || item['dispensed'] == true
         next false if BreakEscape::ItemIdentity.client_forged?(item)
 
         data = item['scenarioData'].is_a?(Hash) ? item['scenarioData'] : item
