@@ -6,7 +6,7 @@
 // Run with: node test/js/objectives-retry-owner-picks.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeHarness, plainTasks, tick, waitFor, OK, FIVE_XX, REFUSE } from './helpers/objectives-retry-harness.mjs';
+import { makeHarness, plainTasks, task, tick, waitFor, OK, FIVE_XX, REFUSE } from './helpers/objectives-retry-harness.mjs';
 
 const SLOW = 'Still trying to save your progress';
 const slowToasts = (h) => h.alerts.filter((a) => a[0] === SLOW);
@@ -86,7 +86,7 @@ test('P11 one quiet toast when retries reach the slow tail, not repeated, shown 
   assert.ok(await waitFor(() => slowToasts(h).length === 2, { timeout: 3000 }), 'new outage, new notice');
 });
 
-test('P12 no prompt in an app window (desktop shell): a cancelled unload would block the close silently', async (t) => {
+test('P12 no prompt in the Electron desktop shell: a cancelled unload would block the close silently', async (t) => {
   const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [5000],
     navigator: { userAgent: 'Mozilla/5.0 HacktivityApp/1.0.15 (game=break_escape; edition=steam)' } });
   t.after(h.stop);
@@ -94,6 +94,17 @@ test('P12 no prompt in an app window (desktop shell): a cancelled unload would b
   assert.ok(h.m.retryQueue.has('a'));
   assert.equal(h.windowListeners('beforeunload'), 0, 'no listener attached');
   assert.equal(guards(h), 0);
+});
+
+test('P12b the installed web app and the Play app keep the prompt (their dialog shows)', async (t) => {
+  for (const platform of [{ appWindow: 'pwa-app' }, { appWindow: 'play-app' }]) {
+    const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [5000],
+      navigator: { userAgent: 'Mozilla/5.0 Chrome/130' } });
+    t.after(h.stop);
+    h.win.HacktivityPlatform = platform;
+    await h.m.completeTask('a');
+    assert.equal(h.windowListeners('beforeunload'), 1, platform.appWindow + ': listener attached');
+  }
 });
 
 test('P13 a server credit on a queued id closes the outage, so the next outage shows the slow notice again', async (t) => {
@@ -170,4 +181,56 @@ test('P15b conclusion with a save that still fails keeps the prompt (the save is
   h.m.handleMissionConcluded({ aimId: 'x', title: 'X' });
   await tick(30);
   assert.equal(h.windowListeners('beforeunload'), 1);
+});
+
+const unlockTasks = () => [task('talk', 'a', { onComplete: { unlockTask: 'c' } }), task('talk', 'c', { status: 'locked' })];
+const unlockToasts = (h) => h.alerts.filter((a) => /^New Task/.test(a[0]));
+
+test('P15c final drain holds the unlock toast and the mapping events of a save over the credits', async (t) => {
+  let bad = true;
+  const h = makeHarness(() => (bad ? FIVE_XX : OK), { tasks: unlockTasks(), delays: [5000] });
+  t.after(h.stop);
+  await h.m.completeTask('a');
+  bad = false;
+  const before = h.alerts.length;
+  const evBefore = h.eventCount('objective_task_completed:a');
+  h.m.handleMissionConcluded({ aimId: 'x', title: 'X' });
+  assert.ok(await waitFor(() => h.m.taskIndex.a.status === 'completed', { timeout: 3000 }), 'saved');
+  await tick(20);
+  assert.equal(h.m.taskIndex.c.status, 'active', 'the unlock itself still happened');
+  assert.equal(h.alerts.length, before, 'no toast over the credits ' + JSON.stringify(h.alerts.slice(before)));
+  assert.equal(h.eventCount('objective_task_completed:a'), evBefore, 'mapping event held');
+});
+
+test('P16 an end_screen the player closes: held notices show and queued saves toast again', async (t) => {
+  let mode = 'bad';
+  const h = makeHarness(() => (mode === 'bad' ? FIVE_XX : OK), { tasks: [...unlockTasks(), task('talk', 'd')], delays: [5000] });
+  t.after(h.stop);
+  await h.m.completeTask('a');
+  await h.m.completeTask('d');
+  h.m.handleMissionConcluded({ aimId: 'x', title: 'X' });
+  await tick(30);
+  assert.ok(h.m.retryQueue.has('d'), 'still queued after the failed final drain');
+  assert.equal(h.m._quietIds.has('d'), true, 'marked quiet by the final drain');
+  assert.equal(h.m.taskIndex.d._noToast, true);
+  h.m.resumeRetryClock();
+  assert.equal(h.m._quietIds.has('d'), false, 'quiet mark undone');
+  assert.equal(h.m.taskIndex.d._noToast, undefined, 'no-toast mark undone');
+  mode = 'ok';
+  await h.m.drainRetryQueue();
+  assert.ok(h.alerts.some((a) => /Task Complete/.test(a[1] || '') || /Task Complete/.test(a[2] || '') || /Task Complete/.test(a[0])), 'Task Complete toast shows after resume: ' + JSON.stringify(h.alerts));
+  assert.equal(h.eventCount('objective_task_completed:a'), 1, 'held event replayed once a completes');
+});
+
+test('P17 the slow notice is dropped if the outage ended while it was held', async (t) => {
+  const h = makeHarness(() => FIVE_XX, { tasks: plainTasks('a'), delays: [10], set: { _retryMaxTimedAttempts: 2 } });
+  t.after(h.stop);
+  await h.m.completeTask('a');
+  assert.ok(await waitFor(() => slowToasts(h).length === 1, { timeout: 3000 }));
+  const opts = slowToasts(h)[0][4];
+  assert.equal(typeof opts.staleIf, 'function');
+  assert.equal(opts.staleIf(), false, 'still pending: not stale');
+  h.m.stopRetryTimer();
+  h.m.applyServerCompletedTask('a');
+  assert.equal(opts.staleIf(), true, 'saved meanwhile: stale');
 });
