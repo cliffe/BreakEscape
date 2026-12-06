@@ -361,8 +361,11 @@ module BreakEscape
         # This allows the client to restore completed/progress state
         # Aims the client opened by unlockCondition are derived here, since
         # the server never recorded them (see Game#objectives_state_for_client).
-        if @game.player_state['objectivesState'].present?
-          filtered['objectivesState'] = @game.objectives_state_for_client
+        # The copy carries the server's own collect progress, so an old save whose progress PUT never
+        # landed still gets its count: attach when state is stored or the derivation produced tasks.
+        derived_objectives = @game.objectives_state_for_client
+        if @game.player_state['objectivesState'].present? || derived_objectives['tasks'].present?
+          filtered['objectivesState'] = derived_objectives
         end
 
         # show_scenario_brief "once": the brief has been shown, don't reopen it
@@ -2556,14 +2559,18 @@ module BreakEscape
         return render json: { success: false, error: 'Missing task_id' }, status: :bad_request
       end
 
-      # For submit_flags tasks, accept submittedFlags from request body for validation
-      # For collect_items tasks, accept currentCount from client (avoids inventory async race)
-      validation_data = params[:validation_data] || {}
+      # A fresh plain Hash, never the request's own parameters: nothing the client sends under
+      # validation_data reaches the validators. submittedFlags is read as before. currentCount is
+      # only a claim (the server counts collect tasks itself, Game#collect_refusal) and is passed
+      # only when it is an Integer or a string of one to six digits; a Float, array, hash or other
+      # string leaves the key absent.
+      validation_data = {}
       if params[:submittedFlags].present?
         validation_data[:submittedFlags] = params[:submittedFlags]
       end
-      if params[:currentCount].present?
-        validation_data[:currentCount] = params[:currentCount].to_i
+      claimed = params[:currentCount]
+      if claimed.is_a?(Integer) || (claimed.is_a?(String) && claimed.match?(/\A\d{1,6}\z/))
+        validation_data[:currentCount] = claimed.to_i
       end
 
       # trusted: false — this is the client route; a server-completed-only task (a gate's

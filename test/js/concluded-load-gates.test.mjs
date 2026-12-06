@@ -132,6 +132,42 @@ test('shouldShowBriefPopup itself is unchanged by conclusion (introduceScenario 
   }
 });
 
+// ---- Restart after conclusion: the page describes the run on screen, not the host's completion record ----
+// After a Start over the server sends missionConcludedAt null and replaysCredits false, so nothing replays.
+const restartedFresh = { hasProgress: false, missionConcludedAt: null, replaysCredits: false };
+const restartedMidRun = { hasProgress: true, missionConcludedAt: null, replaysCredits: false };
+
+test('restarted run, no progress: no replay aim, no credits replay, no resume overlay, title and tutorial as a fresh game', () => {
+  for (const [label, sc] of [['credits', credits], ...otherTypes]) {
+    assert.equal(G.concludedReplayAim(restartedFresh, sc), null, `replay aim ${label}`);
+    assert.equal(G.willReplayCredits(restartedFresh, sc), false, `credits replay ${label}`);
+    assert.equal(G.shouldShowTutorialPrompt(restartedFresh, sc), true, `tutorial ${label}`);
+  }
+  assert.equal(G.shouldShowResumeOverlay(restartedFresh, false), false, 'no progress: no overlay');
+  assert.equal(G.shouldShowTitleScreen(restartedFresh), true);
+});
+
+test('restarted run, with progress: resume overlay raised, nothing replays', () => {
+  for (const [label, sc] of [['credits', credits], ...otherTypes]) {
+    assert.equal(G.concludedReplayAim(restartedMidRun, sc), null, `replay aim ${label}`);
+    assert.equal(G.willReplayCredits(restartedMidRun, sc), false, `credits replay ${label}`);
+    assert.equal(G.shouldShowTutorialPrompt(restartedMidRun, sc), true, `tutorial ${label}`);
+  }
+  assert.equal(G.shouldShowResumeOverlay(restartedMidRun, false), true, 'overlay up');
+  assert.equal(G.shouldShowResumeOverlay(restartedMidRun, true), false, 'skip_resume still wins');
+  assert.equal(G.shouldShowTitleScreen(restartedMidRun), true);
+});
+
+test('restarted run: the inline fallback in show.html.erb agrees on both configs', () => {
+  const erb = readFileSync(join(here, '../../app/views/break_escape/games/show.html.erb'), 'utf8');
+  const m = erb.match(/: \((skipResume \|\| [^\n]*)\)\) return;/);
+  assert.ok(m, 'fallback expression found');
+  const fallback = new Function('window', 'skipResume', `return (${m[1]});`);
+  for (const cfg of [restartedFresh, restartedMidRun]) {
+    assert.equal(!!fallback({ breakEscapeConfig: cfg }, false), !G.shouldShowResumeOverlay(cfg, false), JSON.stringify(cfg));
+  }
+});
+
 // ---- introduceScenario on a concluded game ----
 function setup(scenario, config) {
   const notes = [];
@@ -281,3 +317,12 @@ test('main.css styles the cover in the pixel font, above the HUD, with square ed
   assert.ok(!/border-radius|gradient/.test(rule[1]));
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*#credits-loading-cover::after \{ animation: none; \}/);
 });
+
+test('restarted credits run: the brief popup is raised, not suppressed (the load is not a credits replay)', async () => {
+  const { notes, briefs } = setup(scenarioWith('bond_visualiser', { show_scenario_brief: 'on_start', scenario_brief: BRIEF }), restartedFresh);
+  introduceScenario();
+  await settle();
+  assert.equal(notes.length, 1);
+  assert.equal(briefs.length, 1);
+});
+
