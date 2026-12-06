@@ -333,6 +333,32 @@ test('a refused room load (server 403) ends the wait at once: doorway fade, no 3
     assert.equal(await p, 'faded');
 });
 
+test('ensureLoaded asks for the far room speculatively; a skipped load (known locked) resolves at once and the NPC falls back', async () => {
+    const w = world({ dockLoaded: false });
+    const b = w.addNpc('guard');
+    const asked = [];
+    w.manager._walkEnv.loadRoom = (id, opts) => { asked.push([id, opts]); return Promise.resolve(); };   // the skip: resolves, no room
+    const t0 = w.clock;
+    const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+    for (let i = 0; i < 10; i++) await flush();
+    assert.deepEqual(asked[0], ['dock', { speculative: true }]);
+    assert.ok(w.clock - t0 < 1000, `waited ${w.clock - t0} ms`);
+    b.arrive();
+    assert.equal(await p, 'faded');
+});
+
+test('ensureLoaded: a rejected speculative load also ends the wait and falls back', async () => {
+    const w = world({ dockLoaded: false });
+    const b = w.addNpc('guard');
+    w.manager._walkEnv.loadRoom = () => Promise.reject(new Error('network'));
+    const t0 = w.clock;
+    const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+    for (let i = 0; i < 10; i++) await flush();
+    assert.ok(w.clock - t0 < 1000, `waited ${w.clock - t0} ms`);
+    b.arrive();
+    assert.equal(await p, 'faded');
+});
+
 test('a slow room load that finishes inside the wait still walks in', async () => {
     const w = world({ dockLoaded: false });
     const b = w.addNpc('guard');
