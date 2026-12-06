@@ -1,5 +1,5 @@
 // NPC talk portraits: an NPC without a declared spriteTalk is asked for <key>_talk.png. A redrawn
-// <key>_v2 sprite with no talk sheet of its own (11 keys, 60 scenario NPCs) used to ask for
+// <key>_v2 sprite with no talk sheet of its own used to ask for
 // <key>_v2_talk.png first, a 404 on every page load. It now goes straight to <key>_talk.png.
 // A sprite with no sheet at all is asked for once per URL and never logs console.error.
 // Run with: node test/js/person-chat-npc-talk-404.test.mjs
@@ -25,7 +25,7 @@ writeFileSync(join(dir, 'ui/pretext-chrome.js'), 'export function influenceTintF
 
 const C = '/break_escape/assets/characters/';
 const requests = [];
-const exists = new Set([C + 'male_office_worker_talk.png', C + 'kevin_park_talk.png', C + 'declared_talk.png']);
+const exists = new Set([C + 'male_office_worker_talk.png', C + 'kevin_park_talk.png', C + 'declared_talk.png', C + 'female_hacker_hood_v2_talk.png', C + 'hacker-talk.png', C + 'hacker-red-talk.png']);
 globalThis.window = globalThis;
 globalThis.document = { querySelector: () => null };
 globalThis.Image = class {
@@ -85,4 +85,20 @@ test('a declared spriteTalk is always the path asked for', async () => {
     const p = await render({ id: 'd', spriteSheet: 'male_office_worker_v2', spriteTalk: 'assets/characters/declared_talk.png' });
     assert.ok(p.spriteTalkImage);
     assert.deepEqual(requests, [C + 'declared_talk.png']);
+});
+
+test('an unlisted _v2 key with its own talk sheet asks for its own _v2_talk.png once', async () => {
+    requests.length = 0;
+    const p = await render({ id: 'h', spriteSheet: 'female_hacker_hood_v2' });
+    assert.ok(p.spriteTalkImage);
+    assert.deepEqual(requests, [C + 'female_hacker_hood_v2_talk.png']);
+});
+
+test('the legacy hyphen files for hacker and hacker-red resolve with one request each', async () => {
+    for (const key of ['hacker', 'hacker-red']) {
+        requests.length = 0;
+        const p = await render({ id: key, spriteSheet: key });
+        assert.ok(p.spriteTalkImage);
+        assert.deepEqual(requests, [C + key + '-talk.png']);
+    }
 });

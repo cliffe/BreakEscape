@@ -14,9 +14,10 @@ import { influenceTintFilter } from '../../ui/pretext-chrome.js';
 import { V2_USING_BASE_TALK } from '../../utils/player-avatar.js';
 import { backgroundRect, portraitRect, canvasBackingSize, containFit } from './person-chat-camera.js';
 
+// `_v2` sprite keys redrawn without a talk sheet of their own; they use the original's `_talk.png`.
+const BASE_TALK_SPRITES = new Set(V2_USING_BASE_TALK);
 // Sprite sheets with no derivable portrait (e.g. prop sprites like hospital beds).
 // Remembered after the first failed lookup so later conversations skip the 404s.
-const BASE_TALK_SPRITES = new Set(V2_USING_BASE_TALK);
 const spritesWithoutTalkImage = new Set();
 
 // First-choice talk path -> the path that finally loaded (after the _v2_talk -> _talk -> _headshot
@@ -377,7 +378,7 @@ export default class PersonChatPortraits {
             };
             // A `<key>_v2` sprite redrawn without a talk sheet of its own shows the original's
             // `<key>_talk.png`: go there directly instead of 404ing on `<key>_v2_talk.png` first
-            // (11 sprite keys, 60 scenario NPCs). player-avatar-talk.test.mjs checks the list.
+            // (the keys in V2_USING_BASE_TALK). player-avatar-talk.test.mjs checks the list.
             candidate = legacyMap[sprite]
                 || (BASE_TALK_SPRITES.has(sprite)
                     ? `assets/characters/${sprite.replace(/_v2$/, '')}_talk.png`
