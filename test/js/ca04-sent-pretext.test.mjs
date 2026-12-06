@@ -192,12 +192,15 @@ test('debrief concept panel: exactly one entry shows for each global state', () 
 
 test('mappings: 1 to 6 are unchanged, the four new ones are last, the globals are declared false', () => {
     const ms = thandiwe.eventMappings;
-    assert.equal(ms.length, 11);
+    assert.equal(ms.length, 12);
     assert.deepEqual(ms.slice(1, 7), OLD_MAPPINGS_1_TO_6);
-    assert.equal(ms[0].eventPattern, 'global_variable_changed:phish_exec_pa_landed');
-    assert.equal(ms[0].condition, 'value === true');
-    assert.equal(ms[0].completeTask, 'land_exec_pa');
-    assert.equal(ms[0].toast, undefined);
+    // [0] keeps its pattern and index (the drift check) but can no longer fire: the landing completion moved to [11]
+    assert.equal(ms[0].eventPattern, 'global_variable_changed:phish_exec_pa_attempts');
+    assert.equal(ms[0].condition, 'value < 0');
+    assert.equal(ms[11].eventPattern, 'global_variable_changed:phish_exec_pa_landed');
+    assert.equal(ms[11].condition, 'value === true');
+    assert.equal(ms[11].completeTask, 'land_exec_pa');
+    assert.equal(ms[11].toast, undefined);
     for (const g of Object.values(GLOBAL)) assert.strictEqual(scenario.globalVariables[g], false, g);
     for (const [i, p] of PRETEXTS.entries()) assert.deepEqual(ms[7 + i].setGlobal, { [GLOBAL[p]]: true });
     assert.equal(ms[9].toast, false);

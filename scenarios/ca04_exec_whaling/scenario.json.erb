@@ -911,8 +911,8 @@
           "currentKnot": "start",
           "eventMappings": [
             {
-              "eventPattern": "global_variable_changed:phish_exec_pa_landed",
-              "condition": "value === true",
+              "eventPattern": "global_variable_changed:phish_exec_pa_attempts",
+              "condition": "value < 0",
               "onceOnly": true,
               "completeTask": "land_exec_pa"
             },
@@ -993,6 +993,12 @@
               "onceOnly": true,
               "completeTask": "land_exec_pa",
               "toast": false
+            },
+            {
+              "eventPattern": "global_variable_changed:phish_exec_pa_landed",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "land_exec_pa"
             }
           ]
         },
