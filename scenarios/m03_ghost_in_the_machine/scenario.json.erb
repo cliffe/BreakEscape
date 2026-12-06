@@ -802,6 +802,18 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "room_entered:reception_lobby",
               "condition": "globalVars.clone_call_done === true && !!globalVars.ffion_night_story && globalVars.receptionist_ko !== true",
               "setVisible": false
+            },
+            {
+              "_comment": "A18 (m03 story rework), appended last (index rule): a day-knocked-out Ffion no longer lies at reception at night. The night-transition line already says 'before anyone wonders why the front desk is empty'. Hides when the night turn lands.",
+              "eventPattern": "global_variable_changed:clone_call_done",
+              "condition": "value === true && globalVars.receptionist_ko === true",
+              "setVisible": false
+            },
+            {
+              "_comment": "A18 reload twin (same pattern as the NO-21 twin above: setVisible is idempotent, not onceOnly): a reload in reception at night keeps her gone.",
+              "eventPattern": "room_entered:reception_lobby",
+              "condition": "globalVars.clone_call_done === true && globalVars.receptionist_ko === true",
+              "setVisible": false
             }
           ],
           "rfidCard": {
@@ -1775,7 +1787,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "Training Lab Runbook",
               "takeable": true,
               "readable": true,
-              "text": "NIGHT TEAM RUNBOOK -- TRAINING LAB\n\n1. nmap the lab network from the server room terminal. A scan shows you what's on it.\n2. The FTP box runs ProFTPD 1.3.3c, the trojaned 2010 build. Anonymous login works; nothing that matters lives in the anonymous folder.\n3. The web host serves the price list. It used to be plain ROT13; Sable has put it on her own shift and mails the number to clients. There are twenty-five possible keys, so ROT13 Brute Force on the CyberChef laptop will list them all.\n4. The legacy build runs distcc. Nobody touches it without Sable's sign-off."
+              "text": "NIGHT TEAM RUNBOOK -- TRAINING LAB\n\n1. nmap the lab network from the server room terminal. A scan shows you what's on it.\n2. The FTP box runs ProFTPD 1.3.3c, the trojaned 2010 build. Anonymous login works; nothing that matters lives in the anonymous folder.\n3. The web host serves the price list. It used to be plain ROT13; Sable has put it on her own shift and mails the number to clients.\n4. The legacy build runs distcc. Nobody touches it without Sable's sign-off."
             },
             {
               "type": "notes",
@@ -2084,7 +2096,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "postitNote": "IT reset: Surname plus the year the firm was founded. Change it!",
           "showPostit": true,
           "difficulty": "medium",
-          "observations": "Victoria Sterling's executive computer, password protected. A helpdesk slip is stuck to the monitor: your password was reset to the house default, surname plus the year we were founded. Please change it at next login. It doesn't look as if she did.",
+          "observations": "Victoria Sterling's executive computer, password protected. IT reset it on Tuesday, and she hasn't been back to change it.",
           "contents": [
             {
               "type": "text_file",
@@ -2116,7 +2128,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "position": "as-type:exec_desk_drawer",
           "takeable": false,
           "locked": false,
-          "observations": "A shallow compartment under the top drawer of Sterling's desk, not locked. She did not expect anyone to go through her desk.",
+          "observations": "A shallow compartment under the top drawer, not locked. Whatever she packed on Tuesday, she left this.",
           "contents": [
             {
               "type": "text_file",

@@ -20,6 +20,8 @@ VAR roster_seen = false
 VAR usb_seen = false
 VAR lore_directive_found = false
 VAR victoria_fate = ""
+// A12: synced. The briefing approach pick shapes the order of HaX's progress lines.
+VAR player_approach = ""
 // Pass 4 (fix 8): set here when the player tells HaX what the decoded drive says.
 // Gates nothing; the debrief says "you decoded it" only when it is true.
 VAR directive_decoded = false
@@ -427,6 +429,10 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
     }
     -> report_end
 }
+// A12: a thorough player hears the paper-trail nudge first; the others hear it after the flags.
+{ player_approach == "cautious" and not (draft_seen or roster_seen or usb_seen):
+    Sterling's office is still unread, if you want her paper as well as her servers.
+}
 { flag_scan_submitted and flag_ftp_submitted and flag_http_submitted:
     Recon, FTP and pricing are in. Just distcc left -- that's the logs, that's the case.
 - else:
@@ -439,7 +445,7 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
 { (usb_seen or lore_directive_found) and not directive_decoded:
     That drive's still unread. The CyberChef workstation's in the server room.
 }
-{ not (draft_seen or roster_seen or usb_seen):
+{ player_approach != "cautious" and not (draft_seen or roster_seen or usb_seen):
     Sterling's office is still unread, if you want her paper as well as her servers.
 }
 { guard_knocked_out:
