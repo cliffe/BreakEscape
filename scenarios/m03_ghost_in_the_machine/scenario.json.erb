@@ -269,7 +269,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "_comment": "Pass 5 blind (B-2): the reader refusal needs an on-screen cue, not only a phone text. HaX's door_unlock_attempt mapping on the conference reader unlocks this (toast and panel); closing_debrief completes it when clone_reception_badge completes (clone or KO). It opens on the first reader refusal (door_unlock_attempt) or when the briefing explains the cloner (cloner_explained). Optional.",
           "taskId": "copy_staff_badge",
           "title": "Copy the receptionist's staff badge with your cloner",
-          "description": "The reader wants a staff badge. The receptionist wears one on her lanyard, and the cloner reads a badge from arm's length. Stand close, talk to her and lean in by the lanyard.",
+          "description": "The reader wants a staff badge. The receptionist wears one on her lanyard, and the cloner copies a badge from a few centimetres. Stand close, talk to her and lean in by the lanyard.",
           "type": "custom",
           "status": "locked",
           "optional": true
@@ -293,7 +293,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "_comment": "Pass 5 (R1-1): after the card is saved (or Sterling is knocked out) the list used to go empty and players stood still. Unlocked by HaX's objective_task_completed:clone_rfid_card mapping (every route completes that task); completed by HaX's clone_call_done mapping when the night scene closes.",
           "taskId": "leave_until_dark",
           "title": "Step out to the main hallway to end the day",
-          "description": "Leaving the conference room ends the afternoon at once: you walk out with the visitors and come back once the building has shut. Finish anything you want to do by daylight first.",
+          "description": "Leaving the conference room ends the afternoon: you sign out and come back once the building has shut. Finish anything you want to do by daylight first.",
           "type": "custom",
           "status": "locked"
         }
@@ -302,7 +302,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     {
       "aimId": "act2_breach_server_room",
       "title": "Breach The Server Room",
-      "description": "After hours, emulate Victoria's keycard at the server room door, get onto the training network, and pull the evidence that ties Zero Day to St. Catherine's.",
+      "description": "After hours, emulate Sterling's keycard at the server room door, get onto the training network, and pull the evidence that ties Zero Day to St. Catherine's.",
       "status": "locked",
       "order": 1,
       <%# P1-6: act 2 opens on the night turn, not the instant act 1 completes in
@@ -363,7 +363,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "_comment": "P1-8: completes on READING the printed transaction log (its onRead sets transaction_log_read), not on the distcc flag submission, which removes the duplicate tick and gives the reveal its own visible beat. Pass 2 blind fixes (B F8): HaX's revelation call reads the same log out, so the end of that call (revelation_heard) completes it too.",
           "taskId": "find_operational_logs",
           "title": "Find out what the transaction log says",
-          "description": "The drop-site prints Zero Day's transaction log when the distcc flag lands. Read it, or take HaX's call about it. It names GHOST and St. Catherine's",
+          "description": "The drop-site prints Zero Day's transaction log when the distcc flag lands. Read it, or take HaX's call about it.",
           "type": "custom",
           "status": "active"
         }
@@ -383,8 +383,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
       "tasks": [
         {
           "taskId": "access_victoria_computer",
-          "title": "Crack Victoria's office computer",
-          "description": "Crack the password on Victoria Sterling's executive office computer",
+          "title": "Crack Sterling's office computer",
+          "description": "Crack the password on Sterling's executive office computer",
           "type": "unlock_object",
           "targetObject": "victoria_computer",
           "status": "active"
@@ -437,7 +437,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
         {
           "taskId": "decode_whiteboard",
           "title": "Decode the night team's whiteboard",
-          "description": "The note on the server room whiteboard is scrambled. Read it, then run it through the CyberChef workstation until it makes sense. It sits with the wall safe it is about.",
+          "description": "The note on the server room whiteboard is scrambled. Run it through the CyberChef workstation until it reads.",
           "type": "custom",
           "status": "active",
           "optional": true
@@ -486,7 +486,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     {
       "aimId": "moral_choices",
       "title": "Settle Accounts",
-      "description": "Sterling signed the sale. Go and face her.",
+      "description": "Sterling signed the sale. Decide what happens to her.",
       "status": "locked",
       "order": 5,
       "missionConclusion": true,
@@ -843,7 +843,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
 <%# Slice 5 spoken lines (DIALOGUE_SAMPLE.md, clips 1 to 8 and 17 to 27). Exchanges are heard once; each gate keeps them to the afternoon with all three staff on their feet. %>
           "chatterCooldownMin": 2,
           "chatter": {
-            "coffee": ["Van's on a yellow line. Two minutes.", "Three sites today. This is my lunch.", "Milk's off again. Who buys the milk?", "Cardiff traffic's worse than Leeds."],
+            "coffee": ["Bench room's full again. Sofa it is.", "Van's in for its MOT. Day on the sofa.", "Milk's off again. Who buys the milk?", "Cardiff traffic's worse than Leeds."],
             "cooler": ["Eight years in vans. I live on water.", "The cups have walked off again.", "Locked my screen. Old habit, that.", "Last site had no signal at all."]
           },
           "exchanges": [
@@ -904,7 +904,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             { "_comment": "R1 mapped breaks (plan section 3). Coffee break: closing the chat with Ffion sends Yusuf for a coffee (Zainab follows, mapping on her). Cooler coupling: Zainab starting the cooler brings him.",
               "eventPattern": "conversation_closed:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && !globalVars.wh_staff_upset", "delayMs": 2000, "cooldown": 120000, "needs": { "set": { "caffeine": 20 } } },
             { "eventPattern": "npc_use_started:hallway_cooler", "condition": "data.npcId === 'zainab_hussain' && globalVars.mission_phase !== 'act2_infiltration' && !globalVars.wh_staff_upset", "delayMs": 2000, "cooldown": 150000, "needs": { "set": { "thirst": 20 } } },
-            { "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && globalVars.clone_call_done !== true && !globalVars.zainab_ko && !globalVars.yusuf_ko", "onceOnly": true, "bark": "Zainab, ring someone. Now." }
+            { "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && globalVars.clone_call_done !== true && !globalVars.zainab_ko && !globalVars.yusuf_ko", "onceOnly": true, "bark": "Ffion? Ffion! Zainab, get the first-aid kit." }
           ],
           "observations": "A WhiteHat senior consultant in the club chair, waiting for a client who is running late."
         },
@@ -1014,7 +1014,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "setGlobal": { "conference_reader_tried": true, "staff_badge_task_shown": true },
               "unlockTask": "copy_staff_badge",
-              "sendTimedMessage": { "delay": 1500, "message": "That reader wants a staff badge. The cloner in your kit copies one from arm's length. Talk to the receptionist and lean in by her lanyard." }
+              "sendTimedMessage": { "delay": 1500, "message": "That reader wants a staff badge. Your cloner copies one from a few centimetres. Talk to the receptionist and get close to her lanyard." }
             },
             {
               "_comment": "Pass 4 round 2: delay 0 so the warning lands as the player walks in, before they reach the guard or the door. exec_wing_entered lets the debrief tell 'never went near him' from 'went near him and never got caught'. P1-21: condition makes this disjoint from the hear_debrief backstop on the same pattern.",
@@ -1047,20 +1047,20 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "card_emulated",
               "condition": "data.success === false && data.cardName === 'Staff Access Badge'",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "That's the reception badge. The server room reader wants Sterling's executive card." }
+              "sendTimedMessage": { "delay": 1500, "message": "That's the staff badge. The server room reader wants Sterling's executive card." }
             },
             {
               "_comment": "Pass 4: a receptionist KO leaves the badge on the floor, not in the cloner (the task completes later, when the door opens).",
               "eventPattern": "global_variable_changed:reception_badge_cloned",
               "condition": "value === true && globalVars.receptionist_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Reception badge is in the cloner. Emulate it at the conference room reader." }
+              "sendTimedMessage": { "delay": 1500, "message": "Staff badge is in the cloner. Emulate it at the conference room reader." }
             },
             {
               "eventPattern": "npc_ko:ffion_rees",
               "condition": "globalVars.mission_phase !== 'act2_infiltration'",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "The receptionist's down. Her staff badge will be on the floor by her if you still need it. And an empty front desk gets noticed. Sterling will notice." }
+              "sendTimedMessage": { "delay": 2500, "message": "The receptionist's down. Her staff badge will be on the floor by her if you still need it. Sterling will notice an empty front desk." }
             },
             {
               "_comment": "P3-15: at night the desk is empty anyway, so no 'Sterling will notice'.",
@@ -1088,7 +1088,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:victoria_card_cloned",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "skipIfGlobal": "clone_call_done", "message": "Card's saved. Thank her. Once you step out into the hallway the day's over: you leave with the visitors." }
+              "sendTimedMessage": { "delay": 2500, "skipIfGlobal": "clone_call_done", "message": "Card's saved. Thank her and go. Once you're in the hallway the afternoon's over, and you come back after dark." }
             },
             {
               "_comment": "P1-8/P1-18: reading the printed transaction log completes find_operational_logs (its own visible beat). onRead on the drop-site log item sets transaction_log_read.",
@@ -1170,7 +1170,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "objective_task_completed:submit_network_scan_flag",
               "onceOnly": true,
               "setGlobal": { "flag_scan_submitted": true },
-              "sendTimedMessage": { "delay": 2000, "message": "Scan's in. That's their lab mapped. One of those services should look familiar: the FTP server runs the build that opened St. Catherine's." }
+              "sendTimedMessage": { "delay": 2000, "message": "Scan's in. The FTP server on their lab runs the same build that opened St. Catherine's." }
             },
             {
               "_comment": "Story pass (flag 2 STRONG): the note says they rehearse St. Catherine's 'before every healthcare job', so there is a next hospital on Danny's survey. HaX points at Danny while he can still be asked (m03_danny_choice.ink next_job sets danny_named_sites; the debrief and credits read it). Two disjoint mappings on danny_ko (globalVarOnKO, so it covers a KO before or after talking); each sets flag_ftp_submitted.",
@@ -1193,7 +1193,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.draft_seen === true",
               "onceOnly": true,
               "setGlobal": { "flag_http_submitted": true },
-              "sendTimedMessage": { "delay": 2000, "message": "Price list's in, unlocked with Sterling's own shift. Worth reading the healthcare line: it carries a forty per cent premium." }
+              "sendTimedMessage": { "delay": 2000, "message": "Price list's in, decoded with the shift from Sterling's mail. Read the healthcare line." }
             },
             {
               "_comment": "P3-3: a text that opens the revelation call when clicked (m02 A7 pattern), so the drop-site isn't closed under the player. revelation_heard is still set at the end of the call, so the all-flags text still waits for it.",
@@ -1263,13 +1263,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:night_confrontation_ready",
               "condition": "value === true && globalVars.victoria_ko !== true && globalVars.revelation_heard === true && globalVars.danny_fate === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Everything's off their network. Sterling's waiting in the conference room. Want a say in Danny Foster's fate? His office is in the executive wing -- go there first, then her." }
+              "sendTimedMessage": { "delay": 4000, "message": "Everything's off their network. Sterling's still in the conference room. Want a say in Danny Foster's fate? His office is in the executive wing -- go there first, then her." }
             },
             {
               "eventPattern": "global_variable_changed:night_confrontation_ready",
               "condition": "value === true && globalVars.victoria_ko !== true && globalVars.revelation_heard === true && globalVars.danny_fate !== ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Everything's off their network. Sterling's waiting in the conference room. She's your last move." }
+              "sendTimedMessage": { "delay": 4000, "message": "Everything's off their network. Sterling's still in the conference room. She's your last move." }
             },
             <%# Victoria KO. Keyed on npc_ko:<id>. In pass 2 globalVarOnKO did not emit a
                 change event, so handlers on global_variable_changed:victoria_ko never
@@ -1306,7 +1306,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "completeTask": "victoria_choice_made",
               "unlockTask": "call_in_after_sweep",
-              "sendTimedMessage": { "delay": 2500, "message": "She's down. Finish the sweep and get out. Call me when you want bringing in." }
+              "sendTimedMessage": { "delay": 2500, "message": "She's down. Finish your sweep, then call me and I'll bring you in." }
             },
             {
               "_comment": "Day-KO path. Settling her fate the instant the last flag lands would fire the debrief on top of the revelation call and the drop-site, so the texts wait for the revelation call and the player calls in when ready. P1-7: danny_fate variants.",
@@ -1326,13 +1326,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:revelation_heard",
               "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. Sterling's waiting in the conference room. Want a say in Danny Foster's fate? His office is in the executive wing -- go there first, then her." }
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. Sterling's still in the conference room. Want a say in Danny Foster's fate? His office is in the executive wing -- go there first, then her." }
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
               "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. Sterling's waiting in the conference room. She's your last move." }
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. Sterling's still in the conference room. She's your last move." }
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
@@ -1393,16 +1393,16 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration'", "onceOnly": true, "setGlobal": { "wh_staff_upset": true } },
             { "_comment": "R2: witnessed only when a staffer is on their feet to see it (both KO'd means nobody saw). HaX's text (plan section 2) goes with the same test; wording as approved in DIALOGUE_SAMPLE.md.",
               "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && !globalVars.zainab_ko", "onceOnly": true, "setGlobal": { "wh_staff_witnessed": true },
-              "sendTimedMessage": { "delay": 6500, "message": "Reception had company. Get the badge and get out." } },
+              "sendTimedMessage": { "delay": 6500, "message": "Her colleagues saw that. Get the badge and get through that door before anyone rings Sterling." } },
             { "_comment": "R2: the other branch of the same test (the validator's condition grammar has no ||): Zainab down, Yusuf still up.",
               "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && globalVars.zainab_ko && !globalVars.yusuf_ko", "onceOnly": true, "setGlobal": { "wh_staff_witnessed": true },
-              "sendTimedMessage": { "delay": 6500, "message": "Reception had company. Get the badge and get out." } },
+              "sendTimedMessage": { "delay": 6500, "message": "Her colleagues saw that. Get the badge and get through that door before anyone rings Sterling." } },
             { "eventPattern": "global_variable_changed:wh_staff_attacked", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Leave the staff alone. You're here to clone cards, not start fights." } },
               { "_comment": "Server trust S9 (review m1): a pickup-set latch for the relayed item, so the re-offer does not rest on the has_* sync alone. Appended last (index rule).", "eventPattern": "item_picked_up:keycard", "condition": "data.itemId === 'relayed_executive_keycard'", "onceOnly": true, "setGlobal": { "relay_card_received": true } },
             { "_comment": "Story pass m5 (flag 3): the original flag-3 mapping now needs draft_seen, so its text can say the shift was Sterling's own. This neutral twin, appended last (index rule), covers a player who decoded the price list another way and sets flag_http_submitted, which the guarded mapping would skip.",
               "eventPattern": "objective_task_completed:submit_http_flag", "condition": "globalVars.draft_seen !== true", "onceOnly": true, "setGlobal": { "flag_http_submitted": true },
-              "sendTimedMessage": { "delay": 2000, "message": "Price list's in. Worth reading the healthcare line: it carries a forty per cent premium." } }
+              "sendTimedMessage": { "delay": 2000, "message": "Price list's in. Read the healthcare line." } }
           ]
         },
         {
