@@ -1,0 +1,13 @@
+{
+  "key": "f1b2817620f5f89dfc848ea6aa0966a7",
+  "npc": "narrator",
+  "text": "Her desk phone starts ringing. She snatches it up and turns away.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T23:29:42Z"
+}

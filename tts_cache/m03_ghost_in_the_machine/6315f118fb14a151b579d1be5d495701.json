@@ -1,0 +1,13 @@
+{
+  "key": "6315f118fb14a151b579d1be5d495701",
+  "npc": "agent_nightshade",
+  "text": "The cloner reads a card from a few centimetres. A staff badge on factory keys copies in seconds.",
+  "voice": "Enceladus",
+  "style": "SAFETYNET's technical analyst. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Calm, precise, technically fluent; a colleague you trust.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T23:28:51Z"
+}

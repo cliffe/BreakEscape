@@ -1,0 +1,13 @@
+{
+  "key": "a592cefa42913bee5c8fcfd9b22aace1",
+  "npc": "closing_debrief",
+  "text": "Our people read the Architect's directive off your drive. Command has been working from it since first thing.",
+  "voice": "Aoede",
+  "style": "Professional intelligence handler in debrief. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. A seasoned professional who has done this a hundred times. Quick, clipped and businesslike because time is short, yet completely unflustered; the urgency is in the pace, never in the voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T23:30:04Z"
+}
