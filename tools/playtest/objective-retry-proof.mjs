@@ -1,7 +1,11 @@
 // Live proof for the objective completion retry (OBJECTIVE_RETRY_PLAN, slice 2).
 //   node tools/playtest/objective-retry-proof.mjs --port <port> --game <id> --mode <mode> [--out <file>]
-// Modes: abort | 5xx | 429 | 429two | unlock-object | reload | reload-door | reload-safe
+// Modes: abort | 5xx | 429 | 429two | unlock-object | reload | reload-door | reload-safe | reload-start
 // reload-safe (the unlock_object reload heal) needs the room payload's locked:false reconcile; reload-door the unlock_room one.
+// An unlock_object task heals when the object's ROOM payload loads, not on page load: reload-safe reloads into the start room,
+// records that the task is still unticked, walks into the safe's room and expects completion within 15 s of that, with the
+// completion POST after the room request. reload-start proves the boot room: run it on a FRESH game of scenario
+// test-tesseract-probes (start room probe_room holds pin_safe, PIN in the scenario, task unlock_pin_safe); it heals on load with no input.
 // Options: --retry-after N (429 mode answers with that header; the engine adds 0 to 20 per cent plus 0 to 2 s), --shots <dir>.
 // A mode that cannot run its checks prints RESULT <mode>: SKIPPED and exits 3, never "all checks passed".
 // Each mode needs a FRESH game of scenarios/test_objectives (tools/playtest/new-game.sh test_objectives).
@@ -63,7 +67,13 @@ async function ready(page) {
 // ---- request log for the complete-task route ----
 const reqLog = []; // { t, taskId, status|'FAILED', body }
 const taskPathRe = new RegExp(`^/break_escape/games/${game}/objectives/tasks/([^/]+)$`);
+const roomLog = []; // { t, room } GET .../room/<id> responses' requests
+const roomPathRe = new RegExp(`^/break_escape/games/${game}/room/([^/]+)$`);
 function watch(page) {
+  page.on('request', (req) => {
+    const m = req.method() === 'GET' && roomPathRe.exec(new URL(req.url()).pathname);
+    if (m) roomLog.push({ t: Date.now(), room: m[1] });
+  });
   page.on('response', async (r) => {
     const req = r.request();
     const m = req.method() === 'POST' && taskPathRe.exec(new URL(r.url()).pathname);
@@ -274,18 +284,20 @@ async function modeTwo(page) {
     check((await taskStatus(page, 'unlock_office')) === 'completed' && (await taskStatus(page, 'explore_reception')) === 'completed', 'both queued tasks completed after unblocking');
     // after every 429, the next request of ANY task must be >= 5.0 s later
     const all = reqLog.filter((r) => r.status !== 'FAILED').sort((x, y) => x.t - y.t);
-    // Event-triggered drains (an /unlock, a success, an enter_room flush) post at once by design; the wait applies to the timed drain, so only 429s from the first unlock_office request on are judged.
-    const firstUnlock = all.findIndex((r) => r.taskId === 'unlock_office');
+    // Every 429 is judged, event-triggered phase included. The one exemption: the next request is the first of its
+    // task (a new task's first attempt is sent at once by design, not a re-post).
+    const firstOf = new Set();
+    const isFirst = all.map((r) => { const f = !firstOf.has(r.taskId); firstOf.add(r.taskId); return f; });
     for (let i = 0; i < all.length - 1; i++) if (all[i].status === 429) {
-      if (i < firstUnlock) { log(`  (not judged: event-triggered phase) 429 #${i} ${all[i].taskId} -> next ${all[i + 1].taskId} ${((all[i + 1].t - all[i].t) / 1000).toFixed(2)} s later`); continue; }
       const d = (all[i + 1].t - all[i].t) / 1000;
+      if (isFirst[i + 1]) { log(`  (exempt: first request of its task) 429 #${i} ${all[i].taskId} -> ${all[i + 1].taskId} ${d.toFixed(2)} s later`); continue; }
       log(`  after 429 #${i} (${all[i].taskId}) the next request is ${all[i + 1].taskId} ${all[i + 1].status} ${d.toFixed(2)} s later`);
       check(d >= 5.0, `request after a 429 waited at least 5.0 s (${d.toFixed(2)} s)`);
     }
   } finally { clearInterval(sampler); state.blocking = false; }
 }
 
-async function modeReloadGeneric(page, taskId, open, label) {
+async function modeReloadGeneric(page, taskId, open, label, enter = null) {
   state.kind = 'abort'; state.taskId = taskId; state.blocking = true; state.hits = 0;
   await open();
   check(await until(() => state.hits >= 4, 6000), `blocked: the first attempt made ${state.hits} POSTs for ${taskId}`);
@@ -293,12 +305,30 @@ async function modeReloadGeneric(page, taskId, open, label) {
   const THROUGH = process.argv.includes('--block-through');
   if (!THROUGH) { state.blocking = false; await page.unroute(routePred, routeHandler); }
   log(`  reloading ${ts()} (${THROUGH ? 'still blocking through the reload' : 'unblocked before the reload'})`);
+  const tReload = Date.now();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await ready(page);
   const tr = ts();
   log(`  reload ready ${tr}; ${taskId}=${await taskStatus(page, taskId)}; POST hits for it while blocked since start: ${state.hits}`);
   if (THROUGH) { await sleep(3000); log(`  3 s after load, still blocked: ${taskId}=${await taskStatus(page, taskId)} hits=${state.hits}`); state.blocking = false; log(`  stopped blocking ${ts()}`); }
   await shot(page, 'after-reload');
+  if (enter) {
+    // An unlock_object task heals when the object's room payload loads; the player boots into the start room.
+    // That the task is unticked now is the documented limit, recorded, not a failure.
+    await sleep(2500);
+    log(`  documented limit: before entering ${enter} ${taskId}=${await taskStatus(page, taskId)} (heals when the object's room loads)`);
+    const tEnter = Date.now();
+    await walkIn(page, enter);
+    const done = await until(async () => (await taskStatus(page, taskId)) === 'completed', 15000, 250);
+    log(`  ${label}: ${taskId} ${done ? 'completed' : 'NOT completed'} ${((Date.now() - tEnter) / 1000).toFixed(1)} s after entering ${enter}`);
+    log(`  panel: ${JSON.stringify(await panelRow(page, taskId))}`);
+    await shot(page, 'after-enter');
+    check(done, `${label}: ${taskId} completes within 15 s of entering ${enter} after a real reload`);
+    const roomReq = roomLog.filter((x) => x.room === enter && x.t >= tReload).map((x) => x.t)[0];
+    const post = reqLog.filter((x) => x.taskId === taskId && x.status === 200 && x.t >= tReload).map((x) => x.t)[0];
+    check(roomReq !== undefined && post !== undefined && post >= roomReq, `${label}: the completion POST comes after the ${enter} room request`);
+    return;
+  }
   // Ends as soon as the task completes (about 15 s at most on success); a failure waits the full bound.
   const first = await until(async () => (await taskStatus(page, taskId)) === 'completed', 15000, 250) ? ts() : null;
   log(`  ${label}: ${taskId} first seen completed with no input: ${first || 'NOT within 15 s'}`);
@@ -316,13 +346,19 @@ async function modeReloadSafe(page) {
   const rcRaw = await page.evaluate(() => JSON.stringify(window.__test.roomContents('office1')));
   const SAFE_ID = (/"(?:id|entityId)":"([^"]*safe[^"]*)"/i.exec(rcRaw) || [])[1] || 'office_safe';
   log('  safe id used (name only; code not logged):', SAFE_ID);
-  await modeReloadGeneric(page, 'unlock_safe', async () => { await openWithPin(page, SAFE_ID, false, '0000'); }, 'reload-safe');
+  await modeReloadGeneric(page, 'unlock_safe', async () => { await openWithPin(page, SAFE_ID, false, '0000'); }, 'reload-safe', 'office1');
+}
+async function modeReloadStart(page) {
+  if (!/probe_room|pin_safe/.test(await page.evaluate(() => JSON.stringify(Object.keys(window.gameScenario?.rooms || {}))))) { skipped = 'not a test-tesseract-probes game'; return; }
+  state.blocking = false; state.taskId = 'unlock_pin_safe';
+  await modeReloadGeneric(page, 'unlock_pin_safe', async () => { await openWithPin(page, 'pin_safe', true, '4821'); }, 'reload-start');
 }
 
 const MODES = {
   '429two': modeTwo,
   'reload-door': modeReloadDoor,
   'reload-safe': modeReloadSafe,
+  'reload-start': modeReloadStart,
   abort: (p) => modeFailure(p, 'abort'),
   '5xx': (p) => modeFailure(p, '5xx'),
   '429': (p) => modeFailure(p, '429'),
