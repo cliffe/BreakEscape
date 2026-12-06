@@ -448,7 +448,231 @@ MODES['not-saved'] = async () => {
   check(sameList(storedTexts(st, TX), pg[TX].texts) && dupCount(storedRows(st, TX)) === 0, 'stored thread equals the page, no duplicate row');
   await s.close();
 };
+// ---- calls helpers ----
+const banner = (s) => s.page.evaluate(() => Array.from(document.querySelectorAll('.incoming-call')).map((e) => e.innerText.replace(/\n/g, ' / ')));
+const bannerUp = async (s, ms = 15000) => until(async () => (await banner(s)).length > 0, ms, 250);
+async function answerAndGoodbye(s) {
+  await s.page.click('.incoming-call-answer');
+  await s.page.waitForSelector('.phone-messages-container', { timeout: 10000 });
+  await choose(s, 'Goodbye');
+  await sleep(1500);
+  await closePhone(s);
+}
+const defer = () => { let res; const p = new Promise((r) => { res = r; }); return { p, res }; };
+const puts4 = (s, m, id) => s.since(m).filter((p) => p.phone && id in p.phone);
+
+MODES.calls = async () => {
+  const s = await baseGame(0);
+  const FC = 'caller_forced'; const VM = 'caller_voicemail';
+  // 1. a change to the call slot only goes as a pendingCall field delta
+  let m = s.mark();
+  await lever(s, 'lever_forced');
+  check(await bannerUp(s), 'the forced call rings (banner up)');
+  await syncNow(s); await quiet(s);
+  const p1 = puts4(s, m, FC)[0];
+  check(!!p1 && isDelta(p1.phone[FC]), `the ring's slot goes as a delta (${p1 ? kindOf(p1.phone[FC]) : 'none'})`);
+  if (p1) {
+    const d = p1.phone[FC]; const extra = Object.keys(d).filter((k) => !['seq', 'after', 'pendingCall'].includes(k));
+    check(extra.length === 0 && d.pendingCall && !('add' in d), `only seq, after and pendingCall are in it (extra keys: ${extra.join(',') || 'none'}); ${p1.phoneBytes} B`);
+  }
+  // 2. reload while the forced call rings: the ring resumes
+  const beforeRows = (await readPhone(s))[FC].rows;
+  m = s.mark();
+  await s.reload();
+  check(await bannerUp(s, 20000), 'after the reload the forced call rings again');
+  await syncNow(s); await quiet(s);
+  const afterPuts = puts4(s, m, FC);
+  log(`  after the reload: ${afterPuts.map((p) => kindOf(p.phone[FC]) + ' ' + p.phoneBytes + ' B').join(' | ') || 'no PUT carried the contact'}`);
+  check(afterPuts.every((p) => isDelta(p.phone[FC]) && !(p.phone[FC].add || []).length), 'any phoneState the reload sends for it is a slot-only delta (the resume rewrites the slot), never a thread');
+  check((await readPhone(s))[FC].rows === beforeRows, `its thread is unchanged by the reload (${beforeRows} rows)`);
+  let stored = await readStored(s);
+  check(!!stored.state[FC]?.pendingCall?.forced?.length, 'the stored slot still holds the forced call');
+  // a second reload with the call still ringing
+  await s.reload();
+  check(await bannerUp(s, 20000), 'a second reload: it rings again');
+  // 3. voicemail: ring the withheld caller, let it go unanswered, reload while it is held
+  await answerAndGoodbye(s).catch((e) => log('  note: ' + String(e).slice(0, 120)));
+  await syncNow(s); await quiet(s);
+  m = s.mark();
+  await s.page.evaluate(() => window.eventDispatcher.emit('ring_voicemail', {})); // no lever exists for it; a game event, as a lever's emit_event is
+  check(await bannerUp(s, 8000), 'the withheld caller rings');
+  await sleep(1500);
+  await syncNow(s); await quiet(s);
+  const slotPut = puts4(s, m, VM).find((p) => isDelta(p.phone[VM]) && p.phone[VM].pendingCall);
+  check(!!slotPut && !(slotPut.phone[VM].add || []).length, `the withheld caller's slot goes as a field delta (${slotPut ? slotPut.phoneBytes + ' B' : 'none'})`);
+  stored = await readStored(s);
+  log(`  held slot: ${JSON.stringify(stored.state[VM]?.pendingCall)?.slice(0, 200)}`);
+  m = s.mark();
+  await s.reload(); await sleep(4000); await syncNow(s); await quiet(s);
+  let pg = await readPhone(s); stored = await readStored(s);
+  const vmTexts = pg[VM].texts;
+  log(`  after reload: ${VM} rows ${JSON.stringify(vmTexts)}`);
+  check(vmTexts.some((t) => /^call\|Voicemail/.test(t)), 'the voicemail is listed in the thread after the reload');
+  check(sameList(storedTexts(stored, VM), vmTexts), 'the stored thread equals the page after the reload');
+  const m2 = s.mark();
+  await s.reload(); await sleep(3000); await syncNow(s); await quiet(s);
+  pg = await readPhone(s); stored = await readStored(s);
+  check(sameList(pg[VM].texts, vmTexts) && sameList(storedTexts(stored, VM), vmTexts), 'a second reload lists the same voicemail rows, none repeated');
+  check(puts4(s, m2, VM).every((p) => !isWhole(p.phone[VM])), 'nothing was resent whole for it on that reload');
+  await s.close();
+};
+
+MODES['two-tabs'] = async () => {
+  const g = newGame('test_phone_calls', ['--set', 'briefing_played=true']);
+  const ctx = await browser.newContext({ viewport: { width: 1200, height: 800 } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch (e) { /* none */ } });
+  const A = new Session('A', g.id, g.port); const B = new Session('B', g.id, g.port);
+  await A.open(ctx); await helloOnce(A); await syncNow(A); await quiet(A);
+  await B.open(ctx); // loads after A saved: both start from the same stored thread
+  const st0 = await readStored(B); const seq0 = st0.seq?.[TX];
+  log(`  both tabs hold the thread at cursor ${seq0}`);
+  const mA = A.mark(); const mB = B.mark();
+  await helloOnce(A); await syncNow(A); await quiet(A);
+  const a1 = A.since(mA).find((p) => p.phone && TX in p.phone);
+  check(!!a1 && isDelta(a1.phone[TX]) && !a1.answer?.phoneResync, `tab A's text goes as an accepted delta (${a1 ? kindOf(a1.phone[TX]) : 'none'})`);
+  const rowsA = (await readPhone(A))[TX].texts;
+  await helloOnce(B); await syncNow(B); await quiet(B, 3000);
+  const bp = B.since(mB).filter((p) => p.phone && TX in p.phone);
+  log(`  tab B's PUTs: ${bp.map((p) => kindOf(p.phone[TX]) + (p.answer?.phoneResync ? ' ->resync' : '')).join(' | ')}`);
+  const refused = bp.filter((p) => p.answer?.phoneResync?.includes(TX));
+  check(refused.length === 1 && isDelta(refused[0].phone[TX]), 'tab B: exactly one phoneResync, on its delta');
+  check(bp.some((p) => isWhole(p.phone[TX]) && p.answer?.phoneSeq?.[TX]), 'tab B then sent the whole form and it was stored');
+  const stored1 = await readStored(B); const pgB = (await readPhone(B))[TX].texts;
+  check(sameList(storedTexts(stored1, TX), pgB), `stored thread equals tab B's thread exactly (${pgB.length} rows), no rows of tab A interleaved`);
+  check(dupCount(storedRows(stored1, TX)) === 0, 'no duplicate rows stored');
+  // equal-cursor step: A's cursor equals the server's now, only the fingerprint differs
+  const cursorA = await A.page.evaluate((id) => window.npcManager._phoneAck?.get(id)?.seq ?? null, TX).catch(() => null);
+  log(`  tab A's cursor ${cursorA}, the server's ${stored1.seq?.[TX]}`);
+  const mA2 = A.mark();
+  await helloOnce(A); await syncNow(A); await quiet(A, 3000);
+  const ap = A.since(mA2).filter((p) => p.phone && TX in p.phone);
+  log(`  tab A's PUTs: ${ap.map((p) => kindOf(p.phone[TX]) + (p.answer?.phoneResync ? ' ->resync' : '')).join(' | ')}`);
+  check(ap.length >= 2 && isDelta(ap[0].phone[TX]) && ap[0].answer?.phoneResync?.includes(TX), 'tab A: its next text is refused by its `after`');
+  check(ap.some((p) => isWhole(p.phone[TX]) && p.answer?.phoneSeq?.[TX]), 'tab A then goes whole and it is stored');
+  const stored2 = await readStored(A); const pgA = (await readPhone(A))[TX].texts;
+  check(sameList(storedTexts(stored2, TX), pgA) && dupCount(storedRows(stored2, TX)) === 0, 'stored thread equals tab A, no duplicates');
+  // both stay usable
+  const mB2 = B.mark(); await helloOnce(B); await syncNow(B); await quiet(B, 3000);
+  const bq = puts4(B, mB2, TX);
+  check(bq.length > 0 && bq.every((p) => p.status === 200), `tab B can still save (${bq.map((p) => kindOf(p.phone[TX])).join(' | ')})`);
+  const mA3 = A.mark(); await helloOnce(A); await syncNow(A); await quiet(A, 3000);
+  const aq = puts4(A, mA3, TX);
+  check(aq.length > 0 && aq.every((p) => p.status === 200), `tab A can still save (${aq.map((p) => kindOf(p.phone[TX])).join(' | ')})`);
+  check(A.errors.length + B.errors.length === 0, `no page errors (${[...A.errors, ...B.errors].join(' ; ')})`);
+  await A.close(); await B.close(); await ctx.close();
+};
+
+// ---- thread clear ----
+async function historyOnlyGame() {
+  const g = newGame('test_phone_calls', ['--set', 'briefing_played=true']);
+  const s = await new Session('A', g.id, g.port).open();
+  return s;
+}
+MODES.clear = async () => {
+  const s = await historyOnlyGame();
+  await lever(s, 'lever_text');
+  await until(async () => (await readPhone(s))[TX].rows >= 2, 8000);
+  await syncNow(s); await quiet(s);
+  let st = await readStored(s);
+  const entry = st.state[TX];
+  log(`  stored ${TX}: keys ${Object.keys(entry || {}).join(',')}, ${(entry?.history || []).length} rows`);
+  check(!!entry && !entry.storyState, 'the texter is a history-only thread (never opened, no story)');
+  const m = s.mark();
+  await s.page.evaluate((id) => window.npcManager.clearConversationHistory(id), TX); // the call the phone's reset and a fresh pretext call make
+  await syncNow(s); await quiet(s);
+  const mk = puts4(s, m, TX);
+  check(mk.some((p) => hasMarker(TX)(p)), `the marker is sent (${mk.map((p) => kindOf(p.phone[TX])).join(' | ') || 'none'})`);
+  st = await readStored(s);
+  check(!st.state[TX], 'the stored entry is gone');
+  check((await readPhone(s))[TX].rows === 0, 'the page thread is empty');
+  const m2 = s.mark();
+  await s.reload(); await sleep(3000);
+  check((await readPhone(s))[TX].rows === 0, 'after a reload the cleared thread stays cleared');
+  await s.close();
+};
+
+MODES['clear-held'] = async () => {
+  const g = newGame('test_phone_calls', ['--set', 'briefing_played=true']);
+  const s = new Session('A', g.id, g.port);
+  const rel = defer();
+  // The first save of every thread is a whole form; hold the answer to the one that carries the texter.
+  const rule = s.addRule({ name: 'hold-whole', when: (p) => !!p.phone && !!p.phone[TX] && isWhole(p.phone[TX]), act: 'hold', hold: rel.p });
+  await s.open();
+  await lever(s, 'lever_text');
+  await until(async () => (await readPhone(s))[TX].rows >= 2, 8000);
+  await s.page.evaluate(() => { window.__syncP = window.stateSync.sync(); }); // not awaited: the PUT is held
+  const held = await until(() => rule.used, 8000);
+  check(held, 'a whole-form PUT carrying the texter is held (the server has it, the page has no answer)');
+  const m = s.mark();
+  await s.page.evaluate((id) => window.npcManager.clearConversationHistory(id), TX);
+  log('  thread cleared while the whole form is in flight');
+  rel.res(); await sleep(500);
+  await s.page.evaluate(() => window.__syncP).catch(() => {});
+  await syncNow(s); await quiet(s, 3000);
+  const mk = puts4(s, m, TX);
+  log(`  PUTs after the clear: ${mk.map((p) => kindOf(p.phone[TX])).join(' | ') || 'none'}`);
+  const st = await readStored(s);
+  check(mk.some((p) => hasMarker(TX)(p)), 'a marker for the texter is sent after the held form is answered');
+  check(!st.state[TX], `the stored thread is gone (review m1: "expected to fail until fixed"); stored rows ${(st.state[TX]?.history || []).length}`);
+  await s.reload(); await sleep(2500);
+  check((await readPhone(s))[TX].rows === 0, 'after a reload the cleared thread has not come back');
+  await s.close();
+};
+
+MODES['hidden-pagehide'] = async () => {
+  const s = await baseGame(2);
+  const rel = defer();
+  const rule = s.addRule({ name: 'hidden-answer-held', when: (p) => !!p.phone && !!p.phone[TX], act: 'hold', hold: rel.p });
+  await lever(s, 'lever_text');
+  await until(async () => (await readPhone(s))[TX].rows >= 8, 8000);
+  const m = s.mark();
+  await s.page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const up = await until(() => rule.used, 6000);
+  check(up, 'the tab going hidden sends the phone change (answer held)');
+  await s.page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  await sleep(2500);
+  const during = s.since(m);
+  check(during.length === 1, `pagehide with the hidden answer still held sends nothing more (${during.length} PUT since the hide)`);
+  rel.res(); await sleep(2500);
+  check(s.since(m).length === 1, `and none once the answer lands (${s.since(m).length} PUT in total)`);
+  const put = s.since(m)[0];
+  check(!!put && isDelta(put.phone?.[TX]), `that one PUT carried the texter as a delta (${put ? kindOf(put.phone?.[TX]) : 'none'})`);
+  const st = await readStored(s); const pg = await readPhone(s);
+  check(sameList(storedTexts(st, TX), pg[TX].texts) && dupCount(storedRows(st, TX)) === 0, 'stored thread equals the page, no duplicate row');
+  await s.close();
+};
+
+MODES['undated-row'] = async () => {
+  const g = newGame('test_phone_calls', ['--set', 'briefing_played=true']);
+  const s = new Session('A', g.id, g.port);
+  // No client writes an undated row today, so this is the one place the proof edits a request body: the first whole form's
+  // last texter row loses its timestamp, as a save from before rows were stamped would hold it.
+  s.addRule({ name: 'drop-timestamp', when: (p) => !!p.phone && !!p.phone[TX] && isWhole(p.phone[TX]), act: 'pass',
+    mutate: (b) => { const h = b.phoneState[TX].history; delete h[h.length - 1].timestamp; return b; } });
+  await s.open();
+  await lever(s, 'lever_text');
+  await until(async () => (await readPhone(s))[TX].rows >= 2, 8000);
+  await syncNow(s); await quiet(s);
+  let st = await readStored(s);
+  const last = storedRows(st, TX).slice(-1)[0];
+  check(!!last && last.timestamp === undefined, `the stored last row has no timestamp (stored seq ${st.seq?.[TX]})`);
+  await s.reload(); await sleep(3000);
+  const m = s.mark();
+  await helloOnce(s); await syncNow(s); await quiet(s, 2500);
+  const ps = puts4(s, m, TX);
+  log(`  after the reload: ${ps.map((p) => kindOf(p.phone[TX]) + (p.answer?.phoneResync ? ' ->resync' : ' ->ok')).join(' | ')}`);
+  check(ps.length >= 1 && isDelta(ps[0].phone[TX]) && !ps[0].answer?.phoneResync && ps[0].answer?.phoneSeq?.[TX] > 0, 'the next delta is accepted (no phoneResync, cursor advanced)');
+  check(ps.length === 1, 'and no whole form followed');
+  st = await readStored(s); const pg = await readPhone(s);
+  check(storedRows(st, TX).length === pg[TX].rows && dupCount(storedRows(st, TX)) === 0, `stored rows ${storedRows(st, TX).length} equal the page's ${pg[TX].rows}, no duplicate`);
+  await s.close();
+};
 // MODES_MARK
+
 
 
 // ---- main ----
