@@ -8,12 +8,13 @@
    "picks": [
     "Why us?",
     "What do you need me to do?",
-    "Where do I start?"
+    "What if someone asks who I am?"
    ]
   },
   {
    "said": [
-    "Derek Lawson's cell, Social Fabric. That material gave us our first real map"
+    "Derek Lawson's cell, Social Fabric. That material gave us our first real map",
+    "Your field kit only works plugged into their server network"
    ],
    "notSaid": [
     "You put Derek on the floor at Viral Dynamics",

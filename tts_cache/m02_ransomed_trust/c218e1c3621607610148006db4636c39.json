@@ -1,0 +1,13 @@
+{
+  "key": "c218e1c3621607610148006db4636c39",
+  "npc": "ward_nurse",
+  "text": "IT keep a safe in the emergency store at the back of this ward. Gary said whatever's in it is the way back if the computers ever went.",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:58:33Z"
+}

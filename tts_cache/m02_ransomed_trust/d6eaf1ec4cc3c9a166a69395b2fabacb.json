@@ -1,0 +1,21 @@
+{
+  "key": "d6eaf1ec4cc3c9a166a69395b2fabacb",
+  "npc": "ghost",
+  "text": "The story still runs. A hospital that refused, and what refusing cost it. The next board reads that and pays.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:54:00Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/d6eaf1ec4cc3c9a166a69395b2fabacb.mp3",
+    "clean_md5": "d45041f783a04e23c98f10eb0efbced7",
+    "baked_md5": "a9b124e7bd1076aee538a591ce9e31dc",
+    "baked": "2026-12-06"
+  }
+}

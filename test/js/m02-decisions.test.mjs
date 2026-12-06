@@ -49,9 +49,9 @@ test('debrief: Ghost line differs for paid and unpaid ransom; "Two weeks after" 
     const { playDebrief } = await import('./m02-debrief-helper.mjs');
     const paid = playDebrief({ paid_ransom: true, ward_recovering: true }, { prefer: ["That's all I wanted to ask"] }).text;
     const unpaid = playDebrief({}, { prefer: ["That's all I wanted to ask"] }).text;
-    assert.ok(/Ghost took the money, and it was never the point\. They wanted a lesson taught in bodies\./.test(paid));
-    assert.ok(/Ghost never needed the money\. They wanted a lesson taught in bodies\./.test(unpaid));
-    assert.ok(!/Ghost never needed the money/.test(paid) && !/Ghost took the money/.test(unpaid));
+    assert.ok(/Ghost took the money, and the money was half of it\. They wanted St\. Catherine's as the example/.test(paid));
+    assert.ok(/Ghost didn't get paid\. The money was only half of it\./.test(unpaid));
+    assert.ok(!/Ghost didn't get paid/.test(paid) && !/Ghost took the money/.test(unpaid));
     assert.ok(/Two weeks after St\. Catherine's/.test(paid) && !/Forty-eight hours/.test(unpaid));
 });
 

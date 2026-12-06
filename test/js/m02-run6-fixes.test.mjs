@@ -41,14 +41,13 @@ test('Ghost accept scene closes differently from the refusal', () => {
     const acc = run(ghostSrc, 'act3_accept').out;
     const ref = run(ghostSrc, 'act3_deal_refused').out;
     assert.match(acc, /Connection held open/);
-    assert.doesNotMatch(acc, /Ghost protocol, closed/);
-    assert.match(ref, /Ghost protocol, closed/);
+    assert.doesNotMatch(ghostSrc, /Ghost protocol/);
+    assert.doesNotMatch(ref, /Connection held open/);
 });
 
-test('press terminal: breaking an accepted deal shows a Ghost message before the debrief', () => {
-    const kept = run(pressSrc, 'do_stay_quiet', { ghost_deal_accepted: true }).out;
-    assert.match(kept, /INCOMING, SENDER UNKNOWN: Nothing went out/);
-    assert.ok(words(kept.match(/INCOMING[^\n]*/)[0].replace(/^INCOMING, SENDER UNKNOWN:\s*/, '')) <= 25);
+test('press terminal: the relay prints nothing from the attacker after a broken deal', () => {
+    const kept = run(pressSrc, 'do_stay_quiet', { ghost_deal_accepted: true, ghost_keys_used: true }).out;
+    assert.doesNotMatch(kept, /INCOMING/);
     const none = run(pressSrc, 'do_stay_quiet', { ghost_deal_accepted: false }).out;
     assert.doesNotMatch(none, /INCOMING/);
 });

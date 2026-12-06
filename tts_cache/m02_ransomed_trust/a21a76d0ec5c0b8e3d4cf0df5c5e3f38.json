@@ -1,0 +1,21 @@
+{
+  "key": "a21a76d0ec5c0b8e3d4cf0df5c5e3f38",
+  "npc": "ghost",
+  "text": "I switched off the screen that let this hospital pretend it was watching her.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:52:16Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/a21a76d0ec5c0b8e3d4cf0df5c5e3f38.mp3",
+    "clean_md5": "66ac919416c29def500f88bcc75585a5",
+    "baked_md5": "8419ccbf0bae4cc695ba718286533467",
+    "baked": "2026-12-06"
+  }
+}

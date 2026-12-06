@@ -1,0 +1,13 @@
+{
+  "key": "887dadfe27a3f10dc2f06ff35c010da2",
+  "npc": "patient_bed5",
+  "text": "The nurse is still breathing for Mr Pryce by hand. I'm told it is eight more hours.",
+  "voice": "Autonoe",
+  "style": "Retired schoolteacher, seventy-one, post-operative and fully alert. British-Chinese, raised in Edinburgh -- a clear, precise Scottish accent. Calm, observant, quietly furious on behalf of the sicker patients around her. Speaks in complete sentences because she has always spoken in complete sentences.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T09:00:53Z"
+}

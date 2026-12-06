@@ -1,0 +1,13 @@
+{
+  "key": "9b0a820b47d5d6d1a794687e45358c96",
+  "npc": "ward_nurse",
+  "text": "Monitors are coming back. Too late for one of the two in Bay B. She died with her family beside her.",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T06:04:47Z"
+}

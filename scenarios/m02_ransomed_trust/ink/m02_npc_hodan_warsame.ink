@@ -12,6 +12,8 @@
 VAR night_staff_attacked = false
 // Synced scenario global: the player's booking has been pulled (the burn). Gates her one sighting.
 VAR cover_burned = false
+// Synced scenario global: Graham Reeves has been named as the insider.
+VAR insider_identified = false
 // Set by the engine once a line of the night_watch_burned exchange was heard.
 VAR heard_night_watch_burned = false
 // Set by the engine once a line of the night_watch_cleared exchange was heard.
@@ -76,8 +78,8 @@ Hodan Warsame: You lost? Everyone's lost tonight.
     Hodan Warsame: Lists. Never once been on the right one myself.
     ~ hub_quiet = true
     -> hub
-* {not night_staff_attacked && cover_burned} [Seen anyone on a phone tonight?]
-    Hodan Warsame: A man in a suit. I was doing the boardroom bins while you were in IT.
+* {not night_staff_attacked && cover_burned && not insider_identified} [Seen anyone on a phone tonight?]
+    Hodan Warsame: A man in a suit. I was doing the boardroom bins earlier on.
     Hodan Warsame: He was on the wall phone in there, keeping his voice down.
     Hodan Warsame: Then the radio started about a visitor.
     ~ hub_quiet = true

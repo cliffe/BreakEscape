@@ -213,6 +213,7 @@
       "lockpicking_guide_offered": false,
       "ssh_guide_offered": false,
       "privesc_guide_offered": false,
+      "field_kit_connected": false,
       "scanning_guide_offered": false,
       "vulnerability_guide_offered": false,
       "exploitation_guide_offered": false,

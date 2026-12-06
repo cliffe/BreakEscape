@@ -1,0 +1,13 @@
+{
+  "key": "bbf2111a5c8b8f0e46466f03355a91fe",
+  "npc": "night_security_supervisor",
+  "text": "Nobody writes up twenty minutes lost to a mix-up. That's why it works.",
+  "voice": "Enceladus",
+  "style": "Night security supervisor, fifties, eleven years on the same post. Consistent Estuary English -- flat Home Counties, quiet, unhurried. Courteous to the point of being soothing. When cornered the warmth switches off completely and what is underneath is calm, articulate and entirely unrepentant.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T06:03:07Z"
+}

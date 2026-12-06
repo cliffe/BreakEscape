@@ -48,7 +48,7 @@ function open(knot, vars = {}) {
 
 test('fix 1: HaX points at the device once after flag 2, only while it is not taken', () => {
     const idx = HAX.findLastIndex(m => m.eventPattern === 'global_variable_changed:flag_proftpd_submitted');
-    assert.equal(idx, HAX.length - 1, 'appended last');
+    assert.equal(idx, 113, 'the M1 device pointer keeps its index; later appends (slices 3 and 5) go after it');
     const m = HAX[idx];
     assert.equal(m.onceOnly, true);
     assert.ok(words(m.sendTimedMessage.message) <= 30, 'plain instruction, 30 words or fewer');
@@ -79,7 +79,7 @@ test('fix 1: the pickup sets ghost_device_taken, and the global has a default', 
 test('fix 2: flag 2, flag 3 and keys texts no longer wait for ghost_contacted_player', () => {
     const f2 = GHOST.find(g => g.sendTimedMessage?.targetKnot === 'on_proftpd_exploited');
     const f3 = GHOST.find(g => g.sendTimedMessage?.targetKnot === 'on_backup_located');
-    const keys = GHOST.find(g => /You found the physical keys/.test(g.sendTimedMessage?.message || ''));
+    const keys = GHOST.find(g => /You found the offline keys/.test(g.sendTimedMessage?.message || ''));
     for (const m of [f2, f3, keys]) {
         assert.ok(!/ghost_contacted_player/.test(m.condition || ''), m.eventPattern);
         assert.equal(m.onceOnly, true);
@@ -131,7 +131,7 @@ test('fix 3: post-decision scene is reachable by a text on every branch, once, w
     // the knot branches
     assert.match(open('post_decision_contact', { paid_ransom: true }).text, /keys are already on their way/);
     assert.match(open('post_decision_contact', { ghost_keys_used: true }).text, /You took them/);
-    assert.match(open('post_decision_contact', {}).text, /You did it by hand/);
+    assert.match(open('post_decision_contact', {}).text, /You're doing it on their offline keys/);
     // every decision route completes the task the mapping keys on
     const routes = JSON.stringify(SC).match(/"completeTask":"make_ransom_decision"/g) || [];
     assert.ok(routes.length >= 4, 'paid, offline, combined and keys routes');

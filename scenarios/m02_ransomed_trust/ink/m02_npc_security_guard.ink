@@ -200,7 +200,7 @@ Val Okonkwo: Reception's paper log's been amended, and there's nothing on the sy
 {challenge_is_first_meeting:
     Val Okonkwo: So. Whoever you are, start talking.
 - else:
-    Val Okonkwo: So whatever you told me an hour ago, start again.
+    Val Okonkwo: So whatever you told me before, start again.
 }
 
 -> cover_challenge_options
@@ -608,7 +608,7 @@ Val Okonkwo: I'm going to ask you once more, properly, and then I'm going to sto
     ~ hub_quiet = true
     -> hub
 
-+ {talked_about_reeves and insider_identified} [Graham Reeves is ENTROPY's man inside. You were right.]
++ {talked_about_reeves and insider_identified} [Graham Reeves is the attackers' man inside. You were right.]
     -> reeves_vindicated
 
 + {cover_restored and not val_reported_back and (backdoor_fully_exploited or insider_identified)} [I said I'd tell you what I found.]
@@ -693,7 +693,7 @@ Val Okonkwo: I've raised it twice. Twice I've been told it's "crisis protocol" b
     Val Okonkwo: There was. A fire drill nobody had scheduled. #delivery: stopping dead, suddenly serious
     Val Okonkwo: Six weeks ago, half two in the morning. Everybody goes the same way in a drill. Out.
     Val Okonkwo: Two men in high-vis, "facilities", went the other way. Up the north corridor, towards the comms relay and the server room.
-    Val Okonkwo: Panel said fire, so I unlocked the north doors myself. Somebody rang down and said facilities had it in hand.
+    Val Okonkwo: Panel said fire, and the north doors released on their own. I never touched them. Somebody rang down and said facilities had it in hand.
     #set_global:insider_evidence_partial:true
     Val Okonkwo: Six weeks that's itched at me. Two men walking the wrong way through a fire.
     -> reeves_questions
@@ -771,7 +771,7 @@ Val Okonkwo: Go on, then.
     #complete_task:tell_val_findings
 }
 {val_accused:
-    Val Okonkwo: And an hour ago you had me down for it.
+    Val Okonkwo: And you had me down for it.
 }
 Val Okonkwo: Six weeks.
 
@@ -786,7 +786,7 @@ Val Okonkwo: I'll not be dramatic. But when they ask afterwards who knew, and th
     # influence_increased
     Val Okonkwo: Then that'll do me.
     {not insider_asset_arrested and not insider_asset_escaped and not night_security_supervisor_ko:
-        Val Okonkwo: Go and get him. And be careful. He's stood next to the only phone line out of this building that still works.
+        Val Okonkwo: Go and get him. And be careful. He's stood next to the only line to the region that still works.
     }
     ~ hub_quiet = true
     #exit_conversation
@@ -821,9 +821,9 @@ Val Okonkwo: You've got a nerve, coming back to me. It's all in my log.
 
 === accuse_val ===
 Val Okonkwo: Me.
-Val Okonkwo: Six weeks I've been writing down a man nobody'll let me question. You've had me for five minutes.
+Val Okonkwo: Six weeks I've been writing down a man nobody'll let me question. You've only just met me.
 
-+ {read_night_rota and insider_badge_id_found} [Your rota number isn't the one in Ghost's log.]
++ {read_night_rota and insider_badge_id_found} [Your rota number isn't the badge I'm looking for.]
     Val Okonkwo: No. It isn't. Nice to know somebody reads my rota.
     ~ hub_quiet = true
     -> hub
@@ -867,7 +867,7 @@ Narrator: Footsteps behind you. Val has followed you in through her own office, 
 Val Okonkwo: Hang on. Server room's authorised IT personnel only. Badges or no badges, that's the rule.
 
 * [I've got Gary Whitlock's card and Gary Whitlock's blessing. Ring him if you want.]
-    Val Okonkwo: ...I would, but the phones in IT are as dead as everything else, aren't they.
+    Val Okonkwo: ...I would, but nobody in IT's picking up tonight.
     Val Okonkwo: Go on. I'm logging it with your description and the time.
     #exit_conversation
     -> DONE

@@ -1,0 +1,21 @@
+{
+  "key": "1cda136ff222ff0a466daa0eac97fd91",
+  "npc": "ghost",
+  "text": "The evidence isn't going anywhere. It can wait a few more minutes.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:55:42Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/1cda136ff222ff0a466daa0eac97fd91.mp3",
+    "clean_md5": "06cc548f0074cd71bc577d7d24120515",
+    "baked_md5": "6fcf36763be59e070c7f6b8d41c8a511",
+    "baked": "2026-12-06"
+  }
+}

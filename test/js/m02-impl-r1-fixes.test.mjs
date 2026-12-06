@@ -36,30 +36,30 @@ function play(file, knot, globals = {}, { pick = null } = {}) {
 }
 
 // ---- finding 1: the press terminal holds while Ward 3 is busy
-const GATES = { backdoor_fully_exploited: true, ransom_decision_made: true };
+const GATES = { backdoor_fully_exploited: true, ransom_decision_made: true, restore_aftermath_shown: true };
 for (const knot of ['start', 'decision_menu']) {
     test(`press terminal (${knot}): held while bed2_ward_busy, with a short plain reason that points to Ward 3`, () => {
         const p = play('m02_object_press_terminal', knot, { ...GATES, bed2_ward_busy: true });
-        assert.match(p.text, /RELAY ON HOLD/);
+        assert.match(p.text, /STATEMENT ON HOLD/);
         assert.match(p.text, /Ward 3/);
-        assert.deepEqual(p.choices, ['Step away from the terminal.'], 'no way to transmit or stay quiet');
-        assert.ok(!/transmitting|undisclosed|Confirmed/.test(p.choices.join()), 'no decision choice offered');
+        assert.deepEqual(p.choices, ['Step away from the relay.'], 'no way to transmit or stay quiet');
+        assert.ok(!/Send it|Send nothing|Confirmed/.test(p.choices.join()), 'no decision choice offered');
         for (const l of p.lines) assert.ok(words(l) <= 30, l);
     });
     test(`press terminal (${knot}): the decision is offered again once Ward 3 is clear`, () => {
         const p = play('m02_object_press_terminal', knot, { ...GATES, bed2_ward_busy: false });
-        assert.ok(p.choices.some(c => /transmitting everything/.test(c)));
+        assert.ok(p.choices.some(c => /Send it\. The trusts/.test(c)));
     });
 }
 test('press terminal: a confirm screen already pending is held too when Ward 3 goes busy (reopen path)', () => {
     const p = play('m02_object_press_terminal', 'decision_menu', { ...GATES, bed2_ward_busy: true, pending: 'upload' });
-    assert.match(p.text, /RELAY ON HOLD/);
+    assert.match(p.text, /STATEMENT ON HOLD/);
     assert.ok(!p.tags.some(t => /mission_complete/.test(t)));
-    assert.deepEqual(p.choices, ['Step away from the terminal.']);
+    assert.deepEqual(p.choices, ['Step away from the relay.']);
 });
 test('press terminal: the hold lifts on a reopen once the ward is clear, and the other gates still come first', () => {
     const held = play('m02_object_press_terminal', 'relay_locked_ward_choices', { ...GATES, bed2_ward_busy: false });
-    assert.ok(held.choices.some(c => /transmitting everything/.test(c)), 'the check sends a clear ward back to start');
+    assert.ok(held.choices.some(c => /Send it\. The trusts/.test(c)), 'the check sends a clear ward back to start');
     const early = play('m02_object_press_terminal', 'start', { backdoor_fully_exploited: false, ransom_decision_made: true, bed2_ward_busy: true });
     assert.match(early.text, /LOCKED|FAILED AUTHENTICATION/);
     const undecided = play('m02_object_press_terminal', 'start', { backdoor_fully_exploited: true, ransom_decision_made: false, bed2_ward_busy: true });
@@ -92,19 +92,21 @@ test('Mrs Hargreaves: nothing ordinary during the crisis or the arrest; her usua
     assert.deepEqual(arrest.lines, ['Narrator: The crash team are working on her.']);
     assert.ok(arrest.tags.includes('exit_conversation'));
     const back = play('m02_npc_patient_bed2', 'start', { bed2_arrested: true, bed2_back: true, spoke_to_player: true, patient_bed2_state: 'critical' });
-    assert.match(back.text, /Can't get me breath/);
+    assert.match(back.text, /Mrs Hargreaves is asleep/);
+    assert.ok(back.tags.includes('exit_conversation'));
     const calm = play('m02_npc_patient_bed2', 'start', {});
     assert.match(calm.text, /that you, love/);
     for (const l of [...crisis.lines, ...arrest.lines]) assert.ok(words(l) <= 30);
 });
 
 // ---- finding 8: timed-text clusters
-test('flag 4: one HaX text on the flag-4 event, carrying the badge and the open staging cache', () => {
+test('flag 4: one HaX text on the flag-4 event, carrying the badge and the key drive', () => {
     const hax = npc('agent_0x99');
     const msgs = hax.eventMappings.filter(m => m.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && m.sendTimedMessage);
     assert.equal(msgs.length, 1, 'no second text stacks on the first');
     assert.match(msgs[0].sendTimedMessage.message, /SC-4471/);
-    assert.match(msgs[0].sendTimedMessage.message, /staging cache is open, with Ghost's keys inside/);
+    assert.match(msgs[0].sendTimedMessage.message, /Take the key drive\./);
+    assert.ok(words(msgs[0].sendTimedMessage.message) <= 25);
     assert.equal(msgs[0].sendTimedMessage.delay, 1500);
 });
 test('strike: HaX\'s Ward 3 text lands at least 4 s after Ghost\'s', () => {

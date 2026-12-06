@@ -54,7 +54,9 @@ test('M2: HaX "Gary\'s next" is gated on the keycard; the twin sets dr_kim_met f
     assert.deepEqual(twin.setGlobal, { dr_kim_met: true });
     assert.ok(!twin.sendTimedMessage);
     const all = npc('agent_0x99').eventMappings;
-    assert.equal(all.indexOf(twin), all.length - 2, 'the twin is appended just before the M1 device pointer');
+    // mappings are append-only, so the twin keeps its index (112) however many are appended after it (slices 3 and 5 did)
+    assert.equal(all.indexOf(twin), 112, 'the twin is appended just before the M1 device pointer');
+    assert.equal(all[all.indexOf(twin) + 1].eventPattern, 'global_variable_changed:flag_proftpd_submitted', 'the M1 device pointer follows the twin');
     assert.equal(all.indexOf(msg), 29, 'the message mapping keeps its index');
 });
 

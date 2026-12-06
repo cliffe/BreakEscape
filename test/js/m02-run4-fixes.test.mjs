@@ -26,8 +26,8 @@ test('Ghost: "No deal" gives Ghost\'s reply and sets ghost_deal_refused', () => 
         s.ChooseChoiceIndex(k >= 0 ? k : 0);
     }
     const tail = lines.slice(lines.indexOf('Noted.'));
-    assert.ok(tail.length >= 4, `reply after Noted: ${tail}`);
-    assert.match(tail[1], /do it the long way/);
+    assert.ok(tail.length >= 3, `reply after Noted: ${tail}`);
+    assert.match(tail[1], /do it the slow way/);
     assert.equal(s.variablesState.ghost_deal_refused, true);
 });
 
@@ -68,5 +68,5 @@ test('credits on the run-4 route (Combined, Reeves arrested, exposed) show route
     assert.ok(shown.some(t => t.startsWith('PATIENT DEATHS: 2')), shown.join('|'));
     assert.ok(shown.some(t => t.startsWith('RANSOM REFUSED: Combined restore')));
     assert.ok(shown.some(t => t.startsWith('GRAHAM REEVES (badge SC-4471): Identified and detained')));
-    assert.ok(shown.some(t => t.startsWith('HOSPITAL EXPOSED')));
+    assert.ok(shown.some(t => t.startsWith('EVIDENCE SENT')));
 });

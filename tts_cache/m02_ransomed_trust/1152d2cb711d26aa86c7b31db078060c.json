@@ -1,0 +1,21 @@
+{
+  "key": "1152d2cb711d26aa86c7b31db078060c",
+  "npc": "ghost",
+  "text": "Paid. The keys are already on their way. Their monitors will be back within the half hour.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T08:58:44Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/1152d2cb711d26aa86c7b31db078060c.mp3",
+    "clean_md5": "dab10dbc834d524442637901b2112933",
+    "baked_md5": "166e49e089943ab0c8c592b9f9abd19e",
+    "baked": "2026-12-06"
+  }
+}

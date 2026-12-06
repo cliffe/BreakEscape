@@ -1,0 +1,13 @@
+{
+  "key": "4e2aebc1fc6f98df77d168a6a543f104",
+  "npc": "narrator",
+  "text": "You signal SAFETYNET. Reeves sits at the boardroom table, folds his hands, and waits.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T06:03:51Z"
+}

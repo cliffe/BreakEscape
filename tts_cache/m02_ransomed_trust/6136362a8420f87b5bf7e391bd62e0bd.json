@@ -1,0 +1,13 @@
+{
+  "key": "6136362a8420f87b5bf7e391bd62e0bd",
+  "npc": "narrator",
+  "text": "She closes her eyes for a second.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:58:49Z"
+}

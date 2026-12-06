@@ -1,0 +1,13 @@
+{
+  "key": "8b44493bf0e08f19af58257b8b971bee",
+  "npc": "narrator",
+  "text": "You close the relay without sending anything. Behind you, unhurried, the courteous supervisor steps between you and the door.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T06:04:04Z"
+}

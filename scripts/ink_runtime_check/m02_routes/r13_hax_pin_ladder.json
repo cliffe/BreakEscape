@@ -1,0 +1,136 @@
+{
+ "steps": [
+  {
+   "note": "R13 (slice 6A): HaX's PIN ladder (three tiers, re-entry, closed after the keys are recovered) and the two-tier keypad pointer."
+  },
+  {
+   "set": {
+    "flag_database_submitted": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "hint_pin_safe"
+  },
+  {
+   "said": [
+    "the code isn't in his procedures",
+    "[choice] Narrow it down for me."
+   ],
+   "notSaid": [
+    "[choice] Just tell me where."
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "hint_pin_safe_choices",
+   "picks": [
+    "Narrow it down"
+   ]
+  },
+  {
+   "said": [
+    "[choice] Just tell me where."
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "hint_pin_safe_choices",
+   "picks": [
+    "Just tell me where"
+   ]
+  },
+  {
+   "said": [
+    "The founding plaque by the main doors"
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "hint_pin_safe"
+  },
+  {
+   "said": [
+    "The PIN safe in the emergency store"
+   ],
+   "notSaid": [
+    "Gary's backup procedures"
+   ]
+  },
+  {
+   "set": {
+    "offline_keys_recovered": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "hint_pin_safe_choices"
+  },
+  {
+   "notSaid": [
+    "[choice] Narrow it down for me.",
+    "[choice] Just tell me where."
+   ]
+  },
+  {
+   "set": {
+    "ransom_decision_made": true,
+    "dr_kim_met": true,
+    "flag_ssh_submitted": true,
+    "restore_manifest_obtained": true,
+    "cover_burned": true,
+    "reached_security_office": true,
+    "insider_identified": true,
+    "found_boardroom_code": false
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "support_hub",
+   "picks": [
+    "Remind me where we are"
+   ]
+  },
+  {
+   "said": [
+    "Somebody senior will have written the code down"
+   ],
+   "notSaid": [
+    "Kim's desk diary"
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "support_hub",
+   "picks": [
+    "Remind me where we are"
+   ]
+  },
+  {
+   "said": [
+    "Kim's desk diary has the keypad code"
+   ],
+   "notSaid": [
+    "Somebody senior"
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "support_hub",
+   "picks": [
+    "Remind me where we are"
+   ]
+  },
+  {
+   "said": [
+    "Kim's desk diary has the keypad code"
+   ],
+   "notSaid": [
+    "Somebody senior"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

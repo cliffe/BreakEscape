@@ -1,0 +1,21 @@
+{
+  "key": "7e95e0328d5a70f99fb52802c1fa8b31",
+  "npc": "ghost",
+  "text": "From me it's a criminal's smear. From their own relay, under your name, it's evidence.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:55:05Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/7e95e0328d5a70f99fb52802c1fa8b31.mp3",
+    "clean_md5": "74d99268f371f321bc09c2c10e9d3a50",
+    "baked_md5": "f08e0b58dc727f278bb82bf3f749bafb",
+    "baked": "2026-12-06"
+  }
+}
