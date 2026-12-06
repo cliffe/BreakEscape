@@ -617,7 +617,7 @@ test('R1 lodge_gb_*: prefix dropped, unclear words say what the sprite shows', (
         assert.equal(decorDisplayName(key), want, key);
     }
     assert.equal(describeDecor('lodge_gb_pot1'), 'A lobster pot.');
-    assert.equal(describeDecor('lodge_gb_dottle1'), 'A pipe ash.');
+    assert.equal(describeDecor('lodge_gb_dottle1'), 'Some pipe ash.');
     // plain lodge_ keys keep "Lodge" as part of the name
     assert.equal(decorDisplayName('lodge_pew1'), 'Lodge pew');
     // every lodge_gb_ asset gives a name with no "gb" and no bare unclear word

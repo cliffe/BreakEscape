@@ -43,7 +43,7 @@ const DECOR_TRAILING_DESCRIBER = new Set(['white', 'black', 'grey', 'gray', 'red
 const DECOR_WORD_SHOWN = {
     smallplant: 'small plant', hdd: 'hard drive', smalldesk: 'small desk', checkin: 'check-in', hivis: 'hi-vis',
     xray: 'x-ray', legalpad: 'legal pad', plantlog: 'plant log', postit: 'post-it', whitehat: 'white hat',
-    whitepaper: 'white paper', sanitizer: 'sanitiser', elec: 'electrical', ctrl: 'control', batrack: 'battery rack', bellpull: 'bell pull', keepclear: 'keep clear'
+    whitepaper: 'white paper', sanitizer: 'sanitiser', elec: 'electrical', ctrl: 'control', batrack: 'battery rack', bellpull: 'bell pull', keepclear: 'keep clear', blueteam: 'blue team', firedoor: 'fire door', doorcard: 'door card', kitroom: 'kit room'
 };
 
 // Acronyms keep their capitals wherever they are a whole word ("pc_locked" -> "Locked PC"). Floor
@@ -122,6 +122,11 @@ const DECOR_NAME_OVERRIDE = {
     'suppression': 'gas suppression cabinet',    // aes_suppression1: red cylinders in a cabinet
     'backup recovery': 'backup recovery screen', // two monitors on a purple desktop
     'dual auth': 'dual auth screen',
+    'cctv': 'CCTV camera',                       // aes_cctv1
+    'hv danger': 'HV danger sign',
+    'espresso': 'espresso machine',
+    'usb': 'USB stick',
+    'splice': 'cable splice box',                // pnw_splice1: a small black box
     'mimic': 'mimic panel',                      // pnw_mimic1: a row of green and red lights
     'usb storage swivel taken': 'empty USB slot',            // the sprite is blank: the stick has gone
     'power socket drop off': 'power socket, light off',      // as the live drop, minus the red light
@@ -240,7 +245,7 @@ export function describeDecor(name) {
 // Singular -s words, and abbreviations that end in s ("ups cabinet" is one cabinet).
 const SINGULAR_S = /^(ups|ats|bms|hvs|pcs|gas|glass|canvas|class|bus|news|chassis|mattress|dress|press|cross|hss|ms|mrs|ss|us|iris|lens|oasis|virus)$/i;
 // Mass nouns and pair nouns that have no "a"/"an".
-const MASS_WORD = /^(shelving|switchgear|property|bunting|stationery|equipment|rubbish|litter|hardware|furniture|luggage|paperwork|cutlery|glassware|foliage|scissors|pliers|tongs|binoculars|spectacles|sunglasses|trousers|jeans)$/i;
+const MASS_WORD = /^(ash|shelving|switchgear|property|bunting|stationery|equipment|rubbish|litter|hardware|furniture|luggage|paperwork|cutlery|glassware|foliage|scissors|pliers|tongs|binoculars|spectacles|sunglasses|trousers|jeans)$/i;
 const LABELLED_FIRST_WORD = /^(sign|poster|whiteboard|room|notice|banner|plaque|label)$/i;
 function isPluralWord(w) {
     return /[a-z]{2}s$/i.test(w) && !/(ss|us|is)$/i.test(w) && !SINGULAR_S.test(w);
