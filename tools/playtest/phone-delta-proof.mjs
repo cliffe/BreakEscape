@@ -61,15 +61,15 @@ async function until(fn, timeoutMs, stepMs = 100) {
 const bytes = (v) => Buffer.byteLength(typeof v === 'string' ? v : JSON.stringify(v ?? null), 'utf8');
 
 // ---- games ----
-function newGame(mission, extra = []) {
-  if (givenGame && !newGame.used) { newGame.used = true; return { id: Number(givenGame), port }; }
+function newGame(mission, extra = [], srvPort = port) {
+  if (givenGame && !newGame.used) { newGame.used = true; return { id: Number(givenGame), port: srvPort }; }
   const out = execFileSync('tools/playtest/new-game.sh', [mission, ...extra], {
-    cwd: ROOT, env: { ...process.env, BE_SPRITE: SPRITE, PLAYTEST_PORT: String(port) }, encoding: 'utf8', timeout: 240000
+    cwd: ROOT, env: { ...process.env, BE_SPRITE: SPRITE, PLAYTEST_PORT: String(srvPort) }, encoding: 'utf8', timeout: 240000
   });
   const m = /GAME_ID=(\d+)/.exec(out);
   if (!m) throw new Error(`new-game.sh gave no GAME_ID: ${out.slice(-300)}`);
-  log(`  GAME ${mission} id ${m[1]}`);
-  return { id: Number(m[1]), port };
+  log(`  GAME ${mission} id ${m[1]} (port ${srvPort})`);
+  return { id: Number(m[1]), port: srvPort };
 }
 
 // ---- one browser; each Session has its own context (its own cookies would be a different player, so
@@ -588,26 +588,29 @@ async function historyOnlyGame() {
   const s = await new Session('A', g.id, g.port).open();
   return s;
 }
+// A history-only thread has rows but no story position (the marker and the deleted entry are only for those); the texter
+// has a story, so its entry survives a clear with an empty history. Found from the first whole form the page sends.
+const historyOnlyIn = (phone) => Object.entries(phone || {}).find(([, e]) => isWhole(e) && e.history.length > 0 && !e.storyState && !e.pendingCall)?.[0] || null;
 MODES.clear = async () => {
   const s = await historyOnlyGame();
-  await lever(s, 'lever_text');
-  await until(async () => (await readPhone(s))[TX].rows >= 2, 8000);
   await syncNow(s); await quiet(s);
+  const first = s.puts.find((p) => historyOnlyIn(p.phone));
+  const CT = first ? historyOnlyIn(first.phone) : null;
+  check(!!CT, `a history-only thread exists to clear (${CT})`);
+  if (!CT) { await s.close(); return; }
   let st = await readStored(s);
-  const entry = st.state[TX];
-  log(`  stored ${TX}: keys ${Object.keys(entry || {}).join(',')}, ${(entry?.history || []).length} rows`);
-  check(!!entry && !entry.storyState, 'the texter is a history-only thread (never opened, no story)');
+  log(`  stored ${CT}: keys ${Object.keys(st.state[CT] || {}).join(',')}, ${(st.state[CT]?.history || []).length} rows`);
+  check(!!st.state[CT] && !st.state[CT].storyState, 'it is a history-only thread (no story position)');
   const m = s.mark();
-  await s.page.evaluate((id) => window.npcManager.clearConversationHistory(id), TX); // the call the phone's reset and a fresh pretext call make
+  await s.page.evaluate((id) => window.npcManager.clearConversationHistory(id), CT); // the call the phone's reset and a fresh pretext call make
   await syncNow(s); await quiet(s);
-  const mk = puts4(s, m, TX);
-  check(mk.some((p) => hasMarker(TX)(p)), `the marker is sent (${mk.map((p) => kindOf(p.phone[TX])).join(' | ') || 'none'})`);
+  const mk = puts4(s, m, CT);
+  check(mk.some((p) => hasMarker(CT)(p)), `the marker is sent (${mk.map((p) => kindOf(p.phone[CT])).join(' | ') || 'none'})`);
   st = await readStored(s);
-  check(!st.state[TX], 'the stored entry is gone');
-  check((await readPhone(s))[TX].rows === 0, 'the page thread is empty');
-  const m2 = s.mark();
+  check(!st.state[CT], 'the stored entry is gone');
+  check((await readPhone(s))[CT].rows === 0, 'the page thread is empty');
   await s.reload(); await sleep(3000);
-  check((await readPhone(s))[TX].rows === 0, 'after a reload the cleared thread stays cleared');
+  check((await readPhone(s))[CT].rows === 0, 'after a reload the cleared thread stays cleared');
   await s.close();
 };
 
@@ -615,27 +618,25 @@ MODES['clear-held'] = async () => {
   const g = newGame('test_phone_calls', ['--set', 'briefing_played=true']);
   const s = new Session('A', g.id, g.port);
   const rel = defer();
-  // The first save of every thread is a whole form; hold the answer to the one that carries the texter.
-  const rule = s.addRule({ name: 'hold-whole', when: (p) => !!p.phone && !!p.phone[TX] && isWhole(p.phone[TX]), act: 'hold', hold: rel.p });
+  let CT = null;
+  // The first save of every thread is a whole form; hold the answer to the one that carries a history-only contact.
+  const rule = s.addRule({ name: 'hold-whole', when: (p) => { CT = historyOnlyIn(p.phone); return !!CT; }, act: 'hold', hold: rel.p });
   await s.open();
-  await lever(s, 'lever_text');
-  await until(async () => (await readPhone(s))[TX].rows >= 2, 8000);
-  await s.page.evaluate(() => { window.__syncP = window.stateSync.sync(); }); // not awaited: the PUT is held
-  const held = await until(() => rule.used, 8000);
-  check(held, 'a whole-form PUT carrying the texter is held (the server has it, the page has no answer)');
+  const held = await until(() => rule.used, 12000);
+  check(held && !!CT, `a whole-form PUT carrying a history-only thread (${CT}) is held (the server has it, the page has no answer)`);
+  if (!held) { await s.close(); return; }
   const m = s.mark();
-  await s.page.evaluate((id) => window.npcManager.clearConversationHistory(id), TX);
+  await s.page.evaluate((id) => window.npcManager.clearConversationHistory(id), CT);
   log('  thread cleared while the whole form is in flight');
   rel.res(); await sleep(500);
-  await s.page.evaluate(() => window.__syncP).catch(() => {});
   await syncNow(s); await quiet(s, 3000);
-  const mk = puts4(s, m, TX);
-  log(`  PUTs after the clear: ${mk.map((p) => kindOf(p.phone[TX])).join(' | ') || 'none'}`);
+  const mk = puts4(s, m, CT);
+  log(`  PUTs after the clear: ${mk.map((p) => kindOf(p.phone[CT])).join(' | ') || 'none'}`);
   const st = await readStored(s);
-  check(mk.some((p) => hasMarker(TX)(p)), 'a marker for the texter is sent after the held form is answered');
-  check(!st.state[TX], `the stored thread is gone (review m1: "expected to fail until fixed"); stored rows ${(st.state[TX]?.history || []).length}`);
+  check(mk.some((p) => hasMarker(CT)(p)), 'a marker for the contact is sent after the held form is answered');
+  check(!st.state[CT], `the stored thread is gone (review m1); stored rows ${(st.state[CT]?.history || []).length}`);
   await s.reload(); await sleep(2500);
-  check((await readPhone(s))[TX].rows === 0, 'after a reload the cleared thread has not come back');
+  check((await readPhone(s))[CT].rows === 0, 'after a reload the cleared thread has not come back');
   await s.close();
 };
 
@@ -685,11 +686,186 @@ MODES['undated-row'] = async () => {
   await helloOnce(s); await syncNow(s); await quiet(s, 2500);
   const ps = puts4(s, m, TX);
   log(`  after the reload: ${ps.map((p) => kindOf(p.phone[TX]) + (p.answer?.phoneResync ? ' ->resync' : ' ->ok')).join(' | ')}`);
-  check(ps.length >= 1 && isDelta(ps[0].phone[TX]) && !ps[0].answer?.phoneResync && ps[0].answer?.phoneSeq?.[TX] > 0, 'the next delta is accepted (no phoneResync, cursor advanced)');
-  check(ps.length === 1, 'and no whole form followed');
+  // The page dates an undated row when it restores the thread (npc-manager restore, "typeof copy.timestamp !== number"), so the first change
+  // after the reload differs from the stored seed and goes whole: the plan's literal "next delta" cannot be reached through the page.
+  // What is checked: that change is accepted (no resync, cursor advanced, no duplicate) and the text after it is a delta.
+  check(ps.length >= 1 && !ps.some((p) => p.answer?.phoneResync) && ps[0].answer?.phoneSeq?.[TX] > 0, `the first change after the reload is accepted whatever its form (${ps.map((p) => kindOf(p.phone[TX])).join(' | ')}; no phoneResync, cursor advanced)`);
+  const m3 = s.mark(); await helloOnce(s); await syncNow(s); await quiet(s, 2500);
+  const ps3 = puts4(s, m3, TX);
+  check(ps3.length >= 1 && isDelta(ps3[0].phone[TX]) && !ps3[0].answer?.phoneResync, `and the next text goes as a delta, accepted (${ps3.map((p) => kindOf(p.phone[TX])).join(' | ') || 'none'})`);
   st = await readStored(s); const pg = await readPhone(s);
   check(storedRows(st, TX).length === pg[TX].rows && dupCount(storedRows(st, TX)) === 0, `stored rows ${storedRows(st, TX).length} equal the page's ${pg[TX].rows}, no duplicate`);
   await s.close();
+};
+// ---- rollback, old save, sizes (slice 3, written after the first modes) ----
+const FCALL = 'caller_forced';
+const storedEntryJson = (st, id) => JSON.stringify(st.state?.[id] ?? null);
+
+MODES.rollback = async () => {
+  const s = await baseGame(2);
+  const rounds = [
+    { name: 'a delta carrying storyState', id: TX, when: (p) => !!p.phone && isDelta(p.phone[TX]) && 'storyState' in p.phone[TX],
+      whole: (p) => !!p.phone && isWhole(p.phone[TX]) && p.phone[TX].history.length > 0,
+      prep: async () => {}, act: async () => { await helloOnce(s); } },
+    { name: 'a delta carrying pendingCall: null', id: FCALL, when: (p) => !!p.phone && isDelta(p.phone[FCALL]) && 'pendingCall' in p.phone[FCALL] && p.phone[FCALL].pendingCall === null,
+      whole: (p) => !!p.phone && isWhole(p.phone[FCALL]) && p.phone[FCALL].history.length > 0,
+      prep: async () => { await lever(s, 'lever_forced'); check(await bannerUp(s), 'the forced call rings'); await syncNow(s); await quiet(s); },
+      act: async () => { await answerAndGoodbye(s); } }
+  ];
+  for (const r of rounds) {
+    log(`-- round: ${r.name} re-pointed at the pre-change server :${prePort}`);
+    await r.prep();
+    const rel = defer();
+    const a = s.addRule({ name: 'repoint-delta', when: r.when, act: 'repoint', port: prePort });
+    const b = s.addRule({ name: 'hold-whole', when: r.whole, act: 'hold-before', hold: rel.p });
+    await r.act(); await syncNow(s);
+    check(await until(() => a.used, 10000), 'the delta went to the pre-change server');
+    await syncNow(s);
+    const held = await until(() => b.used, 12000);
+    check(held, 'the whole form that follows is held before it reaches the branch server');
+    const page = await readPhone(s); const st1 = await readStored(s);
+    const rowsStored = storedRows(st1, r.id).length;
+    log(`  while held: stored ${r.id} rows ${rowsStored} (page ${page[r.id].rows}); stored seq ${JSON.stringify(st1.seq?.[r.id])}`);
+    check(!sameList(storedTexts(st1, r.id), page[r.id].texts), `the pre-change server left the stored thread wiped or damaged (${rowsStored} stored, ${page[r.id].rows} on the page)`);
+    rel.res(); await sleep(1500); await syncNow(s); await quiet(s, 2500);
+    const st2 = await readStored(s); const pg2 = await readPhone(s);
+    check(sameList(storedTexts(st2, r.id), pg2[r.id].texts) && dupCount(storedRows(st2, r.id)) === 0, `the whole form restored the stored thread (${storedRows(st2, r.id).length} rows, page ${pg2[r.id].rows}, no duplicate)`);
+  }
+  // after the second restore the next text is a delta again
+  const m = s.mark(); await helloOnce(s); await syncNow(s); await quiet(s);
+  const nxt = s.since(m).find(hasDelta(TX));
+  check(!!nxt, `the next text after the rollback goes as a delta (${nxt ? kindOf(nxt.phone[TX]) : kindsFor(s.since(m), TX).join(' | ') || 'none'})`);
+  await s.close();
+};
+
+MODES['old-save'] = async () => {
+  const g = newGame('test_phone_calls', ['--set', 'briefing_played=true'], prePort);
+  const s = new Session('A', g.id, prePort);
+  await s.open();
+  await growThread(s, TX, 3); await syncNow(s); await quiet(s);
+  let page = await readPhone(s);
+  const st0 = await readStored(s);
+  check(storedTexts(st0, TX).length > 0 && sameList(storedTexts(st0, TX), page[TX].texts), `played on the pre-change server: stored thread equals the page (${page[TX].rows} rows)`);
+  check(!st0.seq || !st0.seq[TX], `the old save has no cursor for the texter (savedPhoneSeq ${JSON.stringify(st0.seq?.[TX] ?? null)})`);
+  const shape0 = Object.keys(st0.state[TX] || {}).sort().join(',');
+  // forward: the same game on the branch server
+  let m = s.mark();
+  await s.goto(port); await s.page.waitForTimeout(4000);
+  const first = s.since(m)[0];
+  check(!first || !first.phone, `loaded on the branch server: the first PUT carries no phoneState (${first ? Object.keys(first.phone || {}).join(',') || 'none' : 'no PUT'})`);
+  const st1 = await readStored(s); page = await readPhone(s);
+  check(storedEntryJson(st1, TX) === storedEntryJson(st0, TX) && sameList(storedTexts(st1, TX), page[TX].texts), `the stored entry is unchanged by the load (keys: ${shape0})`);
+  m = s.mark(); await helloOnce(s); await syncNow(s); await quiet(s);
+  const ps = puts4(s, m, TX);
+  log(`  on the branch server: ${ps.map((p) => kindOf(p.phone[TX]) + (p.answer?.phoneResync ? ' ->resync' : ' ->ok')).join(' | ') || 'none'}`);
+  check(ps.length >= 1 && isDelta(ps[0].phone[TX]), 'the next text goes as a delta');
+  const st2 = await readStored(s); page = await readPhone(s);
+  check(sameList(storedTexts(st2, TX), page[TX].texts) && dupCount(storedRows(st2, TX)) === 0, `stored thread equals the page, no duplicate (${page[TX].rows} rows)`);
+  check(Number.isInteger(st2.seq?.[TX]) && st2.seq[TX] > 0, `savedPhoneSeq gained the contact (${JSON.stringify(st2.seq?.[TX] ?? null)})`);
+  // back: the pre-change server again
+  m = s.mark();
+  await s.goto(prePort); await s.page.waitForTimeout(4000);
+  const back = s.since(m)[0];
+  check(!back || !back.phone, `back on the pre-change server: nothing is resent on the load (${back ? Object.keys(back.phone || {}).join(',') || 'no phoneState' : 'no PUT'})`);
+  m = s.mark(); await helloOnce(s); await syncNow(s); await quiet(s);
+  const ps2 = puts4(s, m, TX);
+  log(`  on the pre-change server: ${ps2.map((p) => kindOf(p.phone[TX])).join(' | ') || 'none'}`);
+  check(ps2.length >= 1 && ps2.every((p) => isWhole(p.phone[TX])), 'the old page sends a whole form');
+  const st3 = await readStored(s); page = await readPhone(s);
+  check(sameList(storedTexts(st3, TX), page[TX].texts) && dupCount(storedRows(st3, TX)) === 0, `the thread is intact (${page[TX].rows} rows, no duplicate)`);
+  // and forward once more: a cursor the old server left behind must not corrupt the thread
+  m = s.mark();
+  await s.goto(port); await s.page.waitForTimeout(3000);
+  await helloOnce(s); await syncNow(s); await quiet(s, 3000);
+  const ps3 = puts4(s, m, TX);
+  log(`  branch again after the old server wrote: ${ps3.map((p) => kindOf(p.phone[TX]) + (p.answer?.phoneResync ? ' ->resync' : ' ->ok')).join(' | ') || 'none'}`);
+  const st4 = await readStored(s); page = await readPhone(s);
+  check(sameList(storedTexts(st4, TX), page[TX].texts) && dupCount(storedRows(st4, TX)) === 0, `after the round trip the stored thread equals the page, no duplicate (${page[TX].rows} rows)`);
+  await s.close();
+};
+
+// ---- sizes: the m02 measurement, one run per server ----
+const HX = 'agent_0x99';
+async function pickAny(s, avoid = /goodbye|bye|hang up|end call|close/i) {
+  const label = await s.page.evaluate((src) => {
+    const re = new RegExp(src, 'i');
+    const b = Array.from(document.querySelectorAll('#choices-container .choice-button')).find((x) => !re.test(x.textContent));
+    if (!b) return null; const t = b.textContent.trim().slice(0, 50); b.click(); return t;
+  }, avoid.source);
+  if (label) await s.page.waitForTimeout(900);
+  return label;
+}
+const sumPhone = (ps) => ps.reduce((t, p) => t + p.phoneBytes, 0);
+const sumAll = (ps) => ps.reduce((t, p) => t + p.bytes, 0);
+const sumStory = (ps) => ps.reduce((t, p) => t + p.storyBytes, 0);
+async function m02Run(srvPort, label) {
+  const g = newGame('m02_ransomed_trust', [], srvPort);
+  const s = await new Session(label, g.id, srvPort).open();
+  const steps = []; const stepAt = (name, from) => { const ps = s.puts.slice(from); steps.push({ step: name, puts: ps.length, phoneBytes: sumPhone(ps), storyBytes: sumStory(ps), totalBytes: sumAll(ps) }); };
+  const clicked = [];
+  // 1. briefing to the first HaX text (the settle at load closes the briefing window as a player skipping it would)
+  let from = 0;
+  const gotText = await until(async () => ((await readPhone(s))[HX]?.rows || 0) > 0, 45000, 500);
+  check(gotText, `HaX's first timed text arrived (${(await readPhone(s))[HX]?.rows ?? 'no contact'} rows)`);
+  await syncNow(s); await quiet(s); stepAt('1 briefing, first texts', from);
+  // 2. open the HaX thread, three ink choices
+  from = s.puts.length;
+  await openPhone(s); await openThread(s, HX);
+  for (let i = 0; i < 3; i++) { const c = await pickAny(s); clicked.push(c); if (!c) break; }
+  await syncNow(s); await quiet(s);
+  stepAt('2 open HaX, three choices', from);
+  const s2 = steps[steps.length - 1];
+  // more ink replies so the thread has some length before the reloads (up to 5 more, same real clicks)
+  from = s.puts.length;
+  for (let i = 0; i < 5; i++) { const c = await pickAny(s); clicked.push(c); if (!c) break; }
+  await closePhone(s); await syncNow(s); await quiet(s);
+  stepAt('2b more ink replies', from);
+  log(`  choices clicked (${clicked.filter(Boolean).length}): ${clicked.filter(Boolean).join(' | ')}`);
+  log('  step 3 (flag 3, Ghost and the Press Terminal contact): not played here, see RESULTS.md');
+  // 4. reload, open the phone
+  const afterReload = [];
+  let m = s.mark(); await s.reload(); await s.page.waitForTimeout(5000);
+  afterReload.push(s.since(m)[0] ? { phone: !!s.since(m)[0].phone, bytes: s.since(m)[0].bytes } : { phone: false, bytes: 0, none: true });
+  await openPhone(s); await sleep(1500);
+  await syncNow(s); await quiet(s, 2000); stepAt('4 reload, open phone', m);
+  // 5. two more replies, reload again
+  from = s.puts.length;
+  await openThread(s, HX);
+  for (let i = 0; i < 2; i++) { const c = await pickAny(s); clicked.push(c); if (!c) break; }
+  await closePhone(s); await syncNow(s); await quiet(s); stepAt('5 two more replies', from);
+  m = s.mark(); await s.reload(); await s.page.waitForTimeout(5000);
+  afterReload.push(s.since(m)[0] ? { phone: !!s.since(m)[0].phone, bytes: s.since(m)[0].bytes } : { phone: false, bytes: 0, none: true });
+  await syncNow(s); await quiet(s, 2000);
+  // the overhead of every post that adds rows: phone bytes for the contact minus its new rows and its storyState
+  const overheads = [];
+  for (const p of s.puts) if (p.phone) for (const [id, e] of Object.entries(p.phone)) {
+    if (isDelta(e) && (e.add || []).length >= 1) overheads.push({ id, put: p.n, rows: e.add.length, over: bytes(e) - rowBytes(e.add) - (typeof e.storyState === 'string' ? bytes(e.storyState) : 0), withStory: bytes(e) - rowBytes(e.add) });
+  }
+  const resyncs = s.puts.filter((p) => p.answer && p.answer.phoneResync && p.answer.phoneResync.length).length;
+  const perPut = s.puts.map((p) => ({ n: p.n, bytes: p.bytes, phoneBytes: p.phoneBytes, storyBytes: p.storyBytes, phone: p.phone ? Object.entries(p.phone).map(([k, v]) => `${k}:${kindOf(v)}`).join(',') : '-' }));
+  const out = { port: srvPort, game: g.id, totalPuts: s.puts.length, totalBytes: sumAll(s.puts), phoneBytes: sumPhone(s.puts), storyBytes: sumStory(s.puts),
+    step2StoryBytes: s2.storyBytes, step2PhoneBytes: s2.phoneBytes, resyncs, afterReload, overheads, steps, perPut };
+  if (s.errors.length) log(`  page errors: ${s.errors.slice(0, 3).join(' | ')}`);
+  await s.close();
+  return out;
+}
+MODES.sizes = async () => {
+  const pre = await m02Run(prePort, 'pre');
+  const br = await m02Run(port, 'branch');
+  for (const [n, r] of [['pre-change :' + prePort, pre], ['branch :' + port, br]]) {
+    log(`== ${n}: ${r.totalPuts} PUTs, ${r.totalBytes} B total, ${r.phoneBytes} B phoneState, ${r.storyBytes} B storyState, ${r.resyncs} phoneResync answers; step 2 (open HaX, three choices) phoneState ${r.step2PhoneBytes} B of which storyState ${r.step2StoryBytes} B`);
+    for (const st of r.steps) log(`   step ${st.step}: ${st.puts} PUTs, phoneState ${st.phoneBytes} B (story ${st.storyBytes} B), total ${st.totalBytes} B`);
+    log(`   first PUT after each reload: ${r.afterReload.map((a) => (a.none ? 'none' : a.phone ? 'with phoneState' : 'no phoneState') + ' ' + a.bytes + ' B').join(' | ')}`);
+  }
+  if (outDir) { mkdirSync(outDir, { recursive: true }); writeFileSync(join(outDir, 'sizes.json'), JSON.stringify({ pre, branch: br }, null, 1)); }
+  const cut = pre.phoneBytes ? 1 - br.phoneBytes / pre.phoneBytes : 0;
+  check(pre.phoneBytes > 0 && cut >= 0.8, `total phoneState bytes down by ${(cut * 100).toFixed(1)} per cent against the pre-change run (${pre.phoneBytes} B to ${br.phoneBytes} B; mark 80)`);
+  const worst = br.overheads.reduce((m, o) => Math.max(m, o.over), 0);
+  const worstStory = br.overheads.reduce((m, o) => Math.max(m, o.withStory), 0);
+  check(br.overheads.length > 0 && worst < OVERHEAD_MAX, `every post that adds rows carries under ${OVERHEAD_MAX} B beyond its new rows and storyState (worst ${worst} B over ${br.overheads.length} posts; counting storyState worst ${worstStory} B)`);
+  check(br.resyncs === 0, `phoneResync count ${br.resyncs} (expected 0)`);
+  check(br.afterReload.every((a) => !a.phone), `the first PUT after each reload carries no phoneState (${br.afterReload.map((a) => (a.none ? 'none' : a.phone ? 'with' : 'without')).join(', ')})`);
+  log(`  storyState bytes over the ink replies (step 2): pre-change ${pre.step2StoryBytes} B, branch ${br.step2StoryBytes} B`);
 };
 // MODES_MARK
 
