@@ -63,3 +63,31 @@ test('a non-final close restores the panel; a mission-over close returns early a
     assert.match(close, /window\.objectivesPanel\?\.show\?\.\(\)/);
     assert.ok(close.indexOf('if (_disableClose || _missionOver) return;') < close.indexOf('objectivesPanel'));
 });
+
+test('CA conclusion path leaves the objectives panel up (its X hands the way out to the panel button)', () => {
+    const calls = [];
+    window.objectivesPanel = { hide: () => calls.push('hide'), show: () => calls.push('show') };
+    window.MinigameFramework = { currentMinigame: null };
+    window.player = { disableMovement: false };
+    window.breakEscapeConfig = { missionTitleStyle: 'ca' };
+    let ca = 0;
+    window.endingCheck = { showCaEnd: () => { ca++; } };
+    S._resetSuccessScreen();
+    S.showSuccessScreen({ title: 'Done' }, { idleMs: 1000, pollMs: 250, schedule: (fn) => fn() });
+    assert.equal(ca, 1, 'the CA screen took over');
+    assert.deepEqual(calls, [], 'no hide, no show');
+    delete window.endingCheck;
+    window.breakEscapeConfig = {};
+});
+test('closing the success screen restores the panel only when this screen hid it', () => {
+    const calls = [];
+    window.objectivesPanel = { hide: () => calls.push('hide'), show: () => calls.push('show') };
+    S._resetSuccessScreen();
+    S.closeSuccessScreen();
+    assert.deepEqual(calls, [], 'nothing open, nothing restored');
+});
+test('the overlay restores the panel only when it hid it (flag in the source)', () => {
+    assert.match(vis, /let _panelHiddenHere = false/);
+    assert.match(open, /hide\?\.\(\); _panelHiddenHere = true;/);
+    assert.match(close, /if \(_panelHiddenHere\) \{\s*_panelHiddenHere = false;[\s\S]*?show\?\.\(\)/);
+});

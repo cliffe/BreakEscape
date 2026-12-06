@@ -1521,9 +1521,16 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this._askEndingBeforeChoice) {
             const taken = await this._askEndingBeforeChoice(choiceIndex);
             if (taken === 'kept') {
-                // "Keep going" on a call hangs up (as _endingKeptGoing does) so the open phone does
-                // not block movement; the call resets to its home knot and rings again from the hub.
-                if (this.params?.ringerCall) this._exitRingerCall();
+                // "Keep going" on a call hangs up AND closes the phone, so the player is back in the room
+                // and can walk at once (the ringer would otherwise reopen the hub thread, which blocks
+                // movement). The tag form (_endingKeptGoing) differs: it keeps the call up. The call resets
+                // to its home knot, so the hub's sticky choice rings it again next time. The choice is not taken.
+                if (this.params?.ringerCall) {
+                    // Clear the buttons first: a click in the read beat must not take the hub's first choice
+                    if (this.ui.elements.choicesContainer) this.ui.elements.choicesContainer.innerHTML = '';
+                    this.isConversationActive = false;
+                    this._exitRingerCall({ closePhone: true });
+                }
                 return;
             }
             if (!taken) return;
@@ -1977,7 +1984,10 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /** #exit_conversation on a ringer call: save, reset, mark the own-path end, complete. */
-    _exitRingerCall() {
+    _exitRingerCall({ closePhone = false } = {}) {
+        // closePhone: the ringer does not reopen the thread the call was placed from (the player is
+        // back in the room). The close is the normal one: complete(true) after the beat.
+        if (closePhone) this._noReopen = true;
         this.saveStoryState();
         this._endedByCall = true;
         this._resetAfterRingerCall();

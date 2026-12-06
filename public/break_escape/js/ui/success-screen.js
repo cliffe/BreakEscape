@@ -41,6 +41,7 @@ const POLL_MS = 250;
 
 let shownThisLoad = false;
 let pending = false;    // true while waiting for the game to go idle
+let panelHiddenHere = false;   // this screen hid the objectives panel, so its close restores it
 let keyHandler = null;
 let movementBefore = null;
 
@@ -124,7 +125,7 @@ export function closeSuccessScreen() {
     const el = doc?.getElementById(SUCCESS_SCREEN_ID);
     if (el) el.remove();
     const w = win();
-    if (el) { try { w?.objectivesPanel?.show?.(); } catch (e) { /* panel not up */ } }
+    if (el && panelHiddenHere) { panelHiddenHere = false; try { w?.objectivesPanel?.show?.(); } catch (e) { /* panel not up */ } }
     if (keyHandler && w) {
         w.removeEventListener('keydown', keyHandler, true);
         keyHandler = null;
@@ -198,7 +199,9 @@ function openNow(opts, deps) {
     const doc = document;
     if (doc.getElementById(SUCCESS_SCREEN_ID)) return;
     shownThisLoad = true;
-    // A CA episode ends on the shared conclusion screen, never on this one.
+    // A CA episode ends on the shared conclusion screen, never on this one. That screen does NOT hide the
+    // objectives panel on purpose: its X hands the way out to the panel's "End the episode" button, and a
+    // failed leave falls back to it, so the panel must stay up (ending-check.js showCaConclusion).
     if (win()?.breakEscapeConfig?.missionTitleStyle === 'ca' && typeof win()?.endingCheck?.showCaEnd === 'function') {
         win().endingCheck.showCaEnd(opts, deps);
         return;
@@ -265,7 +268,7 @@ function openNow(opts, deps) {
     overlay.appendChild(row);
     doc.body.appendChild(overlay);
     // The objectives panel (a HUD layer under this overlay) would show through the dim: hide it while open
-    try { win()?.objectivesPanel?.hide?.(); } catch (e) { /* panel not up */ }
+    try { win()?.objectivesPanel?.hide?.(); panelHiddenHere = true; } catch (e) { /* panel not up */ }
 
     const w = win();
     if (w?.player) {
