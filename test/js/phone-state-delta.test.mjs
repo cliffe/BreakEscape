@@ -64,7 +64,7 @@ function makeServer({ list = true } = {}) {
         let ok = e.seq <= cursor && cursor - e.seq <= add.length;
         if (ok && e.seq > 0 && e.seq - 1 >= firstPos) {
           const r = hist[e.seq - 1 - firstPos];
-          ok = !!r && Array.isArray(e.after) && e.after[0] === r.type && e.after[1] === (r.timestamp ?? null) && e.after[2] === [...r.text].length;
+          ok = !!r && Array.isArray(e.after) && e.after[0] === r.type && e.after[1] === (r.timestamp ?? 0) && e.after[2] === [...r.text].length;
         }
         if (!ok) { phoneResync.push(id); continue; }
         const skip = cursor - e.seq;
