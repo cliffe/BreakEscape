@@ -131,6 +131,25 @@
   <%= break_escape_import_map %>
 </head>
 <body>
+  <%# Loading cover for a credits reload (no title screen shows then): up from first paint, taken down when the credits open
+      (main.js, ui/load-gates.js removeCreditsLoadingCover) after 30 s, or on a window error / unhandled rejection, whichever is first. Chrome's benign "ResizeObserver loop ..." error
+      (main.js observes #game-container) is ignored, so it cannot drop the cover early. Static text only. %>
+  <% if @game.replays_credits? %>
+  <div id="credits-loading-cover" role="status">Loading credits&hellip;</div>
+  <script nonce="<%= content_security_policy_nonce %>">
+    (function() {
+      function drop() {
+        window.removeEventListener('error', onError);
+        window.removeEventListener('unhandledrejection', drop);
+        var c = document.getElementById('credits-loading-cover'); if (c) c.remove();
+      }
+      function onError(e) { if (/ResizeObserver loop/.test((e && e.message) || '')) return; drop(); }
+      window.addEventListener('error', onError);
+      window.addEventListener('unhandledrejection', drop);
+      setTimeout(drop, 30000);
+    })();
+  </script>
+  <% end %>
   <div id="game-container">
     <div id="loading">Loading...</div>
   </div>
@@ -240,6 +259,8 @@
       vmSetActivatedUntil: <%= raw json_escape(_vm_set_activated_until&.iso8601.to_json) %>,
       vmActivationMode: '<%= BreakEscape::Mission.hacktivity_mode? ? @game.mission.vm_activation_mode.to_s : '' %>',
       missionConcludedAt: <%= raw json_escape(@game.mission_concluded_at&.iso8601.to_json) %>,
+      <%# true only for a concluded game whose conclusion aim ends on the credits (bond_visualiser): the one load that replays credits, so the resume dialog, title screen, brief and tutorial prompt step aside (ui/load-gates.js willReplayCredits). Game#replays_credits? holds the rule. %>
+      replaysCredits: <%= @game.replays_credits? ? 'true' : 'false' %>,
       // the engine's score, only for a concluded game and only when no host owns scoring (null otherwise)
       missionScore: <%= raw json_escape((@game.mission_concluded_at ? @game.score_for_client : nil).to_json) %>,
       // false when mission.json says "endingCheck": false: no warning before the ending (systems/ending-check.js)
@@ -378,6 +399,7 @@
       A module, so it has run before DOMContentLoaded below. %>
   <script type="module" src="<%= be_asset_path('/break_escape/js/ui/session-resume-keys.js') %>" nonce="<%= content_security_policy_nonce %>"></script>
   <script type="module" src="<%= be_asset_path('/break_escape/js/ui/session-restart-confirm.js') %>" nonce="<%= content_security_policy_nonce %>"></script>
+  <script type="module" src="<%= be_asset_path('/break_escape/js/ui/load-gates.js') %>" nonce="<%= content_security_policy_nonce %>"></script>
   <script nonce="<%= content_security_policy_nonce %>">
     document.addEventListener('DOMContentLoaded', function() {
       // Strip skip_resume on every load, progress or not. It used to be stripped
@@ -391,7 +413,10 @@
         var cleanUrl = window.location.pathname + (skipParams.toString() ? '?' + skipParams.toString() : '');
         history.replaceState(null, '', cleanUrl);
       }
-      if (skipResume || !window.breakEscapeConfig || !window.breakEscapeConfig.hasProgress) return;
+      // A concluded mission that replays its credits (breakEscapeConfig.replaysCredits) gets no resume dialog (ui/load-gates.js).
+      var gates = window.BreakEscapeLoadGates;
+      if (gates ? !gates.shouldShowResumeOverlay(window.breakEscapeConfig, skipResume)
+                : (skipResume || !window.breakEscapeConfig || !window.breakEscapeConfig.hasProgress || (window.breakEscapeConfig.missionConcludedAt && window.breakEscapeConfig.replaysCredits === true))) return;
 
       var overlay = document.getElementById('session-resume-overlay');
       var newSessionBtn = document.getElementById('session-new-btn');

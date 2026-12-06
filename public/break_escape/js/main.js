@@ -61,6 +61,7 @@ import { initVmContextPause } from './systems/vm-context-pause.js';
 import { getDisplaySettings, applyTheme } from './ui/display-settings.js';
 import { createGameMenu } from './ui/game-menu.js';
 import { respawnMayAutoContinue } from './core/respawn-checkpoint.js';
+import { shouldShowTitleScreen, concludedReplayAim, willReplayCredits, removeCreditsLoadingCover } from './ui/load-gates.js';
 
 // Global game variables
 window.game = null;
@@ -145,7 +146,8 @@ function initializeGame() {
 
     // Show the title screen after eventDispatcher is created so that start()
     // can register the game_loaded listener directly — avoiding the fallback timer.
-    if (window.startTitleScreenMinigame) {
+    // A concluded mission reloads straight to its credits: no title card under them (ui/load-gates.js).
+    if (window.startTitleScreenMinigame && shouldShowTitleScreen(window.breakEscapeConfig)) {
         // After a KO Respawn that boots into a combat.respawnCheckpoint the player has already chosen to go
         // on: no "Continue?" click, the card closes once the world is built. Every other load keeps the
         // click (it is the autoplay-policy gesture). The scenario is not loaded yet, so the card asks at
@@ -235,14 +237,24 @@ function initializeGame() {
 
     // Reload handler: if this game was already concluded, replay the conclusion screen
     // once the scene is fully loaded and objectives are available.
+    // The same pieces decide whether the credits replay (ui/load-gates.js willReplayCredits).
     if (window.breakEscapeConfig?.missionConcludedAt) {
         window.eventDispatcher.once('game_loaded', () => {
-            const scenario = window.gameScenario;
-            if (!scenario?.objectives) return;
-            const conclusionAim = scenario.objectives.find(a => a.missionConclusion);
-            if (!conclusionAim || !window.objectivesManager) return;
-            console.log('🔁 Replaying mission conclusion screen on reload');
-            window.objectivesManager.handleMissionConcluded(conclusionAim, { replay: true });
+            const conclusionAim = concludedReplayAim(window.breakEscapeConfig, window.gameScenario);
+            try {
+                if (!conclusionAim || !window.objectivesManager) {
+                    // The gates stood aside for credits that cannot open: say so, and drop the loading cover.
+                    if (willReplayCredits(window.breakEscapeConfig, window.gameScenario)) {
+                        console.warn('[BreakEscape] credits replay skipped: no conclusion aim or objectives manager');
+                    }
+                    return;
+                }
+                console.log('🔁 Replaying mission conclusion screen on reload');
+                window.objectivesManager.handleMissionConcluded(conclusionAim, { replay: true });
+            } finally {
+                // The credits have opened (or will not): the "Loading credits" cover (games/show.html.erb) goes either way.
+                removeCreditsLoadingCover();
+            }
         });
     }
     
