@@ -359,6 +359,7 @@ test('A17 a throttle: one in-line POST, Sync Pending, no body read, plain schedu
   assert.deepEqual(h.alertTitles(), ['Sync Pending']);
   assert.ok(!r429.__http.jsonCalled, 'json() never called');
   await h.m.completeTask('b');
+  h.m._retryDueAt.set('b', h.m._retryDueAt.get('a')); // due together, whatever the machine load
   const bDueBefore = h.m._retryDueAt.get('b');
   assert.ok(await waitFor(() => h.count('a') === 2, { timeout: 1600 }));
   assert.equal(h.count('b'), 1, 'one timed firing sends one POST, not two');

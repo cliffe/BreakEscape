@@ -1087,7 +1087,7 @@ export class ObjectivesManager {
             throttled = true;
             // Everything still queued and due waits a full delay of its own, with no attempt counted.
             for (const id of Array.from(this._transientQueued)) {
-              if (this.retryQueue.has(id) && (this._retryDueAt.get(id) ?? 0) <= Date.now()) {
+              if (this.retryQueue.has(id) && (this._retryDueAt.get(id) ?? 0) <= Math.max(Date.now(), now)) {
                 this._retryDueAt.set(id, Date.now() + this._retryDelayFor(id));
               }
             }
