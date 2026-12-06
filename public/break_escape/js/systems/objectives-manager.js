@@ -1550,6 +1550,15 @@ export class ObjectivesManager {
         // warning is never merely dropped.
         await this.flushPendingGlobals();
         const retry = await this.serverCompleteTask(taskId, postOpts);
+        if (!retry.success && (retry.transient || retry.retryable)) {
+          // The re-post's answer was lost (it may have concluded the mission on the server): do not
+          // finish the task locally, or nothing would post it again. Queue it; the queue's re-post
+          // gets "Already completed" with missionConcludedAt and takes the branch above.
+          task.status = 'active';
+          this.replayPendingPickups(task);
+          this.enqueueRetry(taskId, { transient: true });
+          return;
+        }
         if (retry.missionConcluded) {
           this.handleMissionConcluded(this.aimIndex[task.aimId]);
         } else if (retry.warning) {
@@ -2202,7 +2211,11 @@ export class ObjectivesManager {
    */
   handleMissionConcluded(aim, { replay = false } = {}) {
     if (!aim) return;
+    // A conclusion already shown (a replay of a lost answer, then the ordinary answer of a second
+    // request) must not show again. A reload replay passes replay:true on a fresh page, so it is not held.
+    if (this._conclusionHandled && !replay) return;
     this._conclusionHandled = true;
+    this._pendingConclusionTaskId = null; // a held replay has nothing left to show
 
     // The server has concluded the mission: stop the retry clock, so a late "Task Complete"
     // toast never shows over the credits. (A player-driven or `online` drain still runs.)

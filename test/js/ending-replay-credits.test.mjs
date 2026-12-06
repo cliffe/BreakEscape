@@ -63,6 +63,7 @@ test('a replayed bond_visualiser conclusion opens with the rebuilt credits; a li
     const aim = { aimId: 'end', conclusionScreen: { type: 'bond_visualiser' } };
     mgr.handleMissionConcluded(aim, { replay: true });
     assert.ok(opened[0].credits.length >= 4, 'replay carries the story lines');
+    mgr._conclusionHandled = false; // the same manager stands in for a second page (a page handles one conclusion)
     mgr.handleMissionConcluded(aim);
     assert.equal(opened[1].credits, undefined, 'live path leaves the music event to supply credits');
 });

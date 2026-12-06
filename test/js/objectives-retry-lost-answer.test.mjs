@@ -81,10 +81,13 @@ test('B2 an ending already on screen is not replayed', async (t) => {
     ['CA ending', (h) => { h.win.endingCheck = { caEnded: () => true }; }],
   ]) {
     const h = makeHarness(lostThen(AT), { aims: [concludingAim()], delays: [] });
-    set(h);
-    await loseAndRetry(h);
-    assert.equal(concluded(h), 0, name);
-    h.stop();
+    try {
+      set(h);
+      await loseAndRetry(h);
+      assert.equal(concluded(h), 0, name);
+    } finally {
+      h.stop();
+    }
   }
 });
 
@@ -171,4 +174,97 @@ test('B2 initialize clears a pending conclusion and the handled mark', async (t)
   h.m.initialize([concludingAim()]);
   assert.equal(h.m._pendingConclusionTaskId, null);
   assert.equal(h.m._conclusionHandled, false);
+});
+
+// ---- R1 fix round: m1 to m4 and n1 ----
+
+const WARN = { success: true, warning: 'Complete required objectives first.' };
+
+test('R1 m1 a conclude-race re-post whose answer is lost is queued, not finished locally, and recovers the ending', async (t) => {
+  // Call 1: the warning (gate unmet). Call 2: the single re-post, answer lost. Call 3: the queue's re-post, "Already completed" with the key.
+  const h = makeHarness((id, n) => (n === 1 ? WARN : n === 2 ? THROW : AT), { aims: [concludingAim()], delays: [] });
+  t.after(h.stop);
+  await h.m.completeTask('conclude_t');
+  assert.equal(h.count('conclude_t'), 2, 'the warning post and the one re-post');
+  assert.equal(h.m.taskIndex.conclude_t.status, 'active', 'reverted, not finished locally');
+  assert.ok(h.m.retryQueue.has('conclude_t'), 'queued');
+  assert.equal(h.eventCount('objective_task_completed'), 0);
+  assert.equal(concluded(h), 0);
+  await h.m.drainRetryQueue();
+  assert.equal(h.count('conclude_t'), 3);
+  assert.equal(h.m.taskIndex.conclude_t.status, 'completed');
+  assert.equal(concluded(h), 1, 'the lost conclusion is replayed');
+  assert.equal(h.m.retryQueue.size, 0);
+});
+
+test('R1 m1 a conclude-race re-post that works still concludes once (the old path)', async (t) => {
+  const h = makeHarness((id, n) => (n === 1 ? WARN : { success: true, missionConcluded: true }), { aims: [concludingAim()], delays: [] });
+  t.after(h.stop);
+  await h.m.completeTask('conclude_t');
+  assert.equal(h.m.taskIndex.conclude_t.status, 'completed');
+  assert.equal(concluded(h), 1);
+  assert.equal(h.m.retryQueue.size, 0);
+});
+
+test('R1 m2 a replay followed by the ordinary conclusion answer shows one ending', async (t) => {
+  const h = makeHarness((id) => (id === 'conclude_t' ? { success: true, missionConcluded: true } : OK), { aims: [concludingAim()], delays: [] });
+  t.after(h.stop);
+  // Task B's lost answer is replayed first (its re-post got the key), then task C's own answer arrives.
+  h.m._replayLostConclusion('extra_t');
+  assert.equal(concluded(h), 1);
+  await h.m.completeTask('conclude_t');
+  assert.equal(h.m.taskIndex.conclude_t.status, 'completed');
+  assert.equal(concluded(h), 1, 'the second handleMissionConcluded did nothing');
+});
+
+test('R1 m2 a reload replay (replay:true) still runs on a page that has not handled a conclusion', async (t) => {
+  const h = makeHarness(() => OK, { aims: [concludingAim()], delays: [] });
+  t.after(h.stop);
+  h.m.handleMissionConcluded(h.m.aimIndex.ending, { replay: true });
+  assert.equal(concluded(h), 1);
+});
+
+test('R1 m3 an in-line lost answer with a scene open from the start defers the ending to the close', async (t) => {
+  // Attempt 1 commits and is lost, attempt 2 of the in-line loop is answered with the key while a conversation is open.
+  const h = makeHarness((id, n) => (n === 1 ? THROW : AT), { aims: [concludingAim()], delays: [] });
+  t.after(h.stop);
+  openScene(h);
+  await h.m.completeTask('conclude_t');
+  assert.equal(h.m.taskIndex.conclude_t.status, 'completed');
+  assert.equal(concluded(h), 0, 'not over the open scene');
+  assert.equal(h.m._pendingConclusionTaskId, 'conclude_t');
+  closeScene(h);
+  h.emit('minigame_ended', {});
+  await tick();
+  await tick();
+  assert.equal(concluded(h), 1);
+  assert.equal(h.m._pendingConclusionTaskId, null);
+});
+
+test('R1 m4a a normal conclusion, then another task answered Already completed with the key: still one', async (t) => {
+  const h = makeHarness((id) => (id === 'conclude_t' ? { success: true, missionConcluded: true } : AT), { aims: [concludingAim()], delays: [] });
+  t.after(h.stop);
+  await h.m.completeTask('conclude_t');
+  assert.equal(concluded(h), 1);
+  await h.m.completeTask('extra_t');
+  assert.equal(h.m.taskIndex.extra_t.status, 'completed');
+  assert.equal(concluded(h), 1);
+});
+
+test('R1 m4b one answer carrying both missionConcluded and missionConcludedAt concludes once', async (t) => {
+  const h = makeHarness(() => ({ ...AT, message: 'Already completed', missionConcluded: true }), { aims: [concludingAim()], delays: [] });
+  t.after(h.stop);
+  await h.m.completeTask('conclude_t');
+  assert.equal(concluded(h), 1);
+});
+
+test('R1 n1 a normal conclusion clears a held replay id', async (t) => {
+  const h = makeHarness(() => ({ success: true, missionConcluded: true }), { aims: [concludingAim()], delays: [] });
+  t.after(h.stop);
+  openScene(h);
+  h.m._replayLostConclusion('extra_t');
+  assert.equal(h.m._pendingConclusionTaskId, 'extra_t');
+  h.m.handleMissionConcluded(h.m.aimIndex.ending);
+  assert.equal(h.m._pendingConclusionTaskId, null);
+  assert.equal(concluded(h), 1);
 });
