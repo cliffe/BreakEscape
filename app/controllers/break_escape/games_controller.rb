@@ -46,7 +46,7 @@ module BreakEscape
     before_action :require_game_in_host_event, only: [:show]
     # Review R2 n1: runs before set_game, whose params[:id] parses the whole JSON body, so the
     # cap limits parse cost as well as report cost. Reads only the Content-Length header.
-    prepend_before_action :refuse_oversized_body, only: [:npc_frustration, :clone_card]
+    prepend_before_action :refuse_oversized_body, only: [:npc_frustration, :clone_card, :inventory]
     # Step 7: re-prepend the format header after the prepend above, so it is restored to the front
     # of this controller's callback chain (a later prepend goes in front). A Rails test asserts
     # set_format_header is the first before callback of every engine controller except the static one.
@@ -2991,16 +2991,29 @@ module BreakEscape
     # keeps its limit; clone_card gets 8 KB (a saved card is at most 4 KB,
     # Game::MAX_SAVED_CARD_BYTES). PUT /sync_state keeps its own after-parse caps.
     CLONE_CARD_MAX_BODY_BYTES = 8 * 1024
+    # POST /inventory: one item per add or remove. Measured in inventory_size_cap_test with 150 items
+    # held: an add with 720 characters of note text is 1,427 bytes (the largest takeable item in any
+    # scenario is about 1.1 KB), and even the whole 150-note inventory as JSON is 108 KB. The widest
+    # legitimate body is update_saved_cards, whose stored list is capped at 64 KB
+    # (Game::MAX_SAVED_CARDS_BYTES). 128 KB covers both, about 90x an ordinary add.
+    INVENTORY_MAX_BODY_BYTES = 128 * 1024
     OVERSIZED_BODY_LIMITS = {
       'npc_frustration' => NPC_FRUSTRATION_MAX_BYTES,
-      'clone_card' => CLONE_CARD_MAX_BODY_BYTES
+      'clone_card' => CLONE_CARD_MAX_BODY_BYTES,
+      'inventory' => INVENTORY_MAX_BODY_BYTES
     }.freeze
+    # A value echoed back in a response or error is cut to this many characters.
+    ECHO_MAX_CHARS = 40
+
+    def echo_cut(value)
+      value.to_s[0, ECHO_MAX_CHARS]
+    end
 
     def refuse_oversized_body
       limit = OVERSIZED_BODY_LIMITS[action_name]
       return unless limit && request.content_length.to_i > limit
 
-      render json: { error: 'request too large' }, status: :payload_too_large
+      render json: { success: false, error: 'request too large', message: 'Request too large' }, status: :payload_too_large
     end
 
     def find_vm_launcher_room(scenario_data, vm_title)
@@ -4325,7 +4338,7 @@ module BreakEscape
 
       # Check if item is takeable
       unless found_item['takeable']
-        error_msg = "Item is not takeable: #{found_item['name']}"
+        error_msg = "Item is not takeable: #{echo_cut(found_item['name'])}"
         Rails.logger.warn "[BreakEscape] #{error_msg}"
         return error_msg
       end
@@ -4334,7 +4347,7 @@ module BreakEscape
       if location[:type] == 'container'
         container_id = location[:container_id]
         unless @game.player_state['unlockedObjects'].include?(container_id)
-          error_msg = "Container not unlocked: #{container_id}"
+          error_msg = "Container not unlocked: #{echo_cut(container_id)}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
@@ -4342,7 +4355,7 @@ module BreakEscape
         # unlock path refuses it (step_room_unreached?); an unlockedObjects entry alone does not reach it.
         resolved = @game.resolve_unlock_target(container_id)
         if resolved && @game.step_room_unreached?(resolved[:object], resolved[:path])
-          error_msg = "Container not reached: #{container_id}"
+          error_msg = "Container not reached: #{echo_cut(container_id)}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
@@ -4350,7 +4363,7 @@ module BreakEscape
         room_id = location[:room_id]
         room_info = @game.scenario_data['rooms'][room_id]
         if room_info && room_info['locked'] && !@game.player_state['unlockedRooms'].include?(room_id)
-          error_msg = "Room not unlocked: #{room_id}"
+          error_msg = "Room not unlocked: #{echo_cut(room_id)}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
@@ -4363,7 +4376,7 @@ module BreakEscape
         if location[:added] && BreakEscape::MfaModel::OWNER_BOUND_TYPES.include?(found_item['type']) && owner.is_a?(String) &&
            !Array(@game.player_state['droppedItems']).include?(found_item['id']) &&
            !@game.npc_room_drop_allowed?(owner, found_item)
-          error_msg = "NPC does not give this item: #{owner}"
+          error_msg = "NPC does not give this item: #{echo_cut(owner)}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
@@ -4380,7 +4393,7 @@ module BreakEscape
 
             @game.encounter_npc!(npc_id)
           else
-            error_msg = "NPC not encountered: #{npc_id}"
+            error_msg = "NPC not encountered: #{echo_cut(npc_id)}"
             Rails.logger.warn "[BreakEscape] #{error_msg}"
             return error_msg
           end
@@ -4393,7 +4406,7 @@ module BreakEscape
         # picked up from the local sprite once the KO has reached the server.
         if BreakEscape::MfaModel::OWNER_BOUND_TYPES.include?(found_item['type']) && !@game.npc_offers_item?(npc_id, found_item['type']) &&
            !@game.npc_defeated?(npc_id)
-          error_msg = "NPC does not give this item: #{npc_id}"
+          error_msg = "NPC does not give this item: #{echo_cut(npc_id)}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
@@ -4411,7 +4424,7 @@ module BreakEscape
         # path is a re-collect, e.g. after the item was used up or removed.)
         flag_station_id = location[:flag_station_id]
         unless flag_station_item_earned?(location[:station], found_item)
-          error_msg = "Flag not submitted for this reward: #{flag_station_id}"
+          error_msg = "Flag not submitted for this reward: #{echo_cut(flag_station_id)}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
@@ -4439,10 +4452,10 @@ module BreakEscape
       return "Not available to this session: #{item_type.to_s[0, 40]}" unless @game.scope_admitted_by_session?(scope, pc['id'])
 
       locked = found[:path].find { |container| container['locked'] && !@game.object_unlocked?(container['id']) }
-      return "Container not unlocked: #{locked['id']}" if locked
+      return "Container not unlocked: #{echo_cut(locked['id'])}" if locked
 
       file = found[:object]
-      return "Item is not takeable: #{file['name']}" unless file['takeable']
+      return "Item is not takeable: #{echo_cut(file['name'])}" unless file['takeable']
 
       choice = transfer.presence || 'move'
       return "Invalid transfer: #{choice.to_s[0, 40]}" unless %w[copy move].include?(choice)
