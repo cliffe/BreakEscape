@@ -28,6 +28,7 @@ const out = arg('--out', null);
 const RETRY_AFTER = Number(arg('--retry-after', 0));
 const shotDir = arg('--shots', null);
 const consoleErrs = [];
+let replayLogs = 0; // console lines "Replaying mission conclusion screen on reload" (main.js)
 const DELAYS_S = [5, 10, 20, 40, 60]; // the plan's backoff schedule (3.7), in seconds
 
 const lines = [];
@@ -451,13 +452,14 @@ async function modeLostConclusion(page) {
     await sleep((DELAYS_S[0] + 6) * 1000);
     check(await successScreens(page) === 0 && await concludedCount(page) === 1, `after one retry delay (${DELAYS_S[0] + 6} s): the screen did not return (screens ${await successScreens(page)}, count ${await concludedCount(page)})`);
     // A reload replays the conclusion once.
+    // The reload replay runs during page load, before any event counter can be installed, so it is counted by its console line.
+    const replaysBefore = replayLogs;
     await page.reload({ waitUntil: 'domcontentloaded' });
     await ready(page);
-    await countConclusions(page);
     const back = await until(async () => (await successScreens(page)) >= 1, 25000, 300);
     check(back, 'after a reload the success screen is replayed');
     await sleep(5000);
-    check(await successScreens(page) === 1 && await concludedCount(page) === 1, `after the reload: one screen (${await successScreens(page)}) and one conclusion (${await concludedCount(page)})`);
+    check(await successScreens(page) === 1 && replayLogs - replaysBefore === 1, `after the reload: one screen (${await successScreens(page)}) and one replay (${replayLogs - replaysBefore})`);
   } finally {
     clearInterval(sampler);
     state.blocking = false;
@@ -488,7 +490,7 @@ const browser = await chromium.launch({ headless: true, executablePath: exe || u
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   watch(page);
-  page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) || /Reconcil/i.test(m.text())) { consoleErrs.push(`${ts()} ${m.type()} ${m.text().slice(0, 200)}`); } });
+  page.on('console', (m) => { if (/Replaying mission conclusion screen on reload/.test(m.text())) replayLogs++; if (['error', 'warning'].includes(m.type()) || /Reconcil/i.test(m.text())) { consoleErrs.push(`${ts()} ${m.type()} ${m.text().slice(0, 200)}`); } });
   page.on('pageerror', (e) => consoleErrs.push(`${ts()} pageerror ${String(e).slice(0, 200)}`));
   await page.route(routePred, routeHandler);
   if (mode === '429two') { state.kind = '429'; state.taskIds = ['explore_reception', 'unlock_office']; state.blocking = true; state.hits = 0; }
