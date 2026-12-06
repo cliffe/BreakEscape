@@ -79,7 +79,7 @@ Notes on the mapping:
 - The labels gate by **acquisition method**, and positionally they line up: foothold →
   backdoor → database → the encoded operational document.
 - flag_2 and flag_4 are *both* "Ghost operational" documents. flag_4 (the encoded one)
-  is what the **ENTROPY Staging Cache** wants (`"requires": "hospital_backup_server:flag_4"`)
+  is what the **ENTROPY Lockbox** wants (`"requires": "hospital_backup_server:flag_4"`)
   and what unlocks `lore_ghosts_manifesto_found`. The badge number **SC-4471** is in
   flag_4 only; flag_2 gives the equipment and the ransom (£150,000) but no badge number.
   Neither names the insider, and nothing on the VM points at Val (SC-2208). The VM no
