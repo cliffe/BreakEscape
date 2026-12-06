@@ -8273,7 +8273,7 @@ module BreakEscape
     # the idempotent "Already completed" answer reports them so a client whose first answer was lost
     # can mirror them. Never skips anything.
     def stored_skips_on_complete(task)
-      Array(task['skipsOnComplete']).map(&:to_s)
+      Array(task['skipsOnComplete']).map(&:to_s).uniq
                                     .reject { |id| id == task['taskId'].to_s }
                                     .select { |id| task_status(id) == 'skipped' }
     end
