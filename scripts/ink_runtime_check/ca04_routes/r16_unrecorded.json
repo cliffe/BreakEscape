@@ -1,0 +1,27 @@
+{
+ "globals": {
+  "kit_defend_done": true,
+  "kit_key_caught": false,
+  "kit_caught": false,
+  "ca04_sent_pay_now": false,
+  "ca04_sent_pay_calm": false,
+  "ca04_sent_diary": false
+ },
+ "steps": [
+  {
+   "talk": "thandiwe",
+   "picks": [
+    "Thanks, Thandiwe"
+   ]
+  },
+  {
+   "notSaid": [
+    "Your own email asked Tomás for a diary",
+    "gave him nothing to pay"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

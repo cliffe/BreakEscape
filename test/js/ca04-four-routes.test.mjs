@@ -67,3 +67,32 @@ for (const [name, lines] of twins) {
         assert.ok(out.includes('[result] all expectations met'));
     });
 }
+
+const THAN_DIARY = 'Thandiwe Moyo: Your own email asked Tomás for a diary, so it gave him nothing to pay. The ones that work tie to her trip and ask for money.';
+const THAN_SEAT = "Thandiwe Moyo: In Tomás's seat you checked the payment email before any money moved, so the account it named got nothing.";
+
+test('ca04 r5_defend_caught says the new defend-seat line', () => {
+    const out = spoken(walk('r5_defend_caught'));
+    assert.ok(out.includes(THAN_SEAT));
+    assert.ok(!out.some((l) => l.includes('You checked it before it moved')));
+    assert.ok(out.includes('[result] all expectations met'));
+});
+
+test('ca04 r15_diary: a recorded diary send gets the diary line first', () => {
+    const route = JSON.parse(readFileSync(join(dir, 'r15_diary.json'), 'utf8'));
+    assert.equal(route.globals.ca04_sent_diary, true);
+    const out = spoken(walk('r15_diary'));
+    const i = out.indexOf(THAN_DIARY);
+    assert.ok(i >= 0, 'diary line said');
+    const others = out.map((l, k) => [l, k]).filter(([l]) => l.startsWith('Thandiwe Moyo:') && l !== THAN_DIARY);
+    assert.ok(others.every(([, k]) => k > i), 'diary line comes before her other lines');
+    assert.ok(out.includes('[result] all expectations met'));
+});
+
+test('ca04 r16_unrecorded: with all three sent globals false the diary line is not said', () => {
+    const route = JSON.parse(readFileSync(join(dir, 'r16_unrecorded.json'), 'utf8'));
+    assert.deepEqual([route.globals.ca04_sent_pay_now, route.globals.ca04_sent_pay_calm, route.globals.ca04_sent_diary], [false, false, false]);
+    const out = spoken(walk('r16_unrecorded'));
+    assert.ok(!out.includes(THAN_DIARY));
+    assert.ok(out.includes('[result] all expectations met'));
+});
