@@ -9,7 +9,7 @@ VAR paid_ransom = false
 VAR reeves_safe_opened = false // Synced: the player opened the Supervisor's Wall Safe with the cracker
 VAR exposed_hospital = false
 // Decision-weight: enacted ward outcome. ward_recovering distinguishes a fast recovery
-// (ransom or combined) from the slow offline-only restore; the Bed 4 vars carry whether
+// (set on any route except the slow offline-only restore, which leaves it false) from that restore; the Bed 4 vars carry whether
 // the player saved Mr Pryce by hand during the slow-path window.
 VAR ward_recovering = false
 VAR patient_bed4_deceased = false
@@ -718,7 +718,7 @@ Agent HaX: Dr. Kim resigned under pressure. Gave evidence to a select committee.
     Agent HaX: He asked us to pass something on: "Tell the agent who documented my warnings. They gave me my career back."
 - else:
     Agent HaX: Gary Whitlock was fired within 48 hours of the attack. Scapegoated.
-    Agent HaX: But when the story broke, his emails were in it. Seven warnings, ignored. The backlash forced St. Catherine's to rehire him. He's IT Security Director now.
+    Agent HaX: But when the story broke, his emails were in it. Seven warnings, ignored. The backlash forced St. Catherine's to rehire him. He's Director of Cyber Security now.
     Agent HaX: He survived it. But he asked me: "Does the agency know what happened to me here?"
     Agent HaX: I told him yes. We know.
 }

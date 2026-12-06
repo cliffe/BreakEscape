@@ -482,7 +482,7 @@ Gary Whitlock. Dr. Kim. The ward nurse with the paper charts.
     -> act1_end
 
 + [Get off this network. This is a hospital.]
-    It is. Six beds in the first bay, a woman on ECMO in the next, paper charts on the ends of all of them.
+    It is. Six beds in the first bay. One of them a woman on ECMO. Paper charts on the ends of all of them.
     I know. I read the ward returns before I did any of this. Carry on.
     -> act1_end
 

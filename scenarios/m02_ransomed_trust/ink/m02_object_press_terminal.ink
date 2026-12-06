@@ -351,7 +351,7 @@ SENDING...
 [SENT] Incident record -- how the attackers got in
 {lore_zds_invoice_found:[SENT] Zero Day Syndicate invoice -- who sold the attackers this hospital}
 {lore_ghosts_manifesto_found:[SENT] The attackers' own statement of intent, with the deaths they planned for}
-{insider_asset_exposed:[SENT] Inside man named -- Graham Reeves, badge SC-4471, authorised the fire-drill device}
+{insider_asset_exposed:[SENT] Inside man named -- Graham Reeves, badge SC-4471, requested the fire drills}
 
 SENT. Trust network: delivered to 43. Replies: none yet. Press list: delivered to 14.
 
