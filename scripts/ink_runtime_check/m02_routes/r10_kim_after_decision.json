@@ -470,22 +470,16 @@
   {
    "talk": "kim",
    "knot": "ransom_decision_input",
-   "picks": [
-    "It isn't my decision."
-   ],
    "reload": "wipe"
-  },
-  {
-   "notSaid": [
-    "It's paid."
-   ]
-  },
-  {
-   "talk": "kim"
   },
   {
    "said": [
     "It's paid."
+   ],
+   "notSaid": [
+    "Careful. I'll say it on that call",
+    "Don't pay. Give me the time",
+    "It isn't my decision."
    ]
   },
   {
@@ -493,8 +487,47 @@
   },
   {
    "notSaid": [
-    "It's paid."
+    "It's paid.",
+    "Careful. I'll say it on that call"
    ]
+  },
+  {
+   "note": "R10 run 10 (R2-M2): combined route, a call parked on the board-vote menu and resumed after the decision"
+  },
+  {
+   "set": {
+    "insider_identified": false,
+    "ransom_decision_made": true,
+    "paid_ransom": false,
+    "ghost_keys_used": false,
+    "advised_board_time": false,
+    "advised_board_refuse": false,
+    "advised_board_pay": false,
+    "access_explained": true
+   }
+  },
+  {
+   "talk": "kim",
+   "knot": "ransom_decision_input",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "The wards are coming back and nobody was paid."
+   ],
+   "notSaid": [
+    "Careful. I'll say it on that call",
+    "Don't pay. Give me the time",
+    "I'll hold them off",
+    "Do not make me a liar"
+   ]
+  },
+  {
+   "expect": {
+    "advised_board_refuse": false,
+    "advised_board_pay": false,
+    "advised_board_time": false
+   }
   },
   {
    "maxRun": 9

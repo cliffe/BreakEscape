@@ -405,14 +405,18 @@ test('7h: Kim before the decision keeps her opener and the three first-meeting c
     assert.ok(b.choices.some(c => c.includes('(Show her the offline keys.)')));
 });
 
-test('7b: an open inside a topic knot waits; the line plays at the next hub, once', () => {
+test('7b (R2-M2): an open inside the vote menu after the decision goes to the hub: route line once, no late advice', () => {
     const s = open(KIM, { access_explained: true, ransom_decision_made: true, paid_ransom: true }, 'ransom_decision_input');
     const r = run(s);
-    assert.ok(!r.text.includes("It's paid."));
-    s.ChoosePathString('hub');
-    assert.ok(run(s).text.includes("It's paid."));
+    assert.ok(r.text.includes("It's paid."));
+    assert.ok(!r.text.includes("Careful. I'll say it on that call"));
+    assert.ok(!r.choices.some(c => c.includes("Don't pay. Give me the time")));
     s.ChoosePathString('hub');
     assert.ok(!run(s).text.includes("It's paid."));
+    // combined route (no payment, no Ghost keys): the same guard
+    const c = run(open(KIM, { access_explained: true, ransom_decision_made: true }, 'ransom_decision_input'));
+    assert.ok(c.text.includes('The wards are coming back and nobody was paid.'));
+    assert.ok(!c.text.includes('Do not make me a liar'));
 });
 
 test('7c: the Reeves choice appears once he is named and goes after one use', () => {

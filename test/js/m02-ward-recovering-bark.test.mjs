@@ -49,3 +49,26 @@ test('speaks where it spoke before: ransom, free keys, Ghost keys', () => {
     for (const src of ['ransom_payment', 'ghost_keys', 'free_keys', '']) assert.equal(fires(src), true, src);
 });
 test('still silent when the nurse is down', () => assert.equal(fires('ransom_payment', { ward_nurse_ko: true }), false));
+
+// R2-M1: Bed 5 (Ms Chen) and Bed 2 (Mrs Hargreaves) had the same ward_recovering bark; both must stay silent on the combined route.
+const wardBarks = [
+    ['patient_bed5', 'The monitors are coming up. All down the row. Thank God.', 'patient_bed5_ko'],
+    ['patient_bed2', '...there\'s me screen. There it is.', 'patient_bed2_ko'],
+];
+for (const [id, bark, ko] of wardBarks) {
+    const npc = Object.values(SC.rooms).flatMap(rm => rm.npcs || []).find(n => n.id === id);
+    const mp = npc && npc.eventMappings.find(m => m.bark === bark);
+    const firesFor = (source, extra = {}) => {
+        window.gameState.globalVariables = { [ko]: false, backup_recovery_source: source, ...extra };
+        const m = new NPCManager(null, null);
+        m.npcs.set(npc.id, { id: npc.id, npcType: 'person' });
+        return m._mappingWouldFire(npc.id, 'global_variable_changed:ward_recovering', { ...mp, handlerIndex: 0, cooldown: 0 }, { value: true, name: 'ward_recovering' }).fire;
+    };
+    test(`${id} ward_recovering bark: rule-clean, silent on combined, speaks elsewhere`, () => {
+        assert.ok(mp, `${id} mapping found`);
+        assert.doesNotMatch(mp.condition, /\|\||[()]/);
+        assert.equal(firesFor('combined_recovery'), false);
+        for (const src of ['ransom_payment', 'ghost_keys', 'free_keys', '']) assert.equal(firesFor(src), true, src);
+        assert.equal(firesFor('ransom_payment', { [ko]: true }), false);
+    });
+}

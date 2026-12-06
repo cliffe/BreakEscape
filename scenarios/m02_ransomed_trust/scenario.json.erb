@@ -2471,7 +2471,7 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:ward_recovering",
-              "condition": "value === true && !globalVars.patient_bed2_ko",
+              "condition": "value === true && !globalVars.patient_bed2_ko && globalVars.backup_recovery_source !== 'combined_recovery'",
               "onceOnly": true,
               "bark": "...there's me screen. There it is.",
               "barkDelay": 2500
@@ -2529,7 +2529,7 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:ward_recovering",
-              "condition": "value === true && !globalVars.patient_bed5_ko",
+              "condition": "value === true && !globalVars.patient_bed5_ko && globalVars.backup_recovery_source !== 'combined_recovery'",
               "onceOnly": true,
               "bark": "The monitors are coming up. All down the row. Thank God.",
               "barkDelay": 2000

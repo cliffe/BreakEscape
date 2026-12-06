@@ -448,6 +448,11 @@ Dr. Sarah Kim: They dial in the moment they've finished arguing. What do I tell 
 -> ransom_decision_input
 
 === ransom_decision_input ===
+// R2-M2: a call left on this menu (X) and resumed after the decision must not take the advice late.
+{ransom_decision_made:
+    ~ hub_quiet = false
+    -> hub
+}
 ~ advised_on_vote = true
 
 Dr. Sarah Kim: Careful. I'll say it on that call as though I thought of it myself, and I won't name you if it goes badly.
