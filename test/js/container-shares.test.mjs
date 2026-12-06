@@ -543,7 +543,7 @@ test('a note read from a share from the view is added with its share; the share 
     setup();
     window.startContainerMinigame(viewShare(), null, false, true);
     await settle();
-    const memo = { id: 'memo', type: 'notes', name: 'Memo', readable: true, text: 'A memo.' };
+    const memo = { id: 'memo', type: 'notes', name: 'Memo', readable: true, takeable: true, text: 'A memo.' };
     current().handleInteractiveItem(memo, null);
     assert.equal(window.pendingContainerReturn.sourceExtras.sourceResourceId, 'scanned_inbox');
     window.addToInventory = (sprite) => adds.push(sprite);

@@ -208,6 +208,17 @@ test('world: a refused add counts nothing, leaves the note takeable, and a later
     assert.equal(s.scenarioData.takeable, false);
 });
 
+test('helper: a refused add puts back the takeable value the item had (unset stays unset), and an explicit previous value wins', async () => {
+    reset({ answers: ['refuse'] });
+    const bare = { scenarioData: { type: 'notes', id: 'u1', name: 'Bare', text: 'x' }, name: 'notes', objectId: 'u1' };
+    await inv.takeNoteAndAnnounce(bare);
+    assert.equal('takeable' in bare.scenarioData && bare.scenarioData.takeable !== undefined, false, 'not forced to true');
+    const cleared = { scenarioData: { type: 'notes', id: 'u2', name: 'Cleared', text: 'x', takeable: false }, name: 'notes', objectId: 'u2' };
+    await inv.takeNoteAndAnnounce(cleared, true);
+    assert.equal(cleared.scenarioData.takeable, true, 'the caller passes what it cleared');
+    assert.equal(notes().length, 0);
+});
+
 test('world: a note the player already holds (answered already) is announced once', async () => {
     reset();
     window.inventory.items.push({ scenarioData: { type: 'notes', id: 'n1', name: 'Memo' } });
