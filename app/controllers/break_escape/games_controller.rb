@@ -1552,7 +1552,7 @@ module BreakEscape
           end
           # A dispensed coffee, water or fridge item comes only from POST dispense, which builds it
           if BreakEscape::Dispensers.dispensed_id?(client_item['id'])
-            return render json: { success: false, message: "Item not found in scenario: #{item['type'].to_s[0, 40]}" },
+            return render json: { success: false, message: "Item not found in scenario: #{echo_cut(item['type'])}" },
                           status: :unprocessable_entity
           end
           validation_error = validate_item_collectible(item, source_npc_id, source_pc_id: source_pc_id, transfer: transfer,
@@ -1562,7 +1562,7 @@ module BreakEscape
           # no "not takeable", no "Container not unlocked")
           if lock_step_take_refused?(@collectible_item) || lock_step_take_error_hidden?(validation_error) ||
              take_error_in_unreached_room?(validation_error)
-            validation_error = "Item not found in scenario: #{item['type'].to_s[0, 40]}"
+            validation_error = "Item not found in scenario: #{echo_cut(item['type'])}"
           end
           if validation_error
             Rails.logger.warn "[BreakEscape] inventory validation failed: #{log_safe(validation_error, 160)}"
@@ -2992,9 +2992,9 @@ module BreakEscape
     # Game::MAX_SAVED_CARD_BYTES). PUT /sync_state keeps its own after-parse caps.
     CLONE_CARD_MAX_BODY_BYTES = 8 * 1024
     # POST /inventory: one item per add or remove. Measured in inventory_size_cap_test with 150 items
-    # held: an add with 720 characters of note text is 1,427 bytes (the largest takeable item in any
-    # scenario is about 1.1 KB), and even the whole 150-note inventory as JSON is 108 KB. The widest
-    # legitimate body is update_saved_cards, whose stored list is capped at 64 KB
+    # held: an add with 720 characters of note text is 1,427 bytes. The largest takeable item in any
+    # scenario is 5,311 bytes (sis03 coverage_decision_form), so the cap is about 24x that. Even the whole
+    # 150-note inventory as JSON is 108 KB. The widest legitimate body is update_saved_cards, whose stored list is capped at 64 KB
     # (Game::MAX_SAVED_CARDS_BYTES). 128 KB covers both, about 90x an ordinary add.
     INVENTORY_MAX_BODY_BYTES = 128 * 1024
     OVERSIZED_BODY_LIMITS = {
@@ -3003,10 +3003,10 @@ module BreakEscape
       'inventory' => INVENTORY_MAX_BODY_BYTES
     }.freeze
     # A value echoed back in a response or error is cut to this many characters.
-    ECHO_MAX_CHARS = 40
+    ECHO_MAX_CHARS = BreakEscape::NetworkAccess::ECHO_MAX_CHARS
 
     def echo_cut(value)
-      value.to_s[0, ECHO_MAX_CHARS]
+      BreakEscape::NetworkAccess.echo_cut(value)
     end
 
     def refuse_oversized_body
@@ -4326,7 +4326,7 @@ module BreakEscape
       found_item_info = find_accessible_item(item_type, item_id, item_name, source_npc_id)
 
       unless found_item_info
-        error_msg = "Item not found in scenario: #{item_type.to_s[0, 40]}"
+        error_msg = "Item not found in scenario: #{echo_cut(item_type)}"
         Rails.logger.warn "[BreakEscape] #{log_safe(error_msg, 160)}"
         return error_msg
       end
@@ -4389,7 +4389,7 @@ module BreakEscape
           # contact: encounter it here (the runner records the same on the client).
           if headless_email_record?(npc_id)
             # Review R2 n1: a gated give that the gate would refuse writes nothing (no encounter record)
-            return "Item not found in scenario: #{item_type.to_s[0, 40]}" unless npc_gate_open?(found_item, npc_id)
+            return "Item not found in scenario: #{echo_cut(item_type)}" unless npc_gate_open?(found_item, npc_id)
 
             @game.encounter_npc!(npc_id)
           else
@@ -4415,7 +4415,7 @@ module BreakEscape
         # entry also once the NPC is KO'd. Refused with the answer an item that is not there gets (no oracle).
         unless npc_gate_open?(found_item, npc_id)
           Rails.logger.warn "[BreakEscape] giveRequires unmet for #{npc_id}'s #{found_item['id']}"
-          return "Item not found in scenario: #{item_type.to_s[0, 40]}"
+          return "Item not found in scenario: #{echo_cut(item_type)}"
         end
       elsif location[:type] == 'flag_station'
         # A flag station's item is its reward for a flag: collectible only once
@@ -4440,16 +4440,16 @@ module BreakEscape
     # above it is unlocked; 5. it is takeable; 6. its transfer allows Copy or Move.
     def validate_login_item_collectible(item_type, item_id, item_name, source_pc_id, transfer)
       info = @game.find_login_pc(source_pc_id)
-      return "Not a sign-in PC: #{source_pc_id.to_s[0, 40]}" unless info
+      return "Not a sign-in PC: #{echo_cut(source_pc_id)}" unless info
 
       pc = info[:object]
-      return "Not signed in: #{source_pc_id.to_s[0, 40]}" unless @game.session_identity(pc['id'])
+      return "Not signed in: #{echo_cut(source_pc_id)}" unless @game.session_identity(pc['id'])
 
       found = @game.find_login_item(pc) { |obj| BreakEscape::ItemIdentity.addressed_by?(obj, item_type, item_id, item_name) }
-      return "Item not found on this PC: #{item_type.to_s[0, 40]}" unless found
+      return "Item not found on this PC: #{echo_cut(item_type)}" unless found
 
       scope = found[:scope]
-      return "Not available to this session: #{item_type.to_s[0, 40]}" unless @game.scope_admitted_by_session?(scope, pc['id'])
+      return "Not available to this session: #{echo_cut(item_type)}" unless @game.scope_admitted_by_session?(scope, pc['id'])
 
       locked = found[:path].find { |container| container['locked'] && !@game.object_unlocked?(container['id']) }
       return "Container not unlocked: #{echo_cut(locked['id'])}" if locked
@@ -4458,7 +4458,7 @@ module BreakEscape
       return "Item is not takeable: #{echo_cut(file['name'])}" unless file['takeable']
 
       choice = transfer.presence || 'move'
-      return "Invalid transfer: #{choice.to_s[0, 40]}" unless %w[copy move].include?(choice)
+      return "Invalid transfer: #{echo_cut(choice)}" unless %w[copy move].include?(choice)
 
       allowed = file['transfer'].presence || 'both'
       return "This file can only be #{allowed == 'copy' ? 'copied' : 'moved'}" unless allowed == 'both' || allowed == choice
