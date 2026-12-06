@@ -1490,7 +1490,7 @@ module BreakEscape
       action_type = params[:action_type] || params[:actionType]
       item = params[:item]
 
-      Rails.logger.info "[BreakEscape] inventory endpoint: action=#{action_type}, item=#{item.inspect}"
+      Rails.logger.info "[BreakEscape] inventory endpoint: action=#{log_safe(action_type)}, #{loggable_item_summary(item)}"
 
       begin
         # An add or a remove names an item as an object; a missing item, a string or an array
@@ -1531,7 +1531,7 @@ module BreakEscape
           # nightshade_lock"). A give that names its NPC still validates, so the
           # gift record for that NPC is kept.
           if source_npc_id.blank? && source_pc_id.blank? && source_resource_id.blank? && @game.inventory_includes?(item.to_unsafe_h)
-            Rails.logger.info "[BreakEscape] Item already in inventory, accepted without revalidation: #{item['type']} / #{item['name']}"
+            Rails.logger.info "[BreakEscape] Item already in inventory, accepted without revalidation: #{log_safe(item['type'])} / #{log_safe(item['name'])}"
             # R1-S1: a fact earned by a give_item reward arrives here as a held item; its entry is
             # served for the ids the player has earned (the ids come from the client's item; earned_fact_entries answers only earned ones)
             # P10-S1: in a deduction case the client's copy carries no unearned cell id, so the ids
@@ -1555,7 +1555,7 @@ module BreakEscape
             validation_error = "Item not found in scenario: #{item['type']}"
           end
           if validation_error
-            Rails.logger.warn "[BreakEscape] inventory validation failed: #{validation_error}"
+            Rails.logger.warn "[BreakEscape] inventory validation failed: #{log_safe(validation_error, 160)}"
             return render json: { success: false, message: validation_error },
                          status: :unprocessable_entity
           end
@@ -1564,7 +1564,7 @@ module BreakEscape
                          status: :unprocessable_entity
           end
 
-          Rails.logger.info "[BreakEscape] Adding item to inventory: #{item['type']} / #{item['name']}"
+          Rails.logger.info "[BreakEscape] Adding item to inventory: #{log_safe(item['type'])} / #{log_safe(item['name'])}"
           # Store the server's copy, never the client's fields (M6): the key and
           # lockpick checks read opens_lock, scenarioData and type from it.
           # S7: a take or an NPC give stamps the facts the stored copy reveals; a declared grant does not
@@ -1612,7 +1612,7 @@ module BreakEscape
             end
           end
           @game.record_planted_item!(item['id'], used_on) if used_on.present?
-          @game.remove_inventory_item!(item['id'])
+          @game.remove_inventory_item!(item['id'], item.to_unsafe_h)
           render json: { success: true }
 
         when 'hide'
@@ -4093,28 +4093,6 @@ module BreakEscape
       'mugs_tray1' => 'Tray of coffee'
     }.freeze
 
-    # Fields a client-built inventory item (notepad, decor cup) must not carry:
-    # lock references the key check reads, the lockType/PIN-cracker fields, the
-    # flag-station list, the card fields, and the authored-behaviour fields a
-    # client must not invent (a forged droppable would pass the player_drop check
-    # in Game#add_item_to_room!, a forged needsTag would feed an NPC need, a forged
-    # wearable would let POST wear put on a costume the scenario never offered).
-    # Single source with the model's FORGEABLE_LOCK_FIELDS, via
-    # ItemIdentity::FORGEABLE_ITEM_FIELDS, plus the whole scenarioData, which a
-    # client-built item has no business carrying (code review R1, m1).
-    # The clientAdded marker (ItemIdentity::CLIENT_ADDED_MARKER) is server-only: only
-    # Game#add_item_to_room! stamps it. A client must not set it on an item it builds
-    # (an always-allowed item reaches the non-Hash branch below with just this filter),
-    # so a security marker is never client-writable (code review R2, m2).
-    # owner names whose thing an item is (a Friendface phone's owner, since format 2); only the
-    # scenario sets it, so a client-built item could otherwise mint one (q35 review R1 m1). phoneOf
-    # stays listed so a tab still running pre-format-2 code cannot send the old name either.
-    CLIENT_ITEM_FORBIDDEN_FIELDS = (
-      BreakEscape::ItemIdentity::FORGEABLE_ITEM_FIELDS +
-      %w[scenarioData phoneOf owner] +
-      [BreakEscape::ItemIdentity::CLIENT_ADDED_MARKER]
-    ).freeze
-
     # The revealsFacts ids of an item's stored copy (the same level the stamp reads).
     # The stored inventory copy an already-held add matches (Game#inventory_includes?'s rule), or the
     # client's hash when none matches.
@@ -4128,6 +4106,19 @@ module BreakEscape
           held['type'] == item['type'] && held['name'] == item['name']
         end
       end || item
+    end
+
+    # A client-supplied value as the log may show it: cut to 40 characters and inspected, so a
+    # newline cannot start a forged log line and a long value cannot flood the log.
+    def log_safe(value, limit = 40)
+      value.to_s[0, limit].inspect
+    end
+
+    # What the log may say about a client's item: type and name, cut short. Never the whole item.
+    def loggable_item_summary(item)
+      return 'item=none' unless item.is_a?(ActionController::Parameters)
+
+      "item type=#{log_safe(item['type'])} name=#{log_safe(item['name'])}"
     end
 
     def stored_item_fact_ids(item)
@@ -4147,7 +4138,7 @@ module BreakEscape
 
       source = @collectible_item
       # No server copy means no add: the client's own hash is never stored.
-      raise NoServerCopy, "no server copy for #{client_item['type'].inspect}" unless source.is_a?(Hash)
+      raise NoServerCopy, "no server copy for #{client_item['type'].to_s[0, 40].inspect}" unless source.is_a?(Hash)
 
       copy = source.deep_dup
       # A declared grant's contents stay on the server, served from the held grant
@@ -4222,7 +4213,7 @@ module BreakEscape
       item_id = BreakEscape::ItemIdentity.identity_candidates(item).first
       item_name = item['name']
 
-      Rails.logger.info "[BreakEscape] validate_item_collectible: type=#{item_type}, id=#{item_id}, name=#{item_name}"
+      Rails.logger.info "[BreakEscape] validate_item_collectible: type=#{log_safe(item_type)}, id=#{log_safe(item_id)}, name=#{log_safe(item_name)}"
 
       # From a sign-in desktop: only that PC's session decides (access model, section 6)
       return validate_login_item_collectible(item_type, item_id, item_name, source_pc_id, transfer) if source_pc_id.present?
@@ -4250,7 +4241,7 @@ module BreakEscape
       if item['decor'] == true
         cup_room = BreakEscape::Dispensers.decor_cup_room(@game.scenario_data, item['id'], item_type, DECOR_CUP_TYPES)
         if cup_room && @game.player_reached_room?(cup_room)
-          Rails.logger.info "[BreakEscape] Item is a room-map decor cup: #{item_type} / #{item['id']}"
+          Rails.logger.info "[BreakEscape] Item is a room-map decor cup: #{log_safe(item_type)} / #{log_safe(item['id'])}"
           @decor_cup = true
           return nil
         end
@@ -4280,7 +4271,7 @@ module BreakEscape
         if grant
           @collectible_location = { type: 'grant', path: grant['path'] }
           @collectible_item = grant['item']
-          Rails.logger.info "[BreakEscape] Item is a declared grant: #{item_type} at #{grant['path']}"
+          Rails.logger.info "[BreakEscape] Item is a declared grant: #{log_safe(item_type)} at #{grant['path']}"
           return nil
         end
       end
@@ -4290,7 +4281,7 @@ module BreakEscape
 
       unless found_item_info
         error_msg = "Item not found in scenario: #{item_type}"
-        Rails.logger.warn "[BreakEscape] #{error_msg}"
+        Rails.logger.warn "[BreakEscape] #{log_safe(error_msg, 160)}"
         return error_msg
       end
 
@@ -4393,7 +4384,7 @@ module BreakEscape
         end
       end
 
-      Rails.logger.info "[BreakEscape] Item collection valid: #{item_type}"
+      Rails.logger.info "[BreakEscape] Item collection valid: #{log_safe(item_type)}"
       nil # No error
     end
 

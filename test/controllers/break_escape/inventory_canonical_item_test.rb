@@ -414,8 +414,7 @@ module BreakEscape
       game = create_game
       [['notepad'], { 'a' => 'notepad' }, 7, nil].each do |bad|
         add(game, { 'type' => bad, 'name' => 'Notepad' })
-        assert_includes [422, 200], response.status, bad.inspect
-        assert_not_equal 500, response.status
+        assert_response :unprocessable_entity, bad.inspect
       end
       assert_empty notepads(game)
       assert_empty game.reload.player_state['inventory']
@@ -504,6 +503,125 @@ module BreakEscape
       assert_response :success, response.body
       assert_equal 1, notepads(game).size
       assert_not game.inventory_includes?('type' => 'notes', 'name' => 'Absent')
+    end
+
+    def remove(game, item)
+      post inventory_game_url(game), params: { action_type: 'remove', item: item }, as: :json
+    end
+
+    test 'a remove on an old row holding nil or non-Hash entries drops the item and does not 500' do
+      game = create_game
+      game.player_state['inventory'] = [nil, 'stray', 7, MEMO.deep_dup]
+      game.save!
+      remove(game, { 'id' => 'memo' })
+      assert_response :success, response.body
+      assert_equal [nil, 'stray', 7], game.reload.player_state['inventory']
+    end
+
+    test 'has_key_in_inventory? skips nil and non-Hash entries' do
+      game = create_game
+      game.player_state['inventory'] = [nil, 'stray', 7]
+      game.save!
+      assert_not game.has_key_in_inventory?('vault_key')
+    end
+
+    test 'a remove with no id removes one entry matched on type and name and leaves the rest' do
+      game = create_game
+      twin = { 'type' => 'notes', 'name' => 'Memo' }
+      game.player_state['inventory'] = [twin.deep_dup, twin.deep_dup, { 'type' => 'notes', 'name' => 'Other' }]
+      game.save!
+      remove(game, { 'type' => 'notes', 'name' => 'Memo' })
+      assert_response :success, response.body
+      assert_equal [twin, { 'type' => 'notes', 'name' => 'Other' }], game.reload.player_state['inventory']
+    end
+
+    test 'a remove with no id never drops the notepad unless it names the notepad type' do
+      game = create_game
+      add(game, { 'type' => 'notepad' })
+      assert_equal 1, notepads(game).size
+      remove(game, { 'name' => 'Notepad' })
+      remove(game, {})
+      assert_equal 1, notepads(game.reload).size
+      remove(game, { 'type' => 'notes', 'name' => 'Notepad' })
+      assert_equal 1, notepads(game.reload).size
+      remove(game, { 'type' => 'notepad', 'name' => notepads(game).first['name'] })
+      assert_response :success, response.body
+      assert_empty notepads(game.reload)
+    end
+
+    test 'a remove with an id still matches by id only' do
+      game = create_game
+      add(game, MEMO.deep_dup)
+      decoy = { 'type' => 'other', 'name' => 'x' }
+      game.reload.player_state['inventory'] << decoy.deep_dup
+      game.save!
+      remove(game, { 'id' => 'memo', 'type' => 'other', 'name' => 'x' })
+      assert_response :success, response.body
+      assert_equal [decoy], game.reload.player_state['inventory']
+    end
+
+    test 'a remove with no id and no type removes nothing, even from a held entry with neither' do
+      game = create_game
+      stray = { 'x' => 1 }
+      memo = { 'type' => 'notes', 'name' => 'Memo' }
+      game.player_state['inventory'] = [stray.deep_dup, memo.deep_dup]
+      game.save!
+      remove(game, { 'foo' => 'bar' })
+      assert_response :success, response.body
+      remove(game, { 'name' => 'Memo' })
+      assert_response :success, response.body
+      assert_equal [stray, memo], game.reload.player_state['inventory']
+    end
+
+    test 'a remove with no id and used_on records no plant and removes one entry by type and name' do
+      game = create_game
+      twin = { 'type' => 'notes', 'name' => 'Memo' }
+      game.player_state['inventory'] = [twin.deep_dup, twin.deep_dup]
+      game.save!
+      post inventory_game_url(game), params: { action_type: 'remove', item: twin, used_on: 'plant_1' }, as: :json
+      assert_response :success, response.body
+      state = game.reload.player_state
+      assert_equal [twin], state['inventory']
+      assert_empty Array(state['plantedItems'])
+    end
+
+    test 'loggable_item_summary caps and inspects type and name, and says none for a non-item' do
+      controller = GamesController.new
+      assert_equal 'item=none', controller.send(:loggable_item_summary, 'notepad')
+      assert_equal 'item=none', controller.send(:loggable_item_summary, nil)
+      hostile = ActionController::Parameters.new('type' => "a\nb#{'z' * 500}", 'name' => 'y' * 500)
+      summary = controller.send(:loggable_item_summary, hostile)
+      assert_not_includes summary, "\n"
+      assert_includes summary, '\\n'
+      assert_operator summary.length, :<, 120
+    end
+
+    test 'an add with a newline and 3000 characters in type, id and name writes no forged or long log line' do
+      game = create_game
+      hostile = "A\n[BreakEscape] FORGED line #{'z' * 3000}"
+      io = StringIO.new
+      old_logger = Rails.logger
+      Rails.logger = ActiveSupport::Logger.new(io)
+      begin
+        post inventory_game_url(game), params: { action_type: "add\n[BreakEscape] FORGED action",
+                                                 item: { 'type' => hostile, 'id' => hostile, 'name' => hostile } }, as: :json
+        add(game, { 'type' => hostile, 'id' => hostile, 'name' => hostile })
+      ensure
+        Rails.logger = old_logger
+      end
+      lines = io.string.lines
+      assert_not_empty lines
+      assert(lines.none? { |l| l.start_with?('[BreakEscape] FORGED') || l.lstrip.start_with?('FORGED') }, 'forged line found')
+      assert(lines.none? { |l| l.include?('FORGED') && !l.include?('\\n') }, 'raw input reached the log')
+      assert_operator lines.map(&:length).max, :<, 600
+    end
+
+    test "a malformed item on another player's game is a 403, not a 400" do
+      a = create_game
+      other = Game.create!(mission: @mission, player: break_escape_demo_users(:other_user),
+                           scenario_data: a.scenario_data.deep_dup, player_state: a.player_state.deep_dup)
+      post inventory_game_url(other), params: { action_type: 'add' }, as: :json
+      assert_response :forbidden
     end
 
     # ---- malformed item: a 4xx with fixed text, never a 500 or the exception text -----
