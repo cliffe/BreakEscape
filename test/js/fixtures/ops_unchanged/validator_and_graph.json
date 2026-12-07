@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "03377917c89df398f2c6830a864e411d7edb8f9c7678d63253867378d19c0719",
+      "sourceHash": "855a61e08f917fd0853dc98cf65e60c07c63378124b8b8b194615c31f002a1eb",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5715,7 +5715,7 @@
         "Checking ink files...",
         "⚠️ Found 1 ink file warning(s):",
         "",
-        "1. 💡 SUGGESTION: 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink' lines 461, 463: 'Status:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
+        "1. 💡 SUGGESTION: 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink' lines 468, 470: 'Status:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
         "⚠️ WARNING: 1 dialogue lint finding(s)",
@@ -5832,7 +5832,7 @@
         "25. ⚠️ WARNING: office life V4: needs NPC 'ernesto_bautista' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals ernesto_bautista_ko, KO tasks -, held items -.",
         "26. ⚠️ WARNING: office life V4: needs NPC 'hodan_warsame' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals hodan_warsame_ko, KO tasks -, held items -.",
         "27. ⚠️ WARNING: event 'global_variable_changed:restore_aftermath_shown' can send timed texts less than 4 s apart that fire together: agent_0x99 @2000 ms \"Ward 3's desk isn't answering. Word \" + agent_0x99 @2000 ms \"Ward 3's desk isn't answering. Word \"; agent_0x99 @2000 ms \"Ward 3 just rang. Bay B's lost one o\" + agent_0x99 @2000 ms \"Ward 3 just rang. Bay B's lost one o\". Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
-        "28. 💡 SUGGESTION: global 'relay_closed' is set (scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink:430) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "28. 💡 SUGGESTION: global 'relay_closed' is set (scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink:437) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "29. 💡 SUGGESTION: credits section \"DECISION\" (/music/events[6]/credits) has 8 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
         "30. ❌ ERROR: importGlobals[0]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
         "31. ❌ ERROR: importGlobals[1]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
