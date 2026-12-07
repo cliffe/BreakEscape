@@ -2780,6 +2780,97 @@ ops_escrow_bed4 = [
               "barkDelay": 1500
             }
           ]
+        },
+        {
+          "id": "hodan_bedpack",
+          "displayName": "Hodan Warsame",
+          "npcType": "person",
+<%# D74: the same night domestic as the staff-room Hodan, seen once on the ward after the first Bay B death: she
+    walks in from the ward hall carrying a bed pack, then out the south door to the other bays. A second instance
+    because an atlas is built once per NPC id. No needs, chatter or KO of her own: the staff-room Hodan is hidden when this walk starts. %>
+          "position": { "x": 8.5, "y": 5.4 },
+          "spriteSheet": "hodan_warsame_bedpack",
+          "spriteTalk": "assets/characters/hodan_warsame_talk.png",
+          "spriteVisemes": "assets/characters/hodan_warsame_visemes.png",
+          "storyPath": "scenarios/m02_ransomed_trust/ink/m02_npc_hodan_bedpack.json",
+          "currentKnot": "start",
+          "voice": { "name": "Laomedeia", "style": "Night domestic, early twenties, British-Somali, Birmingham accent. Quick, wry and chatty, tired but sharp; drops her voice for gossip.", "language": "en-GB" },
+          "behavior": { "initiallyHidden": true },
+          "eventMappings": [
+            {
+              "_comment": "Hodan walks in from the ward hall with a bed pack after the first Bay B death. Paid route, on entering the ward.",
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.restore_aftermath_shown === true && globalVars.paid_ransom === true && globalVars.in_hospital_ward === true && !globalVars.hodan_bedpack_walked && !globalVars.hodan_warsame_ko && !globalVars.night_staff_attacked && !globalVars.bed2_ward_busy",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "setGlobal": { "hodan_bedpack_walked": true },
+              "walkIn": { "from": "ward_hall" }
+            },
+            {
+              "_comment": "Same, free-keys route.",
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.restore_aftermath_shown === true && globalVars.ghost_keys_used === true && globalVars.in_hospital_ward === true && !globalVars.hodan_bedpack_walked && !globalVars.hodan_warsame_ko && !globalVars.night_staff_attacked && !globalVars.bed2_ward_busy",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "setGlobal": { "hodan_bedpack_walked": true },
+              "walkIn": { "from": "ward_hall" }
+            },
+            {
+              "_comment": "Same, combined route (first Bay B death).",
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.bay_b_cr_death === true && globalVars.in_hospital_ward === true && !globalVars.hodan_bedpack_walked && !globalVars.hodan_warsame_ko && !globalVars.night_staff_attacked && !globalVars.bed2_ward_busy",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "setGlobal": { "hodan_bedpack_walked": true },
+              "walkIn": { "from": "ward_hall" }
+            },
+            {
+              "_comment": "Live: the player is already on the ward when the aftermath timer fires (paid). Delay lets Doyle speak first.",
+              "eventPattern": "global_variable_changed:restore_aftermath_shown",
+              "condition": "value === true && globalVars.paid_ransom === true && globalVars.in_hospital_ward === true && !globalVars.hodan_bedpack_walked && !globalVars.hodan_warsame_ko && !globalVars.night_staff_attacked && !globalVars.bed2_ward_busy",
+              "onceOnly": true,
+              "delayMs": 7000,
+              "setGlobal": { "hodan_bedpack_walked": true },
+              "walkIn": { "from": "ward_hall" }
+            },
+            {
+              "_comment": "Live, free-keys route.",
+              "eventPattern": "global_variable_changed:restore_aftermath_shown",
+              "condition": "value === true && globalVars.ghost_keys_used === true && globalVars.in_hospital_ward === true && !globalVars.hodan_bedpack_walked && !globalVars.hodan_warsame_ko && !globalVars.night_staff_attacked && !globalVars.bed2_ward_busy",
+              "onceOnly": true,
+              "delayMs": 7000,
+              "setGlobal": { "hodan_bedpack_walked": true },
+              "walkIn": { "from": "ward_hall" }
+            },
+            {
+              "_comment": "Live, combined route.",
+              "eventPattern": "global_variable_changed:bay_b_cr_death",
+              "condition": "value === true && globalVars.in_hospital_ward === true && !globalVars.hodan_bedpack_walked && !globalVars.hodan_warsame_ko && !globalVars.night_staff_attacked && !globalVars.bed2_ward_busy",
+              "onceOnly": true,
+              "delayMs": 7000,
+              "setGlobal": { "hodan_bedpack_walked": true },
+              "walkIn": { "from": "ward_hall" }
+            },
+            {
+              "_comment": "Arrived with the bed pack: a pause, then out through the south door to the other bays. She never returns (hidden and persisted after the walk).",
+              "eventPattern": "npc_arrived:hodan_bedpack",
+              "condition": "globalVars.hodan_bedpack_walked === true",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "bark": "Bed pack for Bay B. Won't be long.",
+              "barkDelay": 0,
+              "walkOut": { "to": "ward_approach" }
+            },
+            {
+              "_comment": "Reload mid-walk: she is visible and standing but the walk is gone; on the next ward entry she finishes leaving (a no-op once hidden).",
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.hodan_bedpack_walked === true",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "walkOut": { "to": "ward_approach" }
+            }
+          ],
+          "observations": "The night domestic, an armful of folded linen and a bed list tucked under it."
         }
       ],
       "objects": [
@@ -4725,9 +4816,9 @@ ops_escrow_bed4 = [
 <%# Exchanges (office_life/PLAN.md 6): read in order, the first unheard one whose gates hold
     plays when the pair meet with the first line's speaker in earshot (Hodan for burned and cleared, Ernesto for the paper night). The knots are in her ink. %>
           "exchanges": [
-            { "with": "ernesto_bautista", "knot": "night_watch_burned", "requireGlobal": { "cover_burned": true, "night_staff_attacked": false, "gary_ko": false, "dr_kim_ko": false, "patient_bed4_deceased": false } },
-            { "with": "ernesto_bautista", "knot": "night_watch_cleared", "requireGlobal": { "cover_restored": true, "heard_night_watch_burned": true, "attacked_guard": false, "guard_knocked_out": false, "night_staff_attacked": false, "gary_ko": false, "dr_kim_ko": false, "patient_bed4_deceased": false, "insider_asset_arrested": false, "night_security_supervisor_ko": false, "insider_asset_escaped": false, "insider_ambushed": false } },
-            { "with": "ernesto_bautista", "knot": "night_watch_paper", "requireGlobal": { "night_staff_attacked": false, "patient_bed4_deceased": false } }
+            { "with": "ernesto_bautista", "knot": "night_watch_burned", "requireGlobal": { "hodan_bedpack_walked": false, "cover_burned": true, "night_staff_attacked": false, "gary_ko": false, "dr_kim_ko": false, "patient_bed4_deceased": false } },
+            { "with": "ernesto_bautista", "knot": "night_watch_cleared", "requireGlobal": { "hodan_bedpack_walked": false, "cover_restored": true, "heard_night_watch_burned": true, "attacked_guard": false, "guard_knocked_out": false, "night_staff_attacked": false, "gary_ko": false, "dr_kim_ko": false, "patient_bed4_deceased": false, "insider_asset_arrested": false, "night_security_supervisor_ko": false, "insider_asset_escaped": false, "insider_ambushed": false } },
+            { "with": "ernesto_bautista", "knot": "night_watch_paper", "requireGlobal": { "hodan_bedpack_walked": false, "night_staff_attacked": false, "patient_bed4_deceased": false } }
           ],
           "needs": {
             "caffeine": { "initial": 65, "decayPerMin": 5, "urgentAt": 35, "jitterPct": 10 },
@@ -4737,7 +4828,10 @@ ops_escrow_bed4 = [
             { "eventPattern": "npc_use_started:staff_boiler", "condition": "data.npcId === 'ernesto_bautista'", "needs": { "set": { "caffeine": 20 } } },
             { "eventPattern": "npc_use_started:staff_cooler", "condition": "data.npcId === 'ernesto_bautista'", "needs": { "set": { "thirst": 20 } } },
 <%# m8 (REVIEW_STAGE5_R1): the one moment the room's people work against the scene. Hodan sits at the clerk's desk; a one-off line when the laptop is taken. Event name is the item type. 37 characters, under the 40 bubble limit. %>
-            { "eventPattern": "item_picked_up:workstation", "condition": "data.itemId === 'ward_clerk_laptop' && !globalVars.night_staff_attacked && !globalVars.hodan_warsame_ko", "onceOnly": true, "bark": "Clerk'll want that back. Just saying.", "barkDelay": 800 }
+            { "eventPattern": "item_picked_up:workstation", "condition": "data.itemId === 'ward_clerk_laptop' && !globalVars.night_staff_attacked && !globalVars.hodan_warsame_ko", "onceOnly": true, "bark": "Clerk'll want that back. Just saying.", "barkDelay": 800 },
+<%# D74 (appended, indexes 3 and 4): once the bed-pack Hodan has walked onto the ward, this one is the same person off-screen. %>
+            { "_comment": "She is the bed-pack Hodan now: hidden when the walk starts.", "eventPattern": "global_variable_changed:hodan_bedpack_walked", "condition": "value === true", "onceOnly": true, "setVisible": false },
+            { "_comment": "Reload or unloaded staff room: hidden on the next entry once the walk has happened.", "eventPattern": "room_entered:staff_room", "condition": "globalVars.hodan_bedpack_walked === true", "onceOnly": true, "setVisible": false }
           ],
           "observations": "The night domestic. A radio clipped to her tabard and a bed list written on the back of something else."
         }
@@ -5112,6 +5206,7 @@ ops_escrow_bed4 = [
 <%# Office life (office_life/PLAN.md 7): the night staff's KO and attack globals. %>
     "ernesto_bautista_ko": false,
     "hodan_warsame_ko": false,
+    "hodan_bedpack_walked": false,
     "night_staff_attacked": false,
     "it_copier_page_shown": false,
     "heard_night_watch_burned": false,
