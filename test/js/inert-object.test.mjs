@@ -2,8 +2,8 @@
 // Run with: node test/js/inert-object.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { isInertObject, dropHandCursorIfInert, isInertScenarioObject, TYPE_HANDLED } from '../../public/break_escape/js/utils/inert-object.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { isInertObject, dropHandCursorIfInert, isInertScenarioObject, TYPE_HANDLED, TYPE_HANDLED_PATTERNS } from '../../public/break_escape/js/utils/inert-object.js';
 
 const decor = (extra = {}) => ({ name: 'Slate chair', type: 'chair', takeable: false, readable: false, observations: '', ...extra });
 
@@ -68,14 +68,12 @@ test('restoreInteractive clears the flag and gives the hand cursor back; a chair
 // ---- Scenario-authored objects (card 20b) ----
 const sc = (extra = {}) => ({ id: 'bin_a', name: 'Bin', type: 'table', takeable: false, readable: false, observations: '',
     position: { x: 1, y: 2 }, sprite: 'table', active: true, interactable: false, puzzle_graph_role: 'decoy', _comment: 'x', ...extra });
-// The bootstrap shape (GamesController#scenario): rooms carry no objects, the server adds referencedObjectIds.
-const scenario = { startRoom: 'r', rooms: { r: { type: 'room_office', connections: {} } }, referencedObjectIds: ['other'] };
-const ids = (b) => b?.referencedObjectIds;
+// The room payload (Game#filtered_room_data) marks each object with an id `referenced: true|false`.
 
 test('scenario object with no observation, text or action is inert (layout and doc keys do not count)', () => {
-    assert.equal(isInertScenarioObject(sc(), ids(scenario)), true);
-    assert.equal(isInertScenarioObject(sc({ observations: '  ' }), ids(scenario)), true);
-    assert.equal(isInertScenarioObject(sc({ id: undefined }), ids(scenario)), true, 'no id: nothing can refer to it');
+    assert.equal(isInertScenarioObject(sc()), true);
+    assert.equal(isInertScenarioObject(sc({ observations: '  ' })), true);
+    assert.equal(isInertScenarioObject(sc({ id: undefined })), true, 'no id: nothing can refer to it');
 });
 
 test('every kind of keeper stays interactive', () => {
@@ -89,43 +87,85 @@ test('every kind of keeper stays interactive', () => {
         affordance: { affordance: { satisfies: 'work' } }, needsTag: { needsTag: 'printout' }, interactable: { interactable: true },
         app: { app: 'mail' }, inactive: { active: false }, handledType: { type: 'shredder' }, opensLock: { opens_lock: 'x' },
     };
-    for (const [name, extra] of Object.entries(keepers)) assert.equal(isInertScenarioObject(sc(extra), ids(scenario)), false, name);
+    for (const [name, extra] of Object.entries(keepers)) assert.equal(isInertScenarioObject(sc(extra)), false, name);
 });
 
-test('an object the server lists in referencedObjectIds stays interactive; a missing list keeps it live', () => {
-    const boot = (list) => ({ startRoom: 'r', rooms: { r: { type: 'room_office', connections: {} } }, ...(list ? { referencedObjectIds: list } : {}) });
-    assert.equal(isInertScenarioObject(sc(), ids(boot(['bin_a']))), false, 'named elsewhere in the full scenario');
-    assert.equal(isInertScenarioObject(sc(), ids(boot(['other']))), true, 'another id is listed, not this one');
-    assert.equal(isInertScenarioObject(sc(), ids(boot([]))), true, 'an empty list means nothing is referenced');
-    assert.equal(isInertScenarioObject(sc(), ids(boot(null))), false, 'no list in the bootstrap: cannot check, stay live');
-    assert.equal(isInertScenarioObject(sc(), ids(null)), false, 'no scenario at all: stay live');
-    assert.equal(isInertScenarioObject(sc({ id: undefined }), ids(boot(null))), true, 'no id: nothing can refer to it');
+test('an object the server marks referenced stays interactive; an unmarked one is decor', () => {
+    assert.equal(isInertScenarioObject(sc({ referenced: true })), false, 'named elsewhere in the full scenario');
+    assert.equal(isInertScenarioObject(sc()), true, 'no mark: nothing names it');
+    assert.equal(isInertScenarioObject(sc({ referenced: false })), true);
+    assert.equal(isInertScenarioObject(sc({ id: undefined })), true, 'no id: nothing can refer to it');
 });
 
-test('every type with a case in interactions.js is in TYPE_HANDLED (fails on drift)', () => {
-    const src = readFileSync(new URL('../../public/break_escape/js/systems/interactions.js', import.meta.url), 'utf8');
-    const found = new Set();
-    for (const m of src.matchAll(/\b(?:scenarioData|data)\.type\s*===\s*['"]([\w-]+)['"]/g)) found.add(m[1]);
-    assert.ok(found.size > 30, `found ${found.size} types`);
-    // 'phone' and friends are included; a type only compared on an inventory item (not a click case) is too, harmlessly.
-    const missing = [...found].filter((t) => !TYPE_HANDLED.has(t));
+const JS = (rel) => readFileSync(new URL(`../../public/break_escape/js/${rel}`, import.meta.url), 'utf8');
+const handled = (t) => TYPE_HANDLED.has(t) || TYPE_HANDLED_PATTERNS.some((re) => re.test(t));
+const quoted = (block) => [...block.matchAll(/['"]([\w-]+)['"]/g)].map((m) => m[1]);
+
+test('every type the engine handles by type alone is in TYPE_HANDLED (fails on drift)', () => {
+    const src = JS('systems/interactions.js');
+    const found = new Map();   // type -> where it was read from
+    const add = (t, from) => { if (!found.has(t)) found.set(t, from); };
+
+    // 1. `type === '...'` cases in interactions.js
+    for (const m of src.matchAll(/\b(?:scenarioData|data)\.type\s*===\s*['"]([\w-]+)['"]/g)) add(m[1], 'interactions.js type === case');
+    assert.ok(found.size > 30, `found ${found.size} type === cases: has the pattern in interactions.js changed? Update this test.`);
+
+    // 2. PICKUP_*_TYPES sets in interactions.js
+    const sets = [...src.matchAll(/const (PICKUP_\w*TYPES)\s*=\s*new Set\(\[([^\]]*)\]/g)];
+    assert.ok(sets.length >= 2, `found ${sets.length} PICKUP_*_TYPES sets (expected PICKUP_ONLY_TYPES and PICKUP_THEN_INTERACT_TYPES): has the declaration changed? Update this test.`);
+    for (const [, name, body] of sets) for (const t of quoted(body.replace(/\/\/.*$/gm, ''))) add(t, name);
+
+    // 3. Minigame starters: BUILT_IN keys in minigame-registry.js and registerMinigameStarter(...) calls anywhere
+    const reg = JS('systems/minigame-registry.js');
+    const builtIn = reg.match(/const BUILT_IN = \{([\s\S]*?)\n\};/);
+    assert.ok(builtIn, 'minigame-registry.js: BUILT_IN = { ... } not found: has the registry changed? Update this test.');
+    const builtInTypes = [...builtIn[1].matchAll(/^\s*['"]([\w-]+)['"]\s*:/gm)].map((m) => m[1]);
+    assert.ok(builtInTypes.length >= 8, `found ${builtInTypes.length} built-in minigame starters`);
+    for (const t of builtInTypes) add(t, 'minigame-registry.js BUILT_IN');
+    let called = 0;
+    const files = [];   // [relative path, text] for every js file under minigames/ and systems/
+    const walkDir = (dir) => {
+        for (const e of readdirSync(new URL(`../../public/break_escape/js/${dir}`, import.meta.url), { withFileTypes: true })) {
+            const rel = `${dir}/${e.name}`;
+            if (e.isDirectory()) walkDir(rel);
+            else if (e.name.endsWith('.js') && rel !== 'systems/minigame-registry.js') files.push([rel, JS(rel)]);
+        }
+    };
+    walkDir('minigames'); walkDir('systems');
+    // The type may be a constant (maybe imported from a sibling file): resolve it across all of them.
+    const constant = (name) => { for (const [, text] of files) { const m = text.match(new RegExp(`const ${name}\\s*=\\s*['"]([\\w-]+)['"]`)); if (m) return m[1]; } return null; };
+    for (const [rel, text] of files) {
+        for (const m of text.matchAll(/registerMinigameStarter\(\s*(?:['"]([\w-]+)['"]|([A-Z_]+))\s*,/g)) {
+            called++;
+            const type = m[1] ?? constant(m[2]);
+            assert.ok(type, `${rel}: registerMinigameStarter(${m[2]}) names a constant this test cannot resolve: update this test.`);
+            add(type, `${rel} registerMinigameStarter`);
+        }
+    }
+    assert.ok(called >= 2, `found ${called} registerMinigameStarter calls: has the call shape changed? Update this test.`);
+
+    // 4. The notes family regex (/^notes\d*$/.test(...)) must still be in interactions.js and in TYPE_HANDLED_PATTERNS
+    assert.ok(/\/\^notes\\d\*\$\/\.test\(/.test(src), 'interactions.js: the /^notes\\d*$/ test is gone or changed: update TYPE_HANDLED_PATTERNS and this test.');
+    assert.ok(TYPE_HANDLED_PATTERNS.some((re) => re.test('notes') && re.test('notes3') && !re.test('notebook')), 'TYPE_HANDLED_PATTERNS lost the notes family');
+
+    const missing = [...found].filter(([t]) => !handled(t)).map(([t, from]) => `${t} (${from})`);
     assert.deepEqual(missing, [], 'add these to TYPE_HANDLED in utils/inert-object.js');
-    for (const t of ['workstation', 'notepad', 'ble_scanner', 'flag_station', 'network_segmentation_map', 'lockpickset']) {
-        assert.equal(isInertScenarioObject(sc({ type: t }), []), false, t);
+    for (const t of ['workstation', 'notepad', 'ble_scanner', 'flag_station', 'network_segmentation_map', 'lockpickset', 'notes2', 'helpdesk_form', 'capture_log']) {
+        assert.equal(isInertScenarioObject(sc({ type: t })), false, t);
     }
 });
 
 test('a dispenser named only by its sprite or type stays live; a plain sprite does not', () => {
     for (const extra of [{ sprite: 'coffee_machine1' }, { sprite: 'water_cooler2' }, { sprite: 'mini_fridge' }, { type: 'coffee_machine' }]) {
-        assert.equal(isInertScenarioObject(sc(extra), []), false, JSON.stringify(extra));
+        assert.equal(isInertScenarioObject(sc(extra), ), false, JSON.stringify(extra));
     }
-    assert.equal(isInertScenarioObject(sc({ sprite: 'table2' }), []), true);
+    assert.equal(isInertScenarioObject(sc({ sprite: 'table2' })), true);
 });
 
 test('rooms.js applies the verdict after the data copy, phones excepted', async () => {
     const { readFileSync } = await import('node:fs');
     const rooms = readFileSync(new URL('../../public/break_escape/js/core/rooms.js', import.meta.url), 'utf8');
-    assert.match(rooms, /isInertScenarioObject\(scenarioObj, window\.gameScenario\?\.referencedObjectIds\)/);
+    assert.match(rooms, /isInertScenarioObject\(scenarioObj\)/);
     assert.match(rooms, /if \(inertScenario\) \{\s*sprite\.interactable = false;\s*sprite\.inertDecor = true;/);
     assert.ok(rooms.indexOf('if (inertScenario') > rooms.indexOf('sprite[key] = scenarioObj[key]'));
 });

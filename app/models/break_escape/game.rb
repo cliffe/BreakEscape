@@ -3018,58 +3018,29 @@ module BreakEscape
       card.is_a?(Hash) ? card : nil
     end
 
-    OBJECT_ID_TOKEN = /[A-Za-z0-9_-]+/
-
-    # The ids of room objects (contents included) that appear in any string anywhere else in the
-    # full scenario (event mappings, conditions, locks, give_item pairs, contents, NPC data) or in
-    # the text of an NPC's ink story. The client keeps such an object live even when it has no text
-    # of its own (card 20b). An id appears only as the value of an "id" key (the object's own) and
-    # does not count as a reference to itself. Sent as a sorted list of ids already present in the
-    # room data, so it adds no secret; an empty list is valid and means "nothing is referenced".
+    # The ids of room objects (contents included) that something else in the full scenario names
+    # (see ReferencedObjects). Memoised per scenario content and ink mtimes across requests.
     def referenced_object_ids
-      data = scenario_data
-      return [] unless data.is_a?(Hash)
+      BreakEscape::ReferencedObjects.ids(scenario_data)
+    end
 
-      object_ids = Set.new
-      collect = lambda do |list|
+    # Marks each object in a room copy (contents included) whose id is named elsewhere with
+    # `referenced: true`. The client keeps a scenario object with no text or action of its own live
+    # when it is referenced (card 20b). Runs after the filtering, so a stripped container's
+    # contents are not marked and no id from a room not yet served leaves the server.
+    def mark_referenced_objects!(room)
+      return unless room.is_a?(Hash)
+
+      referenced = referenced_object_ids
+      mark = lambda do |list|
         Array(list).each do |obj|
           next unless obj.is_a?(Hash)
 
-          object_ids << obj['id'] if obj['id'].is_a?(String) && !obj['id'].empty?
-          collect.call(obj['contents'])
+          obj['referenced'] = true if obj['id'].is_a?(String) && referenced.include?(obj['id'])
+          mark.call(obj['contents'])
         end
       end
-      (data['rooms'].is_a?(Hash) ? data['rooms'].values : []).each { |r| collect.call(r['objects']) if r.is_a?(Hash) }
-      return [] if object_ids.empty?
-
-      tokens = Set.new
-      walk = lambda do |v|
-        case v
-        when String then v.scan(OBJECT_ID_TOKEN) { |t| tokens << t }
-        when Array then v.each { |x| walk.call(x) }
-        when Hash then v.each { |k, x| walk.call(x) unless k == 'id' }
-        end
-      end
-      walk.call(data)
-      story_paths = Set.new
-      find_paths = lambda do |v|
-        case v
-        when Array then v.each { |x| find_paths.call(x) }
-        when Hash
-          story_paths << v['storyPath'] if v['storyPath'].is_a?(String)
-          v.each_value { |x| find_paths.call(x) }
-        end
-      end
-      find_paths.call(data)
-      story_paths.each do |path|
-        text = begin
-          owner_claim_story_text(path)
-        rescue StandardError
-          nil
-        end
-        walk.call(text) if text
-      end
-      (object_ids & tokens).to_a.sort
+      mark.call(room['objects'])
     end
 
     def filtered_scenario_for_bootstrap
@@ -3081,10 +3052,6 @@ module BreakEscape
       # Character atlases the client should preload. NPCs are stripped below, so
       # send only their sprite keys (see public/break_escape/js/systems/character-textures.js).
       filtered['characterSprites'] = character_sprite_keys
-
-      # Object ids that something else in the full scenario names (the client cannot see NPCs or
-      # other rooms' objects here, so it cannot work this out itself). Ids only; see below.
-      filtered['referencedObjectIds'] = referenced_object_ids
 
       # Remove all room contents - they'll be lazy-loaded via /room/:room_id endpoint
       unlocked_rooms = player_state['unlockedRooms'] || []
@@ -3494,6 +3461,9 @@ module BreakEscape
 
       # P10-S1 (deduction plan §4.1): in a case, no item, object or hook in the room ties to a cell
       withhold_case_ties!(room)
+
+      # Card 20b: which objects something else in the scenario names (rooms.js keeps those live)
+      mark_referenced_objects!(room)
 
       room
     end

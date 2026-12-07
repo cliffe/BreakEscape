@@ -32,11 +32,11 @@ export function isInertObject(data, sprite = null) {
 // decor: not interactable (no blue highlight, no hand cursor, no use pose, nothing on click).
 // Keys that only place or document the object do not count as an action. Anything else with a value
 // keeps it live (lock, contents, minigame, owner, affordance, needsTag, phone, door, hiding ...).
-// An object whose id the server lists in referencedObjectIds (named anywhere else in the full scenario:
+// An object the server marks `referenced: true` (its id is named anywhere else in the full scenario:
 // an event mapping, a condition, a lock, a give_item pair, contents, an NPC, ink) stays live too, and
 // so does one whose type has a handler of its own in interactions.js (the type alone does something
 // when clicked) or whose sprite or type names a dispenser.
-const SCENARIO_LAYOUT_KEYS = new Set(['position', 'sprite', 'spriteVariants', 'wallMounted', '_comment']);
+const SCENARIO_LAYOUT_KEYS = new Set(['referenced', 'position', 'sprite', 'spriteVariants', 'wallMounted', '_comment']);
 export const TYPE_HANDLED = new Set([
     'phone', 'mail_terminal', 'network_link', 'code_device', 'keycard', 'rfid_cloner', 'fingerprint_kit',
     'siem_dashboard', 'infusion_pump', 'command_board', 'cms_terminal', 'warranty_checklist', 'shredder',
@@ -46,12 +46,18 @@ export const TYPE_HANDLED = new Set([
     'notes', 'pc', 'laptop', 'safe', 'door', 'lockpick', 'key', 'drop_box', 'vm_launcher', 'bluetooth_scanner',
     'workstation', 'lab-workstation', 'notepad', 'ble_scanner', 'flag-station', 'flag_station', 'launch-device',
     'network-segmentation-map', 'network_segmentation_map', 'lockpickset', 'vm-launcher',
+    // Minigame starters (systems/minigame-registry.js): the type alone opens the minigame.
+    'case-file', 'osint-workstation', 'triage-workstation', 'authenticator-device', 'kiosk', 'page-builder',
+    'report-workstation', 'exercise-station', 'phone_friendface', 'rogue-ap', 'helpdesk_form', 'capture_log',
 ]);
-// test/js/inert-object.test.mjs greps interactions.js for `type === '...'` cases and fails when one is missing here.
+// Type families handled by a pattern in interactions.js: the notes family (notes, notes2, ...).
+export const TYPE_HANDLED_PATTERNS = [/^notes\d*$/];
+// test/js/inert-object.test.mjs reads interactions.js (`type === '...'` cases, PICKUP_*_TYPES sets, the notes
+// regex) and the minigame registry (built-in and registerMinigameStarter types) and fails when one is missing here.
 
-export function isInertScenarioObject(data, referencedObjectIds) {
+export function isInertScenarioObject(data) {
     if (!data || typeof data !== 'object') return false;
-    if (typeof data.type === 'string' && TYPE_HANDLED.has(data.type)) return false;
+    if (typeof data.type === 'string' && (TYPE_HANDLED.has(data.type) || TYPE_HANDLED_PATTERNS.some((re) => re.test(data.type)))) return false;
     // A dispenser named by its sprite or type (dispensers.js kindOf) has its own use even with no other data.
     if (kindForName(data.sprite) || kindForName(data.type)) return false;
     if (data.active === false) return false;   // hidden until something reveals it
@@ -61,12 +67,9 @@ export function isInertScenarioObject(data, referencedObjectIds) {
         stripped[k] = v;
     }
     if (!isInertObject(stripped)) return false;
-    if (typeof data.id === 'string' && data.id !== '') {
-        // referencedObjectIds is the server's list (bootstrap): ids named anywhere in the full scenario.
-        // Missing or malformed: cannot check, stay live.
-        if (!Array.isArray(referencedObjectIds)) return false;
-        if (referencedObjectIds.includes(data.id)) return false;
-    }
+    // The room payload carries `referenced: true` on an object whose id is named elsewhere in the full
+    // scenario (Game#mark_referenced_objects!); the client cannot see NPCs or other rooms to tell.
+    if (data.referenced === true) return false;
     return true;
 }
 
