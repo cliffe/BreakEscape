@@ -3,6 +3,9 @@
 // Builds the teaser's audio with ffmpeg from the edit list:
 //   music window (fade in/out, gain) with a smooth duck of edit.duck.db under dialogue shots,
 //   plus each gameplay shot's take audio at the shot's gain_db with edit.audio.fade_ms fades at both cut points.
+// music.then {track, start, at, xfade?, gain_db?}: a second music track takes over at edit time `at` (seconds). `start` is the position in the
+// second track that plays at `at`; the two cross-fade over `xfade` s (default 0.25) centred on `at`. The first track carries music.gain_db, the second then.gain_db (default: music.gain_db).
+// A gameplay shot's audio.source {file, in} plays that take (seeking to `in`) instead of the shot's own picture source: the voice runs across a picture cut.
 // Shots whose take file does not exist yet (placeholders) contribute no take audio.
 // Not part of the Remotion render: the render is silent; render.sh muxes this mix and runs loudnorm.
 import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
@@ -20,6 +23,14 @@ const m = edit.music; const noMusic = !!m.none; // music.none: silent bumper, th
 const musicFile = noMusic ? null : path.join(repo, 'public/break_escape/assets/music', m.track);
 const fade = (edit.audio?.fade_ms ?? 8) / 1000;
 const inputs = noMusic ? ['-f', 'lavfi', '-t', String(total + 0.05), '-i', 'anullsrc=r=48000:cl=stereo'] : ['-ss', String(m.start), '-t', String(total + 0.05), '-i', musicFile]; let n = 1;
+const then = !noMusic && m.then ? m.then : null; // second music track (see header)
+const xf = then ? (then.xfade ?? 0.25) : 0, thenAt = then ? then.at : 0;
+if (then) {
+  if (!(thenAt > xf / 2 && thenAt < total)) { console.error(`mix: music.then.at ${thenAt} must lie inside the edit (after ${xf / 2} s, before ${total.toFixed(3)} s)`); process.exit(1); }
+  const thenFile = path.join(repo, 'public/break_escape/assets/music', then.track);
+  const t0 = thenAt - xf / 2; // the second track enters here, `xf` s before it is at full level
+  inputs.push('-ss', String(Math.max(0, then.start - xf / 2)), '-t', String(total - t0 + 0.05), '-i', thenFile); n = 2;
+}
 const parts = []; const mixIn = [];
 // duck envelope: product of per-window dips with attack/release ramps
 const duckK = Math.pow(10, (edit.duck?.db ?? -9) / 20), att = edit.duck?.attack ?? 0.12, rel = edit.duck?.release ?? 0.3;
@@ -41,7 +52,14 @@ const dips = duckWins.map(([t0, t1]) => {
 });
 const duckExpr = dips.length ? dips.join('*') : '1';
 const fo = m.fade_out ?? 0, fi = m.fade_in ?? 0;
-let mf = `[0:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${total},asetpts=PTS-STARTPTS,volume=${m.gain_db ?? 0}dB`;
+const norm = (i) => `[${i}:a]aresample=48000,aformat=channel_layouts=stereo,`;
+let mf;
+if (then) {
+  const t0 = thenAt - xf / 2, ms = Math.round(t0 * 1000);
+  parts.push(`${norm(0)}atrim=0:${(t0 + xf).toFixed(4)},asetpts=PTS-STARTPTS,volume=${m.gain_db ?? 0}dB,afade=t=out:st=${t0.toFixed(4)}:d=${xf}[m1]`);
+  parts.push(`${norm(1)}asetpts=PTS-STARTPTS,volume=${then.gain_db ?? m.gain_db ?? 0}dB,afade=t=in:d=${xf},adelay=${ms}|${ms}[m2]`);
+  mf = `[m1][m2]amix=inputs=2:normalize=0:duration=longest,atrim=0:${total},asetpts=PTS-STARTPTS`;
+} else mf = `${norm(0)}atrim=0:${total},asetpts=PTS-STARTPTS,volume=${m.gain_db ?? 0}dB`;
 if (fi) mf += `,afade=t=in:d=${fi}`;
 if (fo) mf += `,afade=t=out:st=${(total - fo).toFixed(3)}:d=${fo}`;
 mf += `,volume='${duckExpr}':eval=frame[music]`;
@@ -50,8 +68,9 @@ const used = [];
 for (const s of tl.shots) {
   // title/cta shots carry a Veo clip whose own sound is mixed (clip.audio.gain_db); the clip freezes on its last frame, so its audio is limited to the clip's length
   const isClipAudio = (s.type === 'title' || s.type === 'cta') && s.clip?.audio;
-  if (!isClipAudio && (s.type !== 'gameplay' || !s.source?.file || s.source.type === 'clip')) continue; // clips (old-trailer placeholders) are silent
-  const src0 = isClipAudio ? { file: s.clip.file, in: s.clip.in ?? 0 } : s.source;
+  const as = s.type === 'gameplay' ? s.audio?.source : null; // audio.source {file, in}: the sound comes from another take than the picture
+  if (!isClipAudio && (s.type !== 'gameplay' || !(as?.file || (s.source?.file && s.source.type !== 'clip')))) continue; // clips (old-trailer placeholders) are silent
+  const src0 = isClipAudio ? { file: s.clip.file, in: s.clip.in ?? 0 } : as?.file ? { file: as.file, in: as.in ?? 0 } : s.source;
   const f = isClipAudio ? path.join(repo, 'tools/video/assets/clips', src0.file) : path.join(takesDir, src0.file); if (!fs.existsSync(f)) continue;
   const has = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', f], { encoding: 'utf8' }).stdout.trim();
   if (!has) { console.error(`mix: ${s.id}: take has no audio stream`); continue; }
