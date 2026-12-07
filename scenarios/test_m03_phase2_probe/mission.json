@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: m03 Phase 2 probes",
+  "description": "Probe scenario for the m03 Phase 2 slice 0 engine probes (walk-out and walk-in, timers and the two-clock HUD, market board emitter, Sterling and Danny hiding). A copy of m03 with a hidden controller NPC and extra timers; not for players.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 10,
+  "test_type": "engine_probe",
+  "test_objective": "Settle the open engine questions in tmp/handover/m03_dialogue/PHASE2_PLAN.md slice 0 (P1-P8)"
+}

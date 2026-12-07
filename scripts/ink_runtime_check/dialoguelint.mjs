@@ -97,6 +97,9 @@ export function tellHits(text) {
     const before = text.slice(0, m.index).trimEnd();
     const sentenceStart = before === '' || /[.!?:"“(—-]$/.test(before);
     if (/^[A-Z]/.test(m[0]) && !sentenceStart) continue;
+    // The surname "Foster" (Danny Foster) is a name, also at the start of a sentence ("Foster's nine hospitals").
+    // Only the capitalised form passes; lowercase "foster" stays banned.
+    if (m[0] === 'Foster') continue;
     hits.push({ rule: 'banned-word', match: m[0] });
   }
   hits.push(...sentenceHits(text, PATTERN_RULES));

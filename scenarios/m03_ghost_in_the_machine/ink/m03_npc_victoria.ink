@@ -36,6 +36,12 @@ VAR ffion_said_zero_day = false // Synced scenario global (A14): set when Ffion 
 VAR receptionist_ko = false
 VAR clone_call_done = false
 VAR guard_told_safetynet = false
+// Slice 3 (B2.2-B2.4): Terry walks out to her, the alert and her clock. All synced scenario globals.
+VAR sterling_alerted = false // Synced scenario global
+VAR terry_to_sterling = false // Synced scenario global
+VAR sterling_clock_armed = false // Synced scenario global
+VAR sterling_gone = false // Synced scenario global
+VAR guard_knocked_out = false // Synced scenario global
 // Pass 5 blind (B-11): synced. Has the player met the name Sable (briefing topic,
 // transaction log, distcc call)? Only then does the player say it to her face.
 VAR sable_named = false
@@ -89,6 +95,12 @@ VAR cloner_deflection = ""
 #speaker:victoria_sterling
 { victoria_fate == "ko":
     -> out_cold
+}
+{ sterling_gone and victoria_fate == "":
+    Narrator: She's already through the door.
+    ~ idle_quiet = true
+    #exit_conversation
+    -> idle
 }
 // Re-entry guard: once her fate is decided the confrontation never replays.
 { victoria_fate != "" and victoria_fate != "ko":
@@ -645,7 +657,11 @@ Narrator: Her phone buzzes. She glances at it, then at the door, and the meeting
     -> confrontation_decision
 }
 #display:victoria-neutral
-Narrator: Victoria is standing by the window. Coat on, a slim bag over one shoulder. She has been waiting for you.
+{ sterling_alerted:
+    Narrator: Victoria is standing by the window, coat on, a slim bag over one shoulder, car keys in her hand. She was on her way out.
+- else:
+    Narrator: Victoria is standing by the window. Coat on, a slim bag over one shoulder. She has been waiting for you.
+}
 Victoria Sterling: You came back after hours. Recruits don't do that.
 // One read-back of the afternoon (cycle 3, D4-2). Since D3-21 every player reaches
 // the night with a test answer, so branches below the test could never play. Order:
@@ -692,9 +708,16 @@ Victoria Sterling: You came back after hours. Recruits don't do that.
     }
 }
 // Pass 4 (fix 6): telling her own guard costs the player the question.
-{ guard_told_safetynet:
+{
+- terry_to_sterling and sterling_alerted and guard_told_safetynet:
+    Victoria Sterling: And my night guard came to see me earlier, terribly excited. SAFETYNET, he said. I expect he promised you he wouldn't.
+    Victoria Sterling: So let's not perform the part where I'm surprised. Say what you came to say.
+- guard_told_safetynet and not terry_to_sterling and not guard_knocked_out:
     Victoria Sterling: And my night guard rang me earlier, terribly excited. SAFETYNET, he said. I expect he promised you he wouldn't.
     Victoria Sterling: So let's not perform the part where I'm surprised. Say what you came to say.
+- terry_to_sterling and sterling_alerted and not guard_told_safetynet:
+    Victoria Sterling: Terry says I sent you for some files. I didn't.
+    Victoria Sterling: So let's not perform the part where I'm surprised. Who are you with?
 - else:
     Victoria Sterling: So let's not perform the part where I'm surprised. Who are you with?
 }
@@ -788,7 +811,12 @@ Victoria Sterling: So decide what you actually want from the next thirty seconds
 // Only while something optional is still open (whiteboard, roster, the drive once found, Danny).
 + {(night_explored and not whiteboard_decoded) or (exec_wing_night and not roster_decoded) or danny_fate == "" or ((usb_seen or lore_directive_found) and not directive_decoded)} [Not yet. There's something I want to finish first.]
     ~ confront_held = true
-    Narrator: Sterling hasn't left.
+    {
+    - sterling_clock_armed:
+        Narrator: Sterling checks her watch. Her car is waiting.
+    - else:
+        Narrator: Sterling hasn't left.
+    }
     ~ idle_quiet = true
     #exit_conversation
     -> idle
@@ -849,9 +877,15 @@ Narrator: She's past you and gone before the lift doors settle.
 // Pass 5 (P1-26): synced so HaX's "she won't engage" hint shows only once seen.
 #set_global:sterling_on_call_seen:true
 // Pass 2 blind fixes: the long asterisk cue is narration now.
-Narrator: Sterling is on the phone by the window, her back to the door, voice low.
-Victoria Sterling: No. Not tonight. I said I'd deal with it myself.
-Narrator: She doesn't seem to have heard you come in. You ease back out before she turns round.
+{ sterling_alerted:
+    Narrator: Sterling's on the phone, packing her laptop into a slim bag.
+    Victoria Sterling: Keep the car out front. I'll be down when I'm finished here.
+    Narrator: She hasn't seen you. You step back out.
+- else:
+    Narrator: Sterling is on the phone by the window, her back to the door, voice low.
+    Victoria Sterling: No. Not tonight. I said I'd deal with it myself.
+    Narrator: She doesn't seem to have heard you come in. You ease back out before she turns round.
+}
 ~ idle_quiet = true
 #exit_conversation
 -> idle
@@ -889,11 +923,23 @@ Narrator: She's out cold. Whatever she knows, she isn't saying it tonight.
         { victoria_fate != "":
             Narrator: Sterling has nothing more to say to you.
         - else:
-            { night_confrontation_ready:
-                Narrator: Sterling hasn't left.
+            {
+            - sterling_gone:
+                Narrator: The room's empty.
+            - night_confrontation_ready:
+                {
+                - sterling_clock_armed:
+                    Narrator: Sterling checks her watch. Her car is waiting.
+                - else:
+                    Narrator: Sterling hasn't left.
+                }
             - else:
                 { clone_call_done:
-                    Narrator: Sterling's still on the phone, her back to the door.
+                    { sterling_alerted:
+                        Narrator: Sterling's still on the phone. Her laptop's gone from the table.
+                    - else:
+                        Narrator: Sterling's still on the phone, her back to the door.
+                    }
                 - else:
                     Victoria Sterling: Was there something else?
                 }
@@ -901,7 +947,7 @@ Narrator: She's out cold. Whatever she knows, she isn't saying it tonight.
         }
     }
 }
-+ {victoria_fate == "" and night_confrontation_ready} [Sterling. We need to talk.]
++ {victoria_fate == "" and night_confrontation_ready and not sterling_gone} [Sterling. We need to talk.]
     -> nighttime_confrontation
 + {victoria_fate == "" and not night_confrontation_ready and not victoria_card_cloned and not clone_call_done} [Sorry. One more question.]
     -> start
@@ -909,6 +955,10 @@ Narrator: She's out cold. Whatever she knows, she isn't saying it tonight.
     -> start
 + {victoria_fate == "" and not night_confrontation_ready and clone_call_done} [Look in on Sterling]
     -> start
++ {sterling_gone and victoria_fate == ""} [Leave]
+    ~ idle_quiet = true
+    #exit_conversation
+    -> idle
 + {victoria_fate == "ko"} [She's out cold. Leave her.]
     Narrator: You leave her where she fell.
     ~ idle_quiet = true
