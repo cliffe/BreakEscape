@@ -1015,7 +1015,7 @@ That's the last decision tonight.
     -> support_hub
 }
 {flag_ghost_log_submitted and not flag_proftpd_submitted:
-    Ghost's deployment log in that folder is still unfiled. Submit it at the drop-site.
+    The deployment log in Ghost's folder on that server is still unfiled. Submit it at the drop-site.
     Without it the incident record stays incomplete.
     -> support_hub
 }

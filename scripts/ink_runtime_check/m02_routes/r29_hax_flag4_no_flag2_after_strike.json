@@ -6,7 +6,7 @@
   { "said": ["Ward 3 first"], "notSaid": ["still unfiled"] },
   { "set": { "bed2_crisis_live": false } },
   { "talk": "phone", "knot": "general_advice", "picks": [] },
-  { "said": ["Ghost's deployment log in that folder is still unfiled. Submit it at the drop-site"], "notSaid": ["Ward 3 first"] },
+  { "said": ["The deployment log in Ghost's folder on that server is still unfiled. Submit it at the drop-site"], "notSaid": ["Ward 3 first"] },
   { "maxRun": 9 }
  ]
 }

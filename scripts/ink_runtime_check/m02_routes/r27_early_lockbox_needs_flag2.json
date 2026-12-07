@@ -9,7 +9,7 @@
   { "said": ["INCIDENT STATEMENT LOCKED", "The deployment log is not filed yet"],
     "notSaid": ["Loaded from the security consultant's evidence"] },
   { "talk": "phone", "knot": "general_advice", "picks": [] },
-  { "said": ["Ghost's deployment log in that folder is still unfiled. Submit it at the drop-site"] },
+  { "said": ["The deployment log in Ghost's folder on that server is still unfiled. Submit it at the drop-site"] },
   { "set": { "flag_proftpd_submitted": true } },
   { "talk": "press", "picks": ["step away"] },
   { "said": ["Loaded from the security consultant's evidence"], "notSaid": ["INCIDENT STATEMENT LOCKED"] },
