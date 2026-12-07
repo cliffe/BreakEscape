@@ -1,0 +1,13 @@
+{
+  "key": "65040868a02938d5ec06cf61a8f137a7",
+  "npc": "narrator",
+  "text": "She hasn't seen you. You step back out.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T05:48:06Z"
+}

@@ -49,6 +49,10 @@ test('AI tells and spellings', () => {
   assert.deepEqual(hit("That's not a failure of nerve, it's arithmetic."), ['not-x-but-y']);
   assert.ok(hit('This is not just a lock but a statement.').includes('not-x-but-y'));
   assert.ok(hit('It was a crucial and pivotal night.').includes('banned-word'));
+  assert.deepEqual(hit("Foster's nine hospitals are on the list."), []);
+  assert.deepEqual(hit("Tell Danny Foster we're coming."), []);
+  assert.ok(hit('We should foster trust.').includes('banned-word'));
+  assert.ok(hit('Fostering trust takes time.').includes('banned-word'));
   assert.ok(hit('Moreover, we leave.').includes('transition'));
   assert.ok(hit('He left, highlighting the risk.').includes('ing-tail'));
   assert.ok(hit('A stand-out color and a defense.').includes('us-spelling'));

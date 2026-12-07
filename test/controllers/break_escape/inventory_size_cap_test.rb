@@ -229,6 +229,13 @@ module BreakEscape
       assert_equal [], game.reload.player_state['inventory']
     end
 
+    test 'harvest_credentials answers an unknown PC id with the id cut like every other echo' do
+      game = create_game
+      post harvest_credentials_game_url(game), params: { pc_id: 'q' * 40 }, as: :json
+      assert_response :not_found
+      assert_equal "Container not found: #{'q' * 40}", JSON.parse(response.body)['error']
+    end
+
     MEMO_ITEM = { 'type' => 'notes', 'id' => 'memo', 'name' => 'Memo', 'text' => 'Hello', 'takeable' => true }.freeze
 
     def create_game(inventory: [], extra_objects: [], npcs: [], rooms: {})

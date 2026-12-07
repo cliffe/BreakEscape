@@ -1,0 +1,13 @@
+{
+  "key": "d6269f7aac9768b72fbb85c345bdc064",
+  "npc": "narrator",
+  "text": "Sterling's on the phone, packing her laptop into a slim bag.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T05:47:59Z"
+}

@@ -600,3 +600,52 @@ test('after for an undated row carries 0, and add has no null members', async ()
     assert.equal(srv.cursor('hax'), 2, 'accepted by the stand-in server');
   }
 });
+
+// ---- round-2 pick 13: the pruned marker ----------------------------------------------------------
+
+test('pruned marker: a thread over 150 rows is exported marked, a short one is not, and clearing drops it', async () => {
+  const { nm } = setup({ contacts: ['hax'] });
+  const npc = nm.npcs.get('hax');
+  nm.conversationHistory.set('hax', rows(3));
+  assert.equal('pruned' in nm._phoneStateEntry(npc), false);
+  assert.equal(nm.isPhoneThreadPruned('hax'), false);
+  // filtered count: 152 raw entries of which 3 are dropped by the sanitiser lose nothing
+  nm.conversationHistory.set('hax', [...rows(149), { type: 'npc', text: '' }, { type: 'npc', text: '' }, { type: 'npc', text: '' }]);
+  assert.equal('pruned' in nm._phoneStateEntry(npc), false);
+  nm.conversationHistory.set('hax', rows(180));
+  const entry = nm._phoneStateEntry(npc);
+  assert.equal(entry.pruned, true);
+  assert.equal(entry.history.length, 150);
+  assert.equal(nm.isPhoneThreadPruned('hax'), false, 'rows still in memory: the line waits for a reload');
+  nm.conversationHistory.set('hax', []);
+  nm._phoneStateEntry(npc);
+  assert.equal(nm.isPhoneThreadPruned('hax'), false);
+});
+
+test('pruned marker: restored from the server, it survives a reload round trip with no resend and no churn', async () => {
+  const saved = { hax: { history: rows(150), pruned: true } };
+  const { nm, sync } = setup({ saved, seq: { hax: 150 } });
+  nm._applySavedPhoneState('hax');
+  assert.equal(nm.isPhoneThreadPruned('hax'), true);
+  assert.equal(thread(nm, 'hax').length, 150);
+  await sync.sync();
+  assert.equal(last()?.phoneState?.hax, undefined, 'nothing to send: the seed key matches the export');
+  thread(nm, 'hax').push(row(150));
+  await sync.sync();
+  const sent = last().phoneState.hax;
+  assert.equal(sent.seq, 150, 'one delta, not a whole form');
+  assert.equal(sent.add.length, 1);
+  assert.equal(nm.isPhoneThreadPruned('hax'), true);
+});
+
+test('pruned marker: a thread that grows past 150 rows in play goes on as a delta and stays marked', async () => {
+  const saved = { hax: { history: rows(150) } };
+  const { nm, sync } = setup({ saved, seq: { hax: 150 } });
+  nm._applySavedPhoneState('hax');
+  assert.equal(nm.isPhoneThreadPruned('hax'), false);
+  thread(nm, 'hax').push(row(150));
+  assert.equal(nm.isPhoneThreadPruned('hax'), false, 'not shown above rows that are still there');
+  await sync.sync();
+  assert.equal(last().phoneState.hax.seq, 150);
+  assert.equal(nm.isPhoneThreadPruned('hax'), false);
+});

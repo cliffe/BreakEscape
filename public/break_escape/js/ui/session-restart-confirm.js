@@ -15,10 +15,14 @@ import { safeShellUrl } from '../utils/desktop-app.js';
 export const START_OVER_LABEL = 'Start over';
 export const CONFIRM_TITLE = 'START OVER?';
 export const CONFIRM_TEXT = 'This erases your progress in this game and starts the mission again.';
+// A concluded game (the page's missionConcludedAt is set): the reset clears the run but keeps the
+// completion, unlocked avatars and story choices (owner pick, 7 Dec 2026, card 9 b). Nothing more is added.
+export const CONFIRM_TEXT_CONCLUDED = 'This mission is complete. Starting over clears this run and keeps your completion record.';
 
 const IDS = {
   mainRow: 'session-main-row',
   confirm: 'session-restart-confirm',
+  text: 'session-restart-confirm-text',
   open: 'session-restart-btn',
   close: 'session-restart-close-btn',
   go: 'session-restart-confirm-btn',
@@ -76,13 +80,16 @@ export function installRestartConfirm({
   fetchFn = (...a) => globalThis.fetch(...a),
   reload = () => globalThis.window.location.reload(),
   apiBasePath = '',
-  csrfToken = ''
+  csrfToken = '',
+  concluded = false
 } = {}) {
   const el = (k) => doc.getElementById(IDS[k]);
   const mainRow = el('mainRow');
   const panel = el('confirm');
   const status = el('status');
   let confirming = false;
+  const textEl = el('text');
+  if (textEl) textEl.textContent = concluded ? CONFIRM_TEXT_CONCLUDED : CONFIRM_TEXT;
 
   const setBusy = (busy) => {
     for (const k of ['resume', 'open', 'newSession', 'go', 'close']) {
