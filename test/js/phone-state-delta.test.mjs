@@ -609,11 +609,14 @@ test('pruned marker: a thread over 150 rows is exported marked, a short one is n
   nm.conversationHistory.set('hax', rows(3));
   assert.equal('pruned' in nm._phoneStateEntry(npc), false);
   assert.equal(nm.isPhoneThreadPruned('hax'), false);
+  // filtered count: 152 raw entries of which 3 are dropped by the sanitiser lose nothing
+  nm.conversationHistory.set('hax', [...rows(149), { type: 'npc', text: '' }, { type: 'npc', text: '' }, { type: 'npc', text: '' }]);
+  assert.equal('pruned' in nm._phoneStateEntry(npc), false);
   nm.conversationHistory.set('hax', rows(180));
   const entry = nm._phoneStateEntry(npc);
   assert.equal(entry.pruned, true);
   assert.equal(entry.history.length, 150);
-  assert.equal(nm.isPhoneThreadPruned('hax'), true);
+  assert.equal(nm.isPhoneThreadPruned('hax'), false, 'rows still in memory: the line waits for a reload');
   nm.conversationHistory.set('hax', []);
   nm._phoneStateEntry(npc);
   assert.equal(nm.isPhoneThreadPruned('hax'), false);
@@ -622,8 +625,8 @@ test('pruned marker: a thread over 150 rows is exported marked, a short one is n
 test('pruned marker: restored from the server, it survives a reload round trip with no resend and no churn', async () => {
   const saved = { hax: { history: rows(150), pruned: true } };
   const { nm, sync } = setup({ saved, seq: { hax: 150 } });
-  assert.equal(nm.isPhoneThreadPruned('hax'), true);
   nm._applySavedPhoneState('hax');
+  assert.equal(nm.isPhoneThreadPruned('hax'), true);
   assert.equal(thread(nm, 'hax').length, 150);
   await sync.sync();
   assert.equal(last()?.phoneState?.hax, undefined, 'nothing to send: the seed key matches the export');
@@ -641,8 +644,8 @@ test('pruned marker: a thread that grows past 150 rows in play goes on as a delt
   nm._applySavedPhoneState('hax');
   assert.equal(nm.isPhoneThreadPruned('hax'), false);
   thread(nm, 'hax').push(row(150));
-  assert.equal(nm.isPhoneThreadPruned('hax'), true);
+  assert.equal(nm.isPhoneThreadPruned('hax'), false, 'not shown above rows that are still there');
   await sync.sync();
   assert.equal(last().phoneState.hax.seq, 150);
-  assert.equal(nm.isPhoneThreadPruned('hax'), true);
+  assert.equal(nm.isPhoneThreadPruned('hax'), false);
 });

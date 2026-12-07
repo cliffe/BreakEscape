@@ -2999,9 +2999,9 @@ module BreakEscape
     # keeps its limit; clone_card gets 8 KB (a saved card is at most 4 KB,
     # Game::MAX_SAVED_CARD_BYTES). PUT /sync_state keeps its own after-parse caps.
     CLONE_CARD_MAX_BODY_BYTES = 8 * 1024
-    # POST /inventory: one item per add or remove, but a client may send the whole inventory (round-2
-    # pick 6, owner: a player can hold over 100 items, so the cap must clear a realistic 150-item
-    # body). Largest takeable item in any scenario: 5,311 bytes (sis03 coverage_decision_form); a
+    # POST /inventory: one item per add or remove. No client sends more than one item today; the cap
+    # keeps headroom for the owner's constraint (round-2 pick 6: a player can hold over 100 items, so
+    # the size gate must clear a realistic 150-item body). Largest takeable item in any scenario: 5,311 bytes (sis03 coverage_decision_form); a
     # typical text item is about 2.4 KB (m10 notes), so 150 of them are about 360 KB, and the widest
     # fixed body is update_saved_cards (64 KB, Game::MAX_SAVED_CARDS_BYTES). 512 KB clears 150 typical
     # items with margin and is half of nginx's 1 MB default (production sets no client_max_body_size),

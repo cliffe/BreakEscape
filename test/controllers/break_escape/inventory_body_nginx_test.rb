@@ -25,7 +25,7 @@ module BreakEscape
       assert_operator Game::MAX_SAVED_CARDS_BYTES * 2, :<=, CAP
     end
 
-    test 'a real post carrying 150 held items is not refused as too large, and one over the cap is' do
+    test 'size gate: a real post with a 150-item body (no client sends one) passes it, and one over the cap is refused' do
       mission = break_escape_missions(:ceo_exfil)
       owner = break_escape_demo_users(:test_user)
       game = create_access_game(mission: mission, player: owner,

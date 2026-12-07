@@ -67,7 +67,7 @@ module BreakEscape
       assert_refused(game)
     end
 
-    test 'hosted concluded game: a managing account manager is refused too' do
+    test 'hosted concluded game: a managing account manager (no org on the demo users, so org matching is not tested here) is refused too' do
       game = game_for(@other, concluded: true)
       @owner.update!(role: 'account_manager')
       hosted!
@@ -80,6 +80,53 @@ module BreakEscape
       hosted!
       acting_as(@owner) { post reset_game_url(game) }
       assert_response :redirect
+      assert_equal 'kept', game.reload.player_state['marker']
+    end
+
+    test 'hosted concluded game: a signed-out request is turned away by the policy, never answered with the concluded 422' do
+      game = game_for(@owner, concluded: true)
+      hosted!
+      acting_as(nil) { post reset_game_url(game) }
+      assert_not_equal 422, response.status
+      assert_not_equal 200, response.status
+      assert_equal 'kept', game.reload.player_state['marker']
+    end
+
+    test 'hosted concluded game: an account manager of another organisation is turned away by the policy' do
+      game = game_for(@other, concluded: true)
+      @owner.update!(role: 'account_manager')
+      @other.define_singleton_method(:org_id) { 1 }
+      @owner.define_singleton_method(:org_id) { 7 }
+      hosted!
+      acting_as(@owner) { post reset_game_url(game) }
+      assert_response :redirect
+      assert_equal 'kept', game.reload.player_state['marker']
+    end
+
+    test 'standalone game: host_owns_score? through a slot refuses a concluded reset' do
+      game = game_for(@owner, concluded: true)
+      assert BreakEscape.standalone_mode?
+      Game.class_eval do
+        alias_method :host_owns_score_orig?, :host_owns_score?
+        define_method(:host_owns_score?) { true }
+      end
+      begin
+        post reset_game_url(game)
+      ensure
+        Game.class_eval do
+          alias_method :host_owns_score?, :host_owns_score_orig?
+          remove_method :host_owns_score_orig?
+        end
+      end
+      assert_refused(game)
+    end
+
+    test 'status completed with no mission_concluded_at (a host Finish) is refused when hosted' do
+      game = game_for(@owner, concluded: false)
+      game.update_columns(status: 'completed', completed_at: STAMP)
+      hosted!
+      acting_as(@owner) { post reset_game_url(game) }
+      assert_response :unprocessable_entity
       assert_equal 'kept', game.reload.player_state['marker']
     end
 
