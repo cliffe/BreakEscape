@@ -399,6 +399,37 @@ module BreakEscape
       end
     end
 
+    test 'referencedObjectIds lists object ids named elsewhere in the full scenario, ids only' do
+      @scenario_data['rooms']['start']['objects'] = [
+        { 'type' => 'chair', 'id' => 'plain_chair' },
+        { 'type' => 'lamp', 'id' => 'mapped_lamp' },
+        { 'type' => 'desk', 'id' => 'front_desk', 'contents' => [{ 'type' => 'note', 'id' => 'nested_note' }] }
+      ]
+      @scenario_data['rooms']['start']['npcs'] = [
+        { 'id' => 'npc1', 'eventMappings' => [{ 'eventPattern' => 'x', 'targetFunction' => 'show', 'target' => 'mapped_lamp' }] }
+      ]
+      @scenario_data['rooms']['next_room']['objects'] = [
+        { 'type' => 'door_panel', 'id' => 'panel', 'unlocks' => 'nested_note' }
+      ]
+      game = Game.new(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                      scenario_data: @scenario_data)
+      game.save(validate: false)
+
+      ids = game.filtered_scenario_for_bootstrap['referencedObjectIds']
+
+      assert_equal %w[mapped_lamp nested_note], ids
+      assert_not_includes ids, 'plain_chair', 'an id that only appears as its own id is not a reference'
+      # The list is ids already in the room data: nothing else about the NPC mapping travels.
+      assert_nil game.filtered_scenario_for_bootstrap['rooms']['start']['npcs']
+    end
+
+    test 'referencedObjectIds is an empty list when the scenario has no objects' do
+      game = Game.new(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                      scenario_data: { 'startRoom' => 'start', 'rooms' => { 'start' => { 'type' => 'room_office', 'connections' => {} } } })
+      game.save(validate: false)
+      assert_equal [], game.filtered_scenario_for_bootstrap['referencedObjectIds']
+    end
+
     test 'characterSprites is empty without sprite NPCs or a player sheet' do
       game = Game.new(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
                       scenario_data: @scenario_data)
