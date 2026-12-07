@@ -5,8 +5,15 @@ VAR kit_ca05_moved = false
 VAR kit_ca10_moved = false
 VAR kit_ca03_choice = ""  // Synced scenario global
 VAR kit_ca03_done = false  // Synced scenario global
+VAR kit_ca03_there = false  // Synced scenario global: she has reached the spare desk (ca03 only; false elsewhere)
+VAR kit_ca03_out = false  // Synced scenario global: the sign-out is under way (ca03 only; false elsewhere)
 
 === start ===
+// A question that is pending (she is at the spare desk, the caller is on the line, no answer yet) wins
+// over the ambient line, so a first talk before the ask bark lands goes straight to it.
+{ kit_ca03_there && kit_ca03_out && !kit_ca03_done && kit_ca03_choice == "":
+    -> ca03_ask
+}
 { kit_defend_done:
     { kit_ep == "ca03": -> ca03 }
     { kit_ep == "ca05": -> ca05 }
