@@ -84,6 +84,7 @@ import { blockFor, bodyOfBlock } from '../systems/seat-box.js';
 import { chooseAmbient } from '../systems/ambient-choice.js';
 import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.js';
 import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
+import { dropHandCursorIfInert } from '../utils/inert-object.js';
 
 // True when the saved inventory (restored on reload) holds this room-map item
 function heldInSavedInventory(id) {
@@ -2360,6 +2361,7 @@ export function createRoom(roomId, roomData, position) {
                             readable: false,
                             observations: scenarioObj.observations || ''
                         };
+                        dropHandCursorIfInert(tableSprite);   // no text and no action: no hand cursor
 
                         // Depth: same formula as regular objects (bottom-Y + 0.5)
                         const tableDepth = (tableSprite.y + tableSprite.height) + 0.5;
@@ -3006,6 +3008,10 @@ export function createRoom(roomId, roomData, position) {
                     // Note: Click handling is now done by the main scene's pointerdown handler
                     // which checks for all objects at the clicked position
                     
+                    // Undressed decor (no authored text, no action) gets no hand cursor; a scenario object
+                    // applied to this sprite later sets its own cursor again (applyScenarioProperties)
+                    dropHandCursorIfInert(sprite);
+
                     console.log(`Created Tiled object: ${sprite.objectId} at (${sprite.x}, ${sprite.y})`);
                     
                     return { sprite, type };
