@@ -244,11 +244,10 @@
         "",
         "ℹ Office-life sync budget (V8): office-life onceOnly mappings 3/10; small keys 3/64",
         "",
-        "⚠️ Found 3 missing recommended field(s):",
+        "⚠️ Found 2 missing recommended field(s):",
         "",
         "1. Missing recommended field: 'player' - player sprite configuration improves visual experience",
-        "2. Missing recommended field: 'rooms/reception/objects[0]/observations' - helps players understand what items are",
-        "3. Missing recommended: No NPCs with 'timedConversation' - consider adding one for immersive starting cut-scenes",
+        "2. Missing recommended: No NPCs with 'timedConversation' - consider adding one for immersive starting cut-scenes",
         "",
         "ℹ Desk boxes: legacy in 2 map(s) (room_lw_comms, room_reception); footprint in 0",
         "",
@@ -2140,13 +2139,10 @@
         "",
         "ℹ Office-life sync budget (V8): office-life onceOnly mappings 2/10; small keys 2/64",
         "",
-        "⚠️ Found 5 missing recommended field(s):",
+        "⚠️ Found 2 missing recommended field(s):",
         "",
         "1. Missing recommended field: 'rooms/cafe/objects[1]/observations' - helps players understand what items are",
-        "2. Missing recommended field: 'rooms/cafe/objects[2]/observations' - helps players understand what items are",
-        "3. Missing recommended field: 'rooms/cafe/objects[9]/observations' - helps players understand what items are",
-        "4. Missing recommended field: 'rooms/cafe_porch/objects[2]/observations' - helps players understand what items are",
-        "5. Missing recommended: No NPCs with 'timedConversation' - consider adding one for immersive starting cut-scenes",
+        "2. Missing recommended: No NPCs with 'timedConversation' - consider adding one for immersive starting cut-scenes",
         "",
         "ℹ Desk boxes: legacy in 3 map(s) (hall_1x2gu, room_aw_tarrowby, room_ca20_cafe); footprint in 0",
         "",
@@ -2239,7 +2235,7 @@
       "graphHtmlHash": "4c217fa524926f6dc00817fbe452875d60e4756fe494a90712a125d800496cd9"
     },
     "ca20_remote_and_mobile_working_defend": {
-      "sourceHash": "bf98b6c9001163f544954e407b7d9a419721f19f6a7a4f42624f5c7d03823059",
+      "sourceHash": "1c6196a085c9c481a7c9ec9d2e50682ebf17781a8b939e0767aab4c09ed0999f",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working_defend/scenario.json.erb",
@@ -2454,13 +2450,9 @@
         "",
         "ℹ Office-life sync budget (V8): workstation globals 6/24; magnet servings 1/2; dropped magnet items 1/2; office-life onceOnly mappings 2/10; office-life items 1/4; small keys 9/64",
         "",
-        "⚠️ Found 5 missing recommended field(s):",
+        "⚠️ Found 1 missing recommended field(s):",
         "",
         "1. Missing recommended field: 'player' - player sprite configuration improves visual experience",
-        "2. Missing recommended field: 'rooms/open_plan/objects[1]/observations' - helps players understand what items are",
-        "3. Missing recommended field: 'rooms/open_plan/objects[3]/observations' - helps players understand what items are",
-        "4. Missing recommended field: 'rooms/open_plan/objects[4]/observations' - helps players understand what items are",
-        "5. Missing recommended field: 'rooms/open_plan/objects[6]/observations' - helps players understand what items are",
         "",
         "ℹ Desk boxes: legacy in 7 map(s) (room_aw_merrin_lobby, room_aw_merrin_sallow, room_ceo, room_lw_comms, room_meeting, room_qdc_break, room_servers); footprint in 0",
         "",
@@ -3118,7 +3110,7 @@
       "graphHtmlHash": "de715f00a2bfcb71533e240d359f2f47dbf7e7cb6e96da0aeeec42cdbd0a2ff9"
     },
     "ca03_helpdesk_reset": {
-      "sourceHash": "d3db54dff9d249b82d98eedfd0217442923b4ea3df19056e53289af9d7ae3a0a",
+      "sourceHash": "58977530c91d5f857c082d7c5b2e6d5e33df6010cdc41d825bf452756b400615",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca03_helpdesk_reset/scenario.json.erb",
@@ -3315,10 +3307,9 @@
         "",
         "ℹ Office-life sync budget (V8): workstation globals 3/24; office-life onceOnly mappings 2/10; small keys 5/64",
         "",
-        "⚠️ Found 2 missing recommended field(s):",
+        "⚠️ Found 1 missing recommended field(s):",
         "",
-        "1. Missing recommended field: 'rooms/training_room/objects[3]/observations' - helps players understand what items are",
-        "2. Missing recommended: No NPCs with 'timedConversation' - consider adding one for immersive starting cut-scenes",
+        "1. Missing recommended: No NPCs with 'timedConversation' - consider adding one for immersive starting cut-scenes",
         "",
         "ℹ Desk boxes: legacy in 2 map(s) (room_aw_merrin_lobby, room_aw_merrin_sallow); footprint in 0",
         "",
@@ -4201,11 +4192,9 @@
         "",
         "ℹ Office-life sync budget (V8): workstation globals 6/24; frustration 1/6; workaround slots 1/4; workaround and onUse globals 1/8; heard_ globals 1/8; reveal and left-behind globals 3/6; office-life onceOnly mappings 23/10; office-life items 2/4; small keys 35/64",
         "",
-        "⚠️ Found 3 missing recommended field(s):",
+        "⚠️ Found 1 missing recommended field(s):",
         "",
-        "1. Missing recommended field: 'rooms/hall/objects[2]/observations' - helps players understand what items are",
-        "2. Missing recommended field: 'rooms/hall/objects[3]/observations' - helps players understand what items are",
-        "3. Missing recommended field: 'rooms/open_plan/objects[9]/observations' - helps players understand what items are",
+        "1. Missing recommended field: 'rooms/open_plan/objects[9]/observations' - helps players understand what items are",
         "",
         "ℹ Desk boxes: legacy in 10 map(s) (room_lw_archive, room_lw_comms, room_lw_front_desk, room_lw_hall, room_lw_kitchen, room_lw_kitroom, room_lw_postroom, room_lw_records_office, room_lw_riser, room_lw_store); footprint in 1 (room_lw_accounts)",
         "",
@@ -5050,9 +5039,7 @@
         "",
         "ℹ Office-life sync budget (V8): heard_ globals 2/8; office-life onceOnly mappings 1/10; small keys 3/64",
         "",
-        "⚠️ Found 1 missing recommended field(s):",
-        "",
-        "1. Missing recommended field: 'rooms/main_office_area/objects[6]/observations' - helps players understand what items are",
+        "✓ No missing recommended fields.",
         "",
         "ℹ Desk boxes: legacy in 11 map(s) (hall_1x2gu, room_break, room_it, room_meeting, room_office, room_reception, room_servers, small_office_room1_1x1gu, small_office_room2_1x1gu, small_office_room3_1x1gu, small_room_storage_1x1gu); footprint in 0",
         "",
@@ -5700,7 +5687,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "70ea41cf69f87381e26efe5d88bee7ab2e879b78b6db865988850091ad42a3bf",
+      "sourceHash": "28dcdad164205c787e9c038d44a733e8dd837990ee66e445509f9c4b1d1630cb",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -7320,6 +7307,28 @@
         "test_access_devices"
       ],
       "reason": "observation fields removed from inert decor (owner trim, ca/next)",
+      "date": "2026-12-07"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working",
+        "ca20_remote_and_mobile_working_defend",
+        "demo_access_tour",
+        "lab_physical_pentest",
+        "lab_social_engineering",
+        "m01_first_contact",
+        "m02_ransomed_trust",
+        "test_access_devices",
+        "test_access_keyring",
+        "test_access_networks",
+        "test_author_notes",
+        "test_dm_social",
+        "test_social_m5_channels",
+        "test_social_slice"
+      ],
+      "reason": "validator skips the observations recommended-field warning for inert decor (isInertScenarioObject rule); removes the warnings the thin-observations trim (9b56c68992) added",
       "date": "2026-12-07"
     }
   ]
