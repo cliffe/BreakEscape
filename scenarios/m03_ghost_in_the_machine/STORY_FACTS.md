@@ -103,6 +103,8 @@ Pronoun check (6 Dec, grep of ink dialogue, `sc` text, observations and phone te
 - Knows his survey picked St. Catherine's; was told it was "a security-awareness client" (`danny:reveal`); worked it out, went to Sterling, got a raise (`danny:the_question`). Knows nine more sites on the same FTP build (`danny:next_job`, only after the FTP flag).
 - Knows the player is a stranger: "You're not one of ours. I'd know you." Assumes they read his files only if `danny_evidence_seen`.
 - Knows SAFETYNET only if the player says so.
+- After an exposed choice he rings the night desk and asks for a guard on his door (Terry 7/8 bark, 20 s later).
+- Protected: he takes his coat and leaves (`danny:protect_done`). A Danny protected and then knocked out before he leaves gets no sale clock (the timer still excludes `protected`) and no list; rare, accepted (slice 3).
 
 ### Ffion Rees
 - Day: expects "the three o'clock" for "a consultation" with Ms. Sterling (`ffion:start`). Thinks Zero Day is Sterling's name for the back-room training programme (`ffion:company_overview` "Ms. Sterling calls it Zero Day.", at influence 10+). Knows Danny's office and hours, the floor plan, who is in after hours.
