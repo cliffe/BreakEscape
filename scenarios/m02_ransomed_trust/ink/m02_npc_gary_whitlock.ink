@@ -105,6 +105,8 @@ Gary Whitlock: If you're the police, I've told your mate everything twice.
 
 Gary Whitlock: And if you're the board, I've put it all in writing. Seven times.
 
+Gary Whitlock: And that box on my bench isn't ours. It's been blinking since three.
+
 * [Seven times. I know.]
     ~ met_gary = true
     ~ gary_influence += 15
@@ -729,8 +731,6 @@ Gary Whitlock: They've written the ending before the generators have even run ou
 // ===========================================
 
 === the_lanyard ===
-Gary Whitlock: Somebody's pulled your booking.
-
 Gary Whitlock: Everything's down. So somebody picked up a phone and said words.
 
 {gary_influence >= 15:

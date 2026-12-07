@@ -899,7 +899,7 @@ ops_escrow_bed4 = [
           "timedMessages": [
             {
               "delay": 3000,
-              "message": "Hospital ransomware. Patients on life support. Fuel runs out mid-afternoon. Message me if you need guidance.",
+              "message": "I'm on this channel all night. Message me if you get stuck.",
               "type": "text",
               "waitForEvent": "conversation_closed:opening_briefing_cutscene"
             }
@@ -951,7 +951,7 @@ ops_escrow_bed4 = [
               <%# Bernie's taskOnKO completes this task too; the KO global is set first, so a
                   knocked-out receptionist sends nobody anywhere. No setGlobal, so a false
                   condition drops nothing. %>
-              "condition": "!globalVars.receptionist_ko",
+              "condition": "!globalVars.receptionist_ko && globalVars.receptionist_ko === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1500, "message": "Signed in. IT is off the handover room, through Ward 3. Bernie says the offline keys are in the Ward 3 store safe." }
             },
@@ -1044,7 +1044,7 @@ ops_escrow_bed4 = [
               "setGlobal": { "cover_burned": true },
               "completeTask": "cover_burned_notified",
               "unlockAim": "cover_compromised",
-              "sendTimedMessage": { "delay": 4000, "message": "Stop. Someone just rang the security desk from an internal extension: no consultant booked tonight. Your booking's gone." }
+              "sendTimedMessage": { "delay": 4000, "message": "It came from an internal extension. Someone inside made that call." }
             },
             {
               <%# Round 3 (struggle M5): this used to fire 11 s after Gary, while his chat was
@@ -1067,7 +1067,7 @@ ops_escrow_bed4 = [
               "condition": "data.itemId === 'gary_contractor_lanyard'",
               "onceOnly": true,
               "setGlobal": { "staff_lanyard_obtained": true, "holds_contractor_pass": true },
-              "sendTimedMessage": { "delay": 1200, "message": "Blank contractor pass, real hospital stock, no matter how you came by it. If anybody on the corridor asks what you are, show them that." }
+              "sendTimedMessage": { "delay": 1200, "message": "If anybody on the corridor asks what you are, show them the pass." }
             },
             {
               "eventPattern": "item_picked_up:id_badge",
@@ -1094,8 +1094,7 @@ ops_escrow_bed4 = [
               "condition": "value === true && !globalVars.escrow_safe_opened",
               "onceOnly": true,
               "setGlobal": { "escrow_safe_known": true },
-              "completeTask": "gather_pin_clues",
-              "sendTimedMessage": { "delay": 1400, "message": "Snag list item nineteen is the store safe. Never reset." }
+              "completeTask": "gather_pin_clues"
             },
 <%# The safe opening IS the code worked out, however the player got there -- the
     lobby plaque, the pin-cracker, a lucky guess. Without this, solving it from the
@@ -1223,8 +1222,7 @@ ops_escrow_bed4 = [
               "eventPattern": "item_picked_up:text_file",
               "condition": "data.itemId === 'verified_restore_manifest'",
               "onceOnly": true,
-              "setGlobal": { "restore_manifest_obtained": true },
-              "sendTimedMessage": { "delay": 9000, "message": "The restore manifest: one clean snapshot, Tuesday night. The Recovery Console will work now. What's left is which keys you hand it." }
+              "setGlobal": { "restore_manifest_obtained": true }
             },
             {
               "eventPattern": "item_picked_up:text_file",
@@ -1408,7 +1406,7 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:make_ransom_decision",
               "condition": "!globalVars.slow_path_window_open",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 70000, "skipIfGlobal": "relay_closed", "message": "Restore's running. The boardroom's comms relay is the last thing you do here, so see anyone you need first. What goes out is your call." }
+              "sendTimedMessage": { "delay": 70000, "skipIfGlobal": "relay_opened", "message": "Restore's running. The boardroom's comms relay is the last thing you do here, so see anyone you need first. What goes out is your call." }
             },
 <%# decide_hospital_exposure is hidden until the press terminal is the next thing to do:
     with HaX's pointer above, or on the slow path once Bed 4 is stabilised or lost
@@ -1528,7 +1526,7 @@ ops_escrow_bed4 = [
               "condition": "!globalVars.bed2_crisis_live",
               "onceOnly": true,
               "setGlobal": { "seen_wall_safe": true },
-              "sendTimedMessage": { "delay": 6000, "message": "Keypad safe on the wall, no code on it anywhere. If you find anything that reads a keypad back to you, bring it here." }
+              "sendTimedMessage": { "delay": 6000, "message": "Keypad safe on the wall, no code on it anywhere. A PIN cracker would open it." }
             },
             {
               "eventPattern": "global_variable_changed:reeves_safe_opened",
@@ -1580,7 +1578,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ward3_lights_restored",
               "condition": "value === true && !globalVars.ghost_clinical_cut",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "Estates have Ward 3's lights back on manual. Ghost is still on that network." }
+              "sendTimedMessage": { "delay": 1000, "message": "Estates have Ward 3's lights back on manual." }
             },
             {
               "_comment": "S7a: bed2_back after a restore chosen before flag 4. The choice is made, so the strike cannot cost her life and the 'eight hours on paper' line (index 99) is skipped.",
@@ -1662,9 +1660,9 @@ ops_escrow_bed4 = [
 <%# M1: Ghost's texts are only a thread once the player holds the Planted Network Device. A player
     who has not taken it by flag 2 gets one plain pointer to it. Appended last (indexed). %>
             {
-              "_comment": "M1: after flag 2, once, only if the device has not been taken (ghost_device_taken is set by Ghost's pickup mapping, index 0). Keyed on flag_proftpd_submitted, which Ghost's setter raises when flag 2 is submitted. Ghost's own text lands at 9 s, this at 20 s.",
+              "_comment": "PX fix M5: retired (never-true condition): the first Ghost contact now works by device or text, so no pointer to the device is needed. M1: after flag 2, once, only if the device has not been taken (ghost_device_taken is set by Ghost's pickup mapping, index 0). Keyed on flag_proftpd_submitted, which Ghost's setter raises when flag 2 is submitted. Ghost's own text lands at 9 s, this at 20 s.",
               "eventPattern": "global_variable_changed:flag_proftpd_submitted",
-              "condition": "value === true && !globalVars.ghost_device_taken",
+              "condition": "value === true && !globalVars.ghost_device_taken && globalVars.ghost_device_taken === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 20000, "message": "There's a device in the IT room that isn't hospital kit. Ghost is using it to talk to you. Go and pick it up." }
             },
@@ -1769,7 +1767,7 @@ ops_escrow_bed4 = [
             {
               "eventPattern": "objective_task_completed:submit_database_flag",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 16000, "targetKnot": "on_backup_located", "skipIfGlobal": "ghost_backup_scene_seen", "message": "Did you notice your network blink just now? That was me. Answer me." }
+              "sendTimedMessage": { "delay": 16000, "targetKnot": "on_backup_located", "skipIfGlobal": "ghost_backup_scene_seen", "message": "Your field kit dropped for a second just now. That was me. Answer me." }
             },
 <%# Pass 4: the offer has to come BEFORE the console choice it is meant to change.
     It used to fire on initiate_backup_recovery, after the source was already locked
@@ -1908,9 +1906,38 @@ ops_escrow_bed4 = [
             {
               "_comment": "M1: nothing sent the post-decision scene. A refused or keys decision (paid_ransom is set in the same mapping as the decision, before its task completes) gets a text that opens it. Paid has its own text, which carries the same knot.",
               "eventPattern": "objective_task_completed:make_ransom_decision",
-              "condition": "!globalVars.paid_ransom",
+              "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering && !globalVars.bed2_arrested",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "So that is your decision made. I'd like a word about it, when you have a minute." }
+              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "So that's your decision made. Pick up." }
+            },
+<%# PX fix m14: the post-decision text names the route. Appended last: eventMappings are indexed. The first of these (above) is now the plain-offline case. %>
+            {
+              "_comment": "m14: keys route.",
+              "eventPattern": "objective_task_completed:make_ransom_decision",
+              "condition": "!globalVars.paid_ransom && globalVars.ghost_keys_used === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "You've used my keys. Your turn." }
+            },
+            {
+              "_comment": "m14: combined recovery.",
+              "eventPattern": "objective_task_completed:make_ransom_decision",
+              "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && globalVars.ward_recovering === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "You did it without me. I'd like a word." }
+            },
+            {
+              "_comment": "m14: arrest known.",
+              "eventPattern": "objective_task_completed:make_ransom_decision",
+              "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering && globalVars.bed2_arrested === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "Mrs Hargreaves. You knew before you chose." }
+            },
+            {
+              "_comment": "PX fix M8: the player took Ghost's deal and then kept the bundle in. Appended last: eventMappings are indexed.",
+              "eventPattern": "global_variable_changed:ghost_deal_broken",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "targetKnot": "post_decision_contact", "message": "You gave me your word. I kept my way back in." }
             }
           ]
         },
@@ -4006,6 +4033,15 @@ ops_escrow_bed4 = [
               "eventPattern": "room_entered:conference_room",
               "condition": "globalVars.insider_asset_escaped === true",
               "setVisible": false
+            },
+<%# PX fix M1: Reeves speaks first when the player enters the boardroom after the badge flag (flag 4), so the badge, the rota and the safe are not needed to meet him. Appended last (indexed). start routes to cover_friendly the first time and cover_return after. %>
+            {
+              "_comment": "PX fix M1: Reeves opens the cover conversation the first time the player enters the boardroom holding the badge number, unless the ambush, the send or the strike is under way.",
+              "eventPattern": "room_entered:conference_room",
+              "condition": "globalVars.insider_badge_id_found === true && !globalVars.insider_identified && !globalVars.insider_confronted && !globalVars.awaiting_ambush && !globalVars.mission_complete && !globalVars.relay_decision_sent && !globalVars.bed2_crisis_live && !globalVars.night_security_supervisor_ko",
+              "onceOnly": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "start"
             }
           ]
         }
@@ -4303,7 +4339,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:cover_burned",
               "condition": "value === true",
               "onceOnly": true,
-              "bark": "Control just rang. Says there's no consultant booked.",
+              "bark": "Right. Where's this consultant got to?",
               "barkDelay": 1200,
               "setPatrolSpeed": 62,
               "setDwellMultiplier": 0.4,
@@ -4992,6 +5028,9 @@ ops_escrow_bed4 = [
     "insider_identified": false,
     "insider_confronted": false,
     "relay_closed": false,
+    "relay_opened": false,
+    "relay_decision_sent": false,
+    "ghost_deal_broken": false,
     "insider_hostile": false,
     "insider_asset_arrested": false,
     "insider_asset_escaped": false,

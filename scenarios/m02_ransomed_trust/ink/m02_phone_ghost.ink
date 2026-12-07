@@ -20,6 +20,7 @@ VAR ghost_offer_started = false
 VAR ghost_deal_accepted = false
 VAR ghost_deal_refused = false
 VAR ghost_keys_used = false
+VAR ghost_deal_broken = false // Synced scenario global: the player took the deal, then kept the bundle in
 VAR ward_recovering = false
 // Playtest loop round 1 (A7): the flag scenes are barks now; these let a player who
 // missed the bark still hear them from the device.
@@ -79,22 +80,30 @@ EXTERNAL player_name()
     You found it.
 }
 
+-> ghost_intro_lines ->
+-> intro_choices
+
+// The first contact, as a tunnel: the same lines run from the device call (start) and from the
+// ProFTPD text when the player has not yet been contacted (on_proftpd_exploited).
+=== ghost_intro_lines ===
 You call yourself a security consultant, but I know SAFETYNET, and I've been watching since you arrived.
 
-Took you rather longer than I'd allowed for. I'd pencilled in ninety minutes and you've had rather more than that.
+{flag_proftpd_submitted: Took you longer than I'd allowed for.}
 
-It went on this network six weeks ago, during a fire drill. It's been listening ever since.
+I put a box on this network six weeks ago, during a fire drill. It's been listening ever since.
 
 Through the budget meetings. Through the board saying no. Through a man in IT sending his seventh email.
 
 ~ ghost_contacted_player = true
 #set_global:ghost_contacted_player:true
-Ask who authorised that drill.
+That drill ran on a security override. Somebody signed for it.
 {offline_keys_recovered and not ghost_keys_text_sent:
     You've already been in the ward store. Eight hours to the wards with those keys.
     I can do it in thirty minutes.
 }
+->->
 
+=== intro_choices ===
 * [Somebody let you in.]
     Somebody agreed with me. That's not the same thing, and I'd thank you to keep the distinction. #delivery: unhurried
     -> ghost_introduction
@@ -158,8 +167,6 @@ I switched off the screen that let this hospital pretend it was watching her.
 
 === ghost_confirms_calculations ===
 #speaker:ghost
-
-I'm not going to recite it down a phone line. It's on my own machine, where you'll find it if you're any good.
 
 But yes. I sat down and I worked out what this would cost, in people, before I did it.
 
@@ -293,6 +300,9 @@ Still at it. Good -- I'd have thought less of you if you'd gone home.
 
 I've been reading their estates paperwork while you work. There's a five-year plan in there that had this server decommissioned in 2019.
 
++ {not ransom_decision_made and not ransom_demand} [What do you actually want?]
+    -> ransom_demand
+
 + [You want me talking to you. It slows me down.]
     It does, rather. Although you're the one who keeps picking the phone up.
     -> end_contact
@@ -304,7 +314,7 @@ I've been reading their estates paperwork while you work. There's a five-year pl
 + {flag_proftpd_submitted and not on_proftpd_exploited} [You messaged me. About the exploit.]
     -> on_proftpd_exploited
 
-+ {flag_database_submitted and not on_backup_located} [Something blinked on the network. That was you.]
++ {flag_database_submitted and not on_backup_located} [My kit dropped out. That was you.]
     -> on_backup_located
 
 + [I'm not doing this. Not tonight.]
@@ -356,6 +366,12 @@ It changes nothing.
 === ghost_keys_response ===
 #speaker:ghost
 
+{ghost_deal_broken:
+    You took my keys and sent nothing. That's my answer about your word.
+    I'll be in this network a good while after your people think they've swept it.
+    -> ghost_final_statement
+}
+
 You took them. Good. The wards are coming up and nobody paid me a penny for it.
 
 Now we find out what your word is worth. The relay in the boardroom is still on.
@@ -393,16 +409,16 @@ I publish the payment myself this time. By morning every board on my list will h
 #speaker:ghost
 
 {ward_recovering:
-    You did it without me. My own key drive and their offline keys, side by side.
+    My own key drive and their offline keys, side by side.
     I wrote down that nobody here would work that out in time, and I was wrong.
 - else:
     You're doing it on their offline keys. Eight hours. I'll be watching the wards.
 }
 {bed2_arrest_known_at_decision and bed2_warning_seen and not ward_recovering:
     {patient_bed2_deceased:
-        It cost Mrs Hargreaves her life. You knew before you chose.
+        It cost Mrs Hargreaves her life.
     - else:
-        It will cost Mrs Hargreaves her life. You knew before you chose.
+        It will cost Mrs Hargreaves her life.
     }
 }
 
@@ -503,6 +519,11 @@ You came in the way I did. That backdoor has been there since 2010.
 I have had a listening post on this network for six weeks. Tonight I have had it on you. Every terminal, every room.
 
 Gary Whitlock. Dr. Kim. The ward nurse with the paper charts.
+
+{not ghost_contacted_player:
+    -> ghost_intro_lines ->
+    -> intro_choices
+}
 
 + [What do you want from me?]
     Nothing. You're not who this is addressed to.
@@ -648,8 +669,6 @@ Boardroom. Comms relay. Don't forget what you agreed to.
 === act3_deal_accepted ===
 #speaker:ghost
 
-Good.
-
 We'll be watching.
 
 Narrator: The screen cuts to black. One line of text stays lit: Connection held open.
@@ -662,7 +681,7 @@ Narrator: The screen cuts to black. One line of text stays lit: Connection held 
 ~ ghost_deal_refused = true
 #set_global:ghost_deal_refused:true
 
-Then you do it the slow way. The ward pays for every hour of it.
+Then you'll pay me, or you'll do it slowly. Either way the ward waits.
 
 Narrator: The screen cuts to black.
 

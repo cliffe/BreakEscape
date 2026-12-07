@@ -341,7 +341,7 @@ This is somebody standing in the building with a telephone and a working knowled
 
 + [So I'm looking for staff, not an intruder.]
     You're looking for somebody with standing. Someone the night staff wave through without asking.
-    They did it because you were about to reach something. Ask who knew where you were going.
+    They did it because you were about to reach something. Who on nights knew you were heading for the server room? Ask Val.
     -> support_hub
 
 + [Noted. I'll keep pulling.]

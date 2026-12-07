@@ -99,7 +99,7 @@ Graham Reeves: Anything going out on that relay, I log it first. Just process.
 // this post. Without it the player can only probe, and he deflects.
 // Playtest loop round 1 (A10): the number comes only from Ghost's log (flag 4), and the
 // post log must be read too; cover_burned keeps him from being taken before his call.
-+ {cover_burned and insider_badge_id_found and (inspected_asset_post or read_night_rota) and not insider_identified} [Ghost's log names badge SC-4471. That's this post's badge.]
++ {cover_burned and insider_badge_id_found and (inspected_asset_post or read_night_rota or reeves_safe_opened) and not insider_identified} [Ghost's log names badge SC-4471. That's this post's badge.]
     -> name_him
 
 // Round 1 (A10): feeds the red herring. He points at Val, and he lies.
@@ -115,10 +115,10 @@ Graham Reeves: Anything going out on that relay, I log it first. Just process.
     Graham Reeves: You've been in Val's office. I'd put that back where you found it.
     -> cover_hub
 
-+ {insider_badge_id_found and not inspected_asset_post and not read_night_rota and not asked_badge} [What badge number do you carry on this post?]
++ {insider_badge_id_found and not inspected_asset_post and not read_night_rota and not reeves_safe_opened and not insider_identified and not asked_badge} [SC-4471. Whose badge is that?]
     ~ asked_badge = true
-    Graham Reeves: The one security issued me, same as everybody's. Why do you ask?
-    Graham Reeves: If it's badge numbers you're after, Officer Okonkwo keeps the rota. She's very thorough.
+    Narrator: He doesn't look at the relay. He looks at the door.
+    Graham Reeves: I couldn't tell you. Officer Okonkwo keeps the rota, badge numbers and all.
     -> cover_hub
 
 + [Nothing for now.]
@@ -214,7 +214,6 @@ Graham Reeves: Someone with no standing spends the night explaining themselves i
     Narrator: For the first time tonight, he looks surprised.
     Graham Reeves: ...Bernadette did that.
     Graham Reeves: All those nights, and she never once made me sign her book. I took that for laziness.
-    Graham Reeves: It appears it was manners.
     -> confrontation_why
 
 === confrontation_why ===
@@ -239,7 +238,7 @@ Graham Reeves: Not enough to be listened to. Gary Whitlock asked all summer for 
 Graham Reeves: I raised the servers too. I've been raising things since the day I arrived. I was told to mind my post.
 
 * [Being ignored doesn't give you licence.]
-    Graham Reeves: No. Licences are what people with titles issue each other.
+    Graham Reeves: No. I didn't ask for one.
     -> monologue_2
 
 * [So they came along and listened.]
@@ -252,10 +251,6 @@ Graham Reeves: I raised the servers too. I've been raising things since the day 
 
 === monologue_2 ===
 Graham Reeves: "Recruited" is the word everyone reaches for. They agreed with me. That's all.
-
-Graham Reeves: And look at what I did. I confirmed a window. I walked two men through a lobby during a drill. I made one telephone call.
-
-Graham Reeves: The deferred replacement, the scanner bought instead of the servers: every one of those was decided by somebody with a title, in daylight, with minutes taken.
 
 Graham Reeves: They built it. I only stopped it being invisible.
 
@@ -355,10 +350,10 @@ Graham Reeves: Then we're past talking.
 ~ insider_confronted = true
 #set_global:insider_confronted:true
 #set_global:insider_ambushed:true
-{exposed_hospital:
-    Narrator: The relay confirms the send. Behind you, unhurried, the courteous supervisor steps between you and the door.
+{cover_friendly:
+    Narrator: You close the relay. Behind you, unhurried, Graham Reeves steps between you and the door.
 - else:
-    Narrator: You close the relay without sending anything. Behind you, unhurried, the courteous supervisor steps between you and the door.
+    Narrator: You close the relay. Behind you, unhurried, a man in a plain suit, who has stood by the relay all night, steps between you and the door.
 }
 
 Graham Reeves: You'd have left here thinking it was careless budgeting. It wasn't.
@@ -375,8 +370,6 @@ Graham Reeves: And the telephone call, which I imagine cost you a good deal of y
 * [Say nothing.]
     Graham Reeves: That's fair. I'd have nothing to say to me either.
 -
-Graham Reeves: You should have looked harder.
-
 Narrator: You move half a second too late. He's through the door, and by the time you reach the corridor it's empty.
 
 #set_global:insider_asset_escaped:true

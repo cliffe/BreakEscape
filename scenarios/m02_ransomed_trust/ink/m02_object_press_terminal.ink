@@ -28,6 +28,8 @@ VAR ransom_decision_made = false
 // before the next globalVars sync.
 VAR mission_complete = false
 VAR exposed_hospital = false
+VAR relay_decision_sent = false // Synced scenario global: the send or the no-send has run; the close (and the ending) is still to come
+VAR ghost_deal_broken = false // Synced scenario global: set when the player keeps the bundle in after taking Ghost's deal
 
 // Phase 6 (low-risk): the base package below is always transmitted (the debrief's
 // exposed-path lines assume it went out, so it stays fixed). These optional pieces of
@@ -95,6 +97,9 @@ VAR pending = ""
 {awaiting_ambush:
     -> ambush_backstop
 }
+{relay_decision_sent:
+    -> sent_awaiting_close
+}
 {not backdoor_fully_exploited:
     -> relay_locked_investigation
 }
@@ -118,6 +123,7 @@ Loaded from the security consultant's evidence, ready to send as one bundle:
 
 One send, to the whole incident list: 43 other trusts and 14 press contacts. Each gets the whole bundle. A send cannot be recalled.
 
+#set_global:relay_opened:true
 -> decision_menu
 
 // What the restore choice cost, read at the top of decision_menu: on the first open, and again on
@@ -263,6 +269,9 @@ No statement goes out until the ward status is logged here. That takes about a m
 {awaiting_ambush:
     -> ambush_backstop
 }
+{relay_decision_sent:
+    -> sent_awaiting_close
+}
 {not backdoor_fully_exploited:
     -> relay_locked_investigation
 }
@@ -305,15 +314,15 @@ No statement goes out until the ward status is logged here. That takes about a m
     #exit_conversation
     -> decision_menu
 
-+ {pending == "upload"} [Confirmed. Send it all. #ending_check]
++ {pending == "upload"} [Confirmed. Send it all.]
     ~ pending = ""
     -> do_upload
 
-+ {pending == "quiet" and not ghost_deal_accepted} [Confirmed. Keep it internal. #ending_check]
++ {pending == "quiet" and not ghost_deal_accepted} [Confirmed. Keep it internal.]
     ~ pending = ""
     -> do_stay_quiet
 
-+ {pending == "quiet" and ghost_deal_accepted} [Confirmed. Keep it internal, and break my word to Ghost. #ending_check]
++ {pending == "quiet" and ghost_deal_accepted} [Confirmed. Keep it internal, and break my word to Ghost.]
     ~ pending = ""
     -> do_stay_quiet
 
@@ -358,7 +367,9 @@ SENT. Trust network: delivered to 43. Replies: none yet. Press list: delivered t
 #complete_task:decide_hospital_exposure
 ~ exposed_hospital = true
 #set_global:exposed_hospital:true
--> close_decision
+~ relay_decision_sent = true
+#set_global:relay_decision_sent:true
+-> sent_awaiting_close
 
 // ===========================================
 // SUPPRESS PATH
@@ -388,10 +399,26 @@ Press list: nothing.
 
 Bundle cleared from this relay.
 
+{ghost_deal_accepted:
+    > RELAY SESSION INTERRUPTED
+    > A DEAL IS A DEAL. -- GHOST
+    > SESSION RESTORED
+    ~ ghost_deal_broken = true
+    #set_global:ghost_deal_broken:true
+}
+
 #complete_task:decide_hospital_exposure
 ~ exposed_hospital = false
 #set_global:exposed_hospital:false
--> close_decision
+~ relay_decision_sent = true
+#set_global:relay_decision_sent:true
+-> sent_awaiting_close
+
+// The send or the no-send has run. Nothing prints here, so a reopen shows only what changed;
+// the one choice is the close, and its ending check lets the player keep going instead.
+=== sent_awaiting_close ===
++ [Close the relay. #ending_check]
+    -> close_decision
 
 // Either finish the mission here, or hand the ending to Reeves' ambush.
 === close_decision ===
