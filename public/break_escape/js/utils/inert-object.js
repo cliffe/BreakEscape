@@ -6,6 +6,8 @@
 // phone, ...) means something else needs the object, so it is not inert. A chair the player can sit on,
 // a swivel chair a jab kicks, and anything else flagged interactable are likewise never inert.
 
+import { kindForName } from '../systems/dispensers.js';
+
 const PLAIN_KEYS = new Set(['name', 'type', 'takeable', 'readable', 'observations', 'text', 'decor', 'id']);
 
 const blank = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
@@ -30,37 +32,28 @@ export function isInertObject(data, sprite = null) {
 // decor: not interactable (no blue highlight, no hand cursor, no use pose, nothing on click).
 // Keys that only place or document the object do not count as an action. Anything else with a value
 // keeps it live (lock, contents, minigame, owner, affordance, needsTag, phone, door, hiding ...).
-// An object whose id appears anywhere else in the scenario (an event mapping, a condition, a lock, a
-// give_item pair, an action target) stays live too, and so does one whose type has a handler of its
-// own in interactions.js (the type alone does something when clicked).
+// An object whose id the server lists in referencedObjectIds (named anywhere else in the full scenario:
+// an event mapping, a condition, a lock, a give_item pair, contents, an NPC, ink) stays live too, and
+// so does one whose type has a handler of its own in interactions.js (the type alone does something
+// when clicked) or whose sprite or type names a dispenser.
 const SCENARIO_LAYOUT_KEYS = new Set(['position', 'sprite', 'spriteVariants', 'wallMounted', '_comment']);
-const TYPE_HANDLED = new Set([
+export const TYPE_HANDLED = new Set([
     'phone', 'mail_terminal', 'network_link', 'code_device', 'keycard', 'rfid_cloner', 'fingerprint_kit',
     'siem_dashboard', 'infusion_pump', 'command_board', 'cms_terminal', 'warranty_checklist', 'shredder',
     'sis_config_panel', 'scada_historian', 'log_filter_terminal', 'ops_log_terminal', 'drug_library_terminal',
     'backup_recovery', 'ncsc_brief', 'forensic_data_platform', 'coverage_decision_form', 'emergency-button',
     'alarm_panel', 'network_architecture', 'suitcase', 'briefcase', 'bag1', 'bin1', 'text_file', 'usb',
     'notes', 'pc', 'laptop', 'safe', 'door', 'lockpick', 'key', 'drop_box', 'vm_launcher', 'bluetooth_scanner',
+    'workstation', 'lab-workstation', 'notepad', 'ble_scanner', 'flag-station', 'flag_station', 'launch-device',
+    'network-segmentation-map', 'network_segmentation_map', 'lockpickset', 'vm-launcher',
 ]);
+// test/js/inert-object.test.mjs greps interactions.js for `type === '...'` cases and fails when one is missing here.
 
-const _idCache = new WeakMap();
-// Every token in every string value of the scenario, except the value of an "id" key itself.
-function referencedTokens(scenario) {
-    if (_idCache.has(scenario)) return _idCache.get(scenario);
-    const toks = new Set();
-    const walk = (v) => {
-        if (typeof v === 'string') { for (const t of v.match(/[A-Za-z0-9_-]+/g) || []) toks.add(t); }
-        else if (Array.isArray(v)) v.forEach(walk);
-        else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (k !== 'id') walk(x); }
-    };
-    walk(scenario);
-    _idCache.set(scenario, toks);
-    return toks;
-}
-
-export function isInertScenarioObject(data, scenario) {
+export function isInertScenarioObject(data, referencedObjectIds) {
     if (!data || typeof data !== 'object') return false;
     if (typeof data.type === 'string' && TYPE_HANDLED.has(data.type)) return false;
+    // A dispenser named by its sprite or type (dispensers.js kindOf) has its own use even with no other data.
+    if (kindForName(data.sprite) || kindForName(data.type)) return false;
     if (data.active === false) return false;   // hidden until something reveals it
     const stripped = {};
     for (const [k, v] of Object.entries(data)) {
@@ -69,8 +62,10 @@ export function isInertScenarioObject(data, scenario) {
     }
     if (!isInertObject(stripped)) return false;
     if (typeof data.id === 'string' && data.id !== '') {
-        if (!scenario || typeof scenario !== 'object') return false;   // cannot check references: stay live
-        if (referencedTokens(scenario).has(data.id)) return false;
+        // referencedObjectIds is the server's list (bootstrap): ids named anywhere in the full scenario.
+        // Missing or malformed: cannot check, stay live.
+        if (!Array.isArray(referencedObjectIds)) return false;
+        if (referencedObjectIds.includes(data.id)) return false;
     }
     return true;
 }

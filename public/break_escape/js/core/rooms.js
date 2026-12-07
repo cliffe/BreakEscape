@@ -391,7 +391,7 @@ function applyScenarioProperties(sprite, scenarioObj, roomId, index) {
     // A scenario object with no observation, text or action is undressed decor: no highlight, no hand
     // cursor, no use pose, nothing on click (utils/inert-object.js). The Object.keys copy below can
     // still set interactable from the data, so the verdict is applied after it.
-    const inertScenario = isInertScenarioObject(scenarioObj, window.gameScenario);
+    const inertScenario = isInertScenarioObject(scenarioObj, window.gameScenario?.referencedObjectIds);
     
     // Store all scenario properties for interaction system
     // IMPORTANT: Skip Phaser-internal / placement-reserved properties:

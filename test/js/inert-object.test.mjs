@@ -2,7 +2,8 @@
 // Run with: node test/js/inert-object.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isInertObject, dropHandCursorIfInert, isInertScenarioObject } from '../../public/break_escape/js/utils/inert-object.js';
+import { readFileSync } from 'node:fs';
+import { isInertObject, dropHandCursorIfInert, isInertScenarioObject, TYPE_HANDLED } from '../../public/break_escape/js/utils/inert-object.js';
 
 const decor = (extra = {}) => ({ name: 'Slate chair', type: 'chair', takeable: false, readable: false, observations: '', ...extra });
 
@@ -67,12 +68,14 @@ test('restoreInteractive clears the flag and gives the hand cursor back; a chair
 // ---- Scenario-authored objects (card 20b) ----
 const sc = (extra = {}) => ({ id: 'bin_a', name: 'Bin', type: 'table', takeable: false, readable: false, observations: '',
     position: { x: 1, y: 2 }, sprite: 'table', active: true, interactable: false, puzzle_graph_role: 'decoy', _comment: 'x', ...extra });
-const scenario = { rooms: { r: { objects: [sc(), sc({ id: 'other', observations: 'x' })] } }, eventMappings: [{ eventPattern: 'x', target: 'other' }] };
+// The bootstrap shape (GamesController#scenario): rooms carry no objects, the server adds referencedObjectIds.
+const scenario = { startRoom: 'r', rooms: { r: { type: 'room_office', connections: {} } }, referencedObjectIds: ['other'] };
+const ids = (b) => b?.referencedObjectIds;
 
 test('scenario object with no observation, text or action is inert (layout and doc keys do not count)', () => {
-    assert.equal(isInertScenarioObject(sc(), scenario), true);
-    assert.equal(isInertScenarioObject(sc({ observations: '  ' }), scenario), true);
-    assert.equal(isInertScenarioObject(sc({ id: undefined }), scenario), true, 'no id: nothing can refer to it');
+    assert.equal(isInertScenarioObject(sc(), ids(scenario)), true);
+    assert.equal(isInertScenarioObject(sc({ observations: '  ' }), ids(scenario)), true);
+    assert.equal(isInertScenarioObject(sc({ id: undefined }), ids(scenario)), true, 'no id: nothing can refer to it');
 });
 
 test('every kind of keeper stays interactive', () => {
@@ -86,22 +89,43 @@ test('every kind of keeper stays interactive', () => {
         affordance: { affordance: { satisfies: 'work' } }, needsTag: { needsTag: 'printout' }, interactable: { interactable: true },
         app: { app: 'mail' }, inactive: { active: false }, handledType: { type: 'shredder' }, opensLock: { opens_lock: 'x' },
     };
-    for (const [name, extra] of Object.entries(keepers)) assert.equal(isInertScenarioObject(sc(extra), scenario), false, name);
+    for (const [name, extra] of Object.entries(keepers)) assert.equal(isInertScenarioObject(sc(extra), ids(scenario)), false, name);
 });
 
-test('an object the scenario refers to by id stays interactive (mapping, give_item pair, condition)', () => {
-    const refd = (v) => ({ rooms: { r: { objects: [sc()] } }, ...v });
-    assert.equal(isInertScenarioObject(sc(), refd({ eventMappings: [{ target: 'bin_a' }] })), false);
-    assert.equal(isInertScenarioObject(sc(), refd({ timers: [{ actions: [{ type: 'give_item', itemId: 'bin_a' }] }] })), false);
-    assert.equal(isInertScenarioObject(sc(), refd({ x: { condition: "data.objectId === 'bin_a'" } })), false);
-    assert.equal(isInertScenarioObject(sc(), refd({})), true, 'its own id key does not count as a reference');
-    assert.equal(isInertScenarioObject(sc(), null), false, 'no scenario to check against: stay live');
+test('an object the server lists in referencedObjectIds stays interactive; a missing list keeps it live', () => {
+    const boot = (list) => ({ startRoom: 'r', rooms: { r: { type: 'room_office', connections: {} } }, ...(list ? { referencedObjectIds: list } : {}) });
+    assert.equal(isInertScenarioObject(sc(), ids(boot(['bin_a']))), false, 'named elsewhere in the full scenario');
+    assert.equal(isInertScenarioObject(sc(), ids(boot(['other']))), true, 'another id is listed, not this one');
+    assert.equal(isInertScenarioObject(sc(), ids(boot([]))), true, 'an empty list means nothing is referenced');
+    assert.equal(isInertScenarioObject(sc(), ids(boot(null))), false, 'no list in the bootstrap: cannot check, stay live');
+    assert.equal(isInertScenarioObject(sc(), ids(null)), false, 'no scenario at all: stay live');
+    assert.equal(isInertScenarioObject(sc({ id: undefined }), ids(boot(null))), true, 'no id: nothing can refer to it');
+});
+
+test('every type with a case in interactions.js is in TYPE_HANDLED (fails on drift)', () => {
+    const src = readFileSync(new URL('../../public/break_escape/js/systems/interactions.js', import.meta.url), 'utf8');
+    const found = new Set();
+    for (const m of src.matchAll(/\b(?:scenarioData|data)\.type\s*===\s*['"]([\w-]+)['"]/g)) found.add(m[1]);
+    assert.ok(found.size > 30, `found ${found.size} types`);
+    // 'phone' and friends are included; a type only compared on an inventory item (not a click case) is too, harmlessly.
+    const missing = [...found].filter((t) => !TYPE_HANDLED.has(t));
+    assert.deepEqual(missing, [], 'add these to TYPE_HANDLED in utils/inert-object.js');
+    for (const t of ['workstation', 'notepad', 'ble_scanner', 'flag_station', 'network_segmentation_map', 'lockpickset']) {
+        assert.equal(isInertScenarioObject(sc({ type: t }), []), false, t);
+    }
+});
+
+test('a dispenser named only by its sprite or type stays live; a plain sprite does not', () => {
+    for (const extra of [{ sprite: 'coffee_machine1' }, { sprite: 'water_cooler2' }, { sprite: 'mini_fridge' }, { type: 'coffee_machine' }]) {
+        assert.equal(isInertScenarioObject(sc(extra), []), false, JSON.stringify(extra));
+    }
+    assert.equal(isInertScenarioObject(sc({ sprite: 'table2' }), []), true);
 });
 
 test('rooms.js applies the verdict after the data copy, phones excepted', async () => {
     const { readFileSync } = await import('node:fs');
     const rooms = readFileSync(new URL('../../public/break_escape/js/core/rooms.js', import.meta.url), 'utf8');
-    assert.match(rooms, /isInertScenarioObject\(scenarioObj, window\.gameScenario\)/);
-    assert.match(rooms, /if \(inertScenario && scenarioObj\.type !== 'phone'\) \{\s*sprite\.interactable = false;\s*sprite\.inertDecor = true;/);
+    assert.match(rooms, /isInertScenarioObject\(scenarioObj, window\.gameScenario\?\.referencedObjectIds\)/);
+    assert.match(rooms, /if \(inertScenario\) \{\s*sprite\.interactable = false;\s*sprite\.inertDecor = true;/);
     assert.ok(rooms.indexOf('if (inertScenario') > rooms.indexOf('sprite[key] = scenarioObj[key]'));
 });
