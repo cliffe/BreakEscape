@@ -524,7 +524,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "_comment": "Pass 2 blind fixes (B F1, user 2026-10-12): a KO no longer ends the mission on the spot. Unlocked once Sterling is down and all four flags are in (HaX's npc_ko and night_confrontation_ready mappings); completed by the phone ink (extract_go) when the player asks HaX to bring them in, which also sets victoria_choice_made and so opens the debrief. Optional, so it never gates the aim on the other routes.",
           "taskId": "call_in_after_sweep",
           "title": "Finish your sweep, then call HaX to bring you in",
-          "description": "Sterling's down. Anything you haven't read yet is still in the building. When you're ready to leave, call HaX.",
+          "description": "Anything you haven't read yet is still in the building. When you're ready to leave, call HaX.",
           "type": "custom",
           "status": "locked",
           "optional": true
@@ -1207,10 +1207,10 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Story pass (flag 2 STRONG): the note says they rehearse St. Catherine's 'before every healthcare job', so there is a next hospital on Danny's survey. HaX points at the survey author by job id (ZD-S-214, the same id as the briefing and the induction sheet; A1 opt 1, so Danny is not named here) while he can still be asked (m03_danny_choice.ink next_job sets danny_named_sites; the debrief and credits read it). Two disjoint mappings on danny_ko (globalVarOnKO, so it covers a KO before or after talking); each sets flag_ftp_submitted.",
               "eventPattern": "objective_task_completed:submit_ftp_flag",
-              "condition": "globalVars.danny_ko !== true",
+              "condition": "globalVars.danny_ko !== true && globalVars.danny_fate !== 'protected'",
               "onceOnly": true,
               "setGlobal": { "flag_ftp_submitted": true },
-              "sendTimedMessage": { "delay": 2000, "message": "FTP's in. Read the note: they rehearse St. Catherine's before every healthcare job. Whoever drew ZD-S-214 knows which sites still run that build." }
+              "sendTimedMessage": { "delay": 2000, "message": "FTP's in. They rehearse St. Catherine's before every healthcare job. The next one sells tonight. Whoever drew ZD-S-214 has the site list. Get it first." }
             },
             {
               "eventPattern": "objective_task_completed:submit_ftp_flag",
@@ -1356,13 +1356,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Pass 4 round 2: distcc was the last flag, so night_confrontation_ready was set while the revelation call was still playing. Send the all-flags message once the call has ended. P1-7: danny_fate variants here too; keep each pair in step with the night_confrontation_ready copies above.",
               "eventPattern": "global_variable_changed:revelation_heard",
-              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate === ''",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate === '' && globalVars.sterling_gone !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Network's done. Sterling's still in the conference room. Want a say in Danny Foster's fate? Go to his office in the executive wing first." }
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
-              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== ''",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. Sterling's still in the conference room. She's your last move." }
             },
@@ -1437,7 +1437,109 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "sendTimedMessage": { "delay": 2000, "message": "Price list's in. Read the healthcare line." } },
             { "_comment": "LDO-1 (m03 story fix-now): the night wing warning above is now gated on clone_call_done, so by day a visit would set neither global. This day twin, appended last (index rule), sets the same two globals so the debrief still reads exec_wing_entered, and says the wing is staff only by day. Neither mapping tests a flag it sets.",
               "eventPattern": "room_entered:executive_wing_hallway", "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done !== true", "onceOnly": true, "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true },
-              "sendTimedMessage": { "delay": 0, "message": "Executive wing's staff only by day, and the guard's on. Leave Sterling's office for tonight." } }
+              "sendTimedMessage": { "delay": 0, "message": "Executive wing's staff only by day, and the guard's on. Leave Sterling's office for tonight." } },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B0: the car on the square, said once, six seconds after the night turn text, before any later line leans on it.",
+              "eventPattern": "conversation_closed:night_transition",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 6000,
+                "message": "I've a SAFETYNET car parked on the square. It watches the front doors and anyone leaving, not inside. I'll tell you what it sees."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.1: the protected twin of the FTP text. With the edited mapping above and the danny_ko twin the three conditions are disjoint and cover every case, so flag_ftp_submitted is always set.",
+              "eventPattern": "objective_task_completed:submit_ftp_flag",
+              "condition": "globalVars.danny_fate === 'protected' && globalVars.danny_ko !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "flag_ftp_submitted": true
+              },
+              "sendTimedMessage": {
+                "delay": 2000,
+                "message": "FTP's in. They rehearse St. Catherine's before every healthcare job. Danny's already with us."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.3: the sale clock ran out (timer next_site_sale sets next_site_sold). Not shown after the debrief.",
+              "eventPattern": "global_variable_changed:next_site_sold",
+              "condition": "value === true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1000,
+                "message": "Too late. The next hospital's just been sold. The ZD-S-214 site list can still get it patched before they use it."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.4: Danny phoned his site list in (chain on closing_debrief sets sites_phoned). 6.5 s delay keeps it clear of the B4.1 text.",
+              "eventPattern": "global_variable_changed:sites_phoned",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 6500,
+                "message": "Danny's phoned his site list in. Nine hospitals. We're ringing them tonight. That sale's dead."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: Sterling alerted before the four flags. HaX reports only what the car on the square sees. Disjoint with the next mapping on night_confrontation_ready.",
+              "eventPattern": "global_variable_changed:sterling_alerted",
+              "condition": "value === true && globalVars.night_confrontation_ready !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "A car's pulled up at the front, engine running. I think it's for Sterling. Finish the flags, then go straight to her."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: Sterling alerted after the four flags.",
+              "eventPattern": "global_variable_changed:sterling_alerted",
+              "condition": "value === true && globalVars.night_confrontation_ready === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "A car's pulled up at the front, engine running. I think she's about to leave. Get to the conference room."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.4: Sterling's clock ran out (timer sterling_leaves sets sterling_gone).",
+              "eventPattern": "global_variable_changed:sterling_gone",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "Sterling's gone. Our car saw her leave the building. Finish what you're doing, then call me."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.1: Danny protected; he rang HaX himself and the car sees him leave.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'protected'",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 2000,
+                "message": "Danny's rung us and he's coming out. Our car will meet him."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.2: Danny exposed. From the player's own choice; says nothing about the guard on his door, which HaX cannot see.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'exposed'",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 2000,
+                "message": "Danny's on the record. Our people will collect him once you're done."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.3: Danny left to decide; the car's reach is the only thing HaX can offer.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'left'",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 2000,
+                "message": "You've left Danny to decide. If he runs, our car will see him leave."
+              }
+            }
           ]
         },
         {
@@ -1561,6 +1663,69 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "targetKnot": "start",
               "background": "assets/backgrounds/hq1.png",
               "disableClose": true
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.4 step 1: a protected Danny after the FTP flag gets the list to SAFETYNET. Chain of globals so no mapping tests the flag it sets (sites_phoned, then danny_named_sites). danny_ko excluded so the knockout twin's text stands alone.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'protected' && globalVars.flag_ftp_submitted === true && globalVars.danny_named_sites !== true && globalVars.danny_ko !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "sites_phoned": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.4 step 2: the same, when the FTP flag lands after Danny was protected.",
+              "eventPattern": "global_variable_changed:flag_ftp_submitted",
+              "condition": "value === true && globalVars.danny_fate === 'protected' && globalVars.danny_named_sites !== true && globalVars.danny_ko !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "sites_phoned": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.4 step 3: sites_phoned names the sites (cancels the sale timer; the credits line 'named by Foster' stays true).",
+              "eventPattern": "global_variable_changed:sites_phoned",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "danny_named_sites": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: lie route challenges again. Terry's list may not be loaded when the alert fires, so the reset sits here (always loaded). Not the SAFETYNET route (guard_told_safetynet keeps him quiet) and not after a knockout.",
+              "eventPattern": "global_variable_changed:sterling_alerted",
+              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet !== true && globalVars.guard_knocked_out !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "guard_waved_on": false,
+                "guard_lie_believed": false
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.3 arm 1: Sterling's clock starts only when she is alerted AND all four flags are in. This mapping fires when the alert is the later of the two. Neither arm mapping tests sterling_clock_armed.",
+              "eventPattern": "global_variable_changed:sterling_alerted",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_fate === ''",
+              "onceOnly": true,
+              "setGlobal": {
+                "sterling_clock_armed": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.3 arm 2: the same when the fourth flag is the later of the two.",
+              "eventPattern": "global_variable_changed:night_confrontation_ready",
+              "condition": "value === true && globalVars.sterling_alerted === true && globalVars.victoria_fate === ''",
+              "onceOnly": true,
+              "setGlobal": {
+                "sterling_clock_armed": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.4: Sterling left by the clock. The confrontation task can no longer be done; the optional call-in task opens (the KO route's task). Skipped tasks do not block the aim.",
+              "eventPattern": "global_variable_changed:sterling_gone",
+              "condition": "value === true",
+              "onceOnly": true,
+              "skipTask": "victoria_choice_made",
+              "unlockTask": "call_in_after_sweep"
             }
           ]
         },
@@ -1733,6 +1898,19 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "_comment": "P3-25: after a reload her hide above doesn't replay, so a decided Victoria would be standing (and KO-able) again. Re-hide her on entering her room (Danny's room-entry setVisible pattern; not onceOnly, setVisible is idempotent).",
               "eventPattern": "room_entered:conference_room_01",
               "condition": "globalVars.victoria_fate !== '' && globalVars.victoria_fate !== 'ko'",
+              "setVisible": false
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.4: her clock ran out (timer sterling_leaves). She walks out if the player is in the room, hides at once if not. Heard only once her room has loaded, so the room_entered catch-up below covers the rest.",
+              "eventPattern": "global_variable_changed:sterling_gone",
+              "condition": "value === true",
+              "onceOnly": true,
+              "walkOut": {}
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.4 catch-up and reload: sterling_gone with her room not loaded when it fired. P3-25's hide above does not cover this (her fate stays '' until the HaX call-in). Not onceOnly; setVisible is idempotent.",
+              "eventPattern": "room_entered:conference_room_01",
+              "condition": "globalVars.sterling_gone === true",
               "setVisible": false
             }
           ],
@@ -2060,6 +2238,122 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "conversationMode": "person-chat",
               "onceOnly": false,
               "cooldown": 3000
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.1: the lie, or telling him SAFETYNET, sends him to Sterling (ink sets terry_to_sterling). delayMs 500 so the walk starts after the chat closes. Never when hostile (a hostile NPC fades in place on walkOut instead of walking) or knocked out.",
+              "eventPattern": "global_variable_changed:terry_to_sterling",
+              "condition": "value === true && globalVars.clone_call_done === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true",
+              "onceOnly": true,
+              "delayMs": 500,
+              "walkOut": {
+                "to": "main_hallway"
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: he walks back in once Sterling is alerted (timer terry_reaches_sterling, or the radio route). Believed-lie and told-SAFETYNET variants are disjoint on guard_told_safetynet; the bark plays on arrival.",
+              "eventPattern": "global_variable_changed:sterling_alerted",
+              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet !== true && globalVars.guard_knocked_out !== true",
+              "onceOnly": true,
+              "walkIn": {},
+              "bark": "Right. Where's our friend with the files got to?"
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: the told-SAFETYNET return, a mutter with a reason.",
+              "eventPattern": "global_variable_changed:sterling_alerted",
+              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet === true && globalVars.guard_knocked_out !== true",
+              "onceOnly": true,
+              "walkIn": {},
+              "bark": "Had to tell her. It's my job."
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2/B3: after the walk-in he resumes his patrol. delayMs 500 because the arrival event fires before the engine clears the walk and resume_patrol is refused mid-walk. data.owner === 'walk' tells a walk-in arrival from a patrolOverride arrival. With Danny exposed, B4.2's door-hold mapping takes him instead.",
+              "eventPattern": "npc_arrived:terry_mott",
+              "delayMs": 500,
+              "condition": "data.owner === 'walk' && globalVars.sterling_alerted === true && globalVars.terry_to_sterling === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true && globalVars.danny_fate !== 'exposed'",
+              "actions": [
+                {
+                  "type": "resume_patrol",
+                  "npc": "terry_mott"
+                }
+              ]
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2 reload twin: Terry only hears events once his room has loaded, so a reload during the 20 s (or an unloaded wing when the timer fired) would leave him hidden. Show him on the next entry. Not onceOnly; setVisible is idempotent.",
+              "eventPattern": "room_entered:executive_wing_hallway",
+              "condition": "globalVars.sterling_alerted === true && globalVars.terry_to_sterling === true && globalVars.guard_knocked_out !== true",
+              "setVisible": true
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.2 (1): Danny exposed, Terry never left: he takes up a post one tile beside Danny's door (tile 2,4; the door mouth is tile 1,4, fixed from check_door_alignment.py's door positions). patrolOverride is not saved, so twins 4 and 5 re-issue it on room entry.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'exposed' && globalVars.terry_to_sterling !== true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true",
+              "onceOnly": true,
+              "bark": "Company says I'm minding Mr Foster. Nobody said why.",
+              "barkDelay": 300,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 2,
+                  "y": 4
+                },
+                "speed": 60,
+                "stopOnArrival": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.2 (2): Danny exposed after Terry went to Sterling and she was alerted (he is back, or walking back).",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'exposed' && globalVars.terry_to_sterling === true && globalVars.sterling_alerted === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true",
+              "onceOnly": true,
+              "bark": "Company says I'm minding Mr Foster. Nobody said why.",
+              "barkDelay": 300,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 2,
+                  "y": 4
+                },
+                "speed": 60,
+                "stopOnArrival": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.2 (3): Danny was exposed before the alert; the door-hold waits for the end of the walk-in (an override started on the alert event is overwritten by the walk-in). No bark: the walk-in bark plays.",
+              "eventPattern": "npc_arrived:terry_mott",
+              "delayMs": 500,
+              "condition": "data.owner === 'walk' && globalVars.danny_fate === 'exposed' && globalVars.terry_to_sterling === true && globalVars.sterling_alerted === true && globalVars.guard_attacking !== true && globalVars.guard_knocked_out !== true",
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 2,
+                  "y": 4
+                },
+                "speed": 60,
+                "stopOnArrival": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.2 (4) reload twin: a patrolOverride stop is not saved, so re-issue the door-hold on entering the wing (Terry never left).",
+              "eventPattern": "room_entered:executive_wing_hallway",
+              "condition": "globalVars.danny_fate === 'exposed' && globalVars.terry_to_sterling !== true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true",
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 2,
+                  "y": 4
+                },
+                "speed": 60,
+                "stopOnArrival": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.2 (5) reload twin: the same after the lie route (Terry back, Sterling alerted).",
+              "eventPattern": "room_entered:executive_wing_hallway",
+              "condition": "globalVars.danny_fate === 'exposed' && globalVars.sterling_alerted === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true",
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 2,
+                  "y": 4
+                },
+                "speed": 60,
+                "stopOnArrival": true
+              }
             }
           ]
         }
@@ -2269,8 +2563,17 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Night-only scene (he is 'sitting in the dark'). Out at client sites in the afternoon; appears when the player enters his office after mission_phase flips. Not onceOnly: setVisible is idempotent, and re-firing re-reveals him after a reload (an initiallyHidden NPC is re-hidden on room load, npc-sprites.js:222). His office has no pickable lock, so a hidden Danny can't trip a lockpick LoS interrupt.",
               "eventPattern": "room_entered:danny_office",
-              "condition": "globalVars.mission_phase === 'act2_infiltration'",
+              "condition": "globalVars.mission_phase === 'act2_infiltration' && globalVars.danny_fate !== 'protected'",
               "setVisible": true
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.1: protected Danny walks out to SAFETYNET's car when his chat closes (the ink's coat line is slice 3).",
+              "eventPattern": "conversation_closed:danny_foster",
+              "condition": "globalVars.danny_fate === 'protected'",
+              "onceOnly": true,
+              "walkOut": {
+                "to": "executive_wing_hallway"
+              }
             }
           ],
           "observations": "Danny Foster, a WhiteHat consultant. He looks like a man who hasn't slept properly in weeks."
