@@ -346,6 +346,15 @@
           "setGlobal": {
             "kit_ca03_choice": "silent"
           }
+        },
+        {
+          "_kitKey": "chg_ca03_choice_asked_sets_asked",
+          "eventPattern": "global_variable_changed:kit_ca03_choice",
+          "condition": "value === 'asked' && globalVars.kit_ca03_out === true && globalVars.kit_ca03_asked !== true",
+          "onceOnly": true,
+          "setGlobal": {
+            "kit_ca03_asked": true
+          }
         }
       ]
     },
