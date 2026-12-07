@@ -1129,8 +1129,7 @@
                 "x": 3.99,
                 "y": 0.5
               },
-              "takeable": false,
-              "observations": "A shared bookshelf of binders and manuals."
+              "takeable": false
             },
             {
               "id": "main_office_area_bin_7",
