@@ -410,7 +410,7 @@ function applyScenarioProperties(sprite, scenarioObj, roomId, index) {
         sprite.interactable = true;
     }
 
-    if (inertScenario && scenarioObj.type !== 'phone') {
+    if (inertScenario) {
         sprite.interactable = false;
         sprite.inertDecor = true;
         if (sprite.input) sprite.input.cursor = undefined;   // the zone stays; only the hand goes
