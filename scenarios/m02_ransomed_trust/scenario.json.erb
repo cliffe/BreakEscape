@@ -4164,8 +4164,9 @@ ops_escrow_bed4 = [
               "disableClose": true
             },
             {
+              "_comment": "PX live 3b: retired in place; Reeves stays seated in the boardroom after arrest/handover (ink + Val bark). Index kept.",
               "eventPattern": "global_variable_changed:insider_asset_arrested",
-              "condition": "value === true && !globalVars.insider_hostile",
+              "condition": "value === true && !globalVars.insider_hostile && value !== true",
               "onceOnly": true,
               "setVisible": false
             },

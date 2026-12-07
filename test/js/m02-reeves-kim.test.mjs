@@ -107,3 +107,24 @@ test('Reeves hub: "What badge number" is hidden once the night rota or the post 
     assert.ok(!has({ reeves_safe_opened: true }), 'hidden after the safe form');
     assert.ok(!has({ insider_identified: true }), 'hidden once he is named');
 });
+
+// PX live 3b: Reeves stays seated in the boardroom after arrest/handover. The old mapping on
+// insider_asset_arrested hid him; it is retired in place (eventMappings are append-only, indexed).
+// Set M02_SCENARIO to a mutated copy to prove the assertion bites.
+test('Reeves is not hidden by insider_asset_arrested: the retired mapping can never fire', () => {
+    const erb = readFileSync(process.env.M02_SCENARIO || join(root, 'scenarios/m02_ransomed_trust/scenario.json.erb'), 'utf8');
+    const re = /\{[^{}]*"eventPattern": "global_variable_changed:insider_asset_arrested"[^{}]*\}/g;
+    const found = [...erb.matchAll(re)].map((m) => JSON.parse(m[0]));
+    assert.equal(found.length, 1, 'the mapping object stays in place (index kept)');
+    const m = found[0];
+    assert.match(m._comment, /retired in place/);
+    const fires = (value, arrested, hostile) => new Function('value', 'globalVars', `return (${m.condition});`)(value, { insider_asset_arrested: arrested, insider_hostile: hostile });
+    for (const value of [true, false, undefined]) {
+        for (const arrested of [true, false]) {
+            for (const hostile of [true, false]) {
+                assert.ok(!fires(value, arrested, hostile), `fires for value=${value} arrested=${arrested} hostile=${hostile}`);
+            }
+        }
+    }
+    assert.match(m.condition, /^[\w\s.!=&]+$/, 'only && ! === !== allowed');
+});
