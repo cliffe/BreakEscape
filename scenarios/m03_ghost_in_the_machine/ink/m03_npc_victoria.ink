@@ -657,9 +657,10 @@ Narrator: Her phone buzzes. She glances at it, then at the door, and the meeting
     -> confrontation_decision
 }
 #display:victoria-neutral
-Narrator: Victoria is standing by the window. Coat on, a slim bag over one shoulder. She has been waiting for you.
 { sterling_alerted:
-    Narrator: Her car keys are already in her hand.
+    Narrator: Victoria is standing by the window, coat on, a slim bag over one shoulder, car keys in her hand. She was on her way out.
+- else:
+    Narrator: Victoria is standing by the window. Coat on, a slim bag over one shoulder. She has been waiting for you.
 }
 Victoria Sterling: You came back after hours. Recruits don't do that.
 // One read-back of the afternoon (cycle 3, D4-2). Since D3-21 every player reaches
@@ -708,13 +709,13 @@ Victoria Sterling: You came back after hours. Recruits don't do that.
 }
 // Pass 4 (fix 6): telling her own guard costs the player the question.
 {
-- terry_to_sterling and guard_told_safetynet:
+- terry_to_sterling and sterling_alerted and guard_told_safetynet:
     Victoria Sterling: And my night guard came to see me earlier, terribly excited. SAFETYNET, he said. I expect he promised you he wouldn't.
     Victoria Sterling: So let's not perform the part where I'm surprised. Say what you came to say.
 - guard_told_safetynet and not terry_to_sterling and not guard_knocked_out:
     Victoria Sterling: And my night guard rang me earlier, terribly excited. SAFETYNET, he said. I expect he promised you he wouldn't.
     Victoria Sterling: So let's not perform the part where I'm surprised. Say what you came to say.
-- terry_to_sterling and not guard_told_safetynet:
+- terry_to_sterling and sterling_alerted and not guard_told_safetynet:
     Victoria Sterling: Terry says I sent you for some files. I didn't.
     Victoria Sterling: So let's not perform the part where I'm surprised. Who are you with?
 - else:
@@ -878,7 +879,8 @@ Narrator: She's past you and gone before the lift doors settle.
 // Pass 2 blind fixes: the long asterisk cue is narration now.
 { sterling_alerted:
     Narrator: Sterling's on the phone, packing her laptop into a slim bag.
-    Victoria Sterling: Bring the car round. Now.
+    Victoria Sterling: Keep the car out front. I'll be down when I'm finished here.
+    Narrator: She hasn't seen you. You step back out.
 - else:
     Narrator: Sterling is on the phone by the window, her back to the door, voice low.
     Victoria Sterling: No. Not tonight. I said I'd deal with it myself.

@@ -1217,7 +1217,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.danny_ko === true",
               "onceOnly": true,
               "setGlobal": { "flag_ftp_submitted": true },
-              "sendTimedMessage": { "delay": 2000, "message": "FTP's in. They rehearse St. Catherine's before every healthcare job. The next one sells tonight. The survey's author is out cold, so no list." }
+              "sendTimedMessage": { "delay": 2000, "message": "FTP's in. They rehearse St. Catherine's before every healthcare job. The next one sells tonight. Danny's out cold, so no list." }
             },
             {
               "_comment": "Story pass m5: conditioned on draft_seen (the text names Sterling's own shift, which only a player who read her draft has). The neutral twin at the end of this list sets flag_http_submitted for everyone else; this mapping's setGlobal is skipped when the condition is false, so both set it.",
@@ -1551,7 +1551,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               }
             },
             {
-              "_comment": "Phase 2 R1 fixes (7 Dec), review m6: Danny knocked out after the FTP flag. The sale clock leaves the screen at once and the timer is skipped, so HaX says what that means. Not after the list is out, the sale has run out or the debrief has played.",
+              "_comment": "Phase 2 R1 fixes (7 Dec), review m6: Danny knocked out after the FTP flag. The sale goes ahead on the 20-minute timer, so HaX says what that means. Not after the list is out, the sale has run out or the debrief has played.",
               "eventPattern": "global_variable_changed:danny_ko",
               "condition": "value === true && globalVars.flag_ftp_submitted === true && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
               "onceOnly": true,

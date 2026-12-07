@@ -124,13 +124,14 @@ test('Sterling-files story that he believes sets guard_lie_believed', () => {
     assert.ok(g.guard_lie_believed === true, 'expected guard_lie_believed true, got ' + JSON.stringify(g));
 });
 
-// Slice 3 (7 Dec, plan B2.1): the notebook branch now sends him to ask Sterling herself, so it carries the same
-// three tags as the lie (terry_to_sterling, guard_lie_believed, guard_waved_on): the walk and the later challenge
-// ("She sent nobody") need a believed lie to take back. With Sterling knocked out there is nobody to ask, so the
-// old line and no tags stay.
-test('"Notebook, files. I\'ll ask her myself" sends him to Sterling and waves the player on', () => {
+// Slice 3 (7 Dec, plan B2.1; R1 fix m2): the notebook branch sends him to ask Sterling himself (terry_to_sterling,
+// guard_waved_on), but he has caught the inconsistency ("Ffion said notebook"), so it does not set
+// guard_lie_believed: the debrief and credits must not say the guard believed a lie he caught. With Sterling
+// knocked out there is nobody to ask, so the old line and no walk stay.
+test('"Notebook, files. I\'ll ask her myself" sends him to Sterling, waves the player on, and is not believed', () => {
     const g = runTerry('excuse_menu', { ...NIGHT, ffion_night_story: 'notebook' }, [/Sterling asked me/]);
-    assert.ok(g.terry_to_sterling === true && g.guard_lie_believed === true && g.guard_waved_on === true, JSON.stringify(g));
+    assert.ok(g.terry_to_sterling === true && g.guard_waved_on === true, JSON.stringify(g));
+    assert.ok(g.guard_lie_believed !== true, 'he caught that one: ' + JSON.stringify(g));
 });
 
 test('"Notebook, files. Make your mind up" (Sterling knocked out) sets no lie credit and no walk', () => {

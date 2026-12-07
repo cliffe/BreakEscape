@@ -715,6 +715,6 @@ Leave her to us.
 #set_global:victoria_fate:escaped
 #set_global:victoria_choice_made:true
 ~ victoria_choice_made = true
-She won't get far. We'll hold the file.
+She won't get far. We've got enough to charge her.
 #exit_conversation
 -> DONE

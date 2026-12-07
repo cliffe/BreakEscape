@@ -1,9 +1,9 @@
 {"steps":[
-{"note": "S3 B2.1: the notebook branch sends him too ('Notebook, files. I'll ask her myself.'); SAFETYNET sets terry_to_sterling on its first lines (Esc at the first choice still counts)."},
+{"note": "S3 B2.1: the notebook branch sends him too ('Notebook, files. I'll ask her myself.'); SAFETYNET sets terry_to_sterling on its first lines (Esc at the first choice still counts). R1 m2: the notebook branch is a caught lie, so guard_lie_believed stays false."},
 {"set": {"briefing_played": true, "victoria_card_cloned": true, "mission_phase": "act2_infiltration", "clone_call_done": true, "ffion_night_story": "notebook"}},
 {"talk": "terry", "knot": "start", "picks": ["Sterling asked me"]},
 {"said": ["Funny. Ffion said notebook", "Notebook, files. I'll ask her myself."], "notSaid": ["Make your mind up"]},
-{"expect": {"terry_to_sterling": true, "guard_waved_on": true, "guard_lie_believed": true}},
+{"expect": {"terry_to_sterling": true, "guard_waved_on": true, "guard_lie_believed": false}},
 {"note": "SAFETYNET: Esc at the first safetynet_reveal choice"},
 {"set": {"terry_to_sterling": false, "guard_waved_on": false, "guard_told_safetynet": false, "idle_quiet": false}},
 {"talk": "terry", "reload": true, "knot": "safetynet_reveal", "picks": []},

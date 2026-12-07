@@ -113,7 +113,7 @@ Pronoun check (6 Dec, grep of ink dialogue, `sc` text, observations and phone te
 
 ### Terry Mott
 - Day: executive wing staff only; Sterling has not told him to expect anyone (`terry:daytime` "If Ms. Sterling wanted you back here, she'd have told me. She hasn't.").
-- Night: what Ffion told him, keyed on `ffion_night_story` (`terry:start`); the afternoon face if `day_greeted`. Learns SAFETYNET only if told (`terry:safetynet_reveal`) and then rings Sterling. Knows the packed bag "since Tuesday".
+- Night: what Ffion told him, keyed on `ffion_night_story` (`terry:start`); the afternoon face if `day_greeted`. Learns SAFETYNET only if told (`terry:safetynet_reveal`). Lie about Sterling or SAFETYNET (while her fate is open and she has not left): he walks to her, 20 s (`terry_reaches_sterling` sets `sterling_alerted`), then walks back and challenges a lie ("She sent nobody"; the SAFETYNET route and a bribe skip the challenge). The notebook answer is a caught lie, so `guard_lie_believed` stays false. On a Run he radios her. With her fate set or her room empty he tries her phone and it rings out. Knows the packed bag "since Tuesday".
 
 ### Zainab Hussain and Yusuf Demir
 - Take the player as a visitor (Zainab) or a possible late client (Yusuf, `yusuf:start` "If you're my client, you're very late"). Know nothing of Zero Day beyond the after-hours team nobody names. Know Danny is "out on client sites" (`yusuf:hub`) and in "evenings only" (`zainab:ex_client_sites`; Yusuf passes it on as "Zainab reckons").
@@ -161,7 +161,7 @@ SAFETYNET. ENTROPY. Zero Day Syndicate (cell lead "0day"; Sterling is Sable). Ra
 |---|---|---|---|
 | `recruited` (needs the drive: `usb_seen or lore_directive_found`) | turned; stays at Zero Day | Danny's statement sealed; "Danny thinks Sterling's going down. She isn't." | `closing:victoria_recruited_path` "Counter-intelligence is running her now."; credits "VICTORIA STERLING: TURNED, a cold asset now, not a convert"; "ZERO DAY SYNDICATE: COMPROMISED, from the inside" |
 | `arrested` | in custody | "none of it reaches the Architect" (`vic:confrontation_arrest`) | `closing:victoria_arrested` "In custody. Conspiracy, computer misuse"; credits "ARRESTED, marketplace seized; the trail stops short of the Architect" |
-| `escaped` | gone; "St. Catherine's was a proof of concept." | "She had a bag packed before you ever crossed the threshold." | `closing:victoria_escaped` "Sterling's in the wind."; credits "ESCAPED, the evidence stayed, she didn't" |
+| `escaped` (two sources: she walked past the player at the confrontation, or `sterling_gone` and the HaX call-in with no confrontation) | gone; "St. Catherine's was a proof of concept." | "She had a bag packed before you ever crossed the threshold." | `closing:victoria_escaped` "Sterling's in the wind."; credits "ESCAPED, the evidence stayed, she didn't" |
 | `ko` | knocked out | no confession | `closing:victoria_ko` "She's in a guarded bed, not a boardroom."; credits "NEUTRALISED, taken down on site" |
 
 ### Danny (`danny_fate`, `danny_ko`)
@@ -228,7 +228,7 @@ Only globals that stand for a story fact. Grepped 6 Dec in the ink and `sc`; "Ha
 | `ffion_night_story` | what the player told Ffion at night | `ffion:night_answer` | `terry:start`, `terry:first_excuse`, `terry:excuse_menu`, `terry:excuse_victoria`, `ffion` hub and `closing_up` |
 | `guard_lie_believed`, `guard_bribed`, `guard_told_safetynet`, `guard_challenged`, `guard_detection_count` | how the guard was handled | `terry` excuse knots, `bribe_response_high`, `safetynet_reveal`, `start`, hostile and lockpick knots | `closing:start`, `closing:final_assessment`, HaX hub, `vic:nighttime_confrontation` (SAFETYNET), credits |
 | `guard_knocked_out`, `receptionist_ko`, `danny_ko`, `victoria_ko`, `zainab_ko`, `yusuf_ko` | KO flags | `sc` `globalVarOnKO` on each NPC (Sterling's also by the HaX KO mapping) | `closing` knots, HaX, `night:start`, `vic` start and hub, credits |
-| `victoria_fate` | recruited / arrested / escaped / ko | `vic:confrontation_recruit`, `confrontation_arrest`, `confrontation_escape`; "ko" by HaX mapping on `npc_ko:victoria_sterling` | `closing` Sterling and Danny knots, `hax:report_progress`, `vic` start and idle, credits |
+| `victoria_fate` | recruited / arrested / escaped / ko | `vic:confrontation_recruit`, `confrontation_arrest`, `confrontation_escape`; `hax:extract_go_escaped` (clock ran out, `sterling_gone`, no confrontation happened); "ko" by HaX mapping on `npc_ko:victoria_sterling` | `closing` Sterling and Danny knots, `hax:report_progress`, `vic` start and idle, credits |
 | `victoria_choice_made` | Sterling dealt with; opens the ending | closing_debrief NPC mapping on `conversation_closed:victoria_sterling` (fate not `ko`), reload backstops on room entry (night_transition NPC), `hax:extract_go` for the KO route | `sc` debrief trigger via `endingCheck`; HaX hub; Sterling's confrontation knots |
 | `debrief_played` | debrief has started | `closing:start` first line | `sc` ending music, clock anchor, credits |
 | `danny_fate` | protected / exposed / left / ko | `danny:protect_done`, `expose_done`, `left_done`; "ko" by HaX mapping on `npc_ko:danny_foster` | `closing` Danny knots, `danny` after-choice and next-job, `vic:confrontation_decision`, `vic:target_followup`, HaX, credits |

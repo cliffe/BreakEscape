@@ -41,6 +41,7 @@ VAR sterling_alerted = false // Synced scenario global
 VAR terry_to_sterling = false // Synced scenario global
 VAR victoria_fate = "" // Synced scenario global
 VAR guard_told_safetynet = false // Synced scenario global
+VAR sterling_gone = false // Synced scenario global (t3: a lie after she has left must not send him walking)
 VAR lie_caught = false
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
@@ -57,7 +58,7 @@ VAR lie_caught = false
 { sterling_alerted and terry_to_sterling and not guard_told_safetynet and not guard_hostile and not bribe_accepted and not lie_caught and mission_phase == "act2_infiltration":
     ~ lie_caught = true
     #display:guard-hostile
-    Terry Mott: You. She sent nobody. Out, now. #delivery: hard and cold, the penny dropped, clipped and aggressive but not shouting Every word clearly enunciated, his South London accent and age kept.
+    Terry Mott: You. She sent nobody. #delivery: hard and cold, the penny dropped, clipped and aggressive but not shouting Every word clearly enunciated, his South London accent and age kept.
     -> trespass_warning
 }
 { guard_hostile:
@@ -249,9 +250,8 @@ VAR lie_caught = false
         Terry Mott: Funny. Ffion said notebook.
         // D4-9: the catch has teeth; he doesn't wave the story through.
         {
-        - victoria_fate == "":
+        - victoria_fate == "" and not sterling_gone:
             #set_global:terry_to_sterling:true
-            #set_global:guard_lie_believed:true
             #set_global:guard_waved_on:true
             Terry Mott: Notebook, files. I'll ask her myself.
             ~ idle_quiet = true
@@ -338,7 +338,7 @@ Terry Mott: You got ID? Key card?
 
 === excuse_victoria ===
 #speaker:npc
-{ victoria_fate == "":
+{ victoria_fate == "" and not sterling_gone:
     #set_global:terry_to_sterling:true
 }
 Terry Mott: She does ring down at odd hours. Which files?
@@ -351,7 +351,7 @@ Terry Mott: She does ring down at odd hours. Which files?
     }
     #set_global:guard_lie_believed:true
     #set_global:guard_waved_on:true
-    { victoria_fate == "":
+    { victoria_fate == "" and not sterling_gone:
         Terry Mott: She's in tonight, as it happens. Conference room. I'll go and ask her which files. You stay right there.
     - else:
         Narrator: He tries her phone. It rings out.
@@ -367,7 +367,7 @@ Terry Mott: She does ring down at odd hours. Which files?
     #set_global:guard_lie_believed:true
     #set_global:guard_waved_on:true
     Terry Mott: Confidential, huh.
-    { victoria_fate == "":
+    { victoria_fate == "" and not sterling_gone:
         Terry Mott: She's in tonight, as it happens. Conference room. I'll go and ask her. You stay right there.
     - else:
         Narrator: He tries her phone. It rings out.
@@ -466,7 +466,7 @@ Narrator: You count five hundred into his hand.
 // opener and the debrief both read this.
 #set_global:guard_told_safetynet:true
 ~ guard_told_safetynet = true
-{ victoria_fate == "":
+{ victoria_fate == "" and not sterling_gone:
     #set_global:terry_to_sterling:true
 }
 Terry Mott: SAFETYNET. Never heard of you. Is that meant to make me feel better?
@@ -656,8 +656,8 @@ Terry Mott: I'm giving you one chance. Leave now, or I'm calling the police. #de
     -> guard_idle
 * [Try to run past the guard]
     Terry Mott: HEY! STOP! #delivery: a sudden full-throated shout, loud and harsh, startled and furious, each word barked Every word clearly enunciated, his South London accent and age kept.
-    { not sterling_alerted and victoria_fate == "":
-        Terry Mott: Ms. Sterling, it's Terry. Someone's in the exec wing. #delivery: urgent and breathless into the radio, low and hurried, speaking while he moves Every word clearly enunciated, his South London accent and age kept.
+    { not sterling_alerted and victoria_fate == "" and not sterling_gone:
+        Terry Mott: Ms. Sterling, it's Terry. Someone's in the exec wing. #delivery: urgent and breathless into his phone, low and hurried, speaking while he moves Every word clearly enunciated, his South London accent and age kept.
         #set_global:sterling_alerted:true
     }
     #hostile:terry_mott
@@ -695,8 +695,8 @@ Narrator: The guard reaches for his radio.
     -> trespass_warning
 * [Run]
     Terry Mott: Oi! Get back here! #delivery: a loud angry shout, harsh and raised, bellowed as he gives chase Every word clearly enunciated, his South London accent and age kept.
-    { not sterling_alerted and victoria_fate == "":
-        Terry Mott: Ms. Sterling, it's Terry. Someone's in the exec wing. #delivery: urgent and breathless into the radio, low and hurried, speaking while he moves Every word clearly enunciated, his South London accent and age kept.
+    { not sterling_alerted and victoria_fate == "" and not sterling_gone:
+        Terry Mott: Ms. Sterling, it's Terry. Someone's in the exec wing. #delivery: urgent and breathless into his phone, low and hurried, speaking while he moves Every word clearly enunciated, his South London accent and age kept.
         #set_global:sterling_alerted:true
     }
     #hostile:terry_mott
