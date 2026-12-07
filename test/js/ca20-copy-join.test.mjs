@@ -95,13 +95,42 @@ test('nudge: the timer and the bark are quiet once any network is joined', { ski
 
 test('new pick mappings are appended last on Zainab, after the cap mappings', { skip }, () => {
     const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
-    assert.equal(z.length, 45);
+    assert.equal(z.length, 46);
     assert.equal(z[42].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
     assert.match(z[42].eventPattern, /ca20_hotspot_used$/);
     assert.equal(z[43].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
     assert.match(z[43].eventPattern, /ca20_venue_accepted$/);
     assert.equal(z[44].eventPattern, 'network_joined');
     assert.equal(z[44].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
+    assert.equal(z[45].eventPattern, 'global_variable_changed:wifi_panel_open');
+});
+
+test('nudge held while the Wi-Fi panel is open comes once when it closes; never twice, never once online', { skip }, async () => {
+    const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
+    const barkOf = (pattern) => z.filter((m) => m.eventPattern === pattern && m.bark);
+    assert.equal(barkOf('global_variable_changed:wifi_panel_open')[0].bark, barkOf('global_variable_changed:ca20_wifi_nudge')[0].bark, 'same string, same voice clip');
+    const nudgeIdx = z.findIndex((m) => m.eventPattern === 'global_variable_changed:ca20_wifi_nudge');
+    const count = (sim) => sim.fired.filter((id) => id === `zainab_hussain#${nudgeIdx}` || id === 'zainab_hussain#45').length;
+    // panel open when the nudge fires: held, then once on close, never again
+    let sim = await run([['wifi_panel_open', true], ['ca20_wifi_nudge', true]]);
+    assert.equal(count(sim), 0, 'held while open');
+    await sim.set('wifi_panel_open', false);
+    assert.equal(count(sim), 1, 'comes on close');
+    await sim.set('wifi_panel_open', true); await sim.set('wifi_panel_open', false);
+    assert.equal(count(sim), 1, 'only once');
+    // nudge already barked with the panel closed: reopening and closing adds nothing
+    sim = await run([['ca20_wifi_nudge', true]]);
+    assert.equal(count(sim), 1);
+    await sim.set('wifi_panel_open', true); await sim.set('wifi_panel_open', false);
+    assert.equal(count(sim), 1);
+    // already online: no bark on close
+    sim = await run([['wifi_panel_open', true], ['ca20_wifi_nudge', true], ['ca20_hotspot_used', true]]);
+    await sim.set('wifi_panel_open', false);
+    assert.equal(count(sim), 0);
+    // no nudge yet: closing the panel is quiet
+    sim = await run([['wifi_panel_open', true]]);
+    await sim.set('wifi_panel_open', false);
+    assert.equal(count(sim), 0);
 });
 
 test('venue, then the copy, then the venue again: still counts as moving off the copy', { skip }, async () => {
