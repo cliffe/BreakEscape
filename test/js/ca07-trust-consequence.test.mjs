@@ -124,10 +124,11 @@ test('Agnieszka: voicemail caught but CEO email not caught gets its own line, sa
 
 test('new mappings are appended after every existing one (the server keys by index)', () => {
     const host = npc(sc, 'agnieszka_duda');
-    const tail = host.eventMappings.slice(-5);
+    // the payment-screen mappings (ca07-payment-screen.test.mjs) come after these five
+    const tail = host.eventMappings.slice(-7, -2);
     assert.ok(tail[0].setGlobal?.kit_ca07_vm_trusted === true && tail[1].setGlobal?.kit_ca07_vm_trusted === false);
     assert.match(tail[2].bark, TRUST_LINE); assert.match(tail[3].bark, CAUGHT_LINE);
-    assert.equal(tail[4].bark, MISSED_EMAIL_LINE, 'the missed-email line is the last mapping');
+    assert.equal(tail[4].bark, MISSED_EMAIL_LINE, 'the missed-email line is the last bark mapping');
 });
 
 test('the step-away beat gives the line time to land (2.5 s delay, 10 s grace; engine clamps grace to 2-20 s)', () => {
