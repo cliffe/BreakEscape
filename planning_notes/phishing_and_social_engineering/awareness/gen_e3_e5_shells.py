@@ -622,6 +622,7 @@ def defend_only(ekey):
     sc['globalVariables'].update(d.get('extra_globals', {}))
     meta = {
         'display_name': d['display'],
+        'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
         'description': d['desc'],
         'difficulty_level': 1,
         'scoring': 'completion',
@@ -710,6 +711,7 @@ def check(ekey, pair, stage):
                   tier='none')   # checks never carry the kit (plan 4.4)
     meta = {
         'display_name': display,
+        'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
         'description': desc,
         'organiser_note': awareness_deploy.CHECK_ORGANISER_NOTE,
         'difficulty_level': 1,
