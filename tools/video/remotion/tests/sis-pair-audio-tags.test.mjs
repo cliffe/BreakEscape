@@ -61,8 +61,8 @@ test('ccTags helpers: windows, lines, sizes, accents, anchors', () => {
   assert.deepEqual(tagLines({ text: 'Sarah Mitchell', sub: 'charge nurse' }), ['SARAH MITCHELL', 'CHARGE NURSE']); assert.deepEqual(tagLines({ text: 'Alarm panel', sub: ' ' }), ['ALARM PANEL']);
   for (const [w, h] of [[1920, 1080], [1080, 1920], [1080, 1080]]) for (const k of ['plate', 'place', 'label']) { const s = tagFont(w, h, k); assert.equal(s % 8, 0); assert.ok(s >= 16); }
   assert.equal(resolveAccent('teal', '#fff'), '#46c4c0'); assert.equal(resolveAccent('#AABBCC', '#fff'), '#AABBCC'); assert.equal(resolveAccent(undefined, '#123456'), '#123456'); assert.equal(resolveAccent('red', '#123456'), '#123456');
-  assert.deepEqual(Object.keys(tagAnchor({ kind: 'place' }, 1920, 1080)), ['left', 'top']); assert.ok(tagAnchor({ kind: 'label' }, 1920, 1080).centre); assert.ok(tagAnchor({ kind: 'plate', side: 'right' }, 1920, 1080).right > 0);
-  assert.ok(tagAnchor({ kind: 'plate' }, 1080, 1920).bottom > tagAnchor({ kind: 'plate' }, 1920, 1080).bottom * 1.5, 'portrait sits above the burned caption zone');
+  assert.deepEqual(Object.keys(tagAnchor({ kind: 'place' }, 1920, 1080)), ['left', 'top']); assert.ok(tagAnchor({ kind: 'label' }, 1920, 1080).centre);
+  assert.ok(tagAnchor({ kind: 'plate' }, 1080, 1920).top > tagAnchor({ kind: 'place' }, 1080, 1920).top, 'plate sits under the place tag, clear of the burned caption');
 });
 
 test('ccTagProblems: kinds, text, windows, accent, branding', () => {

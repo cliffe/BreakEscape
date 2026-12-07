@@ -19,7 +19,8 @@ export function tagAnchor(t, w, h) {
   const m = Math.round(Math.min(w, h) * 0.04), portrait = h > w;
   if (t.kind === 'place') return { left: m, top: m };
   if (t.kind === 'label') return { centre: true, bottom: Math.round(h * (portrait ? 0.16 : 0.08)) };
-  return t.side === 'right' ? { right: m, bottom: Math.round(h * (portrait ? 0.2 : 0.1)) } : { left: m, bottom: Math.round(h * (portrait ? 0.2 : 0.1)) };
+  // plates sit under the place tag at the top left, clear of the burned dialogue caption low on the frame (7 Dec)
+  return { left: m, top: m + Math.round(tagFont(w, h, 'place') * 2.8) };
 }
 /** Problems with a shot's cc_tags (lint errors, one string each). Branding rule: no Break Escape, Hacktivity Labs or Labs wording. */
 export function ccTagProblems(tags, duration) {
