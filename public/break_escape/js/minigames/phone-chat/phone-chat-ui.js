@@ -1043,6 +1043,7 @@ export default class PhoneChatUI {
         // Clear messages and choices
         this.elements.messagesContainer.innerHTML = '';
         this.elements.choicesContainer.innerHTML = '';
+        this._addPrunedNotice(npc.id);
         this._bottomPin?.pin(false);
         if (this.isCallMode) {
             this.elements.conversationView.classList.remove('call-has-choices', 'call-speaking-now');
@@ -1056,6 +1057,18 @@ export default class PhoneChatUI {
         console.log(`💬 Showing conversation with ${npc.displayName || npcId}`);
     }
     
+    /**
+     * One line at the top of a thread that has lost its oldest rows to the 150-row cap
+     * (round-2 pick 13). Plain text, no call-mode subtitle view.
+     */
+    _addPrunedNotice(npcId) {
+        if (this.isCallMode || !this.npcManager?.isPhoneThreadPruned?.(npcId)) return;
+        const note = document.createElement('div');
+        note.className = 'message-pruned-note';
+        note.textContent = 'Earlier messages not kept';
+        this.elements.messagesContainer.appendChild(note);
+    }
+
     /**
      * Update the conversation header
      * @param {string} npcName - NPC display name

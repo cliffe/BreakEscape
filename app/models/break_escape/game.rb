@@ -7701,6 +7701,9 @@ module BreakEscape
       end
 
       clean = { 'history' => history }
+      # Round-2 pick 13: the thread lost its oldest rows to the 150-row cap (now, or an earlier
+      # save that a delta appends to). The phone shows one line for it. Only `true` is kept.
+      clean['pruned'] = true if history.any? && (entry['pruned'] == true || Array(entry['history']).length > MAX_PHONE_HISTORY_MESSAGES)
       pending_call = clean_phone_pending_call(entry['pendingCall'])
       clean['pendingCall'] = pending_call if pending_call
       story_state = entry['storyState']

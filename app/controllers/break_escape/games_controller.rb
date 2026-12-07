@@ -272,6 +272,14 @@ module BreakEscape
     # moves to atomic per-path writes — see the FUTURE IMPROVEMENT note above.
     def reset
       authorize @game if defined?(Pundit)
+      # Round-2 pick 10: a concluded game that a host owns keeps its completion and score, so a
+      # hand-made POST cannot zero the score (and drop it off the leaderboard). No UI reaches
+      # this; the host's own Restart says the same. Standalone games still restart.
+      if @game.host_owns_score? && @game.mission_completed?
+        return render json: { success: false, reason: 'concluded', error: 'Completed missions cannot be restarted.' },
+                      status: :unprocessable_entity
+      end
+
       @game.reset_player_state!
       render json: { success: true }
     rescue Pundit::NotAuthorizedError
@@ -2434,7 +2442,7 @@ module BreakEscape
       end
 
       case refusal
-      when :not_found then render json: { error: "Container not found: #{pc_id}" }, status: :not_found
+      when :not_found then render json: { error: "Container not found: #{echo_cut(pc_id)}" }, status: :not_found
       when :not_reachable then render json: { success: false, reason: 'not_reachable' }, status: :forbidden
       when :locked, :not_admin then render json: { success: false, reason: refusal.to_s }, status: :unprocessable_entity
       else render json: answer
@@ -2991,13 +2999,14 @@ module BreakEscape
     # keeps its limit; clone_card gets 8 KB (a saved card is at most 4 KB,
     # Game::MAX_SAVED_CARD_BYTES). PUT /sync_state keeps its own after-parse caps.
     CLONE_CARD_MAX_BODY_BYTES = 8 * 1024
-    # POST /inventory: one item per add or remove. Measured in inventory_size_cap_test with 150 items
-    # held: an add with 720 characters of note text is 1,427 bytes. The largest takeable item in any
-    # scenario is 5,311 bytes (sis03 coverage_decision_form), so the cap is about 24x that. Even the
-    # whole 150-note inventory as JSON is 108 KB. The widest legitimate body is update_saved_cards,
-    # whose stored list is capped at 64 KB (Game::MAX_SAVED_CARDS_BYTES). 128 KB covers both, about
-    # 90x an ordinary add.
-    INVENTORY_MAX_BODY_BYTES = 128 * 1024
+    # POST /inventory: one item per add or remove. No client sends more than one item today; the cap
+    # keeps headroom for the owner's constraint (round-2 pick 6: a player can hold over 100 items, so
+    # the size gate must clear a realistic 150-item body). Largest takeable item in any scenario: 5,311 bytes (sis03 coverage_decision_form); a
+    # typical text item is about 2.4 KB (m10 notes), so 150 of them are about 360 KB, and the widest
+    # fixed body is update_saved_cards (64 KB, Game::MAX_SAVED_CARDS_BYTES). 512 KB clears 150 typical
+    # items with margin and is half of nginx's 1 MB default (production sets no client_max_body_size),
+    # so the game answers 413 before nginx would. inventory_body_nginx_test pins both sides.
+    INVENTORY_MAX_BODY_BYTES = 512 * 1024
     OVERSIZED_BODY_LIMITS = {
       'npc_frustration' => NPC_FRUSTRATION_MAX_BYTES,
       'clone_card' => CLONE_CARD_MAX_BODY_BYTES,

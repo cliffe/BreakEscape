@@ -441,6 +441,26 @@ module BreakEscape
       assert_equal 150, stored['history'].length
     end
 
+    test 'pruned marker (round-2 pick 13): set when rows are cut, kept by a delta, never forged on a short thread' do
+      whole('dev', rows(150))
+      assert_not stored.key?('pruned'), 'exactly 150 rows lost nothing'
+      delta('dev', 150, add: rows(1, from: 151), after: ['npc', 1150, 8])
+      assert_equal true, stored['pruned'], 'a delta pushed the oldest row out'
+      delta('dev', 151, add: [row('text 152', 1152)], after: ['npc', 1151, 8])
+      assert_equal true, stored['pruned'], 'a later delta keeps it'
+      whole('dev', rows(180))
+      assert_equal 150, stored['history'].length
+      assert_equal true, stored['pruned'], 'a whole form over the cap is marked'
+      whole('dev', rows(3), 'pruned' => true)
+      assert_equal true, stored['pruned'], 'the page says its thread was cut'
+      whole('dev', rows(3))
+      assert_not stored.key?('pruned'), 'a whole form without it replaces the entry, marker included'
+      whole('dev', rows(3), 'pruned' => 'yes')
+      assert_not stored.key?('pruned'), 'only true is kept'
+      whole('dev', [], 'pruned' => true, 'storyState' => '{}')
+      assert_not stored.key?('pruned'), 'no rows, nothing to say was dropped'
+    end
+
     test 'consumed count: strings, nil and arrays among valid rows advance the cursor by add.length' do
       whole('dev', rows(1))
       delta('dev', 1, add: ['x', nil, [1], row('ok', 2000), { 'type' => 'npc' }, row('ok2', 2001)])
