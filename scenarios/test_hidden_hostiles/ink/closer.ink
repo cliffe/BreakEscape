@@ -14,8 +14,9 @@ That is the lot. Ready for the debrief?
     -> hub
 + [Start the debrief. #ending_check]
     -> debrief
-+ [Mark the annex look as done. #complete_task:look_annex]
++ [Mark the annex look as done.]
     # speaker:npc
+    # complete_task:look_annex
     Noted. Nothing optional is left, so the next question will not ask.
     -> hub
 + [Not yet.] #exit_conversation
