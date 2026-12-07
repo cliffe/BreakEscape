@@ -60,14 +60,15 @@ function scenarioNoGlobalGate() {
 
 // A fetch double that logs call order and answers from a queue of responses
 // keyed by the POST path. Only the task-completion POST is modelled here.
-function harness(responses, scn = scenario()) {
+function harness(responses, scn = scenario(), extraWindow = {}) {
     const order = [];
     const disp = dispatcher();
     globalThis.window = {
         gameState: { globalVariables: {} },
         breakEscapeConfig: { gameId: 1 },
         gameAlert: (msg, kind, title) => order.push(`alert:${title}`),
-        stateSync: { sync: async () => { order.push('sync'); return true; } }
+        stateSync: { sync: async () => { order.push('sync'); return true; } },
+        ...extraWindow
     };
     globalThis.document = { querySelector: () => null };
     let i = 0;
@@ -75,7 +76,7 @@ function harness(responses, scn = scenario()) {
         order.push(`post:${url}`);
         const body = responses[Math.min(i, responses.length - 1)];
         i += 1;
-        return { status: 200, ok: true, json: async () => body };
+        return { status: body.__status || 200, ok: true, json: async () => body };
     };
     const m = new ObjectivesManager(disp);
     m._retryDelaysMs = []; // no backoff or scene timer outlives a test (objective retry)
@@ -163,4 +164,96 @@ test('the skip path pre-flushes before the skip POST when the scenario gates on 
     assert.ok(firstPost !== -1, 'the skip POST was made');
     assert.ok(order.indexOf('sync') !== -1 && order.indexOf('sync') < firstPost,
         'the flush runs before the skip POST');
+});
+
+// --- ending stand-down (REVIEW_R2 M2, m1): the aim path commits and clears its own commit ---
+
+/** The commit state of window.endingCheck as a recorder; `state` at the moment of the first POST is `atPost`. */
+function endingRecorder({ needs = false, pre = null } = {}) {
+    const rec = { state: pre, calls: [], atPost: 'unset' };
+    rec.endingCheck = {
+        needsAnswer: () => needs,
+        confirm: async () => { rec.calls.push('confirm'); return false; },
+        hold: () => { rec.calls.push('hold'); },
+        commit: (r) => { rec.calls.push(`commit:${r}`); rec.state = rec.state || r; return true; },
+        commitIfNoQuestion: (r) => { rec.calls.push(`commit:${r}`); if (needs) return false; if (rec.state) return false; rec.state = r; return true; },
+        uncommit: (r) => { rec.calls.push(`uncommit:${r}`); rec.state = null; return true; }
+    };
+    return rec;
+}
+function aimHarness(responses, rec, scn) {
+    const h = harness(responses, scn, { endingCheck: rec.endingCheck });
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (url, opts) => { if (rec.atPost === 'unset') rec.atPost = rec.state; return realFetch(url, opts); };
+    return h;
+}
+const REFUSE = { success: false, error: 'You cannot do that yet.' };
+
+test('ending stand-down: a concluding task with nothing open commits "aim" before the POST resolves', async () => {
+    const rec = endingRecorder();
+    const { m } = aimHarness([{ success: true, missionConcluded: true }], rec);
+    window.gameState.globalVariables.gate_global = true;
+    await m.completeTask('final_task');
+    assert.equal(rec.atPost, 'aim', 'the stand-down is in place when the request goes out');
+    assert.equal(rec.state, 'aim', 'a success keeps it');
+    assert.ok(!rec.calls.some((c) => c.startsWith('uncommit')));
+});
+
+test('ending stand-down: no commit while a question is due, and none for a task that does not conclude', async () => {
+    const q = endingRecorder({ needs: true });
+    const a = aimHarness([{ success: true, missionConcluded: true }], q);
+    window.gameState.globalVariables.gate_global = true;
+    await a.m.completeTask('final_task');
+    assert.equal(q.state, null, 'a question owns the commit (End now), not the aim path');
+    assert.ok(!q.calls.some((c) => c.startsWith('commit')));
+    const plain = endingRecorder();
+    const scn = [{ aimId: 'side', title: 'Side', status: 'active', order: 0, tasks: [{ taskId: 'side_task', title: 's', type: 'custom', status: 'active' }] }];
+    const b = aimHarness([{ success: true }], plain, scn);
+    await b.m.completeTask('side_task');
+    assert.equal(plain.state, null, 'an ordinary task is not the ending');
+    assert.deepEqual(plain.calls, []);
+});
+
+test('ending stand-down: retry.warning (conclusion refused after the re-post) clears the commit', async () => {
+    const rec = endingRecorder();
+    const { m } = aimHarness([{ success: true, taskId: 'final_task', warning: 'Complete required objectives first to conclude the mission.' }], rec);
+    await m.completeTask('final_task');
+    assert.equal(rec.atPost, 'aim');
+    assert.ok(rec.calls.includes('uncommit:aim-refused'));
+    assert.equal(rec.state, null);
+});
+
+test('ending stand-down: a plain refusal and a reload-needed answer clear the aim path\'s own commit', async () => {
+    for (const answer of [REFUSE, { success: false, __status: 403 }]) {
+        const rec = endingRecorder();
+        const { m } = aimHarness([answer], rec);
+        await m.completeTask('final_task');
+        assert.equal(rec.atPost, 'aim');
+        assert.deepEqual(rec.calls, ['commit:aim', 'uncommit:aim-blocked'], JSON.stringify(answer));
+        assert.equal(rec.state, null);
+    }
+});
+
+test('ending stand-down: a refusal leaves a commit that another path made, and a queued retry keeps the aim commit', async () => {
+    const other = endingRecorder({ pre: 'choice' });
+    const a = aimHarness([REFUSE], other);
+    await a.m.completeTask('final_task');
+    assert.equal(other.state, 'choice', 'the aim path only undoes its own commit');
+    assert.ok(!other.calls.includes('uncommit:aim-blocked'));
+
+    const queued = endingRecorder();
+    const b = aimHarness([{ success: false, __status: 503 }], queued);
+    await b.m.completeTask('final_task');
+    assert.equal(queued.state, 'aim', 'an outage queues the task: the ending is still going to happen');
+    assert.ok(!queued.calls.some((c) => c.startsWith('uncommit')));
+    for (const t of Object.values(b.m._retryTimers || {})) clearTimeout(t);
+});
+
+test('ending stand-down: the server concluding the mission commits "concluded" (run through handleMissionConcluded)', async () => {
+    const rec = endingRecorder({ needs: true });   // a question was due and answered elsewhere: only the conclusion commits
+    const { m } = aimHarness([{ success: true, missionConcluded: true }], rec);
+    window.gameState.globalVariables.gate_global = true;
+    m.handleMissionConcluded(m.aimIndex.finish);
+    assert.ok(rec.calls.includes('commit:concluded'));
+    assert.equal(rec.state, 'concluded');
 });

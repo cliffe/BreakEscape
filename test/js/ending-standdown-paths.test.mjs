@@ -240,3 +240,59 @@ test('a sight challenge fires in plain view, and not once the ending is committe
     window.player = { x: 50, y: 0 };
     assert.deepEqual(watcher.update(4000, { force: true }), [], 'committed: no challenge');
 });
+
+// ---- REVIEW_R2 M2: the mapping's negative cases, the uncommit guards, the person-chat entry point ----
+
+test('mapping: a false condition, an already-fired once handler and a held ending do not commit', async () => {
+    const m = new NPCManager({ on() {}, off() {}, emit() {} }, null);
+    m.npcs.set('closer', { id: 'closer', npcType: 'person', currentKnot: 'start' });
+    const run = async (config, data = {}) => {
+        try { await m._handleEventMapping('closer', 'conversation_closed:closer', { handlerIndex: 0, endingCheck: true, conversationMode: 'person-chat', ...config }, data); } catch (e) { /* after the commit is not under test */ }
+    };
+    await run({ condition: 'value === true' }, { value: false });
+    assert.equal(committed(), undefined, 'condition false: the debrief does not open, so nothing is committed');
+    m.triggeredEvents.set('closer:conversation_closed:closer:0', { count: 1, lastTime: 0 });
+    await run({ once: true });
+    assert.equal(committed(), undefined, 'a once-only handler that already fired does not commit');
+    const realHeld = window.endingCheck.hasHeld;
+    window.endingCheck.hasHeld = () => true;
+    await run({ handlerIndex: 1 });
+    window.endingCheck.hasHeld = realHeld;
+    assert.equal(committed(), undefined, 'an ending held on Keep going: the sibling mapping does not commit');
+    await run({ handlerIndex: 2 });
+    assert.equal(committed(), 'mapping', 'control: the same mapping with none of those commits');
+});
+
+test('mapping: with an optional task open it asks first, and Keep going commits nothing', async () => {
+    window.objectivesManager = openManager(['opt1']);
+    const m = new NPCManager({ on() {}, off() {}, emit() {} }, null);
+    m.npcs.set('closer', { id: 'closer', npcType: 'person', currentKnot: 'start' });
+    try { await m._handleEventMapping('closer', 'conversation_closed:closer', { handlerIndex: 0, endingCheck: true, conversationMode: 'person-chat' }, {}); } catch (e) { /* ignore */ }
+    assert.ok(document.getElementById(E.ENDING_CHECK_ID), 'the question is up');
+    assert.equal(committed(), undefined, 'the warning showing is not a commitment');
+    document.getElementById('ending-check-keep').click();
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(committed(), undefined, 'Keep going commits nothing');
+});
+
+test('person chat: handleChoice commits through the real entry point, not only the helper (R2 t2)', () => {
+    const chat = Object.create(PersonChatMinigame.prototype);
+    chat.lastResult = { choices: [{ text: 'Start the debrief', tags: ['ending_check'] }] };
+    chat.conversation = { makeChoice: () => { throw new Error('stop after the commit'); } };
+    chat.ui = { hideChoices() {}, disableChoices() {} };
+    try { chat.handleChoice(0); } catch (e) { /* the ink step is not under test */ }
+    assert.equal(committed(), 'choice');
+});
+
+test('uncommit never clears a commit once the conclusion was handled this session (R2 t1)', () => {
+    E.commitEnding('aim');
+    window.objectivesManager = { _conclusionHandled: true, aims: [] };
+    assert.equal(window.endingCheck.uncommit('late-refusal'), false);
+    assert.equal(committed(), 'aim');
+    window.objectivesManager = openManager([]);
+    E.commitEnding('x');            // idempotent: still 'aim'
+    delete window.gameState.globalVariables.__ending_committed;
+    E.commitEnding('concluded');
+    assert.equal(window.endingCheck.uncommit('late-refusal'), false, 'a "concluded" commit is final');
+    assert.equal(committed(), 'concluded');
+});

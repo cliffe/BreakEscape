@@ -105,13 +105,14 @@ test('m07: confirming sets debrief_requested and keeps the voiced hand-off line'
     assert.ok(tags.includes('exit_conversation'));
 });
 
-test('m07: with a flag missing the confirm is tagged too, and still waits for the flags', () => {
+test('m07: with a flag missing the deferred call-in is NOT tagged (the closing_debrief mappings are the commit point), and still waits for the flags', () => {
     const s = at(M07, 'bring_me_in', { ...ALL, flag4_submitted: false });
     const { lines } = drain(s);
     assert.ok(lines.includes('Not yet. Put the rest of the flags through the relay and he\'s on straight after.'));
     assert.equal(s.variablesState.debrief_requested, false);
     const go = s.currentChoices.find((c) => /Understood/.test(c.text));
-    assert.ok(go && go.tags.includes('ending_check'));
+    assert.ok(go, 'the deferred call-in is offered');
+    assert.ok(!(go.tags || []).includes('ending_check'), 'it must not ask or commit the ending while flags are owed (R2 M1)');
     assert.ok(!s.currentChoices.some((c) => /Put him through/.test(c.text)));
 });
 
