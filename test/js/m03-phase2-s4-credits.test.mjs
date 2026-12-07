@@ -25,8 +25,20 @@ const sc = JSON.parse(out.stdout.slice(out.stdout.indexOf('{')));
 globalThis.window = { gameState: { globalVariables: {} } };
 const ev = readFileSync(join(js, 'music/scenario-music-events.js'), 'utf8');
 const from = ev.indexOf('function evaluateCondition(');
-const to = ev.indexOf('\n}\n', from) + 3;
-const { evaluateCondition } = await import(dataUrl("const TAG = '[test]';\n" + ev.slice(from, to) + '\nexport { evaluateCondition };'));
+assert.ok(from >= 0, 'evaluateCondition not found in scenario-music-events.js: the test cannot cut it out, update the extraction');
+// Cut to the function's matching closing brace (brace counting, so a nested block or a later
+// top-level function cannot move the cut).
+const open = ev.indexOf('{', ev.indexOf(')', from));
+let depth = 0, to = -1;
+for (let i = open; i < ev.length; i++) {
+    if (ev[i] === '{') depth++;
+    else if (ev[i] === '}' && --depth === 0) { to = i + 1; break; }
+}
+assert.ok(open > from && to > open, 'could not find the closing brace of evaluateCondition in scenario-music-events.js: update the extraction');
+const fnSrc = ev.slice(from, to);
+assert.ok(/\breturn\b/.test(fnSrc) && fnSrc.trimEnd().endsWith('}'), 'extracted evaluateCondition looks wrong (no return, or not closed): update the extraction');
+const { evaluateCondition } = await import(dataUrl("const TAG = '[test]';\n" + fnSrc + '\nexport { evaluateCondition };'));
+assert.equal(typeof evaluateCondition, 'function', 'evaluateCondition did not extract as a function');
 const { replayEndingEntry } = await import(dataUrl(readFileSync(join(js, 'music/closing-sequence.js'), 'utf8')));
 
 const base = () => ({ ...sc.globalVariables });
@@ -58,6 +70,8 @@ test('guard rows: one row per route', () => {
     assert.deepEqual(guard({ ...F, terry_to_sterling: true, guard_lie_believed: true }), [G3], 'excuse, beat him');
     assert.deepEqual(guard({ ...F, guard_told_safetynet: true, terry_to_sterling: true, sterling_alerted: true }), [G5], 'told, reached her');
     assert.deepEqual(guard({ ...F, guard_told_safetynet: true }), [G4], 'told, no walk');
+    // Told SAFETYNET, Terry walked, the player beat him (no alert): the told-only row, no debrief guard line.
+    assert.deepEqual(guard({ ...F, guard_told_safetynet: true, terry_to_sterling: true }), [G4], 'told, Terry walked, beat him');
 });
 
 test('guard rows: lie then knockout shows none of G1-G7 and the knockout row', () => {

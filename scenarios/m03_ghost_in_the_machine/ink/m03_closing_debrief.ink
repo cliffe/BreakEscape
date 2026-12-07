@@ -92,8 +92,11 @@ Agent HaX: There you are. Sit down before you fall down.
 }
 { guard_detection_count == 0 and not guard_knocked_out and (guard_told_safetynet or guard_bribed):
     // D4-17: a bribe is paying, not talking. D4-4: the receipt line folds in here.
-    { guard_bribed:
+    {
+    - guard_bribed:
         Agent HaX: The guard never logged you, because you'd paid your way past him. Five hundred pounds of ours. Finance will want a receipt.
+    - terry_to_sterling and sterling_alerted:
+        Agent HaX: The guard never logged you, because you'd talked your way past him. Not stealth.
     - else:
         Agent HaX: The guard never logged you, because you'd talked your way past him. Effective. Not stealth.
     }
@@ -264,7 +267,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
     Agent HaX: A cold read, and a defensible one. She'll surface. We'll be holding the file when she does.
     -> phase_2_discussion
 * {sterling_gone} [I was too slow getting to her.]
-    Agent HaX: She'd been warned, and the clock ran out. Next time, go to her first.
+    Agent HaX: She left before anyone reached her, and she's free. We can't question her or charge her now.
     -> phase_2_discussion
 * {not sterling_gone} [She goes dark, rebuilds, comes back as someone else. The cost of letting her walk.]
     Agent HaX: It is. But she walks knowing we can prove all of it. That changes how she moves.
@@ -295,6 +298,12 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
 // are named. The Danny-KO route reads next_site_sold, never danny_ko alone (a player who
 // calls in before the clock runs out had no sale). "Danny's", not "Foster gave you": on the
 // protected route Danny phoned the list in himself.
+// R1 m2: a KO can land before his scene opens (he is visible in his office), so a player
+// who never met him hears the full name; "Danny" once the scene has run.
+~ temp dname = "Danny Foster"
+{ danny_scene_opened:
+    ~ dname = "Danny"
+}
 {
 - danny_named_sites and not next_site_sold:
     { victoria_fate == "recruited":
@@ -309,11 +318,11 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
         Agent HaX: Danny's nine hospitals were rung after the sale. The one that sold is patched, and the buyer paid for a hole that's already shut.
     }
 - next_site_sold and (danny_ko or danny_fate == "ko"):
-    Agent HaX: One hospital on Danny's survey was sold last night. With Danny out cold, we're finding it the slow way.
+    Agent HaX: One hospital on {dname}'s survey was sold last night. With {dname} out cold, we're finding it the slow way.
 - next_site_sold:
-    Agent HaX: One hospital on Danny Foster's survey was sold last night, and we don't know which. We're checking them one at a time.
+    Agent HaX: One hospital on {dname}'s survey was sold last night, and we don't know which. We're checking them one at a time.
 - else:
-    Agent HaX: Somewhere on Danny Foster's survey is the next hospital, still on St. Catherine's build. We're checking them one at a time.
+    Agent HaX: Somewhere on {dname}'s survey is the next hospital, still on St. Catherine's build. We're checking them one at a time.
 }
 -> danny_discussion
 
@@ -380,7 +389,11 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
     -> danny_reply_left
 }
 { danny_fate == "ko":
-    Agent HaX: Danny was found unconscious in his own office. We've got him in protective custody.
+    { danny_scene_opened:
+        Agent HaX: Danny was found unconscious in his own office. We've got him in protective custody.
+    - else:
+        Agent HaX: Danny Foster was found unconscious in his own office. We've got him in protective custody.
+    }
     Agent HaX: He'll cooperate when he comes round. His notes say he'd thought about coming to us. You took the choice out of his hands.
     -> danny_reply_ko
 }

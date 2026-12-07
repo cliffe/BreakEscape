@@ -94,7 +94,7 @@ Pronoun check (6 Dec, grep of ink dialogue, `sc` text, observations and phone te
 ### Victoria Sterling
 - Day: takes the player as a recruit ("Let's see if you match your file", `vic:start`). Lies about the lab: "My students break real things" (`vic:clone_rfid_distraction`).
 - Learns in the day only what the player shows her: their NHS answer (`victoria_test_answer`), whether the cloner light was glimpsed (`cloner_glimpsed`, `cloner_deflection`), a dropped read (`read_dropped`), "keen" goodbye.
-- Night: knows the player came back after hours. Knows SAFETYNET only if Terry was told (`guard_told_safetynet`: "my night guard rang me earlier ... SAFETYNET, he said."); otherwise asks "Who are you with?" (`vic:nighttime_confrontation`). Knows Ffion was knocked out if `receptionist_ko`.
+- Night: knows the player came back after hours. Knows SAFETYNET only if Terry was told (`guard_told_safetynet`: "my night guard rang me earlier ... SAFETYNET, he said."; on the walk route, "came to see me earlier"); otherwise asks "Who are you with?" (`vic:nighttime_confrontation`). Knows Ffion was knocked out if `receptionist_ko`.
 - Hears "Sable" from the player only if `sable_named or transaction_log_read or revelation_heard`.
 - Says she "read what that ward cost, down to the number" (`vic:the_reckoning`; see section 9).
 - Does not have the Architect's name ("Nobody does", `vic:confrontation_recruit`).
@@ -161,14 +161,14 @@ SAFETYNET. ENTROPY. Zero Day Syndicate (cell lead "0day"; Sterling is Sable). Ra
 |---|---|---|---|
 | `recruited` (needs the drive: `usb_seen or lore_directive_found`) | turned; stays at Zero Day | Danny's statement sealed; "Danny thinks Sterling's going down. She isn't." | `closing:victoria_recruited_path` "Counter-intelligence is running her now."; credits "VICTORIA STERLING: TURNED, a cold asset now, not a convert"; "ZERO DAY SYNDICATE: COMPROMISED, from the inside" |
 | `arrested` | in custody | "none of it reaches the Architect" (`vic:confrontation_arrest`) | `closing:victoria_arrested` "In custody. Conspiracy, computer misuse"; credits "ARRESTED, marketplace seized; the trail stops short of the Architect" |
-| `escaped` (two sources: she walked past the player at the confrontation, or `sterling_gone` and the HaX call-in with no confrontation) | gone; "St. Catherine's was a proof of concept." (confrontation only) | the guard's alert; on the clock route the player arrived too late | `closing:victoria_escaped` "Sterling's in the wind." plus "She left before you got to her." (`sterling_gone`) and the Friday bag line (`bag_seen` only); credits "ESCAPED, walked past you; ..." / "ESCAPED, warned, and gone before you reached her" |
+| `escaped` (two sources: she walked past the player at the confrontation, or `sterling_gone` and the HaX call-in with no confrontation) | gone; "St. Catherine's was a proof of concept." (confrontation only) | walked past the player (confrontation); on the clock route, warned by the guard's alert and gone before the player arrived | `closing:victoria_escaped` "Sterling's in the wind." plus "She left before you got to her." (`sterling_gone`) and the Friday bag line (`bag_seen` only); credits "ESCAPED, walked past you; ..." / "ESCAPED, warned, and gone before you reached her" |
 | `ko` | knocked out | no confession | `closing:victoria_ko` "She's in a guarded bed, not a boardroom."; credits "NEUTRALISED, taken down on site" |
 
 ### Danny (`danny_fate`, `danny_ko`)
 | Route | What happens | Stated in |
 |---|---|---|
 | `protected` | rings in after midnight, collected at two, not charged | `closing:danny_discussion`; credits "PROTECTED, rang us himself, not charged" |
-| `exposed` | arrested; "He'll likely serve time" (ND-9, 6 Dec) | `closing` "Danny Foster's been arrested."; credits "EXPOSED, charged alongside Sterling" (variants: "charged; Sterling wasn't", "charged; alone in the dock") |
+| `exposed` | arrested; "He'll likely serve time" (ND-9, 6 Dec) | `closing` "Danny's been arrested."; credits "EXPOSED, charged alongside Sterling" (variants: "charged; Sterling wasn't", "charged; alone in the dock") |
 | `left` | phone off, house watched | `closing` "I've got someone watching his house."; credits "LEFT TO CHOOSE, phone off, whereabouts unknown" |
 | `ko` (before a choice) | found unconscious, protective custody | `closing` "We've got him in protective custody."; credits "TAKEN DOWN IN HIS OWN OFFICE" |
 | KO after a choice | picked up, hospital bed | `closing:danny_ko_after_choice` "We picked him up this morning."; credits "KNOCKED OUT AFTER YOU'D SPOKEN" |
