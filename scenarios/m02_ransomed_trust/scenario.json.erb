@@ -1414,7 +1414,7 @@ ops_escrow_bed4 = [
     points at the boardroom once Mr Pryce is stabilised or lost. %>
             {
               "eventPattern": "objective_task_completed:make_ransom_decision",
-              "condition": "!globalVars.slow_path_window_open",
+              "condition": "!globalVars.slow_path_window_open && globalVars.flag_proftpd_submitted",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 70000, "skipIfGlobal": "relay_opened", "message": "Restore's running. The boardroom's comms relay is the last thing you do here, so see anyone you need first. What goes out is your call." }
             },
@@ -1460,13 +1460,13 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:bed4_manually_stabilised",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.flag_proftpd_submitted",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 4000, "message": "Ward says he's breathing and a nurse has the bag. That was you. The boardroom comms relay is the last thing you do here." }
             },
             {
               "eventPattern": "global_variable_changed:patient_bed4_deceased",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.flag_proftpd_submitted",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "message": "The ward's told me about Bed 4. I'm sorry. The boardroom comms relay is the last thing you do here, when you can face it." }
             },
@@ -1832,7 +1832,7 @@ ops_escrow_bed4 = [
             {
               "_comment": "ZDVM R1 m3: the boardroom proposal is a Zero Day document; HaX points the player at the receipt on Ghost's server. Once, on first read. Appended (indexed).",
               "eventPattern": "global_variable_changed:zds_proposal_read",
-              "condition": "value === true",
+              "condition": "value === true && !globalVars.lore_zds_invoice_found",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Zero Day's paperwork, in the boardroom. Ghost's server will have the receipt." }
             }

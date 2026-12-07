@@ -107,6 +107,28 @@ test('reading the boardroom proposal queues HaX\'s one pointer to the receipt on
     assert.equal(SC.globalVariables.zds_proposal_read, false);
 });
 
+test('the proposal pointer stays quiet once the invoice is already in hand (flag 2 first, the usual order)', async () => {
+    const t = rig();
+    window.gameState.globalVariables.lore_zds_invoice_found = true;
+    await t.dispatcher.emit('global_variable_changed:zds_proposal_read', { value: true });
+    await settle();
+    assert.equal(t.queued.filter(q => /will have the receipt/.test(q.text)).length, 0);
+});
+
+test('the "relay is the last thing" texts wait for flag 2, so they never point at a locked terminal', async () => {
+    for (const [ev, re] of [['bed4_manually_stabilised', /That was you\. The boardroom comms relay/], ['patient_bed4_deceased', /Bed 4\. I'm sorry/]]) {
+        const early = rig();
+        await early.dispatcher.emit(`global_variable_changed:${ev}`, { value: true });
+        await settle();
+        assert.equal(early.queued.filter(q => re.test(q.text)).length, 0, `${ev} before flag 2`);
+        const later = rig();
+        window.gameState.globalVariables.flag_proftpd_submitted = true;
+        await later.dispatcher.emit(`global_variable_changed:${ev}`, { value: true });
+        await settle();
+        assert.equal(later.queued.filter(q => re.test(q.text)).length, 1, `${ev} after flag 2`);
+    }
+});
+
 test('picking up the WhiteHat letter queues the survey text; the m03 export list carries the flag', async () => {
     const t = rig();
     await t.dispatcher.emit('global_variable_changed:whitehat_survey_found', { value: true });
