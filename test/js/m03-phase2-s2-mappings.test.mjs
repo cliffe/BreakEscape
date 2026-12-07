@@ -448,7 +448,7 @@ test('R2 m1: HaX 78 ("the sale still goes ahead") agrees with the timer, and HaX
     assert.match(M('agent_0x99', 78).sendTimedMessage.message, /The sale still goes ahead/);
     const sale = sc.timers.find(t => t.id === 'next_site_sale').condition;
     assert.ok(!/danny_ko/.test(sale), sale);
-    assert.equal(M('agent_0x99', 24).sendTimedMessage.message.includes('The next one sells tonight. The survey\'s author is out cold, so no list.'), true);
+    assert.equal(M('agent_0x99', 24).sendTimedMessage.message.includes('The next one sells tonight. Danny\'s out cold, so no list.'), true);
     const m69 = M('agent_0x99', 69), m80 = M('agent_0x99', 80);
     assert.equal(m80.eventPattern, 'global_variable_changed:next_site_sold'); assert.equal(m80.onceOnly, true); assert.equal(m80.sendTimedMessage.delay, 1000);
     assert.equal(m80.sendTimedMessage.message, "Too late. The next hospital's just been sold.");
