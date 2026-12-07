@@ -98,7 +98,16 @@ test('P8: attack guards: no debrief, credits or ending state stops a hostile; on
     assert.equal(g.attacksPausedByUI({ framework: { currentMinigame: { _sceneType: 'person-chat' } }, vmContextActive: false }), true, 'the debrief person-chat pauses attacks');
     assert.equal(g.attacksPausedByUI({ framework: { currentMinigame: { _sceneType: 'person-chat', _ending: true } }, vmContextActive: false }), false, 'a closing chat no longer pauses (_ending)');
     assert.equal(g.playerCanBeAttacked({ playerHealth: { isKO: () => true } }), false);
-    for (const f of ['systems/npc-hostile.js', 'systems/npc-combat.js', 'systems/npc-attack-guard.js']) {
+    for (const f of ['systems/npc-hostile.js', 'systems/npc-combat.js']) {
         assert.doesNotMatch(readFileSync(join(js, f), 'utf8'), /debrief_played|\bcredits\b|\bconclu|endingCheck|mission_?complete|ending_check/i, `${f} has no ending/debrief stand-down`);
     }
+    // Main later added one ending stand-down (85b29a1232): hostiles stop only once the ending is
+    // committed (the saved __ending_committed global or a concluded mission), never on the
+    // debrief_played flag or on the person-chat itself, so m03's debrief still sees live hostiles
+    // until the player commits.
+    const guardSrc = readFileSync(join(js, 'systems/npc-attack-guard.js'), 'utf8');
+    assert.match(guardSrc, /__ending_committed/);
+    assert.doesNotMatch(guardSrc, /debrief_played/, 'the guard stands down on the committed ending, not on debrief_played');
+    assert.equal(g.endingStoodDown({ endingCommitted: false }), false);
+    assert.equal(g.endingStoodDown({ endingCommitted: true }), true);
 });
