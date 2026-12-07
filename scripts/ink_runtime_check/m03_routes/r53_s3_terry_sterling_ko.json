@@ -1,0 +1,17 @@
+{"steps":[
+{"note": "S3 R1 trap: a KO'd Sterling (victoria_fate ko) means no phone call to make. The lie plays the KO line and he stays; no terry_to_sterling; Run does not radio; notebook branch keeps the old line."},
+{"set": {"briefing_played": true, "victoria_card_cloned": true, "mission_phase": "act2_infiltration", "clone_call_done": true, "victoria_fate": "ko", "victoria_ko": true}},
+{"talk": "terry", "knot": "start", "picks": ["Sterling asked me", "enrolment forms"]},
+{"said": ["He tries her phone. It rings out.", "Not answering. Get your files and be quick about it."], "notSaid": ["I'll go and ask her"]},
+{"expect": {"terry_to_sterling": false, "guard_waved_on": true}},
+{"set": {"idle_quiet": false}},
+{"talk": "terry", "reload": true, "knot": "trespass_warning", "picks": ["Try to run past"]},
+{"said": ["HEY! STOP!"], "notSaid": ["Ms. Sterling, it's Terry."]},
+{"expect": {"sterling_alerted": false}},
+{"note": "notebook branch, KO'd Sterling: the old line, back to the hub"},
+{"set": {"ffion_night_story": "notebook", "player_warned": false, "excuse_given": false, "guard_hostile": false, "idle_quiet": false}},
+{"talk": "terry", "reload": true, "knot": "start", "picks": ["Sterling asked me"]},
+{"said": ["Make your mind up"], "notSaid": ["I'll ask her myself"]},
+{"expect": {"terry_to_sterling": false}},
+{"maxRun": 9}
+]}

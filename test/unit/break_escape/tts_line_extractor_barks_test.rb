@@ -64,12 +64,16 @@ module BreakEscape
       end
     end
 
-    test 'm03 lists exactly its three office-life barks' do
+    test 'm03 lists exactly its three office-life barks and the three Phase 2 guard barks' do
       ex = TtsLineExtractor.for_scenario('m03_ghost_in_the_machine')
       barks = ex.entries.select { |e| e.path == 'npc.bark' }.map { |b| [b.npc_id, b.text] }
       assert_equal [['ffion_rees', 'Charger, charger... I know I left it here somewhere.'],
                     ['zainab_hussain', "That's my laptop. Can I help you?"],
-                    ['yusuf_demir', 'Ffion? Ffion! Can you hear me?']].sort, barks.sort
+                    ['yusuf_demir', 'Ffion? Ffion! Can you hear me?'],
+                    # Phase 2 slice 2: Terry's walk-in barks and his door-hold bark
+                    ['terry_mott', "Right. Where's our friend with the files got to?"],
+                    ['terry_mott', "Had to tell her. It's my job."],
+                    ['terry_mott', "Mr Foster rang down. Wants someone on his door. Didn't say why."]].sort, barks.sort
     end
 
     # M1: the client strips the NPC's own "Name:" prefix (phoneBarkText) before /tts,

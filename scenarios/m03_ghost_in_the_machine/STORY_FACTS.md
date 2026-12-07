@@ -94,7 +94,7 @@ Pronoun check (6 Dec, grep of ink dialogue, `sc` text, observations and phone te
 ### Victoria Sterling
 - Day: takes the player as a recruit ("Let's see if you match your file", `vic:start`). Lies about the lab: "My students break real things" (`vic:clone_rfid_distraction`).
 - Learns in the day only what the player shows her: their NHS answer (`victoria_test_answer`), whether the cloner light was glimpsed (`cloner_glimpsed`, `cloner_deflection`), a dropped read (`read_dropped`), "keen" goodbye.
-- Night: knows the player came back after hours. Knows SAFETYNET only if Terry was told (`guard_told_safetynet`: "my night guard rang me earlier ... SAFETYNET, he said."); otherwise asks "Who are you with?" (`vic:nighttime_confrontation`). Knows Ffion was knocked out if `receptionist_ko`.
+- Night: knows the player came back after hours. Knows SAFETYNET only if Terry was told (`guard_told_safetynet`: "my night guard rang me earlier ... SAFETYNET, he said."; on the walk route, "came to see me earlier"); otherwise asks "Who are you with?" (`vic:nighttime_confrontation`). Knows Ffion was knocked out if `receptionist_ko`.
 - Hears "Sable" from the player only if `sable_named or transaction_log_read or revelation_heard`.
 - Says she "read what that ward cost, down to the number" (`vic:the_reckoning`; see section 9).
 - Does not have the Architect's name ("Nobody does", `vic:confrontation_recruit`).
@@ -103,6 +103,8 @@ Pronoun check (6 Dec, grep of ink dialogue, `sc` text, observations and phone te
 - Knows his survey picked St. Catherine's; was told it was "a security-awareness client" (`danny:reveal`); worked it out, went to Sterling, got a raise (`danny:the_question`). Knows nine more sites on the same FTP build (`danny:next_job`, only after the FTP flag).
 - Knows the player is a stranger: "You're not one of ours. I'd know you." Assumes they read his files only if `danny_evidence_seen`.
 - Knows SAFETYNET only if the player says so.
+- After an exposed choice he rings the night desk and asks for a guard on his door (Terry 7/8 bark, 20 s later).
+- Protected: he takes his coat and leaves (`danny:protect_done`). A Danny protected and then knocked out before he leaves gets no sale clock (the timer still excludes `protected`) and no list; rare, accepted (slice 3).
 
 ### Ffion Rees
 - Day: expects "the three o'clock" for "a consultation" with Ms. Sterling (`ffion:start`). Thinks Zero Day is Sterling's name for the back-room training programme (`ffion:company_overview` "Ms. Sterling calls it Zero Day.", at influence 10+). Knows Danny's office and hours, the floor plan, who is in after hours.
@@ -111,7 +113,7 @@ Pronoun check (6 Dec, grep of ink dialogue, `sc` text, observations and phone te
 
 ### Terry Mott
 - Day: executive wing staff only; Sterling has not told him to expect anyone (`terry:daytime` "If Ms. Sterling wanted you back here, she'd have told me. She hasn't.").
-- Night: what Ffion told him, keyed on `ffion_night_story` (`terry:start`); the afternoon face if `day_greeted`. Learns SAFETYNET only if told (`terry:safetynet_reveal`) and then rings Sterling. Knows the packed bag "since Tuesday".
+- Night: what Ffion told him, keyed on `ffion_night_story` (`terry:start`); the afternoon face if `day_greeted`. Learns SAFETYNET only if told (`terry:safetynet_reveal`). Lie about Sterling or SAFETYNET (while her fate is open and she has not left): he walks to her, 20 s (`terry_reaches_sterling` sets `sterling_alerted`), then walks back and challenges a lie ("She sent nobody"; the SAFETYNET route and a bribe skip the challenge). The notebook answer is a caught lie, so `guard_lie_believed` stays false. On a Run he radios her. With her fate set or her room empty he tries her phone and it rings out. Knows the packed bag "since Tuesday".
 
 ### Zainab Hussain and Yusuf Demir
 - Take the player as a visitor (Zainab) or a possible late client (Yusuf, `yusuf:start` "If you're my client, you're very late"). Know nothing of Zero Day beyond the after-hours team nobody names. Know Danny is "out on client sites" (`yusuf:hub`) and in "evenings only" (`zainab:ex_client_sites`; Yusuf passes it on as "Zainab reckons").
@@ -159,25 +161,25 @@ SAFETYNET. ENTROPY. Zero Day Syndicate (cell lead "0day"; Sterling is Sable). Ra
 |---|---|---|---|
 | `recruited` (needs the drive: `usb_seen or lore_directive_found`) | turned; stays at Zero Day | Danny's statement sealed; "Danny thinks Sterling's going down. She isn't." | `closing:victoria_recruited_path` "Counter-intelligence is running her now."; credits "VICTORIA STERLING: TURNED, a cold asset now, not a convert"; "ZERO DAY SYNDICATE: COMPROMISED, from the inside" |
 | `arrested` | in custody | "none of it reaches the Architect" (`vic:confrontation_arrest`) | `closing:victoria_arrested` "In custody. Conspiracy, computer misuse"; credits "ARRESTED, marketplace seized; the trail stops short of the Architect" |
-| `escaped` | gone; "St. Catherine's was a proof of concept." | "She had a bag packed before you ever crossed the threshold." | `closing:victoria_escaped` "Sterling's in the wind."; credits "ESCAPED, the evidence stayed, she didn't" |
+| `escaped` (two sources: she walked past the player at the confrontation, or `sterling_gone` and the HaX call-in with no confrontation) | gone; "St. Catherine's was a proof of concept." (confrontation only) | walked past the player (confrontation); on the clock route, warned by the guard's alert and gone before the player arrived | `closing:victoria_escaped` "Sterling's in the wind." plus "She left before you got to her." (`sterling_gone`) and the Friday bag line (`bag_seen` only); credits "ESCAPED, walked past you; ..." / "ESCAPED, warned, and gone before you reached her" |
 | `ko` | knocked out | no confession | `closing:victoria_ko` "She's in a guarded bed, not a boardroom."; credits "NEUTRALISED, taken down on site" |
 
 ### Danny (`danny_fate`, `danny_ko`)
 | Route | What happens | Stated in |
 |---|---|---|
 | `protected` | rings in after midnight, collected at two, not charged | `closing:danny_discussion`; credits "PROTECTED, rang us himself, not charged" |
-| `exposed` | arrested; "He'll likely serve time" (ND-9, 6 Dec) | `closing` "Danny Foster's been arrested."; credits "EXPOSED, charged alongside Sterling" (variants: "charged; Sterling wasn't", "charged; alone in the dock") |
+| `exposed` | arrested; "He'll likely serve time" (ND-9, 6 Dec) | `closing` "Danny's been arrested."; credits "EXPOSED, charged alongside Sterling" (variants: "charged; Sterling wasn't", "charged; alone in the dock") |
 | `left` | phone off, house watched | `closing` "I've got someone watching his house."; credits "LEFT TO CHOOSE, phone off, whereabouts unknown" |
 | `ko` (before a choice) | found unconscious, protective custody | `closing` "We've got him in protective custody."; credits "TAKEN DOWN IN HIS OWN OFFICE" |
 | KO after a choice | picked up, hospital bed | `closing:danny_ko_after_choice` "We picked him up this morning."; credits "KNOCKED OUT AFTER YOU'D SPOKEN" |
 | none (seen / not seen) | name still in the recon files | `closing`; credits "SEEN, NO DECISION" / "NOT SEEN" |
 
-Nine sites named or not: credits "NINE MORE HOSPITALS ON THE SAME FTP BUILD: named by Foster, patched before the next job" / "THE NEXT HOSPITAL: somewhere on the 214-site survey".
+Next hospital (`danny_named_sites`, `next_site_sold`): named, not sold: "rung before breakfast" (recruited: "patched over the next month"), credits "NINE MORE HOSPITALS ... named by Foster"; sold then named: "rung after the sale ... a hole that's already shut" (recruited: "the one that sold goes first, quietly"), credits "SOLD LAST NIGHT, patched before use"; sold, never named: "we don't know which" (Danny knocked out: "the slow way"), credits "SOLD LAST NIGHT, still unpatched"; neither: "Somewhere on Danny Foster's survey", credits "somewhere on the 214-site survey". The Danny-KO route is SOLD only if the clock ran out before the debrief.
 
 ### Paper trail and night handling
 - Drive: decoded by the player, recovered and decoded at HQ, or "FOUND IN STERLING'S DESK BY THE SEARCH TEAM" (credits).
 - Catalogue: in SAFETYNET hands, or not recovered / seized without its ledger (credits, by `victoria_fate`).
-- Guard: unseen (Perfect Stealth), lied to and believed, told SAFETYNET, bribed, caught, knocked out (`closing:start`; credits).
+- Guard: unseen (Perfect Stealth); lied to and believed (no walk: Sterling dealt with or gone); lied to, and went to check with Sterling (`terry_to_sterling`, not believed: notebook, or the alert reset); lied to, player reached Sterling first (`terry_to_sterling`, still believed); told SAFETYNET (line only if he reached her: `terry_to_sterling && sterling_alerted`); radioed her on a Run (`sterling_alerted`, no `terry_to_sterling`); bribed; caught; knocked out (`closing:start`; credits). When he reached her, the debrief adds "That's what put her car out front." once.
 - Staff KOs: Ffion, Zainab, Yusuf each have a credits line.
 - Always: "THE ARCHITECT: identity still unknown. Phase 2 looms."; "ENTROPY: Still operational. The hunt continues."
 
@@ -226,12 +228,17 @@ Only globals that stand for a story fact. Grepped 6 Dec in the ink and `sc`; "Ha
 | `ffion_night_story` | what the player told Ffion at night | `ffion:night_answer` | `terry:start`, `terry:first_excuse`, `terry:excuse_menu`, `terry:excuse_victoria`, `ffion` hub and `closing_up` |
 | `guard_lie_believed`, `guard_bribed`, `guard_told_safetynet`, `guard_challenged`, `guard_detection_count` | how the guard was handled | `terry` excuse knots, `bribe_response_high`, `safetynet_reveal`, `start`, hostile and lockpick knots | `closing:start`, `closing:final_assessment`, HaX hub, `vic:nighttime_confrontation` (SAFETYNET), credits |
 | `guard_knocked_out`, `receptionist_ko`, `danny_ko`, `victoria_ko`, `zainab_ko`, `yusuf_ko` | KO flags | `sc` `globalVarOnKO` on each NPC (Sterling's also by the HaX KO mapping) | `closing` knots, HaX, `night:start`, `vic` start and hub, credits |
-| `victoria_fate` | recruited / arrested / escaped / ko | `vic:confrontation_recruit`, `confrontation_arrest`, `confrontation_escape`; "ko" by HaX mapping on `npc_ko:victoria_sterling` | `closing` Sterling and Danny knots, `hax:report_progress`, `vic` start and idle, credits |
+| `victoria_fate` | recruited / arrested / escaped / ko | `vic:confrontation_recruit`, `confrontation_arrest`, `confrontation_escape`; `hax:extract_go_escaped` (clock ran out, `sterling_gone`, no confrontation happened); "ko" by HaX mapping on `npc_ko:victoria_sterling` | `closing` Sterling and Danny knots, `hax:report_progress`, `vic` start and idle, credits |
 | `victoria_choice_made` | Sterling dealt with; opens the ending | closing_debrief NPC mapping on `conversation_closed:victoria_sterling` (fate not `ko`), reload backstops on room entry (night_transition NPC), `hax:extract_go` for the KO route | `sc` debrief trigger via `endingCheck`; HaX hub; Sterling's confrontation knots |
 | `debrief_played` | debrief has started | `closing:start` first line | `sc` ending music, clock anchor, credits |
 | `danny_fate` | protected / exposed / left / ko | `danny:protect_done`, `expose_done`, `left_done`; "ko" by HaX mapping on `npc_ko:danny_foster` | `closing` Danny knots, `danny` after-choice and next-job, `vic:confrontation_decision`, `vic:target_followup`, HaX, credits |
 | `danny_scene_opened`, `danny_named_sites`, `danny_evidence_seen` | Danny scene started / nine sites named / player has read his files | `danny:start`; `danny:next_job`; `danny:the_question` and Danny's assessment item `onRead` | `closing:danny_discussion`, `closing:architect_investigation`, `danny:start`, `danny:after_choice`, credits |
 | `wh_staff_upset`, `wh_staff_attacked`, `wh_staff_witnessed` | day staff struck, or Ffion knocked out by day | HaX mappings on `npc_attacked:zainab_hussain` and `yusuf_demir`, the staff KO globals, `npc_ko:ffion_rees` by day | `zainab` and `yusuf` start and hub (`upset`), `sc` coffee and cooler mappings; credits (`wh_staff_attacked`, `wh_staff_witnessed`, `zainab_ko`, `yusuf_ko`) |
+| `terry_to_sterling` | Terry set off to tell Sterling | Terry ink: `excuse_victoria` first line, notebook branch, `safetynet_reveal` (only with her fate open and `not sterling_gone`) | timer `terry_reaches_sterling`, Terry and Sterling ink, `closing:start`, credits |
+| `sterling_alerted` | Terry reached her, or radioed her | timer `terry_reaches_sterling`; Terry ink Run choices | HaX car texts, arm mappings, Sterling ink, `closing:start`, credits |
+| `sterling_clock_armed`, `sterling_gone` | her clock is running / she left by it | two `closing_debrief` arm mappings / timer `sterling_leaves` | timer, Sterling and HaX ink, `closing:victoria_escaped`, credits |
+| `next_site_sold`, `sites_phoned` | the next hospital sold / Danny phoned the list in | timer `next_site_sale` / two `closing_debrief` mappings | HaX texts, market board, lighting, `closing:architect_investigation`, credits |
+| `bag_seen` | the player read Sterling's packed bag | bag `onRead` | `closing:victoria_escaped` (Friday bag line) |
 
 ## 9. Open inconsistencies
 
@@ -317,3 +324,11 @@ Real = the source disagrees with itself. No game file was changed.
 - Induction sheet item renamed "Night Team Induction Sheet" (id `exec_filing_cabinet_content_0` unchanged). Debrief says "night-team induction sheet".
 - A18: `receptionist_ko_day` (declared, false) is set by an `npc_ko:ffion_rees` mapping appended last on Ffion's list (index 6) only before the night turn. The two A18 hides and the charger bark read it, so a Ffion knocked out at night is not hidden.
 - Reader text is "That reader won't take a visitor pass." The executive-wing text is 24 words. The executive computer says the reset slip is still on the monitor. The desk drawer says only "A shallow compartment under the top drawer, not locked."
+
+## Phase 2 notes (slices 1-2, R1 fixes, 7 Dec)
+
+- Terry's door-hold bark ("Mr Foster rang down. Wants someone on his door. Didn't say why.") has a source: Danny, frightened after the player's visit, rang the night desk himself. It plays 20 s after he is exposed. Nobody at SAFETYNET asked for it; HaX 75 says nothing about the guard.
+- Door-hold tile (2,4) is provisional. Live probe P4 must measure Terry's sight lines to Sterling's door AND to the west doorway of the wing from that tile. Sterling's door is about 6 tiles away, outside his 150 px range, so exposing Danny may leave her lock unwatched; if P4 confirms it, move the tile near (4,3) or accept it as a lockpick reward and say so here.
+- Older saves: a save past the night turn never gets HaX's car line; a save past the FTP flag gets a full "NEXT HOSPITAL SALE" clock on load; a save with Danny protected hides him again on re-entry without a walk; a reload inside the 6 s after the night turn may lose the car line. All low frequency, accepted.
+- Sterling knocked out or taken (`victoria_fate` set) is never "alerted": no car text, no clock, and Terry does not walk back in (he is shown again on the next wing entry).
+- Slice 4 (debrief and credits): HaX says "Danny" in the debrief except to a player who never met him; the debrief names only consequences the player saw (Terry's walk and the car text, the radio, "just been sold", "Sterling's gone", the bag if read).

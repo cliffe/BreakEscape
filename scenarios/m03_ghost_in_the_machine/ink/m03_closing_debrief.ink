@@ -53,6 +53,12 @@ VAR zainab_ko = false
 VAR yusuf_ko = false
 VAR wh_staff_attacked = false
 VAR wh_staff_witnessed = false
+// Phase 2 slice 4 (m03 story rework): synced scenario globals for the guard, Sterling and sale lines.
+VAR terry_to_sterling = false // Synced scenario global: Terry set off to tell Sterling (lie, notebook or SAFETYNET)
+VAR sterling_alerted = false // Synced scenario global: Terry reached Sterling, or radioed her on a Run
+VAR sterling_gone = false // Synced scenario global: Sterling left by the clock before any confrontation
+VAR next_site_sold = false // Synced scenario global: the next hospital's sale clock ran out
+VAR bag_seen = false // Synced scenario global: the player read Sterling's packed bag
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -86,8 +92,11 @@ Agent HaX: There you are. Sit down before you fall down.
 }
 { guard_detection_count == 0 and not guard_knocked_out and (guard_told_safetynet or guard_bribed):
     // D4-17: a bribe is paying, not talking. D4-4: the receipt line folds in here.
-    { guard_bribed:
+    {
+    - guard_bribed:
         Agent HaX: The guard never logged you, because you'd paid your way past him. Five hundred pounds of ours. Finance will want a receipt.
+    - terry_to_sterling and sterling_alerted:
+        Agent HaX: The guard never logged you, because you'd talked your way past him. Not stealth.
     - else:
         Agent HaX: The guard never logged you, because you'd talked your way past him. Effective. Not stealth.
     }
@@ -110,11 +119,31 @@ Agent HaX: There you are. Sit down before you fall down.
 { guard_detection_count > 1:
     Agent HaX: The guard clocked you {guard_detection_count == 2:twice|more than twice}. You got it done. Nobody's going to call it quiet.
 }
-{ guard_told_safetynet:
-    Agent HaX: You told Sterling's own guard who you work for. He had the phone out before you'd turned the corner.
+// Phase 2 slice 4: Terry walks to Sterling now (terry_to_sterling); sterling_alerted
+// means he reached her, or radioed her on a Run. No "phone out" line any more: a
+// told player he never reached gets no line (R2). Never keyed on guard_lie_believed
+// alone: the alert reset clears it, and the notebook lie never sets it.
+{ guard_told_safetynet and terry_to_sterling and sterling_alerted:
+    Agent HaX: You told Sterling's own guard who you work for, and he walked straight to her with it.
+    Agent HaX: That's what put her car out front.
 }
-// D187 (owner-approved): only a player who lied to Terry and was believed.
-{ guard_lie_believed and not guard_told_safetynet and not guard_bribed:
+{ terry_to_sterling and not guard_told_safetynet and not guard_bribed:
+    { guard_lie_believed:
+        Agent HaX: You lied to the guard about Sterling, and you got to her before he could check.
+    - else:
+        Agent HaX: You lied to the guard about Sterling, and he went to ask her.
+        { sterling_alerted:
+            Agent HaX: That's what put her car out front.
+        }
+    }
+}
+{ sterling_alerted and not terry_to_sterling and not guard_told_safetynet:
+    Agent HaX: When you ran from the guard, he radioed Sterling.
+    Agent HaX: That's what put her car out front.
+}
+// D187 (owner-approved): only a player who lied to Terry and was believed, with no walk
+// (Sterling already dealt with or gone, or a save from before Phase 2).
+{ guard_lie_believed and not guard_told_safetynet and not guard_bribed and not terry_to_sterling:
     Agent HaX: The guard believed you. Good work, and a gap in their security.
 }
 { guard_bribed and (guard_detection_count > 0 or guard_knocked_out):
@@ -221,14 +250,26 @@ Agent HaX: We've got the evidence and the name either way. The Architect loses a
 
 === victoria_escaped ===
 #speaker:agent_0x99
-Agent HaX: Sterling's in the wind. She had a bag packed before you ever crossed the threshold.
+// Phase 2 slice 4: two kinds of escape. sterling_gone = she left by the clock, before
+// any confrontation (hax:extract_go_escaped); otherwise she walked past the player.
+// The bag line needs bag_seen: the player read the bag, so it is not news.
+Agent HaX: Sterling's in the wind.
+{ sterling_gone:
+    Agent HaX: She left before you got to her.
+}
+{ bag_seen:
+    Agent HaX: That bag under her desk was packed for Friday. She went early.
+}
 Agent HaX: We've got the case, and Sable's name is on the sale. What we don't have is her.
 * [She can run. The proof stays here.]
     ~ handler_trust = handler_trust + 5
     # influence_increased
     Agent HaX: A cold read, and a defensible one. She'll surface. We'll be holding the file when she does.
     -> phase_2_discussion
-* [She goes dark, rebuilds, comes back as someone else. The cost of letting her walk.]
+* {sterling_gone} [I was too slow getting to her.]
+    Agent HaX: You were, and it cost us. Nobody gets to question her now.
+    -> phase_2_discussion
+* {not sterling_gone} [She goes dark, rebuilds, comes back as someone else. The cost of letting her walk.]
     Agent HaX: It is. But she walks knowing we can prove all of it. That changes how she moves.
     -> phase_2_discussion
 
@@ -253,14 +294,44 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
 #speaker:agent_0x99
 // A9: the sites outcome stays. ND-2: the recruit route patches slowly so Zero Day isn't told it was read.
 // ND-10: nine hospitals do not patch overnight. ND-13: the 214 figure may not have reached the player.
-{ danny_named_sites:
+// Phase 2 slice 4: the sale clock (next_site_sold) can run out before or after the sites
+// are named. The Danny-KO route reads next_site_sold, never danny_ko alone (a player who
+// calls in before the clock runs out had no sale). "Danny's", not "Foster gave you": on the
+// protected route Danny phoned the list in himself.
+// R1 m2: a KO can land before his scene opens (he is visible in his office), so a player
+// who never met him hears the full name; "Danny" once the scene has run. Literal text per
+// branch: the lint bans variables in voiced lines.
+{
+- danny_named_sites and not next_site_sold:
     { victoria_fate == "recruited":
-        Agent HaX: The nine hospitals Foster gave you, the ones on St. Catherine's build, get patched over the next month, one at a time, as routine.
+        Agent HaX: Danny's nine hospitals, the ones on St. Catherine's build, get patched over the next month, one at a time, as routine.
     - else:
-        Agent HaX: The nine hospitals Foster gave you, the ones on St. Catherine's build, were all rung before breakfast. Those FTP boxes are off the internet.
+        Agent HaX: Danny's nine hospitals, the ones on St. Catherine's build, were all rung before breakfast. Those FTP boxes are off the internet.
+    }
+- danny_named_sites and next_site_sold:
+    { victoria_fate == "recruited":
+        Agent HaX: Danny's nine hospitals get patched over the next month, as routine. The one that sold goes first, quietly.
+    - else:
+        Agent HaX: Danny's nine hospitals were rung after the sale. The one that sold is patched, and the buyer paid for a hole that's already shut.
+    }
+- next_site_sold and (danny_ko or danny_fate == "ko"):
+    { danny_scene_opened:
+        Agent HaX: One hospital on Danny's survey was sold last night. With Danny out cold, we're finding it the slow way.
+    - else:
+        Agent HaX: One hospital on Danny Foster's survey was sold last night. With him out cold, we're finding it the slow way.
+    }
+- next_site_sold:
+    { danny_scene_opened:
+        Agent HaX: One hospital on Danny's survey was sold last night, and we don't know which. We're checking them one at a time.
+    - else:
+        Agent HaX: One hospital on Danny Foster's survey was sold last night, and we don't know which. We're checking them one at a time.
     }
 - else:
-    Agent HaX: Somewhere on Danny Foster's survey is the next hospital, still on St. Catherine's build. We're checking them one at a time.
+    { danny_scene_opened:
+        Agent HaX: Somewhere on Danny's survey is the next hospital, still on St. Catherine's build. We're checking them one at a time.
+    - else:
+        Agent HaX: Somewhere on Danny Foster's survey is the next hospital, still on St. Catherine's build. We're checking them one at a time.
+    }
 }
 -> danny_discussion
 
@@ -274,7 +345,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
 { danny_fate == "protected":
     // D2-7 / weakest line #16: what he did, not a verdict on him. Pays off the photo.
     // D3-14: he rang in, so "came in by himself" and the credit stay true.
-    Agent HaX: Danny Foster took your offer. He rang us just after midnight, and our people collected him at two.
+    Agent HaX: Danny took your offer. He rang us just after midnight, and our people collected him at two.
     Agent HaX: He brought a box file and the photo off his desk, and he hasn't stopped talking since.
     { player_approach == "diplomatic":
         Agent HaX: You gave him a way out. He noticed.
@@ -294,13 +365,13 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
         Agent HaX: He asked which floor they're holding Sterling on. I didn't tell him.
     }
     { victoria_fate == "escaped":
-        Agent HaX: He thought she'd answer for it. She's in the wind. He asked me this morning if she still would. I said "not yet".
+        Agent HaX: He thought she'd answer for it. He asked me this morning if she still would. I said "not yet".
     }
     -> danny_reply_protected
 }
 { danny_fate == "exposed":
     // D3-17: the fact, not a verdict.
-    Agent HaX: Danny Foster's been arrested. He'd worked out what the raise was for before he took it, and a court will care about the date.
+    Agent HaX: Danny's been arrested. He'd worked out what the raise was for before he took it, and a court will care about the date.
     { player_approach == "aggressive":
         Agent HaX: You held him to it. I won't argue.
     }
@@ -313,12 +384,12 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
         Agent HaX: So the woman who lied to him gets a deal, and he gets a court date. I'll sign off on it. I won't pretend it's tidy.
     }
     { victoria_fate == "escaped":
-        Agent HaX: And with Sterling in the wind, he's the only one standing in the dock for St. Catherine's. Juries notice that.
+        Agent HaX: And with Sterling gone, he's the only one standing in the dock for St. Catherine's. Juries notice that.
     }
     -> danny_reply_exposed
 }
 { danny_fate == "left":
-    Agent HaX: Danny Foster.
+    Agent HaX: Danny.
     Agent HaX: He hasn't called. His phone's been off since last night and he's not at home.
     { player_approach == "cautious":
         Agent HaX: You let him choose. He chose to switch his phone off.
@@ -327,13 +398,17 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
     -> danny_reply_left
 }
 { danny_fate == "ko":
-    Agent HaX: Danny Foster was found unconscious in his own office. We've got him in protective custody.
+    { danny_scene_opened:
+        Agent HaX: Danny was found unconscious in his own office. We've got him in protective custody.
+    - else:
+        Agent HaX: Danny Foster was found unconscious in his own office. We've got him in protective custody.
+    }
     Agent HaX: He'll cooperate when he comes round. His notes say he'd thought about coming to us. You took the choice out of his hands.
     -> danny_reply_ko
 }
 { danny_fate == "":
     { danny_scene_opened:
-        Agent HaX: You saw Danny Foster and left him without a decision. His name's still in the recon files, so it'll surface.
+        Agent HaX: You saw Danny and left him without a decision. His name's still in the recon files, so it'll surface.
     - else:
         Agent HaX: You never went to see the consultant, Danny Foster. His name's still in the recon files, so it'll surface. Where he lands is anyone's guess now.
     }
@@ -421,7 +496,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
 
 === danny_ko_after_choice ===
 #speaker:agent_0x99
-Agent HaX: Danny Foster. You talked to him, then knocked him out in his own office.
+Agent HaX: Danny. You talked to him, then knocked him out in his own office.
 Agent HaX: We picked him up this morning. He'll be explaining himself from a hospital bed first.
 -> danny_reply_ko
 
@@ -508,7 +583,7 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
 - else:
     // Pass 5 round 2: "saw the people in it" only for a player who met Danny.
     { handler_trust >= 60 and danny_fate != "":
-        Agent HaX: I read your notes on Foster twice. That's not a complaint.
+        Agent HaX: I read your notes on Danny twice. That's not a complaint.
     }
     { handler_trust >= 60 and danny_fate == "":
         Agent HaX: Good work last night.

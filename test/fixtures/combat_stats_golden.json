@@ -3850,6 +3850,76 @@
     "test_guard"
    ]
   },
+  "test_m03_phase2_probe": {
+   "hostile": {
+    "zainab_hussain": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000
+    },
+    "yusuf_demir": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000
+    },
+    "terry_mott": {
+     "chaseSpeed": 100,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000
+    }
+   },
+   "defaultNpcs": [
+    "agent_0x99",
+    "agent_nightshade",
+    "briefing_cutscene",
+    "closing_debrief",
+    "danny_foster",
+    "director_netherton",
+    "ffion_rees",
+    "night_transition",
+    "probe_ctl",
+    "victoria_sterling"
+   ]
+  },
   "test_mixed_room_sizes": {
    "hostile": {},
    "defaultNpcs": []
