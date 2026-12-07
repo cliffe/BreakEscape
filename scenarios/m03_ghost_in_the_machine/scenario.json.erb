@@ -1767,11 +1767,10 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               }
             },
             {
-              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.4: Sterling left by the clock. The confrontation task can no longer be done; the optional call-in task opens (the KO route's task). Skipped tasks do not block the aim.",
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.4: Sterling left by the clock. The optional call-in task opens (the KO route's task). The confrontation task is not skipped here (scenario_ending_bypass_test F1: skipping a missionConclusion-aim task can end the mission with no optional-objectives warning); the player settles it by calling HaX in, where extract_go_escaped completes it.",
               "eventPattern": "global_variable_changed:sterling_gone",
               "condition": "value === true",
               "onceOnly": true,
-              "skipTask": "victoria_choice_made",
               "unlockTask": "call_in_after_sweep"
             }
           ]

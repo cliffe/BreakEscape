@@ -713,6 +713,7 @@ Leave her to us.
 // lint: call-knot
 #speaker:agent_0x99
 #set_global:victoria_fate:escaped
+#complete_task:victoria_choice_made
 #set_global:victoria_choice_made:true
 ~ victoria_choice_made = true
 She won't get far. We've got enough to charge her.

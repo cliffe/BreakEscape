@@ -201,10 +201,10 @@ test('closing_debrief arm mappings: only the later of alert and fourth flag arms
     for (const i of [x, y]) assert.equal(fires('closing_debrief', i, evt(true), { night_confrontation_ready: true, sterling_alerted: true, victoria_fate: 'ko' }), false);
     for (const i of [x, y]) assert.deepEqual(M('closing_debrief', i).setGlobal, { sterling_clock_armed: true });
 });
-test('closing_debrief sterling_gone: skips the confrontation task, opens the call-in', () => {
+test('closing_debrief sterling_gone: opens the call-in, does not skip the conclusion-aim task (ending-bypass F1)', () => {
     const m = M('closing_debrief', 20);
     assert.equal(m.eventPattern, 'global_variable_changed:sterling_gone');
-    assert.equal(m.skipTask, 'victoria_choice_made'); assert.equal(m.unlockTask, 'call_in_after_sweep');
+    assert.equal(m.skipTask, undefined); assert.equal(m.unlockTask, 'call_in_after_sweep');
     assert.equal(fires('closing_debrief', 20, evt(true)), true);
     const tasks = JSON.stringify(sc).match(/"taskId":\s*"(victoria_choice_made|call_in_after_sweep)"/g);
     assert.equal(tasks.length, 2);
@@ -486,7 +486,7 @@ test('chain: the lie, 20 s, Sterling alerted, the clock armed by the fourth flag
     r.tick(21000 + 7 * MIN); assert.equal(r.globals.sterling_gone, false);
     r.tick(21000 + 9 * MIN); assert.equal(r.globals.sterling_gone, true);
     assert.ok(r.texts().some(x => /Sterling's gone/.test(x)));
-    assert.ok(r.said.some(x => x.skip === 'victoria_choice_made'));
+    assert.ok(!r.said.some(x => x.skip === 'victoria_choice_made'));
 });
 test('chain: Sterling already knocked out when the lie is told: no alert, no clock, no car text (M2)', () => {
     const r = rig({ clone_call_done: true, victoria_fate: 'ko' });
