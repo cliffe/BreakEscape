@@ -4248,6 +4248,16 @@ ops_escrow_bed4 = [
               "onceOnly": true,
               "conversationMode": "person-chat",
               "targetKnot": "start"
+            },
+            {
+              "_comment": "Ambush stall guard (appended last, indexed). The first mapping above fires the moment the terminal's ink sets awaiting_ambush, while the relay chat is still closing; if that start is ever dropped or lost (the owner's live runs 18904-18909 saw no cutscene for minutes), this one tries again 3 s later. A delayMs mapping waits for any open minigame to close, then re-checks its condition: the ambush ink sets insider_confronted as it starts, so when the first mapping has played the scene this one stands down and the ambush cannot play twice. The room-entry catch-up above still covers a player who has left.",
+              "eventPattern": "global_variable_changed:awaiting_ambush",
+              "condition": "value === true && globalVars.in_conference_room === true && !globalVars.mission_complete && !globalVars.insider_identified && !globalVars.insider_confronted",
+              "delayMs": 3000,
+              "onceOnly": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "press_terminal_ambush",
+              "disableClose": true
             }
           ]
         }
