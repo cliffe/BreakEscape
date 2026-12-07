@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_hidden_hostiles",
   "scenario_name": "Test: hidden hostiles and fight music",
-  "scenario_brief": "Engine check (hidden hostiles and music).\n\nMusic: game_loaded plays noir, any hostile turning plays threat, all_hostiles_ko plays noir.\n1. Enter the annex: the day guard (hostile) turns up and the fight music (threat) plays.\n2. Try the vault door (night): the day guard is hidden (setVisible false). Knock out the lobby guard: the fight music ends, though the hidden guard is still hostile and conscious. Or knock out the lobby guard first and then try the vault door: hiding the last conscious hostile ends the fight too.\n3. Reload: the hidden guard does not bring the fight music back when the annex loads.\n4. Try the closet door (dawn): the day guard is shown again and the fight music returns.\n5. The reserve guard (startHostile, initiallyHidden) is in the lobby but unseen. While it is hidden it is not hostile, plays no fight music and does not stop all_hostiles_ko (knock out the lobby guard: noir music). Reload while it is hidden: still no cue. Try the cellar door: the reserve guard appears, turns hostile and the fight music plays once.",
+  "scenario_brief": "Engine check (hidden hostiles and music).\n\nMusic: game_loaded plays noir, any hostile turning plays threat, all_hostiles_ko plays noir.\n1. Enter the annex: the day guard (hostile) turns up and the fight music (threat) plays.\n2. Try the vault door (night): the day guard is hidden (setVisible false). Knock out the lobby guard: the fight music ends, though the hidden guard is still hostile and conscious. Or knock out the lobby guard first and then try the vault door: hiding the last conscious hostile ends the fight too.\n3. Reload: the hidden guard does not bring the fight music back when the annex loads.\n4. Try the closet door (dawn): the day guard is shown again and the fight music returns.\n5. The reserve guard (startHostile, initiallyHidden) is in the lobby but unseen. While it is hidden it is not hostile, plays no fight music and does not stop all_hostiles_ko (knock out the lobby guard: noir music). Reload while it is hidden: still no cue. Try the cellar door: the reserve guard appears, turns hostile and the fight music plays once.\n6. Ending stand-down (the standdown guard is hidden until the Closer calls it in; fight_guard is unaffected): talk to the Closer, pick \"Call the standdown guard in\", then \"Start the debrief\" with the optional annex task open asks End now or Keep going (End now: the guards stop attacking through the debrief and credits; Keep going: they stay active). Pick \"Mark the annex look as done\" first and the debrief starts with no question, and the guards stand down at once.",
   "endGoal": "Check that anyHostilesAlive skips an NPC hidden by a setVisible mapping.",
   "startRoom": "lobby",
   "globalVariables": {
@@ -9,8 +9,36 @@
     "dawn": false,
     "reserve": false,
     "proof_voice_off": false,
-    "proof_forced_off": false
+    "proof_forced_off": false,
+    "wrapped": false,
+    "guard_up": false
   },
+  "objectives": [
+    {
+      "_comment": "Ending stand-down probe: the mission's conclusion. Without a missionConclusion aim the server refuses /conclude, and the engine clears the commit (the stand-down) again when the credits are refused. The debrief sets wrapped before the credits ask.",
+      "aimId": "wrap_up",
+      "title": "Wrap up",
+      "description": "Talk to the Closer.",
+      "status": "active",
+      "order": 1,
+      "missionConclusion": true,
+      "concludeRequires": { "globals": ["wrapped"] },
+      "conclusionScreen": { "type": "success", "title": "Probe done", "body": "The guards stood down." },
+      "tasks": []
+    },
+    {
+      "_comment": "Ending stand-down probe: one optional objective stays open so the closer's ending_check choice raises the warning (End the mission now / Keep going).",
+      "aimId": "extras",
+      "title": "Extras",
+      "description": "Nothing to solve.",
+      "status": "active",
+      "order": 0,
+      "optional": true,
+      "tasks": [
+        { "taskId": "look_annex", "title": "Optional: look in the annex", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
   "music": {
     "events": [
       {
@@ -28,6 +56,19 @@
         "trigger": "all_hostiles_ko",
         "playlist": "noir",
         "fade": true
+      },
+      {
+        "_comment": "Ending stand-down probe: the closer's debrief closes, the credits roll over live gameplay with the standdown guard hostile. Hostiles must be stood down by then (the ending was committed at the ending_check choice).",
+        "trigger": "conversation_closed:closer",
+        "condition": "globalVars.wrapped === true",
+        "playlist": "victory",
+        "autoStop": true,
+        "fade": true,
+        "credits": [
+          { "text": "MISSION COMPLETE", "style": "title" },
+          { "text": "ENDING STAND-DOWN PROBE", "style": "subtitle" },
+          { "text": "THE GUARDS: STOOD DOWN", "style": "entry" }
+        ]
       }
     ]
   },
@@ -62,6 +103,34 @@
           }
         },
         {
+          "id": "standdown_guard",
+          "displayName": "Standdown Guard",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 6
+          },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "initiallyHidden": true,
+            "hostile": {
+              "startHostile": true,
+              "chaseSpeed": 60,
+              "attackDamage": 1
+            }
+          },
+          "eventMappings": [
+            {
+              "_comment": "Ending stand-down probe: this guard is not around until the Closer calls it in (a choice in his chat sets guard_up). Turns hostile on this reveal, mid-chat, so the player reaches the Closer unhit and the chat closes with a hostile beside them. A separate NPC so fight_guard stays hostile from load for the music proof and the combat stats golden.",
+              "eventPattern": "global_variable_changed:guard_up",
+              "condition": "value === true",
+              "setVisible": true
+            }
+          ]
+        },
+        {
           "id": "reserve_guard",
           "displayName": "Reserve Guard",
           "npcType": "person",
@@ -88,6 +157,18 @@
               "setVisible": true
             }
           ]
+        },
+        {
+          "id": "closer",
+          "displayName": "Closer",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/test_hidden_hostiles/ink/closer.json",
+          "currentKnot": "start"
         },
         {
           "id": "clerk",

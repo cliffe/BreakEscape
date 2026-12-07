@@ -1632,6 +1632,9 @@ export class ObjectivesManager {
       if (task.status === 'completed' || task.status === 'completing') return;
     }
 
+    // No question was due: a concluding task going ahead is the point of no return
+    const committedHere = this.wouldConcludeMission(task) && window.endingCheck?.commitIfNoQuestion?.('aim');
+
     // Mark as completing immediately to block further event increments (race condition guard)
     task.status = 'completing';
 
@@ -1685,6 +1688,7 @@ export class ObjectivesManager {
 
       if (!response.success) {
         task.status = 'active'; // Revert on server rejection
+        if ((response.needsReload || !(response.retryable || response.transient))) window.endingCheck?.uncommit?.('aim-blocked');
         this.replayPendingPickups(task);
         this._lastThrottled = !!response.throttled;
         if (response.throttled) this._throttledIds.add(taskId); else this._throttledIds.delete(taskId);
@@ -1776,6 +1780,7 @@ export class ObjectivesManager {
           this.handleMissionConcluded(this.aimIndex[task.aimId]);
         } else if (retry.warning) {
           console.warn(`⚠️ Mission conclusion blocked: ${retry.warning}`);
+          window.endingCheck?.uncommit?.('aim-refused'); // the ending did not happen: hostiles resume
           if (window.gameAlert) {
             window.gameAlert(retry.warning, 'warning', 'Not Yet…');
           }
@@ -2531,6 +2536,7 @@ export class ObjectivesManager {
     // request) must not show again. A reload replay passes replay:true on a fresh page, so it is not held.
     if (this._conclusionHandled && !replay) return;
     this._conclusionHandled = true;
+    try { window.endingCheck?.commit?.('concluded'); } catch (e) { /* the stand-down is best effort */ }
     this._pendingConclusionTaskId = null; // a held replay has nothing left to show
 
     // The server has concluded the mission: stop the retry clock, so a late "Task Complete"

@@ -540,7 +540,7 @@ HaX here, Agent. I've got your channel and the board.
     Putting you through. He's waiting.
     #exit_conversation
     -> DONE
-+ {not (flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted)} [Understood. Bring me in once it's through. #ending_check]
++ {not (flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted)} [Understood. Bring me in once it's through.]
     ~ debrief_requested = true
     #exit_conversation
     -> DONE

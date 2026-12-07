@@ -1,6 +1,6 @@
 ---
 name: mission-story-review
-description: Story and dialogue rework of a finished Break Escape mission, read as one playthrough from briefing to credits. Records a transcript, writes the mission's STORY_FACTS.md (who knows what and when, timings, outcomes per route, names), scores the mission against the story coherence rules (one next step, every interaction moves the story, visible stakes, antagonists who act, no riddles) and the line-level patterns from owner playtests, takes the open story calls to the owner on a decision form, plans and builds the rework in reviewed slices, proves it live, then voices the changed lines and updates the walkthrough and lab sheet. Trigger when the user asks to "review the story of m0X", "do a story coherence review", "the story does not hang together", "the playtester could not follow the plot", "make the stakes felt", "rework the story and dialogue of a mission", "record a playthrough transcript", "write the story facts file for m0X", "apply the owner's playtest patterns to the rest of the mission", or "do the m02 story treatment on <mission>". For one NPC conversation at a time use npc-dialog-review; for lock order and solvability use scenario-design-review or mission-puzzle-chains.
+description: Story and dialogue rework of a finished Break Escape mission, read as one playthrough from briefing to credits. Records a transcript, writes the mission's STORY_FACTS.md (who knows what and when, timings, outcomes per route, names), scores the mission against the story coherence rules (one next step, every interaction moves the story, visible stakes, antagonists who act, no riddles) and the line-level patterns from owner playtests, takes the open story calls to the owner on a decision form, plans and builds the rework in reviewed slices, proves it live, records and reviews a full player-experience playthrough, then voices the changed lines and updates the walkthrough and lab sheet. Trigger when the user asks to "review the story of m0X", "do a story coherence review", "the story does not hang together", "the playtester could not follow the plot", "make the stakes felt", "rework the story and dialogue of a mission", "record a playthrough transcript", "write the story facts file for m0X", "apply the owner's playtest patterns to the rest of the mission", or "do the m02 story treatment on <mission>". For one NPC conversation at a time use npc-dialog-review; for lock order and solvability use scenario-design-review or mission-puzzle-chains.
 ---
 
 # Mission story review
@@ -24,6 +24,7 @@ References (this file is the procedure; they hold the detail):
 - `references/live-proof-brief.md`: briefs (its own Variants A to F) for the transcript recorder, blind route runs, targeted proofs, the proof driver, matrix batches and the sync comparison, with the safety block. Below, "Variant" always comes with the file it belongs to.
 - `references/gotchas.md`: engine, story, harness and process traps.
 - `references/decision-form-checklist.md`: building the owner's decision form.
+- `references/px-review.md`: the player-experience playthrough (Phase 4b): recording rules, condensing, split reviewers, the scorecard, the fix loop. `references/condense.py` is its transcript condenser.
 - `references/m02-worked-example.md`: the finished m02 rework as an example.
 
 ## Where it sits
@@ -47,6 +48,7 @@ transcript + topic digests -> STORY_FACTS.md -> coherence read + whole-mission p
   -> new-lines dialogue review -> voicing
   -> proof driver -> proof matrix in batches + blind route runs + fix batches
   -> transcript re-capture -> second coherence read + fixes -> sync comparison with main
+  -> player-experience playthrough: record routes -> condense -> split review -> fixes -> proofs
   -> docs and lab sheet -> accuracy review -> hash to the main orchestrator
 ```
 
@@ -90,6 +92,7 @@ Build reviews work from the code and start before the live proofs, because a liv
    - Merge main into the branch after every train that lands, then re-run the drift check and the mission's tests.
 9. **Every new mechanic gets full tests:** unit tests, a demo in an existing test scenario, and a live headless proof. A new Mission row needs the owner, through the main orchestrator; fold demos into an existing non-fixture test scenario instead (grep Hacktivity's `test/` first).
 10. **Owner questions.** Story picks are many decisions that each need context, so AGENTS.md "Asking the user for input" sends them to a review page, not the checkbox question tool. The main orchestrator publishes the page and gives the user the link. A side session builds the page and sends the link to the main orchestrator for its decisions list; it does not ask the user itself. Small calls the plan's intent already settles are made by the orchestrator and listed on the page afterwards as overrulable.
+    - **The form carries only truly open calls** (owner, 6 Dec). Where one option is clearly better, take it and list it under "taken, with reason", one line each, overrulable. A form padded with settled calls hides the ones that need the owner. VM-side doubts go on their own list.
 11. **One facts file.** `scenarios/<scenario>/STORY_FACTS.md` says what each character knows and when, the timings, the outcomes per route, and names and forms of address (`references/story-facts.md`). Every reviewer and builder is briefed from it, every new line is checked against it, and a changed fact changes it in the same commit. No codes or passwords in it.
 12. **Never loosen a limit to make a check pass.** Route `maxRun`, word caps, the validator baseline and pinned fixtures stay where they are; fix the cause. A loosened limit hides the fault from every later check.
 13. **Claims are checked.** A builder's or fixer's "passes" is re-run by the orchestrator or the next reviewer; a test counts only if it fails with the fix removed; every report has a "skipped" list with reasons; the test chain is every test file that names the mission, not the ones the builder thought of.
@@ -107,6 +110,7 @@ Build reviews work from the code and start before the live proofs, because a liv
 - `PLAN_R<n>.md` (the whole plan, rounds 1 to 4 until it is split), then `PLAN/` (`00_shared.md`, one file per slice, `90_proofs.md`) and `PLAN_REVIEW_R<n><part>.md`; for a redesign sub-loop, `DESIGN_<topic>_R<n>.md` with its reviews.
 - `engine/` (engine slice reports), `slices/` (slice reports, handovers, blind runs, shots), `reviews/` (build reviews and fix logs).
 - `proofs/lib/` (the proof driver and its README), `proofs/PROOFS_BATCH<n>.md`, `proofs/SYNC_COMPARE_MAIN.md`.
+- `playtest<n>/` (PX recorder transcripts, `condensed/` copies and the route scripts' README), `reviews/PX_REVIEW_R<n>.md` (and `R<n>B`), `proof_scripts/` (recorder and proof scripts: here, never only in a worktree's `tmp/`).
 - `RESUME.md`: the orchestrator's resume log. A timestamped line per event, what is running and what comes next, a numbered handoff block before any compaction, every game id used (never reuse one), calls made on the owner's behalf, and open owner asks.
 
 ## Phase 0: transcript, digests, facts file, reads
@@ -196,11 +200,12 @@ For each content slice:
   2. `ruby scripts/validate_scenario.rb scenarios/<scenario>/scenario.json.erb`: 0 errors, and no more warnings than the baseline. The baseline moves when main is merged in; record the post-merge value.
   3. `tools/run-ink-routes.sh` (runs every mission's routes, so a failure may be another mission's; check the name): every route passes. The mission's own routes carry a `{"maxRun": 9}` step, which is never raised: a route that exceeds it has too long a run of lines, so trim the text. Add routes for each new branch the slice opens.
   4. `node scripts/ink_runtime_check/reopencheck.mjs scripts/ink_runtime_check/missions.json <scenario>`: the mission's figures no worse than the Phase 0 baseline.
-  5. `node scripts/ink_runtime_check/dialoguelint.mjs scenarios/<scenario>/`: no new `error` findings on changed lines (it always exits 0, so read the output). `node scripts/ink_runtime_check/tagdiff.mjs --ref <base> scenarios/<scenario>` explains every difference in existing ink.
-  6. Every test file that names the mission, JS and Rails: build the list once with `grep -rl "<m>\|<scenario>" test/` and put it in every brief (a chain of `test/js/<m>-*.test.mjs` alone missed a Rails test pinning one speaker's clips). Plus the tests the slice adds. Use `bin/test-js`, not `node --test`, which corrupts the output of these tests (see the header of `bin/test-js`).
+  5. `node scripts/ink_runtime_check/dialoguelint.mjs scenarios/<scenario>/`: no new `error` findings on changed lines (it always exits 0, so read the output). Also `bin/test-js test/js/dialoguelint-wordcap-exempt.test.mjs`: the list of over-cap lines that keep cached audio is pinned, and an edit to a listed line makes it an error again (a changed line is a new recording, so trim it). `node scripts/ink_runtime_check/tagdiff.mjs --ref <base> scenarios/<scenario>` explains every difference in existing ink.
+  6. Every test file that names the mission, JS and Rails: build the list once with `grep -rl "<m>\|<scenario>" test/` and put it in every brief (a chain of `test/js/<m>-*.test.mjs` alone missed a Rails test pinning one speaker's clips). Plus the tests the slice adds. A mission's tests also pin its route fixtures (`r<n>` pins): a new branch adds a pin. Use `bin/test-js`, not `node --test`, which corrupts the output of these tests (see the header of `bin/test-js`).
   7. `tools/check_mapping_index_drift.rb main scenarios/<scenario>/scenario.json.erb`: 0 failures.
   8. `test/js/ops-unchanged-validator.test.mjs` pins the validator output and graph of a fixed scenario list (`SCENARIOS` in the file: m01 and m02 among them). If `<scenario>` is on that list, re-record it with `OPS_UNCHANGED_ONLY=<scenario> OPS_UNCHANGED_RECORD=1 node test/js/ops-unchanged-validator.test.mjs` from a tree with no validator, graph or schema edits, and commit the fixture. If it is not on the list (m05 is not), run the test as it stands to confirm it still passes. Never re-record to silence a failure in another scenario.
   9. Full `bin/test-js` at the end of each fix batch and before the hash, with no headless browsers open (a full run under browser load froze the machine during m02). `bin/rubocop` on any touched Ruby.
+- [ ] **Writer pattern for text-heavy slices (ink, barks, texts, debrief).** An Opus-routed writer produces an exact-text **SPEC** and edits nothing: each row has a quoted anchor (a current-text fragment that occurs once, not a line number), the final text, voiced or not, and the word count. Sonnet applies the spec with a narrow reading list (the spec, the shared file, the files it edits; line ranges where the file is large). Opus writers that edited directly ran out of context three times on m02 and m03, each before a single edit. Split ink from scenario data into two briefs. Give the spec writer the unchecked questions as a list, and have it say which it settled in the engine.
 - [ ] Commit the slice by explicit paths. Write `slices/S<n>_REPORT.md`: commits, checks with counts, new and changed voiced lines (old → new), facts changed that `STORY_FACTS.md` must follow, a skipped list with reasons, carry-overs for later slices, and what was not checked.
 - [ ] **Dialogue review, then voicing**, once the line-writing slices are done:
   - Run `npc-dialog-review` on the inventory of new and changed voiced lines only (`references/reviewer-brief.md`, Variant E), and fix them. It reads each line in its knot, so it also finds faults in the logic around the lines: m02's found a guard that let one character say a patient had been brought back after another had said she died.
@@ -244,6 +249,18 @@ All live work follows `references/live-proof-brief.md`: fresh games only, a miss
 
 **Done when** every route reaches the credits in a blind run or the re-capture, every matrix row and "needs live proof" question has a result with evidence, the sync comparison shows no new growing key, and the second coherence read has no open majors except those handed to the owner.
 
+## Phase 4b: player-experience playthrough
+
+The coherence reads judge the story. This stage judges the player's minutes: what they read, hear and see on each route, recorded and scored. It follows the owner's request of 6 Dec: record a run that captures the whole story as the player experiences it, review it for repetition, fun and engagement, autonomy, a threat felt digitally and physically, no riddles and steady progress, and fix what it finds. Detail, scorecard and m02's numbers are in `references/px-review.md`.
+
+- [ ] **Record.** One route script per route into `playtest<n>/`, each writing the full player-visible transcript: speech, choices, phone texts, barks, screens read, world events. The scripts click NPC text notifications (an unclicked text is unread) and follow a stated policy for confronting the insider. Haiku runs them; one browser at a time. Add a brisk route and an offline or no-cost route to the paths the mission offers.
+- [ ] **Condense** each transcript with `references/condense.py` (drops event and state lines, repeated screens and barks, and movement noise; keeps everything spoken). Do not use `haiku-reader` digests for this: they were too slow.
+- [ ] **Review in parts.** Split by route group, two to three Opus-routed reviewers, plus one on the branches no route played, read from ink and marked "from ink, not played". Each scores the scorecard (repetition, fun and engagement, agency, digital threat, physical threat, no riddles, always progressing, ending warning, coherence), counts B/M/m/t, and ends with a "Not covered" list.
+- [ ] **Fix in one batch** (writer pattern, Phase 3), review it Opus R1 then Sonnet deltas, stop at the first clean round, prove live what the review could only read, re-record only changed routes, re-voice changed lines.
+- [ ] Owner calls the review raises (new art, a new room) go to the main orchestrator's list; the rest are taken and listed (rule 10).
+
+**Done when** no major is open, every score of 2 or lower has a fix or an owner call, and the live proofs of the review's timing and ordering claims have results.
+
 ## Phase 5: close
 
 - [ ] Top up any voiced line changed since the last voicing run. Done when `tts-audio` step 3 (`tts:wasted[<scenario>]`) shows 0 clips nothing requests and clips equal the lines expected.
@@ -253,7 +270,18 @@ All live work follows `references/live-proof-brief.md`: fresh games only, a miss
   - docs, in the story worktree: `TESTING_WALKTHROUGH.md` (`walkthrough-scenario`) and `OBJECTIVES.md`;
   - the lab sheet, with `mission-lab-sheet`, in HacktivityLabSheets (the single source), on a local branch that is not pushed. The VM companion sheet is left alone.
 - [ ] A Sonnet accuracy review of all three against the scenario and ink (m02's found 2 blockers, both doc errors), then a fixer for every finding.
-- [ ] Final checks on the merged head: drift 0 against main, full `bin/test-js` green, ops-unchanged passing.
+- [ ] **Gates before any hash**, on the merged head, all green, with counts in the hash message:
+  1. `./scripts/compile-ink.sh <scenario>` (a failure in a shared ink file of another mission is checked against main before it is blamed on the branch);
+  2. `ruby scripts/validate_scenario.rb scenarios/<scenario>/scenario.json.erb`, no errors and no new warnings;
+  3. `tools/check_mapping_index_drift.rb main scenarios/<scenario>/scenario.json.erb`, 0 failures;
+  4. the full `tools/run-ink-routes.sh` (every mission's routes, `maxRun` 9 never raised), not only the mission's own;
+  5. `reopencheck.mjs` against the Phase 0 baseline;
+  6. `test/js/ops-unchanged-validator.test.mjs`, re-recorded with `OPS_UNCHANGED_RECORD=1 OPS_UNCHANGED_ONLY=<scenario>` when the change is intended (a mission not on its list just runs it), and `git diff --stat` checked so no other scenario's fixture moved;
+  7. `dialoguelint-wordcap-exempt` and `dialoguelint`;
+  8. the mission's JS tests and the Rails tests that mention it (`grep -rl "<m>\|<scenario>" test/`), via `bin/test-js`, then the full run with no headless browser open;
+  9. `bin/rubocop` on any Ruby touched;
+  10. the dungeon graph regenerated, the mission's own only (`break-escape-dungeon-graph`).
+  A live proof of each fix (not only its helper test) comes before the hash: helper tests have passed while the live path broke.
 - [ ] **Send the hash to the main orchestrator** for a train, with:
   - main merged in, and the test counts;
   - any engine change the branch carries, with its review rounds;
@@ -269,7 +297,9 @@ All live work follows `references/live-proof-brief.md`: fresh games only, a miss
 | Work | Model |
 |---|---|
 | Digests of ink, plans, review piles and logs | `haiku-reader` |
-| Transcript recorder, proof-matrix batches, lookups | Haiku; Sonnet diagnoses any FAIL, STUCK or stall |
+| Transcript recorder, PX route scripts, proof-matrix batches, scripted live checks, lookups | Haiku; Sonnet diagnoses any FAIL, STUCK or stall |
+| PX playthrough review | Opus-routed for round 1, split by route group; Sonnet deltas from round 2 unless the last round had a blocker |
+| Exact-text SPEC writer for ink and text slices | Opus-routed, edits nothing; Sonnet applies it |
 | Coherence reads, pattern pass, facts-file writer, planners, designers, round-1 to round-3 and post-major reviews, new-lines dialogue review, design-heavy slices, engine design | The Opus-routed agent type. AGENTS.md "Choosing a model" names the current one (an owner swap can change it), so look it up rather than copying a name from here |
 | Delta reviews from round 4 or after a clean round, plan merges, consistency checks, builders, fixers, the proof driver, sync comparison, blind route runs, docs, voicing | Sonnet |
 | Social-engineering text (pretexting, phishing) | The agent type AGENTS.md "Which work goes to `opus48`" names for it |
@@ -292,4 +322,9 @@ The full list, with m02 examples, is in `references/gotchas.md`. The ones that c
 - `--complete-task` does not set the globals the ink reads; add `--set`.
 - Count distinct `.npc-bark` elements, never MutationObserver additions.
 - Credits roll one banner at a time for about a minute, so a late watcher sees only the end screen.
+- A `onceOnly` mapping whose condition fails is not used up; `delayMs` and timers re-check their condition when they fire; Ink VARs sync to globals by name; `fireOnlyWhenLoaded` only silences the validator.
+- `#ending_check` inside the choice brackets asks before the choice is taken; after the brackets a phone chat drops it. A `complete_task` tag on a choice label does not run: put it in the line body.
+- The engine allows talk during combat, and hostiles carry on fighting through the ending until the stand-down fix (sent for landing) is on main.
+- An unclicked NPC text is an unread text, so route scripts click notifications.
+- Proof scripts and recorders live in main `tmp/handover/<stream>/`, never only in a worktree's `tmp/`.
 - Claude Code can refuse a subagent's Write by file name; the agent then returns the text and the orchestrator saves it.
