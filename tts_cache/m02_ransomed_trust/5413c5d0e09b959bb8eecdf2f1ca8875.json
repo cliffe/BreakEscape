@@ -1,0 +1,13 @@
+{
+  "key": "5413c5d0e09b959bb8eecdf2f1ca8875",
+  "npc": "ward_nurse",
+  "text": "Bay B's just rung. We've lost the first of the two. Her daughter got here in time.",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T06:23:55Z"
+}
