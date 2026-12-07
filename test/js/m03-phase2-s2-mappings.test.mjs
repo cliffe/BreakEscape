@@ -4,10 +4,11 @@
 // Run with: node --test test/js/m03-phase2-s2-mappings.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { countWords } from '../../scripts/ink_runtime_check/dialoguelint.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const js = join(root, 'public/break_escape/js');
@@ -39,7 +40,8 @@ const evt = (value, extra = {}) => ({ value, ...extra });
 
 // counts: the base commit had these list sizes; every addition is at the end
 const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterling: 2, danny_foster: 1 };
-const NEW = { agent_0x99: 10, closing_debrief: 7, terry_mott: 10, victoria_sterling: 2, danny_foster: 1 };
+// R1 fixes (7 Dec) appended HaX 77-79 (sold twin, Danny KO, list in the scene) and Terry 12 (fate-set reload twin).
+const NEW = { agent_0x99: 13, closing_debrief: 7, terry_mott: 11, victoria_sterling: 2, danny_foster: 1 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -66,11 +68,19 @@ test('every global a new mapping reads or sets is declared; no mapping tests the
 });
 
 // ---- HaX
-test('HaX B0: car text on night_transition close, six seconds on, <= 25 words', () => {
+test('HaX B0: car text on night_transition close, six seconds on, within the phone cap', () => {
     const m = M('agent_0x99', 67);
     assert.equal(m.eventPattern, 'conversation_closed:night_transition'); assert.equal(m.onceOnly, true);
     assert.equal(m.sendTimedMessage.delay, 6000);
     assert.match(m.sendTimedMessage.message, /SAFETYNET car parked on the square/);
+    assert.ok(countWords(m.sendTimedMessage.message) <= 25, m.sendTimedMessage.message);
+});
+test('every new HaX text is within the 25-word phone cap and every new bark within the 30-word face-to-face cap', () => {
+    for (const [id, n] of Object.entries(OLD)) for (const m of npcs[id].eventMappings.slice(n)) {
+        if (m.sendTimedMessage) assert.ok(countWords(m.sendTimedMessage.message) <= 25, `${id}: ${m.sendTimedMessage.message}`);
+        if (m.bark) assert.ok(countWords(m.bark) <= 30, `${id}: ${m.bark}`);
+    }
+    for (const i of [23, 41, 42]) assert.ok(countWords(M('agent_0x99', i).sendTimedMessage.message) <= 25, `edited HaX ${i}`);
 });
 test('HaX FTP flag: edited mapping + protected twin + danny_ko twin are disjoint and cover every case', () => {
     const edited = M('agent_0x99', 23), prot = M('agent_0x99', 68), ko = M('agent_0x99', 24);
@@ -93,19 +103,41 @@ test('HaX sale expiry text: only on next_site_sold, not after the debrief', () =
     assert.equal(fires('agent_0x99', 69, evt(true), { debrief_played: true }), false);
     assert.equal(fires('agent_0x99', 69, evt(false)), false);
 });
-test('HaX sites_phoned text', () => {
+test('HaX sites_phoned text: the sale-dead line and its sold twin are disjoint (M1)', () => {
     assert.equal(M('agent_0x99', 70).eventPattern, 'global_variable_changed:sites_phoned');
-    assert.equal(fires('agent_0x99', 70, evt(true)), true);
-    assert.equal(fires('agent_0x99', 70, evt(false)), false);
-    assert.equal(M('agent_0x99', 70).sendTimedMessage.delay, 6500);
+    assert.equal(M('agent_0x99', 77).eventPattern, 'global_variable_changed:sites_phoned');
+    for (const sold of [false, true]) {
+        assert.equal(fires('agent_0x99', 70, evt(true), { next_site_sold: sold }), !sold);
+        assert.equal(fires('agent_0x99', 77, evt(true), { next_site_sold: sold }), sold);
+        assert.equal(fires('agent_0x99', 70, evt(false), { next_site_sold: sold }), false);
+        assert.equal(fires('agent_0x99', 77, evt(false), { next_site_sold: sold }), false);
+    }
+    assert.equal(M('agent_0x99', 70).sendTimedMessage.delay, 6500); assert.equal(M('agent_0x99', 77).sendTimedMessage.delay, 6500);
+    assert.match(M('agent_0x99', 70).sendTimedMessage.message, /That sale's dead/);
+    assert.doesNotMatch(M('agent_0x99', 77).sendTimedMessage.message, /sale's dead/);
+    assert.match(M('agent_0x99', 77).sendTimedMessage.message, /patch the one that sold/);
+});
+test('HaX Danny knocked out after the FTP flag (m6) and the list got in the scene (m7)', () => {
+    const ko = 78, list = 79;
+    assert.equal(M('agent_0x99', ko).eventPattern, 'global_variable_changed:danny_ko');
+    assert.equal(fires('agent_0x99', ko, evt(true), { flag_ftp_submitted: true }), true);
+    assert.equal(fires('agent_0x99', ko, evt(true), {}), false, 'no clock before the FTP flag');
+    for (const g of [{ danny_named_sites: true }, { next_site_sold: true }, { debrief_played: true }]) assert.equal(fires('agent_0x99', ko, evt(true), { flag_ftp_submitted: true, ...g }), false, JSON.stringify(g));
+    assert.equal(M('agent_0x99', list).eventPattern, 'global_variable_changed:danny_named_sites');
+    assert.equal(fires('agent_0x99', list, evt(true), {}), true);
+    for (const g of [{ sites_phoned: true }, { next_site_sold: true }, { debrief_played: true }]) assert.equal(fires('agent_0x99', list, evt(true), g), false, JSON.stringify(g));
+    assert.equal(fires('agent_0x99', list, evt(false), {}), false);
 });
 test('HaX sterling_alerted car texts: disjoint on night_confrontation_ready', () => {
     for (const ready of [false, true]) {
         const g = { night_confrontation_ready: ready };
         assert.equal(fires('agent_0x99', 71, evt(true), g), !ready);
         assert.equal(fires('agent_0x99', 72, evt(true), g), ready);
+        // M2: a Sterling who is already knocked out or taken is not 'alerted'
+        for (const fate of ['ko', 'taken', 'escaped']) for (const i of [71, 72]) assert.equal(fires('agent_0x99', i, evt(true), { ...g, victoria_fate: fate }), false, `${i} ${fate}`);
     }
-    assert.match(M('agent_0x99', 71).sendTimedMessage.message, /Finish the flags/);
+    // m2: no route order that the fourth-flag text (Danny's office first) would contradict
+    assert.doesNotMatch(M('agent_0x99', 71).sendTimedMessage.message, /straight to her|Finish the flags/);
     assert.match(M('agent_0x99', 72).sendTimedMessage.message, /Get to the conference room/);
 });
 test('HaX sterling_gone text, and Danny fate texts', () => {
@@ -192,6 +224,12 @@ test('Terry walk-out: night only, never hostile or knocked out, 500 ms delay, to
     assert.equal(fires('terry_mott', T, evt(true), { ...nightG, guard_knocked_out: true }), false);
     assert.equal(fires('terry_mott', T, evt(false), nightG), false);
 });
+test('Terry timer (m1, M2): he must actually have left and Sterling must still be open', () => {
+    const t = sc.timers.find(x => x.id === 'terry_reaches_sterling');
+    const d = quiet(() => new ScenarioTimerDispatcher(sc, {}));
+    assert.equal(d._evaluateCondition(t.condition, base()), true);
+    for (const g of [{ guard_knocked_out: true }, { guard_attacking: true }, { victoria_fate: 'ko' }, { victoria_fate: 'taken' }]) assert.equal(d._evaluateCondition(t.condition, { ...base(), ...g }), false, JSON.stringify(g));
+});
 test('Terry walk-in barks: lie and SAFETYNET variants are disjoint; not after a knockout or on the radio route', () => {
     const base2 = { ...nightG, terry_to_sterling: true };
     for (const told of [false, true]) {
@@ -199,6 +237,7 @@ test('Terry walk-in barks: lie and SAFETYNET variants are disjoint; not after a 
         assert.equal(fires('terry_mott', T + 2, evt(true), { ...base2, guard_told_safetynet: told }), told);
     }
     for (const i of [T + 1, T + 2]) {
+        assert.equal(fires('terry_mott', i, evt(true), { ...base2, victoria_fate: 'ko' }), false, 'M2: Sterling is on the floor');
         assert.equal(fires('terry_mott', i, evt(true), { ...base2, guard_knocked_out: true }), false);
         assert.equal(fires('terry_mott', i, evt(true), nightG), false, 'radio route: no walk-in');
         assert.deepEqual(M('terry_mott', i).walkIn, {}); assert.equal(M('terry_mott', i).onceOnly, true);
@@ -232,6 +271,21 @@ test('Terry reload twin: reappears on wing entry once alerted, not when knocked 
     assert.equal(fires('terry_mott', i, {}, { sterling_alerted: true, terry_to_sterling: true }), true);
     assert.equal(fires('terry_mott', i, {}, { sterling_alerted: true }), false);
     assert.equal(fires('terry_mott', i, {}, { sterling_alerted: true, terry_to_sterling: true, guard_knocked_out: true }), false);
+    // M2 twin (index 12): fate settled while he was away, so no alert and no walk-in; show him on entry
+    const f = T + 10;
+    assert.equal(M('terry_mott', f).setVisible, true); assert.equal(M('terry_mott', f).onceOnly, undefined);
+    assert.equal(fires('terry_mott', f, {}, { terry_to_sterling: true, victoria_fate: 'ko' }), true);
+    assert.equal(fires('terry_mott', f, {}, { terry_to_sterling: true }), false);
+    assert.equal(fires('terry_mott', f, {}, { victoria_fate: 'ko' }), false);
+    assert.equal(fires('terry_mott', f, {}, { terry_to_sterling: true, victoria_fate: 'ko', guard_knocked_out: true }), false);
+});
+test('Terry door-hold barks (m5): Danny rang down; the post is taken after a 20 s phone call', () => {
+    for (const i of [T + 5, T + 6]) {
+        const m = M('terry_mott', i);
+        assert.equal(m.bark, 'Mr Foster rang down. Wants someone on his door. Didn\'t say why.');
+        assert.equal(m.delayMs, 20000); assert.ok(m.barkDelay >= 300);
+        assert.doesNotMatch(m.bark, /Company says/);
+    }
 });
 test('Terry door-hold (B4.2): five mappings, one tile beside Danny\'s door, all the same override; exposed only', () => {
     const ms = [5, 6, 7, 8, 9].map(k => M('terry_mott', T + k));
@@ -252,9 +306,12 @@ test('Terry door-hold (B4.2): five mappings, one tile beside Danny\'s door, all 
     // (4) and (5) reload twins
     assert.equal(fires('terry_mott', d, {}, { danny_fate: 'exposed' }), true);
     assert.equal(fires('terry_mott', d, {}, { danny_fate: 'exposed', terry_to_sterling: true }), false);
-    assert.equal(fires('terry_mott', e, {}, { danny_fate: 'exposed', sterling_alerted: true }), true);
-    assert.equal(fires('terry_mott', e, {}, { danny_fate: 'left', sterling_alerted: true }), false);
-    for (const i of [d, e]) assert.equal(fires('terry_mott', i, {}, { danny_fate: 'exposed', sterling_alerted: true, guard_attacking: true }), false);
+    assert.equal(fires('terry_mott', e, {}, { danny_fate: 'exposed', sterling_alerted: true, terry_to_sterling: true }), true);
+    assert.equal(fires('terry_mott', e, {}, { danny_fate: 'exposed', sterling_alerted: true }), false, 't1: radio route is covered by the never-left twin only');
+    assert.equal(fires('terry_mott', e, {}, { danny_fate: 'left', sterling_alerted: true, terry_to_sterling: true }), false);
+    for (const i of [d, e]) assert.equal(fires('terry_mott', i, {}, { danny_fate: 'exposed', sterling_alerted: true, terry_to_sterling: true, guard_attacking: true }), false);
+    // t1: the two reload twins are never both true
+    for (const tts of [false, true]) for (const al of [false, true]) assert.ok(!(fires('terry_mott', d, {}, { danny_fate: 'exposed', terry_to_sterling: tts, sterling_alerted: al }) && fires('terry_mott', e, {}, { danny_fate: 'exposed', terry_to_sterling: tts, sterling_alerted: al })));
     // (1) and (2) never both for one fate event
     for (const tts of [false, true]) for (const al of [false, true]) {
         const g = { terry_to_sterling: tts, sterling_alerted: al };
@@ -297,8 +354,130 @@ test('both visible timers go quiet once the debrief has played', () => {
     }
 });
 
-test('every new mapping that sets a global feeds a declared timer, mapping or ink reader (no orphan arms)', () => {
-    const timerStarts = new Set(sc.timers.flatMap(t => [t.startOnGlobal, t.cancelOnGlobal]));
-    assert.ok(timerStarts.has('sterling_clock_armed') && timerStarts.has('flag_ftp_submitted'));
-    assert.equal(M('closing_debrief', 18).setGlobal.sterling_clock_armed, true);
+test('every global a new mapping sets has a reader: a timer, a mapping condition or pattern, or the ink', () => {
+    const text = JSON.stringify(sc);
+    const inkDir = join(root, 'scenarios/m03_ghost_in_the_machine/ink');
+    const ink = readdirSync(inkDir).filter(f => f.endsWith('.ink')).map(f => readFileSync(join(inkDir, f), 'utf8')).join('\n');
+    const timerKeys = new Set(sc.timers.flatMap(t => [t.startOnGlobal, t.cancelOnGlobal]));
+    for (const [id, n] of Object.entries(OLD)) for (const m of npcs[id].eventMappings.slice(n)) for (const key of Object.keys(m.setGlobal || {})) {
+        const readers = timerKeys.has(key) || text.includes(`global_variable_changed:${key}`) || text.includes(`globalVars.${key}`) || new RegExp(`\\b${key}\\b`).test(ink);
+        assert.ok(readers, `${id}: ${key} is set but nothing reads it`);
+    }
+});
+
+// ---- chains end to end: setGlobal -> mapping -> setGlobal -> real timer dispatcher (M2/m8)
+// A tiny bus stands in for window.eventDispatcher. Every mapping of every NPC listens by eventPattern;
+// a passing condition applies setGlobal (which emits in turn) and records sendTimedMessage texts.
+// The dispatcher is the real ScenarioTimerDispatcher, listening on the same bus.
+function rig(start = {}) {
+    const globals = { ...base(), ...start };
+    const handlers = {}; const said = []; const walked = []; const once = new Set();
+    const bus = {
+        on(e, h) { (handlers[e] ||= []).push(h); }, off() {},
+        emit(e, data) { for (const h of [...(handlers[e] || [])]) h(data); },
+    };
+    for (const [nid, n] of Object.entries(npcs)) (n.eventMappings || []).forEach((m, idx) => {
+        bus.on(m.eventPattern, (data) => {
+            if (m.onceOnly) { const k = nid + ':' + idx; if (once.has(k)) return; }
+            window.gameState.globalVariables = globals;
+            if (m.condition && !quiet(() => safeEvaluateCondition(m.condition, data || {}))) return;
+            if (m.onceOnly) once.add(nid + ':' + idx);
+            if (m.walkOut) walked.push([nid, 'out']);
+            if (m.walkIn) walked.push([nid, 'in']);
+            for (const [k, v] of Object.entries(m.setGlobal || {})) set(k, v);
+            if (m.sendTimedMessage) said.push({ npc: nid, idx, text: m.sendTimedMessage.message });
+            if (m.skipTask) said.push({ npc: nid, idx, skip: m.skipTask });
+        });
+    });
+    const set = (k, v) => { const old = globals[k]; globals[k] = v; bus.emit(`global_variable_changed:${k}`, { varName: k, oldValue: old, value: v }); };
+    window.gameState = { globalVariables: globals }; window.eventDispatcher = bus;
+    const t0 = Date.now();
+    const d = quiet(() => new ScenarioTimerDispatcher(sc, { startTime: t0 }));
+    const tick = (ms) => quiet(() => d.update(t0 + ms));
+    const texts = () => said.filter(x => x.text).map(x => x.text);
+    return { globals, set, bus, d, tick, said, texts, walked, ftp: () => bus.emit('objective_task_completed:submit_ftp_flag', {}), cancelled: (id) => d._cancelledTimers.has(id), fired: (id) => d.firedTimers.has(id) };
+}
+const MIN = 60000;
+test('chain: Danny protected, then the FTP flag: list phoned, sale timer cancelled, never sold, one HaX text', () => {
+    const r = rig();
+    r.set('danny_fate', 'protected');
+    assert.equal(r.globals.sites_phoned, false);
+    r.ftp();
+    assert.equal(r.globals.flag_ftp_submitted, true); assert.equal(r.globals.sites_phoned, true); assert.equal(r.globals.danny_named_sites, true);
+    assert.equal(r.cancelled('next_site_sale'), true);
+    r.tick(30 * MIN);
+    assert.equal(r.globals.next_site_sold, false);
+    const t = r.texts();
+    assert.ok(t.some(x => /rung us/.test(x)) && t.some(x => /Foster's phoned his site list/.test(x)) && t.some(x => /sale's dead/.test(x)));
+    assert.ok(!t.some(x => /just been sold/.test(x)));
+});
+test('chain: the sale runs out first, then Danny is protected: SOLD text, then the sold twin, never "sale\'s dead" (M1)', () => {
+    const r = rig();
+    r.ftp();
+    assert.equal(r.globals.flag_ftp_submitted, true);
+    r.tick(19 * MIN); assert.equal(r.globals.next_site_sold, false);
+    r.tick(21 * MIN); assert.equal(r.globals.next_site_sold, true);
+    r.set('danny_fate', 'protected');
+    assert.equal(r.globals.danny_named_sites, true);
+    const t = r.texts();
+    assert.ok(t.some(x => /just been sold/.test(x)));
+    assert.ok(t.some(x => /patch the one that sold/.test(x)));
+    assert.ok(!t.some(x => /sale's dead/.test(x)), t.join(' | '));
+});
+test('chain: the list is got in Danny\'s scene (ink sets danny_named_sites): clock cancelled and HaX says the sale is dead (m7)', () => {
+    const r = rig();
+    r.set('danny_fate', 'exposed'); r.ftp();
+    r.set('danny_named_sites', true);
+    assert.equal(r.cancelled('next_site_sale'), true);
+    r.tick(30 * MIN); assert.equal(r.globals.next_site_sold, false);
+    assert.ok(r.texts().some(x => /Got Foster's list/.test(x)));
+});
+test('chain: Danny knocked out after the FTP flag: clock text appears, HaX says what it means, no sale event (m6)', () => {
+    const r = rig();
+    r.ftp(); r.set('danny_ko', true);
+    r.tick(30 * MIN);
+    assert.equal(r.globals.next_site_sold, false);
+    assert.ok(r.texts().some(x => /out cold, so no site list tonight/.test(x)));
+});
+test('chain: the lie, 20 s, Sterling alerted, the clock armed by the fourth flag, 8 minutes, she is gone', () => {
+    const r = rig({ clone_call_done: true });
+    r.set('terry_to_sterling', true);
+    assert.deepEqual(r.walked, [['terry_mott', 'out']]);
+    r.tick(19000); assert.equal(r.globals.sterling_alerted, false);
+    r.tick(21000);
+    assert.equal(r.globals.sterling_alerted, true);
+    assert.deepEqual(r.walked.map(x => x[1]), ['out', 'in']);
+    assert.equal(r.globals.sterling_clock_armed, false, 'alert first: the fourth flag has not landed');
+    assert.ok(r.texts().some(x => /Once the flags are in/.test(x)));
+    r.set('night_confrontation_ready', true);
+    assert.equal(r.globals.sterling_clock_armed, true);
+    r.tick(21000 + 7 * MIN); assert.equal(r.globals.sterling_gone, false);
+    r.tick(21000 + 9 * MIN); assert.equal(r.globals.sterling_gone, true);
+    assert.ok(r.texts().some(x => /Sterling's gone/.test(x)));
+    assert.ok(r.said.some(x => x.skip === 'victoria_choice_made'));
+});
+test('chain: Sterling already knocked out when the lie is told: no alert, no clock, no car text (M2)', () => {
+    const r = rig({ clone_call_done: true, victoria_fate: 'ko' });
+    r.set('terry_to_sterling', true);
+    r.tick(60000);
+    assert.equal(r.globals.sterling_alerted, false);
+    assert.equal(r.globals.sterling_clock_armed, false);
+    assert.deepEqual(r.walked.map(x => x[1]), ['out'], 'never walks back in on an alert that did not happen');
+    assert.ok(!r.texts().some(x => /car's pulled up/.test(x)));
+});
+test('chain: Terry is knocked out before he leaves, then the timer would run: no alert (m1)', () => {
+    const r = rig({ clone_call_done: true });
+    r.set('terry_to_sterling', true);
+    r.set('guard_knocked_out', true);
+    r.tick(60000);
+    assert.equal(r.globals.sterling_alerted, false);
+    assert.ok(!r.texts().some(x => /car's pulled up/.test(x)));
+});
+test('chain: Sterling\'s fate is settled during the 8 minutes: her timer is cancelled and she never leaves', () => {
+    const r = rig({ clone_call_done: true });
+    r.set('night_confrontation_ready', true); r.set('terry_to_sterling', true); r.tick(21000);
+    assert.equal(r.globals.sterling_clock_armed, true);
+    r.set('victoria_fate', 'taken');
+    assert.equal(r.cancelled('sterling_leaves'), true);
+    r.tick(30 * MIN); assert.equal(r.globals.sterling_gone, false);
 });

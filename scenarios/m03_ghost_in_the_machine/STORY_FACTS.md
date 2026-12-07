@@ -317,3 +317,10 @@ Real = the source disagrees with itself. No game file was changed.
 - Induction sheet item renamed "Night Team Induction Sheet" (id `exec_filing_cabinet_content_0` unchanged). Debrief says "night-team induction sheet".
 - A18: `receptionist_ko_day` (declared, false) is set by an `npc_ko:ffion_rees` mapping appended last on Ffion's list (index 6) only before the night turn. The two A18 hides and the charger bark read it, so a Ffion knocked out at night is not hidden.
 - Reader text is "That reader won't take a visitor pass." The executive-wing text is 24 words. The executive computer says the reset slip is still on the monitor. The desk drawer says only "A shallow compartment under the top drawer, not locked."
+
+## Phase 2 notes (slices 1-2, R1 fixes, 7 Dec)
+
+- Terry's door-hold bark ("Mr Foster rang down. Wants someone on his door. Didn't say why.") has a source: Danny, frightened after the player's visit, rang the night desk himself. It plays 20 s after he is exposed. Nobody at SAFETYNET asked for it; HaX 75 says nothing about the guard.
+- Door-hold tile (2,4) is provisional. Live probe P4 must measure Terry's sight lines to Sterling's door AND to the west doorway of the wing from that tile. Sterling's door is about 6 tiles away, outside his 150 px range, so exposing Danny may leave her lock unwatched; if P4 confirms it, move the tile near (4,3) or accept it as a lockpick reward and say so here.
+- Older saves: a save past the night turn never gets HaX's car line; a save past the FTP flag gets a full "NEXT HOSPITAL SALE" clock on load; a save with Danny protected hides him again on re-entry without a walk; a reload inside the 6 s after the night turn may lose the car line. All low frequency, accepted.
+- Sterling knocked out or taken (`victoria_fate` set) is never "alerted": no car text, no clock, and Terry does not walk back in (he is shown again on the next wing entry).

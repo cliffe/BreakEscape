@@ -73,7 +73,7 @@ module BreakEscape
                     # Phase 2 slice 2: Terry's walk-in barks and his door-hold bark
                     ['terry_mott', "Right. Where's our friend with the files got to?"],
                     ['terry_mott', "Had to tell her. It's my job."],
-                    ['terry_mott', "Company says I'm minding Mr Foster. Nobody said why."]].sort, barks.sort
+                    ['terry_mott', "Mr Foster rang down. Wants someone on his door. Didn't say why."]].sort, barks.sort
     end
 
     # M1: the client strips the NPC's own "Name:" prefix (phoneBarkText) before /tts,

@@ -1439,7 +1439,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "room_entered:executive_wing_hallway", "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done !== true", "onceOnly": true, "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true },
               "sendTimedMessage": { "delay": 0, "message": "Executive wing's staff only by day, and the guard's on. Leave Sterling's office for tonight." } },
             {
-              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B0: the car on the square, said once, six seconds after the night turn text, before any later line leans on it.",
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B0: the car on the square, said once, six seconds after the night turn text, before any later line leans on it. Validator CHECK 5 overlap with HaX 14 (the night turn text) is intended: 6 s apart, one reply each.",
               "eventPattern": "conversation_closed:night_transition",
               "onceOnly": true,
               "sendTimedMessage": {
@@ -1457,7 +1457,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               },
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "FTP's in. They rehearse St. Catherine's before every healthcare job. Danny's already with us."
+                "message": "FTP's in. They rehearse St. Catherine's before every healthcare job. Foster's already with us."
               }
             },
             {
@@ -1471,29 +1471,29 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               }
             },
             {
-              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.4: Danny phoned his site list in (chain on closing_debrief sets sites_phoned). 6.5 s delay keeps it clear of the B4.1 text.",
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.4: Danny phoned his site list in before the sale ran out (chain on closing_debrief sets sites_phoned). 6.5 s delay keeps it clear of the B4.1 text. The sold twin is the last HaX mapping appended (review M1).",
               "eventPattern": "global_variable_changed:sites_phoned",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.next_site_sold !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6500,
-                "message": "Danny's phoned his site list in. Nine hospitals. We're ringing them tonight. That sale's dead."
+                "message": "Foster's phoned his site list in. Nine hospitals. We're ringing them tonight. That sale's dead."
               }
             },
             {
-              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: Sterling alerted before the four flags. HaX reports only what the car on the square sees. Disjoint with the next mapping on night_confrontation_ready.",
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: Sterling alerted before the four flags. HaX reports only what the car on the square sees, and gives no route order (the fourth-flag text sends the player to Danny first). Not when her fate is already settled (knocked out or taken: review M2). Disjoint with the next mapping on night_confrontation_ready.",
               "eventPattern": "global_variable_changed:sterling_alerted",
-              "condition": "value === true && globalVars.night_confrontation_ready !== true",
+              "condition": "value === true && globalVars.night_confrontation_ready !== true && globalVars.victoria_fate === ''",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A car's pulled up at the front, engine running. I think it's for Sterling. Finish the flags, then go straight to her."
+                "message": "A car's pulled up at the front, engine running. I think it's for Sterling. Once the flags are in, she won't wait long."
               }
             },
             {
               "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: Sterling alerted after the four flags.",
               "eventPattern": "global_variable_changed:sterling_alerted",
-              "condition": "value === true && globalVars.night_confrontation_ready === true",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_fate === ''",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
@@ -1517,7 +1517,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "Danny's rung us and he's coming out. Our car will meet him."
+                "message": "Foster's rung us and he's coming out. Our car will meet him."
               }
             },
             {
@@ -1527,7 +1527,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "Danny's on the record. Our people will collect him once you're done."
+                "message": "Foster's on the record. Our people will collect him once you're done."
               }
             },
             {
@@ -1537,7 +1537,37 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "You've left Danny to decide. If he runs, our car will see him leave."
+                "message": "You've left Foster to decide. If he runs, our car will see him leave."
+              }
+            },
+            {
+              "_comment": "Phase 2 R1 fixes (7 Dec), review M1: the sold twin of the sites_phoned text (HaX 70 now needs next_site_sold !== true). Danny phoned his list in after the sale already ran out; the board still reads SOLD, so HaX says what the list can still do. Appended last (index rule).",
+              "eventPattern": "global_variable_changed:sites_phoned",
+              "condition": "value === true && globalVars.next_site_sold === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 6500,
+                "message": "Foster's phoned his site list in. Nine hospitals. We'll patch the one that sold before they can use it."
+              }
+            },
+            {
+              "_comment": "Phase 2 R1 fixes (7 Dec), review m6: Danny knocked out after the FTP flag. The sale clock leaves the screen at once and the timer is skipped, so HaX says what that means. Not after the list is out, the sale has run out or the debrief has played.",
+              "eventPattern": "global_variable_changed:danny_ko",
+              "condition": "value === true && globalVars.flag_ftp_submitted === true && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "Foster's out cold, so no site list tonight. The sale still goes ahead. We'll find the hospital the slow way."
+              }
+            },
+            {
+              "_comment": "Phase 2 R1 fixes (7 Dec), review m7: the player got the list in Danny's own scene (next_job), which stops the sale clock. sites_phoned excludes the protected route (its chain sets sites_phoned before danny_named_sites, and HaX 70/77 speak there).",
+              "eventPattern": "global_variable_changed:danny_named_sites",
+              "condition": "value === true && globalVars.sites_phoned !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 2000,
+                "message": "Got Foster's list. We're ringing all nine tonight. That sale's dead."
               }
             }
           ]
@@ -1965,6 +1995,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "position": "as-type:market_board",
           "takeable": false,
           "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
           "observations": "A wall screen listing Zero Day's stock.",
           "text": "Zero Day marketplace. Next lot: healthcare package, FTP build matched. Reserve met soon.",
           "textVariants": [
@@ -2252,7 +2284,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: he walks back in once Sterling is alerted (timer terry_reaches_sterling, or the radio route). Believed-lie and told-SAFETYNET variants are disjoint on guard_told_safetynet; the bark plays on arrival.",
               "eventPattern": "global_variable_changed:sterling_alerted",
-              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet !== true && globalVars.guard_knocked_out !== true",
+              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet !== true && globalVars.guard_knocked_out !== true && globalVars.victoria_fate === ''",
               "onceOnly": true,
               "walkIn": {},
               "bark": "Right. Where's our friend with the files got to?"
@@ -2260,7 +2292,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: the told-SAFETYNET return, a mutter with a reason.",
               "eventPattern": "global_variable_changed:sterling_alerted",
-              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet === true && globalVars.guard_knocked_out !== true",
+              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet === true && globalVars.guard_knocked_out !== true && globalVars.victoria_fate === ''",
               "onceOnly": true,
               "walkIn": {},
               "bark": "Had to tell her. It's my job."
@@ -2284,11 +2316,12 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "setVisible": true
             },
             {
-              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.2 (1): Danny exposed, Terry never left: he takes up a post one tile beside Danny's door (tile 2,4; the door mouth is tile 1,4, fixed from check_door_alignment.py's door positions). patrolOverride is not saved, so twins 4 and 5 re-issue it on room entry.",
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.2 (1): Danny exposed, Terry never left: he takes up a post one tile beside Danny's door (tile 2,4; the door mouth is tile 1,4, fixed from check_door_alignment.py's door positions). Danny, frightened of Sterling, rang the night desk himself, so the post is taken after a 20 s phone call (delayMs; the bark is Terry saying so; review m5). Live probe P4 must measure BOTH sight lines from (2,4): Sterling's door and the west doorway every return to the wing uses (~1.8 tiles, inside his 150 px range); at ~6 tiles Sterling's door is out of his reach, so if P4 confirms it, pick a tile near (4,3) or accept it as a lockpick reward and note it in STORY_FACTS (review m4). patrolOverride is not saved, so twins 4 and 5 re-issue it on room entry.",
               "eventPattern": "global_variable_changed:danny_fate",
               "condition": "value === 'exposed' && globalVars.terry_to_sterling !== true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true",
               "onceOnly": true,
-              "bark": "Company says I'm minding Mr Foster. Nobody said why.",
+              "delayMs": 20000,
+              "bark": "Mr Foster rang down. Wants someone on his door. Didn't say why.",
               "barkDelay": 300,
               "patrolOverride": {
                 "targetTile": {
@@ -2304,7 +2337,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:danny_fate",
               "condition": "value === 'exposed' && globalVars.terry_to_sterling === true && globalVars.sterling_alerted === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true",
               "onceOnly": true,
-              "bark": "Company says I'm minding Mr Foster. Nobody said why.",
+              "delayMs": 20000,
+              "bark": "Mr Foster rang down. Wants someone on his door. Didn't say why.",
               "barkDelay": 300,
               "patrolOverride": {
                 "targetTile": {
@@ -2345,7 +2379,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.2 (5) reload twin: the same after the lie route (Terry back, Sterling alerted).",
               "eventPattern": "room_entered:executive_wing_hallway",
-              "condition": "globalVars.danny_fate === 'exposed' && globalVars.sterling_alerted === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true",
+              "condition": "globalVars.danny_fate === 'exposed' && globalVars.sterling_alerted === true && globalVars.terry_to_sterling === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true",
               "patrolOverride": {
                 "targetTile": {
                   "x": 2,
@@ -2354,6 +2388,12 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
                 "speed": 60,
                 "stopOnArrival": true
               }
+            },
+            {
+              "_comment": "Phase 2 R1 fixes (7 Dec), review M2: Sterling's fate was settled (knocked out or taken) while Terry was away, so the timer never alerts her and Terry never walks back in. Show him on the next wing entry. Not onceOnly; setVisible is idempotent.",
+              "eventPattern": "room_entered:executive_wing_hallway",
+              "condition": "globalVars.terry_to_sterling === true && globalVars.guard_knocked_out !== true && globalVars.victoria_fate !== ''",
+              "setVisible": true
             }
           ]
         }
@@ -2387,8 +2427,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "position": { "x": 3.3, "y": 5.5 },
           "takeable": false,
           "readable": true,
-          "observations": "An overnight bag on the floor by the desk, zipped shut.",
+          "observations": "An overnight bag on the floor under the desk, zipped shut.",
           "text": "An overnight bag, packed and zipped. Inside: a change of clothes and a rail timetable, Friday circled.",
+          "_comment": "bag_seen has no reader yet: slice 4 gives it one (debrief: she had been ready since Tuesday) or drops the onRead and the global before the train (validator suggestion, review t5).",
           "onRead": { "setVariable": { "bag_seen": true } }
         },
         {
@@ -2630,6 +2671,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
       "label": "Terry reaches Sterling",
       "delayMs": 20000,
       "startOnGlobal": "terry_to_sterling",
+      "condition": "globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true && globalVars.victoria_fate === ''",
       "waitUntilIdle": true,
       "showCountdown": false,
       "setGlobal": { "sterling_alerted": true }

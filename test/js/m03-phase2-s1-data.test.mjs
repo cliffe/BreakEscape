@@ -58,7 +58,7 @@ test('timers and HUD: the three planned timers and maxClocks 2', () => {
     assert.equal(leave.startOnGlobal, 'sterling_clock_armed'); assert.equal(leave.cancelOnGlobal, 'victoria_fate');
     assert.equal(leave.delayMs, 480000); assert.deepEqual(leave.setGlobal, { sterling_gone: true });
     assert.equal(terry.startOnGlobal, 'terry_to_sterling'); assert.equal(terry.delayMs, 20000);
-    assert.equal(terry.showCountdown, false); assert.equal(terry.condition, undefined); assert.deepEqual(terry.setGlobal, { sterling_alerted: true });
+    assert.equal(terry.showCountdown, false); assert.equal(terry.condition, "globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true && globalVars.victoria_fate === ''"); assert.deepEqual(terry.setGlobal, { sterling_alerted: true });
     for (const t of [sale, leave, terry]) assert.equal(t.waitUntilIdle, true);
     // every start/cancel/set global is declared
     for (const t of sc.timers) for (const g of [t.startOnGlobal, t.cancelOnGlobal, ...Object.keys(t.setGlobal || {})].filter(Boolean)) assert.ok(g in sc.globalVariables, `${t.id}: ${g}`);
@@ -125,6 +125,8 @@ const lightEmitter = (list, g) => (Array.isArray(list) ? list : [list]).find(v =
 test('market board: readable, as-type claim, text variants first match wins', () => {
     const b = board();
     assert.equal(b.position, 'as-type:market_board'); assert.equal(b.readable, true); assert.equal(b.takeable, false);
+    // m3: a live display, read in place, never filed as a stale Notepad copy
+    assert.equal(b.readDisplay, 'gameDisplay'); assert.equal(b.addToNotes, false);
     const text = (g) => resolveConditionalText(b.text, b.textVariants, { ...baseGlobals(), ...g });
     assert.match(text({}), /^Zero Day marketplace\. Next lot: healthcare package, FTP build matched\. Reserve met soon\.$/);
     assert.match(text({ next_site_sold: true }), /^SOLD\./);
