@@ -1,0 +1,41 @@
+{
+ "globals": {
+  "gave_keycard": true,
+  "ghost_clinical_cut": true,
+  "gary_said_port17": true
+ },
+ "steps": [
+  {
+   "note": "r24: Gary after a bark about port 17, then the combined restore"
+  },
+  {
+   "talk": "gary"
+  },
+  {
+   "notSaid": [
+    "Port seventeen"
+   ]
+  },
+  {
+   "set": {
+    "ransom_decision_made": true,
+    "ward_recovering": true
+   }
+  },
+  {
+   "talk": "gary",
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Wish I'd thought of that."
+   ],
+   "notSaid": [
+    "nobody was paid"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

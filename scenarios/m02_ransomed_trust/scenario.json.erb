@@ -132,6 +132,7 @@ ops_board_after = lambda do |route_line, ward_lines|
   "EMERGENCY OPERATIONS -- RESTORE RUNNING\n\n#{route_line}\n\nWARD STATUS\n" + ward_lines.map { |l| "  - #{l}" }.join("\n")
 end
 ops_bay_b_two = "Bay B: 2 deteriorating, families called"
+ops_bay_b_cr_one = "Bay B: 1 died, 1 failing, family present"
 ops_bay_b_one = ["Bay B: 1 died before monitoring returned, family present", "Bay B: 1 stable on returned monitoring"]
 ops_fast_bed2 = "Ward 3 Bed 2: post-arrest, holding"
 ops_escrow_bed2 = [
@@ -257,7 +258,8 @@ ops_escrow_bed4 = [
           { "text": "RANSOM PAID: £150,000 to Ransomware Incorporated; ENTROPY funded",   "style": "entry", "condition": "globalVars.paid_ransom" },
           { "text": "RANSOM REFUSED: Offline keys used; ENTROPY denied funding",  "style": "entry", "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering" },
           { "text": "RANSOM REFUSED: Combined restore; offline keys plus Ghost's key drive, ENTROPY denied funding", "style": "entry", "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && globalVars.ward_recovering" },
-          { "text": "GHOST'S KEYS: Wards restored on the attacker's terms; no money paid, the evidence promised in return", "style": "warning", "condition": "globalVars.ghost_keys_used" },
+          { "text": "GHOST'S KEYS: Wards restored on the attacker's terms; no money paid, the evidence promised in return", "style": "warning", "condition": "globalVars.ghost_keys_used && globalVars.exposed_hospital" },
+          { "text": "GHOST'S KEYS: Wards restored on the attacker's terms; the promised evidence never sent", "style": "warning", "condition": "globalVars.ghost_keys_used && !globalVars.exposed_hospital" },
           { "text": "GHOST'S FOOTHOLD: Attacker access survives the restore inside St. Catherine's network", "style": "warning", "condition": "globalVars.ghost_keys_used" },
           { "text": "EVIDENCE SENT: 43 trusts warned; the board's negligence on public record", "style": "entry", "condition": "globalVars.exposed_hospital" },
           { "text": "NOTHING SENT: 43 trusts given no cause; the evidence stays inside St. Catherine's",  "style": "entry", "condition": "!globalVars.exposed_hospital" },
@@ -899,7 +901,7 @@ ops_escrow_bed4 = [
           "timedMessages": [
             {
               "delay": 3000,
-              "message": "Hospital ransomware. Patients on life support. Fuel runs out mid-afternoon. Message me if you need guidance.",
+              "message": "I'm on this channel all night. Message me if you get stuck.",
               "type": "text",
               "waitForEvent": "conversation_closed:opening_briefing_cutscene"
             }
@@ -938,7 +940,7 @@ ops_escrow_bed4 = [
               "condition": "!globalVars.bed2_crisis_live",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true },
-              "sendTimedMessage": { "delay": 8000, "message": "If you want the lockpicking guide, ask. Keep the picks out of sight of staff." }
+              "sendTimedMessage": { "delay": 7000, "message": "If you want the lockpicking guide, ask. Keep the picks out of sight of staff." }
             },
             {
               "eventPattern": "global_variable_changed:noticed_struck_booking",
@@ -951,7 +953,7 @@ ops_escrow_bed4 = [
               <%# Bernie's taskOnKO completes this task too; the KO global is set first, so a
                   knocked-out receptionist sends nobody anywhere. No setGlobal, so a false
                   condition drops nothing. %>
-              "condition": "!globalVars.receptionist_ko",
+              "condition": "!globalVars.receptionist_ko && globalVars.receptionist_ko === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1500, "message": "Signed in. IT is off the handover room, through Ward 3. Bernie says the offline keys are in the Ward 3 store safe." }
             },
@@ -1044,7 +1046,7 @@ ops_escrow_bed4 = [
               "setGlobal": { "cover_burned": true },
               "completeTask": "cover_burned_notified",
               "unlockAim": "cover_compromised",
-              "sendTimedMessage": { "delay": 4000, "message": "Stop. Someone just rang the security desk from an internal extension: no consultant booked tonight. Your booking's gone." }
+              "sendTimedMessage": { "delay": 4000, "message": "It came from an internal extension. Someone inside made that call." }
             },
             {
               <%# Round 3 (struggle M5): this used to fire 11 s after Gary, while his chat was
@@ -1067,7 +1069,7 @@ ops_escrow_bed4 = [
               "condition": "data.itemId === 'gary_contractor_lanyard'",
               "onceOnly": true,
               "setGlobal": { "staff_lanyard_obtained": true, "holds_contractor_pass": true },
-              "sendTimedMessage": { "delay": 1200, "message": "Blank contractor pass, real hospital stock, no matter how you came by it. If anybody on the corridor asks what you are, show them that." }
+              "sendTimedMessage": { "delay": 1200, "message": "If anybody on the corridor asks what you are, show them the pass." }
             },
             {
               "eventPattern": "item_picked_up:id_badge",
@@ -1094,8 +1096,7 @@ ops_escrow_bed4 = [
               "condition": "value === true && !globalVars.escrow_safe_opened",
               "onceOnly": true,
               "setGlobal": { "escrow_safe_known": true },
-              "completeTask": "gather_pin_clues",
-              "sendTimedMessage": { "delay": 1400, "message": "Snag list item nineteen is the store safe. Never reset." }
+              "completeTask": "gather_pin_clues"
             },
 <%# The safe opening IS the code worked out, however the player got there -- the
     lobby plaque, the pin-cracker, a lucky guess. Without this, solving it from the
@@ -1223,8 +1224,7 @@ ops_escrow_bed4 = [
               "eventPattern": "item_picked_up:text_file",
               "condition": "data.itemId === 'verified_restore_manifest'",
               "onceOnly": true,
-              "setGlobal": { "restore_manifest_obtained": true },
-              "sendTimedMessage": { "delay": 9000, "message": "The restore manifest: one clean snapshot, Tuesday night. The Recovery Console will work now. What's left is which keys you hand it." }
+              "setGlobal": { "restore_manifest_obtained": true }
             },
             {
               "eventPattern": "item_picked_up:text_file",
@@ -1408,7 +1408,7 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:make_ransom_decision",
               "condition": "!globalVars.slow_path_window_open",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 70000, "skipIfGlobal": "relay_closed", "message": "Restore's running. The boardroom's comms relay is the last thing you do here, so see anyone you need first. What goes out is your call." }
+              "sendTimedMessage": { "delay": 70000, "skipIfGlobal": "relay_opened", "message": "Restore's running. The boardroom's comms relay is the last thing you do here, so see anyone you need first. What goes out is your call." }
             },
 <%# decide_hospital_exposure is hidden until the press terminal is the next thing to do:
     with HaX's pointer above, or on the slow path once Bed 4 is stabilised or lost
@@ -1528,7 +1528,7 @@ ops_escrow_bed4 = [
               "condition": "!globalVars.bed2_crisis_live",
               "onceOnly": true,
               "setGlobal": { "seen_wall_safe": true },
-              "sendTimedMessage": { "delay": 6000, "message": "Keypad safe on the wall, no code on it anywhere. If you find anything that reads a keypad back to you, bring it here." }
+              "sendTimedMessage": { "delay": 6000, "message": "Keypad safe on the wall, no code on it anywhere. A PIN cracker would open it." }
             },
             {
               "eventPattern": "global_variable_changed:reeves_safe_opened",
@@ -1565,9 +1565,9 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:bed2_back",
-              "condition": "value === true && !globalVars.ransom_decision_made",
+              "condition": "value === true && !globalVars.ransom_decision_made && !globalVars.in_hospital_ward",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Bed 2 arrested. They got her back. Ghost had cut her blood-pressure drug to a tenth. She won't last eight hours on paper." }
+              "sendTimedMessage": { "delay": 2000, "message": "They got Mrs Hargreaves back. Ghost had cut her blood-pressure drug to a tenth. She won't last eight hours on paper." }
             },
             {
               "eventPattern": "global_variable_changed:bed2_crisis_over",
@@ -1580,14 +1580,14 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ward3_lights_restored",
               "condition": "value === true && !globalVars.ghost_clinical_cut",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "Estates have Ward 3's lights back on manual. Ghost is still on that network." }
+              "sendTimedMessage": { "delay": 1000, "message": "Estates have Ward 3's lights back on manual." }
             },
             {
               "_comment": "S7a: bed2_back after a restore chosen before flag 4. The choice is made, so the strike cannot cost her life and the 'eight hours on paper' line (index 99) is skipped.",
               "eventPattern": "global_variable_changed:bed2_back",
-              "condition": "value === true && globalVars.ransom_decision_made",
+              "condition": "value === true && globalVars.ransom_decision_made && !globalVars.in_hospital_ward",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Bed 2 arrested. They got her back. Ghost had cut her blood-pressure drug to a tenth." }
+              "sendTimedMessage": { "delay": 2000, "message": "They got Mrs Hargreaves back. Ghost had cut her blood-pressure drug to a tenth." }
             },
             {
               "_comment": "S7d: setter twin of the lockpicking text (index 4), whose condition is now false while the strike clock runs. Fires only then, so the pair stays disjoint. No text.",
@@ -1604,7 +1604,7 @@ ops_escrow_bed4 = [
               "setGlobal": { "seen_wall_safe": true }
             },
             {
-              "_comment": "S7d: port 17 cut while the pump is live. The clock keeps running: a late cut (after about 90 s) cannot beat it, because the search by hand takes 90 s (timer bed2_found_by_hand), so it still ends in an arrest.",
+              "_comment": "S7d: port 17 cut while the pump is live. The clock keeps running: a late cut (after about 120 s) cannot beat it, because the search by hand takes 60 s (timer bed2_found_by_hand), so it still ends in an arrest.",
               "eventPattern": "global_variable_changed:ghost_clinical_cut",
               "condition": "value === true && globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated",
               "onceOnly": true,
@@ -1662,9 +1662,9 @@ ops_escrow_bed4 = [
 <%# M1: Ghost's texts are only a thread once the player holds the Planted Network Device. A player
     who has not taken it by flag 2 gets one plain pointer to it. Appended last (indexed). %>
             {
-              "_comment": "M1: after flag 2, once, only if the device has not been taken (ghost_device_taken is set by Ghost's pickup mapping, index 0). Keyed on flag_proftpd_submitted, which Ghost's setter raises when flag 2 is submitted. Ghost's own text lands at 9 s, this at 20 s.",
+              "_comment": "PX fix M5: retired (never-true condition): the first Ghost contact now works by device or text, so no pointer to the device is needed. M1: after flag 2, once, only if the device has not been taken (ghost_device_taken is set by Ghost's pickup mapping, index 0). Keyed on flag_proftpd_submitted, which Ghost's setter raises when flag 2 is submitted. Ghost's own text lands at 9 s, this at 20 s.",
               "eventPattern": "global_variable_changed:flag_proftpd_submitted",
-              "condition": "value === true && !globalVars.ghost_device_taken",
+              "condition": "value === true && !globalVars.ghost_device_taken && globalVars.ghost_device_taken === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 20000, "message": "There's a device in the IT room that isn't hospital kit. Ghost is using it to talk to you. Go and pick it up." }
             },
@@ -1718,6 +1718,93 @@ ops_escrow_bed4 = [
               "condition": "value === true && !globalVars.ransom_decision_made",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1500, "message": "Ghost's key drive. Pair it with the offline keys from the safe and the console runs a four-hour restore." }
+            },
+            {
+              "_comment": "PX part B M11: setter, no text. An offline-only decision made after Bed 2 arrested, with the console warning read, seals Mrs Hargreaves's fate (the same test as the bed2_late_decline timer). Keyed on slow_path_window_open, which the offline route sets in the same batch as ransom_decision_made, after it. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:slow_path_window_open",
+              "condition": "value === true && globalVars.bed2_arrested === true && globalVars.bed2_warning_seen === true",
+              "onceOnly": true,
+              "setGlobal": { "bed2_failing": true }
+            },
+            {
+              "_comment": "PX part B M11/M6a: Mrs Hargreaves's death for a player off the ward (Doyle's bark now plays only on the ward). Appended last (indexed).",
+              "eventPattern": "global_variable_changed:patient_bed2_deceased",
+              "condition": "value === true && !globalVars.in_hospital_ward",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Ward 3 just rang. Mrs Hargreaves has died. They couldn't hold her pressure on paper obs." }
+            },
+            {
+              "_comment": "PX part B M10: 90 s into the 180 s pump window with no pull and no cut. delayMs re-checks the condition, so a pull, a cut or an arrest meanwhile drops it. No setGlobal. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_pump_hijacked",
+              "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway",
+              "onceOnly": true,
+              "delayMs": 90000,
+              "sendTimedMessage": { "delay": 0, "message": "Ninety seconds on Bed 2. Doyle's checking her by hand and can't find it. It's the pump. Get it off the network." }
+            },
+            {
+              "_comment": "PX part B M10: the arrest for a player off the ward (Doyle's and Raval's barks now play only on the ward). Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_arrested",
+              "condition": "value === true && !globalVars.in_hospital_ward",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "Ward 3 radioed. Bed 2 has arrested. They're doing compressions." }
+            },
+            {
+              "_comment": "PX part B M10: on-ward twin of the pre-decision bed2_back text, which now goes only to a player off the ward. The player saw the revive, so this gives only the cause and the stake. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_back",
+              "condition": "value === true && !globalVars.ransom_decision_made && globalVars.in_hospital_ward === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Ghost had cut her blood-pressure drug to a tenth. She won't last eight hours on paper." }
+            },
+            {
+              "_comment": "PX part B M6(a): Bay B's death on the paid route for a player off the ward. No setGlobal, so Doyle's catch-up plays the drawn curtains on the next ward entry. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:restore_aftermath_shown",
+              "condition": "value === true && globalVars.paid_ransom === true && !globalVars.ward_nurse_ko && !globalVars.in_hospital_ward",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Ward 3 just rang. Bay B's lost one of their two. The monitors came back too late for her." }
+            },
+            {
+              "_comment": "PX part B M6(a): the same, free-keys route. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:restore_aftermath_shown",
+              "condition": "value === true && globalVars.ghost_keys_used === true && !globalVars.ward_nurse_ko && !globalVars.in_hospital_ward",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Ward 3 just rang. Bay B's lost one of their two. The monitors came back too late for her." }
+            },
+            {
+              "_comment": "PX part B M9: combined route, the first Bay B death for a player off the ward. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bay_b_cr_death",
+              "condition": "value === true && !globalVars.in_hospital_ward",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "Ward 3 just rang. Bay B's lost the first of the two. Her daughter got there in time." }
+            },
+            {
+              "_comment": "PX part B M7: mid-search beat after a port 17 cut, half way through the 60 s hand search. delayMs re-checks. No setGlobal. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:ghost_clinical_cut",
+              "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_reset",
+              "onceOnly": true,
+              "delayMs": 30000,
+              "sendTimedMessage": { "delay": 0, "message": "Ward's radioed. Doyle's going pump by pump down the bay." }
+            },
+            {
+              "_comment": "PX fix R1 m2: the on-ward twin of the bed2_back text for a player who has already made the decision; the cause of the arrest is otherwise lost. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_back",
+              "condition": "value === true && globalVars.ransom_decision_made && globalVars.in_hospital_ward === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Ghost had cut her blood-pressure drug to a tenth." }
+            },
+            {
+              "_comment": "PX fix R1 m3: RETIRED in place (135 s fix). The delayMs re-check failed for a player who walked onto the ward during the 135 s. Replaced by the twin on global_variable_changed:bed2_135_reached, appended last. Index kept.",
+              "eventPattern": "global_variable_changed:bed2_pump_hijacked",
+              "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway && !globalVars.raval_ko && !globalVars.in_hospital_ward && value !== true",
+              "onceOnly": true,
+              "delayMs": 135000,
+              "sendTimedMessage": { "delay": 0, "message": "Ward's radioed. Her pressure's still dropping." }
+            },
+            {
+              "_comment": "135 s fix: the 135 s escalation text for a player off the ward, fired by timer bed2_135_reached (the condition is checked when the timer fires, not when the strike starts). Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_135_reached",
+              "condition": "value === true && globalVars.in_hospital_ward !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 0, "message": "Ward's radioed. Her pressure's still dropping." }
             }
           ]
         },
@@ -1769,7 +1856,7 @@ ops_escrow_bed4 = [
             {
               "eventPattern": "objective_task_completed:submit_database_flag",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 16000, "targetKnot": "on_backup_located", "skipIfGlobal": "ghost_backup_scene_seen", "message": "Did you notice your network blink just now? That was me. Answer me." }
+              "sendTimedMessage": { "delay": 16000, "targetKnot": "on_backup_located", "skipIfGlobal": "ghost_backup_scene_seen", "message": "Your field kit dropped for a second just now. That was me. Answer me." }
             },
 <%# Pass 4: the offer has to come BEFORE the console choice it is meant to change.
     It used to fire on initiate_backup_recovery, after the source was already locked
@@ -1908,9 +1995,38 @@ ops_escrow_bed4 = [
             {
               "_comment": "M1: nothing sent the post-decision scene. A refused or keys decision (paid_ransom is set in the same mapping as the decision, before its task completes) gets a text that opens it. Paid has its own text, which carries the same knot.",
               "eventPattern": "objective_task_completed:make_ransom_decision",
-              "condition": "!globalVars.paid_ransom",
+              "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering && !globalVars.bed2_arrested",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "So that is your decision made. I'd like a word about it, when you have a minute." }
+              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "So that's your decision made. Pick up." }
+            },
+<%# PX fix m14: the post-decision text names the route. Appended last: eventMappings are indexed. The first of these (above) is now the plain-offline case. %>
+            {
+              "_comment": "m14: keys route.",
+              "eventPattern": "objective_task_completed:make_ransom_decision",
+              "condition": "!globalVars.paid_ransom && globalVars.ghost_keys_used === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "You've used my keys. Now send what you promised." }
+            },
+            {
+              "_comment": "m14: combined recovery.",
+              "eventPattern": "objective_task_completed:make_ransom_decision",
+              "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && globalVars.ward_recovering === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "My own key drive and their offline keys. I wrote down that nobody here would think of that." }
+            },
+            {
+              "_comment": "m14: arrest known.",
+              "eventPattern": "objective_task_completed:make_ransom_decision",
+              "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering && globalVars.bed2_arrested === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "Mrs Hargreaves had arrested before you chose. Eight hours is too long for her." }
+            },
+            {
+              "_comment": "PX fix M8: the player took Ghost's deal and then kept the bundle in. Appended last: eventMappings are indexed.",
+              "eventPattern": "global_variable_changed:ghost_deal_broken",
+              "condition": "value === true && globalVars.ghost_keys_used === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "targetKnot": "post_decision_contact", "message": "You gave me your word. I kept my way back in." }
             }
           ]
         },
@@ -1963,6 +2079,15 @@ ops_escrow_bed4 = [
             {
               "eventPattern": "room_entered:conference_room",
               "setGlobal": { "in_conference_room": true }
+            }<%# PX part B W1: where the player is, for ward barks. Every other room entry clears it (a reload respawn counts as an entry). Appended last: eventMappings are indexed. %>
+<% %w[reception_lobby it_department server_room emergency_equipment_storage dr_kim_office conference_room security_office office_corridor staff_room ward_hall ward_vestibule ward_approach].each do |r| %>,
+            {
+              "eventPattern": "room_entered:<%= r %>",
+              "setGlobal": { "in_hospital_ward": false }
+            }<% end %>,
+            {
+              "eventPattern": "room_entered:hospital_ward",
+              "setGlobal": { "in_hospital_ward": true }
             }
           ]
         }
@@ -2166,7 +2291,7 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:ward_recovering",
-              "condition": "value === true && !globalVars.ward_nurse_ko && globalVars.backup_recovery_source !== 'combined_recovery'",
+              "condition": "value === true && !globalVars.ward_nurse_ko && globalVars.backup_recovery_source !== 'combined_recovery' && globalVars.in_hospital_ward === true",
               "onceOnly": true,
               "bark": "First monitors are coming back. Thank God.",
               "barkDelay": 3200
@@ -2205,22 +2330,22 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:bed2_arrested",
-              "condition": "value === true && !globalVars.ward_nurse_ko",
+              "condition": "value === true && !globalVars.ward_nurse_ko && globalVars.in_hospital_ward === true",
               "onceOnly": true,
               "bark": "She's arrested. Crash trolley, now!",
               "barkDelay": 200
             },
             {
               "eventPattern": "global_variable_changed:bed2_back",
-              "condition": "value === true && !globalVars.ward_nurse_ko",
+              "condition": "value === true && !globalVars.ward_nurse_ko && globalVars.in_hospital_ward === true",
               "onceOnly": true,
-              "bark": "We've got her back. Her pump was giving a tenth of her dose. I've swapped it.",
+              "bark": "We've got her back. I've swapped her pump.",
               "barkDelay": 500
             },
 <%# S7c setter for Raval's lights bark (see her list): no bark, no nurse guard. %>
             {
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.in_hospital_ward === true",
               "onceOnly": true,
               "fireOnlyWhenLoaded": true,
               "setGlobal": { "raval_lights_bark_done": true }
@@ -2237,37 +2362,37 @@ ops_escrow_bed4 = [
     per route; then Mrs Hargreaves's death on escrow alone after an arrest the player knew of. %>
             {
               "eventPattern": "global_variable_changed:restore_aftermath_shown",
-              "condition": "value === true && globalVars.slow_path_window_open === true && !globalVars.ward_recovering && !globalVars.ward_nurse_ko",
+              "condition": "value === true && globalVars.slow_path_window_open === true && !globalVars.ward_recovering && !globalVars.ward_nurse_ko && globalVars.in_hospital_ward === true",
               "onceOnly": true,
-              "bark": "Word is eight hours. Bay B's calling families.",
+              "bark": "Bay B's calling families in.",
               "barkDelay": 300
             },
             {
               "eventPattern": "global_variable_changed:restore_aftermath_shown",
-              "condition": "value === true && globalVars.paid_ransom === true && !globalVars.ward_nurse_ko && !globalVars.bed2_ward_busy",
+              "condition": "value === true && globalVars.paid_ransom === true && !globalVars.ward_nurse_ko && !globalVars.bed2_ward_busy && globalVars.in_hospital_ward === true",
               "onceOnly": true,
               "setGlobal": { "bay_b_death_told": true },
-              "bark": "Monitors are coming back. Too late for one of the two in Bay B. She died with her family beside her.",
+              "bark": "Too late for one of the two in Bay B. She died with her family beside her.",
               "barkDelay": 300
             },
             {
               "eventPattern": "global_variable_changed:restore_aftermath_shown",
-              "condition": "value === true && globalVars.ghost_keys_used === true && !globalVars.ward_nurse_ko && !globalVars.bed2_ward_busy",
+              "condition": "value === true && globalVars.ghost_keys_used === true && !globalVars.ward_nurse_ko && !globalVars.bed2_ward_busy && globalVars.in_hospital_ward === true",
               "onceOnly": true,
               "setGlobal": { "bay_b_death_told": true },
-              "bark": "Monitors are coming back. Too late for one of the two in Bay B. She died with her family beside her.",
+              "bark": "Too late for one of the two in Bay B. She died with her family beside her.",
               "barkDelay": 300
             },
             {
               "eventPattern": "global_variable_changed:restore_aftermath_shown",
-              "condition": "value === true && globalVars.ward_recovering === true && !globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_nurse_ko",
+              "condition": "value === true && globalVars.ward_recovering === true && !globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_nurse_ko && globalVars.in_hospital_ward === true",
               "onceOnly": true,
-              "bark": "Word is four hours. Bay B's calling families.",
+              "bark": "Bay B's calling families in.",
               "barkDelay": 300
             },
             {
               "eventPattern": "global_variable_changed:patient_bed2_deceased",
-              "condition": "value === true && !globalVars.ward_nurse_ko",
+              "condition": "value === true && !globalVars.ward_nurse_ko && globalVars.in_hospital_ward === true",
               "onceOnly": true,
               "bark": "Mrs Hargreaves has died. After the arrest we couldn't keep her pressure up without the monitors.",
               "barkDelay": 300
@@ -2277,7 +2402,7 @@ ops_escrow_bed4 = [
               "eventPattern": "room_entered:hospital_ward",
               "condition": "globalVars.restore_aftermath_shown === true && globalVars.paid_ransom === true && !globalVars.bay_b_death_told && !globalVars.ward_nurse_ko && !globalVars.bed2_ward_busy",
               "onceOnly": true,
-              "bark": "Monitors are coming back. Too late for one of the two in Bay B. She died with her family beside her.",
+              "bark": "They've drawn the curtains in Bay B. Her family's in there with her.",
               "barkDelay": 300
             },
             {
@@ -2285,7 +2410,24 @@ ops_escrow_bed4 = [
               "eventPattern": "room_entered:hospital_ward",
               "condition": "globalVars.restore_aftermath_shown === true && globalVars.ghost_keys_used === true && !globalVars.bay_b_death_told && !globalVars.ward_nurse_ko && !globalVars.bed2_ward_busy",
               "onceOnly": true,
-              "bark": "Monitors are coming back. Too late for one of the two in Bay B. She died with her family beside her.",
+              "bark": "They've drawn the curtains in Bay B. Her family's in there with her.",
+              "barkDelay": 300
+            },
+            {
+              "_comment": "PX part B M9: combined route, the first Bay B death, told on the ward. Its setGlobal is meant to be blocked off the ward (HaX relays; the catch-up below plays on entry). Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bay_b_cr_death",
+              "condition": "value === true && !globalVars.ward_nurse_ko && !globalVars.bed2_ward_busy && globalVars.in_hospital_ward === true",
+              "onceOnly": true,
+              "setGlobal": { "bay_b_death_told": true },
+              "bark": "Bay B's just rung. We've lost the first of the two. Her daughter got here in time.",
+              "barkDelay": 300
+            },
+            {
+              "_comment": "PX part B M9: catch-up on the next ward entry, the drawn curtains. Appended last (indexed).",
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.bay_b_cr_death === true && !globalVars.bay_b_death_told && !globalVars.ward_nurse_ko && !globalVars.bed2_ward_busy",
+              "onceOnly": true,
+              "bark": "They've drawn the curtains in Bay B. Her daughter's in there with her.",
               "barkDelay": 300
             }
           ]
@@ -2353,14 +2495,14 @@ ops_escrow_bed4 = [
     loads). She covers Doyle's pump lines when Doyle is down (ward_nurse_ko). %>
             {
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
-              "condition": "value === true && !globalVars.raval_ko",
+              "condition": "value === true && !globalVars.raval_ko && globalVars.in_hospital_ward === true",
               "onceOnly": true,
               "bark": "Main lights are gone on Three. Emergency only.",
               "barkDelay": 2500
             },
             {
               "eventPattern": "global_variable_changed:bed2_arrested",
-              "condition": "value === true && !globalVars.raval_ko",
+              "condition": "value === true && !globalVars.raval_ko && globalVars.in_hospital_ward === true",
               "onceOnly": true,
               "bark": "Compressions. Go.",
               "barkDelay": 1800
@@ -2419,6 +2561,34 @@ ops_escrow_bed4 = [
               "eventPattern": "room_entered:hospital_ward",
               "condition": "globalVars.bed4_manually_stabilised === true && !globalVars.patient_bed4_deceased && !globalVars.raval_ko",
               "patrolOverride": { "targetTile": { "x": 4, "y": 8 }, "speed": 150, "stopOnArrival": true }
+            },
+            {
+              "_comment": "PX part B M10: RETIRED in place (135 s fix). The condition needed the player on the ward when the strike armed (about 5 s after flag 4, in the server room), so the bark was never scheduled. Replaced by the twin on global_variable_changed:bed2_135_reached, appended last. Index kept.",
+              "eventPattern": "global_variable_changed:bed2_pump_hijacked",
+              "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway && !globalVars.raval_ko && globalVars.in_hospital_ward === true && value !== true",
+              "delayMs": 135000,
+              "bark": "Her pressure's still dropping. Sister, she's not going to hold this.",
+              "barkDelay": 200
+            },
+            {
+              "_comment": "PX part B M6(b): the strike pulls Raval off her round to Bed 2, so the ward looks wrong to a player who walks in. Skipped while she is bagging Mr Pryce. Not onceOnly (her lights bark holds the onceOnly on this event). Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_pump_hijacked",
+              "condition": "value === true && !globalVars.raval_ko && !globalVars.bed4_manually_stabilised",
+              "fireOnlyWhenLoaded": true,
+              "patrolOverride": { "targetTile": { "x": 9, "y": 4 }, "speed": 150, "stopOnArrival": true }
+            },
+            {
+              "_comment": "PX part B M6(b): the same on entry while the strike runs (first load, or a reload: a patrolOverride stop is not saved). Appended last (indexed).",
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.bed2_crisis_live === true && !globalVars.raval_ko && !globalVars.bed4_manually_stabilised",
+              "patrolOverride": { "targetTile": { "x": 9, "y": 4 }, "speed": 150, "stopOnArrival": true }
+            },
+            {
+              "_comment": "135 s fix: Raval's 135 s escalation bark on the ward, fired by timer bed2_135_reached. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_135_reached",
+              "condition": "value === true && globalVars.in_hospital_ward === true && !globalVars.raval_ko",
+              "bark": "Her pressure's still dropping. Sister, she's not going to hold this.",
+              "barkDelay": 200
             }
           ]
         },
@@ -2508,7 +2678,7 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:ward_recovering",
-              "condition": "value === true && !globalVars.patient_bed2_ko && globalVars.backup_recovery_source !== 'combined_recovery'",
+              "condition": "value === true && !globalVars.patient_bed2_ko && globalVars.backup_recovery_source !== 'combined_recovery' && globalVars.in_hospital_ward === true && !globalVars.bed2_arrested",
               "onceOnly": true,
               "bark": "...there's me screen. There it is.",
               "barkDelay": 2500
@@ -2552,7 +2722,7 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:patient_bed4_deceased",
-              "condition": "value === true && !globalVars.patient_bed5_ko",
+              "condition": "value === true && !globalVars.patient_bed5_ko && globalVars.in_hospital_ward === true",
               "onceOnly": true,
               "bark": "...he's gone quiet. Oh, no. No. You were right there.",
               "barkDelay": 1200
@@ -2566,10 +2736,18 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:ward_recovering",
-              "condition": "value === true && !globalVars.patient_bed5_ko && globalVars.backup_recovery_source !== 'combined_recovery'",
+              "condition": "value === true && !globalVars.patient_bed5_ko && globalVars.backup_recovery_source !== 'combined_recovery' && globalVars.in_hospital_ward === true",
               "onceOnly": true,
-              "bark": "The monitors are coming up. All down the row. Thank God.",
+              "bark": "Mr Pryce's numbers are back on the screen. Thank God.",
               "barkDelay": 2000
+            },
+            {
+              "_comment": "PX part B M11(b): the change at Bed 2, on the player's next walk onto the ward after her death. No setGlobal. Appended last (indexed).",
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.patient_bed2_deceased === true && !globalVars.patient_bed5_ko",
+              "onceOnly": true,
+              "bark": "They've drawn the curtain round Mrs Hargreaves.",
+              "barkDelay": 1500
             }
           ]
         }
@@ -2718,6 +2896,14 @@ ops_escrow_bed4 = [
 <%   end
    end %>
             {
+              "condition": "globalVars.restore_aftermath_shown && globalVars.ward_recovering && globalVars.bay_b_cr_death && globalVars.bed2_arrested",
+              "value": <%= ops_board_after.call("Both key sets: wards back ~10:30", [ops_bay_b_cr_one, ops_fast_bed2]).to_json %>
+            },
+            {
+              "condition": "globalVars.restore_aftermath_shown && globalVars.ward_recovering && globalVars.bay_b_cr_death",
+              "value": <%= ops_board_after.call("Both key sets: wards back ~10:30", [ops_bay_b_cr_one]).to_json %>
+            },
+            {
               "condition": "globalVars.restore_aftermath_shown && globalVars.ward_recovering && globalVars.bed2_arrested",
               "value": <%= ops_board_after.call("Both key sets: wards back ~10:30", [ops_bay_b_two, ops_fast_bed2]).to_json %>
             },
@@ -2834,6 +3020,7 @@ ops_escrow_bed4 = [
           "text": "BED 2 MONITOR (local, not networked)\n\nBP 118/70 · HR 91 · steady",
           "textVariants": [
             { "condition": "globalVars.patient_bed2_deceased", "value": "BED 2 MONITOR (local, not networked)\n\nNo trace. Leads disconnected." },
+            { "condition": "globalVars.bed2_failing", "value": "BED 2 MONITOR (local, not networked)\n\nPost-arrest. BP 74/40, falling. Obs by hand every 5 min." },
             { "condition": "globalVars.bed2_back", "value": "BED 2 MONITOR (local, not networked)\n\nPost-arrest. BP 90/52 on manual support." },
             { "condition": "globalVars.bed2_arrested", "value": "BED 2 MONITOR (local, not networked)\n\nNo output. The crash team are working on her." },
             { "condition": "globalVars.bed2_crisis_over", "value": "BED 2 MONITOR (local, not networked)\n\nBP 104/62, rising." },
@@ -2931,6 +3118,15 @@ ops_escrow_bed4 = [
               "onceOnly": true,
               "delayMs": 6000,
               "needs": { "print": { "producer": "it_photocopier", "forget": true } }
+            },
+            {
+              "_comment": "PX part B M7: the player pulls an unlogged lead out of Gary's cabinet in front of him. Sets gary_said_port17 so his hub line does not repeat it. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:ghost_clinical_cut",
+              "condition": "value === true && globalVars.bed2_crisis_live === true && !globalVars.gary_ko",
+              "onceOnly": true,
+              "setGlobal": { "gary_said_port17": true },
+              "bark": "That's not one of mine. Who put that in my cabinet?",
+              "barkDelay": 800
             }
           ],
           "puzzle_graph_actions": [
@@ -3478,7 +3674,7 @@ ops_escrow_bed4 = [
               },
               {
                 "id": "ghost_keys",
-                "name": "Attacker's Free Keys",
+                "name": "Transmitted Keys (the Deal)",
                 "compromised": false,
                 "etaHours": 1,
                 "needs": ["manifest"],
@@ -3982,8 +4178,9 @@ ops_escrow_bed4 = [
               "disableClose": true
             },
             {
+              "_comment": "PX live 3b: retired in place; Reeves stays seated in the boardroom after arrest/handover (ink + Val bark). Index kept.",
               "eventPattern": "global_variable_changed:insider_asset_arrested",
-              "condition": "value === true && !globalVars.insider_hostile",
+              "condition": "value === true && !globalVars.insider_hostile && value !== true",
               "onceOnly": true,
               "setVisible": false
             },
@@ -4006,6 +4203,15 @@ ops_escrow_bed4 = [
               "eventPattern": "room_entered:conference_room",
               "condition": "globalVars.insider_asset_escaped === true",
               "setVisible": false
+            },
+<%# PX fix M1: Reeves speaks first when the player enters the boardroom after the badge flag (flag 4), so the badge, the rota and the safe are not needed to meet him. Appended last (indexed). start routes to cover_friendly the first time and cover_return after. %>
+            {
+              "_comment": "PX fix M1: Reeves opens the cover conversation the first time the player enters the boardroom holding the badge number, unless the ambush, the send or the strike is under way.",
+              "eventPattern": "room_entered:conference_room",
+              "condition": "globalVars.insider_badge_id_found === true && !globalVars.insider_identified && !globalVars.insider_confronted && !globalVars.awaiting_ambush && !globalVars.mission_complete && !globalVars.relay_decision_sent && !globalVars.bed2_crisis_live && !globalVars.night_security_supervisor_ko",
+              "onceOnly": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "start"
             }
           ]
         }
@@ -4303,8 +4509,6 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:cover_burned",
               "condition": "value === true",
               "onceOnly": true,
-              "bark": "Control just rang. Says there's no consultant booked.",
-              "barkDelay": 1200,
               "setPatrolSpeed": 62,
               "setDwellMultiplier": 0.4,
               "targetKnot": "cover_challenge"
@@ -4324,6 +4528,14 @@ ops_escrow_bed4 = [
               "targetKnot": "on_server_room_access",
               "conversationMode": "person-chat",
               "onceOnly": true
+            },
+            {
+              "_comment": "PX part B m12: Reeves arrested or handed over; the player's next pass of the corridor. SAFETYNET rang the security desk, so Val knows. No setGlobal. Appended last (indexed).",
+              "eventPattern": "room_entered:office_corridor",
+              "condition": "globalVars.insider_asset_arrested === true && !globalVars.guard_knocked_out && !globalVars.mission_complete",
+              "onceOnly": true,
+              "bark": "Your people rang the desk about Mr Reeves. I'll keep this corridor shut till they get here.",
+              "barkDelay": 600
             }
           ],
           "itemsHeld": [
@@ -4724,6 +4936,16 @@ ops_escrow_bed4 = [
       "showCountdown": true
     },
     {
+      "id": "bed2_135_reached",
+      "label": "135 s into the Ward 3 pump window",
+      "delayMs": 135000,
+      "startOnGlobal": "bed2_pump_hijacked",
+      "cancelOnGlobal": "bed2_pump_reset",
+      "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway && !globalVars.raval_ko",
+      "setGlobal": { "bed2_135_reached": true },
+      "showCountdown": false
+    },
+    {
       "id": "bed2_reset_by_hand",
       "label": "Doyle resets Bed 2's pump",
       "delayMs": 8000,
@@ -4754,7 +4976,7 @@ ops_escrow_bed4 = [
     {
       "id": "bed2_found_by_hand",
       "label": "The ward finds Bed 2's pump",
-      "delayMs": 90000,
+      "delayMs": 60000,
       "startOnGlobal": "ghost_clinical_cut",
       "cancelOnGlobal": "bed2_pump_reset",
       "condition": "globalVars.bed2_crisis_live",
@@ -4783,6 +5005,15 @@ ops_escrow_bed4 = [
       "delayMs": 60000,
       "startOnGlobal": "ransom_decision_made",
       "setGlobal": { "restore_aftermath_shown": true },
+      "showCountdown": false
+    },
+    {
+      "id": "bay_b_cr_first_death",
+      "label": "Bay B loses the first of two (combined route)",
+      "delayMs": 30000,
+      "startOnGlobal": "restore_aftermath_shown",
+      "condition": "globalVars.ward_recovering && !globalVars.paid_ransom && !globalVars.ghost_keys_used",
+      "setGlobal": { "bay_b_cr_death": true },
       "showCountdown": false
     },
     {
@@ -4848,6 +5079,10 @@ ops_escrow_bed4 = [
     "ransomware_deployed": true,
     "agent_0x99_contacted": false,
     "in_conference_room": false,
+    "in_hospital_ward": false,
+    "bed2_failing": false,
+    "bay_b_cr_death": false,
+    "gary_said_port17": false,
     "dr_kim_met": false,
 
     "paid_ransom": false,
@@ -4992,6 +5227,9 @@ ops_escrow_bed4 = [
     "insider_identified": false,
     "insider_confronted": false,
     "relay_closed": false,
+    "relay_opened": false,
+    "relay_decision_sent": false,
+    "ghost_deal_broken": false,
     "insider_hostile": false,
     "insider_asset_arrested": false,
     "insider_asset_escaped": false,
@@ -5008,6 +5246,7 @@ ops_escrow_bed4 = [
     "ghost_strike_go": false,
     "bed2_pump_hijacked": false,
     "bed2_crisis_live": false,
+    "bed2_135_reached": false,
     "bed2_ward_busy": false,
     "bed2_crisis_over": false,
     "bed2_pump_isolated": false,

@@ -38,7 +38,8 @@ test('Reeves naming gate: needs the badge number, the burn, and the post log or 
     assert.ok(!hasNaming(open(reevesSrc, 'cover_hub', { ...base, read_night_rota: true, insider_identified: true })), 'not twice');
     // no hand-over: nothing on the hub names him without the evidence
     const bare = open(reevesSrc, 'cover_hub', { ...base });
-    assert.ok(!bare.labels().some((t) => /SC-4471/.test(t)));
+    // PX fix M1: the badge-only slot is now "SC-4471. Whose badge is that?" (a deflection); the naming choice is the only accusation.
+    assert.ok(!bare.labels().some((t) => t.includes(NAMING)));
     assert.match(reevesInk, /VAR read_night_rota/);
 });
 
@@ -66,7 +67,7 @@ test('Reeves confrontation: trimmed lines are gone, the kept ones stay', () => {
     assert.match(walk.out.text, /no consultant booked\. That was all\./);
     assert.match(walk.out.text, /I removed your standing\./);
     assert.match(all, /I stood outside that boardroom/);
-    assert.match(all, /They built it\. I only stopped it being invisible\./);
+    assert.match(all, /The board built it\. I only stopped it being invisible\./);
 });
 
 test('Kim hub: the vote advice is hidden once the ransom decision is made', () => {
@@ -98,9 +99,32 @@ test('Kim fire_drill: one line, keeps the evidence flag, accusing her stays reac
 
 // m02 S9 mop-up (b): once the night rota is read, Reeves no longer asks for a badge number he can be asked for.
 test('Reeves hub: "What badge number" is hidden once the night rota or the post log is read', () => {
-    const ASK = 'What badge number do you carry on this post?';
+    const ASK = 'SC-4471. Whose badge is that?';
     const has = (v) => open(reevesSrc, 'cover_hub', { insider_badge_id_found: true, ...v }).labels().some((t) => t.includes(ASK));
     assert.ok(has({}), 'shown with nothing read');
     assert.ok(!has({ read_night_rota: true }), 'hidden after the rota');
     assert.ok(!has({ inspected_asset_post: true }), 'hidden after the post log');
+    assert.ok(!has({ reeves_safe_opened: true }), 'hidden after the safe form');
+    assert.ok(!has({ insider_identified: true }), 'hidden once he is named');
+});
+
+// PX live 3b: Reeves stays seated in the boardroom after arrest/handover. The old mapping on
+// insider_asset_arrested hid him; it is retired in place (eventMappings are append-only, indexed).
+// Set M02_SCENARIO to a mutated copy to prove the assertion bites.
+test('Reeves is not hidden by insider_asset_arrested: the retired mapping can never fire', () => {
+    const erb = readFileSync(process.env.M02_SCENARIO || join(root, 'scenarios/m02_ransomed_trust/scenario.json.erb'), 'utf8');
+    const re = /\{[^{}]*"eventPattern": "global_variable_changed:insider_asset_arrested"[^{}]*\}/g;
+    const found = [...erb.matchAll(re)].map((m) => JSON.parse(m[0]));
+    assert.equal(found.length, 1, 'the mapping object stays in place (index kept)');
+    const m = found[0];
+    assert.match(m._comment, /retired in place/);
+    const fires = (value, arrested, hostile) => new Function('value', 'globalVars', `return (${m.condition});`)(value, { insider_asset_arrested: arrested, insider_hostile: hostile });
+    for (const value of [true, false, undefined]) {
+        for (const arrested of [true, false]) {
+            for (const hostile of [true, false]) {
+                assert.ok(!fires(value, arrested, hostile), `fires for value=${value} arrested=${arrested} hostile=${hostile}`);
+            }
+        }
+    }
+    assert.match(m.condition, /^[\w\s.!=&]+$/, 'only && ! === !== allowed');
 });

@@ -72,9 +72,12 @@ VAR ransom_decision_made = false
 VAR paid_ransom = false
 VAR ghost_keys_used = false
 // local: each greeting plays once; gary_leaving silences the way-out pass through gary_news
-VAR gary_said_port17 = false
+VAR gary_said_port17 = false // Synced scenario global: PX part B M7, his bark on the pull
+VAR ward_recovering = false // Synced scenario global
 VAR gary_said_decision = false
 VAR gary_leaving = false
+VAR gary_box_said = false            // local: the grey box line plays once
+VAR ghost_device_taken = false       // Synced scenario global: the player already holds Ghost's device
 
 // ===========================================
 // ENTRY
@@ -97,7 +100,11 @@ VAR gary_leaving = false
 // before the opening, so an Esc and a reload at these choices bring the opening back
 // instead of skipping to the hub.
 
-Narrator: Two dead terminals, a cold mug with a skin on it, and a printed stack of his own emails squared up beside the keyboard.
+{on_cabinet_picked:
+    Gary Whitlock: Now you've had a go at my cabinet. Who are you, then?
+- else:
+    Narrator: Two dead terminals, a cold mug with a skin on it, and a printed stack of his own emails squared up beside the keyboard.
+}
 
 Gary Whitlock: If you're head office, the answer's still no. I can't "just restore from backup". The backup's the bit they encrypted. #delivery: offhand, half his attention elsewhere
 
@@ -246,6 +253,10 @@ Gary Whitlock: And when the write-up says the administrator failed to maintain h
     ~ radio_burn_heard = true
     Narrator: Gary's radio crackles. Security control: a visitor claiming a booking, no booking on record. Anyone sees them, call it in.
     Gary Whitlock: That'll be you, then.
+}
+{not gary_box_said and not ghost_device_taken:
+    ~ gary_box_said = true
+    Gary Whitlock: And that grey box over there isn't ours. It's been blinking since three.
 }
 -> gary_news ->
 + {not gave_keycard} [I need into the server room. What's it going to take?]
@@ -729,8 +740,6 @@ Gary Whitlock: They've written the ending before the generators have even run ou
 // ===========================================
 
 === the_lanyard ===
-Gary Whitlock: Somebody's pulled your booking.
-
 Gary Whitlock: Everything's down. So somebody picked up a phone and said words.
 
 {gary_influence >= 15:
@@ -955,7 +964,7 @@ Gary Whitlock: Get out.
 - gave_keycard and ghost_clinical_cut and not gary_said_port17:
     ~ gary_said_port17 = true
     ~ hub_quiet = true
-    Gary Whitlock: Port seventeen. That lead was never mine, and it was sat in my cabinet.
+    Gary Whitlock: Port seventeen. I've been through the patch log twice. Nobody logged that lead.
 - gave_keycard and ransom_decision_made and paid_ransom and not gary_said_decision:
     ~ gary_said_decision = true
     ~ hub_quiet = true
@@ -967,7 +976,11 @@ Gary Whitlock: Get out.
 - gave_keycard and ransom_decision_made and not paid_ransom and not ghost_keys_used and not gary_said_decision:
     ~ gary_said_decision = true
     ~ hub_quiet = true
-    Gary Whitlock: They're restoring with my offline keys and nobody was paid. First time anyone's been glad I kept them.
+    {ward_recovering:
+        Gary Whitlock: My offline keys checking their own drive, host by host. Wish I'd thought of that.
+    - else:
+        Gary Whitlock: They're restoring with my offline keys and nobody was paid. First time anyone's been glad I kept them.
+    }
 }
 ->->
 

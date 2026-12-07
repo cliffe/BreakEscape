@@ -184,9 +184,12 @@ function tagsOf(knot, vars = {}) {
     return tags;
 }
 
-test('A11: both relay endings (send, stay quiet) set relay_closed', () => {
+test('A11: both relay endings (send, stay quiet) set relay_decision_sent, and the close sets relay_closed', () => {
+    // PX fix M3: the send and the no-send no longer close the relay; the player's own Close does.
     for (const knot of ['do_upload', 'do_stay_quiet']) {
         const tags = tagsOf(knot);
-        assert.ok(tags.includes('set_global:relay_closed:true'), `${knot} sets relay_closed, got ${JSON.stringify(tags)}`);
+        assert.ok(tags.includes('set_global:relay_decision_sent:true'), `${knot} sets relay_decision_sent, got ${JSON.stringify(tags)}`);
+        assert.ok(!tags.includes('set_global:relay_closed:true'), `${knot} leaves the close to the player`);
     }
+    assert.ok(tagsOf('close_decision').includes('set_global:relay_closed:true'));
 });

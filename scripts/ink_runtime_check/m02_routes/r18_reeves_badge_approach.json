@@ -1,0 +1,39 @@
+{
+ "globals": {
+  "insider_badge_id_found": true
+ },
+ "steps": [
+  {
+   "note": "r18: Reeves, entered after the badge flag (PX fix M1): the badge question names SC-4471 without the rota, then a return opens with 'Still here.'"
+  },
+  {
+   "talk": "asset",
+   "knot": "start",
+   "picks": [
+    "SC-4471. Whose badge is that?"
+   ]
+  },
+  {
+   "said": [
+    "He doesn't look at the relay",
+    "badge numbers and all",
+    "You'll be the consultant"
+   ],
+   "notSaid": [
+    "The one security issued me"
+   ]
+  },
+  {
+   "talk": "asset",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "Still here."
+   ],
+   "notSaid": [
+    "You'll be the consultant"
+   ]
+  }
+ ]
+}

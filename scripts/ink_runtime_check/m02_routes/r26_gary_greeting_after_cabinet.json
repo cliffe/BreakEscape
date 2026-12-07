@@ -1,0 +1,93 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "r26: Gary's first meeting after the player picked his cabinet first (PX fix R1 m9). The same story keeps the visit count of on_cabinet_picked, so he opens on the cabinet instead of the narration, and the opening choices still set met_gary."
+  },
+  {
+   "talk": "gary",
+   "knot": "on_cabinet_picked",
+   "picks": [
+    "It is."
+   ]
+  },
+  {
+   "talk": "gary",
+   "knot": "start",
+   "picks": [
+    "Seven times"
+   ]
+  },
+  {
+   "said": [
+    "Now you've had a go at my cabinet. Who are you, then?",
+    "If you're head office"
+   ],
+   "notSaid": [
+    "Two dead terminals"
+   ]
+  },
+  {
+   "note": "met_gary is set (ink-local): a second talk in the same story goes to the hub, not the opening."
+  },
+  {
+   "talk": "gary",
+   "knot": "start"
+  },
+  {
+   "notSaid": [
+    "If you're head office",
+    "Now you've had a go"
+   ]
+  },
+  {
+   "note": "A player who did not touch the cabinet first gets the narration, and the grey box line once, in the ask (not in the opener)."
+  },
+  {
+   "set": {
+    "met_gary": false
+   }
+  },
+  {
+   "talk": "gary",
+   "knot": "start",
+   "reload": "wipe",
+   "picks": [
+    "Seven times",
+    "Six months ignored"
+   ]
+  },
+  {
+   "said": [
+    "Two dead terminals",
+    "grey box over there"
+   ],
+   "notSaid": [
+    "Now you've had a go"
+   ]
+  },
+  {
+   "note": "A player who already holds Ghost's device never hears the box line."
+  },
+  {
+   "set": {
+    "ghost_device_taken": true,
+    "met_gary": false
+   }
+  },
+  {
+   "talk": "gary",
+   "knot": "start",
+   "reload": "wipe",
+   "picks": [
+    "Seven times",
+    "Six months ignored"
+   ]
+  },
+  {
+   "notSaid": [
+    "grey box over there"
+   ]
+  }
+ ]
+}

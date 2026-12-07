@@ -10,7 +10,7 @@
 // Route file: { "globals": {...}, "imports": {...}, "steps": [ step, ... ] } where a step is one of
 //   {"note": "..."}                          a heading in the output
 //   {"set": {...}}                           globals the engine would set
-//   {"talk": "press"} is the press terminal (S10b); the others are briefing, debrief, phone, gary (Gary Whitlock, slice 6), kim (Dr Kim, 4D), doyle (Sister Doyle, 4A)
+//   {"talk": "press"} is the press terminal (S10b); the others are briefing, debrief, phone, gary (Gary Whitlock, slice 6), kim (Dr Kim, 4D), doyle (Sister Doyle, 4A), ghost (the Ghost phone chat), asset (Graham Reeves)
 //   {"talk": "briefing", "knot": "opt", "picks": ["substr", 0, ...], "reload": true|"page"|"wipe"}
 //   {"expect": {"global": value, ...}}       assert globals
 //   {"maxRun": 9}                            assert the longest run without a choice so far is <= 9
@@ -27,7 +27,7 @@ const REPO = path.resolve(__dirname, '../../..');
 const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'));
 const MISSION = 'scenarios/m02_ransomed_trust';
 const DIR = path.join(REPO, MISSION, 'ink');
-const FILES = { briefing: 'm02_opening_briefing', debrief: 'm02_closing_debrief', phone: 'm02_phone_agent0x99', press: 'm02_object_press_terminal', gary: 'm02_npc_gary_whitlock', kim: 'm02_npc_sarah_kim', doyle: 'm02_npc_ward_nurse' };
+const FILES = { briefing: 'm02_opening_briefing', debrief: 'm02_closing_debrief', phone: 'm02_phone_agent0x99', press: 'm02_object_press_terminal', gary: 'm02_npc_gary_whitlock', kim: 'm02_npc_sarah_kim', doyle: 'm02_npc_ward_nurse', ghost: 'm02_phone_ghost', asset: 'm02_npc_asset' };
 
 // Plan step 5: one binding for every renderer. Renders through the server's BreakEscape::ScenarioBinding.
 const RUBY = `print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))`;
@@ -115,6 +115,8 @@ for (const step of route.steps) {
     if (exited && !picks.length) { out('  [chat closes]'); break; }
     const ch = s.currentChoices.map(c => c.text);
     heard.push(...ch.map(c => `[choice] ${c}`));
+    // a tag written on a choice line is checkable as "[choice-tag] <tag>" (PX fix R1 M5)
+    s.currentChoices.forEach(c => (c.tags || []).forEach(tg => heard.push(`[choice-tag] ${tg}`)));
     if (!picks.length) { ch.forEach((c, j) => out(`     [${j}] ${c}`)); out('  [stopped: no pick]'); break; }
     const p = picks.shift(); const idx = typeof p === 'number' ? p : ch.findIndex(c => c.toLowerCase().includes(String(p).toLowerCase()));
     if (idx < 0 || idx >= ch.length) { ch.forEach((c, j) => out(`     [${j}] ${c}`)); out(`  [pick not found: ${p}]`); fail(); break; }

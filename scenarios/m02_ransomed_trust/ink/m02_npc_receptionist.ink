@@ -47,6 +47,11 @@ VAR bernie_key_withheld = false // Synced: set at the refusal in offer_key
 VAR bernie_gave_key = false // Synced: set when the key changes hands
 VAR has_countersigned_badge = false // Synced: the player has picked up Kim's countersigned badge
 VAR it_door_open = false // Synced: the IT door has been opened (any route)
+VAR ransom_decision_made = false // Synced scenario global
+VAR ward_recovering = false // Synced scenario global
+VAR paid_ransom = false // Synced scenario global
+VAR ghost_keys_used = false // Synced scenario global
+VAR bernie_said_decision = false
 
 // ===========================================
 // ENTRY
@@ -384,7 +389,20 @@ Bernie Nwosu: I signed you in. That's on the page. That's what I've got.
     {cover_burned and not cover_restored and not cover_burned_entry and not met_after_burn:
         -> cover_burned_entry
     }
-    Bernie Nwosu: {&Back already. What's broken now?|Go on, then.|What do you need?}
+    {
+    - ransom_decision_made and not bernie_said_decision:
+        ~ bernie_said_decision = true
+        {
+        - paid_ransom or ghost_keys_used:
+            Bernie Nwosu: Switchboard's lit up. The wards are ringing down to say their screens are back.
+        - ward_recovering:
+            Bernie Nwosu: Four more hours on paper, they're saying. I'll keep the phones going.
+        - else:
+            Bernie Nwosu: Eight more hours on paper, they're saying. I'll keep the phones going.
+        }
+    - else:
+        Bernie Nwosu: {&Back already. What's broken now?|Go on, then.|What do you need?}
+    }
 }
 + {cover_burned and not cover_restored and bernie_trusts_player} [Say that to security control. On the record, under your own name.]
     -> bernie_vouches
@@ -431,7 +449,7 @@ Bernie Nwosu: A man came in at four looking for his wife. I walked him round thr
     ~ hub_quiet = true
     -> hub
 
-+ [Then let's give it its memory back.]
++ [Then let's get your systems back.]
     ~ bernie_influence += 1
     # influence_increased
     Bernie Nwosu: You say that like it's a thing a person can do.

@@ -1,0 +1,13 @@
+{
+  "key": "b0cad0ad427dd197b7762600311da2b9",
+  "npc": "narrator",
+  "text": "He doesn't look at the relay. He looks at the door.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T06:23:02Z"
+}

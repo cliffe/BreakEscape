@@ -36,7 +36,7 @@ module BreakEscape
     test "the opening lines resolve as voiced, as their own text" do
       ['You found it.',
        'You call yourself a security consultant, but I know SAFETYNET, and I\'ve been watching since you arrived.',
-       'It went on this network six weeks ago, during a fire drill. It\'s been listening ever since.'].each do |text|
+       'I put a box on this network six weeks ago, during a fire drill. It\'s been listening ever since.'].each do |text|
         result = resolve(text)
         assert_nil result.error, "#{text}: #{result.error}"
         assert_equal text, result.line

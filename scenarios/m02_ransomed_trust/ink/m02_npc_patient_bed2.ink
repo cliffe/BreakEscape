@@ -23,6 +23,8 @@ VAR bed2_back = false
 // only (her own bark "there's me screen" plays on those), so her screen remarks follow them.
 VAR paid_ransom = false
 VAR ghost_keys_used = false
+// PX part B M11: synced scenario global, set at an offline decision made after a warned arrest. She will die.
+VAR bed2_failing = false // Synced scenario global
 
 === start ===
 {patient_bed2_deceased:
@@ -41,7 +43,11 @@ VAR ghost_keys_used = false
     -> DONE
 }
 {patient_bed2_state == "critical":
-    Narrator: Mrs Hargreaves is asleep. The pump beside her is back on its set rate.
+    {bed2_failing:
+        Narrator: Mrs Hargreaves is grey against the pillow. Her pressure is written on the chart every five minutes, each number lower.
+    - else:
+        Narrator: Mrs Hargreaves is asleep. The pump beside her is back on its set rate.
+    }
     #exit_conversation
     -> DONE
 }
@@ -92,7 +98,11 @@ Mrs Hargreaves: Three weeks I've watched it.
 - else:
     {
     - patient_bed2_state == "critical":
-        Narrator: Mrs Hargreaves is asleep. The pump beside her is back on its set rate.
+        {bed2_failing:
+            Narrator: Mrs Hargreaves is grey against the pillow. Her pressure is written on the chart every five minutes, each number lower.
+        - else:
+            Narrator: Mrs Hargreaves is asleep. The pump beside her is back on its set rate.
+        }
         #exit_conversation
         -> DONE
     - bed2_saved_at_bed or bed2_found_by_doyle:

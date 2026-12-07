@@ -261,5 +261,5 @@ test("HaX: one route text per decision mapping at 20 s, after Kim's 18 s texts; 
     const hold = SC.timers.find(t => t.id === 'restore_aftermath')?.delayMs;
     assert.ok(hold > 0, 'the relay hold timer exists');
     assert.ok(pointer[0].sendTimedMessage.delay > hold, "pointer lands after the relay's 60 s hold");
-    assert.equal(pointer[0].sendTimedMessage.skipIfGlobal, 'relay_closed');
+    assert.equal(pointer[0].sendTimedMessage.skipIfGlobal, 'relay_opened'); // PX fix M13: silent once the relay has been opened, not closed
 });

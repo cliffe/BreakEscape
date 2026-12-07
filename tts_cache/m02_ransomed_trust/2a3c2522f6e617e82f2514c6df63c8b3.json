@@ -1,0 +1,13 @@
+{
+  "key": "2a3c2522f6e617e82f2514c6df63c8b3",
+  "npc": "security_guard_patrol",
+  "text": "Whatever you did in the server room, it's my name on the door log.",
+  "voice": "Leda",
+  "style": "Hospital security officer on nights. Consistent Liverpool / Scouse accent throughout. Warm and quick with a joke until the moment she isn't -- then completely immovable. Not stupid, not a jobsworth, genuinely believes the corridor is her responsibility.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T06:23:35Z"
+}

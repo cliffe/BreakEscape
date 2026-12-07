@@ -328,7 +328,10 @@ test('save from before the build: the once-only HaX mappings stay spent, the app
         if (b.onceOnly) assert.equal(fires, false, `${b.eventPattern} (index ${i}) does not fire again`);
     }
     assert.ok(added.length >= 4);
-    for (const { a, fires } of added) assert.equal(fires, true, `appended mapping ${a.eventPattern} is not blocked by the old save`);
+    // PX fix M5 retired the HaX device pointer with a never-true condition: an appended mapping may be dead, never half-live.
+    // The 135 s fix retired the two old delayed 135 s mappings the same way (a trailing `value !== true`).
+    const retired = a => /!globalVars\.ghost_device_taken && globalVars\.ghost_device_taken === true/.test(a.condition || '') || /&& value !== true$/.test(a.condition || '');
+    for (const { a, fires } of added.filter(x => !retired(x.a))) assert.equal(fires, true, `appended mapping ${a.eventPattern} is not blocked by the old save`);
 });
 
 // ---------------------------------------------------------------- Kim's badge, old and new games

@@ -34,7 +34,7 @@ const doyle = Object.values(SC.rooms).flatMap(rm => rm.npcs || []).find(n => n.i
 const mapping = doyle.eventMappings.find(m => m.bark === 'First monitors are coming back. Thank God.');
 
 const fires = (source, extra = {}) => {
-    window.gameState.globalVariables = { ward_nurse_ko: false, backup_recovery_source: source, ...extra };
+    window.gameState.globalVariables = { ward_nurse_ko: false, in_hospital_ward: true, backup_recovery_source: source, ...extra };
     const m = new NPCManager(null, null);
     m.npcs.set(doyle.id, { id: doyle.id, npcType: 'person' });
     return m._mappingWouldFire(doyle.id, 'global_variable_changed:ward_recovering', { ...mapping, handlerIndex: 0, cooldown: 0 }, { value: true, name: 'ward_recovering' }).fire;
@@ -49,17 +49,22 @@ test('speaks where it spoke before: ransom, free keys, Ghost keys', () => {
     for (const src of ['ransom_payment', 'ghost_keys', 'free_keys', '']) assert.equal(fires(src), true, src);
 });
 test('still silent when the nurse is down', () => assert.equal(fires('ransom_payment', { ward_nurse_ko: true }), false));
+// PX part B: a ward bark plays only while the ward is loaded, so a player in another room never hears it from nowhere
+test('silent when the player is off the ward', () => {
+    assert.match(mapping.condition, /in_hospital_ward === true/);
+    for (const src of ['ransom_payment', 'ghost_keys', 'free_keys', '']) assert.equal(fires(src, { in_hospital_ward: false }), false, src);
+});
 
 // R2-M1: Bed 5 (Ms Chen) and Bed 2 (Mrs Hargreaves) had the same ward_recovering bark; both must stay silent on the combined route.
 const wardBarks = [
-    ['patient_bed5', 'The monitors are coming up. All down the row. Thank God.', 'patient_bed5_ko'],
+    ['patient_bed5', "Mr Pryce's numbers are back on the screen. Thank God.", 'patient_bed5_ko'],
     ['patient_bed2', '...there\'s me screen. There it is.', 'patient_bed2_ko'],
 ];
 for (const [id, bark, ko] of wardBarks) {
     const npc = Object.values(SC.rooms).flatMap(rm => rm.npcs || []).find(n => n.id === id);
     const mp = npc && npc.eventMappings.find(m => m.bark === bark);
     const firesFor = (source, extra = {}) => {
-        window.gameState.globalVariables = { [ko]: false, backup_recovery_source: source, ...extra };
+        window.gameState.globalVariables = { [ko]: false, in_hospital_ward: true, backup_recovery_source: source, ...extra };
         const m = new NPCManager(null, null);
         m.npcs.set(npc.id, { id: npc.id, npcType: 'person' });
         return m._mappingWouldFire(npc.id, 'global_variable_changed:ward_recovering', { ...mp, handlerIndex: 0, cooldown: 0 }, { value: true, name: 'ward_recovering' }).fire;
@@ -70,6 +75,7 @@ for (const [id, bark, ko] of wardBarks) {
         assert.equal(firesFor('combined_recovery'), false);
         for (const src of ['ransom_payment', 'ghost_keys', 'free_keys', '']) assert.equal(firesFor(src), true, src);
         assert.equal(firesFor('ransom_payment', { [ko]: true }), false);
+        assert.equal(firesFor('ransom_payment', { in_hospital_ward: false }), false, 'silent off the ward');
     });
 }
 
@@ -81,12 +87,13 @@ for (const [flag, label] of [['paid_ransom', 'paid'], ['ghost_keys_used', 'free 
             && m.condition.includes(flag));
         assert.ok(mp);
         const run = (extra) => {
-            window.gameState.globalVariables = { ward_nurse_ko: false, [flag]: true, ...extra };
+            window.gameState.globalVariables = { ward_nurse_ko: false, in_hospital_ward: true, [flag]: true, ...extra };
             const m = new NPCManager(null, null);
             m.npcs.set(doyle.id, { id: doyle.id, npcType: 'person' });
             return m._mappingWouldFire(doyle.id, 'global_variable_changed:restore_aftermath_shown', { ...mp, handlerIndex: 0, cooldown: 0 }, { value: true, name: 'restore_aftermath_shown' }).fire;
         };
         assert.equal(run({ bed2_ward_busy: true }), false);
         assert.equal(run({ bed2_ward_busy: false }), true);
+        assert.equal(run({ bed2_ward_busy: false, in_hospital_ward: false }), false, 'silent off the ward; HaX texts it and the catch-up covers the next entry');
     });
 }

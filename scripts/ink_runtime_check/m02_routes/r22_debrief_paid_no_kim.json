@@ -1,0 +1,45 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "paid_ransom": true,
+  "dr_kim_met": false
+ },
+ "steps": [
+  {
+   "note": "r22: paid route, Kim never met"
+  },
+  {
+   "talk": "debrief",
+   "knot": "ransom_paid_outcomes"
+  },
+  {
+   "said": [
+    "on your call from the console"
+   ],
+   "notSaid": [
+    "on your word"
+   ]
+  },
+  {
+   "set": {
+    "dr_kim_met": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "reload": "wipe",
+   "knot": "ransom_paid_outcomes"
+  },
+  {
+   "said": [
+    "on your word"
+   ],
+   "notSaid": [
+    "on your call from the console"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
