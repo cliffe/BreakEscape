@@ -34,9 +34,9 @@ All durations are whole frames at 30 fps. Cards are 50 frames. Join: "cut", "dis
 | 1515–1629 | 50.50–54.30 | 114 | end (wide + close) | cut | sis01 t01_cutscene-style wide portrait of Sarah 36 f (hub take), cut at clip 1.28 (inside the 1.159–1.40 break) to a UI-free integer 2x close-up of the same take 78 f (owner rule: NPC chats use the lower integer) | Sarah de301f, one continuous window 0.07 to 3.86: "Please be quick. Every minute without monitoring, I'm guessing." | "Please be quick." then "Every minute without monitoring, / I'm guessing." |
 | 1629–1769 | 54.30–58.97 | 140 | close | dissolve | cc_close: "Northgate General: Code Black" and "Albion Battery Hall: Code Red" (two lines), "Incident Simulations: Critical Cases", "Play now on Hacktivity.co.uk" | — | — |
 
-Total check: 74 + 160 + 147 + 120 + 117 + 103 + 50 + 75 + 75 + 50 + 56 + 81 + 138 + 50 + 120 + 99 + 114 + 140 = **1769** = 58.97 s (cap 65 s; 181 f spare, so a side_b of 108 f could return, total 1877 f = 62.57 s, if a review asks for it). Montage A 29 + 23 + 23; montage B 25 + 25 + 25. Crescendo 15 + 15 + 8 + 7 + 8 + 7 + 6 x 4 + 5 x 3 = 99.
+Total check: 74 + 160 + 147 + 120 + 117 + 103 + 50 + 75 + 75 + 50 + 56 + 81 + 138 + 50 + 120 + 99 + 114 + 140 = **1769** = 58.97 s (cap 65 s; 181 f spare, so a side_b of 108 f could return if a review asks for it). Montage A 29 + 23 + 23; montage B 25 + 25 + 25. Crescendo 15 + 15 + 8 + 7 + 8 + 7 + 6 x 4 + 5 x 3 = 99.
 
-Voice order on the timeline (speech start in s): Sarah hook 0.2, Helen normal 8.0 (shot start 7.80), Sarah Ahmed 16.9, Ravi 32.4, Helen mechanic 34.5, Helen side_a 37.1, Helen hydrogen 43.5 (after the card, 0.30 lead), Sarah end 50.6. Helen runs back to back at mechanic and side_a (gap from the single-case scripts, spec 0.2 s).
+Voice order on the timeline (speech start in s, R2 recomputed): Sarah hook 0.2, Helen normal 8.10, Sarah Ahmed 16.9, Ravi 32.57, Helen mechanic 34.5, Helen side_a 37.1, Helen hydrogen 43.40, Sarah end 50.70. Helen runs back to back at mechanic and side_a (gap from the single-case scripts, spec 0.2 s). Ahmed, Ravi and hydrogen start less than 0.30 s after their cut; the edit may shift those cuts by up to 3 f inside the neighbouring silence.
 
 
 ## Why this order
@@ -45,14 +45,14 @@ Cold open on each case's hook (the ransom note on Ward 7, then Helen's "every re
 
 ## Beat grid and music
 
-- Music: `CutScene` from frame 0 (hook and title), `Noir` from card_a (frame 721, 24.03 s) on the 8 f dissolve to the end. Both are the game's own tracks. Not SpyAction (SAFETYNET sound). No Critical Cases row in the music table yet: add one when the edit is final. The beat grid comes from `analyse_music.py` at the edit stage; pick the Noir seek offset to fit the fixed card intervals, and let only the montages flex (up to 6 f), never a cast window, the crescendo or the end.
+- Music: `CutScene` from frame 0 (hook and title), `Noir` from card_a (frame 721, 24.03 s) on the 8 f dissolve to the end. Both are the game's own tracks. Not SpyAction (SAFETYNET sound). No Critical Cases row in the music table yet: add one when the edit is final. The beat grid comes from `analyse_music.py` at the edit stage; pick the Noir seek offset to fit the fixed card intervals, and let only the montages flex (up to 6 f), never a cast window, the crescendo or the end. R2 M2: cards sit at fixed intervals (card_b to card_d is 325 f of cast windows), so the Noir seek offset is chosen so that the nearest downbeats fall within 6 f of 721, 921 and 1246; a card that still misses lands on the nearest beat by moving the montage boundary, not by trimming a window. Accept up to 6 f drift off-beat on card_d.
 - Card starts: 721, 921, 1246. Crescendo 1416. End line 1515. End card 1629.
 
 ## Takes needed (record in this order; fresh game each, `throttleFps(20)`, scripts already dry-run proven)
 
 Scripts: `tools/video/takes/sis01/`, `tools/video/takes/sis02/`; rows and hazards in `docs/video/takes_sis01.md`, `docs/video/takes_sis02.md`. Take scripts set `BE_SPRITE` (female_hacker_hood_v2; both cases reject spy sprites) and restore the owner's pick after.
 
-- sis01: t01_cutscene (hook, ahmed, end), t02_ransom_station (+ t02b narrow), t03_bed4_monitor (+ t03b), t04_ward_minigames (EHR, charts walk) and t04p_pump (+ t04b), t05_ravi_line, t05b_rfid_door, t06_it_tools, t09_incident_room and t09b_ico_tablet (HUD timer), t10_drug_scan (+ t10b), t11_faces and t11c.
+- sis01: t01_cutscene (hook, ahmed), t01h_sarah_hub (new: Sarah hub, de301f end line, wide plus 2x close), t02_ransom_station (+ t02b narrow), t03_bed4_monitor (+ t03b), t04_ward_minigames (EHR, charts walk) and t04p_pump (+ t04b), t05_ravi_line, t05b_rfid_door, t06_it_tools, t09_incident_room and t09b_ico_tablet (HUD timer), t10_drug_scan (+ t10b), t11_faces and t11c.
 - sis02: t01_h2_chat (+ t01b framing), t02_hall_alarm, t03_alarm_panel (+ b), t03c_gas_monitor (+ d), t04_hmi_status, t05_cutscene, t06_control_room (+ b), t07 hall walk, t08 workshop (log filter, jump server, cable, cabinet, phone), t09_esd_station, t10_shutdown_chat, t11_control_grid, t13_dial_chat (Helen's face only).
 - The 9:16 and 1:1 cuts use the narrowed takes where listed, otherwise integer crops of the wide takes (9:16 zooms 0.5625, 1.125, 1.6875).
 
@@ -68,8 +68,8 @@ Scripts: `tools/video/takes/sis01/`, `tools/video/takes/sis02/`; rows and hazard
 
 1. PLACEHOLDER (owner question) VO: none, as the recipe recommends. The cast carry the pair. If wanted: Sulafat over the title and the close only.
 2. PLACEHOLDER (owner question) Music: `CutScene` then `Noir`, as the recipe recommends; no Critical Cases row in the music table yet.
-3. PLACEHOLDER (owner question) One trailer or two: this is a single 64 s cut for the pair; the two single-case scripts stay as the base for separate cases.
-4. PLACEHOLDER (owner question) Card text: "Screens Dark. / Screens Fine.", "Two / Signatures", "Emergency / Shutdown", "The Clock / Is Running". The first is new for the pair; the others are the single-case cards.
+3. PLACEHOLDER (owner question) One trailer or two: this is a single 59 s cut for the pair; the two single-case scripts stay as the base for separate cases.
+4. PLACEHOLDER (owner question) Card text: "Screens Dark. / Screens Fine.", "Two / Signatures", "Before the / Gas Alarm". The first is new for the pair; the others are the single-case cards. Cards carry no full stop on line one if the card style allows (decide at the edit).
 5. PLACEHOLDER (owner question) Ransom note real-world names (wallet, group name) still need an invented replacement on the scenario side; the mosaic holds until then.
 6. PLACEHOLDER (owner question) The title's second phase lists two cases ("Code Black / Code Red"); the close names each case in full.
 7. PLACEHOLDER (owner question) Sell-and-truth checks to run again in review: the contrast claim ("in the hospital the monitoring is dead; in the hall the readings are normal") is true to both scenarios; the cut from sis01 to sis02 at 7.8 s reads as a second site, not a continuation.
