@@ -154,3 +154,26 @@ test('joining the copy itself, or the venue before the copy, does not mark a mov
     await onCopy.fire('network_joined', { apId: 'cafe_copy_ap' });
     assert.equal(onCopy.globals.ca20_wifi_pick, 'joined_copy');
 });
+
+test('the held nudge waits out a join in flight: wifi-panel pick() closes the panel before the join is recorded', { skip }, async () => {
+    const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
+    const m = z[46];
+    assert.equal(m.eventPattern, 'global_variable_changed:wifi_panel_open');
+    assert.ok(m.barkDelay >= 2000, 'the bark alone is delayed (npc-manager _delayBark), so the condition is re-checked at the end');
+    // At the event (panel just closed, nudge held, nothing recorded yet) the mapping fires: onceOnly is spent and the bark is queued.
+    const base = { ca20_wifi_nudge_held: true, ca20_wifi_pick: '', ca20_hotspot_used: false, ca20_venue_accepted: false, ca20_copy_closed: false, ca20_copy_signed_in: false, ca20_cafe_done: false };
+    const data = { value: false };
+    assert.equal(holds(m.condition, { data, globals: base }), true);
+    // _barkStillValid re-evaluates the same condition with the same event data when the delay ends and on release;
+    // by then the join has been recorded, so the bark is dropped
+    for (const k of ['ca20_wifi_pick', 'ca20_hotspot_used', 'ca20_venue_accepted', 'ca20_copy_closed', 'ca20_copy_signed_in']) {
+        const after = { ...base, [k]: k === 'ca20_wifi_pick' ? 'joined_copy' : true };
+        assert.equal(holds(m.condition, { data, globals: after }), false, `join recorded as ${k}`);
+    }
+    // the same mapping, simulated: close then join, no second bark and the index has not moved
+    const sim = await run([['wifi_panel_open', true], ['ca20_wifi_nudge', true]]);
+    await sim.set('wifi_panel_open', false);
+    await sim.set('ca20_copy_closed', true);
+    assert.equal(sim.globals.ca20_wifi_pick, 'joined_copy');
+    assert.equal(z.length, 47, 'no mapping added or moved');
+});
