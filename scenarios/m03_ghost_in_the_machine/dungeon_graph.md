@@ -2,7 +2,7 @@
 
 # m03_ghost_in_the_machine — Scenario Graph Reference
 
-Somebody sold Ghost the way into St. Catherine's. The trail leads to WhiteHat Security, a respectable pentest firm with Zero Day Syndicate's exploit market running out of its back rooms. Walk in as a recruit, clone your way past the card readers, and go after their training network and the paper trail. Then decide what happens to the people who made that night possible.
+Zero Day Syndicate sold Ghost the way into St. Catherine's, picked from a survey of 214 hospitals. One of the others is next. Zero Day runs its exploit market out of the back rooms of WhiteHat Security, a respectable pentest firm. Walk in as a recruit, clone your way past the card readers, and go after their training network and the paper trail. Find out which hospital is next, then decide what happens to the people who made that night possible.
 
 ## Scenario Statistics
 
@@ -21,7 +21,7 @@ Somebody sold Ghost the way into St. Catherine's. The trail leads to WhiteHat Se
 
 2 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-**Get Inside WhiteHat → Breach The Server Room → Settle Accounts**
+**Get Inside WhiteHat → Breach The Server Room → Search Sterling's Office**
 
 ## How to Read These Diagrams
 
@@ -200,13 +200,13 @@ flowchart TD
   aim_moral_choices{{"Settle Accounts"}}
 
   aim_act1_gain_access -.->|clone_call_done| aim_act2_breach_server_room
-  aim_act1_gain_access -.->|exec_wing_night| aim_search_executive_office
+  aim_act2_breach_server_room -.->|exec_wing_night| aim_search_executive_office
   aim_act1_gain_access -.->|night_explored| aim_collect_lore
   aim_act2_breach_server_room -.->|perfect_stealth_earned| aim_perfect_stealth
   aim_act2_breach_server_room -.->|night_confrontation_ready| aim_moral_choices
 
-  class aim_act1_gain_access,aim_act2_breach_server_room,aim_moral_choices critical
-  class aim_search_executive_office,aim_collect_lore,aim_perfect_stealth aim
+  class aim_act1_gain_access,aim_act2_breach_server_room,aim_search_executive_office critical
+  class aim_collect_lore,aim_perfect_stealth,aim_moral_choices aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -327,7 +327,7 @@ flowchart TD
   main_hallway --> executive_wing_hallway
   executive_wing_hallway --> danny_office
   aim_act1_gain_access -.->|clone_call_done| aim_act2_breach_server_room
-  aim_act1_gain_access -.->|exec_wing_night| aim_search_executive_office
+  aim_act2_breach_server_room -.->|exec_wing_night| aim_search_executive_office
   aim_act1_gain_access -.->|night_explored| aim_collect_lore
   aim_act2_breach_server_room -.->|perfect_stealth_earned| aim_perfect_stealth
   aim_act2_breach_server_room -.->|night_confrontation_ready| aim_moral_choices
@@ -351,8 +351,8 @@ flowchart TD
   class training_lab_terminal,vmch_submit_network_scan_flag,vmch_submit_ftp_flag,vmch_submit_http_flag,vmch_submit_distcc_flag vm
   class andgate1,andgate2,andgate3 gate
   class vmfl_submit_network_scan_flag,vmfl_submit_ftp_flag,vmfl_submit_http_flag,vmfl_submit_distcc_flag flag
-  class aim_act1_gain_access,aim_act2_breach_server_room,aim_moral_choices critical
-  class aim_search_executive_office,aim_collect_lore,aim_perfect_stealth aim
+  class aim_act1_gain_access,aim_act2_breach_server_room,aim_search_executive_office critical
+  class aim_collect_lore,aim_perfect_stealth,aim_moral_choices aim
 
   classDef optional stroke-dasharray:5 2
   class lock_pick_kit,company_founding_plaque,server_room_whiteboard,unsent_email_to_the_night_team_raw_source optional
@@ -474,7 +474,7 @@ flowchart TD
   rc_flag_station_dropsite_36{"Drop-Site Terminal"}
   rc_npc_terry_mott_37("Terry Mott")
   rc_exec_filing_cabinet_38[["Filing Cabinet"]]
-  rc_obj39_39{"Zero Day: A Brief History"}
+  rc_obj39_39{"Night Team Induction Sheet"}
   rc_victoria_computer_40[["Executive Computer"]]
   rc_obj41_41{"Unsent email to the night team (raw source)"}
   rc_obj42_42{"Client Roster"}

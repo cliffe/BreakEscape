@@ -20,6 +20,8 @@ VAR roster_seen = false
 VAR usb_seen = false
 VAR lore_directive_found = false
 VAR victoria_fate = ""
+// A12: synced. The briefing approach pick shapes the order of HaX's progress lines.
+VAR player_approach = ""
 // Pass 4 (fix 8): set here when the player tells HaX what the decoded drive says.
 // Gates nothing; the debrief says "you decoded it" only when it is true.
 VAR directive_decoded = false
@@ -427,6 +429,10 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
     }
     -> report_end
 }
+// A12: a thorough player hears the paper-trail nudge first; the others hear it after the flags.
+{ player_approach == "cautious" and not (draft_seen or roster_seen or usb_seen):
+    Sterling's office is still unread, if you want her paper as well as her servers.
+}
 { flag_scan_submitted and flag_ftp_submitted and flag_http_submitted:
     Recon, FTP and pricing are in. Just distcc left -- that's the logs, that's the case.
 - else:
@@ -439,7 +445,7 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
 { (usb_seen or lore_directive_found) and not directive_decoded:
     That drive's still unread. The CyberChef workstation's in the server room.
 }
-{ not (draft_seen or roster_seen or usb_seen):
+{ player_approach != "cautious" and not (draft_seen or roster_seen or usb_seen):
     Sterling's office is still unread, if you want her paper as well as her servers.
 }
 { guard_knocked_out:
@@ -572,7 +578,7 @@ I'm passing the stock list to Command now. They need to work out what Critical M
 === on_architect_directive_found ===
 #speaker:agent_0x99
 That drive from her desk. Run it through the CyberChef workstation in the server room{not clone_call_done: tonight} and tell me what it says.
-If it's what I think, it's the Architect talking.
+If it's what I think, it's the Architect talking, and the plan goes after hospitals running on generator.
 -> directive_answer_choices
 
 // Pass 4 (fix 8): an ungated check on the two-layer decode. A wrong answer costs
@@ -584,11 +590,11 @@ Go on. What does it say?
 -> directive_answer_choices
 
 === directive_answer_choices ===
-+ {not directive_decoded} [Substations first. Then hospital records, once the grid drops. Spring.]
++ {not directive_decoded} [It starts next year, once the money's in.]
     -> directive_wrong
-+ {not directive_decoded} [Grid storage and substations first. Then hospitals, once they're running on generator. Winter.]
++ {not directive_decoded} [It starts within weeks, this winter.]
     -> directive_right
-+ {not directive_decoded} [Grid storage first. Then water treatment, while hospitals run on generator. Before Christmas.]
++ {not directive_decoded} [It's on hold until the Architect names a date.]
     -> directive_wrong
 + [I haven't got it to read yet. I'll come back to you.]
     -> directive_later
@@ -624,9 +630,9 @@ Base64 first, then whatever's under it. Message me when it reads.
 #give_item:keycard:relayed_executive_keycard
 ~ relay_card_sent = true
 Well. That's one way to end a job interview.
-If her card's come loose, leave it where it fell -- it's evidence.
-Nightshade lifted its keys from the reader logs and built you a working copy.
-It's in your kit now. It opens what hers opens, which means the server room tonight.
+Her card came off when she went down. Pick it up.
+There's a spare in your kit anyway. Nightshade had a sniffer on the conference reader and caught her keys when she badged in.
+Either card opens the server room tonight.
 // Pass 5 (R1-1): say what to do next, not only what's in the kit.
 // Pass 2 blind fixes: say that the hallway ends the day (testers didn't know).
 Step out into the main hallway before anyone finds her. That ends the day.

@@ -129,8 +129,7 @@ Agent HaX: There you are. Sit down before you fall down.
 
 === mission_impact ===
 #speaker:agent_0x99
-Agent HaX: The network first. All four flags, and the distcc logs are the case: the ProFTPD backdoor sold to Ghost, St. Catherine's on the target line, Sable's sign-off.
-// D2-20 / D4-4: the paperwork point belongs to the revelation call; cut here.
+// A9: the network recap is cut (the player lived it, and the briefing and the logs told it).
 { called_it_murder:
     // A4 fix pass: quotes the reworded briefing option.
     Agent HaX: In the briefing you said they'd put a price on it being a hospital. Now we can prove they knew.
@@ -174,12 +173,7 @@ Agent HaX: And now she's ours. That was a hell of a call -- turning her instead 
 #speaker:agent_0x99
 // D4-4: two lines folded into one; the aftermath says Zero Day doesn't know.
 Agent HaX: Counter-intelligence is running her now. She stays at Zero Day, and the first package is already in: the Architect's comms protocols, the payment rails, contacts at the other cells.
-{ usb_seen or lore_directive_found:
-    Agent HaX: And she knew you already had the directive. That's why she didn't try to sell us the parts we had.
-}
-// A4 fix pass: the approach line moved to final_assessment, where it names the pick.
-// Scenes #7 (orchestrator: HaX, not Netherton): his opening line pays off, shown, not summed up.
-Agent HaX: Netherton signed off at six this morning. He had me write "she priced a hospital" on the cover sheet.
+// A9: Netherton's cover-sheet line and the directive aside are cut.
 Agent HaX: Whether she stays turned is anyone's guess.
 -> phase_2_discussion
 
@@ -211,7 +205,6 @@ Agent HaX: Her lawyers are already calling it "market-driven research". It won't
 === victoria_arrested_path ===
 #speaker:agent_0x99
 Agent HaX: Her keys opened the client database, the transaction records, the Architect's channels. We're rolling the network up while it's still warm.
-Agent HaX: Netherton's taking the file to the CPS himself. He doesn't, usually.
 -> phase_2_discussion
 
 === victoria_ko ===
@@ -229,8 +222,7 @@ Agent HaX: We've got the evidence and the name either way. The Architect loses a
 === victoria_escaped ===
 #speaker:agent_0x99
 Agent HaX: Sterling's in the wind. She had a bag packed before you ever crossed the threshold.
-Agent HaX: We've got the case. The transaction log puts Sable's name on the sale. What we don't have is her.
-Agent HaX: Netherton put her on every watch list we can reach. Did it himself, before I'd finished the sentence.
+Agent HaX: We've got the case, and Sable's name is on the sale. What we don't have is her.
 * [She can run. The proof stays here.]
     ~ handler_trust = handler_trust + 5
     # influence_increased
@@ -242,71 +234,33 @@ Agent HaX: Netherton put her on every watch list we can reach. Did it himself, b
 
 === phase_2_discussion ===
 #speaker:agent_0x99
-// D4-4: the "Phase 2" header is folded into each branch line.
-// Pass 4 (fix 4): the directive is canon by the end of m03 in every branch, because
-// m04 treats it as known. Finding it still earns the recruit option, the credits
-// line and the "whole paper trail" line; decoding it yourself earns the first line.
+// A9 (owner call, 6 Dec): the directive speech, the three-option stance menu and the
+// Architect revelation menu are cut. A6's phone line has already given the gist to every
+// player who found the drive; the decode is the puzzle's payoff. ND-15: one line for decoders.
 { usb_seen or lore_directive_found:
     { directive_decoded and not directive_guessed:
-        Agent HaX: Now Phase 2, the part that kept me up. You brought out the drive and read both layers yourself. The Architect's directive.
+        Agent HaX: You've read the Architect's directive. Command has been working from your copy since first thing.
     - else:
-        Agent HaX: Now Phase 2, the part that kept me up. Your drive was Base64 over ROT13. Our people had it off in ten minutes. The Architect's directive.
+        Agent HaX: Our people read the Architect's directive off your drive. Command has been working from it since first thing.
     }
 - else:
     // Pass 5 (R1-3): neutral, so it reads true for a player who never saw the drive.
-    Agent HaX: Now Phase 2, the part that kept me up. The search team found a drive in Sterling's desk this morning. Base64 over ROT13. The Architect's directive.
+    Agent HaX: The search team found a drive in Sterling's desk this morning. Phase 2 is the grid this winter, then hospitals on generator.
 }
--> directive_substance
-
-=== directive_substance ===
-#speaker:agent_0x99
-Agent HaX: Grid storage, substation control, hospitals on generator for when the grid drops out from under them. Winter, within weeks.
-// D2-8: on the escape route the player heard Victoria say "proof of concept".
-{ victoria_fate == "escaped":
-    Agent HaX: She told you St. Catherine's was a proof of concept. She wasn't showing off.
-- else:
-    Agent HaX: St. Catherine's was a trial run for this.
-}
-* [That's mass-casualty scale. An attack on everyone under the grid.]
-    Agent HaX: It is. And timed across cells.
-    -> architect_revelation
-* [We have the sectors and the window. We can move first for once.]
-    Agent HaX: We're already moving. For once we've got the head start.
-    -> architect_revelation
-* [One hand is behind all of it.]
-    Agent HaX: Yes. And that's the thread we pull next.
-    -> architect_revelation
-
-=== architect_revelation ===
-#speaker:agent_0x99
-Agent HaX: The Architect. One mind coordinating the cells. Zero Day arms them, Critical Mass hits the grid, Ransomware Incorporated hits the wards, and someone times it all.
-Agent HaX: Until last night the Architect was a rumour. Now it's a signature on a plan. Command's had it since first thing.
-* [Any lead on who the Architect actually is?]
-    { victoria_fate == "recruited" or victoria_fate == "arrested":
-        Agent HaX: Not yet. Sterling swears she's never met them -- all encrypted channels. But every operation like this narrows it.
-    - else:
-        Agent HaX: Not yet. All we have is encrypted channels and a signature. But every operation like this narrows it.
-    }
-    -> architect_investigation
-// Pass 5 (R1-3): the player claims the drive only if they found it.
-* {usb_seen or lore_directive_found} [This is the map to their whole operation.]
-    ~ handler_trust = handler_trust + 10
-    # influence_increased
-    Agent HaX: You handed us the shape of the thing.
-    -> architect_investigation
-* {not (usb_seen or lore_directive_found)} [So that drive is the map to their whole operation.]
-    Agent HaX: It is. Next time, bring it out yourself.
-    -> architect_investigation
+-> architect_investigation
 
 === architect_investigation ===
 #speaker:agent_0x99
-// D3-4: trimmed, so the run-up to Danny is shorter.
-Agent HaX: The Phase 2 target list goes out unsigned. Substations get hardened, hospitals get assessed, and we'll be standing where they meant to strike.
-// Story pass (flag 2): the FTP note's "before every healthcare job", paid off.
+// A9: the sites outcome stays. ND-2: the recruit route patches slowly so Zero Day isn't told it was read.
+// ND-10: nine hospitals do not patch overnight. ND-13: the 214 figure may not have reached the player.
 { danny_named_sites:
-    Agent HaX: And the nine hospitals Foster gave you, the ones on St. Catherine's build. All patched before breakfast. Zero Day's next healthcare job has nowhere to land.
+    { victoria_fate == "recruited":
+        Agent HaX: The nine hospitals Foster gave you, the ones on St. Catherine's build, get patched over the next month, one at a time, as routine.
+    - else:
+        Agent HaX: The nine hospitals Foster gave you, the ones on St. Catherine's build, were all rung before breakfast. Those FTP boxes are off the internet.
+    }
 - else:
-    Agent HaX: Their FTP note said "before every healthcare job". Somewhere on that survey of two hundred and fourteen is the next one, still on St. Catherine's build. We're checking them one at a time.
+    Agent HaX: Somewhere on Danny Foster's survey is the next hospital, still on St. Catherine's build. We're checking them one at a time.
 }
 -> danny_discussion
 
@@ -477,14 +431,14 @@ Agent HaX: We picked him up this morning. He'll be explaining himself from a hos
 === security_recap ===
 #speaker:agent_0x99
 { reception_badge_cloned or victoria_card_cloned:
-    Agent HaX: Their badges. MIFARE Classic, read from arm's length. A card anyone can read from a step away is a key you've handed out.
+    Agent HaX: Their badges were MIFARE Classic. A reader in a pocket, a few seconds close up, and you have a copy.
 }
 { draft_seen or roster_seen:
     Agent HaX: The CEO's password was the house reset default, printed on a slip on her own monitor.
 }
 // D5-14: no "And" when this is the whole answer.
 Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or roster_seen:And their|Their} records sat on the one box they knew was broken: a distcc daemon exploitable since 2004, left listening because it was useful.
--> aftermath_choices
+-> closing
 
 === final_assessment ===
 #speaker:agent_0x99
@@ -501,10 +455,10 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
         Agent HaX: The drive wasn't the only paper you left behind.
     }
     { not lore_history_found:
-        Agent HaX: Their own history of the firm stayed in Sterling's filing cabinet.
+        Agent HaX: Their night-team induction sheet was in Sterling's filing cabinet, and you didn't open it.
     }
     { not (catalogue_seen or lore_catalogue_found):
-        Agent HaX: The exploit catalogue stayed in the wall safe.
+        Agent HaX: The exploit catalogue was in the wall safe, and you didn't open it.
     }
     Agent HaX: Enough to charge and enough to warn. Not everything.
 }
@@ -553,17 +507,17 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
     Agent HaX: It got done. Not cleanly. Some people who never signed up for this will remember yesterday.
 - else:
     // Pass 5 round 2: "saw the people in it" only for a player who met Danny.
-    { handler_trust >= 70 and danny_fate != "":
+    { handler_trust >= 60 and danny_fate != "":
         Agent HaX: I read your notes on Foster twice. That's not a complaint.
     }
-    { handler_trust >= 70 and danny_fate == "":
+    { handler_trust >= 60 and danny_fate == "":
         Agent HaX: Good work last night.
     }
     // Pass 5 blind (B-6): "Clean enough" only when the paper trail came out too.
-    { (handler_trust >= 50) && (handler_trust < 70) && lore_history_found && (catalogue_seen or lore_catalogue_found):
+    { (handler_trust >= 50) && (handler_trust < 60) && lore_history_found && (catalogue_seen or lore_catalogue_found):
         Agent HaX: Clean enough.
     }
-    { (handler_trust >= 50) && (handler_trust < 70) && not (lore_history_found && (catalogue_seen or lore_catalogue_found)):
+    { (handler_trust >= 50) && (handler_trust < 60) && not (lore_history_found && (catalogue_seen or lore_catalogue_found)):
         Agent HaX: It's done.
     }
 }
@@ -573,33 +527,24 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
 #speaker:agent_0x99
 // D4-4: one line per branch.
 { victoria_fate != "recruited":
-    Agent HaX: Here's where it stands. Zero Day's exposed, its buyers are scrambling, and the Architect has to shop elsewhere.
+    Agent HaX: Zero Day's exposed and its buyers are scrambling. Ghost's still out there, but the people who armed them are on paper now.
 - else:
-    Agent HaX: Here's where it stands. Zero Day doesn't know it's been read, and nor do its buyers or the Architect.
+    Agent HaX: Zero Day doesn't know it's been read, and nor do its buyers or the Architect. Ghost's still out there, and we know who armed them.
 }
-// P1-5/P1-24: Ghost is still at large after St. Catherine's (m02 canon). No claim
-// about Nightshade: his supply-chain remark is an optional m02 beat.
-Agent HaX: Ghost's still out there. The people who armed them are on paper now.
 -> aftermath_choices
 
-// D4-4: the security recap is a question the player can ask, not a lecture.
+// A9: the other three questions are cut. The security recap stays as the one optional question
+// (it teaches what to lock down); next steps move into the closing line.
 === aftermath_choices ===
 #speaker:agent_0x99
 * [What should they have locked down?]
     -> security_recap
-* [What's my next assignment?]
-    Agent HaX: We see where ENTROPY surfaces. Take one cell down and it shows you the next.
-    -> closing
-* [When do we go at the Architect directly?]
-    Agent HaX: When we know who they are. We're closer than we were, and one day they slip.
-    -> closing
-* [Ransomware Incorporated, Critical Mass, the others. They're all still running.]
-    Agent HaX: They are. Now we know who sells to them.
+* [Nothing else. I'm done.]
     -> closing
 
 === closing ===
 #speaker:agent_0x99
-Agent HaX: Go home and get some sleep. We'll brief the next one when you're ready.
+Agent HaX: Next, we find where ENTROPY turns up. Go home and get some sleep.
 // The conclusion aim's last task completes HERE, so bond_visualiser and the
 // credits come after the debrief, not over it.
 #complete_task:hear_debrief

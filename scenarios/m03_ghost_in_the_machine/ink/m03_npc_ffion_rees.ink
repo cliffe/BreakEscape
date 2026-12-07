@@ -24,6 +24,9 @@ VAR night_greeted = false
 VAR ffion_night_story = ""
 // D5-10: suppresses the re-ask on the first pass.
 VAR night_answer_quiet = false
+// R1/R2 fix (M1): her phone call comes as the player leaves, and she owns up to it once (in the hub) if they come back to the locked reader.
+VAR ffion_phone_rang = false
+VAR buzzer_line_said = false
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -45,8 +48,11 @@ VAR night_answer_quiet = false
 { badge_received:
     #display:receptionist-friendly
     // D3-20: varied re-entry.
-    Ffion Rees: {&Back again? Forgotten something?|Hiya again.|You're getting to be a regular.}
-    ~ hub_quiet = true
+    // R3 m2: a reload restarts her story here, so a pending buzzer line is left to the hub instead of being swallowed by this greeting.
+    { not (conference_reader_tried and not reception_badge_cloned and not buzzer_line_said):
+        Ffion Rees: {&Back again? Forgotten something?|Hiya again.|You're getting to be a regular.}
+        ~ hub_quiet = true
+    }
     -> hub
 }
 
@@ -70,7 +76,7 @@ VAR night_answer_quiet = false
     # influence_increased
     Narrator: You sign the visitor log.
     Ffion Rees: There you go. Keep it on show.
-    Ffion Rees: The conference room's behind the card reader on the left -- staff badges only. Ms. Sterling's strict about that. She doesn't come out to fetch people.
+    Ffion Rees: Conference room's through the reader on the left. Ms. Sterling's expecting you. I'll buzz you in, give me a minute.
     -> first_impression_choice
 * [Before I go in, what's WhiteHat like?]
     ~ receptionist_influence = receptionist_influence + 10
@@ -81,7 +87,9 @@ VAR night_answer_quiet = false
     #give_item:id_badge:visitor_badge
     ~ badge_received = true
     Narrator: You scrawl a signature in the log.
-    Ffion Rees: Here's your badge. Ms. Sterling's in the conference room -- through the card reader on your left.
+    Ffion Rees: Here's your badge. Ms. Sterling's in the conference room, through the reader on the left. I'll buzz you in, give me a minute.
+    Narrator: Her desk phone starts ringing. She snatches it up and turns away.
+    ~ ffion_phone_rang = true
     ~ hub_quiet = true
     #exit_conversation
     -> hub
@@ -93,12 +101,12 @@ VAR night_answer_quiet = false
     -> start
 }
 Ffion Rees: Ms. Sterling started it in 2010.
-{ receptionist_influence >= 10:
-    // Pass 2 blind fixes 2 (A3): Zero Day is the in-house name of Sterling's training
-    // programme (Victoria and the recruit both use it by day), so Ffion can say it;
-    // she now says it as Sterling's name for the back rooms.
-    Ffion Rees: There's the training side too, in the back. Ms. Sterling calls it Zero Day. Don't ask me what they do in there, I only order the pizzas.
-}
+// Pass 2 blind fixes 2 (A3): Zero Day is the in-house name of Sterling's training
+// programme (Victoria and the recruit both use it by day), so Ffion can say it as
+// Sterling's name for the back rooms. R2 fix (m3): no influence gate; this knot is only
+// entered from the +10 choice, so the old ">= 10" test was always true.
+#set_global:ffion_said_zero_day:true
+Ffion Rees: There's the training side too, in the back. Ms. Sterling calls it Zero Day. Don't ask me what they do in there, I only order the pizzas.
 ~ topic_company_history = true
 ~ pin_hint_given = true
 * [2010. She must be proud of how far it's come.]
@@ -107,7 +115,7 @@ Ffion Rees: Ms. Sterling started it in 2010.
     Ffion Rees: Oh, very much so. Mind, she'd tell you it's barely started.
     -> badge_process
 * [What kind of training does Zero Day offer?]
-    // D3-9: she doesn't know what the back rooms do, and says so.
+    // R1 fix (M6): she has just said the name (always, see above). D3-9: she doesn't know what the back rooms do, and says so.
     Ffion Rees: Told you, I just do the pizzas. Advanced something. She picks them herself, mind.
     Ffion Rees: Turned away a lad who'd been on the telly last spring.
     ~ receptionist_influence = receptionist_influence + 5
@@ -136,10 +144,14 @@ Ffion Rees: First time at a place like this, is it?
     -> hub
 // Pass 5 (R1-16): a player who heard about the cloner in the briefing can lean in
 // on the first visit too, not only after reopening her hub.
-* {cloner_explained and not reception_badge_cloned} [Lean in by her lanyard and let the cloner read her badge.]
+* {cloner_explained and not reception_badge_cloned} [Lean in and let the cloner read her badge.]
     -> clone_badge_opportunity
 * [I should head to the conference room. Don't want to keep Victoria waiting.]
     Ffion Rees: Go on, then. Up the hallway, first door on the left.
+    { not ffion_phone_rang:
+        Narrator: Her desk phone starts ringing. She snatches it up and turns away.
+        ~ ffion_phone_rang = true
+    }
     ~ hub_quiet = true
     #exit_conversation
     -> hub
@@ -160,7 +172,19 @@ Ffion Rees: First time at a place like this, is it?
         // D2-15: she has found the charger, so she isn't searching and leaving at once.
         Ffion Rees: {Found it. Charger was in the biscuit tin, don't ask.|I'm going, I'm going.}
     - else:
-        Ffion Rees: {&Anything else, love?|What else can I do for you?|Still here? I don't mind.}
+        // R2 fix (M1): a reopen lands here, never in start. The buzz she promised never came; the reader is still locked.
+        // Gated on the ring having played, so a player who closed with X (no call heard) never gets "that call ran on".
+        { badge_received and conference_reader_tried and not reception_badge_cloned and not buzzer_line_said:
+            ~ buzzer_line_said = true
+            { ffion_phone_rang:
+                Ffion Rees: Sorry, that call ran on. The buzzer's playing up, I can't get you through.
+            - else:
+                // R3 m3: the player closed before the ring, then tried the reader. One buzzer line a game, never both.
+                Ffion Rees: Sorry, love. The buzzer's playing up, I can't get you through.
+            }
+        - else:
+            Ffion Rees: {&Anything else, love?|What else can I do for you?|Still here? I don't mind.}
+        }
     }
 }
 + {mission_phase == "act2_infiltration"} [Night, Ffion.]
@@ -177,12 +201,16 @@ Ffion Rees: First time at a place like this, is it?
     -> ask_company_history
 + {mission_phase != "act2_infiltration" && receptionist_influence >= 15} [How's the building laid out?]
     -> ask_building_layout
-+ {mission_phase != "act2_infiltration" && badge_received && not reception_badge_cloned && (conference_reader_tried or cloner_explained)} [Lean in by her lanyard and let the cloner read her badge.]
++ {mission_phase != "act2_infiltration" && badge_received && not reception_badge_cloned && (conference_reader_tried or cloner_explained)} [Lean in and let the cloner read her badge.]
     -> clone_badge_opportunity
 // A4 fix pass: the topic knots' back-to-hub options no longer start with "Thanks",
 // so this leave option is the only one that does.
 + {mission_phase != "act2_infiltration"} [Thanks. I'll head through.]
     Ffion Rees: Go on, then. Shout if you need anything.
+    { not ffion_phone_rang:
+        Narrator: Her desk phone starts ringing. She snatches it up and turns away.
+        ~ ffion_phone_rang = true
+    }
     ~ hub_quiet = true
     #exit_conversation
     -> hub

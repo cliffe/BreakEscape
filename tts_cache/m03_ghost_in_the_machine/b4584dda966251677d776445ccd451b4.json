@@ -1,0 +1,13 @@
+{
+  "key": "b4584dda966251677d776445ccd451b4",
+  "npc": "yusuf_demir",
+  "text": "Ffion? Ffion! Can you hear me?",
+  "voice": "Alnilam",
+  "style": "Senior security consultant, mid-forties, British Turkish. Steady and careful, a deadpan line in understatement; never hurried.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T23:31:52Z"
+}

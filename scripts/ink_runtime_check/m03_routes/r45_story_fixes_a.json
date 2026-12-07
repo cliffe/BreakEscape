@@ -1,7 +1,7 @@
 {"steps":[
 {"note":"R45 (m03 story fixes): objectives straight after Netherton, background optional in the hub; Zainab and Yusuf each give a lead; the night narrator places Sterling."},
 {"talk":"briefing","picks":["What are my objectives","tell me about Zero Day","exploit marketplace","Which cells","Did Zero Day sell","price on that","That's everything","flexible","I'm ready"]},
-{"said":["Three things. One: get inside","Tell me about Zero Day and St. Catherine's","Zero Day Syndicate. You heard of them"],"notSaid":["after hours, get onto","Remember how easy it was","not the furniture"]},
+{"said":["Three things. One: clone","Tell me about Zero Day and St. Catherine's","Zero Day Syndicate. You heard of them"],"notSaid":["after hours, get onto","Remember how easy it was","not the furniture"]},
 {"expect":{"knows_m2_connection":true}},
 {"talk":"zainab","picks":["Does anyone work late"]},
 {"said":["pizza boxes are in the recycling"]},
@@ -12,5 +12,5 @@
 {"said":["moved her laptop into the conference room"]},
 {"set":{"victoria_fate":"recruited","victoria_choice_made":true}},
 {"talk":"debrief","picks":["Phase 2 puts thousands"]},
-{"said":["she signed those invoices herself","a trial run for this"]}
+{"said":["she signed those invoices herself","Whether she stays turned is anyone's guess"]}
 ]}

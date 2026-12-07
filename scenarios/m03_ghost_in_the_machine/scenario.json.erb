@@ -58,9 +58,8 @@ client_roster_hex = hex_encode(client_roster_content)
 architect_directive = "PHASE 2 -- INFRASTRUCTURE.\nZero Day supplies. Critical Mass executes.\nPriority one: grid storage and substation control (BMS, SCADA). Priority two: hospitals on generator when the grid drops.\nThe window opens within weeks. Winter.\nSt. Catherine's was the proof of concept. The next buyers have seen it work.\n-- The Architect"
 architect_directive_double = base64_encode(rot13(architect_directive))
 
-lore_fragment_1 = "ZERO DAY: A BRIEF HISTORY (internal -- not for day staff)\n\nWhiteHat Security Services: founded 2010 by Victoria Sterling. Legitimate pentest firm. Still is, on the ground floor.\n\nThe research division is the other thing. It stopped reporting what it found to vendors and started selling it -- first quietly, then as a marketplace. Cell name: Zero Day Syndicate. Cell lead: 0day (identity held).\n\nSterling runs the front and the sales floor under the sign-off name SABLE. She answers to 0day and, above him, the Architect.\n\nHouse line: 'Every vulnerability we sell proves security was already broken. We just got paid for the honesty.'"
-
-lore_fragment_2 = "Q4 2024 EXPLOIT CATALOGUE (internal)\n\nPremium tier:\n- ProFTPD 1.3.3c source backdoor: $25,000 (healthcare premium +40% applied)\n- Apache Struts2 RCE: $18,000\n- Windows SMBv3 RCE: $45,000\n\nStandard tier:\n- distcc 2.x remote exec (CVE-2004-2687): $3,200 (legacy estates)\n- Assorted SQLi vectors: $800-$2,400\n\nNote: healthcare buyers carry a 40% premium. They pay fast and they pay quietly.\n\nSOLD: ProFTPD package to GHOST (Ransomware Incorporated), inv. ZDS-2024-0847. Target: St. Catherine's Regional Medical Centre. Approved: SABLE.\n\nRESERVED, NOT FOR OPEN SALE (Phase 2): building-management and substation-control access packages, held for CRITICAL MASS. Release on the Architect's word."
+lore_fragment_1 = "ZERO DAY: NIGHT TEAM INDUCTION (internal -- not for day staff)\n\nRead this before your first night shift.\n\nWhiteHat Security Services: founded 2010 by Victoria Sterling. Legitimate pentest firm. Still is, on the ground floor.\n\nThe research division is the other thing. It stopped reporting what it found to vendors and started selling it -- first quietly, then as a marketplace. Cell name: Zero Day Syndicate. Cell lead: 0day (identity held).\n\nSterling runs the front and the sales floor under the sign-off name SABLE. She answers to 0day and, above him, the Architect.\n\nTarget surveys are drawn up in the office across the corridor from hers. Healthcare site list: survey job ZD-S-214."
+lore_fragment_2 = "Q4 2024 ACCESS KIT CATALOGUE (internal)\n\nThe bugs are old and public. What we sell is the working kit and the list of who still runs it.\n\nPremium tier (kit plus live target list):\n- ProFTPD 1.3.3c access kit: $25,000 (healthcare premium +40% applied)\n- Apache Struts2 access kit: $18,000\n- Windows SMBv3 access kit: $45,000\n\nStandard tier:\n- distcc 2.x access kit (CVE-2004-2687, legacy estates): $3,200\n- Assorted SQLi target lists: $800-$2,400\n\nNote: healthcare buyers carry a 40% premium. They pay fast and they pay quietly.\n\nSOLD: ProFTPD kit and target list to GHOST (Ransomware Incorporated), inv. ZDS-2024-0847. Target: St. Catherine's Regional Medical Centre. Approved: SABLE.\n\nRESERVED, NOT FOR OPEN SALE (Phase 2): building-management and substation-control access packages, held for CRITICAL MASS. Release on the Architect's word."
 
 lore_fragment_3_encoded = architect_directive_double
 
@@ -82,7 +81,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
 
 %>
 {
-  "scenario_brief": "Somebody sold Ghost the way into St. Catherine's. The trail leads to WhiteHat Security, a respectable pentest firm with Zero Day Syndicate's exploit market running out of its back rooms. Walk in as a recruit, clone your way past the card readers, and go after their training network and the paper trail. Then decide what happens to the people who made that night possible.",
+  "scenario_brief": "Zero Day Syndicate sold Ghost the way into St. Catherine's, picked from a survey of 214 hospitals. One of the others is next. Zero Day runs its exploit market out of the back rooms of WhiteHat Security, a respectable pentest firm. Walk in as a recruit, clone your way past the card readers, and go after their training network and the paper trail. Find out which hospital is next, then decide what happens to the people who made that night possible.",
 
   "show_scenario_brief": "once",
 
@@ -254,14 +253,14 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     {
       "aimId": "act1_gain_access",
       "title": "Get Inside WhiteHat",
-      "description": "Your visitor pass gets you as far as reception. Get past the card reader and face to face with Victoria Sterling.",
+      "description": "Your visitor pass gets you in. The conference room reader wants a staff badge. Get past it and face to face with Victoria Sterling.",
       "status": "active",
       "order": 0,
       "tasks": [
         {
           "taskId": "clone_reception_badge",
           "title": "Find a way past the conference room's card reader",
-          "description": "Staff badges only beyond reception. Find a way through.",
+          "description": "The conference room door takes staff badges only. Find a way through.",
           "_comment": "Gate minor m1: completes when the conference door actually opens (unlock_room, so the emulate at the reader), not when the clone is saved. A receptionist KO does not complete it by itself (the room is still locked, so the server would refuse); the player picks up the dropped badge and opens the door, which completes it. The clone Save keeps its own feedback: reception_badge_cloned drives HaX's emulate hint and ticks copy_staff_badge.",
           "type": "unlock_room",
           "targetRoom": "conference_room_01",
@@ -271,7 +270,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "_comment": "Pass 5 blind (B-2): the reader refusal needs an on-screen cue, not only a phone text. HaX's door_unlock_attempt mapping on the conference reader unlocks this (toast and panel); closing_debrief completes it when clone_reception_badge completes (clone or KO). It opens on the first reader refusal (door_unlock_attempt) or when the briefing explains the cloner (cloner_explained). Optional.",
           "taskId": "copy_staff_badge",
           "title": "Copy the receptionist's staff badge with your cloner",
-          "description": "The reader wants a staff badge. The receptionist wears one on her lanyard, and the cloner copies a badge from a few centimetres. Stand close, talk to her and lean in by the lanyard.",
+          "description": "The reader wants a staff badge. The receptionist wears one, and your cloner copies a badge from a few centimetres.",
           "type": "custom",
           "status": "locked",
           "optional": true
@@ -286,8 +285,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
         },
         {
           "taskId": "clone_rfid_card",
-          "title": "Clone Sterling's keycard at her whiteboard",
-          "description": "Ask Sterling about the training lab at her whiteboard and keep her talking while the cloner reads her card. Then run Darkside on the cloner: about thirty seconds. It's your route into the server room.",
+          "title": "Clone Sterling's executive keycard",
+          "description": "Her card opens the server room. It has custom keys: stay close for the whole read, then run Darkside in the cloner. It takes about thirty seconds.",
           "type": "custom",
           "status": "active"
         },
@@ -374,7 +373,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     {
       "aimId": "search_executive_office",
       "title": "Search Sterling's Office",
-      "description": "Sterling's private office holds the client roster and the paper trail. Get through the door and crack her machine. The consultant who mapped the hospital works across the corridor.",
+      "description": "Sterling's private office holds the client roster and the paper trail. Get through the door and crack her machine.",
       "status": "locked",
       "order": 2,
       <%# P1-30: opens on the first night-time entry to the executive wing, not with
@@ -402,8 +401,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
         {
           "_comment": "P1-29: Danny's optional task sits with the executive wing he works in (round 1 put it under the server room aim). Settle Accounts is story-gated, so this can't reveal it early.",
           "taskId": "danny_choice_made",
-          "title": "Talk to the consultant, Danny Foster",
-          "description": "He works in the office across the corridor from Sterling's. He drew the hospital survey. What happens to him may come down to you.",
+          "title": "Find who drew survey ZD-S-214",
+          "description": "Target surveys are drawn up in this wing. Whoever drew it knows which hospital is next. What happens to them may come down to you.",
           "type": "custom",
           "status": "active",
           "optional": true
@@ -640,7 +639,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "takeable": false,
           "readable": true,
           "readDisplay": "gameDisplay",
-          "text": "WhiteHat Security Services -- Floor Directory\n\nRECEPTION (you are here)\nMAIN HALLWAY: straight ahead, north\n  - Conference room: first door on the left (card access)\n  - Server room: end of the hallway (executive cards only)\nEXECUTIVE WING: east off the main hallway\n  - CEO's office, consultants' offices\n\nVisitors: please sign in at the desk. Staff badges are required beyond reception.",
+          "text": "WhiteHat Security Services -- Floor Directory\n\nRECEPTION (you are here)\nMAIN HALLWAY: straight ahead, north\n  - Conference room: first door on the left (card access)\n  - Server room: end of the hallway (executive cards only)\nEXECUTIVE WING: east off the main hallway\n  - CEO's office, consultants' offices\n\nVisitors: please sign in at the desk. The executive wing is staff only.",
           "observations": "Floor directory by the reception desk"
         },
         {
@@ -787,7 +786,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "A4 fix pass (S7): at night she has come back for her charger. One bark the first time the player walks into reception after the night turn, before she has spoken to them at night, so her being at the desk at eleven reads as on purpose. Her chat opens on different words.",
               "eventPattern": "room_entered:reception_lobby",
-              "condition": "globalVars.clone_call_done === true && globalVars.receptionist_ko !== true && !globalVars.ffion_night_story",
+              "condition": "globalVars.clone_call_done === true && globalVars.receptionist_ko !== true && globalVars.receptionist_ko_day !== true && !globalVars.ffion_night_story",
               "onceOnly": true,
               "bark": "Charger, charger... I know I left it here somewhere.",
               "barkDelay": 400
@@ -803,6 +802,25 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "room_entered:reception_lobby",
               "condition": "globalVars.clone_call_done === true && !!globalVars.ffion_night_story && globalVars.receptionist_ko !== true",
               "setVisible": false
+            },
+            {
+              "_comment": "A18 (m03 story rework), appended last (index rule): a day-knocked-out Ffion no longer lies at reception at night. The night-transition line already says 'before anyone wonders why the front desk is empty'. Hides when the night turn lands.",
+              "eventPattern": "global_variable_changed:clone_call_done",
+              "condition": "value === true && globalVars.receptionist_ko_day === true",
+              "setVisible": false
+            },
+            {
+              "_comment": "A18 reload twin (same pattern as the NO-21 twin above: setVisible is idempotent, not onceOnly): a reload in reception at night keeps her gone.",
+              "eventPattern": "room_entered:reception_lobby",
+              "condition": "globalVars.clone_call_done === true && globalVars.receptionist_ko_day === true",
+              "setVisible": false
+            },
+            {
+              "_comment": "R1 fix (m10), appended last (index 7; the two A18 conditions above were edited in place, indexes unchanged): records that she was knocked out by DAY, so the A18 hides do not also catch a Ffion knocked out at night. The condition tests clone_call_done, not the flag it sets.",
+              "eventPattern": "npc_ko:ffion_rees",
+              "condition": "globalVars.clone_call_done !== true",
+              "onceOnly": true,
+              "setGlobal": { "receptionist_ko_day": true }
             }
           ],
           "rfidCard": {
@@ -918,7 +936,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             { "_comment": "R1 mapped breaks (plan section 3). Coffee break: closing the chat with Ffion sends Yusuf for a coffee (Zainab follows, mapping on her). Cooler coupling: Zainab starting the cooler brings him.",
               "eventPattern": "conversation_closed:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && !globalVars.wh_staff_upset", "delayMs": 2000, "cooldown": 120000, "needs": { "set": { "caffeine": 20 } } },
             { "eventPattern": "npc_use_started:hallway_cooler", "condition": "data.npcId === 'zainab_hussain' && globalVars.mission_phase !== 'act2_infiltration' && !globalVars.wh_staff_upset", "delayMs": 2000, "cooldown": 150000, "needs": { "set": { "thirst": 20 } } },
-            { "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && globalVars.clone_call_done !== true && !globalVars.zainab_ko && !globalVars.yusuf_ko", "onceOnly": true, "bark": "Ffion? Ffion! Zainab, get the first-aid kit." }
+            { "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && globalVars.clone_call_done !== true && !globalVars.zainab_ko && !globalVars.yusuf_ko", "onceOnly": true, "bark": "Ffion? Ffion! Can you hear me?" }
           ],
           "observations": "A WhiteHat senior consultant in the club chair, waiting for a client who is running late."
         },
@@ -951,7 +969,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "rfid_protocol": "MIFARE_Classic_Custom_Keys",
               "name": "Executive Keycard (Nightshade's copy)",
               "takeable": true,
-              "observations": "A working copy of Sterling's executive card, built by Nightshade from the reader logs. Opens what hers opens."
+              "observations": "A working copy of Sterling's executive card. Nightshade built it from keys a sniffer on the conference reader caught when she badged in. Opens what hers opens."
             },
             {
               "type": "lab-workstation",
@@ -1014,7 +1032,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           ],
           "eventMappings": [
             {
-              "_comment": "Blind m03 m8/m10: the optional staff-badge task used to unlock only if the reader was tried before cloning, so the ending warning (which lists open optional tasks) never mentioned it. It now also opens as soon as the cloner has been explained (briefing, HaX), which is also when Ffion's 'lean in by her lanyard' choice appears.",
+              "_comment": "Blind m03 m8/m10: the optional staff-badge task used to unlock only if the reader was tried before cloning, so the ending warning (which lists open optional tasks) never mentioned it. It now also opens as soon as the cloner has been explained (briefing, HaX), which is also when Ffion's 'Lean in' choice appears.",
               "eventPattern": "global_variable_changed:cloner_explained",
               "condition": "value === true && globalVars.reception_badge_cloned !== true && globalVars.receptionist_ko !== true",
               "onceOnly": true,
@@ -1028,7 +1046,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "setGlobal": { "conference_reader_tried": true, "staff_badge_task_shown": true },
               "unlockTask": "copy_staff_badge",
-              "sendTimedMessage": { "delay": 1500, "message": "That reader wants a staff badge. Your cloner copies one from a few centimetres. Talk to the receptionist and get close to her lanyard." }
+              "sendTimedMessage": { "delay": 1500, "message": "That reader won't take a visitor pass." }
             },
             {
               "_comment": "Pass 4 round 2: delay 0 so the warning lands as the player walks in, before they reach the guard or the door. exec_wing_entered lets the debrief tell 'never went near him' from 'went near him and never got caught'. P1-21: condition makes this disjoint from the hear_debrief backstop on the same pattern.",
@@ -1036,7 +1054,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done === true",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true },
-              "sendTimedMessage": { "delay": 0, "message": "Sterling's office is keyed -- that's your pick kit. A guard works this corridor. If he sees you, he stops you. If he sees you picking, he won't stop at talking." }
+              "sendTimedMessage": { "delay": 0, "message": "Sterling's office is keyed, and a guard works this corridor. If he sees you, he stops you. Seen picking, he won't stop at talking." }
             },
             {
               "eventPattern": "room_entered:server_room",
@@ -1187,12 +1205,12 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "sendTimedMessage": { "delay": 2000, "message": "Scan's in. The FTP server on their lab runs the same build that opened St. Catherine's." }
             },
             {
-              "_comment": "Story pass (flag 2 STRONG): the note says they rehearse St. Catherine's 'before every healthcare job', so there is a next hospital on Danny's survey. HaX points at Danny while he can still be asked (m03_danny_choice.ink next_job sets danny_named_sites; the debrief and credits read it). Two disjoint mappings on danny_ko (globalVarOnKO, so it covers a KO before or after talking); each sets flag_ftp_submitted.",
+              "_comment": "Story pass (flag 2 STRONG): the note says they rehearse St. Catherine's 'before every healthcare job', so there is a next hospital on Danny's survey. HaX points at the survey author by job id (ZD-S-214, the same id as the briefing and the induction sheet; A1 opt 1, so Danny is not named here) while he can still be asked (m03_danny_choice.ink next_job sets danny_named_sites; the debrief and credits read it). Two disjoint mappings on danny_ko (globalVarOnKO, so it covers a KO before or after talking); each sets flag_ftp_submitted.",
               "eventPattern": "objective_task_completed:submit_ftp_flag",
               "condition": "globalVars.danny_ko !== true",
               "onceOnly": true,
               "setGlobal": { "flag_ftp_submitted": true },
-              "sendTimedMessage": { "delay": 2000, "message": "FTP's in. Read the note: they rehearse St. Catherine's before every healthcare job. There's a next hospital. Danny Foster drew their survey -- he'll know which sites still run that build." }
+              "sendTimedMessage": { "delay": 2000, "message": "FTP's in. Read the note: they rehearse St. Catherine's before every healthcare job. Whoever drew ZD-S-214 knows which sites still run that build." }
             },
             {
               "eventPattern": "objective_task_completed:submit_ftp_flag",
@@ -1592,7 +1610,15 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.clone_call_done === true && globalVars.victoria_fate !== '' && globalVars.victoria_fate !== 'ko' && globalVars.victoria_choice_made !== true",
               "onceOnly": true,
               "setGlobal": { "victoria_choice_made": true }
-            }<% end %>
+            }<% end %>,
+            {
+              "_comment": "A10 (6 Dec): a player who goes from the server room straight to Sterling never enters the executive wing at night, so the office aim (which holds Danny's task) never opened and the ending warning could not list him. Opens it when the confrontation becomes ready. Appended last on the start-room night_transition NPC: Sterling's own list would not load in reception, and the closing_debrief NPC already listens to this event.",
+              "eventPattern": "global_variable_changed:night_confrontation_ready",
+              "condition": "value === true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "exec_wing_night": true },
+              "unlockAim": "search_executive_office"
+            }
           ]
         }
       ]
@@ -1768,7 +1794,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "Training Lab Runbook",
               "takeable": true,
               "readable": true,
-              "text": "NIGHT TEAM RUNBOOK -- TRAINING LAB\n\n1. nmap the lab network from the server room terminal. A scan shows you what's on it.\n2. The FTP box runs ProFTPD 1.3.3c, the trojaned 2010 build. Anonymous login works; nothing that matters lives in the anonymous folder.\n3. The web host serves the price list. It used to be plain ROT13; Sable has put it on her own shift and mails the number to clients. There are twenty-five possible keys, so ROT13 Brute Force on the CyberChef laptop will list them all.\n4. The legacy build runs distcc. Nobody touches it without Sable's sign-off."
+              "text": "NIGHT TEAM RUNBOOK -- TRAINING LAB\n\n1. nmap the lab network from the server room terminal. A scan shows you what's on it.\n2. The FTP box runs ProFTPD 1.3.3c, the trojaned 2010 build. Anonymous login works; nothing that matters lives in the anonymous folder.\n3. The web host serves the price list. It used to be plain ROT13; Sable has put it on her own shift and mails the number to clients.\n4. The legacy build runs distcc. Nobody touches it without Sable's sign-off."
             },
             {
               "type": "notes",
@@ -1797,7 +1823,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "takeable": true,
               "readable": true,
               "text": "<%= json_escape(lore_fragment_2) %>",
-              "observations": "Zero Day's internal catalogue: prices, buyers, and stock held back. The healthcare sale names Ghost, St. Catherine's and Sable's sign-off.",
+              "observations": "Zero Day's internal catalogue: kits, target lists, prices, buyers, and stock held back. The healthcare sale names Ghost, St. Catherine's and Sable's sign-off.",
               "onRead": { "setVariable": { "catalogue_seen": true } }
             }
           ]
@@ -2056,11 +2082,11 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "contents": [
             {
               "type": "text_file",
-              "name": "Zero Day: A Brief History",
+              "name": "Night Team Induction Sheet",
               "takeable": true,
               "readable": true,
               "text": "<%= json_escape(lore_fragment_1) %>",
-              "observations": "An internal history, written for the people who already know what the firm is."
+              "observations": "An induction sheet for the night team, written for people who already know what the firm is. It says where the target surveys are drawn up."
             }
           ]
         },
@@ -2077,7 +2103,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "postitNote": "IT reset: Surname plus the year the firm was founded. Change it!",
           "showPostit": true,
           "difficulty": "medium",
-          "observations": "Victoria Sterling's executive computer, password protected. A helpdesk slip is stuck to the monitor: your password was reset to the house default, surname plus the year we were founded. Please change it at next login. It doesn't look as if she did.",
+          "observations": "Victoria Sterling's executive computer, password protected. IT reset it on Tuesday, and the reset slip is still on the monitor.",
           "contents": [
             {
               "type": "text_file",
@@ -2109,7 +2135,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "position": "as-type:exec_desk_drawer",
           "takeable": false,
           "locked": false,
-          "observations": "A shallow compartment under the top drawer of Sterling's desk, not locked. She did not expect anyone to go through her desk.",
+          "observations": "A shallow compartment under the top drawer, not locked.",
           "contents": [
             {
               "type": "text_file",
@@ -2251,6 +2277,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "guard_detection_count": 0,
     "guard_knocked_out": false,
     "receptionist_ko": false,
+    "receptionist_ko_day": false,
     "victoria_ko": false,
     "victoria_fate": "",
     "player_approach": "",
@@ -2315,6 +2342,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "danny_ko": false,
     "named_target_selection": false,
     "defended_danny": false,
+    "ffion_said_zero_day": false,
     "ffion_night_story": "",
     "victoria_test_answer": "",
     "cloner_glimpsed": false,
