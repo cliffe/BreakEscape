@@ -650,7 +650,7 @@ ops_escrow_bed4 = [
       "status": "locked",
       "order": 8,
       "tasks": [
-        { "taskId": "find_zds_invoice", "title": "Find who sold Ghost the way in", "status": "active" }
+        { "taskId": "find_zds_invoice", "title": "Find who sold Ghost the way in", "type": "custom", "status": "active" }
       ]
     }
   ],
@@ -3068,7 +3068,7 @@ ops_escrow_bed4 = [
     so this critical-care ward reads differently from sis01's cardiac ward. No puzzle role. %>
         { "type": "pigeonholes", "id": "ward_paper_obs_rack", "name": "Paper Obs Charts", "takeable": false, "observations": "A wall rack of paper observation charts, one slot per bed. With the central monitoring down, every set of obs on this ward is written by hand." },
         { "type": "bp_monitor", "id": "ward_manual_bp_cuff", "name": "Manual BP Cuff", "takeable": false, "observations": "An old aneroid blood pressure cuff, dug out of a drawer. It doesn't need the network." },
-        { "type": "curtain_drawn", "id": "ward_bed2_curtain", "name": "Drawn Curtain",
+        { "type": "ward_bed2_curtain", "id": "ward_bed2_curtain", "name": "Drawn Curtain",
           "sprite": "curtain-drawn-bed2", "position": { "x": 6.3125, "y": 2.5625 },
           "revealOnGlobal": "patient_bed2_deceased", "takeable": false,
           "observations": "The curtain's drawn round Mrs Hargreaves. Her family's inside." }

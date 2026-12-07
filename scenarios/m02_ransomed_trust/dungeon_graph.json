@@ -423,10 +423,10 @@
       "optional": false
     },
     {
-      "id": "zero_day_syndicate_invoice",
-      "label": "Zero Day Syndicate Invoice",
+      "id": "whitehat_security_letter",
+      "label": "WhiteHat Security Letter",
       "kind": "item",
-      "optional": false
+      "optional": true
     },
     {
       "id": "npc_dr_sarah_kim",
@@ -1062,8 +1062,8 @@
     },
     {
       "from": "lock_dr_kim_safe",
-      "to": "zero_day_syndicate_invoice",
-      "soft": false
+      "to": "whitehat_security_letter",
+      "soft": true
     },
     {
       "from": "dr_kim_office",
