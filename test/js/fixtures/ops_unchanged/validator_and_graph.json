@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "70ea41cf69f87381e26efe5d88bee7ab2e879b78b6db865988850091ad42a3bf",
+      "sourceHash": "03377917c89df398f2c6830a864e411d7edb8f9c7678d63253867378d19c0719",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -6278,10 +6278,10 @@
             "optional": false
           },
           {
-            "id": "zero_day_syndicate_invoice",
-            "label": "Zero Day Syndicate Invoice",
+            "id": "whitehat_security_letter",
+            "label": "WhiteHat Security Letter",
             "kind": "item",
-            "optional": false
+            "optional": true
           },
           {
             "id": "npc_dr_sarah_kim",
@@ -6917,8 +6917,8 @@
           },
           {
             "from": "lock_dr_kim_safe",
-            "to": "zero_day_syndicate_invoice",
-            "soft": false
+            "to": "whitehat_security_letter",
+            "soft": true
           },
           {
             "from": "dr_kim_office",
@@ -7197,8 +7197,8 @@
           }
         ]
       },
-      "graphMdHash": "8a46385e0fb329629bd44a7ae2806bfa338490ad57855424d320ab74e86a1ffe",
-      "graphHtmlHash": "2b48f8ec5407494609e84c18c7a75fb8979a2618acda8e6eef5962fe6a0d4c73"
+      "graphMdHash": "0b064570b18ae4c9f02678973c418019c9b31184ada8e6395b60b6846ffcf740",
+      "graphHtmlHash": "30479b50ce297a9f39aed18a984556801cdaf31f42aa9486561fa41332da94a2"
     }
   },
   "description": "Validator lines and dungeon graph JSON for the scenarios of ops core plan section 10 part 2, recorded before any ops-core edit. Re-record only as test/js/ops-unchanged-validator.test.mjs says.",
