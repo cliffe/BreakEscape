@@ -19,7 +19,8 @@
    {"k": "vm_trusted_set", "h": "41d7218d"},
    {"k": "vm_trusted_clear", "h": "42690ab7"},
    {"k": "done_trusted_bark", "h": "f42d8a29"},
-   {"k": "done_caught_bark", "h": "13e63d78"}
+   {"k": "done_caught_bark", "h": "13e63d78"},
+   {"k": null, "h": "ae60cbae"}
   ],
   "npc:kit_graham_whitfield": [
    {"k": "chg_out_sets_ca07_there", "h": "cd610333"},
