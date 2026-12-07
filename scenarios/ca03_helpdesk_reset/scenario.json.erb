@@ -1308,6 +1308,14 @@
               "setGlobal": {
                 "kit_ca03_choice": "silent"
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca03_choice",
+              "condition": "value === 'asked' && globalVars.kit_ca03_out === true && globalVars.kit_ca03_asked !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca03_asked": true
+              }
             }
           ]
         },

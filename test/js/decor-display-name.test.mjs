@@ -92,10 +92,11 @@ test('a key never empties out and real words are kept', () => {
 
 test('rooms.js applies it to decor names only, leaving type and authored names', () => {
     const src = readFileSync(join(here, '../../public/break_escape/js/core/rooms.js'), 'utf8');
-    assert.match(src, /import \{ describeDecor, decorDisplayName, decorTypeKey \} from '\.\.\/utils\/decor-names\.js'/);
+    assert.match(src, /import \{ decorDisplayName, decorTypeKey \} from '\.\.\/utils\/decor-names\.js'/);
     assert.match(src, /name: decorDisplayName\(imageName\),\s*type: 'table'/);
     assert.match(src, /name: decorDisplayName\(imageName\),\s*type: cleanName/);
-    assert.match(src, /observations: describeDecor\(imageName\)/);
+    assert.doesNotMatch(src, /describeDecor/, 'undressed decor carries no default observation (card 20)');
+    assert.match(src, /observations: ''/);
     assert.match(src, /const cleanName = decorTypeKey\(imageName\)/);
     assert.doesNotMatch(src, /decorDisplayName\(cleanName\)|describeDecor\(cleanName\)/, 'names must come from the full image key');
     assert.match(src, /name: scenarioObj\.name \|\| decorDisplayName\(textureKey\)/);

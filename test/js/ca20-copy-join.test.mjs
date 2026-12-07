@@ -95,13 +95,44 @@ test('nudge: the timer and the bark are quiet once any network is joined', { ski
 
 test('new pick mappings are appended last on Zainab, after the cap mappings', { skip }, () => {
     const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
-    assert.equal(z.length, 45);
+    assert.equal(z.length, 47);
     assert.equal(z[42].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
     assert.match(z[42].eventPattern, /ca20_hotspot_used$/);
     assert.equal(z[43].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
     assert.match(z[43].eventPattern, /ca20_venue_accepted$/);
     assert.equal(z[44].eventPattern, 'network_joined');
     assert.equal(z[44].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
+    assert.equal(z[45].setGlobal.ca20_wifi_nudge_held, true);
+    assert.equal(z[46].eventPattern, 'global_variable_changed:wifi_panel_open');
+    assert.equal(z[46].onceOnly, true);
+});
+
+test('nudge held while the Wi-Fi panel is open comes once when it closes; never twice, never once online', { skip }, async () => {
+    const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
+    const barkOf = (pattern) => z.filter((m) => m.eventPattern === pattern && m.bark);
+    assert.equal(barkOf('global_variable_changed:wifi_panel_open')[0].bark, barkOf('global_variable_changed:ca20_wifi_nudge')[0].bark, 'same string, same voice clip');
+    const nudgeIdx = z.findIndex((m) => m.eventPattern === 'global_variable_changed:ca20_wifi_nudge');
+    const count = (sim) => sim.fired.filter((id) => id === `zainab_hussain#${nudgeIdx}` || id === 'zainab_hussain#46').length;
+    // panel open when the nudge fires: held, then once on close, never again
+    let sim = await run([['wifi_panel_open', true], ['ca20_wifi_nudge', true]]);
+    assert.equal(count(sim), 0, 'held while open');
+    await sim.set('wifi_panel_open', false);
+    assert.equal(count(sim), 1, 'comes on close');
+    await sim.set('wifi_panel_open', true); await sim.set('wifi_panel_open', false);
+    assert.equal(count(sim), 1, 'only once');
+    // nudge already barked with the panel closed: reopening and closing adds nothing
+    sim = await run([['ca20_wifi_nudge', true]]);
+    assert.equal(count(sim), 1);
+    await sim.set('wifi_panel_open', true); await sim.set('wifi_panel_open', false);
+    assert.equal(count(sim), 1);
+    // already online: no bark on close
+    sim = await run([['wifi_panel_open', true], ['ca20_wifi_nudge', true], ['ca20_hotspot_used', true]]);
+    await sim.set('wifi_panel_open', false);
+    assert.equal(count(sim), 0);
+    // no nudge yet: closing the panel is quiet
+    sim = await run([['wifi_panel_open', true]]);
+    await sim.set('wifi_panel_open', false);
+    assert.equal(count(sim), 0);
 });
 
 test('venue, then the copy, then the venue again: still counts as moving off the copy', { skip }, async () => {
@@ -122,4 +153,27 @@ test('joining the copy itself, or the venue before the copy, does not mark a mov
     const onCopy = await run([['ca20_copy_closed', true]]);
     await onCopy.fire('network_joined', { apId: 'cafe_copy_ap' });
     assert.equal(onCopy.globals.ca20_wifi_pick, 'joined_copy');
+});
+
+test('the held nudge waits out a join in flight: wifi-panel pick() closes the panel before the join is recorded', { skip }, async () => {
+    const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
+    const m = z[46];
+    assert.equal(m.eventPattern, 'global_variable_changed:wifi_panel_open');
+    assert.ok(m.barkDelay >= 2000, 'the bark alone is delayed (npc-manager _delayBark), so the condition is re-checked at the end');
+    // At the event (panel just closed, nudge held, nothing recorded yet) the mapping fires: onceOnly is spent and the bark is queued.
+    const base = { ca20_wifi_nudge_held: true, ca20_wifi_pick: '', ca20_hotspot_used: false, ca20_venue_accepted: false, ca20_copy_closed: false, ca20_copy_signed_in: false, ca20_cafe_done: false };
+    const data = { value: false };
+    assert.equal(holds(m.condition, { data, globals: base }), true);
+    // _barkStillValid re-evaluates the same condition with the same event data when the delay ends and on release;
+    // by then the join has been recorded, so the bark is dropped
+    for (const k of ['ca20_wifi_pick', 'ca20_hotspot_used', 'ca20_venue_accepted', 'ca20_copy_closed', 'ca20_copy_signed_in']) {
+        const after = { ...base, [k]: k === 'ca20_wifi_pick' ? 'joined_copy' : true };
+        assert.equal(holds(m.condition, { data, globals: after }), false, `join recorded as ${k}`);
+    }
+    // the same mapping, simulated: close then join, no second bark and the index has not moved
+    const sim = await run([['wifi_panel_open', true], ['ca20_wifi_nudge', true]]);
+    await sim.set('wifi_panel_open', false);
+    await sim.set('ca20_copy_closed', true);
+    assert.equal(sim.globals.ca20_wifi_pick, 'joined_copy');
+    assert.equal(z.length, 47, 'no mapping added or moved');
 });

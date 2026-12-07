@@ -135,6 +135,49 @@ test('without observationDisplay the alert message is the plain observation', ()
   assert.ok(alerts[0][0].trim() === 'It is warm.', 'body: ' + alerts[0][0]);
 });
 
+test('an object with no observation or text shows nothing (card 20: no name-only toast)', () => {
+  for (const d of [
+    { type: 'generic', name: 'Slate chair' },
+    { type: 'generic', name: 'Slate chair', observations: '' },
+    { type: 'generic', name: 'Slate chair', observations: '   ', text: '' },
+    { type: 'chair', name: 'Slate chair', observations: '' },
+  ]) {
+    const { shown, alerts } = run(d);
+    assert.equal(alerts.length, 0, JSON.stringify(d) + ' alerts ' + JSON.stringify(alerts));
+    assert.equal(shown.length, 0);
+  }
+});
+
+test('use pose: skipped for an object with no text and no action, played for one with either (card 20)', () => {
+  const poses = [];
+  const play = (data) => {
+    poses.length = 0;
+    const sprite = { name: data.id, objectId: data.id, scenarioData: { id: data.id, ...data }, inertDecor: data.inertDecor === true };
+    delete sprite.scenarioData.inertDecor;
+    globalThis.window = { player: { x: 0, y: 0 }, gameState: { globalVariables: {} }, gameAlert() {}, gameDisplay() {},
+      playerPoses: { use: (s) => poses.push(s) } };
+    handleObjectInteraction(sprite);
+    return poses.length;
+  };
+  // rooms.js flags undressed decor (utils/inert-object.js) and interactions.js reads the flag
+  assert.equal(play({ type: 'generic', name: 'Slate chair', inertDecor: true }), 0, 'flagged decor: no pose');
+  assert.equal(play({ type: 'chair', name: 'Slate chair', observations: '', inertDecor: true }), 0, 'blank observation');
+  assert.equal(play({ type: 'generic', name: 'Slate chair', observations: 'The cushion is worn through.' }), 1, 'authored text');
+  assert.equal(play({ type: 'generic', name: 'Box', minigameData: { a: 1 } }), 1, 'minigame');
+});
+
+test('an object with an authored observation still shows it', () => {
+  const { alerts } = run({ type: 'generic', name: 'Slate chair', observations: 'The cushion is worn through.' });
+  assert.equal(alerts.length, 1);
+  assert.equal(alerts[0][0].trim(), 'The cushion is worn through.');
+  assert.equal(alerts[0][2], 'Slate chair');
+});
+
+test('undressed decor gets no default observation in rooms.js (card 20)', () => {
+  const src = readFileSync(join(js, 'core/rooms.js'), 'utf8');
+  assert.ok(!/describeDecor/.test(src), 'rooms.js no longer builds a default observation');
+});
+
 test('onInteract.confirmationText + display gameDisplay: same layout as the fixed branch', async () => {
   const { shown } = await runConfirmed({ type: 'generic', name: 'Grid Situation Board',
     observations: 'A wall map of <the> grid.', readable: true, text: 'PACIFIC -- 40%',
