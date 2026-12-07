@@ -249,6 +249,8 @@
 .tri-genuine-cost, .tri-genuine-why { color: var(--ui-text-dim, #c3ccdf); }
 .tri-item-why { margin: 2px 0 6px 24px; font-size: 16px; color: var(--ui-text-dim, #c3ccdf); }
 .tri-item-why summary { cursor: pointer; box-sizing: border-box; min-height: 44px; padding: 10px 0; }
+/* Card 22: the per-sign notes under an item on a check's result screen. Square, flat, pixel-font rows like the review card's. */
+.tri-item-signs { margin: 4px 0 8px 24px; }
 .tri-save-note { min-height: 1.4em; color: var(--ui-accent, #ffcc44); }
 .tri-result-bar { display: flex; flex-wrap: wrap; }
 /* E8 F5 (replaces the P5-1 sticky bar, which hid the skill lines under Finish): the result panel is a

@@ -4,6 +4,8 @@
 # touched scenarios/sis01_healthcare).
 # Re-recorded again (DEDUCTION_T5_WRITE=1) on sis01-predeploy-fixes, 3 Dec 2026, after 686e6e117 (NAS toast,
 # incident_timeline_read, commandBoard preseed, weekday dates, ICO note, Ward 7 row, pump text); sis01 only.
+# Re-recorded again (DEDUCTION_T5_WRITE=1, DEDUCTION_W2_WRITE=1), 7 Dec 2026, after Game#mark_referenced_objects! began adding
+# `referenced: true` to room objects named elsewhere in the scenario (card 20b); that key is the only change.
 # T5 / §11.9 goldens (P10-S1): what a scenario without `social.deduction` gets from the server, saved
 # before the deduction public view existed, so the change is proved byte-identical for it (§4.10
 # invariant 6). One game per scenario: the bootstrap and the new game's `player_state`, then, with every
