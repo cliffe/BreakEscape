@@ -152,6 +152,8 @@ function makeWorld({ globals = {}, ward = true } = {}) {
     const w = {
         G, fired, disp,
         loadWard() { subscribe(DOYLE); subscribe(RAVAL); },
+        // PX part B: Doyle's and Raval's ward barks need the player on the ward (in_hospital_ward, set by the room_entered/exited mappings); off it HaX texts instead. A loaded ward does not put the player on it.
+        onWard(on = true) { G.in_hospital_ward = on; },
         set(k, v) { const oldValue = G[k]; G[k] = v; hush(); try { bus.emit(`global_variable_changed:${k}`, { name: k, value: v, oldValue }); } finally { loud(); } },
         emit(e, p) { hush(); try { bus.emit(e, p); } finally { loud(); } },
         advance(ms) { hush(); try { for (let t = 0; t < ms; t += 1000) { NOW += 1000; disp.update(NOW); } } finally { loud(); } },
@@ -230,7 +232,10 @@ const RDM = m => /(^|[^!])globalVars\.ransom_decision_made/.test(m.condition);
 const NOT_RDM = m => /!globalVars\.ransom_decision_made/.test(m.condition);
 const H = {
     saved: idx(HAX, gv('bed2_saved_at_bed')), found: idx(HAX, gv('bed2_found_by_doyle')),
-    back: idx(HAX, gv('bed2_back'), NOT_RDM), backDecided: idx(HAX, gv('bed2_back'), RDM),
+    // off the ward HaX texts the revive (back); on it the player saw it, so only the on-ward twin speaks (cause and stake)
+    back: idx(HAX, gv('bed2_back'), m => NOT_RDM(m) && /!globalVars\.in_hospital_ward/.test(m.condition)),
+    backOn: idx(HAX, gv('bed2_back'), m => NOT_RDM(m) && /in_hospital_ward === true/.test(m.condition)),
+    backDecided: idx(HAX, gv('bed2_back'), RDM),
     pointer: idx(HAX, gv('bed2_crisis_over')), estates: idx(HAX, gv('ward3_lights_restored'))
 };
 const GH = {
@@ -372,7 +377,7 @@ const APPENDED = {
         'objective_task_completed:make_ransom_decision |  |  | msg | rdm0 dbb0 pr- gku+ wr0 gcc0',
         'objective_task_completed:make_ransom_decision |  |  | msg | rdm0 dbb0 pr- gku- wr+ gcc0',
         'objective_task_completed:make_ransom_decision |  |  | msg | rdm0 dbb0 pr- gku- wr- gcc0',
-        'global_variable_changed:ghost_deal_broken |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
+        'global_variable_changed:ghost_deal_broken |  |  | msg | rdm0 dbb0 pr0 gku+ wr0 gcc0',
     ] },
     // ward_nurse: base (main) length 2; the two Bay B catch-ups are the last two (slice 3)
     [DOYLE]: { base: 2, run: [
@@ -569,6 +574,7 @@ test('ending 2, found by Doyle: port 17 during the crisis; 90 s later she is fou
 
 test('ending 3, the clock runs out: arrest window blocks the console; the revive releases it; crisis_over only at the revive', () => {
     const w = makeWorld();
+    w.onWard();   // on the ward: Doyle's and Raval's barks play (PX part B), HaX texts only the on-ward twins
     w.strike();
     w.advance(178000);   // the arm fires at 5 s, so the 180 s clock runs out at 185 s
     assert.equal(w.G.bed2_arrested, false);
@@ -589,7 +595,7 @@ test('ending 3, the clock runs out: arrest window blocks the console; the revive
     assert.equal(w.G.bed2_ward_busy, false);
     assert.deepEqual(consoleCallsHold(w.G), [true, true]);
     if (block) assert.equal(evalCond(block.condition, w.G), false, 'the revive lifts the confirm block');
-    assert.ok(w.said(HAX, H.back) && w.said(HAX, H.pointer) && w.said(GHOST, GH.back));
+    assert.ok(w.said(HAX, H.backOn) && !w.said(HAX, H.back) && w.said(HAX, H.pointer) && w.said(GHOST, GH.back), 'on the ward: the on-ward twin only');
     assert.ok(!w.said(HAX, H.backDecided) && !w.said(GHOST, GH.backDecided));
     assert.ok(w.said(DOYLE, idx(DOYLE, gv('bed2_arrested'))) && w.said(RAVAL, idx(RAVAL, gv('bed2_arrested'))));
 });
@@ -929,6 +935,7 @@ const settled = G => G.bed2_crisis_over === true && !G.bed2_crisis_live && !G.be
 
 test('r8a: Bed 3 first (Doyle busy), Bed 2 next, reset after Doyle frees; port 17 after adds no "Doyle found it"', () => {
     const w = makeWorld();
+    w.onWard();   // on the ward: Doyle's and Raval's barks play (PX part B), HaX texts only the on-ward twins
     w.strike();
     assert.ok(w.pull3() && w.G.doyle_busy_bed3 === true);
     assert.ok(w.pull2());
@@ -1001,6 +1008,7 @@ test('r8c: port 17, then the ward: pointing Doyle at Bed 2 saves her early; Ghos
 
 test('r9: clock runs out, arrest window (port 17 still offered, ward busy), revive; crisis_over only at the revive', () => {
     const w = makeWorld();
+    w.onWard();   // on the ward: Doyle's and Raval's barks play (PX part B), HaX texts only the on-ward twins
     w.strike();
     w.advance(180000);   // 186 s after the flag: the 180 s clock armed at 5 s ran out at 185 s
     assert.equal(w.G.bed2_arrested, true);
@@ -1015,7 +1023,7 @@ test('r9: clock runs out, arrest window (port 17 still offered, ward busy), revi
     assert.equal(w.G.patient_bed2_state, 'critical');
     assert.equal(w.G.bed2_arrest_known_at_decision, false);
     assert.equal(w.G.patient_bed2_deceased, false, 'she dies only through the restore choice (S8)');
-    assert.ok(w.said(HAX, H.back) && w.said(HAX, H.pointer) && w.said(GHOST, GH.back));
+    assert.ok(w.said(HAX, H.backOn) && !w.said(HAX, H.back) && w.said(HAX, H.pointer) && w.said(GHOST, GH.back), 'on the ward: the on-ward twin only');
     // S8: escrow alone after the revive. The console shows Doyle's warning, which sets bed2_warning_seen
     const s = chooseRoute(w, 'offline_keys_only');
     assert.equal(s.variantIndex, 0);
@@ -1044,7 +1052,7 @@ test('r9: clock runs out, arrest window (port 17 still offered, ward busy), revi
     assert.match(t, /It would have been five\. You bagged Mr Pryce/);
     assert.doesNotMatch(t, /survived the arrest/);
     // the combined restore at the same point: Doyle's four-hour line, no warning flag, she lives
-    const c = makeWorld(); c.strike(); c.advance(195000);
+    const c = makeWorld(); c.onWard(); c.strike(); c.advance(195000);
     assert.equal(c.G.bed2_back, true);
     const cs = chooseRoute(c, 'combined_recovery');
     assert.equal(cs.bullets.at(-1), 'Ward 3 (Sister Doyle): Bed 2 should hold for four hours.');
@@ -1140,6 +1148,7 @@ const WARD = { roomId: 'hospital_ward' };
 
 test('Raval lights bark: ward loaded at the strike, so she barks at the strike and not again on entry', () => {
     const w = makeWorld();
+    w.onWard();   // on the ward: Doyle's and Raval's barks play (PX part B), HaX texts only the on-ward twins
     w.strike();
     assert.ok(w.said(RAVAL, RAVAL_FIRST));
     assert.equal(w.G.raval_lights_bark_done, true);
@@ -1318,8 +1327,9 @@ test('S7d ambient gate: every HaX mapping that can speak during the clock is gat
     assert.deepEqual(w.fired.slice(before).filter(f => f.owner === HAX && f.text), []);
 });
 
-test('S7d port 17 text: HaX says what is happening after a cut during the crisis, last of his texts, once, brisk', () => {
-    const I = NORM[HAX].findLastIndex(m => m.eventPattern === gv('ghost_clinical_cut') && m.sendTimedMessage);
+test('S7d port 17 text: HaX says what is happening after a cut during the crisis, once, brisk', () => {
+    // PX part B M10 appended a later text on the same event (the ward rounds one, gated on bed2_crisis_live), so find ours by its text
+    const I = NORM[HAX].findLastIndex(m => m.eventPattern === gv('ghost_clinical_cut') && m.sendTimedMessage && /^Port 17's dead/.test(m.sendTimedMessage.message));
     assert.ok(I >= 0, 'the port 17 text mapping exists');
     const last = NORM[HAX][I];
     const msg = last.sendTimedMessage.message;
@@ -1375,7 +1385,7 @@ test('5D retired early cut: Ghost never says the early-cut text, and no state ha
 
 test('5D port 17 pointer: the second HaX text on the strike, once, only for a player who looked at the lead', () => {
     const hax = NORM[HAX];
-    const ptr = hax.findLast(m => m.eventPattern === gv('bed2_pump_hijacked'));
+    const ptr = hax.findLast(m => m.eventPattern === gv('bed2_pump_hijacked') && m.condition === 'value === true && globalVars.port17_lead_seen === true');
     assert.notEqual(hax.indexOf(ptr), HAXI, 'it is not the "Ward 3, now." mapping');
     assert.equal(ptr.onceOnly, true);
     assert.ok(!ptr.setGlobal, 'no setGlobal, so it cannot cancel its own condition');

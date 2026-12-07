@@ -64,10 +64,11 @@ const would = (mapping, G, data) => {
 // ================================================================ R3-M1: Raval is at Bed 4
 const maps = RAVAL_NPC.eventMappings;
 const RUN = maps.find(m => m.eventPattern === 'global_variable_changed:patient_bed4_state');
-const BAG = maps[maps.length - 2], ENTER = maps[maps.length - 1];
+// index-pinned (the server keys mappings by index): the catch-ups were appended last in R3; PX part B appended four more after them
+const BAG = maps[7], ENTER = maps[8];
 const MOVE = { targetTile: { x: 4, y: 8 }, speed: 150, stopOnArrival: true };
 
-test('R3-M1: two catch-ups are appended last, repeatable, write nothing, and re-issue the alarm run', () => {
+test('R3-M1: two catch-ups are appended (indexes 7 and 8), repeatable, write nothing, and re-issue the alarm run', () => {
     assert.equal(BAG.eventPattern, 'global_variable_changed:bed4_manually_stabilised');
     assert.equal(ENTER.eventPattern, 'room_entered:hospital_ward');
     for (const m of [BAG, ENTER]) {
@@ -157,10 +158,10 @@ const C = l => `Ms Chen: ${l}`;
 const DECIDED = { ransom_decision_made: true };
 const ARREST_BACK = { bed2_arrested: true, bed2_back: true, bed2_crisis_over: true };
 const met = { spoke_to_player: true };
-const L_DEAD2 = C('Mrs Hargreaves has died. They have drawn her curtain. Mr Pryce is still breathing because of you.');
+const L_DEAD2 = C('She was talking to me at midnight. Mr Pryce is still breathing because of you.');
 const L_DEAD4 = C("They have drawn Mr Pryce's curtain. I heard his alarm from start to finish.");
 const L_DEADBOTH = C('Mr Pryce, and now Mrs Hargreaves. Both curtains are drawn. I watched it happen from here.');
-const L_FAST = C('The screens are coming back all down the row. I can stop watching them for the nurses.');
+const L_FAST = C('I can stop watching the others for the nurses now.');
 const L_ARREST = C('They brought Mrs Hargreaves back. I watched them do it. Please finish this quickly.');
 const L_FOUR = C("Four more hours on paper, I'm told. I shall keep watching for them.");
 const L_EIGHT = C("The nurse is still breathing for Mr Pryce by hand. I'm told it is eight more hours.");
@@ -272,7 +273,7 @@ test('R3 m7: bagged, he does not speak and the narration does not say why; the o
 // ---- Round 4 guards (DIALOG_REVIEW_NEW_LINES_2 M1/m1/m3, BUILD_REVIEW_R4_DELTA m2)
 test('R4 M1: Ms Chen never says Mrs Hargreaves was brought back after she has died', () => {
     const r = play('m02_npc_patient_bed5', { spoke_to_player: true, bed2_crisis_over: true, bed2_arrested: true, bed2_back: true, patient_bed2_deceased: true }, 'hub');
-    assert.match(r.text, /Mrs Hargreaves has died/);
+    assert.match(r.text, /She was talking to me at midnight/); // PX part B M11: the death line no longer names the death outright
     assert.doesNotMatch(r.text, /brought Mrs Hargreaves back/);
     const r2 = play('m02_npc_patient_bed5', { spoke_to_player: true, said_death_bed2: true, bed2_crisis_over: true, bed2_arrested: true, bed2_back: true, patient_bed2_deceased: true }, 'hub');
     assert.doesNotMatch(r2.text, /brought Mrs Hargreaves back|caught Mrs Hargreaves in time/);
