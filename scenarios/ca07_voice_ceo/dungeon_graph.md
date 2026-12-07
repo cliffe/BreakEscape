@@ -214,7 +214,7 @@ flowchart TD
   rc_kit_cooler_6{"Water cooler"}
   rc_kit_ca07_pc_7{"Graham's PC"}
   rc_kit_ca07_folder_8{"Folder"}
-  rc_kit_ca07_payment_screen_9{"Calderpay: payment sent"}
+  rc_kit_ca07_payment_screen_9{"Calderpay: payment confirmation"}
   rc_npc_agnieszka_duda_10("Agnieszka Duda")
   rc_npc_gwen_pritchard_11("Gwen Pritchard")
   rc_npc_graham_whitfield_12("Graham Whitfield")

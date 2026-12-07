@@ -1069,16 +1069,16 @@
               "bark": "IT reached Ravinder on the train. He never left that voicemail. The email asking for the same money got through, though, so the £18,400 went out and the bank is trying to pull it back."
             },
             {
-              "eventPattern": "global_variable_changed:kit_ca07_out",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
+              "eventPattern": "global_variable_changed:kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== 'ringback' && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca07_wire_sent": true
               }
             },
             {
-              "eventPattern": "global_variable_changed:kit_ca07_out",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught !== true",
+              "eventPattern": "global_variable_changed:kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== 'ringback' && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca07_wire_sent": true
@@ -1529,18 +1529,18 @@
         {
           "type": "text_file",
           "id": "kit_ca07_payment_screen",
-          "name": "Calderpay: payment sent",
+          "name": "Calderpay: payment confirmation",
           "sprite": "text_file",
           "takeable": false,
           "interactable": true,
           "readable": true,
           "revealOnGlobal": "kit_ca07_wire_sent",
           "position": {
-            "x": 3.90625,
+            "x": 4.5,
             "y": 7.125,
             "elevation": 26.6
           },
-          "observations": "A payment confirmation, open on the finance screen.",
+          "observations": "A printed payment confirmation from the finance inbox.",
           "text": "CALDERPAY BUSINESS\nPayment sent\n\nTo: Leeds site agent (new payee, added today)\nAmount: £18,400.00\nReference: Leeds site deposit\nSent: 15:47 today\nSent by: Finance inbox\nApproved by: no second approver\n\nThis payment has left the account. It can't be cancelled from here."
         }
       ]

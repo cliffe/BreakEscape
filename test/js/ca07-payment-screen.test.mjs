@@ -1,5 +1,5 @@
-// ca07: when the £18,400 goes out, a fictional "Calderpay" payment-sent screen appears in the room.
-//  - the host's kit mapping sets kit_ca07_wire_sent on the step-away, for exactly the cases where the
+// ca07: when the £18,400 goes out, a fictional "Calderpay" payment confirmation appears in the room.
+//  - the host's kit mapping sets kit_ca07_wire_sent when the call is decided (kit_ca07_done, the closing bark's trigger), for exactly the cases where the
 //    existing closing barks say the money went (trusted voicemail; caught voicemail but email let through);
 //  - it is the LAST host mapping (the server keys the list by index);
 //  - the screen is a text_file object revealed by that global, using the existing text-file reader;
@@ -30,6 +30,7 @@ const CASES = [
     ['trusted voicemail, email caught after', { kit_ca07_vm_caught: false, kit_ca07_vm_trusted: true, kit_key_caught: true }, true],
     ['caught voicemail, email let through', { kit_ca07_vm_caught: true, kit_ca07_vm_trusted: false, kit_key_caught: false }, true],
     ['caught voicemail, email never marked', { kit_ca07_vm_caught: true, kit_ca07_vm_trusted: false }, true],
+    ['ringback after trusting the voicemail', { kit_ca07_vm_caught: false, kit_ca07_vm_trusted: true, kit_ca07_call_choice: 'ringback' }, false],
     ['caught both', { kit_ca07_vm_caught: true, kit_ca07_vm_trusted: false, kit_key_caught: true }, false],
     ['no recorded outcome', { kit_ca07_vm_caught: false, kit_ca07_vm_trusted: false }, false],
 ];
@@ -39,20 +40,25 @@ test('the global is declared false in the shell and the kit', () => {
     assert.equal(kit.setPieces.ca07_call_on_hold.globals.kit_ca07_wire_sent, false);
 });
 
-test('the host mapping is on the step-away, once, and last in the list', () => {
+test('the host mapping is on the call being decided, once, and last in the list', () => {
     assert.equal(wireMappings.length, 2, 'one mapping per case: the safe condition evaluator has no ||');
     for (const m of wireMappings) {
-        assert.equal(m.eventPattern, 'global_variable_changed:kit_ca07_out');
+        assert.equal(m.eventPattern, 'global_variable_changed:kit_ca07_done');
+        assert.doesNotMatch(m.condition, /call_choice !== ''/, 'the backstop (no call choice) still reveals it');
         assert.equal(m.onceOnly, true);
         assert.doesNotMatch(m.condition, /\|\||\(/, 'only && terms');
     }
     const tail = host.eventMappings.slice(-2);
     assert.deepEqual(tail, wireMappings, 'appended last');
-    assert.equal(fired({ ...CASES[0][1], kit_ca07_out: true }, false), false, 'a false step-away does nothing');
+    assert.equal(fired({ ...CASES[0][1], kit_ca07_out: true }, false), false, 'a false done does nothing');
 });
 
 test('it fires for exactly the cases where the money went', () => {
-    for (const [name, g, went] of CASES) assert.equal(fired({ ...g, kit_ca07_out: true }), went, name);
+    for (const [name, g, went] of CASES) {
+        assert.equal(fired({ ...g, kit_ca07_out: true, kit_ca07_call_choice: '', ...g }), went, `${name} (backstop, no call choice)`);
+        assert.equal(fired({ ...g, kit_ca07_out: true, kit_ca07_call_choice: 'silent', ...g }), went, name);
+    }
+    assert.equal(fired({ kit_ca07_out: false, kit_ca07_vm_trusted: true, kit_ca07_vm_caught: false }), false, 'not before the step-away');
     for (const [, g] of CASES) assert.ok(wireMappings.filter((m) => holds(m, { ...g, kit_ca07_out: true })).length <= 1, 'cases are exclusive');
 });
 
@@ -64,6 +70,9 @@ test('the twin has no step-away and no payment screen', () => {
 test('the screen is a hidden text_file with the payment details, using the existing reader', () => {
     assert.equal(screen.type, 'text_file');
     assert.equal(screen.revealOnGlobal, 'kit_ca07_wire_sent');
+    assert.equal(screen.name, 'Calderpay: payment confirmation');
+    assert.equal(screen.observations, 'A printed payment confirmation from the finance inbox.');
+    assert.doesNotMatch(screen.observations, /screen|open on/i, 'a printout, not a screen');
     assert.equal(screen.takeable, false);
     assert.equal(screen.readable, true);
     for (const part of [/Calderpay/i, /Payment sent/, /Leeds site agent/, /£18,400\.00/, /Reference: /, /Sent: \d\d:\d\d/]) {
@@ -79,6 +88,12 @@ test('the brand is invented: not PayMate, not BrightPay; and learner copy keeps 
     const copy = `${screen.name}\n${screen.observations}\n${screen.text}`;
     assert.doesNotMatch(copy, /paymate|brightpay/i);
     assert.doesNotMatch(copy, /break escape|red team|exercise|fictional/i);
+});
+
+test('the printout sits clear of the table items (room tile item 1435 spans x 3.56-4.0)', () => {
+    assert.ok(screen.position.x - 0.25 >= 4.0 + 0.1, 'clear of item 1435 whichever way the sprite is anchored');
+    assert.ok(screen.position.x + 0.5 <= 5.06, 'still on the table (right edge about 5.06)');
+    assert.ok(Math.abs(screen.position.x - 2.6875) > 1, 'away from Graham\'s PC');
 });
 
 test('the kit and the shell hold the same object', () => {
