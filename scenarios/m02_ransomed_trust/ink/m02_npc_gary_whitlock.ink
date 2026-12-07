@@ -455,7 +455,7 @@ Gary Whitlock: And now you've walked in with one of them in your hand.
 
 Narrator: {password_hints_found: He glances at the bare patch by the monitor where the list was.|He nods at the password list by the monitor.}
 
-Gary Whitlock: The backup box login's on that list. The firmware won't let me change it. I know how that looks. Put it in the report. Put all of it in.
+Gary Whitlock: The backup box login's on that list. The vendor said never change it. I know how that looks. Put it in the report. Put all of it in.
 
 -> offer_cabinet
 
@@ -602,7 +602,7 @@ Gary Whitlock: Somebody put a backdoor in the actual source tree back in 2010 an
 
 Gary Whitlock: Unauthenticated remote code execution. You don't need a password, you need a port.
 
-Gary Whitlock: Our unit has the poisoned build in its firmware, and the vendor ended support in 2019. It still holds every clinical backup in this hospital.
+Gary Whitlock: Our unit runs the vendor's poisoned build, and the vendor ended support in 2019. It still holds every clinical backup in this hospital.
 
 // Playtest loop round 1 (A4/R8): each follow-up offers the other, so the pointer at
 // the module isn't lost by asking "why reachable" first.
@@ -646,7 +646,7 @@ Gary Whitlock: Fourteen years that hole's been there. Might as well get one usef
 
 Narrator: He jerks a thumb at his worn password list by the monitor, embarrassed.
 
-Gary Whitlock: Vendor's admin account on the backup box. The firmware won't let me change the password, so it's written down. It's all on there.
+Gary Whitlock: My login on the backup box. The vendor said never change the password, so it's written down. It's all on there.
 
 Gary Whitlock: Go on, say it. It's a disgrace.
 
