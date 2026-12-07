@@ -64,11 +64,11 @@ test('3: every spoken Ghost line is 25 words or fewer', () => {
     assert.ok(spoken.some(l => /^Or they don't pay, and I go on\./.test(l)));
 });
 
-test('4: the eleven timed texts are short, current and on the aim', () => {
+test('4: the fifteen timed texts are short, current and on the aim', () => {
     const npcs = findAll(SC.rooms, n => n.id === 'ghost' && n.eventMappings);
     assert.ok(npcs.length >= 1, 'found the Ghost NPC');
     const texts = npcs[0].eventMappings.filter(m => m.sendTimedMessage).map(m => m.sendTimedMessage.message);
-    assert.equal(texts.length, 11);
+    assert.equal(texts.length, 15);
     for (const t of texts) {
         assert.ok(wc(t) <= 25, t);
         assert.doesNotMatch(t, /physical keys|Clever|Nobody will follow|Interesting choice|reach the bedside too|whatever your manual restore/);

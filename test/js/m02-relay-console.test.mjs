@@ -71,12 +71,13 @@ const END_STATES = [
 ];
 
 // 1
-test('1. no relay knot prints ENTROPY, SAFETYNET or Ghost at any end state (bar the one choice that keeps the word to Ghost)', () => {
+test('1. no relay knot prints ENTROPY, SAFETYNET or Ghost at any end state (bar the one choice that keeps the word to Ghost, and its one signed interruption)', () => {
     const names = knotNames(T);
     assert.ok(names.includes('do_upload') && names.includes('decision_menu'), 'knots were found');
     for (const [g] of END_STATES) for (const deal of [false, true]) for (const knot of names) for (const pending of ['', 'upload', 'quiet']) {
         const p = relay({ ...g, ghost_deal_accepted: deal, pending }, knot);
-        const seen = [...p.lines, ...p.choices.filter(c => c !== KEEP_WORD)];
+        // PX fix M8: Ghost signs the one interruption the relay shows a player who took the deal and kept the bundle in.
+        const seen = [...p.lines.filter(l => !/^> A DEAL IS A DEAL\. -- GHOST$/.test(l)), ...p.choices.filter(c => c !== KEEP_WORD)];
         for (const l of seen) assert.doesNotMatch(l, /ENTROPY|SAFETYNET|Ghost/i, `${knot} at ${JSON.stringify(g)} prints: ${l}`);
     }
     // onError is swallowed, so a knot that throws would print nothing and pass the loop above: the four main knots must print
@@ -183,7 +184,8 @@ test('8. exactly one PATIENT DEATHS credit line shows in each end state, with th
 
 // 9 and 10
 const timerBarks = DOYLE.eventMappings.filter(m => m.eventPattern === 'global_variable_changed:restore_aftermath_shown' && m.setGlobal?.bay_b_death_told === true);
-const catchUps = DOYLE.eventMappings.filter(m => m.eventPattern === 'room_entered:hospital_ward' && /bay_b_death_told/.test(m.condition || ''));
+// the restore-timer catch-ups only: PX part B added a third (bay_b_cr_death) that is tested elsewhere
+const catchUps = DOYLE.eventMappings.filter(m => m.eventPattern === 'room_entered:hospital_ward' && /bay_b_death_told/.test(m.condition || '') && /restore_aftermath_shown/.test(m.condition || ''));
 const twins = HAX.eventMappings.filter(m => m.eventPattern === 'global_variable_changed:restore_aftermath_shown' && /ward_nurse_ko === true/.test(m.condition || ''));
 const isPaid = m => /paid_ransom === true/.test(m.condition), isFree = m => /ghost_keys_used === true/.test(m.condition);
 
@@ -192,7 +194,9 @@ test('9. Doyle\'s two timer barks, her two catch-ups and HaX\'s two twins: text,
     const bark = timerBarks[0].bark;
     assert.match(bark, /She died/);
     assert.ok(words(bark) <= 30);
-    for (const m of [...timerBarks, ...catchUps]) assert.equal(m.bark, bark, 'one string, one clip');
+    for (const m of timerBarks) assert.equal(m.bark, bark, 'one string, one clip');
+    // PX part B 5: the catch-ups now say what she sees on the ward, one string for both routes
+    for (const m of catchUps) assert.equal(m.bark, "They've drawn the curtains in Bay B. Her family's in there with her.");
     for (const m of twins) { assert.ok(words(m.sendTimedMessage.message) <= 25, m.sendTimedMessage.message); assert.doesNotMatch(m.sendTimedMessage.message, /rang/); }
     for (const m of [...timerBarks, ...catchUps, ...twins]) assert.equal(m.onceOnly, true);
     for (const m of twins) assert.equal(m.setGlobal.bay_b_death_told, true);
@@ -236,14 +240,14 @@ const TIMER = 'global_variable_changed:restore_aftermath_shown';
 test('10. exactly one of the six speaks on each one-death route, in each case; none on the combined or offline routes', () => {
     for (const route of [ROUTE.ransom, ROUTE.ghost]) {
         // timer fires with Doyle listening
-        let w = world({ ...route, restore_aftermath_shown: true });
+        let w = world({ ...route, restore_aftermath_shown: true, in_hospital_ward: true });
         w.fire(DOYLE.eventMappings, TIMER, true); w.fire(HAX.eventMappings, TIMER, true);
         assert.deepEqual(spokenSix(w).map(m => m.bark ? 'doyle' : 'hax'), ['doyle']);
         assert.equal(w.G.bay_b_death_told, true);
         w.fire(DOYLE.eventMappings, 'room_entered:hospital_ward', 'hospital_ward');
         assert.equal(spokenSix(w).length, 1, 'no catch-up after the timer bark');
         // timer fires while Doyle is not listening (a reload), then the player walks in twice
-        w = world({ ...route, restore_aftermath_shown: true });
+        w = world({ ...route, restore_aftermath_shown: true, in_hospital_ward: true });
         w.fire(DOYLE.eventMappings, TIMER, true, false); w.fire(HAX.eventMappings, TIMER, true);
         assert.equal(spokenSix(w).length, 0, 'nothing at the timer');
         assert.notEqual(w.G.bay_b_death_told, true);
@@ -254,14 +258,24 @@ test('10. exactly one of the six speaks on each one-death route, in each case; n
         w.fire(DOYLE.eventMappings, 'room_entered:hospital_ward', 'hospital_ward');
         assert.equal(spokenSix(w).length, 1, 'nothing on a second entry');
         // Doyle knocked out: the twin only
-        w = world({ ...route, restore_aftermath_shown: true, ward_nurse_ko: true });
+        w = world({ ...route, restore_aftermath_shown: true, ward_nurse_ko: true, in_hospital_ward: true });
         w.fire(DOYLE.eventMappings, TIMER, true); w.fire(HAX.eventMappings, TIMER, true);
         w.fire(DOYLE.eventMappings, 'room_entered:hospital_ward', 'hospital_ward');
         assert.deepEqual(spokenSix(w).map(m => m.bark ? 'doyle' : 'hax'), ['hax']);
         assert.equal(w.G.bay_b_death_told, true);
+        // PX part B: the player is off the ward when the timer fires, so Doyle's bark is gated out; HaX texts the news instead
+        w = world({ ...route, restore_aftermath_shown: true, in_hospital_ward: false });
+        w.fire(DOYLE.eventMappings, TIMER, true); w.fire(HAX.eventMappings, TIMER, true);
+        assert.equal(spokenSix(w).length, 0, 'no Doyle bark off the ward');
+        const offWard = HAX.eventMappings.filter(m => w.spoke.includes(m) && m.sendTimedMessage);
+        assert.equal(offWard.length, 1, 'one HaX text instead');
+        assert.match(offWard[0].sendTimedMessage.message, /Ward 3 just rang/);
+        assert.notEqual(w.G.bay_b_death_told, true, 'the text writes nothing; the catch-up is the visible change on the next entry');
+        w.fire(DOYLE.eventMappings, 'room_entered:hospital_ward', 'hospital_ward');
+        assert.equal(spokenSix(w).length, 1, 'her catch-up plays on the next walk onto the ward');
     }
     for (const route of [ROUTE.combined, ROUTE.escrow]) for (const ko of [false, true]) {
-        const w = world({ ...route, restore_aftermath_shown: true, ward_nurse_ko: ko });
+        const w = world({ ...route, restore_aftermath_shown: true, ward_nurse_ko: ko, in_hospital_ward: true });
         w.fire(DOYLE.eventMappings, TIMER, true); w.fire(HAX.eventMappings, TIMER, true);
         w.fire(DOYLE.eventMappings, 'room_entered:hospital_ward', 'hospital_ward');
         assert.equal(spokenSix(w).length, 0, JSON.stringify(route));
@@ -341,14 +355,16 @@ test('14c. the debrief: none of the retired words outside VAR lines, comments an
 });
 
 // 15
-test('15. the ambush narration follows what the relay did, and says relay not terminal', () => {
-    const sent = play('m02_npc_asset', 'press_terminal_ambush', { exposed_hospital: true });
-    assert.match(sent.text, /The relay confirms the send/);
-    assert.doesNotMatch(sent.text, /without sending anything/);
-    const quiet = play('m02_npc_asset', 'press_terminal_ambush', { exposed_hospital: false });
-    assert.match(quiet.text, /without sending anything/);
-    assert.doesNotMatch(quiet.text, /The relay confirms the send/);
-    for (const p of [sent, quiet]) assert.doesNotMatch(p.text, /transmission|terminal/i);
+test('15. the ambush narration says what the player just did (close the relay) and the send lines come before it, not here', () => {
+    // PX fix M3: the send or the no-send prints on its own screen, so the ambush no longer repeats it.
+    for (const exposed of [true, false]) {
+        const p = play('m02_npc_asset', 'press_terminal_ambush', { exposed_hospital: exposed });
+        assert.match(p.text, /You close the relay\. Behind you, unhurried, /);
+        assert.doesNotMatch(p.text, /The relay confirms the send|without sending anything/);
+        assert.doesNotMatch(p.text, /transmission|terminal/i);
+    }
+    // PX fix m2: a player who never met him is not told his name.
+    assert.match(play('m02_npc_asset', 'press_terminal_ambush', {}).text, /a man in a plain suit, who has stood by the relay all night/);
 });
 
 // the guard from the plan for 3A-T1 / 3A-T2 lives in m02-press-terminal.test.mjs

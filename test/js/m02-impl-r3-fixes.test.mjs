@@ -128,7 +128,7 @@ test('HaX reacts to Bernie being knocked out with the IT route, appended last', 
     // the M2 Kim twin (coherence R2), the M1 device pointer and the two Bay B twins (slice 3) were appended after it, then slice 5's kit and port 17 texts
     const m = ms.find(x => x.eventPattern === 'global_variable_changed:receptionist_ko' && x.sendTimedMessage && /IT is off the handover room/.test(x.sendTimedMessage.message));
     assert.ok(m, 'the Bernie text exists');
-    assert.ok(ms.indexOf(m) >= ms.length - 10, 'still near the end of the list');
+    assert.equal(ms.indexOf(m), 111, 'index-pinned: the server keys mappings by index; later slices and part B appended after it');
     assert.equal(m.eventPattern, 'global_variable_changed:receptionist_ko');
     assert.equal(m.condition, 'value === true');
     assert.equal(m.onceOnly, true);

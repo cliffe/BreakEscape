@@ -341,7 +341,7 @@ This is somebody standing in the building with a telephone and a working knowled
 
 + [So I'm looking for staff, not an intruder.]
     You're looking for somebody with standing. Someone the night staff wave through without asking.
-    They did it because you were about to reach something. Ask who knew where you were going.
+    They did it because you were about to reach something. Who on nights knew you were heading for the server room? Ask Val.
     -> support_hub
 
 + [Noted. I'll keep pulling.]
@@ -437,7 +437,6 @@ Dr Kim's office is north of the handover room if you need her backing.
     IT administrator. Off the night handover room, behind that override lock.
     He asked seven times for the money to replace the backup server and got told to stop escalating.
     He's furious, and he holds the only working credential in the building.
-    Desk first, then Gary.
     -> support_hub
 
 + [Understood]
@@ -1015,7 +1014,7 @@ That's the last decision tonight.
     -> support_hub
 }
 {not dr_kim_met:
-    Reception first, then Gary. You want the override key.
+    Gary has the override key, and you need it.
     -> support_hub
 }
 {dr_kim_met and not flag_ssh_submitted:

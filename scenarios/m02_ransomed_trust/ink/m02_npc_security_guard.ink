@@ -68,6 +68,9 @@ VAR insider_asset_escaped = false      // Synced
 VAR night_security_supervisor_ko = false // Synced
 VAR backdoor_fully_exploited = false // Synced scenario global: the backup server investigation is done
 VAR val_opened_office = false
+VAR ransom_decision_made = false // Synced scenario global
+VAR ward_recovering = false // Synced scenario global
+VAR val_said_decision = false
 VAR bernie_gave_key = false
 VAR bernie_trusts_player = false
 // Round 2: repeat detection lives in globals, because a catch can cut a
@@ -585,7 +588,18 @@ Val Okonkwo: I'm going to ask you once more, properly, and then I'm going to sto
     {cover_burned and cover_restored and not val_opened_office:
         -> open_after_vouch
     }
-    {val_accused:
+    {
+    - ransom_decision_made and not val_said_decision and not val_accused:
+        ~ val_said_decision = true
+        {ward_recovering:
+            Val Okonkwo: Word is the wards are coming back.
+        - else:
+            Val Okonkwo: Word is it's paper obs till the afternoon.
+        }
+        {val_opened_office:
+            Val Okonkwo: Whatever you did in the server room, it's my name on the door log.
+        }
+    - val_accused:
         Val Okonkwo: Mm.
     - else:
         Val Okonkwo: {cleared_after_burn: Still with us, then.|{&Alright.|You again. Go on.|What's up?}}

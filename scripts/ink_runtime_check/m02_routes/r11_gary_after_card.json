@@ -32,7 +32,7 @@
   },
   {
    "said": [
-    "Port seventeen. That lead was never mine"
+    "Port seventeen. I've been through the patch log twice"
    ]
   },
   {
@@ -145,7 +145,8 @@
   },
   {
    "set": {
-    "ghost_clinical_cut": true
+    "ghost_clinical_cut": true,
+    "gary_said_port17": false
    }
   },
   {
@@ -181,6 +182,11 @@
    ]
   },
   {
+   "set": {
+    "gary_said_port17": false
+   }
+  },
+  {
    "talk": "gary",
    "reload": "wipe",
    "picks": [
@@ -206,6 +212,11 @@
    "notSaid": [
     "Port seventeen"
    ]
+  },
+  {
+   "set": {
+    "gary_said_port17": false
+   }
   },
   {
    "talk": "gary",
@@ -237,6 +248,11 @@
   {
    "set": {
     "gary_defensive": true
+   }
+  },
+  {
+   "set": {
+    "gary_said_port17": false
    }
   },
   {

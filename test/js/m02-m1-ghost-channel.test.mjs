@@ -56,9 +56,10 @@ test('fix 1: HaX points at the device once after flag 2, only while it is not ta
     assert.match(m.sendTimedMessage.message, /isn't hospital kit/);
     assert.match(m.sendTimedMessage.message, /Ghost is using it to talk/);
     assert.match(m.sendTimedMessage.message, /pick it up/);
-    assert.equal(holds(m, true, {}), true);
-    assert.equal(holds(m, true, { ghost_device_taken: false }), true);
-    assert.equal(holds(m, true, { ghost_device_taken: true }), false, 'silent once the device is taken');
+    // PX fix M5: retired with a never-true condition (the first Ghost contact now works by device or text).
+    assert.equal(holds(m, true, {}), false);
+    assert.equal(holds(m, true, { ghost_device_taken: false }), false);
+    assert.equal(holds(m, true, { ghost_device_taken: true }), false, 'retired: never fires');
     // Ghost's own flag-2 setter raises flag_proftpd_submitted, so the pointer has a source
     assert.ok(GHOST.some(g => g.eventPattern === 'objective_task_completed:submit_proftpd_flag' && g.setGlobal?.flag_proftpd_submitted === true));
     // later than Ghost's own flag-2 text
@@ -102,7 +103,7 @@ test('fix 2: late pickup reads in order, with no repeated intro or repeated keys
     const late = open('start', { flag_proftpd_submitted: true });
     assert.match(late.text, /You found it at last\. I've been sending you messages for a while\./);
     assert.doesNotMatch(late.text, /You found it\.\s*\n/);
-    assert.match(late.text, /Ask who authorised that drill\./);
+    assert.match(late.text, /That drill ran on a security override\./);
     assert.ok(late.tags.includes('set_global:ghost_contacted_player:true'));
     // a first-time finder keeps the original greeting
     const fresh = open('start', {});
@@ -113,19 +114,28 @@ test('fix 2: late pickup reads in order, with no repeated intro or repeated keys
 });
 
 test('fix 3: post-decision scene is reachable by a text on every branch, once, without a repeat', () => {
-    const m = GHOST.findLast(g => g.sendTimedMessage?.targetKnot === 'post_decision_contact' && g.eventPattern !== 'global_variable_changed:paid_ransom');
-    assert.equal(m.eventPattern, 'objective_task_completed:make_ransom_decision');
-    assert.equal(GHOST.indexOf(m), GHOST.length - 1, 'appended last');
-    assert.equal(m.onceOnly, true);
-    assert.equal(holds(m, undefined, { paid_ransom: false }), true, 'refused / keys');
-    assert.equal(holds(m, undefined, {}), true);
-    assert.equal(holds(m, undefined, { paid_ransom: true }), false, 'paid already has its text');
-    assert.ok(words(m.sendTimedMessage.message) <= 30);
-    assert.doesNotMatch(m.sendTimedMessage.message, /received|£/);
+    // PX fix m14: the first (M1) mapping is now the plain-offline case; GK, CR and arrested follow it, appended.
+    const group = GHOST.filter(g => g.eventPattern === 'objective_task_completed:make_ransom_decision' && g.sendTimedMessage?.targetKnot === 'post_decision_contact');
+    assert.equal(group.length, 4);
+    const m = group[0];
+    assert.equal(GHOST.indexOf(group[3]), GHOST.length - 2, 'appended before the ghost_deal_broken text');
+    for (const g of group) {
+        assert.equal(g.onceOnly, true);
+        assert.equal(holds(g, undefined, { paid_ransom: true }), false, 'paid already has its text');
+        assert.ok(words(g.sendTimedMessage.message) <= 30);
+        assert.doesNotMatch(g.sendTimedMessage.message, /received|£/);
+    }
+    const fires = vars => group.filter(g => holds(g, undefined, vars)).length;
+    assert.equal(fires({ paid_ransom: false }), 1, 'plain offline');
+    assert.equal(fires({}), 1);
+    assert.equal(fires({ paid_ransom: false, ghost_keys_used: true, ward_recovering: true }), 1, 'keys: the keys text only');
+    assert.equal(fires({ paid_ransom: false, ward_recovering: true }), 1, 'combined restore');
+    assert.equal(fires({ paid_ransom: false, bed2_arrested: true }), 1, 'arrest known');
+    assert.equal(fires({ paid_ransom: true }), 0);
     // the paid text carries the same knot instead of a second message
     const paid = GHOST.find(g => g.eventPattern === 'global_variable_changed:paid_ransom' && g.sendTimedMessage);
     assert.equal(paid.sendTimedMessage.targetKnot, 'post_decision_contact');
-    assert.equal(GHOST.filter(g => g.sendTimedMessage?.targetKnot === 'post_decision_contact').length, 2);
+    assert.equal(GHOST.filter(g => g.sendTimedMessage?.targetKnot === 'post_decision_contact').length, 6);
     // the text comes after any other Ghost text on that decision (paid: 12 s)
     assert.ok(m.sendTimedMessage.delay > paid.sendTimedMessage.delay);
     // the knot branches

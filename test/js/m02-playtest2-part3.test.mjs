@@ -157,8 +157,8 @@ const HAS = [
     ["S70", "H", "Their own tool. Go."],
     ["S55", "H", "Put the badge number from Ghost's log next to the boardroom post log."],
     ["S71", "S", "First monitors are coming back. Thank God."],
-    ["S72 eight", "S", "Word is eight hours. Bay B's calling families."],
-    ["S72 four", "S", "Word is four hours. Bay B's calling families."],
+    ["S72 eight", "S", "Bay B's calling families in."],
+    ["S72 four", "S", "Bay B's calling families in."],
     ["S73", "V", "Panel said fire, and the north doors released on their own. I never touched them. Somebody rang down and said facilities had it in hand."],
     ["S75", "HW", "A man in a suit. I was doing the boardroom bins earlier on."],
     ["S62 gate (Hodan)", "HW", "{not night_staff_attacked && cover_burned && not insider_identified} [Seen anyone on a phone tonight?]"],
@@ -174,7 +174,7 @@ const HAS = [
     ["S78 narrator 2", "GW", "Narrator: He says nothing for a long moment."],
     ["S78 Kim 1", "K", "And the worst of it is, he'll believe it was my idea."],
     ["S78 Kim 2", "K", "If I go in now, I'm asking him to forgive me while the wards are on generators."],
-    ["6B greeting 1", "GW", "Gary Whitlock: Port seventeen. That lead was never mine, and it was sat in my cabinet."],
+    ["6B greeting 1", "GW", "Gary Whitlock: Port seventeen. I've been through the patch log twice. Nobody logged that lead."],
     ["6B greeting 2", "GW", "Gary Whitlock: I heard they paid. A hundred and fifty thousand, when the fix was eighty-five."],
     ["6B greeting 3", "GW", "Gary Whitlock: The wards are coming back on keys the attackers handed over. Nobody paid. I'll be rebuilding every one of those servers."],
     ["6B greeting 4", "GW", "Gary Whitlock: They're restoring with my offline keys and nobody was paid. First time anyone's been glad I kept them."],
@@ -261,6 +261,8 @@ test('Hodan and Bernie: the insider_identified gates (S62, S75, S79)', () => {
 
 test('Gary: gary_news tunnel and greeting structure (6B)', () => {
     const G = FILES.GW;
+    // PX part B M7: gary_said_port17 became a scenario global (the cabinet-pull mapping sets it), so it must sync
+    assert.ok('gary_said_port17' in GLOBALS);
     for (const v of ['ghost_clinical_cut', 'ransom_decision_made', 'paid_ransom', 'ghost_keys_used', 'flag_ssh_submitted', 'flag_proftpd_submitted', 'gary_said_port17', 'gary_said_decision', 'gary_leaving']) {
         assert.ok(G.includes(`VAR ${v} = false`), v);
     }
@@ -294,7 +296,7 @@ test('Gary: ~ gary_leaving = true at all seven exits, each followed by #exit_con
 
 test('Gary and Hodan: every VAR is a scenario global or a known local', () => {
     const LOCAL = {
-        GW: ['gave_lanyard', 'lanyard_refused', 'topic_warnings', 'topic_vulnerability', 'topic_family', 'topic_passwords', 'showed_him_the_email', 'met_gary', 'gary_protected_locally', 'gary_waiting_primed', 'hub_quiet', 'radio_burn_heard', 'cost_checked', 'cost_failed', 'gary_said_port17', 'gary_said_decision', 'gary_leaving'],
+        GW: ['gave_lanyard', 'lanyard_refused', 'topic_warnings', 'topic_vulnerability', 'topic_family', 'topic_passwords', 'showed_him_the_email', 'met_gary', 'gary_protected_locally', 'gary_waiting_primed', 'hub_quiet', 'radio_burn_heard', 'cost_checked', 'cost_failed', 'gary_said_decision', 'gary_leaving', 'gary_box_said'],
         HW: ['hub_quiet', 'met_player', 'hodan_quiet_seeker'],
     };
     for (const f of ['GW', 'HW']) {
@@ -306,6 +308,8 @@ test('Gary and Hodan: every VAR is a scenario global or a known local', () => {
         }
     }
     // the VARs this slice added to the four files
+    // PX part B M7: gary_said_port17 became a scenario global (the cabinet-pull mapping sets it), so it must sync
+    assert.ok('gary_said_port17' in GLOBALS);
     for (const v of ['ghost_clinical_cut', 'ransom_decision_made', 'paid_ransom', 'ghost_keys_used', 'flag_ssh_submitted', 'flag_proftpd_submitted', 'insider_identified']) assert.ok(v in GLOBALS, v);
     assert.ok('ghost_clinical_cut' in GLOBALS && FILES.H.includes('VAR ghost_clinical_cut = false'));
     // HaX's two new tier flags are ink-local, saved with the phone state

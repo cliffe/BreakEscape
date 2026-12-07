@@ -1,0 +1,13 @@
+{
+  "key": "8450a415cac1a2cef4109de62c4a59c3",
+  "npc": "patient_bed5",
+  "text": "They got her back, but look at her colour. Sister keeps checking her and saying nothing.",
+  "voice": "Autonoe",
+  "style": "Retired schoolteacher, seventy-one, post-operative and fully alert. British-Chinese, raised in Edinburgh -- a clear, precise Scottish accent. Calm, observant, quietly furious on behalf of the sicker patients around her. Speaks in complete sentences because she has always spoken in complete sentences.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T06:22:38Z"
+}

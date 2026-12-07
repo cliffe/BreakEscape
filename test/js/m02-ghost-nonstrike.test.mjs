@@ -51,7 +51,7 @@ test('Ghost start: the keys line shows at first contact only when the keys were 
     assert.match(had.text, /thirty minutes/);
     const none = open('start', { offline_keys_recovered: false });
     assert.doesNotMatch(none.text, /ward store/);
-    assert.match(none.text, /Ask who authorised that drill\./);
+    assert.match(none.text, /That drill ran on a security override\./);
     assert.doesNotMatch(none.text, /sit with the word/);
     assert.ok(had.tags.includes('set_global:ghost_contacted_player:true'));
 });
@@ -67,7 +67,7 @@ test('Ghost: refused then paid says so; plain pay does not', () => {
 test('Ghost refused response: names Mrs Hargreaves only when her death is settled', () => {
     const settled = open('ransom_refused_response', { bed2_arrest_known_at_decision: true, bed2_warning_seen: true, ward_recovering: false });
     assert.match(settled.text, /Mrs Hargreaves/);
-    assert.match(settled.text, /You knew before you chose/);
+    assert.doesNotMatch(settled.text, /You knew before you chose/, 'the route text (m14) carries it now');
     for (const v of [
         {}, // the globals stay false until the strike slices set them
         { bed2_arrest_known_at_decision: true, bed2_warning_seen: false },
@@ -94,7 +94,7 @@ test('Ghost flag barks: reworded, dropped once the scene was heard, VARs set by 
     assert.match(p, /Answer me\./);
     assert.match(p, /"skipIfGlobal": "ghost_proftpd_scene_seen"/);
     assert.doesNotMatch(p, /ghost_contacted_player/, 'proftpd bark no longer waits for first contact (M1)');
-    const b = mappingWith('Did you notice your network blink');
+    const b = mappingWith('Your field kit dropped for a second');
     assert.match(b, /That was me\. Answer me\./);
     assert.match(b, /"skipIfGlobal": "ghost_backup_scene_seen"/);
     assert.doesNotMatch(b, /ghost_contacted_player/, 'database bark no longer waits for first contact (M1)');

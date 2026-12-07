@@ -75,7 +75,7 @@ test('flag 4 text keeps the key drive link inside 25 words', () => {
 });
 test('sign-in text: skipped after a knock-out, IT errand first, keys as a side note, no setGlobal to lose', () => {
     const m = npc('agent_0x99').eventMappings.find(x => x.eventPattern === 'objective_task_completed:sign_in_at_reception');
-    assert.equal(m.condition, '!globalVars.receptionist_ko');
+    assert.equal(m.condition, '!globalVars.receptionist_ko && globalVars.receptionist_ko === true'); // PX fix m4: retired, never true
     assert.ok(!m.setGlobal);
     assert.match(m.sendTimedMessage.message, /^Signed in\. IT is off the handover room/);
     assert.match(m.sendTimedMessage.message, /Bernie says the offline keys/);
