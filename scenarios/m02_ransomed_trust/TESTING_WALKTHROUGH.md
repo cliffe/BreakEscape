@@ -428,7 +428,7 @@ Holds only the two **discovery** tasks. The naming payoff lives in the next aim 
 - [ ] Bernie's Reeves breadcrumb (`observe_stranger` → `reeves_hours` → `reeves_confirmed`)
 - [ ] Kim's `fire_drill` knot and Val's drill question as entries into the insider thread
 - [ ] Kim's Safe (PIN 1987) holds the WhiteHat Security sales letter only (picking it up sets `whitehat_survey_found`, HaX texts once). The Zero Day invoice is not in the safe: it comes from Ghost's folder with flag 2 (`lore_zds_invoice_found`, task `find_zds_invoice` of aim `trace_the_sale`, HaX text 5 s later)
-- [ ] Boardroom "Ransomware Incorporated Proposal": reading it sets `zds_proposal_read`; HaX texts once "Zero Day's paperwork, in the boardroom. Ghost's server will have the receipt." only while the invoice (`lore_zds_invoice_found`) is not yet found
+- [ ] Boardroom "Ransomware Incorporated Proposal": reading it sets `zds_proposal_read`; HaX texts once "Zero Day's paperwork, in the boardroom. Ghost's server should hold the matching invoice." only while the invoice (`lore_zds_invoice_found`) is not yet found
 - [ ] Early lockbox route: submit flag 4 first, flag 2 never. The Emergency Comms Relay stays locked and says the deployment log is not filed; HaX's hub says the same. Submitting flag 2 opens the relay
 - [ ] Flags 2 and 4 both need root on the backup server (both files sit in `/root/.ghost_ops/`); flag 4 is encoded and follows "LOCKBOX CODE:"
 - [ ] After Ward 3's Bed 2 patient dies, a drawn curtain (`ward_bed2_curtain`) covers her bed, and it is still there after a reload

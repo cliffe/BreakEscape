@@ -102,7 +102,7 @@ test('reading the boardroom proposal queues HaX\'s one pointer to the receipt on
     await t.dispatcher.emit('global_variable_changed:zds_proposal_read', { value: true });
     await t.dispatcher.emit('global_variable_changed:zds_proposal_read', { value: true });
     await settle();
-    const hits = t.queued.filter(q => /Zero Day's paperwork, in the boardroom\. Ghost's server will have the receipt\./.test(q.text));
+    const hits = t.queued.filter(q => /Zero Day's paperwork, in the boardroom\. Ghost's server should hold the matching invoice\./.test(q.text));
     assert.equal(hits.length, 1);
     assert.equal(SC.globalVariables.zds_proposal_read, false);
 });
@@ -112,7 +112,7 @@ test('the proposal pointer stays quiet once the invoice is already in hand (flag
     window.gameState.globalVariables.lore_zds_invoice_found = true;
     await t.dispatcher.emit('global_variable_changed:zds_proposal_read', { value: true });
     await settle();
-    assert.equal(t.queued.filter(q => /will have the receipt/.test(q.text)).length, 0);
+    assert.equal(t.queued.filter(q => /should hold the matching invoice/.test(q.text)).length, 0);
 });
 
 test('the "relay is the last thing" texts wait for flag 2, so they never point at a locked terminal', async () => {
