@@ -1,6 +1,6 @@
 // ca07: when the £18,400 goes out, a fictional "Calderpay" payment confirmation appears in the room.
 //  - the host's kit mapping sets kit_ca07_wire_sent when the call is decided (kit_ca07_done, the closing bark's trigger), for exactly the cases where the
-//    existing closing barks say the money went (trusted voicemail; caught voicemail but email let through);
+//    existing closing barks say the money went (trusted voicemail; caught voicemail but email let through), for every call choice including ringback;
 //  - it is the LAST host mapping (the server keys the list by index);
 //  - the screen is a text_file object revealed by that global, using the existing text-file reader;
 //  - the brand is the invented "Calderpay", not "PayMate" (a real Mumbai payments firm) or BrightPay;
@@ -30,7 +30,6 @@ const CASES = [
     ['trusted voicemail, email caught after', { kit_ca07_vm_caught: false, kit_ca07_vm_trusted: true, kit_key_caught: true }, true],
     ['caught voicemail, email let through', { kit_ca07_vm_caught: true, kit_ca07_vm_trusted: false, kit_key_caught: false }, true],
     ['caught voicemail, email never marked', { kit_ca07_vm_caught: true, kit_ca07_vm_trusted: false }, true],
-    ['ringback after trusting the voicemail', { kit_ca07_vm_caught: false, kit_ca07_vm_trusted: true, kit_ca07_call_choice: 'ringback' }, false],
     ['caught both', { kit_ca07_vm_caught: true, kit_ca07_vm_trusted: false, kit_key_caught: true }, false],
     ['no recorded outcome', { kit_ca07_vm_caught: false, kit_ca07_vm_trusted: false }, false],
 ];
@@ -53,10 +52,13 @@ test('the host mapping is on the call being decided, once, and last in the list'
     assert.equal(fired({ ...CASES[0][1], kit_ca07_out: true }, false), false, 'a false done does nothing');
 });
 
-test('it fires for exactly the cases where the money went', () => {
+test('it fires for exactly the cases where the Leeds money went, whatever the call choice', () => {
+    // Ringback saves only the Ashcarr call money; the closing bark and the debrief both still say the Leeds payment went.
+    // '' is the backstop (no call choice): the screen shows with no bark, accepted because the debrief agrees.
     for (const [name, g, went] of CASES) {
-        assert.equal(fired({ ...g, kit_ca07_out: true, kit_ca07_call_choice: '', ...g }), went, `${name} (backstop, no call choice)`);
-        assert.equal(fired({ ...g, kit_ca07_out: true, kit_ca07_call_choice: 'silent', ...g }), went, name);
+        for (const choice of ['comply', 'pay', 'silent', 'asked', 'ringback', '']) {
+            assert.equal(fired({ ...g, kit_ca07_out: true, kit_ca07_call_choice: choice }), went, `${name} (call choice '${choice}')`);
+        }
     }
     assert.equal(fired({ kit_ca07_out: false, kit_ca07_vm_trusted: true, kit_ca07_vm_caught: false }), false, 'not before the step-away');
     for (const [, g] of CASES) assert.ok(wireMappings.filter((m) => holds(m, { ...g, kit_ca07_out: true })).length <= 1, 'cases are exclusive');

@@ -1070,7 +1070,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_done",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== 'ringback' && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca07_wire_sent": true
@@ -1078,7 +1078,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_done",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== 'ringback' && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught !== true",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca07_wire_sent": true
