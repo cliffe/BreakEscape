@@ -36,5 +36,13 @@
 {"set": {"terry_to_sterling": false, "sterling_alerted": false, "guard_told_safetynet": false, "guard_lie_believed": false, "guard_bribed": false, "sterling_gone": false, "bag_seen": false, "victoria_fate": "arrested", "victoria_choice_made": true, "danny_named_sites": false, "usb_seen": false, "next_site_sold": true, "danny_ko": true, "danny_fate": "ko", "danny_scene_opened": true}},
 {"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
 {"said": ["danny was found unconscious", "with danny out cold"], "notSaid": ["danny foster was found"]},
+{"note": "10 R2 m2: sold, not named, not KO, scene opened: Danny"},
+{"set": {"terry_to_sterling": false, "sterling_alerted": false, "guard_told_safetynet": false, "guard_lie_believed": false, "guard_bribed": false, "sterling_gone": false, "bag_seen": false, "victoria_fate": "arrested", "victoria_choice_made": true, "danny_named_sites": false, "usb_seen": false, "danny_ko": false, "danny_fate": "", "danny_scene_opened": true, "next_site_sold": true}},
+{"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["danny's survey was sold"], "notSaid": ["danny foster's survey"]},
+{"note": "11 R2 m2: not sold, scene opened: Danny"},
+{"set": {"terry_to_sterling": false, "sterling_alerted": false, "guard_told_safetynet": false, "guard_lie_believed": false, "guard_bribed": false, "sterling_gone": false, "bag_seen": false, "victoria_fate": "arrested", "victoria_choice_made": true, "danny_named_sites": false, "usb_seen": false, "danny_ko": false, "danny_fate": "", "danny_scene_opened": true, "next_site_sold": false}},
+{"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["somewhere on danny's survey"], "notSaid": ["danny foster's survey"]},
 {"maxRun": 9}
 ]}

@@ -267,7 +267,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
     Agent HaX: A cold read, and a defensible one. She'll surface. We'll be holding the file when she does.
     -> phase_2_discussion
 * {sterling_gone} [I was too slow getting to her.]
-    Agent HaX: She left before anyone reached her, and she's free. We can't question her or charge her now.
+    Agent HaX: You were, and it cost us. Nobody gets to question her now.
     -> phase_2_discussion
 * {not sterling_gone} [She goes dark, rebuilds, comes back as someone else. The cost of letting her walk.]
     Agent HaX: It is. But she walks knowing we can prove all of it. That changes how she moves.

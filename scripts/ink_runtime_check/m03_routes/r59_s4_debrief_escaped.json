@@ -11,7 +11,7 @@
 {"note": "3 pick too slow"},
 {"set": {"terry_to_sterling": true, "sterling_alerted": true, "guard_told_safetynet": false, "guard_lie_believed": false, "guard_bribed": false, "sterling_gone": true, "next_site_sold": false, "bag_seen": false, "victoria_fate": "escaped", "victoria_choice_made": true, "danny_named_sites": false, "danny_ko": false, "danny_fate": "", "usb_seen": false}},
 {"talk": "debrief", "reload": true, "picks": ["too slow", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-{"said": ["left before anyone reached her"], "notSaid": ["go to her first", "warned"]},
+{"said": ["it cost us"], "notSaid": ["go to her first", "warned"]},
 {"note": "4 bag read"},
 {"set": {"terry_to_sterling": false, "sterling_alerted": false, "guard_told_safetynet": false, "guard_lie_believed": false, "guard_bribed": false, "sterling_gone": false, "next_site_sold": false, "bag_seen": true, "victoria_fate": "escaped", "victoria_choice_made": true, "danny_named_sites": false, "danny_ko": false, "danny_fate": "", "usb_seen": false}},
 {"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
