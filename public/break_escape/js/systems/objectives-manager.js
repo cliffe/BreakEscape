@@ -1633,7 +1633,7 @@ export class ObjectivesManager {
     }
 
     // No question was due: a concluding task going ahead is the point of no return
-    if (this.wouldConcludeMission(task)) window.endingCheck?.commitIfNoQuestion?.('aim');
+    const committedHere = this.wouldConcludeMission(task) && window.endingCheck?.commitIfNoQuestion?.('aim');
 
     // Mark as completing immediately to block further event increments (race condition guard)
     task.status = 'completing';
@@ -1688,6 +1688,7 @@ export class ObjectivesManager {
 
       if (!response.success) {
         task.status = 'active'; // Revert on server rejection
+        if (committedHere && (response.needsReload || !(response.retryable || response.transient))) window.endingCheck?.uncommit?.('aim-blocked');
         this.replayPendingPickups(task);
         this._lastThrottled = !!response.throttled;
         if (response.throttled) this._throttledIds.add(taskId); else this._throttledIds.delete(taskId);

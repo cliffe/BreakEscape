@@ -124,8 +124,10 @@ export function endingCheckEnabled(config = win()?.breakEscapeConfig) {
 // Set the moment the player commits: "End the mission now", an ending_check choice or tag that
 // goes ahead (with or without a question), a held ending that runs, the credits starting or the
 // server concluding the mission. NEVER on "Keep going". A saved, non-declared global like the
-// two above, so a reload during the debrief or credits is still stood down. It is not cleared
-// by anything: an ending does not un-happen. The `reason` is kept for logs and tests.
+// two above, so a reload during the debrief or credits is still stood down. It is cleared only
+// when the server refuses the ending (uncommitEnding): a refused conclusion, a blocked or
+// reload-needed concluding aim, or a deduction Finish that is refused or unsettled. Never on
+// "Keep going", and never on a concluded game. The `reason` is kept for logs and tests.
 export const COMMITTED_GLOBAL = '__ending_committed';
 
 /** Record that the ending is committed (idempotent). Returns true the first time. */
@@ -160,6 +162,9 @@ export function uncommitEnding(reason = 'refused') {
     const w = win();
     const g = w?.gameState?.globalVariables;
     if (!g || !(COMMITTED_GLOBAL in g) || w?.breakEscapeConfig?.missionConcludedAt) return false;
+    // A conclusion already handled this session is final: a late refusal on a parallel path
+    // must not clear it.
+    if (g[COMMITTED_GLOBAL] === 'concluded' || w?.objectivesManager?._conclusionHandled) return false;
     delete g[COMMITTED_GLOBAL];
     console.log(`[ending-check] ending commit cleared (${reason}): hostile NPCs resume`);
     try { w?.stateSync?.requestSoon?.(); } catch (e) { /* the next sync carries it */ }
