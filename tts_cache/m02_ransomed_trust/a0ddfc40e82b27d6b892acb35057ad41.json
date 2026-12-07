@@ -1,13 +1,13 @@
 {
-  "key": "e1871b4150b7bb02c6dbfacd71b6da21",
+  "key": "a0ddfc40e82b27d6b892acb35057ad41",
   "npc": "gary_whitlock",
-  "text": "Our unit has the poisoned build in its firmware, and the vendor ended support in 2019. It still holds every clinical backup in this hospital.",
+  "text": "My login on the backup box. The vendor said never change the password, so it's written down. It's all on there.",
   "voice": "Charon",
   "style": "Hospital IT systems administrator, mid-thirties, running on vending machine coffee. Consistent Birmingham / Black Country accent throughout. Flat, tired, self-deprecating -- a man who has been right for six months and got nothing for it. Anger sits under the surface, not on top of it.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m02_ransomed_trust",
   "source": "generate",
-  "generated": "2026-12-06",
-  "recorded_at": "2026-12-06T06:00:14Z"
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T14:13:01Z"
 }
