@@ -95,14 +95,16 @@ test('nudge: the timer and the bark are quiet once any network is joined', { ski
 
 test('new pick mappings are appended last on Zainab, after the cap mappings', { skip }, () => {
     const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
-    assert.equal(z.length, 46);
+    assert.equal(z.length, 47);
     assert.equal(z[42].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
     assert.match(z[42].eventPattern, /ca20_hotspot_used$/);
     assert.equal(z[43].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
     assert.match(z[43].eventPattern, /ca20_venue_accepted$/);
     assert.equal(z[44].eventPattern, 'network_joined');
     assert.equal(z[44].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
-    assert.equal(z[45].eventPattern, 'global_variable_changed:wifi_panel_open');
+    assert.equal(z[45].setGlobal.ca20_wifi_nudge_held, true);
+    assert.equal(z[46].eventPattern, 'global_variable_changed:wifi_panel_open');
+    assert.equal(z[46].onceOnly, true);
 });
 
 test('nudge held while the Wi-Fi panel is open comes once when it closes; never twice, never once online', { skip }, async () => {
@@ -110,7 +112,7 @@ test('nudge held while the Wi-Fi panel is open comes once when it closes; never 
     const barkOf = (pattern) => z.filter((m) => m.eventPattern === pattern && m.bark);
     assert.equal(barkOf('global_variable_changed:wifi_panel_open')[0].bark, barkOf('global_variable_changed:ca20_wifi_nudge')[0].bark, 'same string, same voice clip');
     const nudgeIdx = z.findIndex((m) => m.eventPattern === 'global_variable_changed:ca20_wifi_nudge');
-    const count = (sim) => sim.fired.filter((id) => id === `zainab_hussain#${nudgeIdx}` || id === 'zainab_hussain#45').length;
+    const count = (sim) => sim.fired.filter((id) => id === `zainab_hussain#${nudgeIdx}` || id === 'zainab_hussain#46').length;
     // panel open when the nudge fires: held, then once on close, never again
     let sim = await run([['wifi_panel_open', true], ['ca20_wifi_nudge', true]]);
     assert.equal(count(sim), 0, 'held while open');
