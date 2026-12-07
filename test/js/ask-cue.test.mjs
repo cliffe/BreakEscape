@@ -149,7 +149,8 @@ test('every shell with a step-away reply timer: 45 s default window, and the ask
             assert.ok(t.delayMs >= DEFAULT_REPLY_MS, `${name} ${t.id}: window ${t.delayMs}`);
             const maps = Object.values(sc.rooms || {}).flatMap(r => (r.npcs || []).flatMap(x => x.eventMappings || []));
             const askGlobal = /_asked$/.test(t.startOnGlobal) ? t.startOnGlobal : t.id.replace(/_t_tail$/, '_asked');
-            const ask = maps.filter(m => m.setGlobal && askGlobal in m.setGlobal);
+            // the divert-path mapping (the choice becoming 'asked' sets the asked global) is not an ask: no cue, no wait
+            const ask = maps.filter(m => m.setGlobal && askGlobal in m.setGlobal && !/:\w+_choice$/.test(m.eventPattern));
             assert.ok(ask.length && ask.every(m => m.askCue === true && m.whenPerceivable === true && m.delayMs >= 1), `${name}: ask mapping has the cue`);
         }
     }
@@ -382,7 +383,7 @@ test('every step-away shell: backstop from out, ask free of kit_quiet and gated 
         assert.ok(outT.delayMs >= doneT.delayMs + 60000, `${name}: backstop is later than the ask-based timer`);
         for (const npc of Object.values(sc.rooms).flatMap(r => r.npcs || [])) {
             const maps = npc.eventMappings || [];
-            const asks = maps.filter(m => m.setGlobal && askGlobal in m.setGlobal && m.eventPattern !== 'game_loaded');
+            const asks = maps.filter(m => m.setGlobal && askGlobal in m.setGlobal && m.eventPattern !== 'game_loaded' && !/:\w+_choice$/.test(m.eventPattern));
             if (!asks.length) continue;
             const done = Object.keys(doneT.setGlobal)[0], choice = Object.keys(tail.setGlobal)[0];
             for (const a of asks) {
