@@ -20,7 +20,9 @@
    {"k": "vm_trusted_clear", "h": "42690ab7"},
    {"k": "done_trusted_bark", "h": "f42d8a29"},
    {"k": "done_caught_bark", "h": "13e63d78"},
-   {"k": "done_missed_email_bark", "h": "3531ff5f"}
+   {"k": "done_missed_email_bark", "h": "3531ff5f"},
+   {"k": "chg_ca07_out_wire_sent", "h": "e1be5d7a"},
+   {"k": "chg_ca07_out_wire_sent_email", "h": "cdacf1e9"}
   ],
   "npc:kit_graham_whitfield": [
    {"k": "chg_out_sets_ca07_there", "h": "cd610333"},

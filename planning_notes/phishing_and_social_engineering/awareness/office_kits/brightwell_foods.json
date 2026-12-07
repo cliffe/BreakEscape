@@ -482,7 +482,8 @@
         "kit_ca07_done": false,
         "kit_ca07_call_choice": "",
         "kit_ca07_vm_caught": false,
-        "kit_ca07_vm_trusted": false
+        "kit_ca07_vm_trusted": false,
+        "kit_ca07_wire_sent": false
       },
       "messageGlobals": { "e7_vm_ravinder_cloned": "kit_ca07_vm_caught" },
       "objects": [
@@ -551,6 +552,22 @@
             "x": 1.21875,
             "y": 7.125
           }
+        },
+        {
+          "type": "text_file",
+          "id": "kit_ca07_payment_screen",
+          "name": "Calderpay: payment sent",
+          "sprite": "text_file",
+          "takeable": false,
+          "interactable": true,
+          "readable": true,
+          "revealOnGlobal": "kit_ca07_wire_sent",
+          "position": {
+            "x": 3.90625,
+            "y": 7.125
+          },
+          "observations": "A payment confirmation, open on the finance screen.",
+          "text": "CALDERPAY BUSINESS\nPayment sent\n\nTo: Leeds site agent (new payee, added today)\nAmount: £18,400.00\nReference: Leeds site deposit\nSent: 15:47 today\nSent by: Finance inbox\nApproved by: no second approver\n\nThis payment has left the account. It can't be cancelled from here."
         }
       ],
       "timers": [
@@ -661,6 +678,22 @@
           "delayMs": 2500,
           "whenPerceivable": true,
           "bark": "IT reached Ravinder on the train. He never left that voicemail. The email asking for the same money got through, though, so the £18,400 went out and the bank is trying to pull it back."
+        },
+        {
+          "_kitKey": "chg_ca07_out_wire_sent",
+          "_note": "The £18,400 has gone when the learner stepped away having trusted the voicemail. The payment confirmation appears on the finance desk then, as Graham's call comes in, so the cost shows in the room before any bark. Same cases as done_trusted_bark and done_missed_email_bark. Conditions are '&&' only (npc-manager safeEvaluateCondition has no '||'), so there is one mapping per case. Appended last (the server keys the host list by index).",
+          "eventPattern": "global_variable_changed:kit_ca07_out",
+          "condition": "value === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
+          "onceOnly": true,
+          "setGlobal": { "kit_ca07_wire_sent": true }
+        },
+        {
+          "_kitKey": "chg_ca07_out_wire_sent_email",
+          "_note": "The £18,400 has gone when the learner stepped away having caught the voicemail but let the email through. The payment confirmation appears on the finance desk then, as Graham's call comes in, so the cost shows in the room before any bark. Same cases as done_trusted_bark and done_missed_email_bark. Conditions are '&&' only (npc-manager safeEvaluateCondition has no '||'), so there is one mapping per case. Appended last (the server keys the host list by index).",
+          "eventPattern": "global_variable_changed:kit_ca07_out",
+          "condition": "value === true && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught !== true",
+          "onceOnly": true,
+          "setGlobal": { "kit_ca07_wire_sent": true }
         }
       ],
       "staff": {

@@ -214,9 +214,10 @@ flowchart TD
   rc_kit_cooler_6{"Water cooler"}
   rc_kit_ca07_pc_7{"Graham's PC"}
   rc_kit_ca07_folder_8{"Folder"}
-  rc_npc_agnieszka_duda_9("Agnieszka Duda")
-  rc_npc_gwen_pritchard_10("Gwen Pritchard")
-  rc_npc_graham_whitfield_11("Graham Whitfield")
+  rc_kit_ca07_payment_screen_9{"Calderpay: payment sent"}
+  rc_npc_agnieszka_duda_10("Agnieszka Duda")
+  rc_npc_gwen_pritchard_11("Gwen Pritchard")
+  rc_npc_graham_whitfield_12("Graham Whitfield")
 
   training_room --> rc_training_kiosk_1
   training_room --> rc_vm_voice_ravinder_train_2
@@ -226,12 +227,13 @@ flowchart TD
   training_room --> rc_kit_cooler_6
   training_room --> rc_kit_ca07_pc_7
   training_room --> rc_kit_ca07_folder_8
-  training_room --> rc_npc_agnieszka_duda_9
-  training_room --> rc_npc_gwen_pritchard_10
-  training_room --> rc_npc_graham_whitfield_11
+  training_room --> rc_kit_ca07_payment_screen_9
+  training_room --> rc_npc_agnieszka_duda_10
+  training_room --> rc_npc_gwen_pritchard_11
+  training_room --> rc_npc_graham_whitfield_12
 
   class training_room room
-  class rc_training_kiosk_1,rc_vm_voice_ravinder_train_2,rc_vm_voice_ravinder_cloned_3,rc_vm_voice_lindiwe_gate_4,rc_kit_coffee_5,rc_kit_cooler_6,rc_kit_ca07_pc_7,rc_kit_ca07_folder_8 item
-  class rc_npc_agnieszka_duda_9,rc_npc_gwen_pritchard_10,rc_npc_graham_whitfield_11 npc
+  class rc_training_kiosk_1,rc_vm_voice_ravinder_train_2,rc_vm_voice_ravinder_cloned_3,rc_vm_voice_lindiwe_gate_4,rc_kit_coffee_5,rc_kit_cooler_6,rc_kit_ca07_pc_7,rc_kit_ca07_folder_8,rc_kit_ca07_payment_screen_9 item
+  class rc_npc_agnieszka_duda_10,rc_npc_gwen_pritchard_11,rc_npc_graham_whitfield_12 npc
   class node_start start
 ```
