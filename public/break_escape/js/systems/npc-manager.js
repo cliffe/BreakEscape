@@ -3606,6 +3606,13 @@ export default class NPCManager {
     return this._phoneRowsFrom(this.conversationHistory.get(npc.id) || []);
   }
 
+  /** True when this phone thread has lost its oldest rows to the 150-row cap (the phone says so). */
+  isPhoneThreadPruned(npcId) {
+    if (this._phonePruned.has(npcId)) return true;
+    return (this.conversationHistory.get(npcId) || []).length > NPCManager.PHONE_HISTORY_MAX_MESSAGES;
+  }
+  get _phonePruned() { return this.__phonePruned || (this.__phonePruned = new Set()); }
+
   // Delta sync state, created on first use so a manager built without the constructor still works
   get _phoneAck() { return this.__phoneAck || (this.__phoneAck = new Map()); }               // npcId -> { acked, base, prefixKey, unread:Set, fields }
   get _phoneNeedsWhole() {
@@ -3682,8 +3689,16 @@ export default class NPCManager {
     // A call in flight or a callback waiting is saved with its contact (plan 2.7, A4)
     const pendingCall = npc.pendingCall && typeof npc.pendingCall === 'object'
       ? JSON.parse(JSON.stringify(npc.pendingCall)) : null;
+    // Round-2 pick 13: the thread has lost its oldest rows to the 150-row cap. Mirrors
+    // sanitize_phone_state_entry ('pruned' kept only when true and rows remain).
+    const heldRows = (this.conversationHistory.get(npc.id) || []).length;
+    if (heldRows === 0) this._phonePruned.delete(npc.id);
     if (history.length === 0 && !storyState && !pendingCall) return null;
     const entry = { history };
+    if (history.length > 0 && (this._phonePruned.has(npc.id) || heldRows > C.PHONE_HISTORY_MAX_MESSAGES)) {
+      this._phonePruned.add(npc.id);
+      entry.pruned = true;
+    }
     if (pendingCall) entry.pendingCall = pendingCall;
     if (storyState) {
       entry.storyState = storyState;
@@ -3736,6 +3751,7 @@ export default class NPCManager {
     for (const [npcId, entry] of Object.entries(saved)) {
       if (!entry || typeof entry !== 'object') continue;
       this._savedPhoneState.set(npcId, entry);
+      if (entry.pruned === true) this._phonePruned.add(npcId); else this._phonePruned.delete(npcId);
       // The server holds this already; only send it again once it changes
       this._phoneStateSent.set(npcId, keyOf(entry));
       // Arm deltas for this contact when the server stated a usable cursor for it (savedPhoneSeq):

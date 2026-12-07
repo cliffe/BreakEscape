@@ -272,6 +272,14 @@ module BreakEscape
     # moves to atomic per-path writes — see the FUTURE IMPROVEMENT note above.
     def reset
       authorize @game if defined?(Pundit)
+      # Round-2 pick 10: a concluded game that a host owns keeps its completion and score, so a
+      # hand-made POST cannot zero the score (and drop it off the leaderboard). No UI reaches
+      # this; the host's own Restart says the same. Standalone games still restart.
+      if @game.host_owns_score? && @game.mission_completed?
+        return render json: { success: false, reason: 'concluded', error: 'Completed missions cannot be restarted.' },
+                      status: :unprocessable_entity
+      end
+
       @game.reset_player_state!
       render json: { success: true }
     rescue Pundit::NotAuthorizedError
@@ -2434,7 +2442,7 @@ module BreakEscape
       end
 
       case refusal
-      when :not_found then render json: { error: "Container not found: #{pc_id}" }, status: :not_found
+      when :not_found then render json: { error: "Container not found: #{echo_cut(pc_id)}" }, status: :not_found
       when :not_reachable then render json: { success: false, reason: 'not_reachable' }, status: :forbidden
       when :locked, :not_admin then render json: { success: false, reason: refusal.to_s }, status: :unprocessable_entity
       else render json: answer
@@ -2996,7 +3004,10 @@ module BreakEscape
     # scenario is 5,311 bytes (sis03 coverage_decision_form), so the cap is about 24x that. Even the
     # whole 150-note inventory as JSON is 108 KB. The widest legitimate body is update_saved_cards,
     # whose stored list is capped at 64 KB (Game::MAX_SAVED_CARDS_BYTES). 128 KB covers both, about
-    # 90x an ordinary add.
+    # 90x an ordinary add. Production's nginx has no client_max_body_size set, so it applies its
+    # 1 MB default (owner, 2026-12-07): this cap is an eighth of that, so the game answers 413
+    # first and nginx only ever sees a body this cap would refuse anyway
+    # (inventory_body_nginx_test pins both sides).
     INVENTORY_MAX_BODY_BYTES = 128 * 1024
     OVERSIZED_BODY_LIMITS = {
       'npc_frustration' => NPC_FRUSTRATION_MAX_BYTES,

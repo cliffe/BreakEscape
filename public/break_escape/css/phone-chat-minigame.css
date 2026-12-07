@@ -800,6 +800,18 @@
     opacity: 0.5;
 }
 
+/* The one line atop a thread that lost its oldest rows to the 150-row cap */
+.message-pruned-note {
+    align-self: center;
+    max-width: 85%;
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    line-height: 1.4;
+    color: rgba(0, 0, 0, 0.5);
+    text-align: center;
+    padding: 3px 8px;
+}
+
 /* A call row in a thread: "Missed call", "Incoming call, 1:24" (plan 2.6) */
 .message-call-row {
     align-self: center;
