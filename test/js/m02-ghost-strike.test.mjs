@@ -1465,13 +1465,14 @@ const byText = (owner, re, pattern) => {
 const HX = {
     ninety: byText(HAX, /^Ninety seconds on Bed 2/),
     arrestOff: byText(HAX, /^Ward 3 radioed\. Bed 2 has arrested/),
-    again: byText(HAX, /^Ward's radioed\. Her pressure/),
+    again: byText(HAX, /^Ward's radioed\. Her pressure/, 'global_variable_changed:bed2_135_reached'),
+    againOld: byText(HAX, /^Ward's radioed\. Her pressure/, 'global_variable_changed:bed2_pump_hijacked'),
     pumpByPump: byText(HAX, /^Ward's radioed\. Doyle's going pump by pump/),
     decidedOn: byText(HAX, /^Ghost had cut her blood-pressure drug to a tenth\.$/),
     bayBoff: byText(HAX, /^Ward 3 just rang\. Bay B's lost the first of the two/),
     diedOff: byText(HAX, /^Ward 3 just rang\. Mrs Hargreaves has died/)
 };
-const RV = { s135: byText(RAVAL, /she's not going to hold this/) };
+const RV = { s135: byText(RAVAL, /she's not going to hold this/, 'global_variable_changed:bed2_135_reached'), s135Old: byText(RAVAL, /she's not going to hold this/, 'global_variable_changed:bed2_pump_hijacked') };
 const DY = { bayB: byText(DOYLE, /^Bay B's just rung\. We've lost the first of the two/), curtains: byText(DOYLE, /drawn the curtains in Bay B\. Her daughter's in there/) };
 const hearsOf = (w, owner) => w.fired.filter(f => f.owner === owner).map(f => f.text);
 
@@ -1515,6 +1516,53 @@ test('R1 M5: on the ward the 135 s escalation is Raval\'s bark, not the HaX text
     assert.ok(w.said(RAVAL, RV.s135));
     assert.ok(!w.said(HAX, HX.again));
     assert.ok(w.said(HAX, HX.ninety), 'the 90 s text is said wherever the player is');
+});
+
+test('135 s fix: the 135 s escalation follows the player (timer bed2_135_reached), wherever the strike armed', () => {
+    const t = TIMERS.bed2_135_reached;
+    assert.equal(t.delayMs, 135000);
+    assert.equal(t.startOnGlobal, 'bed2_pump_hijacked');
+    assert.equal(t.cancelOnGlobal, 'bed2_pump_reset');
+    assert.deepEqual(t.setGlobal, { bed2_135_reached: true });
+    assert.ok(!/in_hospital_ward/.test(t.condition), 'the timer condition has no location part');
+    assert.equal(DEFAULTS.bed2_135_reached, false);
+    // strike armed off the ward (flag 4 in the server room), player walks onto the ward later: Raval barks, HaX stays quiet
+    const on = makeWorld({ timed: true }); on.strike();
+    on.advance(60000); on.onWard();
+    on.advance(80000);
+    assert.equal(on.G.bed2_135_reached, true);
+    assert.ok(on.said(RAVAL, RV.s135), 'Raval barks for a player who reached the ward during the 135 s');
+    assert.ok(!on.said(HAX, HX.again), 'no off-ward text');
+    // player on the ward at arming, then leaves: HaX text, no bark
+    const off = makeWorld({ timed: true }); off.onWard(); off.strike();
+    off.advance(60000); off.onWard(false);
+    off.advance(80000);
+    assert.ok(off.said(HAX, HX.again), 'HaX texts for a player who left the ward during the 135 s');
+    assert.ok(!off.said(RAVAL, RV.s135));
+    // exactly one of the two
+    for (const w of [on, off]) assert.equal(w.fired.filter(f => f.pattern === 'global_variable_changed:bed2_135_reached').length, 1);
+    // a resolved strike gives neither: pull, cut (found by hand), or an arrest before 135 s
+    for (const resolve of [w => w.pull2(), w => w.cut17()]) {
+        const w = makeWorld({ timed: true }); w.onWard(); w.strike();
+        w.advance(20000); assert.ok(resolve(w));
+        w.advance(160000);
+        assert.equal(w.G.bed2_135_reached, false, 'the timer dropped');
+        assert.ok(!w.said(RAVAL, RV.s135) && !w.said(HAX, HX.again), 'neither line');
+    }
+});
+
+test('135 s fix: the two old delayed 135 s mappings are retired in place and never fire', () => {
+    for (const [owner, i] of [[HAX, HX.againOld], [RAVAL, RV.s135Old]]) {
+        const m = NORM[owner][i];
+        assert.match(m.condition, /value !== true$/, `${owner} old 135 s mapping carries the never-true clause`);
+        for (const ward of [true, false]) {
+            const w = makeWorld({ timed: true }); w.onWard(ward); w.strike();
+            w.advance(140000);
+            assert.ok(!w.said(owner, i), `${owner} old mapping never fires (ward=${ward})`);
+        }
+    }
+    // the new mappings are appended after every other mapping of their owners
+    for (const [owner, i] of [[HAX, HX.again], [RAVAL, RV.s135]]) assert.equal(i, NORM[owner].length - 1, `${owner} new mapping is last`);
 });
 
 test('R1 M5: a player who made the decision before the arrest hears the cause on the ward (R1 m2)', () => {

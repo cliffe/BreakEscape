@@ -1792,11 +1792,18 @@ ops_escrow_bed4 = [
               "sendTimedMessage": { "delay": 2000, "message": "Ghost had cut her blood-pressure drug to a tenth." }
             },
             {
-              "_comment": "PX fix R1 m3: 135 s into the pump window for a player off the ward (Raval's bark plays only on the ward). delayMs re-checks. No setGlobal. Appended last (indexed).",
+              "_comment": "PX fix R1 m3: RETIRED in place (135 s fix). The delayMs re-check failed for a player who walked onto the ward during the 135 s. Replaced by the twin on global_variable_changed:bed2_135_reached, appended last. Index kept.",
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
-              "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway && !globalVars.raval_ko && !globalVars.in_hospital_ward",
+              "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway && !globalVars.raval_ko && !globalVars.in_hospital_ward && value !== true",
               "onceOnly": true,
               "delayMs": 135000,
+              "sendTimedMessage": { "delay": 0, "message": "Ward's radioed. Her pressure's still dropping." }
+            },
+            {
+              "_comment": "135 s fix: the 135 s escalation text for a player off the ward, fired by timer bed2_135_reached (the condition is checked when the timer fires, not when the strike starts). Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_135_reached",
+              "condition": "value === true && globalVars.in_hospital_ward !== true",
+              "onceOnly": true,
               "sendTimedMessage": { "delay": 0, "message": "Ward's radioed. Her pressure's still dropping." }
             }
           ]
@@ -2556,9 +2563,9 @@ ops_escrow_bed4 = [
               "patrolOverride": { "targetTile": { "x": 4, "y": 8 }, "speed": 150, "stopOnArrival": true }
             },
             {
-              "_comment": "PX part B M10: 135 s into the pump window, the second escalation. No setGlobal. Appended last (indexed).",
+              "_comment": "PX part B M10: RETIRED in place (135 s fix). The condition needed the player on the ward when the strike armed (about 5 s after flag 4, in the server room), so the bark was never scheduled. Replaced by the twin on global_variable_changed:bed2_135_reached, appended last. Index kept.",
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
-              "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway && !globalVars.raval_ko && globalVars.in_hospital_ward === true",
+              "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway && !globalVars.raval_ko && globalVars.in_hospital_ward === true && value !== true",
               "delayMs": 135000,
               "bark": "Her pressure's still dropping. Sister, she's not going to hold this.",
               "barkDelay": 200
@@ -2575,6 +2582,13 @@ ops_escrow_bed4 = [
               "eventPattern": "room_entered:hospital_ward",
               "condition": "globalVars.bed2_crisis_live === true && !globalVars.raval_ko && !globalVars.bed4_manually_stabilised",
               "patrolOverride": { "targetTile": { "x": 9, "y": 4 }, "speed": 150, "stopOnArrival": true }
+            },
+            {
+              "_comment": "135 s fix: Raval's 135 s escalation bark on the ward, fired by timer bed2_135_reached. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_135_reached",
+              "condition": "value === true && globalVars.in_hospital_ward === true && !globalVars.raval_ko",
+              "bark": "Her pressure's still dropping. Sister, she's not going to hold this.",
+              "barkDelay": 200
             }
           ]
         },
@@ -4922,6 +4936,16 @@ ops_escrow_bed4 = [
       "showCountdown": true
     },
     {
+      "id": "bed2_135_reached",
+      "label": "135 s into the Ward 3 pump window",
+      "delayMs": 135000,
+      "startOnGlobal": "bed2_pump_hijacked",
+      "cancelOnGlobal": "bed2_pump_reset",
+      "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway && !globalVars.raval_ko",
+      "setGlobal": { "bed2_135_reached": true },
+      "showCountdown": false
+    },
+    {
       "id": "bed2_reset_by_hand",
       "label": "Doyle resets Bed 2's pump",
       "delayMs": 8000,
@@ -5222,6 +5246,7 @@ ops_escrow_bed4 = [
     "ghost_strike_go": false,
     "bed2_pump_hijacked": false,
     "bed2_crisis_live": false,
+    "bed2_135_reached": false,
     "bed2_ward_busy": false,
     "bed2_crisis_over": false,
     "bed2_pump_isolated": false,
