@@ -44,6 +44,12 @@ export class WifiPanelMinigame extends MinigameScene {
         this.frame.appendChild(this.pane);
         this.gameContainer.appendChild(this.frame);
         if (this.portal) this.renderPortal(); else this.renderList();
+        win().wifiPanel?.setOpen?.(true);
+    }
+
+    cleanup() {
+        win().wifiPanel?.setOpen?.(false);
+        super.cleanup?.();
     }
 
     renderList() {
