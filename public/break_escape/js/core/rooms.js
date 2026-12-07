@@ -84,7 +84,7 @@ import { blockFor, bodyOfBlock } from '../systems/seat-box.js';
 import { chooseAmbient } from '../systems/ambient-choice.js';
 import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.js';
 import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
-import { dropHandCursorIfInert } from '../utils/inert-object.js';
+import { dropHandCursorIfInert, isInertScenarioObject } from '../utils/inert-object.js';
 
 // True when the saved inventory (restored on reload) holds this room-map item
 function heldInSavedInventory(id) {
@@ -388,6 +388,10 @@ function applyScenarioProperties(sprite, scenarioObj, roomId, index) {
     sprite.objectId = scenarioObj.id || `${roomId}_${scenarioObj.type}_${index}`;
     sprite.setInteractive({ useHandCursor: true });
     sprite.inertDecor = false;   // authored data: the decor default (dropHandCursorIfInert) no longer applies
+    // A scenario object with no observation, text or action is undressed decor: no highlight, no hand
+    // cursor, no use pose, nothing on click (utils/inert-object.js). The Object.keys copy below can
+    // still set interactable from the data, so the verdict is applied after it.
+    const inertScenario = isInertScenarioObject(scenarioObj, window.gameScenario);
     
     // Store all scenario properties for interaction system
     // IMPORTANT: Skip Phaser-internal / placement-reserved properties:
@@ -404,6 +408,12 @@ function applyScenarioProperties(sprite, scenarioObj, roomId, index) {
     // Ensure phones are always interactable (override scenario data if needed)
     if (scenarioObj.type === 'phone') {
         sprite.interactable = true;
+    }
+
+    if (inertScenario && scenarioObj.type !== 'phone') {
+        sprite.interactable = false;
+        sprite.inertDecor = true;
+        if (sprite.input) sprite.input.cursor = undefined;   // the zone stays; only the hand goes
     }
     
     // Log applied data for debugging

@@ -25,6 +25,56 @@ export function isInertObject(data, sprite = null) {
     return true;
 }
 
+// ---- Scenario-authored objects (card 20b) -------------------------------------------------------
+// A scenario object with no observation, no readable text and no action is treated like undressed
+// decor: not interactable (no blue highlight, no hand cursor, no use pose, nothing on click).
+// Keys that only place or document the object do not count as an action. Anything else with a value
+// keeps it live (lock, contents, minigame, owner, affordance, needsTag, phone, door, hiding ...).
+// An object whose id appears anywhere else in the scenario (an event mapping, a condition, a lock, a
+// give_item pair, an action target) stays live too, and so does one whose type has a handler of its
+// own in interactions.js (the type alone does something when clicked).
+const SCENARIO_LAYOUT_KEYS = new Set(['position', 'sprite', 'spriteVariants', 'wallMounted', '_comment']);
+const TYPE_HANDLED = new Set([
+    'phone', 'mail_terminal', 'network_link', 'code_device', 'keycard', 'rfid_cloner', 'fingerprint_kit',
+    'siem_dashboard', 'infusion_pump', 'command_board', 'cms_terminal', 'warranty_checklist', 'shredder',
+    'sis_config_panel', 'scada_historian', 'log_filter_terminal', 'ops_log_terminal', 'drug_library_terminal',
+    'backup_recovery', 'ncsc_brief', 'forensic_data_platform', 'coverage_decision_form', 'emergency-button',
+    'alarm_panel', 'network_architecture', 'suitcase', 'briefcase', 'bag1', 'bin1', 'text_file', 'usb',
+    'notes', 'pc', 'laptop', 'safe', 'door', 'lockpick', 'key', 'drop_box', 'vm_launcher', 'bluetooth_scanner',
+]);
+
+const _idCache = new WeakMap();
+// Every token in every string value of the scenario, except the value of an "id" key itself.
+function referencedTokens(scenario) {
+    if (_idCache.has(scenario)) return _idCache.get(scenario);
+    const toks = new Set();
+    const walk = (v) => {
+        if (typeof v === 'string') { for (const t of v.match(/[A-Za-z0-9_-]+/g) || []) toks.add(t); }
+        else if (Array.isArray(v)) v.forEach(walk);
+        else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (k !== 'id') walk(x); }
+    };
+    walk(scenario);
+    _idCache.set(scenario, toks);
+    return toks;
+}
+
+export function isInertScenarioObject(data, scenario) {
+    if (!data || typeof data !== 'object') return false;
+    if (typeof data.type === 'string' && TYPE_HANDLED.has(data.type)) return false;
+    if (data.active === false) return false;   // hidden until something reveals it
+    const stripped = {};
+    for (const [k, v] of Object.entries(data)) {
+        if (SCENARIO_LAYOUT_KEYS.has(k) || k.startsWith('puzzle_graph_') || (k === 'active' && v === true)) continue;
+        stripped[k] = v;
+    }
+    if (!isInertObject(stripped)) return false;
+    if (typeof data.id === 'string' && data.id !== '') {
+        if (!scenario || typeof scenario !== 'object') return false;   // cannot check references: stay live
+        if (referencedTokens(scenario).has(data.id)) return false;
+    }
+    return true;
+}
+
 // Mark an inert object (sprite.inertDecor, read by interactions.js to skip the use pose) and take the
 // hand cursor off its input zone (the zone stays: hover and click routing still need it). Safe on a
 // sprite with no input.
@@ -51,4 +101,4 @@ export function restoreInteractive(sprite) {
     } catch (e) { return false; }
 }
 
-if (typeof window !== 'undefined') window.inertObject = { restoreInteractive, dropHandCursorIfInert, isInertObject };
+if (typeof window !== 'undefined') window.inertObject = { restoreInteractive, dropHandCursorIfInert, isInertObject, isInertScenarioObject };
