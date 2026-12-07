@@ -138,7 +138,7 @@ Music: game_loaded plays noir, any hostile turning plays threat, all_hostiles_ko
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">1</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">2</td></tr>
       <tr><th>Total tasks</th><td class="val">1</td></tr>
       <tr><th>Optional tasks</th><td class="val">0 / 1</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
@@ -146,7 +146,7 @@ Music: game_loaded plays noir, any hostile turning plays threat, all_hostiles_ko
       <tr><th>Physical locks (puzzle)</th><td class="val">3</td></tr>
       <tr><th>Rooms</th><td class="val">5</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">8 / 4</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">2 / 0</td></tr>
     </table>
   </div>
 
@@ -208,10 +208,11 @@ Music: game_loaded plays noir, any hostile turning plays threat, all_hostiles_ko
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_wrap_up{{"Wrap up"}}
   aim_extras{{"Extras"}}
 
 
-  class aim_extras aim
+  class aim_wrap_up,aim_extras aim
 
   classDef optional stroke-dasharray:5 2
   class aim_extras optional`,
@@ -243,6 +244,7 @@ Music: game_loaded plays noir, any hostile turning plays threat, all_hostiles_ko
   closet("Closet")
   lobby("Lobby")
   annex("Annex")
+  aim_wrap_up{{"Wrap up"}}
   aim_extras{{"Extras"}}
 
   door_vault --> vault
@@ -252,7 +254,7 @@ Music: game_loaded plays noir, any hostile turning plays threat, all_hostiles_ko
 
   class door_vault,door_cellar,door_closet lock
   class vault,cellar,closet,lobby,annex room
-  class aim_extras aim
+  class aim_wrap_up,aim_extras aim
 
   classDef optional stroke-dasharray:5 2
   class aim_extras optional

@@ -15,6 +15,18 @@
   },
   "objectives": [
     {
+      "_comment": "Ending stand-down probe: the mission's conclusion. Without a missionConclusion aim the server refuses /conclude, and the engine clears the commit (the stand-down) again when the credits are refused. The debrief sets wrapped before the credits ask.",
+      "aimId": "wrap_up",
+      "title": "Wrap up",
+      "description": "Talk to the Closer.",
+      "status": "active",
+      "order": 1,
+      "missionConclusion": true,
+      "concludeRequires": { "globals": ["wrapped"] },
+      "conclusionScreen": { "type": "success", "title": "Probe done", "body": "The guards stood down." },
+      "tasks": []
+    },
+    {
       "_comment": "Ending stand-down probe: one optional objective stays open so the closer's ending_check choice raises the warning (End the mission now / Keep going).",
       "aimId": "extras",
       "title": "Extras",

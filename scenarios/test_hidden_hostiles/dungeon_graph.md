@@ -16,14 +16,14 @@ Music: game_loaded plays noir, any hostile turning plays threat, all_hostiles_ko
 
 | Metric | Value |
 |---|---|
-| Story aims | 1 |
+| Story aims | 2 |
 | Total tasks | 1 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 3 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
 | Puzzle graph nodes / edges | 8 / 4 |
-| Story graph nodes / edges | 1 / 0 |
+| Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
 
@@ -118,10 +118,11 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_wrap_up{{"Wrap up"}}
   aim_extras{{"Extras"}}
 
 
-  class aim_extras aim
+  class aim_wrap_up,aim_extras aim
 
   classDef optional stroke-dasharray:5 2
   class aim_extras optional
@@ -160,6 +161,7 @@ flowchart TD
   closet("Closet")
   lobby("Lobby")
   annex("Annex")
+  aim_wrap_up{{"Wrap up"}}
   aim_extras{{"Extras"}}
 
   door_vault --> vault
@@ -169,7 +171,7 @@ flowchart TD
 
   class door_vault,door_cellar,door_closet lock
   class vault,cellar,closet,lobby,annex room
-  class aim_extras aim
+  class aim_wrap_up,aim_extras aim
 
   classDef optional stroke-dasharray:5 2
   class aim_extras optional
