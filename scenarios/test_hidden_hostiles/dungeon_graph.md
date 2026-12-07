@@ -15,14 +15,14 @@ Music: game_loaded plays noir, any hostile turning plays threat, all_hostiles_ko
 
 | Metric | Value |
 |---|---|
-| Story aims | 0 |
-| Total tasks | 0 (0 optional) |
+| Story aims | 1 |
+| Total tasks | 1 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 3 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
 | Puzzle graph nodes / edges | 8 / 4 |
-| Story graph nodes / edges | 0 / 0 |
+| Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
 
@@ -117,8 +117,13 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_extras{{"Extras"}}
 
 
+  class aim_extras aim
+
+  classDef optional stroke-dasharray:5 2
+  class aim_extras optional
 ```
 
 ## Story + Puzzle (Integrated)
@@ -154,6 +159,7 @@ flowchart TD
   closet("Closet")
   lobby("Lobby")
   annex("Annex")
+  aim_extras{{"Extras"}}
 
   door_vault --> vault
   door_cellar --> cellar
@@ -162,6 +168,10 @@ flowchart TD
 
   class door_vault,door_cellar,door_closet lock
   class vault,cellar,closet,lobby,annex room
+  class aim_extras aim
+
+  classDef optional stroke-dasharray:5 2
+  class aim_extras optional
   class node_start start
 ```
 
@@ -238,12 +248,13 @@ flowchart TD
   closet["Closet<br/>(locked)"]
   rc_npc_guard_1("Guard")
   rc_npc_reserve_guard_2("Reserve Guard")
-  rc_npc_clerk_3("Clerk")
-  rc_npc_text_contact_4("Text Contact")
-  rc_npc_voice_contact_5("Voice Contact")
-  rc_npc_forced_contact_6("Forced Contact")
-  rc_npc_post_guard_7("Post Guard")
-  rc_npc_day_guard_8("Day Guard")
+  rc_npc_closer_3("Closer")
+  rc_npc_clerk_4("Clerk")
+  rc_npc_text_contact_5("Text Contact")
+  rc_npc_voice_contact_6("Voice Contact")
+  rc_npc_forced_contact_7("Forced Contact")
+  rc_npc_post_guard_8("Post Guard")
+  rc_npc_day_guard_9("Day Guard")
 
   lobby --> vault
   lobby --> annex
@@ -251,15 +262,16 @@ flowchart TD
   lobby --> cellar
   lobby --> rc_npc_guard_1
   lobby --> rc_npc_reserve_guard_2
-  lobby --> rc_npc_clerk_3
-  lobby --> rc_npc_text_contact_4
-  lobby --> rc_npc_voice_contact_5
-  lobby --> rc_npc_forced_contact_6
-  annex --> rc_npc_post_guard_7
-  annex --> rc_npc_day_guard_8
+  lobby --> rc_npc_closer_3
+  lobby --> rc_npc_clerk_4
+  lobby --> rc_npc_text_contact_5
+  lobby --> rc_npc_voice_contact_6
+  lobby --> rc_npc_forced_contact_7
+  annex --> rc_npc_post_guard_8
+  annex --> rc_npc_day_guard_9
 
   class lobby,annex room
   class vault,cellar,closet lock
-  class rc_npc_guard_1,rc_npc_reserve_guard_2,rc_npc_clerk_3,rc_npc_text_contact_4,rc_npc_voice_contact_5,rc_npc_forced_contact_6,rc_npc_post_guard_7,rc_npc_day_guard_8 npc
+  class rc_npc_guard_1,rc_npc_reserve_guard_2,rc_npc_closer_3,rc_npc_clerk_4,rc_npc_text_contact_5,rc_npc_voice_contact_6,rc_npc_forced_contact_7,rc_npc_post_guard_8,rc_npc_day_guard_9 npc
   class node_start start
 ```

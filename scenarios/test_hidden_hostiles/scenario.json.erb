@@ -9,8 +9,23 @@
     "dawn": false,
     "reserve": false,
     "proof_voice_off": false,
-    "proof_forced_off": false
+    "proof_forced_off": false,
+    "wrapped": false
   },
+  "objectives": [
+    {
+      "_comment": "Ending stand-down probe: one optional objective stays open so the closer's ending_check choice raises the warning (End the mission now / Keep going).",
+      "aimId": "extras",
+      "title": "Extras",
+      "description": "Nothing to solve.",
+      "status": "active",
+      "order": 0,
+      "optional": true,
+      "tasks": [
+        { "taskId": "look_annex", "title": "Optional: look in the annex", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
   "music": {
     "events": [
       {
@@ -28,6 +43,19 @@
         "trigger": "all_hostiles_ko",
         "playlist": "noir",
         "fade": true
+      },
+      {
+        "_comment": "Ending stand-down probe: the closer's debrief closes, the credits roll over live gameplay with the lobby guard hostile. Hostiles must be stood down by then (the ending was committed at the ending_check choice).",
+        "trigger": "conversation_closed:closer",
+        "condition": "globalVars.wrapped === true",
+        "playlist": "victory",
+        "autoStop": true,
+        "fade": true,
+        "credits": [
+          { "text": "MISSION COMPLETE", "style": "title" },
+          { "text": "ENDING STAND-DOWN PROBE", "style": "subtitle" },
+          { "text": "THE GUARDS: STOOD DOWN", "style": "entry" }
+        ]
       }
     ]
   },
@@ -88,6 +116,18 @@
               "setVisible": true
             }
           ]
+        },
+        {
+          "id": "closer",
+          "displayName": "Closer",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/test_hidden_hostiles/ink/closer.json",
+          "currentKnot": "start"
         },
         {
           "id": "clerk",
