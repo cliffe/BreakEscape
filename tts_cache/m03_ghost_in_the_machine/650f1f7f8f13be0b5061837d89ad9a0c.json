@@ -1,0 +1,13 @@
+{
+  "key": "650f1f7f8f13be0b5061837d89ad9a0c",
+  "npc": "terry_mott",
+  "text": "Not answering. Get your files and be quick about it.",
+  "voice": "Algieba",
+  "style": "Contract security guard in his fifties. Speak with a consistent South London / Estuary English accent throughout -- do not shift to any other accent. Low, slightly gravelly pitch; slow, flat pace. Tired, dry and procedural; not stupid, and not paid enough to be a hero.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T05:48:32Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "54fb8933b98d45f39d898d4a76fda4c6",
+  "npc": "closing_debrief",
+  "text": "Danny took your offer. He rang us just after midnight, and our people collected him at two.",
+  "voice": "Aoede",
+  "style": "Professional intelligence handler in debrief. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. A seasoned professional who has done this a hundred times. Quick, clipped and businesslike because time is short, yet completely unflustered; the urgency is in the pace, never in the voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T05:47:04Z"
+}
