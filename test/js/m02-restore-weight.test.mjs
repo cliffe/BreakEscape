@@ -241,13 +241,13 @@ test('ops board: before the aftermath it is unchanged; then one board per route,
 
 // ---------------------------------------------------------------- HaX's route texts
 
-test("HaX: one route text per decision mapping at 20 s, after Kim's 18 s texts; the press pointer moves to 26 s", () => {
+test("HaX: one route text per decision mapping at 20 s, after Kim's 18 s texts; the press pointer waits 70 s, past the relay's 60 s hold", () => {
     const hax = one(n => n.id === 'agent_0x99' && Array.isArray(n.eventMappings), 'HaX').eventMappings;
     const want = {
         ransom_payment: "Ransom's paid. Wards back by seven. Bay B's monitors come back last, and one of the two might not hold on till then.",
         offline_keys_only: "Offline keys are running. Eight more hours on paper.",
         combined_recovery: "Both key sets are in. Four more hours on paper. Bay B's still the worry.",
-        ghost_keys: "Ghost's keys are in. Ward monitoring comes back first, by half seven. They keep a way in."
+        ghost_keys: "Ghost's keys are in. Ward monitoring comes back first, by half seven."
     };
     for (const [id, msg] of Object.entries(want)) {
         const m = hax.filter(x => x.eventPattern === 'global_variable_changed:backup_recovery_source' && x.condition === `value === '${id}'`);
@@ -258,5 +258,8 @@ test("HaX: one route text per decision mapping at 20 s, after Kim's 18 s texts; 
     assert.ok(kim.length >= 4 && kim.every(x => x.sendTimedMessage.delay < 20000), "Kim's advice texts land first");
     const pointer = hax.filter(x => /boardroom's comms relay is the last thing you do here/.test(x.sendTimedMessage?.message || ''));
     assert.ok(pointer.length >= 1);
-    assert.equal(pointer[0].sendTimedMessage.delay, 26000);
+    const hold = SC.timers.find(t => t.id === 'restore_aftermath')?.delayMs;
+    assert.ok(hold > 0, 'the relay hold timer exists');
+    assert.ok(pointer[0].sendTimedMessage.delay > hold, "pointer lands after the relay's 60 s hold");
+    assert.equal(pointer[0].sendTimedMessage.skipIfGlobal, 'relay_closed');
 });

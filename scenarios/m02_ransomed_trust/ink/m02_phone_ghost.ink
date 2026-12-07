@@ -108,6 +108,11 @@ Ask who authorised that drill.
     Very well. I'll do both parts.
     -> ghost_introduction
 
+* [I've heard enough of this.]
+    Of course. You know where I am -- I'm the one part of this hospital that's still up.
+    #exit_conversation
+    -> DONE
+
 === ghost_introduction ===
 {ransom_decision_made:
     -> post_decision_contact
@@ -145,6 +150,11 @@ I switched off the screen that let this hospital pretend it was watching her.
 
 + [That's a very long way of saying you're using her.]
     -> ghost_philosophy
+
++ [I've heard enough of this.]
+    Of course. You know where I am -- I'm the one part of this hospital that's still up.
+    #exit_conversation
+    -> DONE
 
 === ghost_confirms_calculations ===
 #speaker:ghost
@@ -211,7 +221,7 @@ They'll find it down the back of a sofa, and still tell the inquiry it was an im
 
 {
 - ghost_clinical_cut and bed2_pump_hijacked:
-    Or they don't pay, and these wards run on paper for eight more hours. You saw what happened to one patient tonight.
+    Or they don't pay, and these wards run on paper for eight more hours. You know what I did to one patient tonight.
 - bed2_pump_hijacked:
     Or they don't pay, and I go on. One pump, one patient at a time, until somebody in that boardroom changes their mind.
 - else:
@@ -350,7 +360,7 @@ You took them. Good. The wards are coming up and nobody paid me a penny for it.
 
 Now we find out what your word is worth. The relay in the boardroom is still on.
 
-And you'll have worked out the rest by now. My keys, my doors.
+And you know what the keys cost. I can get back in.
 I'll be in this network a good while after your people think they've swept it.
 
 + [I'll keep it.]
@@ -609,10 +619,12 @@ I'll waive the fee, because the story is worth more. Once it's published, every 
 
 Fourteen months I've been doing this. I knew what the downtime would cost in people before I wrote a line.
 
-// Run 5: the offer counts as made only once its price has been heard.
+Put this in daylight and boards stop gambling with me. They pay, and nobody on their wards dies waiting.
+
+The keys are mine, so I keep a way back into your network. I'd rather you heard that from me.
+// Run 5: the offer counts as made only once its price has been heard, the way-back-in cost included.
 ~ ghost_offer_made = true
 #set_global:ghost_offer_made:true
-Put this in daylight and boards stop gambling with me. They pay, and nobody on their wards dies waiting.
 
 + [I accept. I'll send the evidence. Give me the keys.]
     -> act3_accept

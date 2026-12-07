@@ -49,12 +49,15 @@ test('the drop-site takes flags 1 to 3 from the VM slice, has three rewards (no 
     assert.match(ds.hintOnlyFlags[FLAG4], /lockbox/);
 });
 
-test('exactly two HaX texts on the flag-4 task; the first still ends its setGlobal with ghost_strike_go', () => {
+test('flag-4 task: the first HaX mapping still ends its setGlobal with ghost_strike_go and carries no text; the key-drive text is an appended mapping', () => {
     const ms = npc('agent_0x99').eventMappings.filter(m => m.eventPattern === 'objective_task_completed:submit_ghost_log_flag');
-    assert.equal(ms.length, 2);
+    assert.equal(ms.length, 4);
     assert.equal(Object.keys(ms[0].setGlobal || {}).at(-1), 'ghost_strike_go');
-    assert.match(ms[0].sendTimedMessage.message, /Take the key drive\./);
-    assert.ok(words(ms[0].sendTimedMessage.message) <= 25);
+    assert.ok(!ms[0].sendTimedMessage, 'round 2 F1: the text moved to appended mappings');
+    const drive = ms.filter(m => m.sendTimedMessage && /Take the key drive\./.test(m.sendTimedMessage.message));
+    assert.equal(drive.length, 1);
+    assert.equal(drive[0].condition, '!globalVars.ransom_decision_made');
+    assert.ok(words(drive[0].sendTimedMessage.message) <= 25);
 });
 
 test('the restore manifest names no mission machinery', () => {

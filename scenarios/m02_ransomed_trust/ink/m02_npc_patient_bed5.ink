@@ -131,7 +131,7 @@ Ms Chen: Forty years I taught in Edinburgh and never once had to think about it.
         }
     - not said_route and (paid_ransom or ghost_keys_used) and not patient_bed2_deceased and not patient_bed4_deceased:
         ~ said_route = true
-        Ms Chen: The screens are back all down the row. I can stop watching them for the nurses.
+        Ms Chen: The screens are coming back all down the row. I can stop watching them for the nurses.
     - not said_route and ransom_decision_made and ward_recovering and not patient_bed2_deceased and not patient_bed4_deceased:
         ~ said_route = true
         Ms Chen: Four more hours on paper, I'm told. I shall keep watching for them.
