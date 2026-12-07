@@ -9,6 +9,7 @@
 //                         guard: noir); a reload while hidden still gives no cue; the cellar door
 //                         reveals it with exactly one threat cue.
 // Each route needs its own fresh test_hidden_hostiles game (tools/playtest/new-game.rb).
+// The annex's post_guard is KO'd first in both non-reserve routes (it is a second live hostile).
 // Run from inside the worktree so playwright resolves. Headless; setFPS(20), fixed steps on.
 // Every change goes through real paths: door attempts set the night/dawn globals and the day
 // guard's own mappings hide and show it; debugKO knocks a guard out. Exits 1 on any mismatch.
@@ -118,6 +119,11 @@ if (route === 'reserve') {
 await enter('annex');
 expect('annex entered: day guard hostile and visible, fight music', { p: await music(page), d: (({ hostile, ko }) => ({ hostile, ko }))(await day(page)) },
   { p: 'threat', d: { hostile: true, ko: false } });
+// The annex also holds post_guard (a crawling hostile added for the combat-hold proofs). It is a
+// second live hostile, so it must be knocked out here or it keeps the fight music going and the
+// "no live hostile left" steps below can never reach noir. Other guards still fight: threat stays.
+await ko('post_guard');
+expect('post guard KO, lobby and day guards still fight: threat stays', await music(page), 'threat');
 await enter('lobby');
 
 if (route === 'hide-then-ko') {
