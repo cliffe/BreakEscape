@@ -1217,7 +1217,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.danny_ko === true",
               "onceOnly": true,
               "setGlobal": { "flag_ftp_submitted": true },
-              "sendTimedMessage": { "delay": 2000, "message": "FTP's in. Read the note: they rehearse St. Catherine's before every healthcare job. The survey has a next hospital, and its author's out cold. We'll find it the slow way." }
+              "sendTimedMessage": { "delay": 2000, "message": "FTP's in. They rehearse St. Catherine's before every healthcare job. The next one sells tonight. The survey's author is out cold, so no list." }
             },
             {
               "_comment": "Story pass m5: conditioned on draft_seen (the text names Sterling's own shift, which only a player who read her draft has). The neutral twin at the end of this list sets flag_http_submitted for everyone else; this mapping's setGlobal is skipped when the condition is false, so both set it.",
@@ -1457,13 +1457,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               },
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "FTP's in. They rehearse St. Catherine's before every healthcare job. Foster's already with us."
+                "message": "FTP's in. They rehearse St. Catherine's before every healthcare job. Danny's already with us."
               }
             },
             {
               "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.3: the sale clock ran out (timer next_site_sale sets next_site_sold). Not shown after the debrief.",
               "eventPattern": "global_variable_changed:next_site_sold",
-              "condition": "value === true && globalVars.debrief_played !== true",
+              "condition": "value === true && globalVars.debrief_played !== true && globalVars.danny_ko !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1000,
@@ -1477,7 +1477,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6500,
-                "message": "Foster's phoned his site list in. Nine hospitals. We're ringing them tonight. That sale's dead."
+                "message": "Danny's phoned his site list in. Nine hospitals. We're ringing them tonight. That sale's dead."
               }
             },
             {
@@ -1517,7 +1517,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "Foster's rung us and he's coming out. Our car will meet him."
+                "message": "Danny's rung us and he's coming out. Our car will meet him."
               }
             },
             {
@@ -1527,7 +1527,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "Foster's on the record. Our people will collect him once you're done."
+                "message": "Danny's on the record. Our people will collect him once you're done."
               }
             },
             {
@@ -1537,7 +1537,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "You've left Foster to decide. If he runs, our car will see him leave."
+                "message": "You've left Danny to decide. If he runs, our car will see him leave."
               }
             },
             {
@@ -1547,7 +1547,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6500,
-                "message": "Foster's phoned his site list in. Nine hospitals. We'll patch the one that sold before they can use it."
+                "message": "Danny's phoned his site list in. Nine hospitals. We'll patch the one that sold before they can use it."
               }
             },
             {
@@ -1557,7 +1557,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Foster's out cold, so no site list tonight. The sale still goes ahead. We'll find the hospital the slow way."
+                "message": "Danny's out cold, so no site list tonight. The sale still goes ahead. We'll find the hospital the slow way."
               }
             },
             {
@@ -1567,7 +1567,17 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 2000,
-                "message": "Got Foster's list. We're ringing all nine tonight. That sale's dead."
+                "message": "Got Danny's list. We're ringing all nine tonight. That sale's dead."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 3 (m03 story rework, 7 Dec), R2 m1: the sale goes ahead after a Danny KO (the timer no longer tests danny_ko). HaX 69 keeps the no-KO text; this is its KO twin, so the sold text never promises a list that cannot exist. Appended last (index rule).",
+              "eventPattern": "global_variable_changed:next_site_sold",
+              "condition": "value === true && globalVars.debrief_played !== true && globalVars.danny_ko === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1000,
+                "message": "Too late. The next hospital's just been sold."
               }
             }
           ]
@@ -2394,6 +2404,12 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "room_entered:executive_wing_hallway",
               "condition": "globalVars.terry_to_sterling === true && globalVars.guard_knocked_out !== true && globalVars.victoria_fate !== ''",
               "setVisible": true
+            },
+            {
+              "_comment": "Phase 2 slice 3 (m03 story rework, 7 Dec), t3: the same show-him-again as Terry 12, on the moment the fate is set (a fate set while the wing is loaded). Not when the timer has alerted Sterling (his walk-in does it) or when he was knocked out. Appended last (index rule).",
+              "eventPattern": "global_variable_changed:victoria_fate",
+              "condition": "value !== '' && globalVars.terry_to_sterling === true && globalVars.sterling_alerted !== true && globalVars.guard_knocked_out !== true",
+              "setVisible": true
             }
           ]
         }
@@ -2650,7 +2666,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
       "delayMs": 1200000,
       "startOnGlobal": "flag_ftp_submitted",
       "cancelOnGlobal": "danny_named_sites",
-      "condition": "globalVars.danny_ko !== true && globalVars.danny_fate !== 'protected' && globalVars.danny_named_sites !== true && globalVars.debrief_played !== true",
+      "condition": "globalVars.danny_fate !== 'protected' && globalVars.danny_named_sites !== true && globalVars.debrief_played !== true",
       "waitUntilIdle": true,
       "showCountdown": true,
       "setGlobal": { "next_site_sold": true }

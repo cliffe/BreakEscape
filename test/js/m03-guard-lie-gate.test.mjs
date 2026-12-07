@@ -124,10 +124,18 @@ test('Sterling-files story that he believes sets guard_lie_believed', () => {
     assert.ok(g.guard_lie_believed === true, 'expected guard_lie_believed true, got ' + JSON.stringify(g));
 });
 
-test('"Notebook, files. Make your mind up" does not set guard_lie_believed', () => {
+// Slice 3 (7 Dec, plan B2.1): the notebook branch now sends him to ask Sterling herself, so it carries the same
+// three tags as the lie (terry_to_sterling, guard_lie_believed, guard_waved_on): the walk and the later challenge
+// ("She sent nobody") need a believed lie to take back. With Sterling knocked out there is nobody to ask, so the
+// old line and no tags stay.
+test('"Notebook, files. I\'ll ask her myself" sends him to Sterling and waves the player on', () => {
     const g = runTerry('excuse_menu', { ...NIGHT, ffion_night_story: 'notebook' }, [/Sterling asked me/]);
-    assert.ok(g.guard_lie_believed !== true, 'he does not believe that one: ' + JSON.stringify(g));
-    assert.ok(g.guard_waved_on === true, 'he still lets the player carry on (sighting skip)');
+    assert.ok(g.terry_to_sterling === true && g.guard_lie_believed === true && g.guard_waved_on === true, JSON.stringify(g));
+});
+
+test('"Notebook, files. Make your mind up" (Sterling knocked out) sets no lie credit and no walk', () => {
+    const g = runTerry('excuse_menu', { ...NIGHT, ffion_night_story: 'notebook', victoria_fate: 'ko' }, [/Sterling asked me/]);
+    assert.ok(g.guard_lie_believed !== true && g.terry_to_sterling !== true, JSON.stringify(g));
 });
 
 test('Restart after a turn-away gives no credit', () => {

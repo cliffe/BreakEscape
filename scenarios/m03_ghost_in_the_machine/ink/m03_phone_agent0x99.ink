@@ -48,6 +48,7 @@ VAR guard_knocked_out = false
 VAR guard_attacking = false
 // Pass 5 (P3-7): a day KO of Sterling changes the recap.
 VAR victoria_ko = false
+VAR sterling_gone = false // Synced scenario global
 // Pass 5 (P3-19): synced, so the hub can re-offer calls whose text the player missed.
 VAR revelation_heard = false
 VAR pc_call_done = false
@@ -120,7 +121,7 @@ VAR hint_guard_hostile_given = false
 // Pass 2 blind fixes (B F1, user 2026-10-12): a KO'd Sterling no longer ends the
 // mission at once. With the case made, the player sweeps the building and calls in
 // here when ready to leave. First in the hub: it is the way out.
-+ {victoria_ko and night_confrontation_ready and not victoria_choice_made} [I'm done in here. Bring me in.]
++ {(victoria_ko or sterling_gone) and night_confrontation_ready and not victoria_choice_made} [I'm done in here. Bring me in.]
     #place_call:extract_call
     -> DONE
 // Server trust S9: the relay copy is gated on Sterling's KO record on the server. If that refused
@@ -136,7 +137,7 @@ VAR hint_guard_hostile_given = false
     -> on_exploit_catalog_found
 + {pc_call_done and not pc_call_heard} [I'm on Sterling's machine. What am I looking for?]
     -> on_victoria_computer_accessed
-+ {night_confrontation_ready and victoria_fate == "" and not hint_confrontation_given} [Sterling's still in the conference room. How do I play this?]
++ {night_confrontation_ready and victoria_fate == "" and not sterling_gone and not hint_confrontation_given} [Sterling's still in the conference room. How do I play this?]
     -> hint_confrontation
 + {(usb_seen or lore_directive_found) and not directive_decoded} [About the drive from her desk.]
     -> directive_ask
@@ -405,26 +406,29 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
 { night_confrontation_ready:
     { danny_fate == "":
         // Pass 2 blind fixes: after a KO of Sterling there is no "before Sterling".
-        The case is made. If Danny Foster matters to you, see him {victoria_ko:before you leave|before Sterling}.
+        The case is made. If Danny Foster matters to you, see him {victoria_ko or sterling_gone:before you leave|before Sterling}.
     - else:
         // D5-7: true for each Danny outcome.
         {
         - danny_fate == "ko" or danny_ko:
-            Network's stripped, the case is made, and Danny's out cold in his office.{not victoria_ko: Sterling's your last move.}
+            Network's stripped, the case is made, and Danny's out cold in his office.{not victoria_ko and not sterling_gone: Sterling's your last move.}
         - danny_fate == "protected":
-            Network's stripped, the case is made, and Danny's on his way in.{not victoria_ko: Sterling's your last move.}
+            Network's stripped, the case is made, and Danny's on his way in.{not victoria_ko and not sterling_gone: Sterling's your last move.}
         - danny_fate == "exposed":
-            Network's stripped, the case is made, and Danny's on the record.{not victoria_ko: Sterling's your last move.}
+            Network's stripped, the case is made, and Danny's on the record.{not victoria_ko and not sterling_gone: Sterling's your last move.}
         - else:
-            Network's stripped, the case is made, and Danny's choice is his now.{not victoria_ko: Sterling's your last move.}
+            Network's stripped, the case is made, and Danny's choice is his now.{not victoria_ko and not sterling_gone: Sterling's your last move.}
         }
     }
-    { victoria_ko:
+    {
+    - victoria_ko:
         Sterling's still out cold. Finish your sweep, then call me and I'll bring you in.
+    - sterling_gone:
+        Sterling's gone. Finish your sweep, then call me and I'll bring you in.
     - else:
         Sterling's in the conference room.
     }
-    { victoria_fate == "" and not (usb_seen or lore_directive_found):
+    { victoria_fate == "" and not sterling_gone and not (usb_seen or lore_directive_found):
         And her desk drawer's still got that drive in it, if you want something to bargain with.
     }
     -> report_end
@@ -681,13 +685,19 @@ Sending the copy again. Check your kit.
     #complete_task:call_in_after_sweep
     -> extract_confirm
 + [Not yet. I'm still looking.]
-    Go on, then. She's not going anywhere.
+    { sterling_gone:
+        Go on, then. The evidence isn't going anywhere.
+    - else:
+        Go on, then. She's not going anywhere.
+    }
     #exit_conversation
     -> DONE
 
 === extract_confirm ===
 // lint: call-knot
-+ [On my way. #ending_check]
++ {sterling_gone} [On my way. #ending_check]
+    -> extract_go_escaped
++ {not sterling_gone} [On my way. #ending_check]
     -> extract_go
 
 === extract_go ===
@@ -696,5 +706,15 @@ Sending the copy again. Check your kit.
 #set_global:victoria_choice_made:true
 ~ victoria_choice_made = true
 Leave her to us.
+#exit_conversation
+-> DONE
+
+=== extract_go_escaped ===
+// lint: call-knot
+#speaker:agent_0x99
+#set_global:victoria_fate:escaped
+#set_global:victoria_choice_made:true
+~ victoria_choice_made = true
+She won't get far. We'll hold the file.
 #exit_conversation
 -> DONE

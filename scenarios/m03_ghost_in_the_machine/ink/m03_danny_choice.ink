@@ -10,7 +10,7 @@ VAR danny_evidence_seen = false // Synced scenario global: the player has seen D
 // Danny which survey sites run the same build. danny_named_sites is read by the
 // debrief (architect_investigation) and the credits.
 VAR flag_ftp_submitted = false
-VAR danny_named_sites = false
+VAR danny_named_sites = false // Synced scenario global
 // Final round: a return visit gets its own line, skipped once after an exit.
 VAR rest_quiet = false
 
@@ -140,6 +140,7 @@ Danny Foster: Take them. Get them patched before she sells the next one.
 === protect_done ===
 #speaker:danny_foster
 Narrator: He reaches for his phone with a hand that isn't quite steady, and for the first time all night he looks like a man who might sleep.
+Narrator: He takes his coat off the chair and goes, without looking back at the screen.
 ~ danny_fate = "protected"
 #set_global:danny_fate:protected
 #complete_task:danny_choice_made

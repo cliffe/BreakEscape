@@ -41,7 +41,8 @@ const evt = (value, extra = {}) => ({ value, ...extra });
 // counts: the base commit had these list sizes; every addition is at the end
 const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterling: 2, danny_foster: 1 };
 // R1 fixes (7 Dec) appended HaX 77-79 (sold twin, Danny KO, list in the scene) and Terry 12 (fate-set reload twin).
-const NEW = { agent_0x99: 13, closing_debrief: 7, terry_mott: 11, victoria_sterling: 2, danny_foster: 1 };
+// Slice 3 (7 Dec) appended HaX 80 (sold, Danny KO twin) and Terry 13 (fate-set show-him twin).
+const NEW = { agent_0x99: 14, closing_debrief: 7, terry_mott: 12, victoria_sterling: 2, danny_foster: 1 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -408,7 +409,7 @@ test('chain: Danny protected, then the FTP flag: list phoned, sale timer cancell
     r.tick(30 * MIN);
     assert.equal(r.globals.next_site_sold, false);
     const t = r.texts();
-    assert.ok(t.some(x => /rung us/.test(x)) && t.some(x => /Foster's phoned his site list/.test(x)) && t.some(x => /sale's dead/.test(x)));
+    assert.ok(t.some(x => /rung us/.test(x)) && t.some(x => /Danny's phoned his site list/.test(x)) && t.some(x => /sale's dead/.test(x)));
     assert.ok(!t.some(x => /just been sold/.test(x)));
 });
 test('chain: the sale runs out first, then Danny is protected: SOLD text, then the sold twin, never "sale\'s dead" (M1)', () => {
@@ -430,14 +431,45 @@ test('chain: the list is got in Danny\'s scene (ink sets danny_named_sites): clo
     r.set('danny_named_sites', true);
     assert.equal(r.cancelled('next_site_sale'), true);
     r.tick(30 * MIN); assert.equal(r.globals.next_site_sold, false);
-    assert.ok(r.texts().some(x => /Got Foster's list/.test(x)));
+    assert.ok(r.texts().some(x => /Got Danny's list/.test(x)));
 });
-test('chain: Danny knocked out after the FTP flag: clock text appears, HaX says what it means, no sale event (m6)', () => {
+test('chain: Danny knocked out after the FTP flag: the clock keeps running, the sale goes ahead, HaX says so (m6, R2 m1)', () => {
     const r = rig();
     r.ftp(); r.set('danny_ko', true);
+    assert.equal(r.cancelled('next_site_sale'), false);
     r.tick(30 * MIN);
-    assert.equal(r.globals.next_site_sold, false);
-    assert.ok(r.texts().some(x => /out cold, so no site list tonight/.test(x)));
+    assert.equal(r.globals.next_site_sold, true);
+    const t = r.texts();
+    assert.ok(t.some(x => /out cold, so no site list tonight/.test(x)));
+    assert.ok(t.some(x => /Too late\. The next hospital's just been sold\.$/.test(x)), t.join(' | '));
+    assert.ok(!t.some(x => /can still get it patched/.test(x)), t.join(' | '));
+});
+test('R2 m1: HaX 78 ("the sale still goes ahead") agrees with the timer, and HaX 69/80 are disjoint on danny_ko', () => {
+    assert.match(M('agent_0x99', 78).sendTimedMessage.message, /The sale still goes ahead/);
+    const sale = sc.timers.find(t => t.id === 'next_site_sale').condition;
+    assert.ok(!/danny_ko/.test(sale), sale);
+    assert.equal(M('agent_0x99', 24).sendTimedMessage.message.includes('The next one sells tonight. The survey\'s author is out cold, so no list.'), true);
+    const m69 = M('agent_0x99', 69), m80 = M('agent_0x99', 80);
+    assert.equal(m80.eventPattern, 'global_variable_changed:next_site_sold'); assert.equal(m80.onceOnly, true); assert.equal(m80.sendTimedMessage.delay, 1000);
+    assert.equal(m80.sendTimedMessage.message, "Too late. The next hospital's just been sold.");
+    for (const danny_ko of [false, true]) for (const debrief_played of [false, true]) {
+        const g = { danny_ko, debrief_played };
+        assert.equal(ev(m69.condition, evt(true), g), !danny_ko && !debrief_played, JSON.stringify(g));
+        assert.equal(ev(m80.condition, evt(true), g), danny_ko && !debrief_played, JSON.stringify(g));
+    }
+});
+test('R2 m2: HaX speaks of Danny, never "Foster", in its timed texts 68 and 70-79', () => {
+    for (const i of [68, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79]) assert.doesNotMatch(M('agent_0x99', i).sendTimedMessage.message, /Foster/, String(i));
+});
+test('t3: Terry 13 shows him again when a fate is set and the timer never alerted her', () => {
+    const m = M('terry_mott', 13);
+    assert.equal(m.eventPattern, 'global_variable_changed:victoria_fate'); assert.equal(m.setVisible, true);
+    const ok = { terry_to_sterling: true };
+    assert.equal(ev(m.condition, evt('ko'), ok), true);
+    assert.equal(ev(m.condition, evt(''), ok), false);
+    assert.equal(ev(m.condition, evt('ko'), { ...ok, sterling_alerted: true }), false);
+    assert.equal(ev(m.condition, evt('ko'), { ...ok, guard_knocked_out: true }), false);
+    assert.equal(ev(m.condition, evt('ko'), {}), false);
 });
 test('chain: the lie, 20 s, Sterling alerted, the clock armed by the fourth flag, 8 minutes, she is gone', () => {
     const r = rig({ clone_call_done: true });

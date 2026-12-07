@@ -75,7 +75,8 @@ test('dispatcher evaluator: sale and Sterling conditions', () => {
     const sale = timer('next_site_sale').condition, leave = timer('sterling_leaves').condition;
     const g = baseGlobals();
     assert.equal(d._evaluateCondition(sale, g), true);
-    assert.equal(d._evaluateCondition(sale, { ...g, danny_ko: true }), false);
+    // Slice 3 (R2 m1): the sale goes ahead after a Danny KO, so danny_ko no longer hides the clock.
+    assert.equal(d._evaluateCondition(sale, { ...g, danny_ko: true }), true);
     assert.equal(d._evaluateCondition(sale, { ...g, danny_fate: 'protected' }), false);
     assert.equal(d._evaluateCondition(sale, { ...g, danny_fate: 'exposed' }), true);
     assert.equal(d._evaluateCondition(sale, { ...g, danny_named_sites: true }), false);
