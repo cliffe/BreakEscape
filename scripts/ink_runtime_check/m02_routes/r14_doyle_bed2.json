@@ -109,7 +109,7 @@
   },
   {
    "said": [
-    "That pump changed its own rate.",
+    "If that pump changes its rate again",
     "How are you managing without the systems?",
     "What worries you most now?"
    ],
@@ -129,7 +129,7 @@
     "Still here, then."
    ],
    "notSaid": [
-    "That pump changed its own rate.",
+    "If that pump changes its rate again",
     "Are you meant to be on my ward?"
    ]
   },

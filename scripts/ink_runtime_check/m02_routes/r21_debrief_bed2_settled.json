@@ -1,0 +1,42 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "paid_ransom": false,
+  "bed2_arrested": true,
+  "bed2_back": true,
+  "bed2_arrest_known_at_decision": true,
+  "bed2_warning_seen": true,
+  "advised_board_refuse": true
+ },
+ "steps": [
+  {
+   "note": "r21: debrief, offline route, Bed 2 arrested before a warned decision"
+  },
+  {
+   "talk": "debrief"
+  },
+  {
+   "said": [
+    "They got her back, for a few hours."
+   ],
+   "notSaid": [
+    "They got her back that night."
+   ]
+  },
+  {
+   "talk": "debrief",
+   "knot": "final_reflection"
+  },
+  {
+   "said": [
+    "It took longer than she'd staked on."
+   ],
+   "notSaid": [
+    "and you did."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

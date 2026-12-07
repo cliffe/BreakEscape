@@ -1,0 +1,28 @@
+{
+ "globals": {
+  "bed2_arrested": true,
+  "bed2_back": true,
+  "bed2_crisis_over": true,
+  "patient_bed2_state": "critical",
+  "bed2_failing": true
+ },
+ "steps": [
+  {
+   "note": "r19b: the same with bed2_failing (offline decision after a warned arrest)"
+  },
+  {
+   "talk": "doyle"
+  },
+  {
+   "said": [
+    "She's not holding her pressure."
+   ],
+   "notSaid": [
+    "If that pump changes its rate again"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

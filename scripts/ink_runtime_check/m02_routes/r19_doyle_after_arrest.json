@@ -1,0 +1,28 @@
+{
+ "globals": {
+  "bed2_arrested": true,
+  "bed2_back": true,
+  "bed2_crisis_over": true,
+  "patient_bed2_state": "critical"
+ },
+ "steps": [
+  {
+   "note": "r19: Doyle after an arrest and revive, no failing flag (PX part B M11)"
+  },
+  {
+   "talk": "doyle"
+  },
+  {
+   "said": [
+    "If that pump changes its rate again"
+   ],
+   "notSaid": [
+    "That pump changed its own rate",
+    "She's not holding her pressure"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

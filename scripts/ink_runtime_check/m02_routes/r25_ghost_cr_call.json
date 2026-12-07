@@ -1,0 +1,26 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ward_recovering": true
+ },
+ "steps": [
+  {
+   "note": "r25: Ghost's call on the combined route"
+  },
+  {
+   "talk": "ghost",
+   "knot": "ransom_refused_response"
+  },
+  {
+   "said": [
+    "I didn't have you down for that."
+   ],
+   "notSaid": [
+    "side by side"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
