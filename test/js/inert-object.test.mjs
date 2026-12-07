@@ -48,5 +48,18 @@ test('rooms.js drops the cursor on dynamic tables and Tiled decor; interactions.
     const rooms = readFileSync(new URL('core/rooms.js', root), 'utf8');
     assert.equal((rooms.match(/dropHandCursorIfInert\(/g) || []).length, 2);
     const inter = readFileSync(new URL('systems/interactions.js', root), 'utf8');
-    assert.match(inter, /if \(!sprite\.inertDecor\) window\.playerPoses/);
+    assert.match(inter, /if \(!sprite\.inertDecor \|\| sprite\.interactable === true/);
+});
+
+test('restoreInteractive clears the flag and gives the hand cursor back; a chair stays inert', async () => {
+    globalThis.window = {};
+    const { restoreInteractive } = await import('../../public/break_escape/js/utils/inert-object.js?w');
+    assert.ok(globalThis.window.inertObject?.restoreInteractive, 'published on window for the no-import systems');
+    const mk = () => ({ scenarioData: decor(), input: { cursor: 'pointer' } });
+    const chair = mk(); dropHandCursorIfInert(chair);
+    assert.equal(chair.inertDecor, true); assert.equal(chair.input.cursor, undefined);
+    const coffee = mk(); dropHandCursorIfInert(coffee);
+    assert.equal(restoreInteractive(coffee), true);
+    assert.equal(coffee.inertDecor, false); assert.equal(coffee.input.cursor, 'pointer');
+    assert.equal(chair.inertDecor, true, 'a plain chair is untouched');
 });

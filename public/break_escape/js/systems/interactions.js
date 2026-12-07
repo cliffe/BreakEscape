@@ -927,7 +927,7 @@ export function handleObjectInteraction(sprite) {
     // A short use pose facing the object when the player's atlas has one (systems/player-poses.js);
     // cosmetic, the interaction goes on at once
     // (not for undressed decor with no text and no action, flagged inertDecor by rooms.js: clicking it does nothing, so nothing is acted out)
-    try { if (!sprite.inertDecor) window.playerPoses?.use?.(sprite); } catch (e) { /* cosmetic */ }
+    try { if (!sprite.inertDecor || sprite.interactable === true || sprite._dispenser) window.playerPoses?.use?.(sprite); } catch (e) { /* cosmetic */ }
 
     // Emit object interaction event (for NPCs to react)
     // A mapping on this event may start a scripted call (the duty handset's call from Ghost).

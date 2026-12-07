@@ -229,6 +229,27 @@ test('no spot is interactable before the kit is held; held makes them so; hide l
     assert.equal(w.p34.interactable, false);
 });
 
+test('a plant flagged inert at creation gets its cursor back as a spot, and loses it again', async () => {
+    const { restoreInteractive, dropHandCursorIfInert } = await import(pathToFileURL(join(js, 'utils/inert-object.js')).href);
+    window.inertObject = { restoreInteractive };
+    const w = world({ held: false });
+    w.p77.input = { cursor: 'pointer' };
+    w.p77.scenarioData = { name: 'plant', type: 'plant', takeable: false, readable: false };
+    dropHandCursorIfInert(w.p77);
+    assert.equal(w.p77.inertDecor, true);
+    w.ph.syncRoom('reception');
+    inventory.items.push({ scenarioData: { id: KIT, name: 'pocket rogue AP' } });
+    w.listeners.inventory_changed({ items: inventory.items });
+    assert.equal(w.p77.interactable, true);
+    assert.equal(w.p77.inertDecor, false);
+    assert.equal(w.p77.input.cursor, 'pointer');
+    inventory.items.pop();
+    w.listeners.inventory_changed({ items: inventory.items });
+    assert.equal(w.p77.interactable, false);
+    assert.equal(w.p77.inertDecor, true, 'back to inert once it is no longer a spot');
+    delete window.inertObject;
+});
+
 test('a kit picked up after the room loaded makes the plants spots with no reload', () => {
     const w = world({ held: false });
     w.ph.syncRoom('reception');

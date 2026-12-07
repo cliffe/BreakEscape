@@ -37,3 +37,18 @@ export function dropHandCursorIfInert(sprite) {
         return true;
     } catch (e) { return false; }
 }
+
+// A sprite that was flagged inert at creation can be made interactive later (a decor coffee machine
+// by dispensers.js, a hideable plant by plant-hiding.js). Clear the flag and give the hand cursor
+// back. Those two modules have no static imports (test harness copy lists), so they reach this
+// through window.inertObject, set below.
+export function restoreInteractive(sprite) {
+    try {
+        if (!sprite) return false;
+        sprite.inertDecor = false;
+        if (sprite.input) sprite.input.cursor = 'pointer';   // what useHandCursor sets
+        return true;
+    } catch (e) { return false; }
+}
+
+if (typeof window !== 'undefined') window.inertObject = { restoreInteractive, dropHandCursorIfInert, isInertObject };
