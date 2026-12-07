@@ -7,6 +7,11 @@ That is the lot. Ready for the debrief?
 -> hub
 
 === hub ===
++ [Call the lobby guard in.]
+    # speaker:npc
+    # set_global:guard_up:true
+    The guard is on its way. It is not friendly.
+    -> hub
 + [Start the debrief. #ending_check]
     -> debrief
 + [Mark the annex look as done. #complete_task:look_annex]

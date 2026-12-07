@@ -10,7 +10,7 @@ Music: game_loaded plays noir, any hostile turning plays threat, all_hostiles_ko
 3. Reload: the hidden guard does not bring the fight music back when the annex loads.
 4. Try the closet door (dawn): the day guard is shown again and the fight music returns.
 5. The reserve guard (startHostile, initiallyHidden) is in the lobby but unseen. While it is hidden it is not hostile, plays no fight music and does not stop all_hostiles_ko (knock out the lobby guard: noir music). Reload while it is hidden: still no cue. Try the cellar door: the reserve guard appears, turns hostile and the fight music plays once.
-6. Ending stand-down: talk to the Closer. "Start the debrief" with the optional annex task open asks End now or Keep going (End now: the guards stop attacking through the debrief and credits; Keep going: they stay active). Pick "Mark the annex look as done" first and the debrief starts with no question, and the guards stand down at once.
+6. Ending stand-down (the lobby guard is hidden until the Closer calls it in; steps 2 and 3 expect it already hostile, so use "Call the lobby guard in" first): talk to the Closer, pick "Call the lobby guard in", then "Start the debrief" with the optional annex task open asks End now or Keep going (End now: the guards stop attacking through the debrief and credits; Keep going: they stay active). Pick "Mark the annex look as done" first and the debrief starts with no question, and the guards stand down at once.
 
 ## Scenario Statistics
 
