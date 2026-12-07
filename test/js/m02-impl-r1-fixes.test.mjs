@@ -120,9 +120,9 @@ test('flag 4: one HaX text per order of play (round 2 F1): badge and key drive b
     // the original flag-4 mapping keeps its setGlobals and no longer carries text
     const orig = hax.eventMappings.find(m => m.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && m.setGlobal && m.setGlobal.ghost_strike_go);
     assert.ok(orig && !orig.sendTimedMessage);
-    // both are appended: after every pre-existing mapping
-    const idx = hax.eventMappings.length;
-    assert.ok(hax.eventMappings.indexOf(before) >= idx - 3 && hax.eventMappings.indexOf(after) >= idx - 3);
+    // both were appended (the server keys mappings by index, so they stay put): part B appended its own mappings after them
+    assert.equal(hax.eventMappings.indexOf(before), 118);
+    assert.equal(hax.eventMappings.indexOf(after), 119);
 });
 test('key drive: the pairing text is sent only before the restore decision (round 2 F1)', () => {
     const hax = npc('agent_0x99');
@@ -132,7 +132,7 @@ test('key drive: the pairing text is sent only before the restore decision (roun
     assert.equal(text.condition, 'value === true && !globalVars.ransom_decision_made');
     assert.match(text.sendTimedMessage.message, /Pair it with the offline keys/);
     assert.ok(!text.setGlobal && text.onceOnly === true);
-    assert.equal(hax.eventMappings.indexOf(text), hax.eventMappings.length - 1);
+    assert.equal(hax.eventMappings.indexOf(text), 120, 'appended right after the two flag-4 texts; part B mappings follow it');
 });
 test('strike: HaX\'s Ward 3 text lands at least 4 s after Ghost\'s', () => {
     const hijack = 'global_variable_changed:bed2_pump_hijacked';

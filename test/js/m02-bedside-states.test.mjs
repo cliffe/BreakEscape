@@ -191,7 +191,7 @@ test('Chen 1: during the strike and during Mr Pryce\'s alarm she sends the playe
 test('Chen 2: after a death she says what she saw, on a re-talk and at a first meeting', () => {
     const cases = [
         [PRYCE_DEAD, "They have drawn Mr Pryce's curtain. I heard his alarm from start to finish."],
-        [{ ...BAGGED, ...ARREST_BACK, patient_bed2_deceased: true }, 'Mrs Hargreaves has died. They have drawn her curtain. Mr Pryce is still breathing because of you.'],
+        [{ ...BAGGED, ...ARREST_BACK, patient_bed2_deceased: true }, 'She was talking to me at midnight. Mr Pryce is still breathing because of you.'],
         [{ ...PRYCE_DEAD, ...ARREST_BACK, patient_bed2_deceased: true }, 'Mr Pryce, and now Mrs Hargreaves. Both curtains are drawn. I watched it happen from here.']
     ];
     for (const [vars, line] of cases) {
@@ -205,7 +205,7 @@ test('Chen 2: after a death she says what she saw, on a re-talk and at a first m
     }
 });
 test('Chen 3: re-talk after the decision, each route', () => {
-    for (const route of [PAID, GKEYS]) assert.deepEqual(chenHub(route).lines, [C('The screens are coming back all down the row. I can stop watching them for the nurses.')]);
+    for (const route of [PAID, GKEYS]) assert.deepEqual(chenHub(route).lines, [C('I can stop watching the others for the nurses now.')]);
     assert.deepEqual(chenHub(COMBINED).lines, [C("Four more hours on paper, I'm told. I shall keep watching for them.")]);
     assert.deepEqual(chenHub(BAGGED).lines, [C("The nurse is still breathing for Mr Pryce by hand. I'm told it is eight more hours.")]);
 });

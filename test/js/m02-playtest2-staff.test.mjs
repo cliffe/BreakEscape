@@ -69,7 +69,7 @@ const GREETINGS = ["Tell me you've something.", 'Still here, then.', 'What is it
 const S39 = [
     ['patient_bed2_deceased', 'Mrs Hargreaves is gone.'],
     ['bed2_saved_at_bed', 'You caught that pump before I did.'],
-    ['bed2_back', 'That pump changed its own rate.'],
+    ['bed2_back', "We got her back. If that pump changes its rate again, she won't come back twice."],
 ];
 const ALL_S39 = S39.map(x => x[1]);
 const others = line => ALL_S39.filter(l => l !== line);
@@ -549,4 +549,13 @@ test('1k: Doyle: the "without the systems" choice is hidden once the wards are r
     const has = vars => play(DOYLE, { spoke_about_patients: true, ...vars }, 'hub').choices.some(c => c.includes('without the systems'));
     assert.ok(has({}));
     assert.ok(!has({ ward_recovering: true }));
+});
+
+// PX part B M11: when Bed 2 is failing after the arrest, the back line says so instead of the pump warning
+test('1e: bed2_back with bed2_failing: her line says she is not holding her pressure, once, first', () => {
+    for (const path of ['hub', 'start']) {
+        const r = play(DOYLE, { spoke_about_patients: true, bed2_back: true, bed2_failing: true }, path);
+        assert.ok(r.steps[0].text.startsWith("Sister Doyle: We got her back. She's not holding her pressure."), path);
+        assert.ok(!r.text.includes('If that pump changes its rate again'), path);
+    }
 });
