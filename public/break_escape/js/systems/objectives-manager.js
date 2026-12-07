@@ -94,6 +94,11 @@ export class ObjectivesManager {
     this._retryStopped = false;          // the mission concluded: no more clock-driven retries
     this._slowNoticeShown = false;       // the one "Still trying to save" toast of this outage has shown
     this._unloadGuardOn = false;         // the beforeunload "leave page?" listener is attached
+    // Leave-prompt limit (owner pick, 7 Dec 2026, card 4 b): a task whose slow-tail clock re-posts keep
+    // answering the same 5xx stops arming the prompt (the task keeps retrying quietly). id -> { status, n }.
+    this._tailFails = new Map();
+    this._tailFailLimit = 5;             // same-5xx tail failures (about 20 minutes) before the prompt is dropped
+    this._drainTailId = null;            // the id a slow-tail clock re-post is posting right now
     this._onBeforeUnload = (ev) => {     // browser prompt while an unsaved completion waits
       if (!this._hasUnsavedRetries()) return undefined;
       ev.preventDefault();
@@ -480,8 +485,13 @@ export class ObjectivesManager {
           break;
           
         case 'enter_room':
-          // Check if room was already visited
-          if (window.discoveredRooms?.has(task.targetRoom)) {
+          // Check if room was already visited. discoveredRooms is empty after a reload, so the server's
+          // last synced room (savedCurrentRoom, shipped in the bootstrap) stands in: an honest player who
+          // reloaded while the route-room write was still in flight gets the completion re-posted (card 5).
+          // The server still checks it (player_reached_room?).
+          if (window.discoveredRooms?.has(task.targetRoom) ||
+              (typeof window.gameScenario?.savedCurrentRoom === 'string' &&
+               window.gameScenario.savedCurrentRoom === task.targetRoom)) {
             console.log(`📋 Reconciled ${task.taskId}: room already visited`);
             this.completeTask(task.taskId);
           }
@@ -1100,6 +1110,7 @@ export class ObjectivesManager {
       this._transientQueued.delete(taskId);
       this._retryDueAt.delete(taskId);
       this._retryAttempts.delete(taskId);
+      this._tailFails.delete(taskId);
     }
     this._syncOutageState();
     this._armRetryTimer();
@@ -1134,6 +1145,9 @@ export class ObjectivesManager {
     for (const id of Array.from(this._retryDueAt.keys())) {
       if (!this.retryQueue.has(id) && this.taskIndex[id]?.status !== 'completing') this._retryDueAt.delete(id);
     }
+    for (const id of Array.from(this._tailFails.keys())) {
+      if (!this.retryQueue.has(id) && this.taskIndex[id]?.status !== 'completing') this._tailFails.delete(id);
+    }
     for (const id of Array.from(this._retryAttempts.keys())) {
       const st = this.taskIndex[id]?.status;
       if (!st || st === 'completed' || st === 'skipped') this._retryAttempts.delete(id);
@@ -1146,14 +1160,38 @@ export class ObjectivesManager {
    * from a re-post. Only ids queued as transient count (a 5xx, a network failure, a timeout, a 429).
    * Every `retryable` refusal is left out, as it is not an outage and nothing failed to save: both
    * the 'Not yet' evidence refusal and the enter_room route-race ('Room not reached') are queued
-   * as non-transient, so neither raises the leave-page prompt or the slow notice.
+   * as non-transient, so neither raises the leave-page prompt or the slow notice. This is a documented
+   * deviation from the owner's card 10 wording ("while retries are queued"), kept by the owner's
+   * card 5 pick (7 Dec 2026): a forged or never-arriving evidence refusal would hold the prompt for good,
+   * and the honest enter_room race is covered instead by the load reconcile (reconcileWithGameState).
+   * An id whose slow-tail re-posts keep failing with the same 5xx also stops counting after
+   * `_tailFailLimit` failures (card 4 b): it keeps retrying quietly.
    */
   _hasUnsavedRetries() {
     for (const id of this._transientQueued) {
+      if (this._tailGaveUp(id)) continue;
       const st = this.taskIndex[id]?.status;
       if ((st === 'active' && this.retryQueue.has(id)) || st === 'completing') return true;
     }
     return false;
+  }
+
+  /** True once an id's slow-tail re-posts have failed `_tailFailLimit` times in a row with the same 5xx. */
+  _tailGaveUp(id) {
+    return (this._tailFails.get(id)?.n || 0) >= this._tailFailLimit;
+  }
+
+  /**
+   * Count a failed save for the leave-prompt limit. Only a slow-tail clock re-post counts, and only a
+   * 5xx; any other failure kind (network, throttle, timeout) restarts the count, and a different 5xx
+   * restarts it at 1. Called before the id is queued again, so the prompt state is right when it is.
+   */
+  _noteSaveFailure(taskId, result) {
+    const st = result?.httpStatus;
+    if (!(st >= 500)) { this._tailFails.delete(taskId); return; }
+    if (this._drainTailId !== taskId) return;
+    const cur = this._tailFails.get(taskId);
+    this._tailFails.set(taskId, { status: st, n: cur && cur.status === st ? cur.n + 1 : 1 });
   }
 
   /**
@@ -1277,6 +1315,7 @@ export class ObjectivesManager {
               // (a setTimeout can fire just before Date.now() reaches the due time) would find the old
               // due still ahead, keep it, and post this id again at once with the next backoff skipped.
               if (timed && firstPass) this._retryDueAt.delete(taskId);
+              this._drainTailId = (timed && firstPass && used >= this._retryMaxTimedAttempts) ? taskId : null;
               await this.completeTask(taskId, { single: true, quiet: timed || this._quietIds.has(taskId), timeout: true });
             } else {
               await this.completeTask(taskId, (timed || this._quietIds.has(taskId)) ? { quiet: true, timeout: true } : { timeout: true });
@@ -1285,6 +1324,7 @@ export class ObjectivesManager {
             // completeTask handles its own failures; never let one entry stop the pass.
           } finally {
             this._drainCurrentId = null;
+            this._drainTailId = null;
           }
           if (timed && this._lastThrottled) {
             throttled = true;
@@ -1520,6 +1560,7 @@ export class ObjectivesManager {
     this._retryTimer = null;
     this._sceneRecheckTimer = null;
     this._retryAttempts.clear();
+    this._tailFails.clear();
     this._retryDueAt.clear();
     this._retryNotBefore = 0;
     this._retryTimerDueAt = 0;
@@ -1626,6 +1667,7 @@ export class ObjectivesManager {
       }
       if (!endNow) {
         this._retryAttempts.delete(taskId); // "Keep going" ends this failure episode
+        this._tailFails.delete(taskId);
         window.endingCheck.hold(() => this.completeTask(taskId), { reason: 'aim', persist });
         return;
       }
@@ -1697,6 +1739,7 @@ export class ObjectivesManager {
           // so it is not queued. One message per task, from any trigger.
           delete task._noToast; // no retry is queued
           this._retryAttempts.delete(taskId);
+          this._tailFails.delete(taskId);
           if (!this._reloadAlerted.has(taskId)) {
             this._reloadAlerted.add(taskId);
             if (window.gameAlert) {
@@ -1711,6 +1754,7 @@ export class ObjectivesManager {
           // sync and (for a transient failure) the backoff timer re-post it. A `retryable` refusal
           // is never driven by the clock; a forge stays queued and never completes (each drain is
           // one completeTask run, so the queue cannot spin).
+          this._noteSaveFailure(taskId, response);
           this.enqueueRetry(taskId, { transient: !response.retryable });
           if (response.reason === 'evidence') {
             // "Not yet": the evidence is not on record. Queue it quietly. The next success,
@@ -1740,6 +1784,7 @@ export class ObjectivesManager {
 
       // A success ends the failure episode: a later outage on this id starts with fast attempts again.
       this._retryAttempts.delete(taskId);
+      this._tailFails.delete(taskId);
 
       // skipsOnComplete: the server closed these tasks as this one completed. Mirror them (no POST);
       // _completeTaskLocally below runs the aim check once they are marked.
@@ -1773,6 +1818,7 @@ export class ObjectivesManager {
           this.replayPendingPickups(task);
           this._lastThrottled = !!retry.throttled;
           if (retry.throttled) this._throttledIds.add(taskId); else this._throttledIds.delete(taskId);
+          this._noteSaveFailure(taskId, retry);
           this.enqueueRetry(taskId, { transient: !retry.retryable });
           return;
         }
@@ -1803,6 +1849,7 @@ export class ObjectivesManager {
       // the next awaited sync rather than waiting for the next boundary crossing.
       this._lastThrottled = false;
       this._throttledIds.delete(taskId);
+      this._tailFails.delete(taskId);
       this.enqueueRetry(taskId, { transient: true });
       if (!this._retryAlerted.has(taskId)) {
         this._retryAlerted.add(taskId);
@@ -2177,6 +2224,9 @@ export class ObjectivesManager {
    */
   _reconcileUnlocked(task) {
     if (!task) return;
+    // An unlock_object task that became active after its room was served (a chain child) never met the
+    // room payload that showed its object open: read what the rooms served again (owner pick, 7 Dec 2026, card 15).
+    if (task.type === 'unlock_object') this.reconcileRoomObjects();
     const missed = this._missedWhileLocked.delete(task.taskId);
     // A collect task already at target (its items were taken before a reload) completes here too.
     if (!missed && !(task.type === 'collect_items' && (task.currentCount || 0) >= task.targetCount)) return;
@@ -2427,7 +2477,7 @@ export class ObjectivesManager {
     // at once. That is transient and must be retried, not treated as a
     // refusal: game 1021 lost talk_to_gary to a 500 and could never conclude.
     if (response.status >= 500) {
-      return { success: false, transient: true, error: `Server error ${response.status}` };
+      return { success: false, transient: true, httpStatus: response.status, error: `Server error ${response.status}` };
     }
     // A session or access answer (the host's sign-in redirect, 401, 403, 419): a re-post cannot
     // succeed until the page is reloaded.
