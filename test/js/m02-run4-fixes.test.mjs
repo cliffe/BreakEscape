@@ -27,7 +27,7 @@ test('Ghost: "No deal" gives Ghost\'s reply and sets ghost_deal_refused', () => 
     }
     const tail = lines.slice(lines.indexOf('Noted.'));
     assert.ok(tail.length >= 3, `reply after Noted: ${tail}`);
-    assert.match(tail[1], /do it the slow way/);
+    assert.match(tail[1], /pay me, or you'll do it slowly/);
     assert.equal(s.variablesState.ghost_deal_refused, true);
 });
 

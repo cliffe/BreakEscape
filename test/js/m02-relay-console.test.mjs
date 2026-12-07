@@ -71,12 +71,13 @@ const END_STATES = [
 ];
 
 // 1
-test('1. no relay knot prints ENTROPY, SAFETYNET or Ghost at any end state (bar the one choice that keeps the word to Ghost)', () => {
+test('1. no relay knot prints ENTROPY, SAFETYNET or Ghost at any end state (bar the one choice that keeps the word to Ghost, and its one signed interruption)', () => {
     const names = knotNames(T);
     assert.ok(names.includes('do_upload') && names.includes('decision_menu'), 'knots were found');
     for (const [g] of END_STATES) for (const deal of [false, true]) for (const knot of names) for (const pending of ['', 'upload', 'quiet']) {
         const p = relay({ ...g, ghost_deal_accepted: deal, pending }, knot);
-        const seen = [...p.lines, ...p.choices.filter(c => c !== KEEP_WORD)];
+        // PX fix M8: Ghost signs the one interruption the relay shows a player who took the deal and kept the bundle in.
+        const seen = [...p.lines.filter(l => !/^> A DEAL IS A DEAL\. -- GHOST$/.test(l)), ...p.choices.filter(c => c !== KEEP_WORD)];
         for (const l of seen) assert.doesNotMatch(l, /ENTROPY|SAFETYNET|Ghost/i, `${knot} at ${JSON.stringify(g)} prints: ${l}`);
     }
     // onError is swallowed, so a knot that throws would print nothing and pass the loop above: the four main knots must print
@@ -341,14 +342,16 @@ test('14c. the debrief: none of the retired words outside VAR lines, comments an
 });
 
 // 15
-test('15. the ambush narration follows what the relay did, and says relay not terminal', () => {
-    const sent = play('m02_npc_asset', 'press_terminal_ambush', { exposed_hospital: true });
-    assert.match(sent.text, /The relay confirms the send/);
-    assert.doesNotMatch(sent.text, /without sending anything/);
-    const quiet = play('m02_npc_asset', 'press_terminal_ambush', { exposed_hospital: false });
-    assert.match(quiet.text, /without sending anything/);
-    assert.doesNotMatch(quiet.text, /The relay confirms the send/);
-    for (const p of [sent, quiet]) assert.doesNotMatch(p.text, /transmission|terminal/i);
+test('15. the ambush narration says what the player just did (close the relay) and the send lines come before it, not here', () => {
+    // PX fix M3: the send or the no-send prints on its own screen, so the ambush no longer repeats it.
+    for (const exposed of [true, false]) {
+        const p = play('m02_npc_asset', 'press_terminal_ambush', { exposed_hospital: exposed });
+        assert.match(p.text, /You close the relay\. Behind you, unhurried, /);
+        assert.doesNotMatch(p.text, /The relay confirms the send|without sending anything/);
+        assert.doesNotMatch(p.text, /transmission|terminal/i);
+    }
+    // PX fix m2: a player who never met him is not told his name.
+    assert.match(play('m02_npc_asset', 'press_terminal_ambush', {}).text, /a man in a plain suit, who has stood by the relay all night/);
 });
 
 // the guard from the plan for 3A-T1 / 3A-T2 lives in m02-press-terminal.test.mjs

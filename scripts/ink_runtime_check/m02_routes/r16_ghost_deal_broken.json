@@ -1,0 +1,51 @@
+{
+ "globals": {
+  "backdoor_fully_exploited": true,
+  "ransom_decision_made": true,
+  "restore_aftermath_shown": true,
+  "ghost_deal_accepted": true
+ },
+ "steps": [
+  {
+   "note": "r16: break the deal with Ghost (PX fix M8). The no-send prints the interruption and sets ghost_deal_broken; Ghost's keys reply then answers it."
+  },
+  {
+   "talk": "press",
+   "picks": [
+    "Send nothing",
+    "Confirmed. Keep it internal"
+   ]
+  },
+  {
+   "said": [
+    "A DEAL IS A DEAL. -- GHOST"
+   ]
+  },
+  {
+   "expect": {
+    "ghost_deal_broken": true,
+    "relay_decision_sent": true
+   }
+  },
+  {
+   "set": {
+    "ghost_keys_used": true
+   }
+  },
+  {
+   "talk": "ghost",
+   "knot": "ghost_keys_response",
+   "picks": [
+    0
+   ]
+  },
+  {
+   "said": [
+    "You took my keys and sent nothing"
+   ],
+   "notSaid": [
+    "You took them. Good."
+   ]
+  }
+ ]
+}

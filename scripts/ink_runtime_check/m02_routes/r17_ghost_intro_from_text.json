@@ -1,0 +1,81 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "r17: Ghost's first contact by text (PX fix M5). The ProFTPD text runs the intro lines and choices when the player was never contacted; the second call is a return contact."
+  },
+  {
+   "set": {
+    "flag_proftpd_submitted": true
+   }
+  },
+  {
+   "talk": "ghost",
+   "knot": "on_proftpd_exploited"
+  },
+  {
+   "said": [
+    "You came in the way I did",
+    "I put a box on this network six weeks ago",
+    "That drill ran on a security override",
+    "Took you longer than I'd allowed for",
+    "[choice] Somebody let you in."
+   ],
+   "notSaid": [
+    "You found it."
+   ]
+  },
+  {
+   "expect": {
+    "ghost_contacted_player": true,
+    "ghost_proftpd_scene_seen": true
+   }
+  },
+  {
+   "note": "A player already contacted by the device gets the listening-post lines and the act1 choices, not the intro again."
+  },
+  {
+   "set": {
+    "ghost_contacted_player": true
+   }
+  },
+  {
+   "talk": "ghost",
+   "knot": "on_proftpd_exploited",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "[choice] What do you want from me?"
+   ],
+   "notSaid": [
+    "I put a box on this network"
+   ]
+  },
+  {
+   "note": "A device call from scratch plays the same lines once, with 'You found it.'"
+  },
+  {
+   "set": {
+    "ghost_contacted_player": false,
+    "ghost_proftpd_scene_seen": false,
+    "flag_proftpd_submitted": false
+   }
+  },
+  {
+   "talk": "ghost",
+   "knot": "start",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "You found it.",
+    "I put a box on this network",
+    "That drill ran on a security override"
+   ],
+   "notSaid": [
+    "Took you longer"
+   ]
+  }
+ ]
+}

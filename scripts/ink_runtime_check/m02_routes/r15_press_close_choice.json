@@ -1,0 +1,61 @@
+{
+ "globals": {
+  "backdoor_fully_exploited": true,
+  "ransom_decision_made": true,
+  "restore_aftermath_shown": true,
+  "slow_path_window_open": true,
+  "paid_ransom": false,
+  "ward_recovering": false
+ },
+ "steps": [
+  {
+   "note": "r15: the relay close is its own choice (PX fix M3). Send, confirm, then the only choice is Close the relay; a reopen shows no text; the close ends the mission."
+  },
+  {
+   "talk": "press",
+   "picks": [
+    "Send it. The trusts",
+    "Confirmed. Send it all"
+   ]
+  },
+  {
+   "expect": {
+    "relay_decision_sent": true,
+    "exposed_hospital": true,
+    "mission_complete": false
+   }
+  },
+  {
+   "said": [
+    "[choice] Close the relay."
+   ]
+  },
+  {
+   "talk": "press",
+   "knot": "start",
+   "reload": "page"
+  },
+  {
+   "said": [
+    "[choice] Close the relay."
+   ],
+   "notSaid": [
+    "SENDING...",
+    "CONFIRM SEND?"
+   ]
+  },
+  {
+   "talk": "press",
+   "knot": "start",
+   "picks": [
+    "Close the relay"
+   ]
+  },
+  {
+   "expect": {
+    "relay_closed": true,
+    "awaiting_ambush": true
+   }
+  }
+ ]
+}

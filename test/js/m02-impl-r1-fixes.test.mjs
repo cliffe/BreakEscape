@@ -76,9 +76,9 @@ const SETTLED = { bed2_arrest_known_at_decision: true, bed2_warning_seen: true, 
 test('Ghost: "It cost Mrs Hargreaves her life" only once she has died; before, a true future line', () => {
     const alive = play('m02_phone_ghost', 'ransom_refused_response', { ...SETTLED, patient_bed2_deceased: false });
     assert.doesNotMatch(alive.text, /It cost Mrs Hargreaves her life/);
-    assert.match(alive.text, /It will cost Mrs Hargreaves her life\. You knew before you chose\./);
+    assert.match(alive.text, /It will cost Mrs Hargreaves her life\./);
     const dead = play('m02_phone_ghost', 'ransom_refused_response', { ...SETTLED, patient_bed2_deceased: true });
-    assert.match(dead.text, /It cost Mrs Hargreaves her life\. You knew before you chose\./);
+    assert.match(dead.text, /It cost Mrs Hargreaves her life\./);
     const none = play('m02_phone_ghost', 'ransom_refused_response', { ...SETTLED, bed2_warning_seen: false });
     assert.doesNotMatch(none.text, /Hargreaves/);
 });

@@ -368,7 +368,11 @@ const APPENDED = {
         'global_variable_changed:paid_ransom |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
         'object_interacted | on_recovery_console |  | - | rdm- dbb0 pr0 gku0 wr0 gcc0',
         'global_variable_changed:doyle_free_from_bed3 |  | bed2_reset_underway | - | rdm0 dbb0 pr0 gku0 wr0 gcc0',
-        'objective_task_completed:make_ransom_decision |  |  | msg | rdm0 dbb0 pr- gku0 wr0 gcc0',
+        'objective_task_completed:make_ransom_decision |  |  | msg | rdm0 dbb0 pr- gku- wr- gcc0',
+        'objective_task_completed:make_ransom_decision |  |  | msg | rdm0 dbb0 pr- gku+ wr0 gcc0',
+        'objective_task_completed:make_ransom_decision |  |  | msg | rdm0 dbb0 pr- gku- wr+ gcc0',
+        'objective_task_completed:make_ransom_decision |  |  | msg | rdm0 dbb0 pr- gku- wr- gcc0',
+        'global_variable_changed:ghost_deal_broken |  |  | msg | rdm0 dbb0 pr0 gku0 wr0 gcc0',
     ] },
     // ward_nurse: base (main) length 2; the two Bay B catch-ups are the last two (slice 3)
     [DOYLE]: { base: 2, run: [
