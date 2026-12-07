@@ -10,19 +10,20 @@ Music: game_loaded plays noir, any hostile turning plays threat, all_hostiles_ko
 3. Reload: the hidden guard does not bring the fight music back when the annex loads.
 4. Try the closet door (dawn): the day guard is shown again and the fight music returns.
 5. The reserve guard (startHostile, initiallyHidden) is in the lobby but unseen. While it is hidden it is not hostile, plays no fight music and does not stop all_hostiles_ko (knock out the lobby guard: noir music). Reload while it is hidden: still no cue. Try the cellar door: the reserve guard appears, turns hostile and the fight music plays once.
+6. Ending stand-down (the standdown guard is hidden until the Closer calls it in; fight_guard is unaffected): talk to the Closer, pick "Call the standdown guard in", then "Start the debrief" with the optional annex task open asks End now or Keep going (End now: the guards stop attacking through the debrief and credits; Keep going: they stay active). Pick "Mark the annex look as done" first and the debrief starts with no question, and the guards stand down at once.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
-| Story aims | 0 |
-| Total tasks | 0 (0 optional) |
+| Story aims | 2 |
+| Total tasks | 1 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 3 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
 | Puzzle graph nodes / edges | 8 / 4 |
-| Story graph nodes / edges | 0 / 0 |
+| Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
 
@@ -117,8 +118,14 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_wrap_up{{"Wrap up"}}
+  aim_extras{{"Extras"}}
 
 
+  class aim_wrap_up,aim_extras aim
+
+  classDef optional stroke-dasharray:5 2
+  class aim_extras optional
 ```
 
 ## Story + Puzzle (Integrated)
@@ -154,6 +161,8 @@ flowchart TD
   closet("Closet")
   lobby("Lobby")
   annex("Annex")
+  aim_wrap_up{{"Wrap up"}}
+  aim_extras{{"Extras"}}
 
   door_vault --> vault
   door_cellar --> cellar
@@ -162,6 +171,10 @@ flowchart TD
 
   class door_vault,door_cellar,door_closet lock
   class vault,cellar,closet,lobby,annex room
+  class aim_wrap_up,aim_extras aim
+
+  classDef optional stroke-dasharray:5 2
+  class aim_extras optional
   class node_start start
 ```
 
@@ -237,29 +250,33 @@ flowchart TD
   cellar["Cellar<br/>(locked)"]
   closet["Closet<br/>(locked)"]
   rc_npc_guard_1("Guard")
-  rc_npc_reserve_guard_2("Reserve Guard")
-  rc_npc_clerk_3("Clerk")
-  rc_npc_text_contact_4("Text Contact")
-  rc_npc_voice_contact_5("Voice Contact")
-  rc_npc_forced_contact_6("Forced Contact")
-  rc_npc_post_guard_7("Post Guard")
-  rc_npc_day_guard_8("Day Guard")
+  rc_npc_standdown_guard_2("Standdown Guard")
+  rc_npc_reserve_guard_3("Reserve Guard")
+  rc_npc_closer_4("Closer")
+  rc_npc_clerk_5("Clerk")
+  rc_npc_text_contact_6("Text Contact")
+  rc_npc_voice_contact_7("Voice Contact")
+  rc_npc_forced_contact_8("Forced Contact")
+  rc_npc_post_guard_9("Post Guard")
+  rc_npc_day_guard_10("Day Guard")
 
   lobby --> vault
   lobby --> annex
   lobby --> closet
   lobby --> cellar
   lobby --> rc_npc_guard_1
-  lobby --> rc_npc_reserve_guard_2
-  lobby --> rc_npc_clerk_3
-  lobby --> rc_npc_text_contact_4
-  lobby --> rc_npc_voice_contact_5
-  lobby --> rc_npc_forced_contact_6
-  annex --> rc_npc_post_guard_7
-  annex --> rc_npc_day_guard_8
+  lobby --> rc_npc_standdown_guard_2
+  lobby --> rc_npc_reserve_guard_3
+  lobby --> rc_npc_closer_4
+  lobby --> rc_npc_clerk_5
+  lobby --> rc_npc_text_contact_6
+  lobby --> rc_npc_voice_contact_7
+  lobby --> rc_npc_forced_contact_8
+  annex --> rc_npc_post_guard_9
+  annex --> rc_npc_day_guard_10
 
   class lobby,annex room
   class vault,cellar,closet lock
-  class rc_npc_guard_1,rc_npc_reserve_guard_2,rc_npc_clerk_3,rc_npc_text_contact_4,rc_npc_voice_contact_5,rc_npc_forced_contact_6,rc_npc_post_guard_7,rc_npc_day_guard_8 npc
+  class rc_npc_guard_1,rc_npc_standdown_guard_2,rc_npc_reserve_guard_3,rc_npc_closer_4,rc_npc_clerk_5,rc_npc_text_contact_6,rc_npc_voice_contact_7,rc_npc_forced_contact_8,rc_npc_post_guard_9,rc_npc_day_guard_10 npc
   class node_start start
 ```

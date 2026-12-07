@@ -1609,3 +1609,74 @@ test('B3b CHAT_SCENES: exported, frozen, and isChat is built from it', () => {
     assert.match(src, /const isChat = \(m\) => !!m && CHAT_SCENES\.includes\(m\._sceneType\);/);
     assert.doesNotMatch(src, /\['person-chat', 'phone-chat', 'person-chat-minigame'\]\.includes/);
 });
+
+// ---- ending stand-down (REVIEW_R2 M2): the deduction Finish commits and uncommits the ending ----
+/** A recorder with the commit state of window.endingCheck, so the order against the finish request shows. */
+function endingRecorder({ needs = false, confirm = async () => true } = {}) {
+    const rec = { state: null, calls: [], atFinish: 'unset' };
+    rec.endingCheck = {
+        needsAnswer: () => needs,
+        confirm: async (o) => { rec.calls.push(['confirm', o.reason]); const yes = await confirm(o); if (yes) rec.state = 'confirmed'; return yes; },
+        commitIfNoQuestion: (r) => { rec.calls.push(['commitIfNoQuestion', r]); if (needs) return false; rec.state = r; return true; },
+        uncommit: (r) => { rec.calls.push(['uncommit', r]); rec.state = null; return true; }
+    };
+    return rec;
+}
+function watchFinish(t, rec) {
+    const real = t.stub.handle;
+    t.stub.handle = (route, body) => { if (route === 'finish') rec.atFinish = rec.state; return real(route, body); };
+}
+
+test('ending stand-down: Finish with nothing open commits "deduction" before the finish request and keeps it on success', async () => {
+    const rec = endingRecorder();
+    const t = finishSetup('B', { bootstrap: { deductionFinishEnds: true }, win: { endingCheck: rec.endingCheck } });
+    watchFinish(t, rec);
+    assert.equal((await t.rt.finishDebrief()).ok, true);
+    assert.equal(rec.atFinish, 'deduction', 'the commit is in place when the finish request goes out');
+    assert.equal(rec.state, 'deduction');
+    assert.ok(!rec.calls.some((c) => c[0] === 'uncommit'));
+    t.rt.uninstall();
+});
+
+test('ending stand-down: a refused Finish (request fails) clears the commit', async () => {
+    const rec = endingRecorder();
+    const t = finishSetup('B', { bootstrap: { deductionFinishEnds: true }, win: { endingCheck: rec.endingCheck } });
+    t.stub.fail('finish', 503);
+    assert.equal((await t.rt.finishDebrief()).reason, 'request');
+    assert.deepEqual(rec.calls.filter((c) => c[0] !== 'needsAnswer'), [['commitIfNoQuestion', 'deduction'], ['uncommit', 'deduction-refused']]);
+    assert.equal(rec.state, null);
+    t.rt.uninstall();
+});
+
+test('ending stand-down: an unsettled Finish clears the commit', async () => {
+    const rec = endingRecorder();
+    const t = finishSetup('B', { bootstrap: { deductionFinishEnds: true }, win: { endingCheck: rec.endingCheck } });
+    const real = t.stub.handle;
+    t.stub.handle = (route, body) => { const r = real(route, body); if (route === 'finish') { r.body.settled = false; r.body.case.finished = false; } return r; };
+    assert.equal((await t.rt.finishDebrief()).reason, 'unsettled');
+    assert.deepEqual(rec.calls.map((c) => c.join(':')), ['commitIfNoQuestion:deduction', 'uncommit:deduction-unsettled']);
+    assert.equal(rec.state, null);
+    t.rt.uninstall();
+});
+
+test('ending stand-down: finishEnds false and a concluded game never commit; Keep going commits nothing', async () => {
+    const f = endingRecorder();
+    const a = finishSetup('B', { bootstrap: { deductionFinishEnds: false }, win: { endingCheck: f.endingCheck } });
+    assert.equal((await a.rt.finishDebrief()).ok, true);
+    assert.equal(f.state, null, 'finishEnds false: not the ending');
+    assert.ok(!f.calls.some((c) => c[0] === 'commitIfNoQuestion'));
+    a.rt.uninstall();
+
+    const k = endingRecorder({ needs: true, confirm: async () => false });
+    const b = finishSetup('B', { bootstrap: { deductionFinishEnds: true }, win: { endingCheck: k.endingCheck } });
+    assert.equal((await b.rt.finishDebrief()).reason, 'keep going');
+    assert.equal(k.state, null);
+    assert.ok(!k.calls.some((c) => c[0] === 'commitIfNoQuestion' || c[0] === 'uncommit'));
+    b.rt.uninstall();
+
+    const c = endingRecorder();
+    const d = finishSetup('D', { win: { endingCheck: c.endingCheck, breakEscapeConfig: { missionConcludedAt: '2026-12-01' }, BondVisualiser: { isOpen: () => true, isMissionOver: () => true } } });
+    await d.rt.finishDebrief();
+    assert.ok(!c.calls.some((x) => x[0] === 'commitIfNoQuestion'), 'a concluded game is already over');
+    d.rt.uninstall();
+});

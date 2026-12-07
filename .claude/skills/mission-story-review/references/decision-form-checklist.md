@@ -8,6 +8,10 @@ The owner answers story calls on an artifact page, not in chat (SKILL.md rule 10
 - [ ] Each decision comes from the plan's "Settled decisions" section or the coherence notes' owner calls. Nothing goes on the form that the plan or the rules already settle (AGENTS.md "Making judgements without asking").
 - [ ] Order: decisions that change the story's shape first, wording approvals last.
 
+## What goes on the form
+
+Only truly open calls (owner, 6 Dec). When one option is clearly better, take it and list it under "Taken, with reason" (one line each, overrulable, see below). m02's triage sorted 72 calls into 44 taken and 26 owner calls, all VM-side; m03's into 23 taken and none blocking.
+
 ## Each decision card
 
 - [ ] A title that names the question in plain words ("Can Mrs Hargreaves die?").

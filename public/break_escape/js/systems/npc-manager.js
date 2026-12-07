@@ -1928,6 +1928,10 @@ export default class NPCManager {
       return;
     }
 
+    // An ending mapping that goes ahead with no question (nothing optional open, or the answer
+    // was "End now": commit is idempotent) is the point of no return: hostiles stand down.
+    if (config.endingCheck) window.endingCheck?.commitIfNoQuestion?.('mapping');
+
     console.log(`✅ Event ${eventPattern} conditions passed, triggering NPC reaction`);
     
     // Update triggered tracking (prevLastTime: for undoing it if a fight drops the challenge)

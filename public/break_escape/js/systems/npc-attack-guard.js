@@ -1,3 +1,29 @@
+// The saved global the ending sets once the player commits to ending the mission
+// (ending-check.js COMMITTED_GLOBAL; the name is repeated here so this file stays
+// import-free). It is saved with the game, so it survives a reload.
+const ENDING_COMMITTED_GLOBAL = '__ending_committed';
+
+/**
+ * True once the mission's ending is committed: the player chose "End the mission now",
+ * took the choice that starts the debrief, a held ending ran, the credits began or the
+ * server concluded the mission (including a reload of a concluded game). From then on
+ * hostile NPCs neither attack nor chase, through the debrief and credits. They are not
+ * knocked out, hidden or moved. A KO already showing is not undone; see ending-check.js.
+ * "Keep going" never sets it.
+ * @param {object} [deps] - deps.endingCommitted (boolean) overrides for tests
+ * @returns {boolean}
+ */
+export function endingStoodDown(deps = {}) {
+  if (typeof deps.endingCommitted === 'boolean') return deps.endingCommitted;
+  if (typeof window === 'undefined') return false;
+  try {
+    if (window.gameState?.globalVariables?.[ENDING_COMMITTED_GLOBAL]) return true;
+    if (window.breakEscapeConfig?.missionConcludedAt) return true;
+  } catch (e) { /* not stood down */ }
+  return false;
+}
+if (typeof window !== 'undefined') window.endingStoodDown = endingStoodDown;
+
 /**
  * Whether hostile NPCs may attack the player right now.
  *
@@ -12,6 +38,7 @@
  * @returns {boolean}
  */
 export function playerCanBeAttacked(deps = {}) {
+  if (endingStoodDown(deps)) return false;
   const health = deps.playerHealth ?? (typeof window !== 'undefined' ? window.playerHealth : null);
   if (health && typeof health.isKO === 'function' && health.isKO()) {
     return false;

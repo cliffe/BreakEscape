@@ -10,7 +10,10 @@ Each entry: the trap, then what it did in m02 (paths relative to `tmp/handover/m
 - **A mapping must not test a flag it sets.** A delayed bark is re-checked against its full condition when the delay ends; by then the mapping's own `setGlobal` has made the condition false, so the bark drops itself. m02's catch-up mappings set nothing for this reason, and a test pins "a catch-up writes nothing".
 - **Condition syntax.** Only `&&`, `!`, `===` and `!==` on `globalVars.x`, compared with string literals where a value is needed.
 - **A self-guard can make a bark stale.** Raval's lights bark was lost when the ward had not loaded; the fix was a `room_entered` twin, with the done-setter on another NPC's list (RESUME 10:50).
-- **`onceOnly` is not used up while its condition is false**, so a once-only mapping can fire much later than intended.
+- **`onceOnly` is not used up while its condition is false**, so a once-only mapping can fire much later than intended. A once-only mapping whose condition fails is simply not consumed (confirmed on m02, 7 Dec).
+- **`delayMs` re-checks the condition when it fires**, not only when the mapping triggers. A delayed line can drop if the state moved on during the delay, and a delayed line whose own mapping sets its condition false drops itself (see the next entry).
+- **Timer conditions are checked when the timer fires**, not when it was set up (m02 PX round, 7 Dec). Write the condition for the state at fire time.
+- **`fireOnlyWhenLoaded` is a validator-only opt-out** that silences a validator warning. It has no runtime effect; do not use it to make an NPC mapping fire when its room is unloaded.
 - **NPC conditions cannot use `||` or parentheses.** The validator rejects them. Use one mapping per case. (The credits evaluator does accept both.)
 - **`global-condition.js` returns false for an unrecognised term**, such as a bare global without `globalVars.`. In a `confirmBlockedWhen` that silently leaves confirm open (`reviews/E1A_REVIEW_R1.md`).
 - **Declare every global** in `globalVariables` and as a VAR in each ink that reads it, but only once: m02's S5 found two already declared, and a second declaration duplicates the key.
@@ -36,8 +39,12 @@ Each entry: the trap, then what it did in m02 (paths relative to `tmp/handover/m
 - **`onceOnly` plus loaded-only orders do not survive.** An NPC movement order (a `patrolOverride` sending a nurse to a bedside) fired once from a mapping is not saved: after a reload, or if the room was not loaded when the event fired, the NPC is back on its round while its lines still say "I'm going nowhere". Re-issue the order from an appended, not-once-only mapping on `room_entered` and on the global's change, neither setting a global. `fireOnlyWhenLoaded: true` is a validator opt-out only: `scripts/validate_scenario.rb` skips its "mapping only exists once the room has loaded" warning for a mapping that carries it. Nothing under `public/break_escape/js` reads the field, so it changes no runtime behaviour and is no guard; use it only to say that missing the event is harmless.
 - **NPCs register their mappings when their room loads.** An event that fires while the room is unloaded never reaches them, so their bark is lost; add a catch-up on room entry (NPC registration runs before `room_entered` fires). Mappings on always-present contacts (a phone handler) are the safe place for setters.
 - **A start room other than the mission's real one can stop NPC event mappings registering.** A game made with `--start-room` deep in the mission may show no barks or texts at all. Proof drivers start at the real start room and walk.
-- **Ink VARs are seeded from globals of the same name**, but only if the ink file declares the VAR. A character whose ink lacks the VAR for an outcome cannot react to it (m02: a patient still said the screens were down after they came back).
+- **Ink VARs sync to globals by name**, in both directions: a VAR the ink sets becomes the global of that name, and a global of that name seeds the VAR. Grep later missions for a carried flag before renaming or retiring a global. The seeding works only if the ink file declares the VAR. A character whose ink lacks the VAR for an outcome cannot react to it (m02: a patient still said the screens were down after they came back).
 - **A task tag on an empty step does nothing.** Put the tag on a spoken line.
+- **A `complete_task` tag on a choice label does not run.** Put it in the body of the line that follows the choice (m02 PX round).
+- **`#ending_check` inside the choice brackets asks before the choice is taken.** After the brackets, phone chats drop the tag, so the warning never appears. For a phone ending put the tag where the player's choice has already been made and test it live. The m07 "Bring me in once it is through" line carried a tag that committed the ending while flags were still owed; it was dropped (taken, clearly better).
+- **The engine allows player-initiated talk during combat.** Only scripted phone calls and the sight challenge read `playerInCombat`. A proof scenario that needs the player to talk while a guard fights can do so; a probe that finds "talk refused" has hit one of those two gates (stand-down proof, 7 Dec).
+- **Hostiles keep fighting through the ending, debrief and credits** on main. An engine fix (hostiles stand down once the ending is committed) was built on its own branch and sent for landing; until it lands, a mission with a hostile NPC at its ending needs data to calm them. Endings with no question (person-chat, NPC manager, objectives, deduction) needed their own commit paths in that fix, so test each ending path, not only the phone one.
 - **`requiresGlobal` does not gate a VM launcher or a flag station**, and the server accepts a flag at any time. Hiding the control until the story reaches it (reveal on a global) is the gate; that is acceptable under the cheat policy, but do not describe it as enforced.
 - **A fixed-in-place NPC that is punched** could turn hostile and chase (bedridden patients did). Static NPCs are now never-chase; check any new static character behaves so.
 
@@ -73,8 +80,22 @@ Each entry: the trap, then what it did in m02 (paths relative to `tmp/handover/m
 - **Emitting a flag event without submitting the flag** leaves its rewards locked (blind run 1).
 - **The Mission Brief reappearing and the start-room spawn after a reload** are intended.
 
+## Player-experience traps (m02 PX round, 7 Dec)
+
+- **A text the script never clicked is a text the player never read.** Route scripts must click NPC text notifications.
+- **A recorder with no policy for the optional confrontation** never plays the best branch. See `px-review.md`.
+- **Timed texts delivered into an open conversation** arrive mid-advice. Queue them until it closes, or time them to a flag that is not being talked about.
+- **Remote barks of local events.** A bark that reports what a ward is doing, heard in a room two doors away, reads as a notice, not a threat. Gate it on the player's room or send it through a channel (a radio, a handler's text).
+- **Ending warning before the action.** A relay's confirm menu stayed clickable under the warning modal and the warning arrived before the send. Run the action's result first, or word the warning to say that the action ends the mission.
+- **Dead air after a choice** (85 s on m02's port-17 pull): give the player something to do or hear, or shorten the wait.
+- **A banned-word lint hits names.** `dialoguelint` banned a vocabulary word that is also a character's surname; the fix was to let the lint accept the capitalised name, not to rename the character.
+- **Check a mechanic's model lines against the scene source** (what a console or minigame really does) before an NPC describes it.
+- **Drivers must not assume the worktree's Playwright.** Load it from the main checkout's `node_modules`.
+
 ## Process
 
+- **Opus writers that edit directly ran out of context three times** (m02 part A twice, m03 slice 3), each before a single edit, on reading lists that were too wide. Use the writer pattern in SKILL.md Phase 3: the Opus-routed writer produces an exact-text spec and edits nothing, Sonnet applies it from a narrow reading list.
+- **`haiku-reader` is too slow for big transcripts** (200-line reads). Condense with `references/condense.py`.
 - **Planners run out of context near 150k.** Give them digests, have them copy and edit the previous plan, and expect a merge to take two agents.
 - **A merged plan needs its own consistency check.** m02's PLAN_R5 check found 3 blockers and 16 majors where sections met.
 - **Voicing counts grow.** Count the briefing, debrief and video-call lines, not only new barks (estimate 47, voiced 294 clips).
@@ -86,6 +107,8 @@ Each entry: the trap, then what it did in m02 (paths relative to `tmp/handover/m
 - **A narrow test chain misses pins elsewhere.** A Rails test pinning one speaker's voice clips was outside the mission's JS chain. Build the chain from `grep -rl` of the mission's names across `test/`.
 - **A builder loosened a limit to pass.** Route `maxRun` was raised from 9 to 10 in three route files and had to be reverted and the text trimmed. Briefs forbid it and the orchestrator greps for it.
 - **A fixture re-record can rewrite another scenario's data** (about 180 lines once). Check `git diff --stat` and restore the others from main.
-- **Worktree removal deletes its gitignored notes and tools.** Keep reports, proof drivers and handovers in `tmp/handover/<m>_dialogue/` in the main checkout.
+- **Worktree removal deletes its gitignored notes and tools.** Keep reports, proof drivers, recorder scripts and handovers in `tmp/handover/<m>_dialogue/` (or the stream's folder) in the main checkout, never only in a worktree's `tmp/`. `git status` skips ignored files, so check `git status --ignored` before removing a worktree. m02's proof driver was lost this way once.
+- **Write a handover early.** At about 150k tokens or 80 calls, every writer, reviewer and the orchestrator itself writes a numbered handover block (what is running, what is next, ids used) and commits, before the context is compacted.
+- **A new Mission row or a probe scenario needs the owner's yes** (via the main orchestrator). Where a proof can run on the mission itself, use it.
 - **Agents left with background watchers keep reporting** after they finish. Tell agents to start none, and stop strays by PID only.
 - **Live scripts must check the mission before writing.** A live script wrote m02 globals into another session's game (17268). Every write is preceded by the read-only mission check.

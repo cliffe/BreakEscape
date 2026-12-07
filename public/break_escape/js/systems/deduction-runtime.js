@@ -1048,12 +1048,13 @@ export function installDeductionRuntime({
                 }
                 endingConfirmed = true;
             }
+            if (!over && finishEnds !== false && !endingConfirmed) window.endingCheck?.commitIfNoQuestion?.('deduction');
             // 1. the browser's globals on the server first
             try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* Finish still asks; the server rechecks */ }
             // 2. the request
             const { answer, error } = await queued('finish', { endingConfirmed });
             if (error || !answer) {
-                if (!over) { warn(S.toastFinishStopped); reopenDebriefSoon(); }
+                if (!over) { window.endingCheck?.uncommit?.('deduction-refused'); warn(S.toastFinishStopped); reopenDebriefSoon(); }
                 else if (!error || keepsEntry(error)) scheduleFinishRetry();
                 else console.warn('[deduction] Finish refused; not retried', error.status);
                 return { ok: false, reason: 'request' };
@@ -1067,7 +1068,7 @@ export function installDeductionRuntime({
             await runEffects(list);
             // 4. settled or not
             if (answer.settled !== true) {
-                if (over) scheduleFinishRetry(); else { warn(S.toastFinishStopped); reopenDebriefSoon(); }
+                if (over) scheduleFinishRetry(); else { window.endingCheck?.uncommit?.('deduction-unsettled'); warn(S.toastFinishStopped); reopenDebriefSoon(); }
                 return { ok: false, reason: 'unsettled' };
             }
             const credits = creditsGlobals();
