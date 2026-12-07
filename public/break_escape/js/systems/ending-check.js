@@ -125,8 +125,10 @@ export function endingCheckEnabled(config = win()?.breakEscapeConfig) {
 // goes ahead (with or without a question), a held ending that runs, the credits starting or the
 // server concluding the mission. NEVER on "Keep going". A saved, non-declared global like the
 // two above, so a reload during the debrief or credits is still stood down. It is cleared only
-// when the server refuses the ending (uncommitEnding): a refused conclusion, a blocked or
-// reload-needed concluding aim, or a deduction Finish that is refused or unsettled. Never on
+// when the server refuses the ending (uncommitEnding): a refused conclusion
+// (scenario-music-events.js 'conclusion-refused'), a blocked or reload-needed concluding aim
+// (objectives-manager.js 'aim-blocked'), a concluding aim refused with a retry warning
+// ('aim-refused'), or a deduction Finish that is refused or unsettled (deduction-runtime.js). Never on
 // "Keep going", and never on a concluded game. The `reason` is kept for logs and tests.
 export const COMMITTED_GLOBAL = '__ending_committed';
 

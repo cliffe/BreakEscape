@@ -116,6 +116,15 @@ test('m07: with a flag missing the deferred call-in is NOT tagged (the closing_d
     assert.ok(!s.currentChoices.some((c) => /Put him through/.test(c.text)));
 });
 
+test('m07: the closing_debrief mappings carry endingCheck: true (they are the only ask and commit point on the deferred route)', () => {
+    const src = load('scenarios/m07_architects_gambit/scenario.json.erb');
+    const at = src.indexOf('"eventPattern": "<%= pat %>"');
+    assert.ok(at > 0, 'closing_debrief mapping template found');
+    const block = src.slice(at, src.indexOf('}<%=', at));
+    assert.ok(block.includes('"setGlobal": { "start_debrief_cutscene": true }'), 'it is the debrief mapping block');
+    assert.match(block, /"endingCheck":\s*true/);
+});
+
 test('m08: both fate choices carry ending_check; "Not yet" does not', () => {
     const s = at(M08, 'the_choice');
     drain(s);

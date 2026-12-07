@@ -234,12 +234,12 @@ test('ending stand-down: a plain refusal and a reload-needed answer clear the ai
     }
 });
 
-test('ending stand-down: a refusal leaves a commit that another path made, and a queued retry keeps the aim commit', async () => {
+test('ending stand-down: a plain refusal clears a commit that another path made, and a queued retry keeps the aim commit', async () => {
     const other = endingRecorder({ pre: 'choice' });
     const a = aimHarness([REFUSE], other);
     await a.m.completeTask('final_task');
-    assert.equal(other.state, 'choice', 'the aim path only undoes its own commit');
-    assert.ok(!other.calls.includes('uncommit:aim-blocked'));
+    assert.equal(other.state, null, 'a plain refusal clears the ending commit whichever path made it (matches the retry.warning clear)');
+    assert.ok(other.calls.includes('uncommit:aim-blocked'));
 
     const queued = endingRecorder();
     const b = aimHarness([{ success: false, __status: 503 }], queued);

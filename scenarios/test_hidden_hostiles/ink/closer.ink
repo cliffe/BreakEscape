@@ -7,7 +7,7 @@ That is the lot. Ready for the debrief?
 -> hub
 
 === hub ===
-+ [Call the lobby guard in.]
++ [Call the standdown guard in.]
     # speaker:npc
     # set_global:guard_up:true
     The guard is on its way. It is not friendly.
