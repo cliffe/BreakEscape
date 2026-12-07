@@ -1184,7 +1184,11 @@ export class NPCBehavior {
         const distanceSq = dx * dx + dy * dy;
 
         // Check hostile state from hostile system (overrides config)
-        const isHostile = window.npcHostileSystem && window.npcHostileSystem.isNPCHostile(this.npcId);
+        // Once the ending is committed a hostile NPC stops chasing (npc-attack-guard.js
+        // endingStoodDown): it falls through to its post, patrol or idle. It stays hostile in
+        // the hostile system, so nothing else about it changes.
+        const isHostile = window.npcHostileSystem && window.npcHostileSystem.isNPCHostile(this.npcId)
+            && !window.endingStoodDown?.();
         const isKO = window.npcHostileSystem && window.npcHostileSystem.isNPCKO(this.npcId);
 
         // If KO, always idle

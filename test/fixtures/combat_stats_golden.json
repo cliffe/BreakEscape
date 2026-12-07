@@ -3748,6 +3748,24 @@
      "attackRange": 32,
      "attackCooldown": 2000
     },
+    "standdown_guard": {
+     "chaseSpeed": 60,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 1,
+     "attackRange": 32,
+     "attackCooldown": 2000
+    },
     "reserve_guard": {
      "chaseSpeed": 60,
      "fleeSpeed": 180,
@@ -3805,6 +3823,7 @@
    },
    "defaultNpcs": [
     "clerk",
+    "closer",
     "proof_forced",
     "proof_text",
     "proof_voice"

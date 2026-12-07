@@ -1124,7 +1124,13 @@ export class PersonChatMinigame extends MinigameScene {
             this._endingAsking = false;
         }
         const asked = this.lastResult?.choices?.[choiceIndex];
-        if (!choiceAsksEnding(asked?.tags) || !window.endingCheck?.needsAnswer?.()) return false;
+        if (!choiceAsksEnding(asked?.tags)) return false;
+        if (!window.endingCheck?.needsAnswer?.()) {
+            // Nothing to ask: the choice goes ahead, so the ending is committed (hostiles stand
+            // down) before ink moves. The tag is choice-only, so processGameActionTags never sees it.
+            window.endingCheck?.commitIfNoQuestion?.('choice');
+            return false;
+        }
         this._endingAsking = true;
         const lastResult = this.lastResult;
         confirmEndingBeforeChoice(asked.tags).then((endNow) => {
