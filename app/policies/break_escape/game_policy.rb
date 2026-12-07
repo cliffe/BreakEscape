@@ -2,8 +2,8 @@ module BreakEscape
   class GamePolicy < ApplicationPolicy
     def show?
       # Owner, admin, or an account_manager who manages the player (same org when the
-      # host has orgs)
-      owner? || user&.admin? || managing_account_manager?
+      # host has orgs), and the host still lets this user play this game (can_play_game).
+      (owner? || user&.admin? || managing_account_manager?) && host_allows_play?
     end
 
     def update?
@@ -248,7 +248,7 @@ module BreakEscape
     # Creates a game for, and abandons the game of, the current player, so only the
     # owner may do it. Staff can view other players' games but not spawn sessions.
     def new_session?
-      user.present? && owner?
+      user.present? && owner? && host_allows_play?
     end
 
     def vm_panel?
@@ -266,6 +266,19 @@ module BreakEscape
     end
 
     private
+
+    # The host's can_play_game hook (BreakEscape.configuration.can_play_game). No hook allows; a
+    # hook that raises refuses, since this is an access check. Asked only once the engine's own
+    # rule has passed, so it never sees a signed-out user or a stranger to the game.
+    def host_allows_play?
+      return @host_allows_play if defined?(@host_allows_play)
+
+      hook = BreakEscape.configuration&.can_play_game
+      @host_allows_play = hook.nil? || (hook.call(user, record) ? true : false)
+    rescue StandardError => e
+      Rails.logger.warn "[BreakEscape] can_play_game hook failed for game #{record&.id}: #{e.message}"
+      @host_allows_play = false
+    end
 
     # An account_manager only manages players in their own org. Hosts without orgs
     # (standalone demo users have no org_id) keep the old behaviour of managing everyone.

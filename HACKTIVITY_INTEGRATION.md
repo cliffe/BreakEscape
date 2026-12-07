@@ -698,3 +698,36 @@ end
 
 The values reach the page as `breakEscapeConfig.shellMenuUrl`, `shellReturnUrl`,
 `shellReturnLabel` and `walkthroughUrl`. A hook that raises is logged and ignored.
+
+## Who may play an existing game (`can_play_game`)
+
+Every engine game route (the game page, the bootstrap scenario, `sync_state`, `unlock`,
+`inventory`, rooms, objectives, flags, VM panels and the rest) authorises through
+`BreakEscape::GamePolicy`. Its own rule is: the owner, an admin, or an account manager who
+manages the player. A host that withdraws access to a mission after a game has started (an
+unreleased mission whose playtest grant expired, or a mission moved back to not ready) narrows
+that rule with:
+
+```ruby
+# config/initializers/break_escape.rb
+config.can_play_game = lambda do |user, game|
+  # true: carry on; false: refuse
+  slot = game.game_slot
+  slot.nil? || slot.available? || GameSlotPolicy.new(user, slot).preview_unreleased?
+end
+```
+
+- It is asked by `GamePolicy#show?`, which nearly every predicate calls, and by
+  `GamePolicy#new_session?` (owner only). It runs only after the engine's own rule has passed,
+  so it can narrow access but never widen it, and it never sees a signed-out user.
+- It decides for admins and managing account managers too: let them through in the lambda if
+  they should keep access.
+- A refusal is a Pundit refusal: an HTML request is redirected to the host's root with
+  "You are not authorized", a JSON request gets 403.
+- **New session** asks it before anything changes, so a refused player's game is not abandoned
+  and no new game is created. When it allows and `can_continue_in_slot` refuses, the new game
+  is created without the slot, as before.
+- The character picker opened for a game (`/break_escape/configuration?game_id=`) ignores a
+  game the player may not play.
+- `nil` (the default) keeps the engine's own rule alone. A hook that raises is logged and
+  refuses.

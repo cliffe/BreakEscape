@@ -299,6 +299,10 @@ module BreakEscape
     # atomic per-path writes — see the FUTURE IMPROVEMENT note above. (The new
     # Game record created afterward needs no locking — it doesn't exist yet.)
     def new_session
+      # new_session? asks the host's can_play_game too: a game the player may no longer play (an
+      # unreleased mission whose playtest access ended) is refused here, before anything is
+      # abandoned or created. Past this point the host has said yes, so a slot that
+      # can_continue_in_slot refuses (an event that has ended) still gets an unlinked practice game.
       authorize @game if defined?(Pundit)
 
       preserved_keys = %w[vm_set_id vm_ips flags_by_vm standalone_flags]
