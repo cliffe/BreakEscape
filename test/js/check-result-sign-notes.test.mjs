@@ -176,3 +176,15 @@ test('pixel-art UI rule: the sign list adds no border radius and no smooth font'
     assert.ok(rule, 'the rule exists');
     assert.doesNotMatch(rule, /radius|font-family/);
 });
+
+test('a sign note that repeats the item\'s "what made it safe" line is shown once', () => {
+    // No whyFine.default: genuineFeedback falls back to the first entry, which is the sign's own note.
+    const only = { ...realMail, truth: { ...realMail.truth, whyFine: { lookalike_domain: 'The domain is the supplier’s own.' } } };
+    const s = open(checkSet([only]));
+    click($(s, '.tri-start'));
+    act(s, 'real_mail', 'report', ['lookalike_domain']);
+    click($(s, '.tri-review .tri-next'));
+    const text = $(s, '.tri-item').textContent;
+    assert.equal(text.split('supplier’s own').length - 1, 1, text);
+    assert.equal(signsOf(s, 'real_mail'), null);
+});

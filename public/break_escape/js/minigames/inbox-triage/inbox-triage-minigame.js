@@ -2203,7 +2203,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             }
             // Card 22: the authored per-sign notes for what this item missed, so the last screen of a
             // check says which sign each answer overlooked, not only that it was worth another look.
-            const signs = this._itemSigns(m, ans, right);
+            const signs = this._itemSigns(m, ans, this._isRight(m, ans.verdict),
+                why ? `${why.why || ''} ${why.cost || ''}` : '');
             if (signs) li.appendChild(signs);
             ol.appendChild(li);
         }
@@ -2219,7 +2220,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      * as in a scored round's card. An item with no such text gets no list (null), as does a
      * choice item (its card has its own wording) and one the learner answered fully right.
      */
-    _itemSigns(rec, ans, right) {
+    _itemSigns(rec, ans, right, shownText = '') {
         if (!rec?.truth || kindOf(rec) === 'choice') return null;
         const per = this._scoreOne(rec);
         if (!per) return null;
@@ -2239,6 +2240,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         }
         for (const id of Array.isArray(per.falseClaims) ? per.falseClaims : []) {
             if (!isStr(why[id]) || !why[id].trim()) continue;
+            // The item's "what made it safe" line can be this very sentence (no whyFine.default, so
+            // genuineFeedback falls back to the first entry): show it once, as the review card does.
+            if (shownText && shownText.includes(why[id].trim())) continue;
             const li = el('li', 'tri-false-flag');
             li.dataset.flag = id;
             li.append(icon('mark-question'), el('span', 'tri-flag-word', 'Not a flag here:'),
