@@ -1783,6 +1783,21 @@ ops_escrow_bed4 = [
               "onceOnly": true,
               "delayMs": 30000,
               "sendTimedMessage": { "delay": 0, "message": "Ward's radioed. Doyle's going pump by pump down the bay." }
+            },
+            {
+              "_comment": "PX fix R1 m2: the on-ward twin of the bed2_back text for a player who has already made the decision; the cause of the arrest is otherwise lost. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_back",
+              "condition": "value === true && globalVars.ransom_decision_made && globalVars.in_hospital_ward === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Ghost had cut her blood-pressure drug to a tenth." }
+            },
+            {
+              "_comment": "PX fix R1 m3: 135 s into the pump window for a player off the ward (Raval's bark plays only on the ward). delayMs re-checks. No setGlobal. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_pump_hijacked",
+              "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway && !globalVars.raval_ko && !globalVars.in_hospital_ward",
+              "onceOnly": true,
+              "delayMs": 135000,
+              "sendTimedMessage": { "delay": 0, "message": "Ward's radioed again. Her pressure's still dropping." }
             }
           ]
         },
@@ -1983,7 +1998,7 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:make_ransom_decision",
               "condition": "!globalVars.paid_ransom && globalVars.ghost_keys_used === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "You've used my keys. Your turn." }
+              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "You've used my keys. Now send what you promised." }
             },
             {
               "_comment": "m14: combined recovery.",
@@ -1997,7 +2012,7 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:make_ransom_decision",
               "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering && globalVars.bed2_arrested === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "Mrs Hargreaves. You knew before you chose." }
+              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "Mrs Hargreaves had arrested before you chose. Eight hours is too long for her." }
             },
             {
               "_comment": "PX fix M8: the player took Ghost's deal and then kept the bundle in. Appended last: eventMappings are indexed.",
@@ -2323,7 +2338,7 @@ ops_escrow_bed4 = [
 <%# S7c setter for Raval's lights bark (see her list): no bark, no nurse guard. %>
             {
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.in_hospital_ward === true",
               "onceOnly": true,
               "fireOnlyWhenLoaded": true,
               "setGlobal": { "raval_lights_bark_done": true }
@@ -2397,7 +2412,7 @@ ops_escrow_bed4 = [
               "condition": "value === true && !globalVars.ward_nurse_ko && !globalVars.bed2_ward_busy && globalVars.in_hospital_ward === true",
               "onceOnly": true,
               "setGlobal": { "bay_b_death_told": true },
-              "bark": "That was Bay B. We've lost the first of the two. Her daughter got here in time.",
+              "bark": "Bay B's just rung. We've lost the first of the two. Her daughter got here in time.",
               "barkDelay": 300
             },
             {
@@ -2543,7 +2558,7 @@ ops_escrow_bed4 = [
             {
               "_comment": "PX part B M10: 135 s into the pump window, the second escalation. No setGlobal. Appended last (indexed).",
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
-              "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway && !globalVars.raval_ko",
+              "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway && !globalVars.raval_ko && globalVars.in_hospital_ward === true",
               "delayMs": 135000,
               "bark": "Her pressure's still dropping. Sister, she's not going to hold this.",
               "barkDelay": 200
@@ -2649,7 +2664,7 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:ward_recovering",
-              "condition": "value === true && !globalVars.patient_bed2_ko && globalVars.backup_recovery_source !== 'combined_recovery' && globalVars.in_hospital_ward === true",
+              "condition": "value === true && !globalVars.patient_bed2_ko && globalVars.backup_recovery_source !== 'combined_recovery' && globalVars.in_hospital_ward === true && !globalVars.bed2_arrested",
               "onceOnly": true,
               "bark": "...there's me screen. There it is.",
               "barkDelay": 2500
@@ -4479,8 +4494,6 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:cover_burned",
               "condition": "value === true",
               "onceOnly": true,
-              "bark": "Right. Where's this consultant got to?",
-              "barkDelay": 1200,
               "setPatrolSpeed": 62,
               "setDwellMultiplier": 0.4,
               "targetKnot": "cover_challenge"
@@ -4938,7 +4951,7 @@ ops_escrow_bed4 = [
     {
       "id": "bed2_found_by_hand",
       "label": "The ward finds Bed 2's pump",
-      "delayMs": 90000,
+      "delayMs": 60000,
       "startOnGlobal": "ghost_clinical_cut",
       "cancelOnGlobal": "bed2_pump_reset",
       "condition": "globalVars.bed2_crisis_live",

@@ -252,7 +252,7 @@ Graham Reeves: I raised the servers too. I've been raising things since the day 
 === monologue_2 ===
 Graham Reeves: "Recruited" is the word everyone reaches for. They agreed with me. That's all.
 
-Graham Reeves: They built it. I only stopped it being invisible.
+Graham Reeves: The board built it. I only stopped it being invisible.
 
 -> confrontation_choice
 

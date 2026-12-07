@@ -115,6 +115,8 @@ for (const step of route.steps) {
     if (exited && !picks.length) { out('  [chat closes]'); break; }
     const ch = s.currentChoices.map(c => c.text);
     heard.push(...ch.map(c => `[choice] ${c}`));
+    // a tag written on a choice line is checkable as "[choice-tag] <tag>" (PX fix R1 M5)
+    s.currentChoices.forEach(c => (c.tags || []).forEach(tg => heard.push(`[choice-tag] ${tg}`)));
     if (!picks.length) { ch.forEach((c, j) => out(`     [${j}] ${c}`)); out('  [stopped: no pick]'); break; }
     const p = picks.shift(); const idx = typeof p === 'number' ? p : ch.findIndex(c => c.toLowerCase().includes(String(p).toLowerCase()));
     if (idx < 0 || idx >= ch.length) { ch.forEach((c, j) => out(`     [${j}] ${c}`)); out(`  [pick not found: ${p}]`); fail(); break; }

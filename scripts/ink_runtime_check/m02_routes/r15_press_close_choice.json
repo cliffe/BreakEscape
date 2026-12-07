@@ -27,7 +27,8 @@
   },
   {
    "said": [
-    "[choice] Close the relay."
+    "[choice] Close the relay.",
+    "[choice-tag] ending_check"
    ]
   },
   {

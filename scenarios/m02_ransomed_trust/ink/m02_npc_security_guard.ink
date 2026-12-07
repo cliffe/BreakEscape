@@ -597,7 +597,7 @@ Val Okonkwo: I'm going to ask you once more, properly, and then I'm going to sto
             Val Okonkwo: Word is it's paper obs till the afternoon.
         }
         {val_opened_office:
-            Val Okonkwo: Whatever you did in there, it's my name on the door log.
+            Val Okonkwo: Whatever you did in the server room, it's my name on the door log.
         }
     - val_accused:
         Val Okonkwo: Mm.

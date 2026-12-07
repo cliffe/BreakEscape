@@ -205,7 +205,7 @@ test('Chen 2: after a death she says what she saw, on a re-talk and at a first m
     }
 });
 test('Chen 3: re-talk after the decision, each route', () => {
-    for (const route of [PAID, GKEYS]) assert.deepEqual(chenHub(route).lines, [C('I can stop watching the others for the nurses now.')]);
+    for (const route of [PAID, GKEYS]) assert.deepEqual(chenHub(route).lines, [C('The screens are back. I can stop watching the others for the nurses now.')]);
     assert.deepEqual(chenHub(COMBINED).lines, [C("Four more hours on paper, I'm told. I shall keep watching for them.")]);
     assert.deepEqual(chenHub(BAGGED).lines, [C("The nurse is still breathing for Mr Pryce by hand. I'm told it is eight more hours.")]);
 });

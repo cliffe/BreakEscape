@@ -293,7 +293,7 @@ All in `closing:npc_outcomes_exposed` / `npc_outcomes_quiet` / `hospital_status`
 | Ghost's offer: accept, refuse, think | `ghost_deal_accepted` / `ghost_deal_refused` (`ghost:act3_accept`, `act3_deal_refused`) | unlocks the free-keys route; relay confirm text; `closing:hospital_status`, `final_reflection` |
 | Strike: pull Bed 2's lead (right pump) | `bed2_pump_isolated`, then `bed2_saved_at_bed` after 8 s (`bed2_reset_by_hand`) | Doyle, HaX, Ghost ("I'm still in the ward network"), debrief, credits "found and isolated" |
 | Strike: pull Bed 3's lead (wrong pump) | `bed3_pump_isolated`; Doyle tied up 45 s (`bed3_alarm_silenced`) | Doyle and Raval barks |
-| Strike: pull the port 17 lead in IT | `ghost_clinical_cut`; ward finds the pump by hand in 90 s: `bed2_found_by_doyle` | lights return; Ghost "You cut my lead"; Gary; debrief; credits "cut at the source" |
+| Strike: pull the port 17 lead in IT | `ghost_clinical_cut`; ward finds the pump by hand in 60 s: `bed2_found_by_doyle` | lights return; Ghost "You cut my lead"; Gary; debrief; credits "cut at the source" |
 | Strike: do nothing for 180 s | `bed2_arrested`, then `bed2_back` after 15 s (`bed2_revive`) | console warning ("4 to 5"); `bed2_arrest_known_at_decision`; debrief; credits |
 | Bag Mr Pryce (offline route) | `bed4_manually_stabilised` (`bed4`, `raval`) | Ms Chen, HaX, relay, debrief count, credits |
 | Advice to Kim on the vote | `advised_board_pay` / `_refuse` / `_time` (`kim:ransom_decision_input`) | `closing:final_reflection` "held the board off on your word" |

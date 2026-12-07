@@ -296,7 +296,7 @@ test('Gary: ~ gary_leaving = true at all seven exits, each followed by #exit_con
 
 test('Gary and Hodan: every VAR is a scenario global or a known local', () => {
     const LOCAL = {
-        GW: ['gave_lanyard', 'lanyard_refused', 'topic_warnings', 'topic_vulnerability', 'topic_family', 'topic_passwords', 'showed_him_the_email', 'met_gary', 'gary_protected_locally', 'gary_waiting_primed', 'hub_quiet', 'radio_burn_heard', 'cost_checked', 'cost_failed', 'gary_said_decision', 'gary_leaving'],
+        GW: ['gave_lanyard', 'lanyard_refused', 'topic_warnings', 'topic_vulnerability', 'topic_family', 'topic_passwords', 'showed_him_the_email', 'met_gary', 'gary_protected_locally', 'gary_waiting_primed', 'hub_quiet', 'radio_burn_heard', 'cost_checked', 'cost_failed', 'gary_said_decision', 'gary_leaving', 'gary_box_said'],
         HW: ['hub_quiet', 'met_player', 'hodan_quiet_seeker'],
     };
     for (const f of ['GW', 'HW']) {

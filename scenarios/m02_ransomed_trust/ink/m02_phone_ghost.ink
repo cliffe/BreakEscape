@@ -367,7 +367,6 @@ It changes nothing.
 #speaker:ghost
 
 {ghost_deal_broken:
-    You took my keys and sent nothing. That's my answer about your word.
     I'll be in this network a good while after your people think they've swept it.
     -> ghost_final_statement
 }
@@ -409,7 +408,7 @@ I publish the payment myself this time. By morning every board on my list will h
 #speaker:ghost
 
 {ward_recovering:
-    I had you down to pay, or to sit it out on paper. I didn't have you down for that.
+    Four hours is still four hours on paper for Bay B.
 - else:
     You're doing it on their offline keys. Eight hours. I'll be watching the wards.
 }
@@ -515,14 +514,14 @@ Off you go.
 
 You came in the way I did. That backdoor has been there since 2010.
 
-I have had a listening post on this network for six weeks. Tonight I have had it on you. Every terminal, every room.
-
-Gary Whitlock. Dr. Kim. The ward nurse with the paper charts.
-
 {not ghost_contacted_player:
     -> ghost_intro_lines ->
     -> intro_choices
 }
+
+I have had a listening post on this network for six weeks. Tonight I have had it on you. Every terminal, every room.
+
+Gary Whitlock. Dr. Kim. The ward nurse with the paper charts.
 
 + [What do you want from me?]
     Nothing. You're not who this is addressed to.

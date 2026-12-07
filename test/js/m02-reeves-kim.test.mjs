@@ -67,7 +67,7 @@ test('Reeves confrontation: trimmed lines are gone, the kept ones stay', () => {
     assert.match(walk.out.text, /no consultant booked\. That was all\./);
     assert.match(walk.out.text, /I removed your standing\./);
     assert.match(all, /I stood outside that boardroom/);
-    assert.match(all, /They built it\. I only stopped it being invisible\./);
+    assert.match(all, /The board built it\. I only stopped it being invisible\./);
 });
 
 test('Kim hub: the vote advice is hidden once the ransom decision is made', () => {

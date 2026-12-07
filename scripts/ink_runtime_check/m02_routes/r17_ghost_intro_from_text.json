@@ -22,7 +22,8 @@
     "[choice] Somebody let you in."
    ],
    "notSaid": [
-    "You found it."
+    "You found it.",
+    "I have had a listening post"
    ]
   },
   {
@@ -46,6 +47,7 @@
   },
   {
    "said": [
+    "I have had a listening post",
     "[choice] What do you want from me?"
    ],
    "notSaid": [

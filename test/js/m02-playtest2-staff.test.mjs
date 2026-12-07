@@ -69,7 +69,7 @@ const GREETINGS = ["Tell me you've something.", 'Still here, then.', 'What is it
 const S39 = [
     ['patient_bed2_deceased', 'Mrs Hargreaves is gone.'],
     ['bed2_saved_at_bed', 'You caught that pump before I did.'],
-    ['bed2_back', "We got her back. If that pump changes its rate again, she won't come back twice."],
+    ['bed2_back', "Her new pump's off the network. I'm not leaving her side tonight."],
 ];
 const ALL_S39 = S39.map(x => x[1]);
 const others = line => ALL_S39.filter(l => l !== line);
@@ -556,6 +556,6 @@ test('1e: bed2_back with bed2_failing: her line says she is not holding her pres
     for (const path of ['hub', 'start']) {
         const r = play(DOYLE, { spoke_about_patients: true, bed2_back: true, bed2_failing: true }, path);
         assert.ok(r.steps[0].text.startsWith("Sister Doyle: We got her back. She's not holding her pressure."), path);
-        assert.ok(!r.text.includes('If that pump changes its rate again'), path);
+        assert.ok(!r.text.includes("Her new pump's off the network"), path);
     }
 });

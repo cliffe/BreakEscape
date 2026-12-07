@@ -107,7 +107,8 @@ const T0 = 1_700_000_000_000;
 let NOW = T0;
 Date.now = () => NOW;
 
-function makeWorld({ globals = {}, ward = true } = {}) {
+// timed: true models a mapping's delayMs (the engine fires it that long after the event and re-checks the condition then); off by default, so the older tests keep their immediate firing.
+function makeWorld({ globals = {}, ward = true, timed = false } = {}) {
     const G = { ...DEFAULTS, ...globals };
     const handlers = new Map();
     const bus = {
@@ -122,6 +123,7 @@ function makeWorld({ globals = {}, ward = true } = {}) {
     window.MinigameFramework = null;
     MGR.triggeredEvents = new Map();
     const fired = [];   // { owner, idx, pattern, text, at }
+    const pending = [];   // timed mappings waiting for their delay
     const loaded = new Set();
     const subscribe = owner => {
         if (loaded.has(owner)) return;
@@ -134,13 +136,20 @@ function makeWorld({ globals = {}, ward = true } = {}) {
                     const config = MGR._buildMappingConfig(mp, idx);
                     const check = MGR._mappingWouldFire(owner, pattern, config, payload);
                     if (!check.fire) return;
-                    MGR.triggeredEvents.set(check.eventKey, { count: 1, lastTime: 0 });
-                    fired.push({ owner, idx, pattern, text: mp.bark || mp.sendTimedMessage?.message || null, at: NOW - T0 });
-                    for (const [k, v] of Object.entries(mp.setGlobal || {})) {
-                        const oldValue = G[k];
-                        G[k] = v;
-                        bus.emit(`global_variable_changed:${k}`, { name: k, value: v, oldValue });
+                    const run = () => {
+                        MGR.triggeredEvents.set(check.eventKey, { count: 1, lastTime: 0 });
+                        fired.push({ owner, idx, pattern, text: mp.bark || mp.sendTimedMessage?.message || null, at: NOW - T0 });
+                        for (const [k, v] of Object.entries(mp.setGlobal || {})) {
+                            const oldValue = G[k];
+                            G[k] = v;
+                            bus.emit(`global_variable_changed:${k}`, { name: k, value: v, oldValue });
+                        }
+                    };
+                    if (timed && mp.delayMs > 0) {
+                        pending.push({ due: NOW + mp.delayMs, owner, pattern, config, payload, run });
+                        return;
                     }
+                    run();
                 });
             });
         }
@@ -152,11 +161,23 @@ function makeWorld({ globals = {}, ward = true } = {}) {
     const w = {
         G, fired, disp,
         loadWard() { subscribe(DOYLE); subscribe(RAVAL); },
+        loadNpc(owner) { subscribe(owner); },
         // PX part B: Doyle's and Raval's ward barks need the player on the ward (in_hospital_ward, set by the room_entered/exited mappings); off it HaX texts instead. A loaded ward does not put the player on it.
         onWard(on = true) { G.in_hospital_ward = on; },
         set(k, v) { const oldValue = G[k]; G[k] = v; hush(); try { bus.emit(`global_variable_changed:${k}`, { name: k, value: v, oldValue }); } finally { loud(); } },
         emit(e, p) { hush(); try { bus.emit(e, p); } finally { loud(); } },
-        advance(ms) { hush(); try { for (let t = 0; t < ms; t += 1000) { NOW += 1000; disp.update(NOW); } } finally { loud(); } },
+        advance(ms) {
+            hush();
+            try {
+                for (let t = 0; t < ms; t += 1000) {
+                    NOW += 1000; disp.update(NOW);
+                    for (const p of pending.filter(x => x.due <= NOW)) {
+                        pending.splice(pending.indexOf(p), 1);
+                        if (MGR._mappingWouldFire(p.owner, p.pattern, p.config, p.payload).fire) p.run();   // the condition is re-checked when the delay is up
+                    }
+                }
+            } finally { loud(); }
+        },
         // ghost_strike_go comes from the flag-4 HaX mapping; the arm fires 5 s later
         strike() { w.set('ghost_strike_go', true); w.advance(6000); },
         row: rows => rows.filter(r => evalCond(r.cond, G)),
@@ -551,14 +572,14 @@ test('ending 1, saved at the bed: Doyle resets in 8 s; crisis and ward-busy clea
     assert.ok(!w.said(HAX, H.found) && !w.said(HAX, H.back));
 });
 
-test('ending 2, found by Doyle: port 17 during the crisis; 90 s later she is found; Estates text silent', () => {
+test('ending 2, found by Doyle: port 17 during the crisis; 60 s later she is found; Estates text silent', () => {
     const w = makeWorld();
     w.strike();
     w.advance(20000);
     assert.equal(evalCond(LIGHTS_DOWN, w.G), true, 'the lights are down during the crisis');
     assert.ok(w.cut17());
     assert.equal(evalCond(LIGHTS_DOWN, w.G), false, 'port 17 brings the lights back at once');
-    w.advance(89000);
+    w.advance(59000);
     assert.equal(w.G.bed2_found_by_doyle, false);
     w.advance(1000);
     assert.equal(w.G.bed2_found_by_doyle, true);
@@ -1205,7 +1226,7 @@ const DOYLE_LIT = NORM[DOYLE].findLastIndex(m => m.eventPattern === 'room_entere
 test('S7d clock: the visible clock is 180 s and Ghost says three minutes', () => {
     assert.equal(TIMERS.bed2_pump_window.delayMs, 180000);
     assert.equal(NORM[GHOST][GH.strike].sendTimedMessage.message, GHOST_LINE);
-    assert.equal(TIMERS.bed2_found_by_hand.delayMs, 90000, 'the search by hand is still 90 s');
+    assert.equal(TIMERS.bed2_found_by_hand.delayMs, 60000, 'the search by hand is 60 s (spec 7c)');
     assert.equal(TIMERS.bed2_revive.delayMs, 15000);
     assert.doesNotMatch(JSON.stringify(SC), /Three and a half/);
 });
@@ -1216,12 +1237,12 @@ test('S7d clock: arrest at 180 s of the clock (185 s after the flag), not before
     w.advance(1000); assert.equal(w.G.bed2_arrested, true);
 });
 
-test('S7d: a cut after 90 s of the clock still ends in an arrest (the search needs 90 s, the clock keeps its meaning)', () => {
+test('S7d: a late cut (after about 120 s of the clock) still ends in an arrest (the search needs 60 s, the clock keeps its meaning)', () => {
     const w = makeWorld(); w.strike();
-    w.advance(100000);
+    w.advance(130000);
     assert.ok(w.cut17());
     w.advance(100000);
-    assert.equal(w.G.bed2_arrested, true, 'cut at about 100 s: the clock arrests her before the search finishes');
+    assert.equal(w.G.bed2_arrested, true, 'cut at about 130 s: the clock arrests her before the search finishes');
     assert.equal(w.G.bed2_found_by_doyle, false);
     const e = makeWorld(); e.strike();
     e.advance(60000);
@@ -1416,8 +1437,8 @@ test('5D Ghost silent on a revival after the cut; HaX still speaks', () => {
     for (const rdm of [false, true]) {
         const w = makeWorld({ globals: rdm ? { ransom_decision_made: true } : {} });
         w.strike();
-        w.advance(95000);
-        assert.equal(w.cut17(), true, 'the lead is pulled well into the crisis');
+        w.advance(130000);
+        assert.equal(w.cut17(), true, 'the lead is pulled late in the crisis');
         w.advance(300000);
         assert.equal(w.G.bed2_arrested, true, 'Bed 2 arrests');
         w.set('bed2_back', true);
@@ -1426,4 +1447,191 @@ test('5D Ghost silent on a revival after the cut; HaX still speaks', () => {
         assert.ok(w.said(HAX, rdm ? H.backDecided : H.back), "HaX's revival text is said");
     }
     for (const i of [GH.back, GH.backDecided]) assert.match(NORM[GHOST][i].condition, /!globalVars\.ghost_clinical_cut/);
+});
+
+// ---------------------------------------------------------------- PX fix batch, review round 1 (M1-M5)
+
+const GARY = 'gary_whitlock', VAL = 'security_guard_patrol', BED2P = 'patient_bed2';
+for (const [id, key] of [[GARY, GARY], [VAL, VAL], [BED2P, BED2P]]) {
+    const n = findNpc(SC, id);
+    assert.ok(n, `${id} in the scenario`);
+    NORM[key] = MGR._normalizeEventMappings(n.eventMappings);
+}
+const byText = (owner, re, pattern) => {
+    const i = NORM[owner].findIndex(m => (!pattern || m.eventPattern === pattern) && re.test(m.bark || m.sendTimedMessage?.message || ''));
+    assert.ok(i >= 0, `${owner} has a line matching ${re}`);
+    return i;
+};
+const HX = {
+    ninety: byText(HAX, /^Ninety seconds on Bed 2/),
+    arrestOff: byText(HAX, /^Ward 3 radioed\. Bed 2 has arrested/),
+    again: byText(HAX, /^Ward's radioed again\. Her pressure/),
+    pumpByPump: byText(HAX, /^Ward's radioed\. Doyle's going pump by pump/),
+    decidedOn: byText(HAX, /^Ghost had cut her blood-pressure drug to a tenth\.$/),
+    bayBoff: byText(HAX, /^Ward 3 just rang\. Bay B's lost the first of the two/),
+    diedOff: byText(HAX, /^Ward 3 just rang\. Mrs Hargreaves has died/)
+};
+const RV = { s135: byText(RAVAL, /she's not going to hold this/) };
+const DY = { bayB: byText(DOYLE, /^Bay B's just rung\. We've lost the first of the two/), curtains: byText(DOYLE, /drawn the curtains in Bay B\. Her daughter's in there/) };
+const hearsOf = (w, owner) => w.fired.filter(f => f.owner === owner).map(f => f.text);
+
+test('R1 M1: the hand search after a port 17 cut is 60 s, so it matches the HaX comment and a cut at about 60 s still beats the clock', () => {
+    assert.equal(TIMERS.bed2_found_by_hand.delayMs, 60000);
+    const w = makeWorld(); w.strike();
+    w.advance(20000);
+    assert.ok(w.cut17());
+    w.advance(59000);
+    assert.equal(w.G.bed2_found_by_doyle, false, 'not before 60 s');
+    w.advance(1000);
+    assert.equal(w.G.bed2_found_by_doyle, true, 'found at 60 s');
+});
+
+test('R1 M5: ignored strike with the player off the ward: 90 s text, 135 s text, arrest text, revive text, and no Doyle or Raval barks', () => {
+    const w = makeWorld({ timed: true });   // ward loaded, player elsewhere
+    assert.equal(w.G.in_hospital_ward, false);
+    w.strike();
+    w.advance(88000);   // 94 s after the flag, 89 s after the hijack at 5 s
+    assert.ok(!w.said(HAX, HX.ninety), 'not before 90 s after the hijack');
+    w.advance(2000);
+    assert.ok(w.said(HAX, HX.ninety), 'the 90 s text');
+    w.advance(40000);   // 134 s after the hijack
+    assert.ok(!w.said(HAX, HX.again));
+    w.advance(6000);
+    assert.ok(w.said(HAX, HX.again), 'the 135 s off-ward text');
+    assert.ok(!w.said(RAVAL, RV.s135), 'Raval does not speak to the empty ward');
+    w.advance(60000);
+    assert.equal(w.G.bed2_arrested, true);
+    assert.ok(w.said(HAX, HX.arrestOff), 'the arrest text');
+    assert.ok(!w.said(DOYLE, idx(DOYLE, gv('bed2_arrested'))) && !w.said(RAVAL, idx(RAVAL, gv('bed2_arrested'))), 'no ward arrest barks off the ward');
+    w.advance(15000);
+    assert.equal(w.G.bed2_back, true);
+    assert.ok(w.said(HAX, H.back), 'the revive text, off the ward');
+    assert.ok(!w.said(HAX, H.backOn));
+});
+
+test('R1 M5: on the ward the 135 s escalation is Raval\'s bark, not the HaX text', () => {
+    const w = makeWorld({ timed: true }); w.onWard(); w.strike();
+    w.advance(136000);
+    assert.ok(w.said(RAVAL, RV.s135));
+    assert.ok(!w.said(HAX, HX.again));
+    assert.ok(w.said(HAX, HX.ninety), 'the 90 s text is said wherever the player is');
+});
+
+test('R1 M5: a player who made the decision before the arrest hears the cause on the ward (R1 m2)', () => {
+    const w = makeWorld({ globals: { ransom_decision_made: true }, timed: true }); w.onWard(); w.strike();
+    w.advance(190000);
+    w.advance(15000);
+    assert.equal(w.G.bed2_back, true);
+    assert.ok(w.said(HAX, HX.decidedOn));
+    const off = makeWorld({ globals: { ransom_decision_made: true } }); off.strike();
+    off.advance(205000);
+    assert.ok(!off.said(HAX, HX.decidedOn), 'off the ward the other twin speaks');
+});
+
+test('R1 M3: Doyle\'s lights setter needs the player on the ward, so an off-ward strike leaves Raval\'s entry twin to play once', () => {
+    const w = makeWorld();   // ward loaded earlier, player elsewhere at the strike
+    w.strike();
+    assert.ok(!w.said(RAVAL, RAVAL_FIRST), 'the strike bark is gated out off the ward');
+    assert.equal(w.G.raval_lights_bark_done, false, 'so the setter must not fire either');
+    w.onWard();
+    w.emit('room_entered:hospital_ward', WARD);
+    assert.ok(w.said(RAVAL, RAVAL_TWIN), 'the entry twin plays');
+    w.emit('room_entered:hospital_ward', WARD);
+    assert.equal(w.fired.filter(f => f.owner === RAVAL && /Main lights/.test(f.text || '')).length, 1, 'once');
+});
+
+test('R1 M4: Mrs Hargreaves\'s "there\'s me screen" bark is silent after an arrest', () => {
+    const screen = byText(BED2P, /there's me screen/);
+    const play = arrested => {
+        const w = makeWorld({ globals: { bed2_arrested: arrested } }); w.loadNpc(BED2P); w.onWard();
+        w.set('ward_recovering', true);
+        w.advance(5000);
+        return w.said(BED2P, screen);
+    };
+    assert.equal(play(false), true, 'before any arrest she says it');
+    assert.equal(play(true), false, 'after an arrest she is asleep');
+});
+
+test('R1 M5: port 17 pulled in front of Gary: his bark plays, with the 30 s HaX text and the find at 60 s', () => {
+    const w = makeWorld({ timed: true }); w.loadNpc(GARY);
+    w.strike();
+    w.advance(10000);
+    assert.ok(w.cut17());
+    assert.ok(w.said(GARY, byText(GARY, /Who put that in my cabinet/)));
+    assert.equal(w.G.gary_said_port17, true);
+    assert.ok(!w.said(HAX, HX.pumpByPump));
+    w.advance(30000);
+    assert.ok(w.said(HAX, HX.pumpByPump), 'the 30 s beat');
+    w.advance(30000);
+    assert.equal(w.G.bed2_found_by_doyle, true, 'found at 60 s');
+    // not when Gary is knocked out, and not when the cut is not during the crisis
+    const ko = makeWorld({ globals: { gary_ko: true } }); ko.loadNpc(GARY); ko.strike(); ko.cut17();
+    assert.ok(!ko.said(GARY, byText(GARY, /Who put that in my cabinet/)));
+});
+
+test('R1 M5: Val\'s corridor bark after Reeves is arrested, once; her cover-burn bark is gone but the knot, speed and dwell stay', () => {
+    const w = makeWorld(); w.loadNpc(VAL);
+    w.emit('room_entered:office_corridor', { roomId: 'office_corridor' });
+    assert.ok(!hearsOf(w, VAL).some(t => /Your people rang the desk/.test(t || '')), 'not before the arrest');
+    w.set('insider_asset_arrested', true);
+    w.emit('room_entered:office_corridor', { roomId: 'office_corridor' });
+    w.emit('room_entered:office_corridor', { roomId: 'office_corridor' });
+    assert.equal(hearsOf(w, VAL).filter(t => /Your people rang the desk/.test(t || '')).length, 1);
+    const burn = NORM[VAL].find(m => m.eventPattern === gv('cover_burned'));
+    assert.ok(burn, 'the cover_burned mapping stays');
+    assert.equal(burn.bark, undefined, 'no remote bark');
+    assert.equal(burn.barkDelay, undefined);
+    assert.equal(burn.targetKnot, 'cover_challenge');
+    assert.equal(burn.setPatrolSpeed, 62);
+    assert.equal(burn.setDwellMultiplier, 0.4);
+});
+
+test('R1 M5: combined route, Bay B: the first death comes 30 s after the aftermath (90 s after the decision) and is told once', () => {
+    const decide = globals => {
+        const w = makeWorld({ globals });
+        w.set('ransom_decision_made', true); w.set('ward_recovering', true);
+        return w;
+    };
+    // on the ward
+    const on = decide({}); on.onWard();
+    on.advance(59000);
+    assert.equal(on.G.bay_b_cr_death, false);
+    on.advance(1000);   // aftermath at 60 s
+    assert.equal(on.G.restore_aftermath_shown, true);
+    on.advance(29000);
+    assert.equal(on.G.bay_b_cr_death, false, 'not before +30 s');
+    on.advance(1000);
+    assert.equal(on.G.bay_b_cr_death, true);
+    assert.ok(on.said(DOYLE, DY.bayB), 'Doyle tells it on the ward');
+    assert.equal(on.G.bay_b_death_told, true);
+    assert.ok(!on.said(HAX, HX.bayBoff));
+    // off the ward: HaX relays, nothing is marked told, the curtains catch-up plays on entry
+    const off = decide({});
+    off.advance(90000);
+    assert.equal(off.G.bay_b_cr_death, true);
+    assert.ok(off.said(HAX, HX.bayBoff));
+    assert.ok(!off.said(DOYLE, DY.bayB));
+    assert.equal(off.G.bay_b_death_told, false);
+    off.onWard();
+    off.emit('room_entered:hospital_ward', WARD);
+    assert.ok(off.said(DOYLE, DY.curtains), 'the catch-up on entry');
+    // the other routes never lose a patient here
+    for (const route of [{ paid_ransom: true }, { ghost_keys_used: true }]) {
+        const w = makeWorld({ globals: route });
+        w.set('ransom_decision_made', true); w.set('ward_recovering', true);
+        w.advance(200000);
+        assert.equal(w.G.bay_b_cr_death, false, JSON.stringify(route));
+    }
+});
+
+test('R1 M5: the W1 list covers every room, so in_hospital_ward is cleared on every room entry and set on the ward', () => {
+    const rooms = Object.keys(SC.rooms);
+    assert.ok(rooms.includes('hospital_ward'));
+    const maps = findAll(SC, n => n && n.eventPattern && n.setGlobal && 'in_hospital_ward' in n.setGlobal);
+    for (const r of rooms) {
+        const m = maps.filter(x => x.eventPattern === `room_entered:${r}`);
+        assert.equal(m.length, 1, `exactly one in_hospital_ward mapping for ${r}`);
+        assert.equal(m[0].setGlobal.in_hospital_ward, r === 'hospital_ward', r);
+    }
+    assert.equal(maps.length, rooms.length, 'no mapping for a room that does not exist');
 });

@@ -243,13 +243,13 @@ Sister Doyle: Two of us, manual obs every fifteen minutes, and a biro.
         {bed2_failing:
             Sister Doyle: We got her back. She's not holding her pressure. #complete_task:talk_to_ward_nurse
         - else:
-            Sister Doyle: We got her back. If that pump changes its rate again, she won't come back twice. #complete_task:talk_to_ward_nurse
+            Sister Doyle: Her new pump's off the network. I'm not leaving her side tonight. #complete_task:talk_to_ward_nurse
         }
     - else:
         {bed2_failing:
             Sister Doyle: We got her back. She's not holding her pressure.
         - else:
-            Sister Doyle: We got her back. If that pump changes its rate again, she won't come back twice.
+            Sister Doyle: Her new pump's off the network. I'm not leaving her side tonight.
         }
     }
     ~ hub_quiet = true

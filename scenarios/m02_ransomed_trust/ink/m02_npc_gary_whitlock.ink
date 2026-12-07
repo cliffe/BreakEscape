@@ -76,6 +76,8 @@ VAR gary_said_port17 = false // Synced scenario global: PX part B M7, his bark o
 VAR ward_recovering = false // Synced scenario global
 VAR gary_said_decision = false
 VAR gary_leaving = false
+VAR gary_box_said = false            // local: the grey box line plays once
+VAR ghost_device_taken = false       // Synced scenario global: the player already holds Ghost's device
 
 // ===========================================
 // ENTRY
@@ -98,15 +100,17 @@ VAR gary_leaving = false
 // before the opening, so an Esc and a reload at these choices bring the opening back
 // instead of skipping to the hub.
 
-Narrator: Two dead terminals, a cold mug with a skin on it, and a printed stack of his own emails squared up beside the keyboard.
+{on_cabinet_picked:
+    Gary Whitlock: Now you've had a go at my cabinet. Who are you, then?
+- else:
+    Narrator: Two dead terminals, a cold mug with a skin on it, and a printed stack of his own emails squared up beside the keyboard.
+}
 
 Gary Whitlock: If you're head office, the answer's still no. I can't "just restore from backup". The backup's the bit they encrypted. #delivery: offhand, half his attention elsewhere
 
 Gary Whitlock: If you're the police, I've told your mate everything twice.
 
 Gary Whitlock: And if you're the board, I've put it all in writing. Seven times.
-
-Gary Whitlock: And that box on my bench isn't ours. It's been blinking since three.
 
 * [Seven times. I know.]
     ~ met_gary = true
@@ -249,6 +253,10 @@ Gary Whitlock: And when the write-up says the administrator failed to maintain h
     ~ radio_burn_heard = true
     Narrator: Gary's radio crackles. Security control: a visitor claiming a booking, no booking on record. Anyone sees them, call it in.
     Gary Whitlock: That'll be you, then.
+}
+{not gary_box_said and not ghost_device_taken:
+    ~ gary_box_said = true
+    Gary Whitlock: And that grey box over there isn't ours. It's been blinking since three.
 }
 -> gary_news ->
 + {not gave_keycard} [I need into the server room. What's it going to take?]

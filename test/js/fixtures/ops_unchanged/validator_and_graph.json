@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "e82f2e5fe97cad9e814485f6dcddafc41bfca9a14523aa774ba7a53af317aa60",
+      "sourceHash": "70ea41cf69f87381e26efe5d88bee7ab2e879b78b6db865988850091ad42a3bf",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5752,7 +5752,7 @@
         "",
         "13. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 2 eventMappings for 'global_variable_changed:ghost_clinical_cut' (indices 105, 129), of which onceOnly handler(s) at index 105, 129 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "14. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 3 eventMappings for 'global_variable_changed:bed2_pump_hijacked' (indices 109, 117, 123), of which onceOnly handler(s) at index 109, 117, 123 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "14. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 4 eventMappings for 'global_variable_changed:bed2_pump_hijacked' (indices 109, 117, 123, 131), of which onceOnly handler(s) at index 109, 117, 123, 131 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "15. ⚠️ WARNING: NPC 'ghost' (room 'reception_lobby') has 2 eventMappings for 'objective_task_completed:submit_proftpd_flag' (indices 1, 2), of which onceOnly handler(s) at index 1, 2 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
