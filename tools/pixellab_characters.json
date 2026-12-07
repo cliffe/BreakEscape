@@ -830,6 +830,17 @@
     "white_bg": true,
     "white_threshold": 185
   },
+  "hodan_warsame_bedpack": {
+    "character_id": "1c8a9acf-c502-44d2-ad89-cdce7e2631d5",
+    "name": "Make portrait for Hodan Warsame\nA British-Somali w...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-07",
+    "idle_from_rotations": true,
+    "white_threshold": 185
+  },
   "ibrahim_diallo": {
     "character_id": "2970778d-a8b5-424d-8966-3baabcfd5e76",
     "name": "Make portrait for Ibrahim Diallo\nA French-Senegale...",
