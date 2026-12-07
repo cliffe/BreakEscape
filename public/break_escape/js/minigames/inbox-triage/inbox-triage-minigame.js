@@ -2201,10 +2201,52 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                     li.appendChild(el('p', 'tri-item-why', line));
                 }
             }
+            // Card 22: the authored per-sign notes for what this item missed, so the last screen of a
+            // check says which sign each answer overlooked, not only that it was worth another look.
+            const signs = this._itemSigns(m, ans, right);
+            if (signs) li.appendChild(signs);
             ol.appendChild(li);
         }
         box.appendChild(ol);
         return box;
+    }
+
+    /**
+     * Card 22: short per-sign notes under an item the learner got wrong or only partly right, for
+     * the result screen of an end-of-round set (a pre/post check). Only authored text is shown: a
+     * missed sign that has a truth.perFlagNote, and a sign claimed wrongly that has a truth.whyFine
+     * entry of its own. The rows are the review card's own (_flagRow), so the wording is the same
+     * as in a scored round's card. An item with no such text gets no list (null), as does a
+     * choice item (its card has its own wording) and one the learner answered fully right.
+     */
+    _itemSigns(rec, ans, right) {
+        if (!rec?.truth || kindOf(rec) === 'choice') return null;
+        const per = this._scoreOne(rec);
+        if (!per) return null;
+        const truth = rec.truth;
+        const notes = isObj(truth.perFlagNote) ? truth.perFlagNote : {};
+        const why = isObj(truth.whyFine) ? truth.whyFine : {};
+        const softMiss = ans.sheetless === true ? 'gave' : right;
+        const ul = el('ul', 'tri-flags tri-item-signs');
+        ul.setAttribute('aria-label', 'Signs on this item');
+        let gaveHeadingShown = false;
+        if (truth.isPhish) {
+            for (const u of Array.isArray(per.units) ? per.units : []) {
+                if (u.caught || !isStr(notes[u.note]) || !notes[u.note].trim()) continue;
+                ul.appendChild(this._flagRow(rec, u.note, false, notes[u.note], softMiss, softMiss === 'gave' && gaveHeadingShown));
+                if (softMiss === 'gave') gaveHeadingShown = true;
+            }
+        }
+        for (const id of Array.isArray(per.falseClaims) ? per.falseClaims : []) {
+            if (!isStr(why[id]) || !why[id].trim()) continue;
+            const li = el('li', 'tri-false-flag');
+            li.dataset.flag = id;
+            li.append(icon('mark-question'), el('span', 'tri-flag-word', 'Not a flag here:'),
+                el('span', 'tri-flag-label', `${chipLabel(this.set, id)}.`),
+                el('span', 'tri-flag-text', why[id]));
+            ul.appendChild(li);
+        }
+        return ul.children.length ? ul : null;
     }
 
     /** genuineFeedback() for this round, or null (no answered real item, or the set opts out). */
