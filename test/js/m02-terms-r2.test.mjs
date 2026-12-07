@@ -142,7 +142,7 @@ test('10: slice 1 review fixes: the old wording is gone and the new is in', () =
     const notes = findAll(SC.rooms, n => n.name === 'Backup Server SSH Notes')[0];
     assert.ok(notes, 'SSH notes object');
     assert.doesNotMatch(notes.text, /keep meaning to rotate/);
-    assert.match(notes.text, /The firmware will not let me change it/);
+    assert.match(notes.text, /Same password since the vendor set the box up/);
     const reward = findAll(SC.rooms, n => typeof n.observations === 'string' && n.observations.startsWith('Lifted from Gary'))[0];
     assert.ok(reward, 'crib sheet reward');
     assert.doesNotMatch(reward.observations, /nobody ever acted on|reused admin password/);
@@ -158,7 +158,7 @@ test('10: slice 1 review fixes: the old wording is gone and the new is in', () =
     assert.ok(RAW.includes('left the old backup appliance in service'));
     assert.ok(!/Never rotated/.test(gary));
     assert.ok(gary.includes("I can't change it."));
-    assert.ok(gary.includes("The firmware won't let me change it."));
+    assert.ok(gary.includes("The vendor said never change it."));
     assert.ok(!RAW.includes('their inside man'));
     assert.ok(RAW.includes('their inside contact --'));
     const directory = textStarting("ST. CATHERINE'S -- CORRIDOR DIRECTORY");
