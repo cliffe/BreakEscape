@@ -130,6 +130,8 @@
     "ca20_copy_closed": false,
     "ca20_hotspot_used": false,
     "ca20_wifi_nudge": false,
+    "ca20_wifi_nudge_held": false,
+    "wifi_panel_open": false,
     "ca20_laptop_read": false,
     "ca20_ordered": false,
     "ca20_call_due": false,
@@ -909,7 +911,7 @@
             {"eventPattern": "global_variable_changed:ca20_ordered", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
             {"eventPattern": "global_variable_changed:ca20_call_ended", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
             {"eventPattern": "global_variable_changed:ca20_cafe_done", "condition": "value === true && globalVars.ca20_cafe_open === true", "bark": "That's your day. Back to the kiosk when you're ready."},
-            {"eventPattern": "global_variable_changed:ca20_wifi_nudge", "condition": "value === true && !globalVars.ca20_cafe_done && globalVars.ca20_wifi_pick === '' && !globalVars.ca20_hotspot_used && !globalVars.ca20_venue_accepted && !globalVars.ca20_copy_closed && !globalVars.ca20_copy_signed_in", "bark": "You still haven't got online. Your laptop's on your table."},
+            {"eventPattern": "global_variable_changed:ca20_wifi_nudge", "condition": "value === true && !globalVars.wifi_panel_open && !globalVars.ca20_cafe_done && globalVars.ca20_wifi_pick === '' && !globalVars.ca20_hotspot_used && !globalVars.ca20_venue_accepted && !globalVars.ca20_copy_closed && !globalVars.ca20_copy_signed_in", "bark": "You still haven't got online. Your laptop's on your table."},
             {"eventPattern": "global_variable_changed:ca20_cafe_warn", "condition": "value === true && !globalVars.ca20_cafe_done", "bark": "Time's nearly up. Finish what you're doing and head back."},
             {"eventPattern": "global_variable_changed:ca20_twin_guest", "condition": "value === true", "onceOnly": true, "completeTask": "plant_the_box"},
             {"eventPattern": "global_variable_changed:ca20_trap_done", "condition": "value === true && !globalVars.ca20_twin_guest", "onceOnly": true, "skipTask": "plant_the_box"},
@@ -924,7 +926,9 @@
             {"eventPattern": "global_variable_changed:ca20_cap_hit", "condition": "value === true && globalVars.ca20_call_due === true && !globalVars.ca20_call_ended", "bark": "Lorna still needs that call finished. Answer if she's ringing, or ring her back, then finish up at the kiosk."},
             {"eventPattern": "global_variable_changed:ca20_hotspot_used", "condition": "value === true && globalVars.ca20_cafe_open === true && globalVars.ca20_copy_closed === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "joined_copy_moved"}},
             {"eventPattern": "global_variable_changed:ca20_venue_accepted", "condition": "value === true && globalVars.ca20_cafe_open === true && globalVars.ca20_copy_closed === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "joined_copy_moved"}},
-            {"eventPattern": "network_joined", "condition": "data.apId === 'cafe_guest_ap' && globalVars.ca20_cafe_open === true && globalVars.ca20_copy_closed === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "joined_copy_moved"}}
+            {"eventPattern": "network_joined", "condition": "data.apId === 'cafe_guest_ap' && globalVars.ca20_cafe_open === true && globalVars.ca20_copy_closed === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "joined_copy_moved"}},
+            {"eventPattern": "global_variable_changed:ca20_wifi_nudge", "condition": "value === true && globalVars.wifi_panel_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_wifi_pick === '' && !globalVars.ca20_hotspot_used && !globalVars.ca20_venue_accepted && !globalVars.ca20_copy_closed && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_nudge_held": true}},
+            {"eventPattern": "global_variable_changed:wifi_panel_open", "condition": "value === false && globalVars.ca20_wifi_nudge_held === true && !globalVars.ca20_cafe_done && globalVars.ca20_wifi_pick === '' && !globalVars.ca20_hotspot_used && !globalVars.ca20_venue_accepted && !globalVars.ca20_copy_closed && !globalVars.ca20_copy_signed_in", "onceOnly": true, "barkDelay": 2500, "bark": "You still haven't got online. Your laptop's on your table."}
           ]
         },
         {
