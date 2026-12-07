@@ -1,5 +1,6 @@
 {
   "display_name": "Linux Fundamentals and Security Lab",
+  "playtest": "not_ready",
   "description": "Learn essential Linux command-line skills, remote administration via SSH, and basic penetration testing techniques. Your technical instructor will guide you through the fundamentals before you practice in a hands-on VM lab environment.",
   "difficulty_level": 1,
   "secgen_scenario": "labs/introducing_attacks/1_intro_linux.xml",

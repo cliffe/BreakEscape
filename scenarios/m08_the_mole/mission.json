@@ -1,5 +1,6 @@
 {
   "display_name": "The Mole",
+  "playtest": "not_ready",
   "description": "Someone inside SAFETYNET handed ENTROPY the Portland deployment before it was signed. Two agents are dead. Go back to headquarters and find the traitor among your own colleagues, quietly, before they vanish.",
   "difficulty_level": 2,
   "secgen_scenario": "break_escape/safetynet/m08_the_mole.xml",

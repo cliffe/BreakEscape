@@ -485,6 +485,7 @@ def check_scenario_directory_structure(erb_path)
       if missing_fields.any?
         issues << "❌ ERROR: mission.json is missing required fields: #{missing_fields.join(', ')}"
       end
+      issues.concat(check_playtest_readiness(mission))
       # scoring and endingCheck are checked once, by the objective wiring check (with the rendered data)
     rescue JSON::ParserError => e
       issues << "❌ ERROR: mission.json contains invalid JSON: #{e.message}"
@@ -500,6 +501,23 @@ end
 # value is an error (the engine would silently fall back to "tasks"). With the
 # rendered scenario, warn when a mode that only reaches 100 on conclusion has no
 # missionConclusion aim, since such a mission can never score 100.
+# mission.json "playtest": how far playtesters may go with an unreleased listing of this mission
+# (Hacktivity reads it). not_ready hides it from playtesters; draft shows it with an "Early draft"
+# badge and a warning before the start; ready shows a "Ready for playtest" badge. Missing means
+# not_ready, which Hacktivity also assumes for any other value, so an unknown value is an error.
+# Only the owner moves a mission to ready (AGENTS.md "Playtest readiness").
+PLAYTEST_LEVELS = %w[not_ready draft ready].freeze
+
+def check_playtest_readiness(mission)
+  return [] unless mission.key?('playtest')
+
+  level = mission['playtest']
+  return [] if PLAYTEST_LEVELS.include?(level)
+
+  ["❌ ERROR: mission.json 'playtest' is #{level.inspect}; it must be one of #{PLAYTEST_LEVELS.join(', ')} " \
+   "(leave it out for not_ready)"]
+end
+
 SCORING_MODES = %w[tasks partial_then_complete completion].freeze
 
 def check_mission_scoring(mission, json_data = nil)
