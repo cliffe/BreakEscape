@@ -18,6 +18,7 @@ VAR bed2_arrested = false
 VAR bed2_back = false
 VAR bed2_crisis_over = false
 VAR patient_bed2_deceased = false
+VAR bed2_failing = false // Synced scenario global: PX part B M11
 VAR ransom_decision_made = false
 VAR ward_recovering = false
 VAR paid_ransom = false
@@ -115,13 +116,17 @@ Ms Chen: Forty years I taught in Edinburgh and never once had to think about it.
         Ms Chen: Mr Pryce, and now Mrs Hargreaves. Both curtains are drawn. I watched it happen from here.
     - patient_bed2_deceased and not patient_bed4_deceased and not said_death_bed2:
         ~ said_death_bed2 = true
-        Ms Chen: Mrs Hargreaves has died. They have drawn her curtain. Mr Pryce is still breathing because of you.
+        Ms Chen: She was talking to me at midnight. Mr Pryce is still breathing because of you.
     - patient_bed4_deceased and not patient_bed2_deceased and not said_death_bed4:
         ~ said_death_bed4 = true
         Ms Chen: They have drawn Mr Pryce's curtain. I heard his alarm from start to finish.
     - bed2_crisis_over and bed2_arrested and not said_bed2_strike and not patient_bed2_deceased:
         ~ said_bed2_strike = true
-        Ms Chen: They brought Mrs Hargreaves back. I watched them do it. Please finish this quickly.
+        {bed2_failing:
+            Ms Chen: They got her back, but look at her colour. Sister keeps checking her and saying nothing.
+        - else:
+            Ms Chen: They brought Mrs Hargreaves back. I watched them do it. Please finish this quickly.
+        }
     - bed2_crisis_over and not said_bed2_strike and not patient_bed2_deceased:
         ~ said_bed2_strike = true
         {ward_nurse_ko:
@@ -131,7 +136,7 @@ Ms Chen: Forty years I taught in Edinburgh and never once had to think about it.
         }
     - not said_route and (paid_ransom or ghost_keys_used) and not patient_bed2_deceased and not patient_bed4_deceased:
         ~ said_route = true
-        Ms Chen: The screens are coming back all down the row. I can stop watching them for the nurses.
+        Ms Chen: I can stop watching the others for the nurses now.
     - not said_route and ransom_decision_made and ward_recovering and not patient_bed2_deceased and not patient_bed4_deceased:
         ~ said_route = true
         Ms Chen: Four more hours on paper, I'm told. I shall keep watching for them.

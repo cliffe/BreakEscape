@@ -6,6 +6,7 @@
 
 // Variables synced from globalVars by engine at call-open
 VAR paid_ransom = false
+VAR dr_kim_met = false // Synced scenario global
 VAR reeves_safe_opened = false // Synced: the player opened the Supervisor's Wall Safe with the cracker
 VAR exposed_hospital = false
 // Decision-weight: enacted ward outcome. ward_recovering distinguishes a fast recovery
@@ -177,7 +178,7 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
     Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. Her heart stopped before anyone found it.
     {bed2_back:
         {bed2_fate_settled():
-            Agent HaX: They got her back that night.
+            Agent HaX: They got her back, for a few hours.
         - else:
             Agent HaX: They got her back, and Mrs Hargreaves survived the arrest.
         }
@@ -220,7 +221,11 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 === ransom_paid_outcomes ===
 #speaker:agent_0x99
 
-Agent HaX: Dr Kim paid, on your word. Monitoring was back inside the hour.
+{dr_kim_met:
+    Agent HaX: Dr Kim paid, on your word. Monitoring was back inside the hour.
+- else:
+    Agent HaX: Dr Kim paid on your call from the console. Monitoring was back inside the hour.
+}
 
 Agent HaX: One patient in Bay B died in the night. She was critical before any of this started, and the coroner will say so.
 
@@ -487,7 +492,7 @@ Agent HaX: Next time we go into one of these, we look harder for the person hold
     -> q_ghost_identity
 * {lore_cryptosecure_found or lore_ghosts_manifesto_found} [What did the documents I brought out tell you?]
     -> q_evidence
-* {cover_burned and not asked_about_the_call} [Someone took my name off their system mid-job. I want to talk about that.]
+* {cover_burned and not asked_about_the_call} [Someone took my name off the books mid-job. I want to talk about that.]
     -> q_the_phone_call
 * {pin_cracker_found and not asked_about_cracker} [That PIN-cracker out of their kit in the server room -- has anyone looked at it?]
     -> q_pin_cracker
@@ -852,7 +857,11 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
     Agent HaX: You told Kim to pay, then found a way that didn't need paying. She went into that boardroom arguing for a cheque nobody had to write.
 }
 {advised_board_refuse and not paid_ransom:
-    Agent HaX: And you kept your word to Kim. You said you'd get the keys without paying, and you did.
+    {bed2_fate_settled():
+        Agent HaX: You kept your word to Kim. You got the keys without paying. It took longer than she'd staked on.
+    - else:
+        Agent HaX: And you kept your word to Kim. You said you'd get the keys without paying, and you did.
+    }
 }
 {advised_board_time:
     Agent HaX: You told Kim the decision wasn't yours to make and asked her for time instead. She went into that room and bought it.

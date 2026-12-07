@@ -72,7 +72,8 @@ VAR ransom_decision_made = false
 VAR paid_ransom = false
 VAR ghost_keys_used = false
 // local: each greeting plays once; gary_leaving silences the way-out pass through gary_news
-VAR gary_said_port17 = false
+VAR gary_said_port17 = false // Synced scenario global: PX part B M7, his bark on the pull
+VAR ward_recovering = false // Synced scenario global
 VAR gary_said_decision = false
 VAR gary_leaving = false
 
@@ -955,7 +956,7 @@ Gary Whitlock: Get out.
 - gave_keycard and ghost_clinical_cut and not gary_said_port17:
     ~ gary_said_port17 = true
     ~ hub_quiet = true
-    Gary Whitlock: Port seventeen. That lead was never mine, and it was sat in my cabinet.
+    Gary Whitlock: Port seventeen. I've been through the patch log twice. Nobody logged that lead.
 - gave_keycard and ransom_decision_made and paid_ransom and not gary_said_decision:
     ~ gary_said_decision = true
     ~ hub_quiet = true
@@ -967,7 +968,11 @@ Gary Whitlock: Get out.
 - gave_keycard and ransom_decision_made and not paid_ransom and not ghost_keys_used and not gary_said_decision:
     ~ gary_said_decision = true
     ~ hub_quiet = true
-    Gary Whitlock: They're restoring with my offline keys and nobody was paid. First time anyone's been glad I kept them.
+    {ward_recovering:
+        Gary Whitlock: My offline keys checking their own drive, host by host. Wish I'd thought of that.
+    - else:
+        Gary Whitlock: They're restoring with my offline keys and nobody was paid. First time anyone's been glad I kept them.
+    }
 }
 ->->
 

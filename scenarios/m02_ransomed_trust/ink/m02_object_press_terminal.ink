@@ -67,6 +67,7 @@ VAR bed2_arrested = false
 VAR bed2_arrest_known_at_decision = false
 VAR bed2_warning_seen = false
 VAR patient_bed2_deceased = false
+VAR bay_b_cr_death = false // Synced scenario global: PX part B M9, combined route's first Bay B death
 
 // Bed 2's fate is settled (she will die, whatever the timer's global says) when she had arrested
 // before the choice, the console showed the escrow warning, and the choice was not a fast restore.
@@ -160,7 +161,11 @@ One send, to the whole incident list: 43 other trusts and 14 press contacts. Eac
     {escrow:
         WARD STATUS · Bay B: 2 deteriorating, families called · Renal: one dialysis line failing, renal team called
     - else:
-        WARD STATUS · Bay B: 2 deteriorating, families called
+        {bay_b_cr_death:
+            WARD STATUS · Bay B: 1 died, 1 failing, family present
+        - else:
+            WARD STATUS · Bay B: 2 deteriorating, families called
+        }
     }
 }
 {bed4 != "" and bed2 != "":

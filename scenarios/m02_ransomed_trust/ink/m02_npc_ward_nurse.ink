@@ -48,6 +48,9 @@ VAR bed2_saved_at_bed = false
 VAR patient_bed2_deceased = false
 VAR ransom_decision_made = false
 VAR ward_recovering = false // Synced scenario global: a route has restored the wards
+VAR bed2_failing = false // Synced scenario global: PX part B M11
+VAR bed2_found_by_doyle = false // Synced scenario global: the ward found Bed 2's pump by hand after the port 17 pull
+VAR doyle_said_found = false
 
 // ===========================================
 // ENTRY
@@ -237,9 +240,26 @@ Sister Doyle: Two of us, manual obs every fifteen minutes, and a biro.
     ~ doyle_said_back = true
     {doyle_late_first:
         ~ doyle_late_first = false
-        Sister Doyle: That pump changed its own rate. Find out how. #complete_task:talk_to_ward_nurse
+        {bed2_failing:
+            Sister Doyle: We got her back. She's not holding her pressure. #complete_task:talk_to_ward_nurse
+        - else:
+            Sister Doyle: We got her back. If that pump changes its rate again, she won't come back twice. #complete_task:talk_to_ward_nurse
+        }
     - else:
-        Sister Doyle: That pump changed its own rate. Find out how.
+        {bed2_failing:
+            Sister Doyle: We got her back. She's not holding her pressure.
+        - else:
+            Sister Doyle: We got her back. If that pump changes its rate again, she won't come back twice.
+        }
+    }
+    ~ hub_quiet = true
+- not hub_quiet and bed2_found_by_doyle and not doyle_said_found:
+    ~ doyle_said_found = true
+    {doyle_late_first:
+        ~ doyle_late_first = false
+        Sister Doyle: We found her pump by hand. I'd have lost her by the next round. #complete_task:talk_to_ward_nurse
+    - else:
+        Sister Doyle: We found her pump by hand. I'd have lost her by the next round.
     }
     ~ hub_quiet = true
 }

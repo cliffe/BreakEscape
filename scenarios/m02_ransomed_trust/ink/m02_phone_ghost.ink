@@ -409,8 +409,7 @@ I publish the payment myself this time. By morning every board on my list will h
 #speaker:ghost
 
 {ward_recovering:
-    My own key drive and their offline keys, side by side.
-    I wrote down that nobody here would work that out in time, and I was wrong.
+    I had you down to pay, or to sit it out on paper. I didn't have you down for that.
 - else:
     You're doing it on their offline keys. Eight hours. I'll be watching the wards.
 }
