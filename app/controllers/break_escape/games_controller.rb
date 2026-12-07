@@ -2999,16 +2999,14 @@ module BreakEscape
     # keeps its limit; clone_card gets 8 KB (a saved card is at most 4 KB,
     # Game::MAX_SAVED_CARD_BYTES). PUT /sync_state keeps its own after-parse caps.
     CLONE_CARD_MAX_BODY_BYTES = 8 * 1024
-    # POST /inventory: one item per add or remove. Measured in inventory_size_cap_test with 150 items
-    # held: an add with 720 characters of note text is 1,427 bytes. The largest takeable item in any
-    # scenario is 5,311 bytes (sis03 coverage_decision_form), so the cap is about 24x that. Even the
-    # whole 150-note inventory as JSON is 108 KB. The widest legitimate body is update_saved_cards,
-    # whose stored list is capped at 64 KB (Game::MAX_SAVED_CARDS_BYTES). 128 KB covers both, about
-    # 90x an ordinary add. Production's nginx has no client_max_body_size set, so it applies its
-    # 1 MB default (owner, 2026-12-07): this cap is an eighth of that, so the game answers 413
-    # first and nginx only ever sees a body this cap would refuse anyway
-    # (inventory_body_nginx_test pins both sides).
-    INVENTORY_MAX_BODY_BYTES = 128 * 1024
+    # POST /inventory: one item per add or remove, but a client may send the whole inventory (round-2
+    # pick 6, owner: a player can hold over 100 items, so the cap must clear a realistic 150-item
+    # body). Largest takeable item in any scenario: 5,311 bytes (sis03 coverage_decision_form); a
+    # typical text item is about 2.4 KB (m10 notes), so 150 of them are about 360 KB, and the widest
+    # fixed body is update_saved_cards (64 KB, Game::MAX_SAVED_CARDS_BYTES). 512 KB clears 150 typical
+    # items with margin and is half of nginx's 1 MB default (production sets no client_max_body_size),
+    # so the game answers 413 before nginx would. inventory_body_nginx_test pins both sides.
+    INVENTORY_MAX_BODY_BYTES = 512 * 1024
     OVERSIZED_BODY_LIMITS = {
       'npc_frustration' => NPC_FRUSTRATION_MAX_BYTES,
       'clone_card' => CLONE_CARD_MAX_BODY_BYTES,
