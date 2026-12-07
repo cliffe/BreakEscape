@@ -160,7 +160,7 @@ const met = { spoke_to_player: true };
 const L_DEAD2 = C('Mrs Hargreaves has died. They have drawn her curtain. Mr Pryce is still breathing because of you.');
 const L_DEAD4 = C("They have drawn Mr Pryce's curtain. I heard his alarm from start to finish.");
 const L_DEADBOTH = C('Mr Pryce, and now Mrs Hargreaves. Both curtains are drawn. I watched it happen from here.');
-const L_FAST = C('The screens are back all down the row. I can stop watching them for the nurses.');
+const L_FAST = C('The screens are coming back all down the row. I can stop watching them for the nurses.');
 const L_ARREST = C('They brought Mrs Hargreaves back. I watched them do it. Please finish this quickly.');
 const L_FOUR = C("Four more hours on paper, I'm told. I shall keep watching for them.");
 const L_EIGHT = C("The nurse is still breathing for Mr Pryce by hand. I'm told it is eight more hours.");
@@ -293,7 +293,7 @@ test('R4 m1: the post-decision first_words choices set said_route, so the route 
         run(s);
         assert.equal(s.variablesState.said_route, true, `said_route after ${re}`);
         const next = again(s, 'hub');
-        assert.doesNotMatch(next.text, /I'm told|I shall keep watching for them|screens are back all down the row/);
+        assert.doesNotMatch(next.text, /I'm told|I shall keep watching for them|screens are (back|coming back) all down the row/);
     }
 });
 

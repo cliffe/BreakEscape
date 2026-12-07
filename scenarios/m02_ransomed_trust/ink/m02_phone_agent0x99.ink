@@ -83,6 +83,7 @@ VAR attacked_guard = false
 VAR guard_knocked_out = false
 // Ward 3 strike (S7a): synced global, true while Ghost's pump change is live. The nudge level is local.
 VAR bed2_crisis_live = false
+VAR entered_menu_in_crisis = false // set when a hint is opened from the hub: true if the strike was already live then
 VAR ghost_clinical_cut = false
 VAR crisis_nudge_level = 0
 VAR found_boardroom_code = false
@@ -174,6 +175,7 @@ Front desk first. Then Gary in IT.
     -> discuss_ideology
 
 + {flag_database_submitted and not offline_keys_recovered and not ransom_decision_made} [I need the offline backup keys]
+    ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_pin_safe
 
 + {board_coverup_email_found and not board_email_discussed} [I found the board's cover-up email]
@@ -183,6 +185,7 @@ Front desk first. Then Gary in IT.
     -> hint_vm
 
 + {flag_ssh_submitted and not hint_encoding_given and not ransom_decision_made} [I need help with encoding and decoding.]
+    ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_encoding
 
 + {cover_burned and not cover_restored and not reached_security_office and not cover_advice_given} [My booking's been pulled. What are my options?]
@@ -201,6 +204,7 @@ Front desk first. Then Gary in IT.
     -> field_guides
 
 + {dr_kim_met and not flag_ssh_submitted and not hint_lockpick_given} [Any tips for getting into the server room?]
+    ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_lockpick
 
 + {dr_kim_met and not flag_ssh_submitted and not hint_password_given} [How do I get Gary to cooperate?]
@@ -420,6 +424,9 @@ That email will matter at the comms relay.
 
 === hint_start ===
 #speaker:agent_0x99
+{dr_kim_met or cover_burned or flag_ssh_submitted:
+    -> support_hub
+}
 ~ hint_start_given = true
 
 Front desk, then through the ward to the offices.
@@ -439,6 +446,11 @@ Dr Kim's office is north of the handover room if you need her backing.
 === hint_lockpick ===
 #speaker:agent_0x99
 {hint_lockpick_given and flag_ssh_submitted:
+    -> support_hub
+}
+// Entry-only: a call left open here is sent to the hub when the strike starts, so its
+// topics are one tap away. Every answer below leaves for the hub, so it never re-runs.
+{bed2_crisis_live and not entered_menu_in_crisis:
     -> support_hub
 }
 ~ hint_lockpick_given = true
@@ -467,6 +479,9 @@ Get it from him, or take it off him. There's no other way past that reader.
 
 === hint_password ===
 #speaker:agent_0x99
+{flag_ssh_submitted:
+    -> support_hub
+}
 ~ hint_password_given = true
 
 Gary has spent six months being treated as an overhead. Don't be the fifth person tonight to walk in and treat him as one.
@@ -484,6 +499,9 @@ And whatever you do, don't ask how he let this happen. He'll hand you the card a
 
 === hint_vm ===
 #speaker:agent_0x99
+{flag_proftpd_submitted:
+    -> support_hub
+}
 ~ hint_vm_given = true
 
 The ProFTPD 1.3.3c backdoor. Remote code execution via a backdoor planted in the source code itself.
@@ -715,6 +733,9 @@ Module, payload, listener, and what to check once you're in. It's all there.
 
 === hint_encoding ===
 #speaker:agent_0x99
+{bed2_crisis_live and not entered_menu_in_crisis:
+    -> support_hub
+}
 ~ hint_encoding_given = true
 
 Encoding isn't encryption.
@@ -761,13 +782,20 @@ Four digits, and the code isn't in his procedures. It'll be a number that means 
 {offline_keys_recovered or ransom_decision_made:
     -> support_hub
 }
+{bed2_crisis_live and not entered_menu_in_crisis:
+    -> support_hub
+}
+-> ladder
+
+// The answers loop here, below the guards, so an answer never re-runs them.
+= ladder
 + {not pin_hint_narrowed} [Narrow it down for me.]
     ~ pin_hint_narrowed = true
     Probably a year. Look at what the hospital puts up on its walls.
-    -> hint_pin_safe_choices
+    -> ladder
 + {pin_hint_narrowed} [Just tell me where.]
     The founding plaque by the main doors in reception. Try the year on it.
-    -> hint_pin_safe_choices
+    -> ladder
 + [I've already found a clue]
     Then try it.
     -> support_hub
@@ -788,8 +816,12 @@ Four digits, and the code isn't in his procedures. It'll be a number that means 
     {offline_keys_recovered:
         You have the offline keys. That's eight hours to the wards on its own. Ghost's key drive from the lockbox would make it four.
     - else:
-        Right now the console takes a restore manifest and a ransom payment, and that's all.
-    The offline keys in the emergency store safe are what give you a choice.
+        {ghost_deal_accepted:
+            The console will take Ghost's keys or a payment. The offline keys would give you a route that owes Ghost nothing.
+        - else:
+            Right now the console takes a restore manifest and a ransom payment, and that's all.
+            The offline keys in the emergency store safe are what give you a choice.
+        }
     }
 }
 
@@ -809,7 +841,7 @@ Paying is faster, and it pays them. Doing it yourself is slower, and it doesn't.
     What I'll say: don't let Ghost's framing decide it for you. They designed this dilemma. Don't let them own your answer.
     -> support_hub
 
-+ [Is there a third option?]
++ {not ghost_deal_accepted} [Is there a third option?]
     {ghost_offer_made:
         Ghost offered you one: free keys, in exchange for publishing the evidence.
         Fast, and they get no money. But the keys stay Ghost's, and whatever they unlock, Ghost can reach again.

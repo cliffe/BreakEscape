@@ -395,6 +395,7 @@ Bundle cleared from this relay.
 
 // Either finish the mission here, or hand the ending to Reeves' ambush.
 === close_decision ===
+#set_global:relay_closed:true
 {insider_identified or insider_confronted or night_security_supervisor_ko:
     ~ mission_complete = true
     #set_global:mission_complete:true

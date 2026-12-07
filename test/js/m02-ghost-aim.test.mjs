@@ -144,7 +144,7 @@ test('9: ghost_states_terms makes the offer before the choices', () => {
 test('10: M1 lead pulled with no strike falls to the start-on-the-wards line', () => {
     const t = run('ransom_demand', { ghost_clinical_cut: true, bed2_pump_hijacked: false }).text;
     assert.ok(t.includes('I start on the wards'), t);
-    assert.ok(!t.includes('You saw what happened to one patient'));
+    assert.ok(!t.includes('what happened to one patient') && !t.includes('what I did to one patient'));
 });
 
 test('11: M2 a first call reopened after the decision lands in the post-decision call', () => {
@@ -171,7 +171,7 @@ test('12: m2 the ECMO choice is not offered once Mrs Hargreaves has died', () =>
     assert.ok(alive.choices.some(c => c.includes('ECMO')), alive.choices.join('|'));
     const dead = run('start', { patient_bed2_deceased: true });
     assert.ok(!dead.choices.some(c => c.includes('ECMO')), dead.choices.join('|'));
-    assert.equal(dead.choices.length, 2);
+    assert.equal(dead.choices.length, 2 + 1);  // the two voiced replies and "I've heard enough of this."
 });
 
 test('13: m5 "You\'ve had my voice all night" only when the player has heard Ghost', () => {
@@ -180,4 +180,30 @@ test('13: m5 "You\'ve had my voice all night" only when the player has heard Gho
     const unheard = run('on_recovery_console', {}).text;
     assert.ok(!unheard.includes('had my voice all night'));
     assert.ok(unheard.includes('For this, you can look at me.'));
+});
+
+test('14: A56 the strike line says what Ghost did, not what the player saw', () => {
+    const t = run('ransom_demand', { ghost_clinical_cut: true, bed2_pump_hijacked: true }).text;
+    assert.ok(t.includes('You know what I did to one patient tonight.'), t);
+    assert.ok(!t.includes('You saw'), t);
+});
+
+test('15: A57 the first call and the threat reply each offer a quick way out', () => {
+    for (const [knot, picks] of [['start', []], ['player_threatens', []]]) {
+        const o = run(knot, { ghost_contacted_player: false }, { picks });
+        const i = o.choices.findIndex(c => c.includes("I've heard enough of this."));
+        assert.ok(i >= 0, `${knot}: ${o.choices.join('|')}`);
+        o.s.ChooseChoiceIndex(i);
+        const lines = []; while (o.s.canContinue) { lines.push(o.s.Continue().trim()); }
+        assert.ok(lines.join(' ').includes("I'm the one part of this hospital that's still up."), lines.join('|'));
+        assert.equal(o.s.currentChoices.length, 0);
+    }
+});
+
+test('16: A58 Ghost names the way-back-in price before the keys choice', () => {
+    const o = run('ghost_states_terms');
+    assert.ok(o.text.includes('The keys are mine, so I keep a way back into your network.'), o.text);
+    assert.ok(wc('The keys are mine, so I keep a way back into your network. I\'d rather you heard that from me.') <= 25);
+    assert.ok(o.choices.some(c => c.includes('I accept')));
+    assert.ok(o.text.indexOf('way back into your network') > o.text.indexOf('nobody on their wards dies waiting'));
 });

@@ -1,21 +1,21 @@
 {
-  "key": "409ff73d59f222d4a20145735fafd9a8",
+  "key": "ac04c08ed0984e02a3891a99726c061c",
   "npc": "ghost",
-  "text": "And you'll have worked out the rest by now. My keys, my doors.",
+  "text": "And you know what the keys cost. I can get back in.",
   "voice": "Iapetus",
   "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m02_ransomed_trust",
   "source": "generate",
-  "generated": "2026-12-05",
-  "recorded_at": "2026-12-05T05:14:44Z",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T22:56:42Z",
   "voice_fx": {
     "preset": "entropy-comms",
     "recipe": "entropy-comms-b-2026-11-24",
-    "clean": "clean/409ff73d59f222d4a20145735fafd9a8.mp3",
-    "clean_md5": "d4192f8a656a1b8c29ed415b8cfb7c00",
-    "baked_md5": "0697da68c0a775ab78aaefc97d025fed",
-    "baked": "2026-12-05"
+    "clean": "clean/ac04c08ed0984e02a3891a99726c061c.mp3",
+    "clean_md5": "89ca3769621a05af206d2421f8e8fd17",
+    "baked_md5": "596f0e73db8729dd5324a6de41800026",
+    "baked": "2026-12-06"
   }
 }

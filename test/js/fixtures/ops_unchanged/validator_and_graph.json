@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "da2c8b311fa6ec70587b02891f5fa0bdfd25fc2894dedb89ff07ca21728a2447",
+      "sourceHash": "42656c23610c2a435eb62d9ceff42f95c23bb03e0487f551f6e5608b567442cc",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5715,7 +5715,7 @@
         "Checking ink files...",
         "⚠️ Found 1 ink file warning(s):",
         "",
-        "1. 💡 SUGGESTION: 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink' lines 428, 430: 'Status:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
+        "1. 💡 SUGGESTION: 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink' lines 429, 431: 'Status:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
         "⚠️ WARNING: 1 dialogue lint finding(s)",
@@ -5736,7 +5736,7 @@
         "",
         "5. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 3 eventMappings for 'global_variable_changed:cover_restored' (indices 41, 60, 61), of which onceOnly handler(s) at index 41 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "6. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 2 eventMappings for 'objective_task_completed:submit_ghost_log_flag' (indices 50, 59), of which onceOnly handler(s) at index 50, 59 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "6. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 4 eventMappings for 'objective_task_completed:submit_ghost_log_flag' (indices 50, 59, 118, 119), of which onceOnly handler(s) at index 50, 59, 118, 119 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "7. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 2 eventMappings for 'global_variable_changed:insider_evidence_partial' (indices 54, 55), of which onceOnly handler(s) at index 54, 55 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
