@@ -293,3 +293,44 @@ test('the ask follows the long Trust bark: one eligible follow-up per event in e
         for (const m of re) assert.equal(m.delayMs, 5500);
     }
 });
+
+// Write order on each call outcome: Agnieszka's closing bark fires on kit_ca07_done and needs a choice already
+// recorded, so every writer of done must leave the choice set first (the backstop timer used to write done with '').
+test('the call choice is written before kit_ca07_done on every outcome, so the closing bark plays once', () => {
+    const graham = npc(sc, 'kit_graham_whitfield');
+    const host = npc(sc, 'agnieszka_duda');
+    const timer = (id) => sc.timers.find((t) => t.id === id);
+    const doneWriters = (n) => n.eventMappings.filter((m) => m.setGlobal && 'kit_ca07_done' in m.setGlobal);
+    // ringback: the choice change is the trigger, 4 s later done
+    const ringback = doneWriters(graham).find((m) => m.eventPattern === 'global_variable_changed:kit_ca07_call_choice');
+    assert.equal(holds(ringback, { kit_ca07_out: true, kit_ca07_call_choice: 'ringback' }, 'ringback'), true);
+    assert.equal(ringback.delayMs, 4000);
+    // pay / silent / any other answer, and closing the chat while 'asked': choice change, then moved (8 s), then done (5 s)
+    const moved = graham.eventMappings.find((m) => m.setGlobal?.kit_ca07_moved === true);
+    assert.equal(moved.eventPattern, 'global_variable_changed:kit_ca07_call_choice');
+    for (const v of ['pay', 'silent']) assert.equal(holds(moved, { kit_ca07_out: true, kit_ca07_call_choice: v }, v), true, v);
+    assert.equal(holds(moved, { kit_ca07_out: true, kit_ca07_call_choice: 'asked' }, 'asked'), false, 'asked is not an answer');
+    const close = graham.eventMappings.find((m) => m.eventPattern === 'conversation_closed:kit_graham_whitfield');
+    assert.deepEqual(close.setGlobal, { kit_ca07_call_choice: 'silent' });
+    // never answered: t_tail lapses the choice to silent 40 s before the ask-based done timer
+    const tail = timer('kit_ca07_t_tail'), done = timer('kit_ca07_t_done'), out = timer('kit_ca07_t_done_out');
+    assert.equal(tail.startOnGlobal, done.startOnGlobal);
+    assert.ok(tail.delayMs < done.delayMs);
+    assert.deepEqual(tail.setGlobal, { kit_ca07_call_choice: 'silent' });
+    // an answer still 'asked' when done lands is turned into silent by the done mapping, and the bark accepts 'asked'
+    assert.equal(holds(graham.eventMappings.find((m) => m.setGlobal?.kit_ca07_call_choice === 'silent' && m.eventPattern === 'global_variable_changed:kit_ca07_done'), { kit_ca07_out: true, kit_ca07_call_choice: 'asked' }), true);
+    // the backstop (never asked) writes done with the choice still '' BY DESIGN (ask-cue.test.mjs): no call was heard, so no closing bark.
+    // Known gap: if the ask only lands after the backstop (the ask waits until it is perceivable), the choice is set after done and
+    // neither closing bark plays, because the bark mappings listen on done only. Fixing that needs an owner call (see the handover).
+    assert.deepEqual(Object.keys(out.setGlobal), ['kit_ca07_done']);
+    assert.equal(out.condition.includes("kit_ca07_asked !== true"), true);
+    for (const [name, st] of Object.entries({ trust: STATES.trust, caught: STATES.caught, caughtMissedEmail: { ...STATES.caught, kit_key_caught: false } })) {
+        for (const outcome of ['silent', 'ringback', 'pay', 'asked']) {
+            const g = { kit_ca07_out: true, ...st, kit_ca07_call_choice: outcome };
+            const barks = fires(host, 'global_variable_changed:kit_ca07_done', g).filter((m) => m.bark);
+            assert.equal(barks.length, 1, `${name}/${outcome}: one closing bark when done lands`);
+        }
+        const backstop = { kit_ca07_out: true, ...st, kit_ca07_call_choice: '' };
+        assert.equal(fires(host, 'global_variable_changed:kit_ca07_done', backstop).filter((m) => m.bark).length, 0, `${name}: backstop done with no choice stays silent`);
+    }
+});
