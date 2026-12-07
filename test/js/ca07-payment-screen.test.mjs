@@ -48,12 +48,12 @@ test('the host mapping is on the step-away, once, and last in the list', () => {
     }
     const tail = host.eventMappings.slice(-2);
     assert.deepEqual(tail, wireMappings, 'appended last');
-    assert.equal(fired(CASES[0][1], false), false, 'a false step-away does nothing');
+    assert.equal(fired({ ...CASES[0][1], kit_ca07_out: true }, false), false, 'a false step-away does nothing');
 });
 
 test('it fires for exactly the cases where the money went', () => {
-    for (const [name, g, went] of CASES) assert.equal(fired(g), went, name);
-    for (const [, g] of CASES) assert.ok(wireMappings.filter((m) => holds(m, g)).length <= 1, 'cases are exclusive');
+    for (const [name, g, went] of CASES) assert.equal(fired({ ...g, kit_ca07_out: true }), went, name);
+    for (const [, g] of CASES) assert.ok(wireMappings.filter((m) => holds(m, { ...g, kit_ca07_out: true })).length <= 1, 'cases are exclusive');
 });
 
 test('the twin has no step-away and no payment screen', () => {

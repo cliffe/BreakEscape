@@ -474,7 +474,7 @@
     "ca07_call_on_hold": {
       "noRearmKeys": ["chg_ca07_there_sets_ca07_asked_trusted"],
       "tailKeys": ["chg_out_trusted", "chg_ca07_there_knot_ca07_call_trusted", "chg_ca07_there_sets_ca07_asked_trusted"],
-      "_note": "ca07 colleague request (WAVE6_BUILD.md s5). Graham has Ravinder on hold: the phone app shows Ravinder's saved mobile, and Ashcarr Haulage have changed bank and must be paid today. The room teaches that the number on an incoming call can be faked. Wrong or no answer: Agnieszka (host, row 8) says Ravinder has rung her too, knew about Ashcarr and wants his salary paid somewhere new, and the PC shows the payment sent (moved). Right answer (ringback): done after 4 s. Graham is frozen on needs and never suspended; Gwen is suspended and walked to her post (3, 3). No mapping reads her arrival.",
+      "_note": "ca07 colleague request (WAVE6_BUILD.md s5). Graham has Ravinder on hold: the phone app shows Ravinder's saved mobile, and Ashcarr Haulage have changed bank and must be paid today. The room teaches that the number on an incoming call can be faked. Wrong or no answer: Agnieszka (host, row 8) says Ravinder has rung her too, knew about Ashcarr and wants his salary paid somewhere new, and the PC shows the payment sent (moved). Right answer (ringback): done after 4 s. Graham is frozen on needs and never suspended; Gwen is suspended and walked to her post (3, 3). No mapping reads her arrival. Payment screen: when the learner steps away having let the £18,400 go (trusted the voicemail, or caught it but let the email through: the cases of done_trusted_bark and done_missed_email_bark), the last two host mappings (chg_ca07_out_wire_sent, chg_ca07_out_wire_sent_email, one per case because the safe condition evaluator has no ||) set kit_ca07_wire_sent, which reveals kit_ca07_payment_screen, a text_file (existing text-file reader and sprite) with a payment-sent confirmation from the invented Calderpay Business (PayMate is a real payments firm, BrightPay a real payroll firm, so neither is used). Appended last: the server keys the host list by index.",
       "globals": {
         "kit_ca07_there": false,
         "kit_ca07_asked": false,
@@ -564,7 +564,8 @@
           "revealOnGlobal": "kit_ca07_wire_sent",
           "position": {
             "x": 3.90625,
-            "y": 7.125
+            "y": 7.125,
+            "elevation": 26.6
           },
           "observations": "A payment confirmation, open on the finance screen.",
           "text": "CALDERPAY BUSINESS\nPayment sent\n\nTo: Leeds site agent (new payee, added today)\nAmount: £18,400.00\nReference: Leeds site deposit\nSent: 15:47 today\nSent by: Finance inbox\nApproved by: no second approver\n\nThis payment has left the account. It can't be cancelled from here."
@@ -681,17 +682,15 @@
         },
         {
           "_kitKey": "chg_ca07_out_wire_sent",
-          "_note": "The £18,400 has gone when the learner stepped away having trusted the voicemail. The payment confirmation appears on the finance desk then, as Graham's call comes in, so the cost shows in the room before any bark. Same cases as done_trusted_bark and done_missed_email_bark. Conditions are '&&' only (npc-manager safeEvaluateCondition has no '||'), so there is one mapping per case. Appended last (the server keys the host list by index).",
           "eventPattern": "global_variable_changed:kit_ca07_out",
-          "condition": "value === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
+          "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
           "onceOnly": true,
           "setGlobal": { "kit_ca07_wire_sent": true }
         },
         {
           "_kitKey": "chg_ca07_out_wire_sent_email",
-          "_note": "The £18,400 has gone when the learner stepped away having caught the voicemail but let the email through. The payment confirmation appears on the finance desk then, as Graham's call comes in, so the cost shows in the room before any bark. Same cases as done_trusted_bark and done_missed_email_bark. Conditions are '&&' only (npc-manager safeEvaluateCondition has no '||'), so there is one mapping per case. Appended last (the server keys the host list by index).",
           "eventPattern": "global_variable_changed:kit_ca07_out",
-          "condition": "value === true && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught !== true",
+          "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught !== true",
           "onceOnly": true,
           "setGlobal": { "kit_ca07_wire_sent": true }
         }
