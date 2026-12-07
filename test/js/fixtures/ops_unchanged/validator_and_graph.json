@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "855a61e08f917fd0853dc98cf65e60c07c63378124b8b8b194615c31f002a1eb",
+      "sourceHash": "cdf4644938314f21ab139aa80bf38ead062ec7dd5707838f03e395efd85e4236",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5724,7 +5724,7 @@
         "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:115  choice looks non-verbal; allowed  | ...",
         "",
         "Checking objective task wiring...",
-        "⚠️ Found 33 objective wiring warning(s):",
+        "⚠️ Found 34 objective wiring warning(s):",
         "",
         "1. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 8 eventMappings for 'objective_task_completed:make_ransom_decision' (indices 0, 1, 2, 3, 74, 75, 76, 77), of which onceOnly handler(s) at index 74, 75, 76, 77 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
@@ -5788,9 +5788,11 @@
         "",
         "31. ⚠️ WARNING: NPC 'roaming_ward_nurse' (room 'hospital_ward') has 3 eventMappings for 'room_entered:hospital_ward' (indices 6, 8, 11), of which onceOnly handler(s) at index 6 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "32. ⚠️ WARNING: NPC 'night_security_supervisor' (room 'conference_room') has 3 eventMappings for 'room_entered:conference_room' (indices 3, 4, 5), of which onceOnly handler(s) at index 3, 5 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "32. ⚠️ WARNING: NPC 'night_security_supervisor' (room 'conference_room') has 2 eventMappings for 'global_variable_changed:awaiting_ambush' (indices 0, 6), of which onceOnly handler(s) at index 0, 6 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "33. ⚠️ WARNING: NPC 'security_guard_patrol' (room 'office_corridor') has 2 eventMappings for 'room_entered:office_corridor' (indices 2, 4), of which onceOnly handler(s) at index 2, 4 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "33. ⚠️ WARNING: NPC 'night_security_supervisor' (room 'conference_room') has 3 eventMappings for 'room_entered:conference_room' (indices 3, 4, 5), of which onceOnly handler(s) at index 3, 5 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "",
+        "34. ⚠️ WARNING: NPC 'security_guard_patrol' (room 'office_corridor') has 2 eventMappings for 'room_entered:office_corridor' (indices 2, 4), of which onceOnly handler(s) at index 2, 4 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "",
         "Checking room layout geometry...",
@@ -5807,7 +5809,7 @@
         "",
         "1. ⚠️ WARNING: 'rooms/office_corridor/npcs[0]/eventMappings[0]' is a person-chat cutscene without 'onceOnly: true'. Cutscenes typically should only trigger once. Add 'onceOnly: true' unless you want the cutscene to repeat",
         "2. ⚠️ WARNING: 2 items all point to the same unlock target 'vm_launcher_rooting_for_a_win' — multiple solution paths exist. Sources: [rooms/it_department/objects[6], startItemsInInventory[2]]. If one path is intentionally optional, add puzzle_graph_optional: true to that item. Otherwise this may allow players to bypass a challenge.",
-        "3. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 8 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
+        "3. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 9 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
         "4. ✅ GOOD PRACTICE: Scenario uses globalVarOnKO on NPCs — global variables are set when NPCs are knocked out, enabling event-driven story progression. Ensure all referenced variables are in globalVariables.",
         "5. ✅ GOOD PRACTICE: Scenario uses timedConversation.skipIfGlobal — the opening briefing will not replay when the player resumes the scenario.",
         "6. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
@@ -5849,7 +5851,7 @@
         "ℹ Desk boxes: legacy in 13 map(s) (room_hospital_hall, room_hospital_hall_waiting, room_hospital_hall_ward, room_hospital_meeting, room_hospital_office_cto, room_hospital_office_it, room_hospital_office_security, room_hospital_reception, room_hospital_servers, room_hospital_staff, room_hospital_storage_1x1gu, room_hospital_waiting_1x1gu, room_hospital_ward); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 4 errors (0 known), 40 warnings",
+        "Result: 4 errors (0 known), 41 warnings",
         ""
       ],
       "graphExit": 0,
@@ -7295,6 +7297,13 @@
       ],
       "reason": "m02 coherence R2 text edits (e55d807024)",
       "date": "2026-12-05"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 appended Reeves ambush safeguard mapping (633e53dd8f)",
+      "date": "2026-12-07"
     }
   ]
 }
