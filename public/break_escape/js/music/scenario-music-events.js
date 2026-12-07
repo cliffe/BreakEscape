@@ -312,6 +312,8 @@ function playEntry(entry, data) {
     // screen in front of a player who was simultaneously being told they were
     // not finished.
     const hasEnding = !!(entry.credits?.length || entry.closingCard);
+    // The credits are starting: the ending is committed whatever came before it (hostile NPCs stand down)
+    if (hasEnding) { try { window.endingCheck?.commit?.('credits'); } catch (e) { console.warn(`${TAG} ending commit failed:`, e); } }
     // Phone calls plan 2.3 row 28: the ringer closes only once the server agrees the mission
     // concluded (the two `result.concluded` branches below). A refusal leaves the player
     // playing, so calls must still ring.

@@ -2531,6 +2531,7 @@ export class ObjectivesManager {
     // request) must not show again. A reload replay passes replay:true on a fresh page, so it is not held.
     if (this._conclusionHandled && !replay) return;
     this._conclusionHandled = true;
+    try { window.endingCheck?.commit?.('concluded'); } catch (e) { /* the stand-down is best effort */ }
     this._pendingConclusionTaskId = null; // a held replay has nothing left to show
 
     // The server has concluded the mission: stop the retry clock, so a late "Task Complete"

@@ -120,6 +120,28 @@ export function endingCheckEnabled(config = win()?.breakEscapeConfig) {
     return true;
 }
 
+// The ending is committed (the stand-down of hostile NPCs, npc-attack-guard.js endingStoodDown).
+// Set the moment the player commits: "End the mission now", an ending_check choice or tag that
+// goes ahead (with or without a question), a held ending that runs, the credits starting or the
+// server concluding the mission. NEVER on "Keep going". A saved, non-declared global like the
+// two above, so a reload during the debrief or credits is still stood down. It is not cleared
+// by anything: an ending does not un-happen. The `reason` is kept for logs and tests.
+export const COMMITTED_GLOBAL = '__ending_committed';
+
+/** Record that the ending is committed (idempotent). Returns true the first time. */
+export function commitEnding(reason = 'ending') {
+    const g = win()?.gameState?.globalVariables;
+    if (!g || g[COMMITTED_GLOBAL]) return false;
+    g[COMMITTED_GLOBAL] = String(reason);
+    console.log(`[ending-check] ending committed (${reason}): hostile NPCs stand down`);
+    return true;
+}
+
+/** Whether the ending is committed: the saved global, or a game that loaded already concluded. */
+export function endingCommitted(config = win()?.breakEscapeConfig) {
+    return !!win()?.gameState?.globalVariables?.[COMMITTED_GLOBAL] || !!config?.missionConcludedAt;
+}
+
 const confirmed = new Set();   // task ids the player has agreed to leave open (this session)
 // ...and the same ids kept in the saved globals, so a reload between the agreement and the
 // credits does not ask again (PHYSICAL_PENTEST_FEEDBACK_PLAN_ENGINE.md 8b, review R2 n13).
@@ -202,7 +224,7 @@ export function registerHoldRebuilder(reason, fn) {
 export function _resetEndingCheck() {
     confirmed.clear();
     const g = win()?.gameState?.globalVariables;
-    if (g) { delete g[CONFIRMED_GLOBAL]; delete g[CA_CLOSED_GLOBAL]; delete g[CA_RELEASED_GLOBAL]; }
+    if (g) { delete g[CONFIRMED_GLOBAL]; delete g[CA_CLOSED_GLOBAL]; delete g[CA_RELEASED_GLOBAL]; delete g[COMMITTED_GLOBAL]; }
     held = null;
     watching = false;
     showing = null;
@@ -281,7 +303,7 @@ export function nudgeEndingCheck() {
  * @param {Object} [deps]  test seams: { manager, config }
  */
 export function confirmEnding(opts = {}, deps = {}) {
-    if (!endingNeedsAnswer(deps)) return Promise.resolve(true);
+    if (!endingNeedsAnswer(deps)) { commitEnding(opts.reason || 'ending'); return Promise.resolve(true); }
     const open = openOptionalObjectives(deps.manager);
     if (showing) return showing;
     if (typeof document === 'undefined') return Promise.resolve(true);
@@ -299,6 +321,7 @@ export function confirmEnding(opts = {}, deps = {}) {
             if (endNow) {
                 confirmTasks(open.map((o) => o.taskId));
                 writeHeldRecord(null);
+                commitEnding(opts.reason || 'end-now');
             }
             console.log(`[ending-check] ${opts.reason || 'ending'}: ${endNow ? 'end now' : 'keep going'} (${open.length} open)`);
             resolve(endNow);
@@ -366,6 +389,7 @@ export function endHeldEnding() {
     writeHeldRecord(null);   // the hold is spent: a reload now must not restore it
     // The player asked to end it (or nothing optional is left): do not ask a second time.
     if (!isCaReason(reason)) confirmTasks(openOptionalObjectives().map((o) => o.taskId));
+    if (!isCaReason(reason)) commitEnding(`held-${reason}`);
     console.log(`[ending-check] ending the held ${reason} ending`);
     try {
         const out = proceed();
@@ -905,6 +929,8 @@ function openModal(open, done, copy = null) {
 if (typeof window !== 'undefined') {
     window.endingCheck = {
         confirm: confirmEnding,
+        commit: commitEnding,
+        committed: endingCommitted,
         hold: holdEnding,
         hasHeld: hasHeldEnding,
         endHeld: endHeldEnding,

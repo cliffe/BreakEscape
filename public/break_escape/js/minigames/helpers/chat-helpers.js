@@ -36,7 +36,11 @@ export async function confirmEndingBeforeChoice(tags, checker = (typeof window !
         checker.nudge?.();
         return false;
     }
-    if (typeof checker.needsAnswer === 'function' && !checker.needsAnswer()) return true;
+    if (typeof checker.needsAnswer === 'function' && !checker.needsAnswer()) {
+        // Nothing to ask: the choice that starts the debrief goes ahead, so the ending is committed
+        checker.commit?.('choice');
+        return true;
+    }
     return !!(await checker.confirm({ reason: 'choice' }));
 }
 
