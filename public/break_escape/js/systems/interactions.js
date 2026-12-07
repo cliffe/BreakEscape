@@ -2320,8 +2320,8 @@ export function handleObjectInteraction(sprite) {
                     const { body, title } = gameDisplayParts(data, sprite, resolvedObservations,
                         data.readable ? resolvedText : null);
                     window.gameDisplay(body, title, { html: true });
-                } else {
-                    window.gameAlert(message.trim() || data.name || sprite.name || '', 'info', data.name, 5000);
+                } else if (message.trim()) {
+                    window.gameAlert(message.trim(), 'info', data.name, 5000);
                 }
             }
         };
@@ -2413,9 +2413,10 @@ export function handleObjectInteraction(sprite) {
             const { body, title } = gameDisplayParts(data, sprite,
                 toastObs(resolvedObservations, resolvedText), resolvedText);
             window.gameDisplay(body, title, { html: true });
-        } else {
-            // whole: a readable object's text is never cut to the phone's two lines
-            window.gameAlert(message.trim() || data.name || sprite.name || '', 'info', data.name, 5000,
+        } else if (message.trim()) {
+            // whole: a readable object's text is never cut to the phone's two lines.
+            // No authored observation or text: nothing is shown (the name alone is not a description).
+            window.gameAlert(message.trim(), 'info', data.name, 5000,
                 data.readable && resolvedText ? { whole: true } : undefined);
         }
     }
