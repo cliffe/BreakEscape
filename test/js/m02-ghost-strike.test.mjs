@@ -1465,7 +1465,7 @@ const byText = (owner, re, pattern) => {
 const HX = {
     ninety: byText(HAX, /^Ninety seconds on Bed 2/),
     arrestOff: byText(HAX, /^Ward 3 radioed\. Bed 2 has arrested/),
-    again: byText(HAX, /^Ward's radioed again\. Her pressure/),
+    again: byText(HAX, /^Ward's radioed\. Her pressure/),
     pumpByPump: byText(HAX, /^Ward's radioed\. Doyle's going pump by pump/),
     decidedOn: byText(HAX, /^Ghost had cut her blood-pressure drug to a tenth\.$/),
     bayBoff: byText(HAX, /^Ward 3 just rang\. Bay B's lost the first of the two/),
@@ -1634,4 +1634,19 @@ test('R1 M5: the W1 list covers every room, so in_hospital_ward is cleared on ev
         assert.equal(m[0].setGlobal.in_hospital_ward, r === 'hospital_ward', r);
     }
     assert.equal(maps.length, rooms.length, 'no mapping for a room that does not exist');
+});
+
+test('R2 m3: Ghost\'s two reworded decision texts are pinned with their conditions', () => {
+    const maps = findAll(NPCS[GHOST].eventMappings, n => n && n.sendTimedMessage && n.eventPattern === 'objective_task_completed:make_ransom_decision');
+    const pin = (message, truths, falses) => {
+        const m = maps.filter(x => x.sendTimedMessage.message === message);
+        assert.equal(m.length, 1, `one mapping sends "${message}"`);
+        for (const g of truths) assert.equal(evalCond(m[0].condition, { ...DEFAULTS, ...g }), true, JSON.stringify(g));
+        for (const g of falses) assert.equal(evalCond(m[0].condition, { ...DEFAULTS, ...g }), false, JSON.stringify(g));
+    };
+    pin('You\'ve used my keys. Now send what you promised.',
+        [{ ghost_keys_used: true, paid_ransom: false }], [{ ghost_keys_used: false }, { ghost_keys_used: true, paid_ransom: true }]);
+    pin('Mrs Hargreaves had arrested before you chose. Eight hours is too long for her.',
+        [{ bed2_arrested: true, ghost_keys_used: false, ward_recovering: false, paid_ransom: false }],
+        [{ bed2_arrested: false }, { bed2_arrested: true, ward_recovering: true }, { bed2_arrested: true, ghost_keys_used: true }]);
 });

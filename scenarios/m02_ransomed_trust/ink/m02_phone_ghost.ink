@@ -519,7 +519,7 @@ You came in the way I did. That backdoor has been there since 2010.
     -> intro_choices
 }
 
-I have had a listening post on this network for six weeks. Tonight I have had it on you. Every terminal, every room.
+Tonight it has watched you. Every terminal, every room.
 
 Gary Whitlock. Dr. Kim. The ward nurse with the paper charts.
 

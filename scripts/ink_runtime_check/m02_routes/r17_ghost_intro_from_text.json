@@ -23,7 +23,7 @@
    ],
    "notSaid": [
     "You found it.",
-    "I have had a listening post"
+    "Tonight it has watched you"
    ]
   },
   {
@@ -47,11 +47,12 @@
   },
   {
    "said": [
-    "I have had a listening post",
+    "Tonight it has watched you",
     "[choice] What do you want from me?"
    ],
    "notSaid": [
-    "I put a box on this network"
+    "I put a box on this network",
+    "listening post"
    ]
   },
   {
