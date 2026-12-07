@@ -427,7 +427,11 @@ Holds only the two **discovery** tasks. The naming payoff lives in the next aim 
 - [ ] Val's notebook is reachable whichever Reeves question is asked first, lands in the notepad and fires `insider_evidence_partial`
 - [ ] Bernie's Reeves breadcrumb (`observe_stranger` → `reeves_hours` → `reeves_confirmed`)
 - [ ] Kim's `fire_drill` knot and Val's drill question as entries into the insider thread
-- [ ] Kim's Safe (PIN 1987) → Zero Day Syndicate Invoice (`lore_zds_invoice_found`)
+- [ ] Kim's Safe (PIN 1987) holds the WhiteHat Security sales letter only (picking it up sets `whitehat_survey_found`, HaX texts once). The Zero Day invoice is not in the safe: it comes from Ghost's folder with flag 2 (`lore_zds_invoice_found`, task `find_zds_invoice` of aim `trace_the_sale`, HaX text 5 s later)
+- [ ] Boardroom "Ransomware Incorporated Proposal": reading it sets `zds_proposal_read`; HaX texts once "Zero Day's paperwork, in the boardroom. Ghost's server will have the receipt."
+- [ ] Early lockbox route: submit flag 4 first, flag 2 never. The Emergency Comms Relay stays locked and says the deployment log is not filed; HaX's hub says the same. Submitting flag 2 opens the relay
+- [ ] Flags 2 and 4 both need root on the backup server (both files sit in `/root/.ghost_ops/`); flag 4 is encoded and follows "LOCKBOX CODE:"
+- [ ] After Ward 3's Bed 2 patient dies, a drawn curtain (`ward_bed2_curtain`) covers her bed, and it is still there after a reload
 - [ ] IT Filing Cabinet → Kim's Reply of 21 May, CryptoSecure document
 - [ ] Sealed Equipment Case → PIN Cracker (three tries, Mastermind-style feedback) + ENTROPY Asset Tag
 - [ ] Ghost's contacts: device pickup (HaX points to it 14 s after flag 2 if untaken; late pickup greeting), ProFTPD (a text at 9 s, not a bark), pin-cracker taken, database, recovery console video call (before the choice), offline-keys text. Flags 2 and 3 and the offline-keys Ghost texts arrive whether or not the device was taken
