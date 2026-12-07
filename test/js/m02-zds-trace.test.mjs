@@ -52,7 +52,7 @@ test('trace_the_sale: locked, no unlock condition, not the conclusion, not requi
 
 test('briefing: arrival unlocks the aim; every route out of the hub passes the_job and its new line', () => {
     assert.match(knot(BRIEF, 'arrival'), /#unlock_aim:trace_the_sale/);
-    assert.match(knot(BRIEF, 'the_job'), /Agent HaX: Somebody sold Ghost this hospital\. Find out who\./);
+    assert.match(knot(BRIEF, 'the_job'), /Agent HaX: Somebody sold Ghost this hospital\. Find me the proof\./);
     for (const k of ['why_us', 'q_entropy_link', 'q_ransomware', 'q_zds']) assert.match(knot(BRIEF, k), /-> briefing_hub\s*$/, `${k} returns to the hub`);
     const hub = knot(BRIEF, 'briefing_hub');
     const targets = [...hub.matchAll(/-> (\w+)/g)].map(m => m[1]).sort();

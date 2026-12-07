@@ -310,7 +310,7 @@ Gary Whitlock: There. It's got my name on it, so don't make me look daft.
 
 Narrator: {password_hints_found: He glances at the bare patch by the monitor where the list was.|He taps the password list by the monitor.}
 
-Gary Whitlock: Vendor's admin password on the backup box, and I can't change it. It's one of the three on that list. Don't make me read them out.
+Gary Whitlock: My login on the backup box. The vendor said never change it. It's one of the three on that list. Don't make me read them out.
 
 Gary Whitlock: It's on my list. That list is four years long.
 

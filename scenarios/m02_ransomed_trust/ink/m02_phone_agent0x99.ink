@@ -1014,6 +1014,10 @@ That's the last decision tonight.
     The first three flags go in at the drop-site. The fourth is the code for Ghost's lockbox in the rack.
     -> support_hub
 }
+{flag_ghost_log_submitted and not flag_proftpd_submitted:
+    Ghost's deployment log is still on that server, in the same folder as the lockbox code. Submit it at the drop-site. Without it the incident record stays incomplete.
+    -> support_hub
+}
 {not dr_kim_met:
     Gary has the override key, and you need it.
     -> support_hub

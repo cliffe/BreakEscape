@@ -28,6 +28,7 @@ VAR m02_ghost_keys_used = false          // Imported (read-only) from m02 ghost_
 VAR m02_ward_recovering = false          // Imported (read-only) from m02 ward_recovering: a fast restore (here: the combined one)
 VAR m02_bed4_manually_stabilised = false // Imported (read-only) from m02 bed4_manually_stabilised: the player bagged Mr Pryce by hand
 VAR m02_lore_zds_invoice_found = false // Imported (read-only) from m02 lore_zds_invoice_found
+VAR m02_whitehat_survey_found = false // Imported (read-only) from m02 whitehat_survey_found: the player read the WhiteHat letter in Kim's safe
 VAR m02_completed = false                // Imported (read-only): a finished m02 run exists (here: the slow offline restore)
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
@@ -76,6 +77,9 @@ Agent HaX: Right. Zero Day Syndicate. You heard of them?
 === briefing_main ===
 #speaker:agent_0x99
 Agent HaX: Zero Day runs behind a real pentest firm -- WhiteHat Security Services. Legitimate audits by day. An exploit marketplace in the back rooms.
+{m02_whitehat_survey_found:
+    Agent HaX: The same firm that wrote to Dr Kim in September. You held that letter.
+}
 Agent HaX: They don't run the attacks. They arm the cells that do.
 * [Which cells buy from them?]
     Agent HaX: Ransomware Incorporated, Critical Mass, others we haven't confirmed. Zero Day is their common supplier.

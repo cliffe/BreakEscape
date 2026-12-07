@@ -157,7 +157,7 @@ test('10: slice 1 review fixes: the old wording is gone and the new is in', () =
     assert.ok(!/left the backup server unpatched/.test(RAW));
     assert.ok(RAW.includes('left the old backup appliance in service'));
     assert.ok(!/Never rotated/.test(gary));
-    assert.ok(gary.includes("I can't change it."));
+    assert.ok(!gary.includes("I can't change it."));
     assert.ok(gary.includes("The vendor said never change it."));
     assert.ok(!RAW.includes('their inside man'));
     assert.ok(RAW.includes('their inside contact --'));

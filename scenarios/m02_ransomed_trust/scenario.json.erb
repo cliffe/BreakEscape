@@ -1828,6 +1828,13 @@ ops_escrow_bed4 = [
               "condition": "value === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1500, "message": "A survey of 214 hospitals, this one included, two months before the attack. I'm running WhiteHat Security now." }
+            },
+            {
+              "_comment": "ZDVM R1 m3: the boardroom proposal is a Zero Day document; HaX points the player at the receipt on Ghost's server. Once, on first read. Appended (indexed).",
+              "eventPattern": "global_variable_changed:zds_proposal_read",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Zero Day's paperwork, in the boardroom. Ghost's server will have the receipt." }
             }
           ]
         },
@@ -3501,7 +3508,7 @@ ops_escrow_bed4 = [
               "takeable": true,
               "readable": true,
               "text": "ST. CATHERINE'S IT // BACKUP ADMIN CRIB SHEET (G. Whitlock)\n\n- Admin login is my account, gary, with the password the vendor set at install. Four of us use it.\n- Restores: use the Hospital Recovery Console in the server room. It wants a verified restore point first.\n- File-transfer service on this box: known backdoor, no fix from the vendor (support ended 2019). Replacement costed and deferred. See my emails.",
-              "observations": "Lifted from Gary's account the moment the SSH foothold landed: his notes on the admin login nobody can change and the backdoor he could not get replaced. Not root yet -- but you are inside.",
+              "observations": "Lifted from Gary's account the moment the SSH foothold landed: his notes on the admin login the vendor told him never to change and the backdoor he could not get replaced. Not root yet -- but you are inside.",
               "puzzle_graph_role": "reward"
             },
             {
@@ -4281,7 +4288,7 @@ ops_escrow_bed4 = [
           "readable": true,
           "text": "ZERO DAY SYNDICATE -- AFFILIATE PROGRAMME\n\nTarget: St. Catherine's Regional Medical Centre\nOperator: Ghost (Ransomware Incorporated)\nAttack vector: ProFTPD 1.3.3c source backdoor (in the vendor's build since 2010; vendor support ended 2019)\n\nRansom: £150,000 (payable in Bitcoin at the prevailing rate)\nSyndicate cut: 30%\nOperator cut: 70%\n\nNOTE: Hospital has deferred replacing the backup appliance. Backdoor confirmed present. Success probability: 94%.",
           "observations": "A printed briefing document -- someone was feeding ENTROPY information about the hospital's vulnerabilities",
-          "onRead": { "setVariable": { "insider_evidence_partial": true } },
+          "onRead": { "setVariable": { "insider_evidence_partial": true, "zds_proposal_read": true } },
           "puzzle_graph_role": "clue",
           "puzzle_graph_aim": "unmask_inside_asset",
           "puzzle_graph_reveals": "an_entropy_affiliate_is_embedded_in_hospital_staff"
@@ -5088,7 +5095,7 @@ ops_escrow_bed4 = [
                     "patient_bed4_deceased", "exposed_hospital", "ghost_deal_accepted",
                     "insider_asset_arrested", "insider_asset_escaped",
                     "ghost_deal_refused", "gary_protected", "patient_assaulted", "receptionist_ko",
-                    "ward_nurse_ko", "raval_ko", "gary_ko", "dr_kim_ko", "reeves_fate", "lore_zds_invoice_found"],
+                    "ward_nurse_ko", "raval_ko", "gary_ko", "dr_kim_ko", "reeves_fate", "lore_zds_invoice_found", "whitehat_survey_found"],
 
   "globalVariables": {
     "player_name": "Agent 0x00",
@@ -5198,6 +5205,7 @@ ops_escrow_bed4 = [
     "lore_ghosts_manifesto_found": false,
     "lore_zds_invoice_found": false,
     "whitehat_survey_found": false,
+    "zds_proposal_read": false,
     "board_coverup_email_found": false,
 
     "pin_attempts": 0,
