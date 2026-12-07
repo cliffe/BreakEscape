@@ -134,6 +134,35 @@ export function commitEnding(reason = 'ending') {
     if (!g || g[COMMITTED_GLOBAL]) return false;
     g[COMMITTED_GLOBAL] = String(reason);
     console.log(`[ending-check] ending committed (${reason}): hostile NPCs stand down`);
+    // Save it soon: a tab the OS kills within the sync interval must not lose the commit
+    try { win()?.stateSync?.requestSoon?.(); } catch (e) { /* the pagehide flush still carries it */ }
+    return true;
+}
+
+/**
+ * The one commit for every path that goes ahead WITHOUT asking (nothing optional open, or the
+ * ending check off for the game): person chat, mapping, aim and deduction endings call this where
+ * they skip the question. Commits only when no answer is needed; when a question is due the
+ * caller's confirm() commits on "End now" and "Keep going" commits nothing. Returns true when
+ * the ending is (now) committed by this call.
+ */
+export function commitIfNoQuestion(reason = 'ending', deps) {
+    if (endingNeedsAnswer(deps)) return false;
+    return commitEnding(reason);
+}
+
+/**
+ * Undo a commit that turned out not to be the end: the server refused the conclusion (work
+ * still owed) or a deduction finish was refused. Hostiles resume. Never undoes a game that is
+ * concluded. The key goes up as a null delta, which the server reads as a delete.
+ */
+export function uncommitEnding(reason = 'refused') {
+    const w = win();
+    const g = w?.gameState?.globalVariables;
+    if (!g || !(COMMITTED_GLOBAL in g) || w?.breakEscapeConfig?.missionConcludedAt) return false;
+    delete g[COMMITTED_GLOBAL];
+    console.log(`[ending-check] ending commit cleared (${reason}): hostile NPCs resume`);
+    try { w?.stateSync?.requestSoon?.(); } catch (e) { /* the next sync carries it */ }
     return true;
 }
 
@@ -930,6 +959,8 @@ if (typeof window !== 'undefined') {
     window.endingCheck = {
         confirm: confirmEnding,
         commit: commitEnding,
+        commitIfNoQuestion,
+        uncommit: uncommitEnding,
         committed: endingCommitted,
         hold: holdEnding,
         hasHeld: hasHeldEnding,

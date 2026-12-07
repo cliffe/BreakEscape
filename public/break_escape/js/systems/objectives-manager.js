@@ -1632,6 +1632,9 @@ export class ObjectivesManager {
       if (task.status === 'completed' || task.status === 'completing') return;
     }
 
+    // No question was due: a concluding task going ahead is the point of no return
+    if (this.wouldConcludeMission(task)) window.endingCheck?.commitIfNoQuestion?.('aim');
+
     // Mark as completing immediately to block further event increments (race condition guard)
     task.status = 'completing';
 
@@ -1776,6 +1779,7 @@ export class ObjectivesManager {
           this.handleMissionConcluded(this.aimIndex[task.aimId]);
         } else if (retry.warning) {
           console.warn(`⚠️ Mission conclusion blocked: ${retry.warning}`);
+          window.endingCheck?.uncommit?.('aim-refused'); // the ending did not happen: hostiles resume
           if (window.gameAlert) {
             window.gameAlert(retry.warning, 'warning', 'Not Yet…');
           }

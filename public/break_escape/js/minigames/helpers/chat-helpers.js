@@ -37,7 +37,9 @@ export async function confirmEndingBeforeChoice(tags, checker = (typeof window !
         return false;
     }
     if (typeof checker.needsAnswer === 'function' && !checker.needsAnswer()) {
-        // Nothing to ask: the choice that starts the debrief goes ahead, so the ending is committed
+        // Nothing to ask: the choice that starts the debrief goes ahead, so the ending is committed.
+        // Phone chat reaches this; person chat commits the same way itself (commitIfNoQuestion in
+        // _askEndingBeforeChoice) because it skips this call when nothing is open.
         checker.commit?.('choice');
         return true;
     }

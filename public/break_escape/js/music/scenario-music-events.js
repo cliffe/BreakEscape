@@ -420,6 +420,8 @@ function playEntry(entry, data) {
             // Refused: the scenario declared technical work that is not done.
             // Say what is outstanding rather than rolling credits.
             console.warn(`${TAG} Conclusion refused; missing:`, result.missing);
+            // The ending did not happen: hostiles resume (the credits entry had committed it)
+            try { window.endingCheck?.uncommit?.('conclusion-refused'); } catch (e) { /* ignore */ }
             suspendRinger(false);
             // deferToMusic: no credits will roll, so the aim's screen held back for them shows
             try { window.objectivesManager?.openDeferredConclusionScreen?.(); } catch (e) { console.warn(`${TAG} deferred screen failed:`, e); }
