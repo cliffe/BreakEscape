@@ -6,10 +6,10 @@
  "steps": [
   { "note": "R27 (ZDVM R1 M1): flag 4 submitted before flag 2. The press terminal stays locked and names the deployment log; HaX points at it; once flag 2 is in the terminal opens." },
   { "talk": "press", "picks": ["step away"] },
-  { "said": ["INCIDENT STATEMENT LOCKED", "Ghost's deployment log from the backup server is not filed yet"],
+  { "said": ["INCIDENT STATEMENT LOCKED", "Ghost's deployment log is not filed yet"],
     "notSaid": ["Loaded from the security consultant's evidence"] },
   { "talk": "phone", "knot": "general_advice", "picks": [] },
-  { "said": ["Ghost's deployment log is still on that server, in the same folder as the lockbox code"] },
+  { "said": ["Ghost's deployment log is still on that server, in the same folder. Submit it at the drop-site"] },
   { "set": { "flag_proftpd_submitted": true } },
   { "talk": "press", "picks": ["step away"] },
   { "said": ["Loaded from the security consultant's evidence"], "notSaid": ["INCIDENT STATEMENT LOCKED"] },
