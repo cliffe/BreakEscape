@@ -30,7 +30,6 @@ import { interactionLineClear } from './interaction-walls.js';
 import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachDistSq } from './interaction-reach.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { escapeHtml } from '../utils/escape-html.js';
-import { isInertObject } from '../utils/inert-object.js';
 import { hasMinigameStarter, startRegisteredMinigame } from './minigame-registry.js';
 // The inventory click menu (feedback plan, section 5) decides with the same two tests as
 // the chain's first two branches for a held item, imported from one place.
@@ -927,8 +926,8 @@ export function handleObjectInteraction(sprite) {
 
     // A short use pose facing the object when the player's atlas has one (systems/player-poses.js);
     // cosmetic, the interaction goes on at once
-    // (not for undressed decor with no text and no action: clicking it does nothing, so nothing is acted out)
-    try { if (!isInertObject(sprite.scenarioData, sprite)) window.playerPoses?.use?.(sprite); } catch (e) { /* cosmetic */ }
+    // (not for undressed decor with no text and no action, flagged inertDecor by rooms.js: clicking it does nothing, so nothing is acted out)
+    try { if (!sprite.inertDecor) window.playerPoses?.use?.(sprite); } catch (e) { /* cosmetic */ }
 
     // Emit object interaction event (for NPCs to react)
     // A mapping on this event may start a scripted call (the duty handset's call from Ghost).

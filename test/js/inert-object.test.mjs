@@ -32,10 +32,14 @@ test('no hand cursor on an inert sprite; the zone stays; a live one keeps it', (
     assert.equal(dropHandCursorIfInert(inert), true);
     assert.equal(inert.input.cursor, undefined);
     assert.equal(inert.input.enabled, true);
+    assert.equal(inert.inertDecor, true, 'flagged for the pose gate');
     const live = { scenarioData: decor({ observations: 'A seat.' }), input: { cursor: 'pointer' } };
     assert.equal(dropHandCursorIfInert(live), false);
     assert.equal(live.input.cursor, 'pointer');
-    assert.equal(dropHandCursorIfInert({ scenarioData: decor() }), false, 'no input zone: nothing to do');
+    assert.equal(live.inertDecor, false);
+    const noZone = { scenarioData: decor() };
+    assert.equal(dropHandCursorIfInert(noZone), false, 'no input zone: nothing to do');
+    assert.equal(noZone.inertDecor, true, 'still flagged, so the pose is skipped');
 });
 
 test('rooms.js drops the cursor on dynamic tables and Tiled decor; interactions.js gates the pose', async () => {
@@ -44,5 +48,5 @@ test('rooms.js drops the cursor on dynamic tables and Tiled decor; interactions.
     const rooms = readFileSync(new URL('core/rooms.js', root), 'utf8');
     assert.equal((rooms.match(/dropHandCursorIfInert\(/g) || []).length, 2);
     const inter = readFileSync(new URL('systems/interactions.js', root), 'utf8');
-    assert.match(inter, /isInertObject\(sprite\.scenarioData, sprite\)\) window\.playerPoses/);
+    assert.match(inter, /if \(!sprite\.inertDecor\) window\.playerPoses/);
 });

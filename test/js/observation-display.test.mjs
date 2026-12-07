@@ -48,7 +48,6 @@ const stubs = {
   './minigame-registry.js': 'export function hasMinigameStarter(){return false;} export function startRegisteredMinigame(){}',
   '../utils/display-dashes.js': 'export * from "' + pathToFileURL(join(js, 'utils/display-dashes.js')).href + '";',
   '../utils/escape-html.js': 'export * from "' + pathToFileURL(join(js, 'utils/escape-html.js')).href + '";',
-  '../utils/inert-object.js': 'export * from "' + pathToFileURL(join(js, 'utils/inert-object.js')).href + '";',
   './inventory-menu.js': 'export function hasTriggerOnInteract(d){return Array.isArray(d && d.triggerOnInteract);} export function isDroppableInventoryItem(){return false;} export function dropInventoryItem(){} export function inventoryMenuFor(){return null;}',
 };
 let interactionsSrc = readFileSync(join(js, 'systems/interactions.js'), 'utf8');
@@ -153,14 +152,16 @@ test('use pose: skipped for an object with no text and no action, played for one
   const poses = [];
   const play = (data) => {
     poses.length = 0;
-    const sprite = { name: data.id, objectId: data.id, scenarioData: { id: data.id, ...data } };
+    const sprite = { name: data.id, objectId: data.id, scenarioData: { id: data.id, ...data }, inertDecor: data.inertDecor === true };
+    delete sprite.scenarioData.inertDecor;
     globalThis.window = { player: { x: 0, y: 0 }, gameState: { globalVariables: {} }, gameAlert() {}, gameDisplay() {},
       playerPoses: { use: (s) => poses.push(s) } };
     handleObjectInteraction(sprite);
     return poses.length;
   };
-  assert.equal(play({ type: 'generic', name: 'Slate chair' }), 0, 'name only');
-  assert.equal(play({ type: 'chair', name: 'Slate chair', observations: '' }), 0, 'blank observation');
+  // rooms.js flags undressed decor (utils/inert-object.js) and interactions.js reads the flag
+  assert.equal(play({ type: 'generic', name: 'Slate chair', inertDecor: true }), 0, 'flagged decor: no pose');
+  assert.equal(play({ type: 'chair', name: 'Slate chair', observations: '', inertDecor: true }), 0, 'blank observation');
   assert.equal(play({ type: 'generic', name: 'Slate chair', observations: 'The cushion is worn through.' }), 1, 'authored text');
   assert.equal(play({ type: 'generic', name: 'Box', minigameData: { a: 1 } }), 1, 'minigame');
 });

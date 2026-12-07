@@ -25,11 +25,14 @@ export function isInertObject(data, sprite = null) {
     return true;
 }
 
-// Take the hand cursor off an inert object's input zone (the zone stays: hover and click routing
-// still need it). Safe on a sprite with no input.
+// Mark an inert object (sprite.inertDecor, read by interactions.js to skip the use pose) and take the
+// hand cursor off its input zone (the zone stays: hover and click routing still need it). Safe on a
+// sprite with no input.
 export function dropHandCursorIfInert(sprite) {
     try {
-        if (!sprite?.input || !isInertObject(sprite.scenarioData, sprite)) return false;
+        if (!sprite || !isInertObject(sprite.scenarioData, sprite)) { if (sprite) sprite.inertDecor = false; return false; }
+        sprite.inertDecor = true;   // interactions.js reads this to skip the use pose
+        if (!sprite.input) return false;
         sprite.input.cursor = undefined;
         return true;
     } catch (e) { return false; }

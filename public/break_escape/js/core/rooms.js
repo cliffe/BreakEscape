@@ -387,6 +387,7 @@ function applyScenarioProperties(sprite, scenarioObj, roomId, index) {
     // removeItemFromRoom sends the correct id when the player picks it up.
     sprite.objectId = scenarioObj.id || `${roomId}_${scenarioObj.type}_${index}`;
     sprite.setInteractive({ useHandCursor: true });
+    sprite.inertDecor = false;   // authored data: the decor default (dropHandCursorIfInert) no longer applies
     
     // Store all scenario properties for interaction system
     // IMPORTANT: Skip Phaser-internal / placement-reserved properties:
