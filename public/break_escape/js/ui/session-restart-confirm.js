@@ -17,7 +17,7 @@ export const CONFIRM_TITLE = 'START OVER?';
 export const CONFIRM_TEXT = 'This erases your progress in this game and starts the mission again.';
 // A concluded game (the page's missionConcludedAt is set): the reset clears the run but keeps the
 // completion, unlocked avatars and story choices (owner pick, 7 Dec 2026, card 9 b). Nothing more is added.
-export const CONFIRM_TEXT_CONCLUDED = 'This mission is complete. Starting over clears this run and keeps your completion.';
+export const CONFIRM_TEXT_CONCLUDED = 'This mission is complete. Starting over clears this run and keeps your completion record.';
 
 const IDS = {
   mainRow: 'session-main-row',

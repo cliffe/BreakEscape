@@ -73,27 +73,67 @@ test('R4d a player-driven failure does not count, and another task can still rai
   t.after(h.stop);
   await h.m.completeTask('a');
   await clockPost(h); await clockPost(h);
-  for (let i = 0; i < 5; i++) await clockPost(h);
-  assert.equal(guards(h), 0, 'a dropped');
+  for (let i = 0; i < 3; i++) await clockPost(h);
+  assert.equal(h.m._tailFails.get('a').n, 3);
+  await h.m.completeTask('a');           // the player acts again: a 5xx outside the clock
+  await h.m.drainRetryQueue();           // and an event-driven drain
+  assert.equal(h.m._tailFails.get('a').n, 3, 'neither incremented nor reset');
+  for (let i = 0; i < 2; i++) await clockPost(h);
+  assert.equal(guards(h), 0, 'a dropped after five clock failures');
   await h.m.completeTask('b');
   assert.equal(guards(h), 1, 'a fresh outage on b arms the prompt again');
 });
 
-test('R5a a retryable refusal still does not raise the prompt (documented deviation)', async (t) => {
+test('R4e a throttle (429) in the tail restarts the count, as the owner picked "same 5xx in a row"', async (t) => {
+  let answers = [];
+  const h = tailHarness(() => answers.shift() || FIVE_XX);
+  t.after(h.stop);
+  await h.m.completeTask('a');
+  await clockPost(h); await clockPost(h);
+  for (let i = 0; i < 3; i++) await clockPost(h);
+  assert.equal(h.m._tailFails.get('a').n, 3);
+  answers = [http(429)];
+  await clockPost(h);
+  assert.equal(h.m._tailFails.has('a'), false, 'the 429 reset it');
+  h.m._retryNotBefore = 0;
+});
+
+test('R4f one quiet toast when the limit is reached, and none before', async (t) => {
+  const h = tailHarness(() => FIVE_XX);
+  t.after(h.stop);
+  const saving = () => h.alerts.filter((x) => x[0] === 'Still saving in the background');
+  await h.m.completeTask('a');
+  await clockPost(h); await clockPost(h);
+  for (let i = 0; i < 4; i++) await clockPost(h);
+  assert.equal(saving().length, 0);
+  await clockPost(h);
+  assert.equal(saving().length, 1);
+  assert.equal(saving()[0][1], 'info');
+  assert.equal(saving()[0][4].low, true);
+  await clockPost(h); await clockPost(h);
+  assert.equal(saving().length, 1, 'not repeated');
+});
+
+test('R4g a 5xx on the conclude-race re-post counts as a tail failure', async (t) => {
+  let phase = 0;
+  const h = tailHarness(() => (phase === 0 ? FIVE_XX : (phase++ === 1 ? { success: true, warning: 'gate unmet' } : FIVE_XX)));
+  t.after(h.stop);
+  await h.m.completeTask('a');           // queued transient
+  h.m._retryAttempts.set('a', 2);        // already in the slow tail
+  phase = 1;
+  await clockPost(h);                    // first POST: warning; the re-post: 503
+  assert.equal(h.m._tailFails.get('a')?.n, 1, 'counted via the retry branch');
+  assert.ok(h.m.retryQueue.has('a'));
+});
+
+test('R5a a retryable refusal still does not raise the prompt, nor a tail count', async (t) => {
   const h = makeHarness(() => REFUSE, { tasks: plainTasks('a'), delays: [5000] });
   t.after(h.stop);
   await h.m.completeTask('a');
   assert.ok(h.m.retryQueue.has('a'));
   assert.equal(guards(h), 0);
-  assert.match(readSource(), /documented\s+\* deviation from the owner's card 10 wording/);
+  assert.equal(h.m._tailFails.size, 0);
 });
-
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
-function readSource() {
-  return readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js/systems/objectives-manager.js'), 'utf8');
-}
 
 const enterTasks = () => [task('enter_room', 'enter_office', { targetRoom: 'office1' })];
 
@@ -118,18 +158,16 @@ test('R5c a different saved room, or none, leaves the enter_room task open', asy
   }
 });
 
-test('R5d the route-race refusal is queued, and a reload then re-posts it', async (t) => {
-  const refused = makeHarness(() => ({ success: false, error: 'Room not reached', retryable: true }), { tasks: enterTasks() });
-  t.after(refused.stop);
-  await refused.m.completeTask('enter_office');
-  assert.ok(refused.m.retryQueue.has('enter_office'), 'queued, no prompt');
-  assert.equal(guards(refused), 0);
-  // The page reloads: a new manager, the bootstrap now saying the server saw the player in office1.
-  const reloaded = makeHarness(() => OK, { tasks: enterTasks(), scenario: { savedCurrentRoom: 'office1' } });
-  t.after(reloaded.stop);
-  assert.ok(await waitFor(() => reloaded.count('enter_office') === 0 || true));
-  reloaded.m.reconcileWithGameState();
-  assert.ok(await waitFor(() => reloaded.m.taskIndex.enter_office.status === 'completed'));
+test('R5d the route-race refusal is queued without a prompt, and the next drain saves it once the server agrees', async (t) => {
+  let ready = false;
+  const h = makeHarness(() => (ready ? OK : { success: false, error: 'Room not reached', retryable: true }), { tasks: enterTasks() });
+  t.after(h.stop);
+  await h.m.completeTask('enter_office');
+  assert.ok(h.m.retryQueue.has('enter_office'), 'queued');
+  assert.equal(guards(h), 0, 'no prompt');
+  ready = true;
+  await h.m.drainRetryQueue();
+  assert.equal(h.m.taskIndex.enter_office.status, 'completed');
 });
 
 const safe = (extra = {}) => ({ id: 'office_safe', name: 'Safe', type: 'safe', lockType: 'pin', locked: false, ...extra });

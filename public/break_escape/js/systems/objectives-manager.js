@@ -1185,13 +1185,19 @@ export class ObjectivesManager {
    * Count a failed save for the leave-prompt limit. Only a slow-tail clock re-post counts, and only a
    * 5xx; any other failure kind (network, throttle, timeout) restarts the count, and a different 5xx
    * restarts it at 1. Called before the id is queued again, so the prompt state is right when it is.
+   * "In a row" is the owner's pick (card 4 b): a host that alternates 503 with a 429 keeps the prompt up.
+   * When the count reaches the limit one quiet toast says the page may now be left.
    */
   _noteSaveFailure(taskId, result) {
     const st = result?.httpStatus;
     if (!(st >= 500)) { this._tailFails.delete(taskId); return; }
     if (this._drainTailId !== taskId) return;
     const cur = this._tailFails.get(taskId);
-    this._tailFails.set(taskId, { status: st, n: cur && cur.status === st ? cur.n + 1 : 1 });
+    const n = cur && cur.status === st ? cur.n + 1 : 1;
+    this._tailFails.set(taskId, { status: st, n });
+    if (n === this._tailFailLimit) {
+      globalThis.window?.gameAlert?.('Still saving in the background', 'info', '', 4000, { low: true, keep: true });
+    }
   }
 
   /**
@@ -2226,6 +2232,7 @@ export class ObjectivesManager {
     if (!task) return;
     // An unlock_object task that became active after its room was served (a chain child) never met the
     // room payload that showed its object open: read what the rooms served again (owner pick, 7 Dec 2026, card 15).
+    // The re-read covers every active unlock_object task, not only this one; each is posted at most once per page load.
     if (task.type === 'unlock_object') this.reconcileRoomObjects();
     const missed = this._missedWhileLocked.delete(task.taskId);
     // A collect task already at target (its items were taken before a reload) completes here too.

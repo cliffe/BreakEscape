@@ -47,7 +47,7 @@ test('an unfinished game keeps the original text', () => {
 test('a concluded game says the mission is complete and what Start over keeps', () => {
   const { d } = overlay(true);
   const p = d.getElementById('session-restart-confirm-text');
-  assert.equal(p.textContent, 'This mission is complete. Starting over clears this run and keeps your completion.');
+  assert.equal(p.textContent, 'This mission is complete. Starting over clears this run and keeps your completion record.');
   assert.equal(p.textContent, CONFIRM_TEXT_CONCLUDED);
   assert.doesNotMatch(p.textContent, /New Session/, 'no second line about New Session (option c was not picked)');
 });
