@@ -146,7 +146,7 @@ test('10: slice 1 review fixes: the old wording is gone and the new is in', () =
     const reward = findAll(SC.rooms, n => typeof n.observations === 'string' && n.observations.startsWith('Lifted from Gary'))[0];
     assert.ok(reward, 'crib sheet reward');
     assert.doesNotMatch(reward.observations, /nobody ever acted on|reused admin password/);
-    assert.match(reward.observations, /admin login nobody can change/);
+    assert.match(reward.observations, /admin login the vendor told him never to change/);
     const panel = findAll(SC.rooms, n => typeof n.value === 'string' && n.value.startsWith('EMERGENCY POWER STATUS') && n.value.includes('changeover still locked out'));
     assert.ok(panel.length >= 1, 'recovery variant present');
     for (const p of panel) {

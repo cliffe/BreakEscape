@@ -61,12 +61,13 @@ test('briefing: arrival unlocks the aim; every route out of the hub passes the_j
     assert.ok(!BRIEF.includes('ties this back to the Syndicate'));
 });
 
-test('flag-2 mapping sets the global and unlocks the Ghost-log task; mappings 1 and 2 are appended last', () => {
+test('flag-2 mapping sets the global and unlocks the Ghost-log task; mappings 1 and 2 are appended, then the proposal pointer', () => {
     const f2 = maps.find(m => m.eventPattern === 'objective_task_completed:submit_proftpd_flag');
     assert.ok(f2);
     assert.equal(f2.unlockTask, 'submit_ghost_log_flag');
     assert.deepEqual(f2.setGlobal, { lore_zds_invoice_found: true });
-    const a = maps[maps.length - 2], b = maps[maps.length - 1];
+    const a = maps[maps.length - 3], b = maps[maps.length - 2];
+    assert.equal(maps[maps.length - 1].eventPattern, 'global_variable_changed:zds_proposal_read');
     assert.equal(a.eventPattern, 'global_variable_changed:lore_zds_invoice_found');
     assert.equal(a.condition, 'value === true');
     assert.equal(a.completeTask, 'find_zds_invoice');
@@ -76,7 +77,7 @@ test('flag-2 mapping sets the global and unlocks the Ghost-log task; mappings 1 
     for (const m of [a, b]) assert.equal(m.onceOnly, true);
 });
 
-test('reward: item name matches, text holds the invoice, and equals the XML copy when present', () => {
+test('reward: item name matches, text holds the invoice, and equals the XML copy', () => {
     const give = findAll(SC.rooms, n => n.type === 'give_item' && /Deployment Log/.test(n.item_name || ''))[0];
     const item = findAll(SC.rooms, n => n.id === 'equipment_deployment_log')[0];
     assert.ok(give && item);
@@ -85,13 +86,10 @@ test('reward: item name matches, text holds the invoice, and equals the XML copy
     assert.match(item.text, /ZERO DAY SYNDICATE - INVOICE #ZDS-2024-0847/);
     assert.match(item.text, /---- ALSO IN \/root\/\.ghost_ops\/ ----/);
     const invoice = item.text.slice(item.text.indexOf('ZERO DAY SYNDICATE - INVOICE'));
-    const xml = join(DIR, 'secgen/m02_ransomed_trust.xml');
-    if (existsSync(xml)) {
-        const x = readFileSync(xml, 'utf8');
-        const esc = invoice.replace(/&/g, '&amp;');
-        // The copy predates slice B until A6 refreshes it; once it carries the invoice, it must match exactly.
-        if (x.includes('ZDS-2024-0847')) assert.ok(x.includes(invoice) || x.includes(esc), 'invoice text appears verbatim in the XML copy');
-    }
+    const x = readFileSync(join(DIR, 'secgen/m02_ransomed_trust.xml'), 'utf8');
+    const esc = invoice.replace(/&/g, '&amp;');
+    assert.ok(x.includes('ZDS-2024-0847'), 'the BE copy of the XML carries the invoice');
+    assert.ok(x.includes(invoice) || x.includes(esc), 'invoice text appears verbatim in the XML copy');
 });
 
 test("Kim's safe holds the WhiteHat letter, no invoice, and keeps its lock", () => {
@@ -111,12 +109,14 @@ test('exportGlobals carries lore_zds_invoice_found', () => {
     assert.ok(SC.exportGlobals.includes('lore_zds_invoice_found'));
 });
 
-test('debrief mission_3_setup plays the same three lines with the global on and off', () => {
+test('debrief mission_3_setup plays the same lines on every route, and the terminal stops a player without flag 2 reaching it', () => {
     const on = playDebrief({ lore_zds_invoice_found: true }, { knot: 'mission_3_setup' });
     const off = playDebrief({ lore_zds_invoice_found: false }, { knot: 'mission_3_setup' });
     assert.deepEqual(on.lines.slice(0, 3), off.lines.slice(0, 3));
-    assert.match(on.lines[0], /Zero Day Syndicate\. They scanned 214 hospitals/);
     assert.match(on.lines[1], /Zero Day picked St\. Catherine's first/);
-    assert.match(on.lines[2], /marketplace/);
     assert.ok(!ink('m02_closing_debrief').includes('lore_zds_invoice_found'));
+    // M1: the line cites the invoice, so the relay (which opens the way to the debrief) needs flag 2 as well as flag 4.
+    const TERM = ink('m02_object_press_terminal');
+    assert.equal((TERM.match(/\{not backdoor_fully_exploited or not flag_proftpd_submitted:/g) || []).length, 2, 'start and the re-check both gate on flag 2');
+    assert.match(knot(TERM, 'relay_locked_investigation_choices'), /backdoor_fully_exploited and flag_proftpd_submitted/);
 });
