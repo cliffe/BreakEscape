@@ -6,6 +6,8 @@
 // phone, ...) means something else needs the object, so it is not inert. A chair the player can sit on,
 // a swivel chair a jab kicks, and anything else flagged interactable are likewise never inert.
 
+import { kindForName } from '../systems/dispensers.js';
+
 const PLAIN_KEYS = new Set(['name', 'type', 'takeable', 'readable', 'observations', 'text', 'decor', 'id']);
 
 const blank = (v) => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
@@ -22,6 +24,52 @@ export function isInertObject(data, sprite = null) {
         if (PLAIN_KEYS.has(k)) continue;
         if (!empty(v)) return false;
     }
+    return true;
+}
+
+// ---- Scenario-authored objects (card 20b) -------------------------------------------------------
+// A scenario object with no observation, no readable text and no action is treated like undressed
+// decor: not interactable (no blue highlight, no hand cursor, no use pose, nothing on click).
+// Keys that only place or document the object do not count as an action. Anything else with a value
+// keeps it live (lock, contents, minigame, owner, affordance, needsTag, phone, door, hiding ...).
+// An object the server marks `referenced: true` (its id is named anywhere else in the full scenario:
+// an event mapping, a condition, a lock, a give_item pair, contents, an NPC, ink) stays live too, and
+// so does one whose type has a handler of its own in interactions.js (the type alone does something
+// when clicked) or whose sprite or type names a dispenser.
+const SCENARIO_LAYOUT_KEYS = new Set(['referenced', 'position', 'sprite', 'spriteVariants', 'wallMounted', '_comment']);
+export const TYPE_HANDLED = new Set([
+    'phone', 'mail_terminal', 'network_link', 'code_device', 'keycard', 'rfid_cloner', 'fingerprint_kit',
+    'siem_dashboard', 'infusion_pump', 'command_board', 'cms_terminal', 'warranty_checklist', 'shredder',
+    'sis_config_panel', 'scada_historian', 'log_filter_terminal', 'ops_log_terminal', 'drug_library_terminal',
+    'backup_recovery', 'ncsc_brief', 'forensic_data_platform', 'coverage_decision_form', 'emergency-button',
+    'alarm_panel', 'network_architecture', 'suitcase', 'briefcase', 'bag1', 'bin1', 'text_file', 'usb',
+    'notes', 'pc', 'laptop', 'safe', 'door', 'lockpick', 'key', 'drop_box', 'vm_launcher', 'bluetooth_scanner',
+    'workstation', 'lab-workstation', 'notepad', 'ble_scanner', 'flag-station', 'flag_station', 'launch-device',
+    'network-segmentation-map', 'network_segmentation_map', 'lockpickset', 'vm-launcher',
+    // Minigame starters (systems/minigame-registry.js): the type alone opens the minigame.
+    'case-file', 'osint-workstation', 'triage-workstation', 'authenticator-device', 'kiosk', 'page-builder',
+    'report-workstation', 'exercise-station', 'phone_friendface', 'rogue-ap', 'helpdesk_form', 'capture_log',
+]);
+// Type families handled by a pattern in interactions.js: the notes family (notes, notes2, ...).
+export const TYPE_HANDLED_PATTERNS = [/^notes\d*$/];
+// test/js/inert-object.test.mjs reads interactions.js (`type === '...'` cases, PICKUP_*_TYPES sets, the notes
+// regex) and the minigame registry (built-in and registerMinigameStarter types) and fails when one is missing here.
+
+export function isInertScenarioObject(data) {
+    if (!data || typeof data !== 'object') return false;
+    if (typeof data.type === 'string' && (TYPE_HANDLED.has(data.type) || TYPE_HANDLED_PATTERNS.some((re) => re.test(data.type)))) return false;
+    // A dispenser named by its sprite or type (dispensers.js kindOf) has its own use even with no other data.
+    if (kindForName(data.sprite) || kindForName(data.type)) return false;
+    if (data.active === false) return false;   // hidden until something reveals it
+    const stripped = {};
+    for (const [k, v] of Object.entries(data)) {
+        if (SCENARIO_LAYOUT_KEYS.has(k) || k.startsWith('puzzle_graph_') || (k === 'active' && v === true)) continue;
+        stripped[k] = v;
+    }
+    if (!isInertObject(stripped)) return false;
+    // The room payload carries `referenced: true` on an object whose id is named elsewhere in the full
+    // scenario (Game#mark_referenced_objects!); the client cannot see NPCs or other rooms to tell.
+    if (data.referenced === true) return false;
     return true;
 }
 
@@ -51,4 +99,4 @@ export function restoreInteractive(sprite) {
     } catch (e) { return false; }
 }
 
-if (typeof window !== 'undefined') window.inertObject = { restoreInteractive, dropHandCursorIfInert, isInertObject };
+if (typeof window !== 'undefined') window.inertObject = { restoreInteractive, dropHandCursorIfInert, isInertObject, isInertScenarioObject };

@@ -343,7 +343,8 @@
               },
               "maxAttempts": 3,
               "observations": "Derek's personal workstation, password locked",
-              "lockoutSeconds": 30
+              "lockoutSeconds": 30,
+              "referenced": true
             },
             {
               "id": "derek_office_notes_1",
@@ -397,7 +398,8 @@
               "lockType": "pin",
               "takeable": false,
               "observations": "A small personal safe tucked under the desk, 4-digit PIN",
-              "pinLength": 4
+              "pinLength": 4,
+              "referenced": true
             },
             {
               "id": "derek_cabinet",
@@ -442,7 +444,8 @@
               "position": "as-type:filing_cabinet_locked",
               "takeable": false,
               "observations": "Metal filing cabinet with a digital keypad lock - requires 4-digit PIN",
-              "pinLength": 4
+              "pinLength": 4,
+              "referenced": true
             },
             {
               "id": "derek_office_notes_5",
@@ -1010,7 +1013,8 @@
                 ],
                 "useSeconds": 15
               },
-              "observations": "A water cooler with a stack of paper cups beside it."
+              "observations": "A water cooler with a stack of paper cups beside it.",
+              "referenced": true
             },
             {
               "id": "graham_pc",
@@ -1027,7 +1031,8 @@
                 "useSeconds": 40
               },
               "observations": "A spreadsheet with more tabs than anyone could need.",
-              "locked": false
+              "locked": false,
+              "referenced": true
             },
             {
               "id": "fatima_pc",
@@ -1044,7 +1049,8 @@
                 "useSeconds": 40
               },
               "observations": "A recruitment tracker, half full of candidate names.",
-              "locked": false
+              "locked": false,
+              "referenced": true
             },
             {
               "id": "main_office_area_safe_3",
@@ -1235,7 +1241,8 @@
                   "type": "workstation",
                   "takeable": true,
                   "observations": "A laptop preloaded with CyberChef. Patricia's personal crypto analysis tool. Take it.",
-                  "puzzle_graph_role": "tool"
+                  "puzzle_graph_role": "tool",
+                  "referenced": true
                 },
                 {
                   "id": "patricia_briefcase_content_3",
@@ -1264,7 +1271,8 @@
               "lockType": "key",
               "takeable": false,
               "difficulty": "medium",
-              "observations": "Former manager's briefcase - she left it behind when she was escorted out. No key available - would need to pick the lock."
+              "observations": "Former manager's briefcase - she left it behind when she was escorted out. No key available - would need to pick the lock.",
+              "referenced": true
             },
             {
               "id": "patricia_desk_phone",
@@ -1282,7 +1290,8 @@
                 "language": "en-US"
               },
               "timestamp": "3 days ago, 8:02 AM",
-              "observations": "Patricia's desk phone, message light still blinking. Someone called after she was fired."
+              "observations": "Patricia's desk phone, message light still blinking. Someone called after she was fired.",
+              "referenced": true
             },
             {
               "id": "manager_office_notes_2",
@@ -2286,7 +2295,8 @@
               },
               "timestamp": "Yesterday, 6:47 PM",
               "observations": "The message light is blinking, one unheard voicemail",
-              "puzzle_graph_unlocks": "it_room"
+              "puzzle_graph_unlocks": "it_room",
+              "referenced": true
             },
             {
               "id": "reception_area_notes_1",
@@ -2368,7 +2378,8 @@
               "postitNote": "user: kali\npassword: kali",
               "showPostit": true,
               "observations": "A Kali Linux system IT have prepared for your security audit. Use it to attack the ENTROPY attack server (172.16.0.2); flags you capture are submitted at the SAFETYNET Drop-Site Terminal.",
-              "hacktivityMode": false
+              "hacktivityMode": false,
+              "referenced": true
             },
             {
               "id": "flag_station_dropsite",
@@ -2400,6 +2411,7 @@
                 "shatter_server": "ENTROPY attack server (172.16.0.2)"
               },
               "flagCount": 2,
+              "referenced": true,
               "flagsAllSubmitted": false,
               "submittedFlags": []
             },
@@ -2460,7 +2472,8 @@
                 }
               ],
               "observations": "A ruggedised encrypted drive in a reinforced case. Stamped: ENTROPY, EYES ONLY. The decryption key is stored on shatter_server (172.16.0.2) in derek's account. Submit it here to unlock.",
-              "completesTask": "submit_ssh_flag"
+              "completesTask": "submit_ssh_flag",
+              "referenced": true
             }
           ],
           "lighting": {
@@ -2524,7 +2537,8 @@
               "lockType": "pin",
               "takeable": false,
               "observations": "A personal safe, 4-digit PIN. Someone's been storing things in here privately.",
-              "pinLength": 4
+              "pinLength": 4,
+              "referenced": true
             },
             {
               "id": "storage_closet_notes_1",

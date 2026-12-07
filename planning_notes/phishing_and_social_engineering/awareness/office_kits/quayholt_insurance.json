@@ -241,7 +241,7 @@
             {
               "_kitKey": "npc_arrived_anjali_rao_sets_ca03_there",
               "eventPattern": "npc_arrived:kit_anjali_rao",
-              "condition": "data.owner !== 'needs' && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca03_choice",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca03_there": true

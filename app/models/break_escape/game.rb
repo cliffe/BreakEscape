@@ -3018,6 +3018,31 @@ module BreakEscape
       card.is_a?(Hash) ? card : nil
     end
 
+    # The ids of room objects (contents included) that something else in the full scenario names
+    # (see ReferencedObjects). Memoised per scenario content and ink mtimes across requests.
+    def referenced_object_ids
+      BreakEscape::ReferencedObjects.ids(scenario_data)
+    end
+
+    # Marks each object in a room copy (contents included) whose id is named elsewhere with
+    # `referenced: true`. The client keeps a scenario object with no text or action of its own live
+    # when it is referenced (card 20b). Runs after the filtering, so a stripped container's
+    # contents are not marked and no id from a room not yet served leaves the server.
+    def mark_referenced_objects!(room)
+      return unless room.is_a?(Hash)
+
+      referenced = referenced_object_ids
+      mark = lambda do |list|
+        Array(list).each do |obj|
+          next unless obj.is_a?(Hash)
+
+          obj['referenced'] = true if obj['id'].is_a?(String) && referenced.include?(obj['id'])
+          mark.call(obj['contents'])
+        end
+      end
+      mark.call(room['objects'])
+    end
+
     def filtered_scenario_for_bootstrap
       # Returns scenario data without room contents for lazy-loading
       # This significantly reduces initial payload by only sending metadata
@@ -3436,6 +3461,9 @@ module BreakEscape
 
       # P10-S1 (deduction plan §4.1): in a case, no item, object or hook in the room ties to a cell
       withhold_case_ties!(room)
+
+      # Card 20b: which objects something else in the scenario names (rooms.js keeps those live)
+      mark_referenced_objects!(room)
 
       room
     end
