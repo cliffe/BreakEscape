@@ -193,7 +193,9 @@ Incident record incomplete. Cause of outage: NOT ESTABLISHED.
 Diverts and transfer requests still go out. No statement goes to the trusts or the press until the record says how the attackers got in.
 
 {backdoor_fully_exploited and not flag_proftpd_submitted:
-    The lockbox code is in. Ghost's deployment log from the backup server is not filed yet. It sits in the same folder. Submit it at the drop-site.
+    The lockbox code is in. Ghost's deployment log is not filed yet.
+
+    It sits in the same folder on the backup server. Submit it at the drop-site.
 - else:
     The security consultant's findings from the backup server complete the record.
 }

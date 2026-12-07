@@ -1015,7 +1015,8 @@ That's the last decision tonight.
     -> support_hub
 }
 {flag_ghost_log_submitted and not flag_proftpd_submitted:
-    Ghost's deployment log is still on that server, in the same folder as the lockbox code. Submit it at the drop-site. Without it the incident record stays incomplete.
+    Ghost's deployment log is still on that server, in the same folder. Submit it at the drop-site.
+    Without it the incident record stays incomplete.
     -> support_hub
 }
 {not dr_kim_met:
