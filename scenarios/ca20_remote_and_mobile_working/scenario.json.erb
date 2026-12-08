@@ -932,7 +932,12 @@
             {"eventPattern": "network_joined", "condition": "data.apId === 'cafe_guest_ap' && globalVars.ca20_cafe_open === true && globalVars.ca20_copy_closed === true && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_pick": "joined_copy_moved"}},
             {"eventPattern": "global_variable_changed:ca20_wifi_nudge", "condition": "value === true && globalVars.wifi_panel_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_wifi_pick === '' && !globalVars.ca20_hotspot_used && !globalVars.ca20_venue_accepted && !globalVars.ca20_copy_closed && !globalVars.ca20_copy_signed_in", "setGlobal": {"ca20_wifi_nudge_held": true}},
             {"eventPattern": "global_variable_changed:wifi_panel_open", "condition": "value === false && globalVars.ca20_wifi_nudge_held === true && !globalVars.ca20_cafe_done && globalVars.ca20_wifi_pick === '' && !globalVars.ca20_hotspot_used && !globalVars.ca20_venue_accepted && !globalVars.ca20_copy_closed && !globalVars.ca20_copy_signed_in", "onceOnly": true, "barkDelay": 2500, "bark": "You still haven't got online. Your laptop's on your table."},
-            {"eventPattern": "global_variable_changed:ca20_laptop_read", "condition": "value === true && !globalVars.ca20_cafe_done", "onceOnly": true, "delayMs": 2500, "bark": "That man is reading your screen. You left it unlocked."}
+            {"eventPattern": "global_variable_changed:ca20_laptop_read", "condition": "value === true && !globalVars.ca20_cafe_done", "onceOnly": true, "delayMs": 2500, "bark": "That man is reading your screen. You left it unlocked."},
+            {"_comment": "Laptop hold release, kept on this always-loaded host: Kofi's own mappings only listen once the café has loaded, so after a reload they miss a call that ends in the training room. The call ended and the player had already settled the laptop (took it, or locked it): nothing left to offer. Two mappings (no || in conditions).", "eventPattern": "global_variable_changed:ca20_call_ended", "condition": "value === true && globalVars.ca20_laptop_hold === true && globalVars.ca20_laptop_pick !== '' && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_laptop_hold": false}, "cooldown": 0},
+            {"eventPattern": "global_variable_changed:ca20_call_ended", "condition": "value === true && globalVars.ca20_laptop_hold === true && globalVars.ca20_laptop_pick === '' && globalVars.player_laptop_screen_locked === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_laptop_hold": false}, "cooldown": 0},
+            {"_comment": "Hold released (here or by Kofi's chat closing): close the café day if everything else is already done (the same test as the cafe_done mappings above).", "eventPattern": "global_variable_changed:ca20_laptop_hold", "condition": "value === false && globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}, "cooldown": 0},
+            {"_comment": "The call ended, the laptop is still lit and unanswered, and Kofi's chat has not opened (his café has not loaded since a reload, or it was queued out): after a few seconds release the hold without the chat, so the day closes. When Kofi's chat did fire it has set ca20_laptop_offered, so this does nothing.", "eventPattern": "global_variable_changed:ca20_call_ended", "condition": "value === true && globalVars.ca20_laptop_hold === true && !globalVars.ca20_laptop_offered && !globalVars.ca20_cafe_done", "delayMs": 6000, "setGlobal": {"ca20_laptop_hold": false}, "cooldown": 0},
+            {"_comment": "The player came back to the laptop before the call ended: Kofi's 'that your laptop?' line would be said to someone sitting at it, so release the hold without the chat. Leaving it lit again sets the hold again.", "eventPattern": "workstation_owner_returned:player_laptop", "condition": "globalVars.ca20_laptop_hold === true && !globalVars.ca20_call_ended && !globalVars.ca20_laptop_offered && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_laptop_hold": false}, "cooldown": 0}
           ]
         },
         {
@@ -1292,32 +1297,10 @@
               "cooldown": 0
             },
             {
-              "_comment": "The call ended and the player had already settled the laptop (locked it or took it): nothing left to offer, release the hold. Two mappings (no || in conditions) that exclude the chat mapping above.",
-              "eventPattern": "global_variable_changed:ca20_call_ended",
-              "condition": "value === true && globalVars.ca20_laptop_hold === true && globalVars.ca20_laptop_pick !== '' && !globalVars.ca20_cafe_done",
-              "fireOnlyWhenLoaded": true,
-              "setGlobal": { "ca20_laptop_hold": false },
-              "cooldown": 0
-            },
-            {
-              "eventPattern": "global_variable_changed:ca20_call_ended",
-              "condition": "value === true && globalVars.ca20_laptop_hold === true && globalVars.ca20_laptop_pick === '' && globalVars.player_laptop_screen_locked === true && !globalVars.ca20_cafe_done",
-              "fireOnlyWhenLoaded": true,
-              "setGlobal": { "ca20_laptop_hold": false },
-              "cooldown": 0
-            },
-            {
               "_comment": "Kofi's laptop_open chat has closed (answered or closed with X): release the hold.",
               "eventPattern": "conversation_closed:cafe_barista",
               "condition": "globalVars.ca20_laptop_hold === true && globalVars.ca20_laptop_offered === true && globalVars.ca20_call_ended === true",
               "setGlobal": { "ca20_laptop_hold": false },
-              "cooldown": 0
-            },
-            {
-              "_comment": "Hold released: close the café day if everything else is already done (the same test as the cafe_done mappings in the training-room block).",
-              "eventPattern": "global_variable_changed:ca20_laptop_hold",
-              "condition": "value === false && globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done",
-              "setGlobal": { "ca20_cafe_done": true },
               "cooldown": 0
             }
           ]

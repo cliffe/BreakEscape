@@ -38,8 +38,8 @@ test('the laptop_open chat does not fire while the call is pending, and does bef
 
 // The sequence the review found: the laptop is left lit while Lorna's call is pending, then the call ends with
 // wifi_pick and ordered already set. The beat must still open, and the day must not close before it resolves.
-const ready = async (extra = {}) => {
-    const sim = await makeSim(scenario);
+const ready = async (extra = {}, opts = {}) => {
+    const sim = await makeSim(scenario, { delays: true, ...opts });
     Object.assign(sim.globals, { ca20_cafe_open: true, ca20_wifi_pick: 'venue_guest', ca20_ordered: true, ca20_call_due: true }, extra);
     return sim;
 };
@@ -88,6 +88,7 @@ test('the beat before the call still counts as offered, so the twin never repeat
 test('laptop never left, or locked during the call: the hold is never set or is released, and the day closes', { skip }, async () => {
     const never = await ready();
     await never.set('ca20_call_ended', true);
+    await never.tick();
     assert.equal(never.globals.ca20_cafe_done, true, 'never left it');
     const locked = await ready();
     await locked.fire('workstation_owner_left:player_laptop', { screenLocked: false });
@@ -102,4 +103,111 @@ test('laptop never left, or locked during the call: the hold is never set or is 
     await taken.set('ca20_call_ended', true);
     assert.equal(taken.globals.ca20_laptop_hold, false);
     assert.equal(taken.globals.ca20_cafe_done, true);
+});
+
+// Reload mid-hold: the player reloaded, so they spawn in the training room and Kofi's café has not loaded;
+// his mappings are not listening. The release and the day close live on Zainab (start room), so nothing waits for the cap.
+const reloaded = (extra = {}) => ready({ ca20_laptop_hold: true, ...extra }, { unloaded: ['cafe_barista'] });
+
+test('reload mid-hold, laptop unlocked and unanswered: the call ends unheard by Kofi, the hold releases and the day closes', { skip }, async () => {
+    const sim = await reloaded();
+    await sim.set('ca20_call_ended', true);
+    assert.equal(chatFired(sim).length, 0, 'Kofi is not loaded, so no chat');
+    assert.equal(sim.globals.ca20_laptop_hold, true, 'not released at once: Kofi may still be about to offer it');
+    await sim.tick();
+    assert.equal(sim.globals.ca20_laptop_hold, false);
+    assert.equal(sim.globals.ca20_cafe_done, true, 'the day closes without waiting for the cap');
+    assert.equal(sim.globals.ca20_cap_hit === true, false, 'the cap was not needed');
+});
+
+test('reload mid-hold, laptop locked or taken before the call ends: released at once, day closes', { skip }, async () => {
+    const locked = await reloaded({ player_laptop_screen_locked: true });
+    await locked.set('ca20_call_ended', true);
+    assert.equal(locked.globals.ca20_laptop_hold, false);
+    assert.equal(locked.globals.ca20_cafe_done, true);
+    const taken = await reloaded({ ca20_laptop_pick: 'take_it' });
+    await taken.set('ca20_call_ended', true);
+    assert.equal(taken.globals.ca20_laptop_hold, false);
+    assert.equal(taken.globals.ca20_cafe_done, true);
+});
+
+test('the delayed release does nothing when Kofi did open the chat, and the chat close then closes the day', { skip }, async () => {
+    const sim = await ready();
+    await sim.fire('workstation_owner_left:player_laptop', { screenLocked: false });
+    await sim.set('ca20_call_ended', true);
+    assert.equal(chatFired(sim).length, 1);
+    await sim.tick();
+    assert.equal(sim.globals.ca20_laptop_hold, true, 'offered is set, so the safety release stands down');
+    assert.equal(sim.globals.ca20_cafe_done, false);
+    await sim.fire('conversation_closed:cafe_barista', {});
+    assert.equal(sim.globals.ca20_cafe_done, true);
+});
+
+test('the moved release mappings no longer need fireOnlyWhenLoaded; only the chat (it needs Kofi) keeps it', { skip }, () => {
+    const all = npcsOf(scenario).flatMap((n) => (n.eventMappings || []).map((m) => ({ n: n.id, m })));
+    const holdFalse = all.filter(({ m }) => m.setGlobal && m.setGlobal.ca20_laptop_hold === false);
+    assert.ok(holdFalse.some(({ n }) => n === 'zainab_hussain'));
+    for (const { n, m } of holdFalse.filter(({ n }) => n === 'zainab_hussain')) assert.notEqual(m.fireOnlyWhenLoaded, true, m.eventPattern);
+    const dayClose = all.filter(({ m }) => m.eventPattern === 'global_variable_changed:ca20_laptop_hold' && m.setGlobal?.ca20_cafe_done);
+    assert.deepEqual(dayClose.map(({ n }) => n), ['zainab_hussain'], 'the hold-false day close is on the always-loaded host only');
+});
+
+// Owner returned during the hold: Kofi must not ask "that your laptop?" of someone sitting at it.
+test('owner returns to the laptop before the call ends: hold released, no chat, day closes when the call ends', { skip }, async () => {
+    const sim = await ready();
+    await sim.fire('workstation_owner_left:player_laptop', { screenLocked: false });
+    assert.equal(sim.globals.ca20_laptop_hold, true);
+    await sim.fire('workstation_owner_returned:player_laptop', { objectId: 'player_laptop', ownerId: 'player' });
+    assert.equal(sim.globals.ca20_laptop_hold, false, 'back at the laptop: nothing to hold for');
+    assert.equal(sim.globals.ca20_cafe_done, false, 'the call has not ended, so the day is still open');
+    await sim.set('ca20_call_ended', true);
+    await sim.tick();
+    assert.equal(chatFired(sim).length, 0, 'no chat while the player is at the laptop');
+    assert.equal(sim.globals.ca20_cafe_done, true);
+});
+
+test('owner returns, then leaves it lit again before the call ends: the hold is set again and the chat opens after the call', { skip }, async () => {
+    const sim = await ready();
+    await sim.fire('workstation_owner_left:player_laptop', { screenLocked: false });
+    await sim.fire('workstation_owner_returned:player_laptop', { objectId: 'player_laptop', ownerId: 'player' });
+    await sim.fire('workstation_owner_left:player_laptop', { screenLocked: false });
+    assert.equal(sim.globals.ca20_laptop_hold, true);
+    await sim.set('ca20_call_ended', true);
+    assert.equal(chatFired(sim).length, 1);
+    await sim.fire('conversation_closed:cafe_barista', {});
+    assert.equal(sim.globals.ca20_cafe_done, true);
+});
+
+test('owner returns after the chat has been offered: the return mapping stands down and the chat close still closes the day', { skip }, async () => {
+    const sim = await ready();
+    await sim.fire('workstation_owner_left:player_laptop', { screenLocked: false });
+    await sim.set('ca20_call_ended', true);
+    await sim.fire('workstation_owner_returned:player_laptop', { objectId: 'player_laptop', ownerId: 'player' });
+    assert.equal(sim.globals.ca20_laptop_hold, true);
+    await sim.fire('conversation_closed:cafe_barista', {});
+    assert.equal(sim.globals.ca20_cafe_done, true);
+});
+
+// Cap hit during the hold: the cap closes the day whatever the hold says, and nothing is left pending.
+test('cap hit while the hold is set and the call has ended: the day closes, Kofi does not open late', { skip }, async () => {
+    const sim = await ready();
+    await sim.fire('workstation_owner_left:player_laptop', { screenLocked: false });
+    sim.globals.ca20_call_ended = true;   // ended without the event being heard
+    await sim.set('ca20_cap_hit', true);
+    assert.equal(sim.globals.ca20_cafe_done, true);
+    await sim.tick();
+    assert.equal(sim.pending.length, 0);
+    assert.equal(chatFired(sim).length, 0, 'the day is over: no chat');
+});
+
+test('cap hit while the call is still pending and the hold is set: the day closes when the call ends, with no late chat', { skip }, async () => {
+    const sim = await ready();
+    await sim.fire('workstation_owner_left:player_laptop', { screenLocked: false });
+    await sim.set('ca20_cap_hit', true);
+    assert.equal(sim.globals.ca20_cafe_done, false, 'Lorna still needs that call finished');
+    await sim.set('ca20_call_ended', true);
+    await sim.tick();
+    assert.equal(sim.globals.ca20_cafe_done, true);
+    assert.equal(chatFired(sim).length, 0, 'the day closed first, so Kofi stays quiet');
+    assert.equal(sim.pending.length, 0, 'nothing left waiting');
 });
