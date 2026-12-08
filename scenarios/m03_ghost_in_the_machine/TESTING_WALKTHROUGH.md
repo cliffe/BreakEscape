@@ -1,6 +1,6 @@
 # Ghost in the Machine (m03): Testing Walkthrough
 
-> Updated 2026-10-04, pass 5, against HEAD 86675b6. Earlier versions of this file described passes 3-4 and are superseded. Derived from `scenario.json.erb` and the ink, not from older design docs. Line numbers are deliberately left out; search the erb or ink for the ids named here.
+> Phase 2 section added 2026-12-08 (story rework, train 686). Updated 2026-10-04, pass 5, against HEAD 86675b6. Earlier versions of this file described passes 3-4 and are superseded. Derived from `scenario.json.erb` and the ink, not from older design docs. Line numbers are deliberately left out; search the erb or ink for the ids named here.
 
 ## Prerequisites and layout
 
@@ -18,7 +18,7 @@
 1. **Reception (game load)** — Opening briefing cutscene (Agent HaX) plays once → `briefing_played` set (`skipIfGlobal`), `#start_gameplay`. Order (story fixes): Netherton, Nightshade and HaX's two short-version lines play for everyone, then a menu: "What are my objectives?" (objectives straight away, then the hub) or "First, tell me about Zero Day and St. Catherine's." The background (old opening menu, St. Catherine's connection, stakes) is also a hub option, "Tell me about Zero Day and St. Catherine's."; it ends at the objectives if you have not heard them, else back at the hub. There is no "skip the background" option now (objectives-first is the default); `knows_m2_connection` is set at the start. Then ask any/all topics and "let's talk approach" → sets `player_approach` / `handler_trust`. Test routes pick by substring: the menu needs "What are my objectives" or "tell me about Zero Day" first. The briefing no longer says the job is after hours; the night turn is a surprise.
 2. **Reception — Company Founding Plaque** — Read → note **2010** (the root of the computer password `Sterling2010`; **not** the wall-safe PIN). Building Directory flags conference = RFID access. *Knowledge step; no task.*
 3. **Reception — Receptionist** — Sign in ("Thank you – sign in" / "Just sign quickly") → `#give_item:id_badge:visitor_badge`, `badge_received`.
-4. **Reception — Receptionist hub** — the clone choice **"[Lean in by her lanyard and let the cloner read her badge.]"** appears only once `conference_reader_tried` (you tapped the conference reader) or `cloner_explained` (you asked HaX about cloning, took the RFID guide, or heard the briefing clone topic) is set (pass 5, P2-16). It runs `clone_badge_opportunity` → `#clone_keycard:receptionist_badge`. **Save** the read: the `card_cloned` mapping (on the receptionist) sets `reception_badge_cloned` and completes **`clone_reception_badge`**. Closing the flipper before Save leaves the option on her hub for another try.
+4. **Reception — Receptionist hub** — the clone choice **"[Lean in and let the cloner read her badge.]"** appears only once `conference_reader_tried` (you tapped the conference reader) or `cloner_explained` (you asked HaX about cloning, took the RFID guide, or heard the briefing clone topic) is set (pass 5, P2-16). It runs `clone_badge_opportunity` → `#clone_keycard:receptionist_badge`. **Save** the read: the `card_cloned` mapping (on the receptionist) sets `reception_badge_cloned` and completes **`clone_reception_badge`**. Closing the flipper before Save leaves the option on her hub for another try.
    - (pass 5 blind, B-2) Trying the conference reader before the badge is copied unlocks the optional task "Copy the receptionist's staff badge with your cloner" (toast and panel) as well as HaX's text; it ticks when `clone_reception_badge` completes.
    - *Common route*: most players meet the conference reader first (step 5), get the "needs a staff badge, use the cloner" text from HaX, then come back here.
    - *KO fallback*: `taskOnKO: clone_reception_badge`; the receptionist drops a physical **Staff Access Badge** keycard (`card_id: receptionist_badge`) that opens the conference door directly.
@@ -83,6 +83,30 @@ On screen: "Map the training network and submit the scan flag", "Pull the FTP in
 
 ---
 
+## Phase 2 (story rework, train 686): clocks, Terry's alert, Danny's fates, ending
+
+Source of truth: `scenario.json.erb` (`timers`, `timerHud`, HaX/Terry/Danny mappings), the ink, `STORY_FACTS.md`. Both clocks show on the HUD (max two); neither gates completion.
+
+21. **Sale clock** — The FTP flag (`flag_ftp_submitted`) starts `next_site_sale` ("NEXT HOSPITAL SALE", 20 min, held while a chat or the VM is open). HaX texts that the next hospital sells tonight and the survey author has the list. Danny's site list (his scene's `next_job` option, or a protected Danny phoning it in) sets `danny_named_sites` and cancels the clock; HaX says the sale is dead. If it runs out, `next_site_sold`: HaX texts "too late", the server-room market board reads SOLD with a red pulse; if the list was already named it reads LOT WITHDRAWN. Danny knocked out: no list, HaX says so. The debrief sites line has four outcomes (rung before breakfast; rung after the sale; sold, unknown which; no sale).
+22. **Terry and Sterling's alert** — Lying to Terry about Sterling (either answer, or the notebook branch) or telling him SAFETYNET sets `terry_to_sterling`; he walks out of the wing (`walkOut`), and 20 s later the hidden timer `terry_reaches_sterling` sets `sterling_alerted`. He walks back in with a bark (lie: "where's our friend with the files"; SAFETYNET: "had to tell her"); a lie is then challenged again ("she sent nobody"). A Run in `hostile_confrontation` or `trespass_warning` has him radio her by name and alerts her at once. Tackle, Wait, bribe, KO before he leaves: no alert. HaX texts about a car at the front (two variants, before or after all four flags).
+23. **Sterling's clock** — `sterling_clock_armed` when she is alerted AND all four flags are in (either order). Timer `sterling_leaves` ("STERLING LEAVING", 8 min) sets `sterling_gone`; any `victoria_fate` cancels it. Before the flags her night call is the packing variant; after, the opener has her coat on and keys in hand. On expiry she walks out (or hides if the room is unloaded), HaX texts the car saw her go, and the only way out is HaX's "I'm done in here. Bring me in." (`extract_go_escaped` sets fate `escaped`). Debrief: "She left before you got to her", and the bag line only if the Packed Bag in her office was read (`bag_seen`); the player option "I was too slow getting to her." gets "You were, and it cost us."
+24. **Danny's fates in the building** — Protected: he takes his coat and walks out to the car (`walkOut`), HaX texts. Exposed: Terry holds a post by Danny's door (bark: Danny rang down). Left: his lamp drops to a dim glow (intensity 0.15) and HaX says if he runs the car will see him. Danny exposed or left and later knocked out: credits "knocked out after you'd spoken".
+25. **Ending** — `victoria_choice_made` raises the ending warning (`endingCheck`, "End the mission now" / "Keep going"), then the debrief, then the credits. Guard credits lines now include "lied to, and went to check with Sterling", "told who you were, and went straight to Sterling", "caught you running, and radioed Sterling". Sterling: "ESCAPED, warned, and gone before you reached her" (clock) vs "walked past you".
+
+### Phase 2 checks
+- [ ] FTP flag text mentions the sale tonight; the clock shows; Danny's list cancels it (HUD hides it; HaX "sale's dead")
+- [ ] Let the sale clock run out: board reads SOLD with a red glow, HaX "too late", debrief "rung after the sale" if the list came later
+- [ ] Protect Danny after the FTP flag: list reaches SAFETYNET without a second visit; no clock
+- [ ] Lie to Terry about Sterling: he leaves the wing, returns about 20 s later and challenges again; HaX car text; reload during the walk, Terry comes back on next wing entry
+- [ ] Tell Terry SAFETYNET: same walk, his return bark is the mutter, no second challenge; Sterling's opener says her guard came to see her
+- [ ] Run from Terry: his radio line, alert at once
+- [ ] Alert Sterling, submit all four flags: STERLING LEAVING shows beside any other clock; run it out, conference room empty, "Bring me in" works, fate `escaped`, debrief "too slow"
+- [ ] Settle Sterling before the clock ends: clock cancels, no gone text
+- [ ] Danny exposed: Terry on his door; left: dim lamp; protected: walks out. Each plays once and survives a reload
+- [ ] Read the Packed Bag in Sterling's office: only then does an escape debrief mention the bag
+
+---
+
 ## Reconciliation against the Puzzle Graph
 
 | Graph node | Walkthrough step | Status |
@@ -125,7 +149,7 @@ Reconciliation is clean: every Puzzle Graph node maps to a walkthrough step (ser
 - [ ] Flag 3 (`flag{pricing_intel_decoded}`): with the draft read HaX mentions Sterling's shift; without it the plain text arrives; either way the flag counts and the healthcare premium hint appears
 - [ ] Night turn: narrator says Sterling has moved her laptop to the conference room (not when she is knocked out)
 - [ ] Founding plaque shows **2010**; root of `Sterling2010` only; the safe is `5829`
-- [ ] Receptionist hands over visitor badge; the clone choice "[Lean in by her lanyard and let the cloner read her badge.]" appears only after tapping the conference reader or asking HaX about cloning, and completes `clone_reception_badge`
+- [ ] Receptionist hands over visitor badge; the clone choice "[Lean in and let the cloner read her badge.]" appears only after tapping the conference reader or asking HaX about cloning, and completes `clone_reception_badge`
 - [ ] Conference door opens with the cloned badge **or** the looted physical keycard
 - [ ] Victoria `meet_victoria` completes on first talk; whiteboard route completes `clone_rfid_card`
 - [ ] Server room opens with the cloned card **or** looted keycard; HaX offers the recon/distcc/CyberChef guides (no guard cutscene here any more; the guard lives in the executive wing)
