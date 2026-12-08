@@ -1808,3 +1808,50 @@ test('row 25 with noReopen (ending "Keep going" on an incoming call): the displa
     assert.equal(c.count('dropDisplaced'), 1);
     assert.equal(c.count('reopen'), 0);
 });
+
+// ---- the waiting pill (a ring sent back by row 23 or 24) ---------------------------------------
+
+test('waiting pill: a ring requeued by a conversation shows the pill, keeps ringMs, and rings again when it closes', () => {
+    const s = setup();
+    s.ringer.offer(offer({ untilAnswered: true }));
+    s.clock.advance(4000);
+    const pills = () => s.log.filter((e) => e[0] === 'showPill');
+    assert.equal(pills().length, 0, 'a ring that was never requeued shows no pill');
+    s.w.ringBlocked = true; s.w.conversationOpen = true;
+    s.ringer.onMinigameStarted(); s.clock.flush();
+    assert.equal(s.ringer.stateOf('ceo'), 'queued');
+    assert.equal(pills().length, 1);
+    assert.equal(s.last('showPill')[1].waiting, true);
+    assert.equal(s.last('showPill')[1].npcId, 'ceo');
+    assert.equal(s.last('showPill')[1].canHangUp, false);
+    s.clock.advance(60000);
+    assert.equal(pills().length, 1, 'one pill for the whole block');
+    assert.equal(s.ringer.stateOf('ceo'), 'queued');
+    s.w.ringBlocked = false; s.w.conversationOpen = false;
+    s.ringer.onMinigameEnded(); s.clock.flush();
+    assert.equal(s.ringer.current().ringMs, 4000, 'ringMs kept');
+    assert.equal(s.last('hidePill')[0], 'hidePill');
+    assert.equal(s.ringer.stateOf('ceo'), 'ringing');
+    assert.equal(s.last('showBanner')[1].npcId, 'ceo');
+});
+
+test('waiting pill: clears on answer, decline and miss', () => {
+    for (const how of ['answer', 'decline', 'miss']) {
+        const s = setup();
+        s.ringer.offer(offer());
+        s.w.ringBlocked = true; s.w.conversationOpen = true;
+        s.ringer.onMinigameStarted(); s.clock.flush();
+        assert.equal(s.last('showPill')[1].waiting, true, how);
+        s.w.ringBlocked = false; s.w.conversationOpen = false;
+        s.ringer.onMinigameEnded(); s.clock.flush();
+        const hides = s.count('hidePill');
+        assert.ok(hides >= 1, `${how}: pill hidden when it rings`);
+        if (how === 'answer') s.ringer.answer('ceo');
+        else if (how === 'decline') s.ringer.decline('ceo');
+        else s.clock.advance(RING_TIMEOUT_MS + TICK_MS);
+        s.clock.flush();
+        assert.equal(s.ringer.stateOf('ceo') === 'ringing', false, how);
+        const showsAfter = s.log.slice(s.log.lastIndexOf(s.last('hidePill'))).filter((e) => e[0] === 'showPill' && e[1].waiting);
+        assert.equal(showsAfter.length, 0, `${how}: no waiting pill again`);
+    }
+});
