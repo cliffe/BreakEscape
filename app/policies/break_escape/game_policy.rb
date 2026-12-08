@@ -275,7 +275,8 @@ module BreakEscape
     # sync_state and doom_tick pass a narrow row (GamesController::SYNC_STATE_COLUMNS, which
     # carries the keys a hook needs: player, mission_id, status, game_slot_id). A hook that reads
     # a column outside it is asked again with a fully loaded copy rather than locking the player
-    # out; that costs a query per sync, so it is logged as a warning.
+    # out; that costs a query per sync, so it is logged as a warning, once per process for each
+    # hook and missing column (a sync every few seconds would otherwise flood the log).
     def host_allows_play?
       return @host_allows_play if defined?(@host_allows_play)
 
@@ -291,9 +292,22 @@ module BreakEscape
     rescue ActiveModel::MissingAttributeError => e
       raise unless record.is_a?(ActiveRecord::Base) && record.persisted?
 
-      Rails.logger.warn "[BreakEscape] can_play_game read a column the narrow sync row lacks " \
-                        "(#{e.message}); asking again with the full game #{record.id}"
+      warn_narrow_row_once(hook, e)
       hook.call(user, record.class.find(record.id)) ? true : false
+    end
+
+    NARROW_ROW_WARNED = Set.new
+    NARROW_ROW_WARNED_LOCK = Mutex.new
+    private_constant :NARROW_ROW_WARNED, :NARROW_ROW_WARNED_LOCK
+
+    def warn_narrow_row_once(hook, error)
+      column = error.message[/'([^']+)'/, 1] || error.message
+      key = [hook.object_id, column]
+      first = NARROW_ROW_WARNED_LOCK.synchronize { NARROW_ROW_WARNED.add?(key) }
+      return unless first
+
+      Rails.logger.warn "[BreakEscape] can_play_game read #{column}, which the narrow sync row lacks; it is " \
+                        "asked again with the full game on every sync (an extra query each time). Logged once."
     end
 
     # An account_manager only manages players in their own org. Hosts without orgs

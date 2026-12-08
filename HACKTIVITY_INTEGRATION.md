@@ -748,8 +748,10 @@ unreleased slot this user may preview, or on no slot at all (a mission the host 
   `scenario_data`. That row carries `id`, `player_type`, `player_id`, `mission_id`, `status`,
   `game_slot_id` (when the host has the column) and `player_state`, so `game.player`,
   `game.mission`, `game.game_slot` and `game.status` all work. A hook that reads another column
-  there is handed a fully loaded copy of the game instead (an extra query on every sync, logged
-  as a warning so you can see it).
+  there is asked again with a fully loaded copy of the game (an extra full-row query on every
+  sync). That is logged as a warning once per process for each hook and column, so a hook that
+  does it every sync does not flood the log. Since such a hook runs twice in one request, it
+  must be free of side effects (no counters or cache writes).
 - Some replies come before the hook is asked, so a refused caller can still tell a real game id
   from a missing one: a game id that does not exist is a 404 on every route, and an oversized
   body on `inventory`, `clone_card` and `npc_frustration` is refused (413) before the game is

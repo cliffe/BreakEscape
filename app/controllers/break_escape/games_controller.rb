@@ -3045,8 +3045,9 @@ module BreakEscape
       @game = Game.find(params[:id])
       # Refuse a caller who may not see this game (GamePolicy#show?, which asks the host's
       # can_play_game) before the format upgrade below can write to it. Every predicate an action
-      # under set_game authorises with requires show?, so this refuses nobody the action would
-      # have let in; the policy (and the hook's answer) is cached for the action's own authorize.
+      # under set_game authorises with is show? or show? and more, except new_session?, which is
+      # owner and the hook; an owner the hook allows passes show? too. So this refuses nobody the
+      # action would have let in; the policy (and the hook's answer) is cached for its authorize.
       authorize @game, :show? if defined?(Pundit)
       # Step 7: bring the stored game up to the current format at load, under its row lock. A game
       # stored above current, or with an unreadable formatVersion, is refused before any other work.

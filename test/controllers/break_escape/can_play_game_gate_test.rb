@@ -286,9 +286,45 @@ module BreakEscape
         seen << g.scenario_data['startRoom']
         true
       end
+      warnings = []
+      Rails.logger.stub(:warn, ->(msg = nil, &blk) { warnings << (msg || blk&.call).to_s }) do
+        3.times do
+          put sync_state_game_url(@game), params: { currentRoom: 'lobby' }, as: :json
+          assert_response :success
+        end
+      end
+      assert_equal %w[lobby lobby lobby], seen
+      narrow = warnings.grep(/can_play_game read scenario_data/)
+      assert_operator narrow.size, :<=, 1, 'the narrow-row warning is logged at most once per hook and column'
+    end
+
+    # The host's real path: break_escape_games.game_slot_id and a game.game_slot read on the narrow
+    # row. The dummy schema has no such column, so the test adds one inside its own transaction
+    # (Postgres DDL is transactional) and drops it again before the rollback; game_slot is a
+    # temporary reader that loads the slot row (a mission row stands in for it) through that column.
+    test 'a hook reading game.game_slot through a real game_slot_id column works on the narrow row' do
+      conn = Game.connection
+      slot_row = break_escape_missions(:ceo_exfil)
+      conn.execute('ALTER TABLE break_escape_games ADD COLUMN game_slot_id bigint')
+      Game.reset_column_information
+      Game.where(id: @game.id).update_all(game_slot_id: slot_row.id)
+      Game.define_method(:game_slot) { Mission.find_by(id: game_slot_id) }
+
+      read = []
+      BreakEscape.configuration.can_play_game = lambda do |_u, g|
+        read << [g.has_attribute?(:scenario_data), g.has_attribute?(:game_slot_id), g.game_slot&.id]
+        g.game_slot.present?
+      end
       put sync_state_game_url(@game), params: { currentRoom: 'lobby' }, as: :json
       assert_response :success
-      assert_equal ['lobby'], seen
+      post doom_tick_game_url(@game), as: :json
+      refute pundit_refusal?
+      # Both narrow rows (no scenario_data) carried game_slot_id, read without the full-row retry
+      assert_equal [[false, true, slot_row.id], [false, true, slot_row.id]], read
+    ensure
+      Game.remove_method(:game_slot) if Game.method_defined?(:game_slot, false)
+      conn&.execute('ALTER TABLE break_escape_games DROP COLUMN IF EXISTS game_slot_id')
+      Game.reset_column_information
     end
 
     test 'the narrow sync row carries game_slot_id when the host has the column' do
@@ -334,9 +370,16 @@ module BreakEscape
 
       test "#{label}: no route that takes a game id is refused" do
         answer.nil? ? BreakEscape.configuration.can_play_game = nil : hook(answer)
+        # verify_authorized for this walk: an action that answers without authorising raises,
+        # so a new route that forgets authorize fails here even though set_game's gate hides it
+        GamesController.after_action :verify_authorized
         walk_game_id_routes do |verb, path, action|
-          refute pundit_refusal?, "#{verb.upcase} #{path} (#{action})"
+          label = "#{verb.upcase} #{path} (#{action})"
+          refute pundit_refusal?, label
+          assert_operator response.status, :<, 500, "#{label}: #{response.body.to_s[0, 200]}"
         end
+      ensure
+        GamesController.skip_after_action :verify_authorized
       end
 
       test "#{label}: new_session creates a game" do
