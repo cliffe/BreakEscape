@@ -591,16 +591,41 @@ export const minigameBridge = {
             });
         }
 
+        // The lock the pick is on, read before the minigame closes and drops its params.
+        const lockable = mg.params?.lockable || null;
+        const lockIsOpen = () => {
+            if (!lockable) return null;
+            if (lockable.doorProperties) return lockable.doorProperties.locked === false;
+            if (lockable.scenarioData) return lockable.scenarioData.locked === false;
+            return lockable.locked === false;
+        };
+
         // The same call a successful pick makes — everything downstream runs.
         mg.complete(true);
         await sleepFrames(3);
+
+        // The unlock is not applied by complete(): the starter's callback first awaits the
+        // server's /unlock answer, then unlockTarget runs 100 ms later and clears the lock
+        // (unlock-system.js, the lockpicking onComplete). Returning at once let the next
+        // command (an `enter` on the door) see the old lock and answer door-locked, and the
+        // retry work. Wait for the lock to read open, as a player sees it once the door clicks.
+        let unlockApplied = null;
+        if (lockable) {
+            const deadline = Date.now() + 8000;
+            while (!lockIsOpen() && Date.now() < deadline) await sleep(50);
+            unlockApplied = !!lockIsOpen();
+        }
 
         const result = {
             ok: true,
             assisted: true,
             lockable: state.lockableName ?? null,
             reason,
-            stillOpen: !!current()
+            stillOpen: !!current(),
+            unlockApplied,
+            ...(unlockApplied === false ? {
+                hint: 'The pick completed but the lock still reads locked after 8 s (the server refused, or a second step is pending). Check drainLog() before entering.'
+            } : {})
         };
         logAction('minigame.completeLockpick', { reason }, result);
         return result;
