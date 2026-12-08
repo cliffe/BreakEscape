@@ -138,7 +138,7 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
     Tomasz Wrona: A pipe on the terrace before the night tide. That is all I ask of this evening.
 }
 ~ lodge_favour_warned = true
-Narrator: A word, before you fetched it: below, a favor for one of the circle weighed as much as a wrong name.
+Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
 -> hub.topics
 
 === wrona_favour_done ===
@@ -154,7 +154,7 @@ Tomasz Wrona: Good. A pilot pays his debts. Mark this down.
 #give_item:lamp:lodge_harbour_lamp
 Tomasz Wrona: And take my old harbour lamp. It has brought in more ships than I have. Keep it.
 { deduction_verdict_ded_l_wrona == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_hargreaves:
-    Narrator: It was a favor, nothing more. Your call on him was still open.
+    Narrator: Doing him a favor was not a verdict. Your call on him was still open.
 }
 -> hub.topics
 
@@ -169,9 +169,9 @@ Tomasz Wrona: If they ask you, tell them I'm fit to take the night tide.
 
 === wrona_trust_confirm ===
 { doom_threshold_rite:
-    Narrator: Vouching for Tomasz was final. Were he one of them, he would walk into the circle and give it one more voice. The water could go no higher.
+    Narrator: Vouching for Tomasz would be final. Were he one of them, he would walk into the circle and give it one more voice. The tide could rise no higher.
 - else:
-    Narrator: Vouching for Tomasz was final. Were he one of them, he would walk into the circle, and the tide would come in harder than for a wrong name.
+    Narrator: Vouching for Tomasz would be final. Were he one of them, he would walk into the circle, and the tide would come in harder than for a wrong name.
 }
 + [Not yet.] -> wrona_not_yet
 + [Vouch for him.] -> wrona_trust_go
@@ -191,7 +191,7 @@ Narrator: You told him you would vouch for him to the harbour office. #verdict:t
 - deduction_outcome_ded_l_wrona == "right_clear":
     Narrator: Tomasz Wrona was not one of the circle. Somewhere below, the water drew back a little. The fog, for its part, stayed put.
 - deduction_outcome_ded_l_wrona == "missed_guilty" and tide_capped:
-    Narrator: Tomasz Wrona was one of the circle, and you had just vouched for him. The sea could rise no further, but the circle had gained a voice.
+    Narrator: Tomasz Wrona was one of the circle, and you had just vouched for him. The tide could rise no higher, but the circle had gained a voice.
 - deduction_outcome_ded_l_wrona == "missed_guilty":
     Narrator: Tomasz Wrona was one of the circle, and you had just vouched for him. The tide jumped a foot and a half.
 }
@@ -206,7 +206,7 @@ Tomasz Wrona: Fine. The tide does not hurry either.
 
 === wrona_accuse ===
 { doom_threshold_rite:
-    Narrator: Naming Tomasz as one of the circle, to his face, would be final. The tide stood at its height, but a wrong name would still reach the circle.
+    Narrator: Naming Tomasz as one of the circle, to his face, would be final. The tide could rise no higher, but a wrong name would still reach the circle.
 - else:
     Narrator: Naming Tomasz as one of the circle, to his face, would be final. If you were wrong, the circle would hear, and the tide would come in hard.
 }
@@ -232,7 +232,7 @@ Narrator: You told him what you had found. #verdict:accuse
 - deduction_outcome_ded_l_wrona == "right_guilty":
     Narrator: Tomasz Wrona was one of the circle. One fewer voice at the rite. He would not help you again, which, to be fair, was mutual.
 - deduction_outcome_ded_l_wrona == "wrong_guilty" and tide_capped:
-    Narrator: Tomasz Wrona was never one of them. The sea had no higher to climb, but the circle had heard. He never helped you again.
+    Narrator: Tomasz Wrona was never one of them. The tide could rise no higher, but the circle had heard. He never helped you again.
 - deduction_outcome_ded_l_wrona == "wrong_guilty":
     Narrator: Tomasz Wrona was never one of them. The circle heard, and the tide leapt over a foot. He would have nothing more to do with you.
 }

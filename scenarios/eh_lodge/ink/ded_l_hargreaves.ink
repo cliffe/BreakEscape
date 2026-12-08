@@ -143,7 +143,7 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
     Mei Lin Hargreaves: Could you get it back for me? Three weeks of work, and I'm too embarrassed to ask Gwen.
 }
 ~ lodge_favour_warned = true
-Narrator: A word, before you fetched it: below, a favor for one of the circle weighed as much as a wrong name.
+Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
 -> hub.topics
 
 === hargreaves_favour_done ===
@@ -159,7 +159,7 @@ Mei Lin Hargreaves: You absolute star. My transcriptions! Okay, I owe you.
 #give_item:key-ring:lodge_ward_charm
 Mei Lin Hargreaves: And this is for luck, my grandmother's charm. It's only a keepsake, but it's my favourite.
 { deduction_verdict_ded_l_hargreaves == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona:
-    Narrator: It was a favor, nothing more. Your call on her was still open.
+    Narrator: Doing her a favor was not a verdict. Your call on her was still open.
 }
 -> hub.topics
 
@@ -174,9 +174,9 @@ Mei Lin Hargreaves: If she asks, could you tell her I'm a proper researcher? I r
 
 === hargreaves_trust_confirm ===
 { doom_threshold_rite:
-    Narrator: Vouching for Mei Lin was final. Were she one of them, she would walk into the circle and give it one more voice. The water could go no higher.
+    Narrator: Vouching for Mei Lin would be final. Were she one of them, she would walk into the circle and give it one more voice. The tide could rise no higher.
 - else:
-    Narrator: Vouching for Mei Lin was final. Were she one of them, she would walk into the circle, and the tide would come in harder than for a wrong name.
+    Narrator: Vouching for Mei Lin would be final. Were she one of them, she would walk into the circle, and the tide would come in harder than for a wrong name.
 }
 + [Not yet.] -> hargreaves_not_yet
 + [Vouch for her.] -> hargreaves_trust_go
@@ -196,7 +196,7 @@ Narrator: You told her you would vouch for her with Siobhan. #verdict:trust
 - deduction_outcome_ded_l_hargreaves == "right_clear":
     Narrator: Mei Lin Hargreaves was not one of the circle. Somewhere below, the water drew back a little. The fog, for its part, stayed put.
 - deduction_outcome_ded_l_hargreaves == "missed_guilty" and tide_capped:
-    Narrator: Mei Lin Hargreaves was one of the circle, and you had just vouched for her. The sea could rise no further, but the circle had gained a voice.
+    Narrator: Mei Lin Hargreaves was one of the circle, and you had just vouched for her. The tide could rise no higher, but the circle had gained a voice.
 - deduction_outcome_ded_l_hargreaves == "missed_guilty":
     Narrator: Mei Lin Hargreaves was one of the circle, and you had just vouched for her. The tide jumped a foot and a half.
 }
@@ -211,7 +211,7 @@ Mei Lin Hargreaves: That's fine! I'm used to waiting. Peer review takes years.
 
 === hargreaves_accuse ===
 { doom_threshold_rite:
-    Narrator: Naming Mei Lin as one of the circle, to her face, would be final. The tide stood at its height, but a wrong name would still reach the circle.
+    Narrator: Naming Mei Lin as one of the circle, to her face, would be final. The tide could rise no higher, but a wrong name would still reach the circle.
 - else:
     Narrator: Naming Mei Lin as one of the circle, to her face, would be final. If you were wrong, the circle would hear, and the tide would come in hard.
 }
@@ -237,7 +237,7 @@ Narrator: You told her what you had found. #verdict:accuse
 - deduction_outcome_ded_l_hargreaves == "right_guilty":
     Narrator: Mei Lin Hargreaves was one of the circle. One fewer voice at the rite. She would not help you again, which, to be fair, was mutual.
 - deduction_outcome_ded_l_hargreaves == "wrong_guilty" and tide_capped:
-    Narrator: Mei Lin Hargreaves was never one of them. The sea had no higher to climb, but the circle had heard. She never helped you again.
+    Narrator: Mei Lin Hargreaves was never one of them. The tide could rise no higher, but the circle had heard. She never helped you again.
 - deduction_outcome_ded_l_hargreaves == "wrong_guilty":
     Narrator: Mei Lin Hargreaves was never one of them. The circle heard, and the tide leapt over a foot. She would have nothing more to do with you.
 }

@@ -142,7 +142,7 @@ Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. No
     Ravi Menon: Grab it before slide nine dies, would you? The speaker will call it an omen.
 }
 ~ lodge_favour_warned = true
-Narrator: A word, before you fetched it: below, a favor for one of the circle weighed as much as a wrong name.
+Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
 -> hub.topics
 
 === menon_favour_done ===
@@ -158,7 +158,7 @@ Ravi Menon: Legend. Right, one good turn. Keep this to yourself.
 #give_item:cable:lodge_keepsake_menon
 Ravi Menon: Oh, and have my spare charger. Tonight's going to be a long one.
 { deduction_verdict_ded_l_menon == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
-    Narrator: It was a favor, nothing more. Your call on him was still open.
+    Narrator: Doing him a favor was not a verdict. Your call on him was still open.
 }
 -> hub.topics
 
@@ -173,9 +173,9 @@ Ravi Menon: If anyone asks, could you not mention it? I'll fix it. Next week. Pr
 
 === menon_trust_confirm ===
 { doom_threshold_rite:
-    Narrator: Vouching for Ravi was final. Were he one of them, he would walk into the circle and give it one more voice. The water could go no higher.
+    Narrator: Vouching for Ravi would be final. Were he one of them, he would walk into the circle and give it one more voice. The tide could rise no higher.
 - else:
-    Narrator: Vouching for Ravi was final. Were he one of them, he would walk into the circle, and the tide would come in harder than for a wrong name.
+    Narrator: Vouching for Ravi would be final. Were he one of them, he would walk into the circle, and the tide would come in harder than for a wrong name.
 }
 + [Not yet.] -> menon_not_yet
 + [Vouch for him.] -> menon_trust_go
@@ -195,7 +195,7 @@ Narrator: You told him his secret was safe with you. #verdict:trust
 - deduction_outcome_ded_l_menon == "right_clear":
     Narrator: Ravi Menon was not one of the circle. Somewhere below, the water drew back a little. The fog, for its part, stayed put.
 - deduction_outcome_ded_l_menon == "missed_guilty" and tide_capped:
-    Narrator: Ravi Menon was one of the circle, and you had just vouched for him. The sea could rise no further, but the circle had gained a voice.
+    Narrator: Ravi Menon was one of the circle, and you had just vouched for him. The tide could rise no higher, but the circle had gained a voice.
 - deduction_outcome_ded_l_menon == "missed_guilty":
     Narrator: Ravi Menon was one of the circle, and you had just vouched for him. The tide jumped a foot and a half.
 }
@@ -210,7 +210,7 @@ Ravi Menon: Sure. No rush. I'll be here, fighting slide nine.
 
 === menon_accuse ===
 { doom_threshold_rite:
-    Narrator: Naming Ravi as one of the circle, to his face, would be final. The tide stood at its height, but a wrong name would still reach the circle.
+    Narrator: Naming Ravi as one of the circle, to his face, would be final. The tide could rise no higher, but a wrong name would still reach the circle.
 - else:
     Narrator: Naming Ravi as one of the circle, to his face, would be final. If you were wrong, the circle would hear, and the tide would come in hard.
 }
@@ -236,7 +236,7 @@ Narrator: You told him what you had found. #verdict:accuse
 - deduction_outcome_ded_l_menon == "right_guilty":
     Narrator: Ravi Menon was one of the circle. One fewer voice at the rite. He would not help you again, which, to be fair, was mutual.
 - deduction_outcome_ded_l_menon == "wrong_guilty" and tide_capped:
-    Narrator: Ravi Menon was never one of them. The sea had no higher to climb, but the circle had heard. He never helped you again.
+    Narrator: Ravi Menon was never one of them. The tide could rise no higher, but the circle had heard. He never helped you again.
 - deduction_outcome_ded_l_menon == "wrong_guilty":
     Narrator: Ravi Menon was never one of them. The circle heard, and the tide leapt over a foot. He would have nothing more to do with you.
 }

@@ -258,12 +258,14 @@ test('cutscene ink: over every verdict and favour combination the cause lines ar
 
 test('suspect parity: the cult penalty\'s shared lines are identical across the five inks apart from names and pronouns', () => {
     const FIRST = { quayle: 'Harriet', menon: 'Ravi', oduya: 'Delphine', wrona: 'Tomasz', hargreaves: 'Mei Lin' };
-    const norm = (s, id) => s.split(NAMES[`ded_l_${id}`]).join('<Name>').split(FIRST[id]).join('<First>').replace(/\b(her|him|she|he|She|He|his)\b/g, '<p>');
+    const ITEM = { quayle: /\bcane\b/g, menon: /\bcable\b/g, oduya: /\bumbrella\b/g, wrona: /\b(tobacco tin|tin)\b/g, hargreaves: /\bnotebook\b/g };
+    const norm = (s, id) => s.split(NAMES[`ded_l_${id}`]).join('<Name>').split(FIRST[id]).join('<First>').replace(ITEM[id], '<item>').replace(/\b(her|him|she|he|She|He|his)\b/g, '<p>');
+    // every shared Narrator line, asides included; only the per-suspect clue and trust-reason lines differ
     const lines = (id) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8').split('\n')
-        .filter((l) => /^\s*Narrator: .*(weighed as much as|harder than for a wrong name|leapt over a foot|a foot and a half)/.test(l)).map((l) => norm(l.trim(), id));
+        .filter((l) => /^\s*Narrator: /.test(l) && !/#grant_fact|#verdict:trust/.test(l)).map((l) => norm(l.trim(), id));
     const base = lines('quayle');
-    assert.equal(base.length, 4);
-    assert.ok(base.includes('Narrator: A word, before you fetched it: below, a favor for one of the circle weighed as much as a wrong name.'));
+    assert.equal(base.length, 17);
+    assert.ok(base.includes('Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.'));
     for (const id of ['menon', 'oduya', 'wrona', 'hargreaves']) assert.deepEqual(lines(id), base, id);
     // the warning now shows at every ask, not only the first
     for (const id of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {

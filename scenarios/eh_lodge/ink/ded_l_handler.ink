@@ -94,7 +94,7 @@ VAR call_is_callback = false
 // lint: call-knot
 {
 - call_is_callback: You called back. Good. The tide bell rang at nine-thirteen, and my sensor saw the vestry door open.
-- call_answer_seconds > 10: Took you long enough. The tide bell didn't. It rang at nine-thirteen, and my sensor saw the vestry door open.
+- call_answer_seconds > 10: Took your sweet time. The tide bell didn't. It rang at nine-thirteen, and my sensor saw the vestry door open.
 - else: The tide bell rang at nine-thirteen. The same minute, my sensor saw the vestry door open.
 }
 + [Who opened it?]
