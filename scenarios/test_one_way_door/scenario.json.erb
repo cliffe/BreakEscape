@@ -38,13 +38,17 @@
     "foyer": {
       "type": "room_lw_ceo",
       "door_sign": "Foyer",
-      "connections": { "south": "porch" },
+      "connections": { "south": "porch", "east": "cellar" },
       <%# The one-way door. A gate sits on the door entry that leads INTO the secured room (here the
           porch), and a player inside the secured room is never barred. From the foyer he is outside it,
           so playerMayPassIf (a global nothing ever sets) bars him. openFor is empty: no NPC uses it. %>
       "doors": [
         { "connectedRoom": "porch", "direction": "south",
-          "gate": { "openFor": [], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "test_door_never_set" } }
+          "gate": { "openFor": [], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "test_door_never_set" } },
+        <%# A second one-way gate with its own refusal sentence (gate.deniedText); the porch gate keeps the default. %>
+        { "connectedRoom": "cellar", "direction": "east",
+          "gate": { "openFor": [], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "test_door_never_set",
+                    "deniedText": "The cellar door is bolted from the other side." } }
       ],
       "npcs": [],
       "objects": [
@@ -52,6 +56,13 @@
           "takeable": false, "readable": true, "interactable": true, "active": true,
           "observations": "A notice.", "text": "You are in. Try the south door." }
       ]
+    },
+    "cellar": {
+      "type": "room_lw_records",
+      "door_sign": "Cellar",
+      "connections": { "west": "foyer" },
+      "npcs": [],
+      "objects": []
     }
   },
   "triggers": [

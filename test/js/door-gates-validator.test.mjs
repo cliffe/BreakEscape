@@ -618,3 +618,23 @@ test('closeDoor on a room with no gate at all is a warning; an unknown room is l
     out = issues(withClose(scenario(), 'nowhere'));
     assert.ok(!has(out, closeMsg), out.join('\n'));
 });
+
+// gate.deniedText: plain-text refusal sentence (doors.js refuseAtGate)
+function deniedIssues(value, present = true) {
+    const sc = scenario();
+    if (present) sc.rooms.office.doors[0].gate.deniedText = value;
+    return issues(sc).filter(s => s.includes('deniedText'));
+}
+
+test('gate.deniedText: a short plain string passes; absent passes', { skip }, () => {
+    assert.deepEqual(deniedIssues('The porch door is bolted behind you for the night.'), []);
+    assert.deepEqual(deniedIssues(null, false), []);
+});
+
+test('gate.deniedText: wrong type, empty, long or markup text is warned', { skip }, () => {
+    assert.ok(has(deniedIssues(42), 'must be a string'));
+    assert.ok(has(deniedIssues(['a']), 'must be a string'));
+    assert.ok(has(deniedIssues('   '), 'is empty'));
+    assert.ok(has(deniedIssues('x'.repeat(161)), '160 at most'));
+    assert.ok(has(deniedIssues('<b>No</b>'), 'plain text'));
+});

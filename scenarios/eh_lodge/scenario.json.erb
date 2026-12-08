@@ -511,7 +511,8 @@
           ever sets, so from the foyer side the player is barred; the porch-side player (inside the secured room) is never barred, so the walk in works. %>
       "doors": [
         { "connectedRoom": "lodge_porch", "direction": "south",
-          "gate": { "openFor": [], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "lodge_porch_never" } }
+          "gate": { "openFor": [], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "lodge_porch_never",
+                    "deniedText": "The porch door is bolted behind you for the night." } }
       ],
       "npcs": [
         {

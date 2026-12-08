@@ -107,7 +107,9 @@ test('gate door refusal emits door_gate_denied, then shows the notification with
     const emitAt = body.indexOf("window.eventDispatcher?.emit?.('door_gate_denied', data);");
     const alertAt = body.indexOf("window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied));");
     assert.ok(emitAt > 0 && alertAt > emitAt, 'door_gate_denied before the notification');
-    assert.match(body, /const denied = 'Access denied: this door only opens for authorised staff\.';/);
+    // The default sentence stays; a gate's own deniedText replaces it (door-gates-denied-text.test.mjs)
+    assert.match(body, /: 'Access denied: this door only opens for authorised staff\.';/);
+    assert.match(body, /gateGroup\?\.cfg\?\.deniedText/);
     assert.match(body, /const title = doorRefusalTitle\(hintSource, 'Door'\);/);
     // either sprite of the doorway may take the click: the hint falls back to the gate group's
     assert.match(d, /props\.lockedHint \|\| gateGroup\?\.lockedHint/);

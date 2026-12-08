@@ -916,7 +916,12 @@ function gateHintSource(props, gateGroup) {
  */
 function refuseAtGate(props, gateGroup) {
     const hintSource = gateHintSource(props, gateGroup);
-    const denied = 'Access denied: this door only opens for authorised staff.';
+    // The gate's own line (gate.deniedText) in place of the staff-only default; the lockedHint
+    // still follows either one
+    const own = gateGroup?.cfg?.deniedText ?? props?.gate?.deniedText;
+    const denied = typeof own === 'string' && own.trim()
+        ? own.trim()
+        : 'Access denied: this door only opens for authorised staff.';
     const data = { roomId: props.roomId, connectedRoom: props.connectedRoom, direction: props.direction };
     const hint = hintSource.doorProperties.lockedHint;
     if (typeof hint === 'string' && hint.trim()) data.answerFollowUp = hint.trim();

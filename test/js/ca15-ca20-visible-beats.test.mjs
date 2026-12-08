@@ -22,11 +22,14 @@ test('ca20: Kofi asks for the order after the laptop talk (not ordered), and jus
     assert.ok(readFileSync(`${root}/scenarios/ca20_remote_and_mobile_working/ink/cafe_barista.json`, 'utf8').includes('order_prompt'));
 });
 
-test('ca20: Zainab calls out the man at the lit laptop once, from the ca20_laptop_read global, as her last mapping', { skip: ca20.error || false }, () => {
+test('ca20: Zainab calls out the man at the lit laptop once, from the ca20_laptop_read global, and it stays before the appended release mappings', { skip: ca20.error || false }, () => {
     const z = npcsOf(ca20.scenario).find((n) => n.id === 'zainab_hussain') || npcsOf(ca20.scenario).find((n) => (n.eventMappings || []).some((m) => /ca20_cafe_done/.test(m.eventPattern || '') && m.bark));
     assert.ok(z, 'Zainab found');
-    const m = z.eventMappings[z.eventMappings.length - 1];
-    assert.equal(m.eventPattern, 'global_variable_changed:ca20_laptop_read');
+    const idx = z.eventMappings.findIndex((x) => x.eventPattern === 'global_variable_changed:ca20_laptop_read');
+    assert.ok(idx >= 0, 'the lit-laptop bark is still present');
+    const m = z.eventMappings[idx];
+    const tail = z.eventMappings.slice(idx + 1);
+    assert.ok(tail.length > 0 && tail.every((x) => x.setGlobal?.ca20_laptop_hold === false || x.setGlobal?.ca20_cafe_done === true || x.unlockTask || x.completeTask || x.eventPattern), 'release mappings are appended after it');
     assert.equal(m.onceOnly, true);
     assert.match(m.bark, /reading your screen/);
     assert.ok(!/(?:Break Escape|red team|exercise|fictional firm|—)/i.test(m.bark));
