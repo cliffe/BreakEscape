@@ -247,6 +247,7 @@
       "_noBlameLineCritical": "B1 major F-E12-1: the engine default no-blame-after-critical line names 'messages'; reworded for visitors so no phishing wording shows in a visitor episode.",
       "noBlameLineCritical": "These visitors are played by people whose job is to look like they belong, so a miss here says more about the attack than about you. The points only show where to look next time.",
       "mondayCard": "On Monday: if you don't recognise someone, help them, 'Can I help you find someone? I'll walk you to reception.' Don't hold a secure door for a stranger, everyone badges in for themselves, lock your screen whenever you step away (Windows key and L), and report anyone who pushes past a check, using the route in the box below.",
+      "endCardHabit": "Don't hold a secure door for a stranger; let everyone badge in for themselves.",
       "defendOnly": "These visitors were played by people whose job is to look like they belong, and a busy desk can be caught by any of them. The ones worth a second look are shown below, with what gave each one away.",
       "_conceptPanel": "B1 F-E12-7: heading and text reworded from 'What the courier relied on' / 'the courier was expected' so the debrief panel stands on its own in the defend-only shell (the generator copies this string into it, and there the player never played the courier). The courier callback lives in the flip (full only).",
       "conceptPanel": {
