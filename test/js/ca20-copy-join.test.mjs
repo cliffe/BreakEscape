@@ -95,7 +95,7 @@ test('nudge: the timer and the bark are quiet once any network is joined', { ski
 
 test('new pick mappings are appended last on Zainab, after the cap mappings', { skip }, () => {
     const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
-    assert.equal(z.length, 47);
+    assert.equal(z.length, 48);
     assert.equal(z[42].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
     assert.match(z[42].eventPattern, /ca20_hotspot_used$/);
     assert.equal(z[43].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
@@ -105,6 +105,7 @@ test('new pick mappings are appended last on Zainab, after the cap mappings', { 
     assert.equal(z[45].setGlobal.ca20_wifi_nudge_held, true);
     assert.equal(z[46].eventPattern, 'global_variable_changed:wifi_panel_open');
     assert.equal(z[46].onceOnly, true);
+    assert.equal(z[47].eventPattern, 'global_variable_changed:ca20_laptop_read');
 });
 
 test('nudge held while the Wi-Fi panel is open comes once when it closes; never twice, never once online', { skip }, async () => {
@@ -175,5 +176,5 @@ test('the held nudge waits out a join in flight: wifi-panel pick() closes the pa
     await sim.set('wifi_panel_open', false);
     await sim.set('ca20_copy_closed', true);
     assert.equal(sim.globals.ca20_wifi_pick, 'joined_copy');
-    assert.equal(z.length, 47, 'no mapping added or moved');
+    assert.equal(z.length, 48, 'no mapping added or moved');
 });
