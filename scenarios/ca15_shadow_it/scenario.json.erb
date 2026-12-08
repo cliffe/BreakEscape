@@ -927,7 +927,7 @@
           "role": "attack",
           "facilitated": false,
           "resumeOnDone": true,
-          "resumeGraceMs": 8000
+          "resumeGraceMs": 14000
         },
         {
           "id": "found_stick",
@@ -1841,7 +1841,16 @@
                 "Is the Shipley run late again?"
               ]
             }
-          }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ca15_drop_found",
+              "condition": "value === true && !globalVars.ca15_drop_done",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "Not mine, Joanne."
+            }
+          ]
         }
       ],
       "objects": [
