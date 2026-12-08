@@ -61,14 +61,18 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
         strip.appendChild(el('span', 'shd-tracker-count', this.cfg.text.stripLabel));
         this.stripEl = el('ul', 'shd-strip');
         strip.appendChild(this.stripEl);
-        root.appendChild(strip);
+        // the strip and Run sit in a dock stuck to the bottom of the screen, so they stay in reach
+        // however tall the call card or the results are (CA0 R3 17-2)
+        const dock = el('div', 'shd-dock');
+        dock.appendChild(strip);
+        root.appendChild(dock);
         this.actionsEl = el('div', 'shd-actions shd-runrow');
         this.runBtn = el('button', 'aw-button shd-run', this.cfg.text.runLabel);
         this.runBtn.type = 'button';
         this.addEventListener(this.runBtn, 'click', (e) => { e.preventDefault?.(); this.run(); });
         this.runHint = el('span', 'shd-hint shd-runhint', this.cfg.text.runHint);
         this.actionsEl.append(this.runBtn, this.runHint);
-        root.appendChild(this.actionsEl);
+        dock.appendChild(this.actionsEl);
         this.resultsEl = el('section', 'shd-panel shd-results');
         this.resultsEl.setAttribute('aria-live', 'polite');
         this.resultsEl.hidden = true;
