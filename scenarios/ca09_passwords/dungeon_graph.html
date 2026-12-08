@@ -127,23 +127,23 @@
   </div>
 
   <div class="stats">
-    <h2>Critical Path — 0 hops</h2>
-    <div class="crit-path"></div>
+    <h2>Critical Path — 1 hops</h2>
+    <div class="crit-path">episode step away → A colleague's screen</div>
     <div class="note-oos">
       ⚠️&nbsp; Dashed aim arrows = narrative unlock only. A player with physical access to a room may complete an
       objective before the system unlocks that aim. Solid arrows indicate hard dependencies (AND gates, physical
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">2</td></tr>
-      <tr><th>Total tasks</th><td class="val">2</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 2</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">4</td></tr>
+      <tr><th>Total tasks</th><td class="val">4</td></tr>
+      <tr><th>Optional tasks</th><td class="val">0 / 4</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
       <tr><th>Rooms</th><td class="val">0</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">0 / 0</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">2 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">5 / 1</td></tr>
     </table>
   </div>
 
@@ -195,9 +195,14 @@
 
   aim_red_team_guess_aim{{"Run the guesser"}}
   aim_lock_down_aim{{"Lock your account down"}}
+  aim_chidi_screen_aim{{"A colleague's screen"}}
+  aim_back_to_kiosk_aim{{"Finish at the kiosk"}}
+  story_episode_step_away>"episode step away"]
 
+  story_episode_step_away -.->|unlockAim| aim_chidi_screen_aim
 
-  class aim_red_team_guess_aim,aim_lock_down_aim aim`,
+  class aim_red_team_guess_aim,aim_lock_down_aim,aim_back_to_kiosk_aim aim
+  class aim_chidi_screen_aim,story_episode_step_away critical`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -220,10 +225,15 @@
 
   aim_red_team_guess_aim{{"Run the guesser"}}
   aim_lock_down_aim{{"Lock your account down"}}
+  aim_chidi_screen_aim{{"A colleague's screen"}}
+  aim_back_to_kiosk_aim{{"Finish at the kiosk"}}
+  story_episode_step_away>"episode step away"]
   training_room("Training Room")
 
+  story_episode_step_away -.->|unlockAim| aim_chidi_screen_aim
 
-  class aim_red_team_guess_aim,aim_lock_down_aim aim
+  class aim_red_team_guess_aim,aim_lock_down_aim,aim_back_to_kiosk_aim aim
+  class aim_chidi_screen_aim,story_episode_step_away critical
   class training_room room
   class node_start start`,
       rooms:      `flowchart TD

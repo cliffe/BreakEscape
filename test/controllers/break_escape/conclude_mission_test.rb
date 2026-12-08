@@ -246,6 +246,20 @@ module BreakEscape
       assert_equal true, body['success']
       assert_equal true, body['alreadyConcluded']
       assert_equal 'second', game.reload.player_state.dig('storySnapshot', 'globals', 'choice')
+      assert_equal false, game.player_state[Game::RUN_RESTARTED_KEY], 'the restarted run is closed'
+    end
+
+    test 'a forged restart key as a param never sets or flips the key through complete_task or conclude' do
+      game = create_game(ungated_scenario)
+      post conclude_game_url(game), params: { restartedAfterConclusion: true }
+      assert_equal false, game.reload.player_state[Game::RUN_RESTARTED_KEY]
+      game.reset_player_state!
+      assert_equal true, game.reload.player_state[Game::RUN_RESTARTED_KEY]
+      post conclude_game_url(game), params: { restartedAfterConclusion: 'banana' }
+      assert_equal false, game.reload.player_state[Game::RUN_RESTARTED_KEY], 'closed by the conclusion, not by the param'
+      game.reset_player_state!
+      post complete_task_game_url(game, task_id: 'nothing'), params: { restartedAfterConclusion: false }, as: :json
+      assert_equal true, game.reload.player_state[Game::RUN_RESTARTED_KEY]
     end
 
     test "cannot conclude another player's game" do

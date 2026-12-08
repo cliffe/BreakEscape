@@ -1121,7 +1121,7 @@ class RealKitsThroughBuilders(unittest.TestCase):
 
 class SetPieceHostBarksAreGuarded(unittest.TestCase):
     """A host bark fires on `kit_<ep>_at_host` (or `kit_<ep>_chidi_at_host`). A timer can set `kit_<ep>_done` first,
-    so every such bark must carry `!globalVars.kit_<ep>_done`, in the kit data and in the shell it generates."""
+    so every such bark must carry `!globalVars.kit_<ep>_done`, in the kit data and in the shell it generates. ca15's two barks and ca09's one are the exception: they read the live stick choice instead."""
 
     EP = re.compile(r'^global_variable_changed:kit_(ca\d+)_(?:\w+_)?at_host$')
 
@@ -1140,7 +1140,15 @@ class SetPieceHostBarksAreGuarded(unittest.TestCase):
         self.assertGreaterEqual(len(found), min_count, where)
         for m in found:
             ep = self.EP.match(m['eventPattern']).group(1)
-            self.assertIn(f'!globalVars.kit_{ep}_done', m.get('condition', ''), f'{where}: {m["eventPattern"]}')
+            cond = m.get('condition', '')
+            if ep in ('ca15', 'ca09'):
+                # lost-bark fix: Nilesh's two arrival barks drop !done (a minigame held open past the sibling done row, or the
+                # hold-queue drain, must not drop them) and read the live stick choice for their path instead.
+                key, path = ('note_choice', 'mention') if ep == 'ca09' else ('stick_choice', 'leave' if 'chidi' in m['eventPattern'] else 'handin')
+                self.assertNotIn(f'kit_{ep}_done', cond, f'{where}: {m["eventPattern"]}')
+                self.assertIn(f"globalVars.kit_{ep}_{key} === '{path}'", cond, f'{where}: {m["eventPattern"]}')
+                continue
+            self.assertIn(f'!globalVars.kit_{ep}_done', cond, f'{where}: {m["eventPattern"]}')
 
     def test_kit_set_piece_host_barks_carry_the_done_guard(self):
         kit = ok.load_kit('tarrowby_logistics')
@@ -1171,8 +1179,9 @@ class CaRegateMinors(unittest.TestCase):
         self.assertFalse(aim.get('missionConclusion'))
         self.assertEqual(aim['status'], 'locked')
         self.assertTrue(t.get('optional'))
-        self.assertIn('screen', t['title'])
-        self.assertIn('board', t['title'])
+        # the task ticks on Lorna's choice, so the title names the PC and then Lorna (CA lane A review M1)
+        self.assertIn("Lorna's PC", t['title'])
+        self.assertIn('tell Lorna', t['title'])
         staff = ok.load_kit('merrin_sallow')['setPieces']['ca14_team_photo']['staff']
         by = {}
         for npc, who in (('lorna_easton', 'lorna'), ('delphine_arvanitis', 'delphine')):
@@ -1200,9 +1209,22 @@ class CaRegateMinors(unittest.TestCase):
             cond = "globalVars.kit_ca05_prompt_choice === '%s'" % choice
             self.assertEqual(len([p for p in panels if p.get('condition') == cond and p.get('text')]), 1, choice)
 
+    def test_ca03_debrief_has_a_panel_for_each_vishing_outcome(self):
+        # m1 (R1 engine review): the ca03 full shell's conceptPanel is a list; the first entry is the
+        # unconditional "To a real attacker" panel, then one entry per spare-desk outcome.
+        panels = self.shell('ca03_helpdesk_reset')['social']['awarenessEpisode']['strings']['conceptPanel']
+        self.assertIsInstance(panels, list)
+        self.assertNotIn('condition', panels[0])
+        self.assertIn('To a real attacker', panels[0]['text'])
+        stop = [p for p in panels if p.get('condition') == "globalVars.kit_ca03_choice === 'stop'" and p.get('text')]
+        self.assertEqual(len(stop), 1)
+        cost = [p for p in panels if p.get('condition') and p is not panels[0]
+                and all(("'%s'" % v) in p['condition'] for v in ('read', 'silent', 'asked')) and p.get('text')]
+        self.assertEqual(len(cost), 1)
+
     def test_ca18_words_path_states_the_share_nothing_rule_in_the_pc_text_and_debrief(self):
         sh = self.shell('ca18_credential_attacks_at_scale')
-        rule = 'shares nothing with the old one'
+        rule = 'share nothing with the old one'
         panels = sh['social']['awarenessEpisode']['strings']['conceptPanel']
         words = [p for p in panels if p.get('condition') == "globalVars.kit_ca18_reset_choice === 'words'"]
         self.assertEqual(len(words), 1)
@@ -1242,6 +1264,36 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertTrue(ask['askCue'] and ask['whenPerceivable'])
         self.assertTrue(bark['whenPerceivable'] and 'askCue' not in bark)
         self.assertNotIn('whenPerceivable', other)
+
+    def _z_piece(self, **extra):
+        p = {'timers': [
+            {'id': 'kit_z_t_tail', 'startOnGlobal': 'kit_z_asked', 'delayMs': 20000,
+             'condition': "globalVars.kit_z_choice === ''", 'setGlobal': {'kit_z_choice': 'silent'}},
+            {'id': 'kit_z_t_done', 'startOnGlobal': 'kit_z_out', 'delayMs': 60000, 'setGlobal': {'kit_z_done': True}}],
+             'staff': {'p': {'eventMappings': [
+                 {'eventPattern': 'e', 'delayMs': 5500, 'setGlobal': {'kit_z_asked': True}}]}}}
+        p.update(extra)
+        return p
+
+    def test_tail_from_choice_counts_from_the_question_and_waits_for_idle(self):
+        """ca06: the tail starts from the choice key, only while it is 'asked', and is held while a chat is open."""
+        out = ok.step_away_defaults(self._z_piece(tailFromChoice=True))
+        by_id = {t['id']: t for t in out['timers']}
+        tail = by_id['kit_z_t_tail']
+        self.assertEqual(tail['startOnGlobal'], 'kit_z_choice')
+        self.assertEqual(tail['condition'], "globalVars.kit_z_choice === 'asked'")
+        self.assertIs(tail['waitUntilIdle'], True)
+        self.assertEqual(by_id['kit_z_t_done']['startOnGlobal'], 'kit_z_asked')
+        self.assertEqual(by_id['kit_z_t_done_out']['startOnGlobal'], 'kit_z_out')
+
+    def test_tail_without_the_flag_keeps_the_ask_start(self):
+        out = ok.step_away_defaults(self._z_piece())
+        by_id = {t['id']: t for t in out['timers']}
+        tail = by_id['kit_z_t_tail']
+        self.assertEqual(tail['startOnGlobal'], 'kit_z_asked')
+        self.assertNotIn('waitUntilIdle', tail)
+        self.assertEqual(tail['condition'], "globalVars.kit_z_choice === ''")
+        self.assertEqual(by_id['kit_z_t_done']['startOnGlobal'], 'kit_z_asked')
 
     def test_override_and_no_delay(self):
         out = ok.step_away_defaults(self.piece(replyMs=60000))
@@ -1319,6 +1371,24 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertNotIn('kit_quiet', out['staff']['w']['eventMappings'][0]['condition'])
         self.assertEqual(ok.step_away_defaults(self.full_piece(), ) , out)   # deterministic
 
+    def test_lead_in_no_done_drops_done_from_the_bark_and_its_reload_twin_only(self):
+        piece = self.full_piece()
+        piece['leadInNoDone'] = True
+        out = ok.step_away_defaults(piece)
+        maps = out['staff']['p']['eventMappings']
+        bark, ask = maps[:2]
+        self.assertNotIn('kit_x_done', bark['condition'])
+        self.assertIn("globalVars.kit_x_choice === ''", bark['condition'])
+        self.assertIn('!globalVars.kit_x_done', ask['condition'])
+        rb, ra, cue = maps[2:]
+        self.assertNotIn('kit_x_done', rb['condition'])
+        self.assertIn('!globalVars.kit_x_done', ra['condition'])
+        self.assertIn('!globalVars.kit_x_done', cue['condition'])
+        self.assertNotIn('||', bark['condition'] + rb['condition'])
+        # off by default: every other kit keeps the guard
+        base = ok.step_away_defaults(self.full_piece())['staff']['p']['eventMappings']
+        self.assertIn('!globalVars.kit_x_done', base[0]['condition'])
+
     def test_rearm_mappings_are_appended_last_and_cover_the_reload_cases(self):
         out = ok.step_away_defaults(self.full_piece())
         maps = out['staff']['p']['eventMappings']
@@ -1337,6 +1407,23 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertNotIn('askCueQuiet', ask)
         # the other staff record is not given a re-arm
         self.assertEqual(len(out['staff']['w']['eventMappings']), 1)
+
+    def test_rearm_guard_is_on_every_rearm_and_only_when_the_piece_sets_it(self):
+        """ca06: a reload after the debrief must not re-arm the bark, the ask or the marker."""
+        guard = 'globalVars.kit_x_debriefed !== true'
+        piece = self.full_piece()
+        piece['rearmGuard'] = guard
+        maps = ok.step_away_defaults(piece)['staff']['p']['eventMappings']
+        rearms = [m for m in maps if m['eventPattern'] == 'game_loaded']
+        self.assertEqual(len(rearms), 3)
+        for m in rearms:
+            self.assertEqual(m['condition'].count(guard), 1, m['condition'])
+            self.assertNotIn('(', m['condition'])   # the engine's condition evaluator rejects parentheses
+        # the first two (bark and ask) keep their own conditions apart from the re-arm ones
+        self.assertEqual(len(maps), 5)
+        # without the key every re-arm is unchanged
+        base = ok.step_away_defaults(self.full_piece())['staff']['p']['eventMappings']
+        self.assertFalse(any('debriefed' in m['condition'] for m in base))
 
     @staticmethod
     def closure(timers, start):
@@ -1396,9 +1483,14 @@ class CA02LiamBark(unittest.TestCase):
 
     def test_bark_is_last_host_mapping(self):
         r, b = self.build()
-        self.assertEqual(b['mappings'][-1]['bark'], self.LINE)
-        self.assertEqual([m for m in b['mappings'] if m.get('bark') == self.LINE], [b['mappings'][-1]])
-        self.assertTrue(b['mappings'][-1]['whenPerceivable'])
+        # The Liam bark is the last mapping that barks (the server keys by index). The ca02 P1 objective rows are
+        # appended after it as kit records (episode-state events cannot sit on a staff list); none of them speaks.
+        barking = [m for m in b['mappings'] if m.get('bark')]
+        self.assertEqual(barking[-1]['bark'], self.LINE)
+        self.assertEqual([m for m in b['mappings'] if m.get('bark') == self.LINE], [barking[-1]])
+        self.assertTrue(barking[-1]['whenPerceivable'])
+        tail = b['mappings'][b['mappings'].index(barking[-1]) + 1:]
+        self.assertTrue(all(not m.get('bark') and not m.get('targetKnot') and m.get('onceOnly') for m in tail))
 
     def test_piece_message_globals_must_be_kit_names(self):
         r, _ = self.build()
@@ -2004,6 +2096,21 @@ class KeyedMergeThroughBothPaths(unittest.TestCase):
         with self.assertRaises(ok.KitMergeError):
             ok.merge_list([{'id': 'kit_a', 'v': 1}, {'id': 'kit_a', 'v': 9}], [{'id': 'kit_a', 'v': 2}],
                           ok.is_kit_member, ok.member_ident, 'x', unique=True)
+
+
+class Ca15ReplyWindow(unittest.TestCase):
+    """R1205 (game 17824): the found-stick ask gives the learner 90 s, the timer, the ask cue and the done timers agree."""
+
+    def test_ca15_reply_window_is_90s(self):
+        kit = ok.load_kit('tarrowby_logistics')
+        piece = ok.piece_for(kit, 'ca15_found_stick') if hasattr(ok, 'piece_for') else ok.step_away_defaults(kit['setPieces']['ca15_found_stick'])
+        tail = next(t for t in piece['timers'] if t['id'] == 'kit_ca15_t_tail')
+        self.assertEqual(tail['delayMs'], 90000)
+        cues = [m for rec in piece['staff'].values() for m in rec.get('eventMappings', []) if m.get('askCue')]
+        self.assertTrue(cues)
+        self.assertTrue(all(m['askCueMs'] == 90000 for m in cues))
+        done = next(t for t in piece['timers'] if t['id'] == 'kit_ca15_t_done')
+        self.assertGreater(done['delayMs'], 90000)
 
 
 if __name__ == '__main__':

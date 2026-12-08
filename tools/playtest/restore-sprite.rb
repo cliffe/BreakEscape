@@ -8,5 +8,5 @@
 # Takes the avatar lock (tmp/avatar.lock) unless BE_AVATAR_LOCK_HELD=1.
 require_relative 'lib/avatar_swap'
 gid = ARGV[0] or abort 'usage: restore-sprite.rb <game_id>'
-r = AvatarSwap.restore!(gid, dir: __dir__)
+r = AvatarSwap.restore!(gid, dir: AvatarSwap.restore_dir(__dir__))
 puts "sprite restored to #{r.inspect}" if r

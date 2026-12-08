@@ -1,0 +1,21 @@
+{
+  "key": "3c0b9942058b085f7a1621b657d203ed",
+  "npc": "ghost",
+  "text": "I'll be in this network a good while after your people think they've swept it.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:14:48Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/3c0b9942058b085f7a1621b657d203ed.mp3",
+    "clean_md5": "e03ea8aecd6df5da7cbdea1d6a7cacfa",
+    "baked_md5": "a0ba7713604e8735ed260fdfd51b5d2a",
+    "baked": "2026-12-05"
+  }
+}

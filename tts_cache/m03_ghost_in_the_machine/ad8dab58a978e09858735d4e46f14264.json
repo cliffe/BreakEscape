@@ -1,0 +1,13 @@
+{
+  "key": "ad8dab58a978e09858735d4e46f14264",
+  "npc": "narrator",
+  "text": "He doesn't argue.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T21:00:53Z"
+}

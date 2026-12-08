@@ -157,6 +157,11 @@ export default class NPCManager {
 
   // Limits on what a phone thread saves (exportPhoneState)
   static PHONE_HISTORY_MAX_MESSAGES = 150;
+  // Delta sync (PHONE_STATE_DELTA_SYNC_PLAN 3.5): the per-contact fields a delta can change, and the
+  // largest cursor the server accepts (games.rb MAX_PHONE_SEQ)
+  static PHONE_FIELD_NAMES = ['storyState', 'storyPath', 'currentKnot', 'lastEnteredKnot', 'preloadedKnot',
+    'deferredTags', 'deferredGlobals', 'deferredGlobalsBase', 'pendingCall'];
+  static PHONE_SEQ_MAX = 1000000;
   // A delayMs mapping whose delay is up while a minigame is open checks again this often
   static DELAYED_MAPPING_RETRY_MS = 500;
   // An event-mapping conversation (phone call, person-chat, video call) opens this long
@@ -268,6 +273,9 @@ export default class NPCManager {
     this._savedPhoneState = new Map(); // npcId -> saved phone thread, applied when the NPC registers
     this._delayedMappings = new Map(); // npcId -> Map(eventKey -> timer id) for mappings with delayMs
     this._delayedBarkSeq = 0;          // key counter for barkDelay timers kept in _delayedMappings
+    this._dueMarks = new Map();        // npcId -> Set(eventKey): bark mappings parked behind a minigame (B1)
+    this._reactionTokens = new Map();  // npcId -> Set(token): reactions fired and not yet seen and heard (B1)
+    this._reactionSeq = 0;
     this._scriptedCall = null;        // the scripted conversation starting or open: { npcId, minigame }
     this._scriptedCallQueue = [];     // scripted conversations that arrived while one was starting or open
     this._heldRecordsPending = this._readHeldRecords().length > 0;   // saved fight holds not yet read back (resumeHeldConversations)
@@ -275,6 +283,9 @@ export default class NPCManager {
     this._restoredTimedPending = new Map(); // id -> { triggerTime } for NPC-level texts not yet re-registered
     this._restoredTimedDelivered = new Set(); // ids of NPC-level texts delivered before a reload
     this._phoneStateSent = new Map(); // npcId -> JSON last confirmed saved (markPhoneStateSynced)
+    // Phone delta sync (PHONE_STATE_DELTA_SYNC_PLAN 3.5). A contact has an ack record only while the
+    // server has stated a cursor for it; without one its thread goes up in the whole form.
+    // _phoneAck, _phoneNeedsWhole and _phoneWire are created on first use (getters below)
     this._npcVisibility = new Map(); // npcId -> bool, set by setVisible; saved and applied on register (N2)
     
     // OPTIMIZATION: Cache InkEngine instances and fetched stories
@@ -422,6 +433,8 @@ export default class NPCManager {
       if (hasMappings && om?.hasActiveGatedTasks?.()) {
         try { om.reconcileGatedTasks(realId); } catch (_e) { /* never block registration */ }
       }
+      // A collect task restored at target may be waiting for this NPC's listener (3.7)
+      try { om?.onNpcRegistered?.(realId); } catch (_e) { /* never block registration */ }
     }
 
     // Timed messages and conversations are scheduled once per NPC; a
@@ -828,6 +841,7 @@ export default class NPCManager {
 
   // Clear conversation history for an NPC
   clearConversationHistory(npcId) {
+    this._phoneNeedsWhole.add(npcId);
     this.conversationHistory.set(npcId, []);
   }
 
@@ -965,10 +979,90 @@ export default class NPCManager {
    */
   static firesDuringMinigame(config) {
     if (!config || config.fireDuringMinigame !== true) return false;
+    return NPCManager.opensNothing(config);
+  }
+
+  /**
+   * Whether a mapping opens nothing: no conversationMode, ring, openMinigame or endingCheck, and no
+   * confirm_action, open_wifi_panel or show_end_screen action. A bark mapping is one that opens nothing.
+   */
+  static opensNothing(config) {
+    if (!config) return false;
     if (config.conversationMode || config.ring || config.openMinigame || config.endingCheck === true) return false;
     const opening = ['confirm_action', 'open_wifi_panel', 'show_end_screen'];
     if (Array.isArray(config.actions) && config.actions.some(a => a && opening.includes(a.type))) return false;
     return true;
+  }
+
+  /** Whether a mapping can speak a line (a bark, message or knot). A setVisible or set_global beat cannot. */
+  static canBark(config) {
+    return !!(config && (config.bark || config.message || config.knot));
+  }
+
+  /** Longest delay a parked bark mapping may have and still count as a reaction (B1). */
+  static REACTION_MARK_MAX_DELAY_MS = 5000;
+
+  /** Reactions due: marks parked behind a minigame plus tokens fired and not yet heard (B1). Read by ending-check. */
+  dueReactions() {
+    let n = 0;
+    for (const set of this._dueMarks.values()) n += set.size;
+    for (const set of this._reactionTokens.values()) n += set.size;
+    return n;
+  }
+
+  /**
+   * B1 m2/m3: true while a tagged reaction's voice is actually playing (the bark system sets
+   * token.voicePlaying), so the end question may wait longer than its base cap for a long line.
+   */
+  reactionVoicePlaying() {
+    for (const set of this._reactionTokens.values()) for (const t of set) if (t.voicePlaying) return true;
+    return false;
+  }
+
+  /** B1 m2: settle every live token and drop every mark, so a stuck reaction taxes no later ask. */
+  expireReactions(reason = 'expired') {
+    this._dueMarks.clear();
+    for (const set of [...this._reactionTokens.values()]) for (const t of [...set]) t.settle(reason);
+    this._reactionTokens.clear();
+  }
+
+  _addDueMark(npcId, eventKey) {
+    if (!this._dueMarks.has(npcId)) this._dueMarks.set(npcId, new Set());
+    this._dueMarks.get(npcId).add(eventKey);
+  }
+
+  _removeDueMark(npcId, eventKey) {
+    const set = this._dueMarks.get(npcId);
+    if (!set) return false;
+    const had = set.delete(eventKey);
+    if (set.size === 0) this._dueMarks.delete(npcId);
+    return had;
+  }
+
+  /** A reaction token: settle() is idempotent and removes it from the NPC's set. */
+  _makeReactionToken(npcId) {
+    const set = this._reactionTokens.get(npcId) || new Set();
+    this._reactionTokens.set(npcId, set);
+    const token = {
+      id: ++this._reactionSeq, npcId, claimed: false, settled: false,
+      claim: () => { token.claimed = true; },
+      settle: (reason) => {
+        if (token.settled) return;
+        token.settled = true;
+        const live = this._reactionTokens.get(npcId);
+        if (live) { live.delete(token); if (live.size === 0) this._reactionTokens.delete(npcId); }
+        console.log(`[npc] reaction ${npcId} settled: ${reason}`);
+      }
+    };
+    set.add(token);
+    return token;
+  }
+
+  _clearReactions(npcId, reason) {
+    this._dueMarks.delete(npcId);
+    const tokens = this._reactionTokens.get(npcId);
+    if (tokens) for (const t of [...tokens]) t.settle(reason);
+    this._reactionTokens.delete(npcId);
   }
 
   _scheduleDelayedMapping(npcId, eventPattern, config, eventData) {
@@ -981,6 +1075,8 @@ export default class NPCManager {
     const pending = this._delayedMappings.get(npcId);
     if (pending.has(check.eventKey)) return;
 
+    // B1: a bark mapping armed while a minigame is open is a reaction the end question waits for
+    const reactionCandidate = NPCManager.opensNothing(config) && NPCManager.canBark(config);
     const fire = () => {
       // A ring mapping does not wait for the minigame to close: the ringer's table decides (2.9).
       // Nor does an interrupt video call: it goes on to _queueScriptedConversation, which
@@ -989,18 +1085,29 @@ export default class NPCManager {
       // fireDuringMinigame: a mapping that only writes globals or barks does not wait for the open minigame
       const passesMinigame = NPCManager.firesDuringMinigame(config);
       if (!config.ring && !cutsIn && !passesMinigame && window.MinigameFramework?.currentMinigame) {
+        if (reactionCandidate && !(config.whenPerceivable && window.askCue && !window.askCue.perceivable(npcId))) this._addDueMark(npcId, check.eventKey);
         pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
         return;
       }
       // An ask the player could not see or hear waits (no conversation open, the colleague on camera or in the room)
       if (config.whenPerceivable && window.askCue && !window.askCue.perceivable(npcId)) {
+        this._removeDueMark(npcId, check.eventKey);
         pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
         return;
       }
       pending.delete(check.eventKey);
-      this._handleEventMapping(npcId, eventPattern, config, eventData);
+      const token = this._removeDueMark(npcId, check.eventKey) ? this._makeReactionToken(npcId) : null;
+      try {
+        this._handleEventMapping(npcId, eventPattern, config, eventData, token);
+      } finally {
+        if (token && !token.claimed) token.settle('unclaimed');
+      }
     };
     pending.set(check.eventKey, setTimeout(fire, config.delayMs));
+    const unseen = config.whenPerceivable && window.askCue && !window.askCue.perceivable(npcId);
+    if (reactionCandidate && window.MinigameFramework?.currentMinigame && !(Number(config.delayMs) > NPCManager.REACTION_MARK_MAX_DELAY_MS) && !unseen) {
+      this._addDueMark(npcId, check.eventKey);
+    }
     console.log(`⏳ ${eventPattern} for ${npcId} fires in ${config.delayMs}ms (condition re-checked then)`);
   }
 
@@ -1083,6 +1190,14 @@ export default class NPCManager {
           this._deferForCombat(conv, { front: true });
           return;
         }
+        if (this._endingModalOpen() && !window.MinigameFramework?.currentMinigame) {
+          // The end-episode question opened during the start delay: wait for it to close
+          this._scriptedCall = null;
+          if (conv.dropIfBusy) { try { conv.onDrop?.(); } catch (e) { /* cosmetic */ } if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue(); return; }
+          this._scriptedCallQueue.push(conv);
+          this._pumpScriptedCallQueue();
+          return;
+        }
         if (window.MinigameFramework?.currentMinigame) {
           // interrupt (an opt-in video-call mapping, m02 R4 M1): the call is meant to
           // cut in before the player acts in the minigame they just opened (Ghost's
@@ -1097,6 +1212,7 @@ export default class NPCManager {
           this._scriptedCall = null;
           if (conv.dropIfBusy) {
             console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: player is in a minigame (auto-challenge, re-fires on next sighting)`);
+            try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
             if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
             return;
           }
@@ -1113,6 +1229,7 @@ export default class NPCManager {
     // open/starting conversation, so drop it rather than stack it up; a scripted beat waits.
     if (conv.dropIfBusy) {
       console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: ${this._scriptedCall?.npcId || 'another'}'s conversation is starting or open (auto-challenge)`);
+      try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
       return;
     }
     console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) waits: ${this._scriptedCall?.npcId || 'another'}'s conversation is starting or open`);
@@ -1156,7 +1273,24 @@ export default class NPCManager {
 
   /** The busy rule: a ringer call that is connected or opening, or a scripted conversation (plan 2.9). */
   _scriptedCallBusy() {
-    return !!window.phoneRinger?.callActive?.() || this.scriptedConversationActive();
+    return !!window.phoneRinger?.callActive?.() || this.scriptedConversationActive() || this._endingModalOpen() || this._endingInProgress();
+  }
+
+  /** The end-of-episode question (systems/ending-check.js) is up: a chat must wait, not open behind it (R3 m2). */
+  _endingModalOpen() {
+    return !!(typeof document !== 'undefined' && document.getElementById?.('ending-check-overlay'));
+  }
+
+  /**
+   * The player has chosen "End the episode" (CA, systems/ending-check.js caEpisodeEnded): the success
+   * screen and credits follow, so a queued call must not open over them. Only CA has a saved
+   * "ended" state to read; SAFETYNET endings (tag, credits, aim) have none, so they are unchanged.
+   * By design the hold never lifts: after End no scripted calls, mapped chats or auto-challenges open for
+   * the rest of that game (the debrief and confirm question have already run).
+   */
+  _endingInProgress() {
+    const ec = window.endingCheck;
+    return !!(ec?.isCa?.() && ec.caEnded?.());
   }
 
   _openScriptedConversation(conv) {
@@ -1205,6 +1339,7 @@ export default class NPCManager {
 
   /** An auto-challenge met a fight: dropped, and its sighting is re-armed so it fires after the fight. */
   _dropForCombat(conv) {
+    try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
     console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped: the player is in combat (auto-challenge)`);
     try { conv.undoTrigger?.(); } catch (e) { /* cosmetic */ }
     try { window.sightChallengeWatcher?.rearm?.(conv.npcId); } catch (e) { /* cosmetic */ }
@@ -1248,6 +1383,7 @@ export default class NPCManager {
         try { valid = conv.recheck() !== false; } catch (e) { valid = true; }
         if (!valid) {
           console.log(`📵 ${conv.sceneType} for ${conv.npcId} (${conv.label}) dropped at open: no longer valid after the wait`);
+          try { conv.onDrop?.(); } catch (e) { /* cosmetic */ }
           return false;
         }
         return inner ? inner() : undefined;
@@ -1452,6 +1588,7 @@ export default class NPCManager {
 
   /** Cancel an NPC's pending delayMs mappings and barkDelay barks. */
   _cancelDelayedMappings(npcId) {
+    this._clearReactions(npcId, 'cancelled');
     const pending = this._delayedMappings.get(npcId);
     if (!pending) return;
     for (const timer of pending.values()) clearTimeout(timer);
@@ -1544,6 +1681,7 @@ export default class NPCManager {
         sendEmail:     mapping.sendEmail     || null,   // { npc?, knot, delaySeconds?, account? }: an ink contact emails the player
         setGlobal: mapping.setGlobal,        // { varName: value } — set global variables directly
         completeTask: mapping.completeTask,  // taskId or [taskId] — complete tasks directly
+        toast: mapping.toast,                // false: completeTask raises no task or aim toast and no chime (default: toast)
         skipTask: mapping.skipTask,          // taskId or [taskId] — mark tasks skipped (can no longer be done)
         unlockTask: mapping.unlockTask,      // taskId or [taskId] — unlock tasks directly
         unlockAim: mapping.unlockAim,        // aimId or [aimId] — unlock aims directly
@@ -1686,8 +1824,9 @@ export default class NPCManager {
    * hold keeps its bark. Timers live with the NPC's delayMs timers, so _cancelDelayedMappings
    * (NPC re-registered or removed, manager destroyed) cancels them too.
    */
-  _delayBark(npcId, delayMs, show, stillValid) {
+  _delayBark(npcId, delayMs, show, stillValid, reaction = null) {
     if (!(delayMs > 0)) { show(stillValid); return; }
+    reaction?.claim();   // B1: this timer lives in _delayedMappings, so a cancel settles the token
     const where = () => {
       const npc = this.getNPC(npcId);
       const room = window.npcBehaviorManager?.getBehavior?.(npcId)?.roomId ?? npc?.roomId ?? null;
@@ -1710,7 +1849,7 @@ export default class NPCManager {
     pending.set(key, setTimeout(() => {
       pending.delete(key);
       const reason = lapse(true);
-      if (reason) { console.log(`⏭️ Delayed bark for ${npcId} dropped: ${reason}`); return; }
+      if (reason) { console.log(`⏭️ Delayed bark for ${npcId} dropped: ${reason}`); reaction?.settle('lapse'); return; }
       show(() => {
         const why = lapse(false);
         if (why) console.log(`⏭️ Held delayed bark for ${npcId} is stale: ${why}`);
@@ -1720,7 +1859,7 @@ export default class NPCManager {
   }
 
   // Handle when a mapped event fires
-  _handleEventMapping(npcId, eventPattern, config, eventData) {
+  _handleEventMapping(npcId, eventPattern, config, eventData, reaction = null) {
     console.log(`🎯 Event triggered: ${eventPattern} for NPC: ${npcId}`, eventData);
     
     const npc = this.getNPC(npcId);
@@ -1788,6 +1927,10 @@ export default class NPCManager {
       }, (e) => { console.warn('[ending-check] mapping confirm failed, proceeding', e); proceed(); });
       return;
     }
+
+    // An ending mapping that goes ahead with no question (nothing optional open, or the answer
+    // was "End now": commit is idempotent) is the point of no return: hostiles stand down.
+    if (config.endingCheck) window.endingCheck?.commitIfNoQuestion?.('mapping');
 
     console.log(`✅ Event ${eventPattern} conditions passed, triggering NPC reaction`);
     
@@ -1881,7 +2024,7 @@ export default class NPCManager {
       (async () => {
         for (const taskId of tasks) {
           if (window.objectivesManager) {
-            await window.objectivesManager.completeTask(taskId);
+            await window.objectivesManager.completeTask(taskId, config.toast === false ? { toast: false } : {});
             console.log(`✅ Event completeTask: ${taskId}`);
           }
         }
@@ -2085,6 +2228,8 @@ export default class NPCManager {
     // A ring mapping leaves it alone: the call knot is set when the call opens (the ringer
     // adapter's openCall), so a declined or missed ring never leaves the thread on it (A2b R2 M1).
     const knotToSet = config.targetKnot || config.knot;
+    // Remembered so a scripted scene this mapping opens can put it back if the scene is dropped
+    const knotMove = (knotToSet && !isRing) ? { from: npc.currentKnot, set: knotToSet } : null;
     if (knotToSet && !isRing) {
       npc.currentKnot = knotToSet;
       console.log(`📍 Updated ${npcId} current knot to: ${knotToSet}`);
@@ -2102,6 +2247,7 @@ export default class NPCManager {
         this.inkEngineCache.delete(npcId);
       }
       // Clear ALL conversation history (new timed message will be added fresh)
+      this._phoneNeedsWhole.add(npcId);
       this.conversationHistory.set(npcId, []);
       console.log(`📖 AFTER changeStoryPath - npc.storyPath: ${npc.storyPath}, npc.storyJSON exists: ${!!npc.storyJSON}`);
       console.log(`📖 Changed ${npcId} story path to: ${config.changeStoryPath} (cleared all caches and history)`);
@@ -2149,7 +2295,7 @@ export default class NPCManager {
     // The conversation a mapping opens, if it opens one (see _openMappingConversation)
     if (this._openMappingConversation(npcId, npc, eventPattern, config, eventData,
         { ownKOEvent, wasHostile, ownWrites, isRing, ringSetGlobalRestore, persistOnClose, eventKey,
-          prevLastTime, heldAsCall })) return;
+          prevLastTime, heldAsCall, knotMove })) return;
 
 
     // If bark text is provided, show it directly
@@ -2161,6 +2307,8 @@ export default class NPCManager {
       const answered = (!delayed && hasText) ? this._markAnsweredInView(npcId, eventData) : null;
 
       const fireBark = (stillValid) => {
+        // B1: a due-reaction token rides on the bark; showBark claims it (a lapsed _delayBark settles it)
+        if (!reaction?.settled) reaction?.claim();
         // Add bark message to conversation history (marked as bark)
         this.addMessage(npcId, 'npc', barkText, {
           eventPattern,
@@ -2181,11 +2329,12 @@ export default class NPCManager {
           useTTS: npc.npcType === 'person' && !!npc.voice,
           stillValid,
           eventPattern,
-          followUp: answered?.followUp || null
+          followUp: answered?.followUp || null,
+          dueReaction: reaction || undefined
         });
       };
 
-      this._delayBark(npcId, config.barkDelay, fireBark, this._barkStillValid(npcId, config, eventData));
+      this._delayBark(npcId, config.barkDelay, fireBark, this._barkStillValid(npcId, config, eventData), reaction);
     }
     // Otherwise, if we have a knot, load the Ink story and get the text
     else if (this.barkSystem && config.knot && npc.storyPath) {
@@ -2201,15 +2350,17 @@ export default class NPCManager {
         ? null
         : () => (inTime ? this._markAnsweredInView(npcId, eventData) : null);
       this._delayBark(npcId, config.barkDelay,
-        (valid) => this._showBarkFromKnot(npcId, npc, config.knot, eventPattern, valid, onText), stillValid);
+        (valid) => this._showBarkFromKnot(npcId, npc, config.knot, eventPattern, valid, onText, reaction), stillValid, reaction);
       inTime = false;
     }
     
     console.log(`[NPCManager] Event '${eventPattern}' triggered for NPC '${npcId}' → knot '${config.knot}'`);
     };
     if (walkInPending) {
+      // B1: the speech tail owns the reaction token from here
+      reaction?.claim();
       // A cancelled walk-in (a walk-out took over) says nothing
-      walkInPending.then((how) => { if (how !== 'cancelled') speak(); })
+      walkInPending.then((how) => { if (how !== 'cancelled') speak(); else reaction?.settle('cancelled'); })
         .catch((e) => { console.warn(`⚠️ walkIn ${npcId} failed, speaking now`, e); speak(); });
       return;
     }
@@ -2224,7 +2375,7 @@ export default class NPCManager {
    * held by a fight is re-derived from its mapping by resumeHeldConversations, with ctx.resumed.
    */
   _openMappingConversation(npcId, npc, eventPattern, config, eventData, ctx) {
-    const { ownKOEvent, wasHostile, ownWrites, isRing, ringSetGlobalRestore, persistOnClose, eventKey, heldAsCall } = ctx;
+    const { ownKOEvent, wasHostile, ownWrites, isRing, ringSetGlobalRestore, persistOnClose, eventKey, heldAsCall, knotMove } = ctx;
     // A challenge dropped by a fight never happened: give back the trigger count the event took, so
     // an onceOnly or maxTriggers mapping can fire when the sighting is re-armed (R2 m2). Only the
     // trigger count is given back, not the mapping's setGlobal: a challenge mapping must not latch
@@ -2336,6 +2487,21 @@ export default class NPCManager {
           sceneType: 'person-chat',
           dropIfBusy,
           dropInFight,
+          // A dropped scene never happened: the NPC's next talk must not enter its knot (m3)
+          // Unless the player's own chat with this NPC is open: it entered the set knot during the
+          // start delay (lastEnteredKnot is that knot), so putting `from` back would make the next
+          // reopen re-enter the old knot (R2 m1)
+          onDrop: () => {
+            // Only a chat that really entered the set knot (lastEnteredKnot), or one still loading that
+            // will enter it (person-chat `conversation` is null until loaded), keeps it. A container /
+            // device minigame tied to this NPC, or a resumed finished one-shot chat, entered nothing.
+            const open = window.MinigameFramework?.currentMinigame;
+            if (open?.npcId === npc.id) {
+                const loadingChat = 'conversation' in open && !open.conversation;
+                if (loadingChat || (knotMove && npc.lastEnteredKnot === knotMove.set)) return;
+            }
+            if (knotMove && npc.currentKnot === knotMove.set) npc.currentKnot = knotMove.from;
+          },
           ...heldCtx,
           startDelayMs: NPCManager.SCRIPTED_CALL_START_MS,
           beforeOpen: () => {
@@ -2523,7 +2689,8 @@ export default class NPCManager {
   }
 
   // Load Ink story, navigate to knot, and show the text as a bark
-  async _showBarkFromKnot(npcId, npc, knotName, eventPattern, stillValid, onText = null) {
+  async _showBarkFromKnot(npcId, npc, knotName, eventPattern, stillValid, onText = null, reaction = null) {
+    reaction?.claim();   // before the first await, so an uncached story load leaves it claimed (B1)
     try {
       // OPTIMIZATION: Fetch story from cache (ours or the room loader's: R4 n3) or network
       let storyJson = this._storyFromLoader(npc.storyPath);
@@ -2602,13 +2769,16 @@ export default class NPCManager {
           useTTS: npc.npcType === 'person' && !!npc.voice,
           stillValid,
           eventPattern,
-          followUp: answered?.followUp || null
+          followUp: answered?.followUp || null,
+          dueReaction: reaction || undefined
         });
       } else {
         console.warn(`⚠️ No text found in knot: ${knotName}`);
+        reaction?.settle('no text');
       }
     } catch (error) {
       console.error(`❌ Error loading bark from knot ${knotName}:`, error);
+      reaction?.settle('error');
     }
   }
 
@@ -3262,16 +3432,35 @@ export default class NPCManager {
     for (const npc of this.npcs.values()) {
       if (npc.npcType !== 'phone') continue;
       const entry = this._phoneStateEntry(npc);
+      const needsWhole = this._phoneNeedsWhole.has(npc.id);
       if (!entry) {
         // The server still holds a call slot for a contact that has nothing else to save: tell it
         // the slot is gone (A4 R1 m2). Sent once; the sync records the marker as what it holds.
+        // A contact flagged for a whole form sends it too, so a cleared thread is cleared there.
         const sent = this._phoneStateSent.get(npc.id);
         let hadSlot = false;
         try { hadSlot = !!(sent && JSON.parse(sent).pendingCall); } catch (e) { /* ignore */ }
-        if (hadSlot) out[npc.id] = { history: [], pendingCall: null };
+        if (hadSlot || needsWhole) {
+          const marker = { history: [], pendingCall: null };
+          this._phoneWire.set(marker, { kind: 'marker', key: keyOf(marker), flagGen: this._phoneFlagGen(npc.id) });
+          out[npc.id] = marker;
+        }
         continue;
       }
-      if (onlyChanged && this._phoneStateSent.get(npc.id) === keyOf(entry)) continue;
+      const key = keyOf(entry);
+      if (onlyChanged && !needsWhole && this._phoneStateSent.get(npc.id) === key) continue;
+      const delta = onlyChanged && !needsWhole ? this._phoneDelta(npc, entry, key, keyOf) : null;
+      if (delta) {
+        out[npc.id] = delta;
+        continue;
+      }
+      // The whole form (today's entry, byte for byte). What a stated cursor would turn it into is
+      // remembered with it, for markPhoneStateSynced.
+      const rows = this._phoneRows(npc);
+      const carried = entry.history.length;
+      const meta = { kind: 'whole', key, carried, ack: null, flagGen: this._phoneFlagGen(npc.id) };
+      if (carried <= rows.length) meta.ack = this._phoneAckFor(rows, carried, carried - rows.length, entry, keyOf);
+      this._phoneWire.set(entry, meta);
       out[npc.id] = entry;
     }
     // Saved threads for NPCs this session hasn't registered yet are kept as they are
@@ -3282,23 +3471,174 @@ export default class NPCManager {
   }
 
   /**
-   * Record what the server now holds, after a sync that included exportPhoneState().
-   * keyOf must match the one exportPhoneState was called with (SYNC_DELTAS_PLAN 2.1).
+   * A delta entry for a contact the server has stated a cursor for, or null when it must go whole
+   * (PHONE_STATE_DELTA_SYNC_PLAN 3.5). Pure: nothing is recorded until markPhoneStateSynced.
    */
-  markPhoneStateSynced(exported, { keyOf = JSON.stringify } = {}) {
-    if (!exported || typeof exported !== 'object') return;
-    for (const [npcId, entry] of Object.entries(exported)) {
-      this._phoneStateSent.set(npcId, keyOf(entry));
+  _phoneDelta(npc, entry, key, keyOf) {
+    const C = NPCManager;
+    const ack = this._phoneAck.get(npc.id);
+    if (!ack) return null;
+    const rows = this._phoneRows(npc);
+    const { acked, base } = ack;
+    if (base + rows.length < acked) return null;
+    // The confirmed rows the server still holds must be the rows it was given
+    const lo = Math.max(acked - C.PHONE_HISTORY_MAX_MESSAGES, base, 0);
+    const prefix = rows.slice(lo - base, acked - base);
+    if (keyOf(prefix.map(C._phoneRowWithoutRead)) !== ack.prefixKey) return null;
+    const read = [];
+    for (let i = 0; i < prefix.length; i++) {
+      const pos = lo + i;
+      if (!prefix[i].read) {
+        if (!ack.unread.has(pos)) return null; // a confirmed row unread that the server holds as read
+      } else if (ack.unread.has(pos)) {
+        read.push(pos);
+      }
     }
+    const add = rows.slice(acked - base);
+    if (add.length > C.PHONE_HISTORY_MAX_MESSAGES) return null;
+    const wire = { seq: acked };
+    const last = acked - 1 - base;
+    if (acked > 0 && last >= 0 && last < rows.length) {
+      const row = rows[last];
+      // An undated row carries 0, never null (Rails strips nulls from JSON arrays); the server compares (timestamp or 0)
+      wire.after = [row.type, Number.isFinite(row.timestamp) ? row.timestamp : 0, [...row.text].length];
+    }
+    if (add.length > 0) wire.add = add;
+    if (read.length > 0) wire.read = read;
+    let changed = add.length > 0 || read.length > 0;
+    for (const name of C.PHONE_FIELD_NAMES) {
+      const has = entry[name] !== undefined;
+      if ((has ? keyOf(entry[name]) : undefined) === ack.fields[name]) continue;
+      wire[name] = has ? entry[name] : null;
+      changed = true;
+    }
+    if (!changed) return null; // nothing a delta can say: send the whole form
+    const newAcked = base + rows.length;
+    this._phoneWire.set(wire, {
+      kind: 'delta', key, expected: acked + add.length,
+      ack: this._phoneAckFor(rows, newAcked, base, entry, keyOf)
+    });
+    return wire;
   }
 
-  _phoneStateEntry(npc) {
+  static _phoneRowWithoutRead(row) {
+    const copy = { ...row };
+    delete copy.read;
+    return copy;
+  }
+
+  /**
+   * The ack record for a thread the server holds up to position `acked` (exclusive), where `rows`
+   * is the in-memory thread and `base` the position of rows[0]: a key of the rows in the server's
+   * window with `read` left out, the positions still unread, and a key per field.
+   */
+  _phoneAckFor(rows, acked, base, entry, keyOf) {
     const C = NPCManager;
-    // An exact mirror of sanitize_phone_state_entry (game.rb), so the seed built
-    // from the bootstrap matches this export and the thread is not resent on the
-    // first sync after a load (SYNC_DELTAS_PLAN 2.1).
-    const history = (this.conversationHistory.get(npc.id) || [])
-      .slice(-C.PHONE_HISTORY_MAX_MESSAGES)
+    const lo = Math.max(acked - C.PHONE_HISTORY_MAX_MESSAGES, base, 0);
+    const window = rows.slice(lo - base, acked - base);
+    const unread = new Set();
+    window.forEach((row, i) => { if (!row.read) unread.add(lo + i); });
+    const fields = {};
+    for (const name of C.PHONE_FIELD_NAMES) {
+      if (entry[name] !== undefined) fields[name] = keyOf(entry[name]);
+    }
+    return { acked, base, prefixKey: keyOf(window.map(C._phoneRowWithoutRead)), unread, fields };
+  }
+
+  /**
+   * Record what the server now holds, after a sync that included exportPhoneState().
+   * keyOf must match the one exportPhoneState was called with (SYNC_DELTAS_PLAN 2.1).
+   * serverSeq and resync are the answer's phoneSeq and phoneResync (PHONE_STATE_DELTA_SYNC_PLAN 3.5):
+   * a delta is confirmed only when the server lists the cursor it should have reached.
+   * @returns {string[]} contacts now needing a whole form
+   */
+  markPhoneStateSynced(exported, { keyOf = JSON.stringify, serverSeq = null, resync = null } = {}) {
+    const needWhole = [];
+    if (!exported || typeof exported !== 'object') return needWhole;
+    const refused = new Set(Array.isArray(resync) ? resync.filter(id => typeof id === 'string') : []);
+    const stated = id => {
+      if (!serverSeq || typeof serverSeq !== 'object' || Array.isArray(serverSeq)) return null;
+      if (!Object.prototype.hasOwnProperty.call(serverSeq, id)) return null;
+      return Number.isInteger(serverSeq[id]) ? serverSeq[id] : null;
+    };
+    for (const [npcId, entry] of Object.entries(exported)) {
+      const meta = this._phoneWire.get(entry);
+      if (meta && meta.kind === 'delta') {
+        if (!refused.has(npcId) && stated(npcId) === meta.expected) {
+          this._phoneAck.set(npcId, meta.ack);
+          this._phoneStateSent.set(npcId, meta.key);
+        } else {
+          // Refused, unlisted or listed at another number: the server did not take it as a delta
+          this._phoneNeedsWhole.add(npcId);
+          needWhole.push(npcId);
+        }
+        continue;
+      }
+      // A whole form, the marker, or an entry this manager did not build
+      this._phoneStateSent.set(npcId, meta ? meta.key : keyOf(entry));
+      // A flag raised after this form was exported (a thread cleared while it was in flight) stays
+      if (!meta || meta.flagGen === undefined || meta.flagGen === this._phoneFlagGen(npcId)) this._phoneNeedsWhole.delete(npcId);
+      const cursor = stated(npcId);
+      if (meta && meta.ack && cursor !== null && cursor === meta.carried) this._phoneAck.set(npcId, meta.ack);
+      else this._phoneAck.delete(npcId);
+    }
+    return needWhole;
+  }
+
+  /**
+   * The server refused a delta (phoneResync): send these contacts whole next time. Ids are used as
+   * map keys only, and only for contacts this manager has.
+   * @returns {string[]} the ids newly flagged
+   */
+  requirePhoneResync(ids) {
+    const added = [];
+    if (!Array.isArray(ids)) return added;
+    for (const id of ids) {
+      if (typeof id !== 'string' || !this.npcs.has(id)) continue;
+      if (!this._phoneNeedsWhole.has(id)) added.push(id);
+      this._phoneNeedsWhole.add(id);
+    }
+    return added;
+  }
+
+  /** The whole in-memory thread as rows, filtered and mapped as the server's sanitiser would. */
+  _phoneRows(npc) {
+    return this._phoneRowsFrom(this.conversationHistory.get(npc.id) || []);
+  }
+
+  /**
+   * True when this phone thread was cut to 150 rows on the server and the page loaded it that way
+   * (the phone says so). A thread that passes 150 rows in play still shows every row, so it says
+   * nothing until a reload.
+   */
+  isPhoneThreadPruned(npcId) {
+    return this._phonePrunedLoaded.has(npcId) && (this.conversationHistory.get(npcId) || []).length > 0;
+  }
+  get _phonePruned() { return this.__phonePruned || (this.__phonePruned = new Set()); }
+  get _phonePrunedLoaded() { return this.__phonePrunedLoaded || (this.__phonePrunedLoaded = new Set()); }
+
+  // Delta sync state, created on first use so a manager built without the constructor still works
+  get _phoneAck() { return this.__phoneAck || (this.__phoneAck = new Map()); }               // npcId -> { acked, base, prefixKey, unread:Set, fields }
+  get _phoneNeedsWhole() {
+    // ids that must go whole until one is confirmed; every add bumps a per-id counter, so a form's
+    // confirmation can tell a flag raised after its export from the one it carried
+    if (!this.__phoneNeedsWhole) {
+      const gens = new Map();
+      const set = new Set();
+      const add = set.add.bind(set);
+      set.add = id => { gens.set(id, (gens.get(id) || 0) + 1); return add(id); };
+      this.__phoneFlagGens = gens;
+      this.__phoneNeedsWhole = set;
+    }
+    return this.__phoneNeedsWhole;
+  }
+  _phoneFlagGen(id) { return (this._phoneNeedsWhole && this.__phoneFlagGens.get(id)) || 0; }
+  get _phoneWire() { return this.__phoneWire || (this.__phoneWire = new WeakMap()); }         // wire entry -> { kind, key, ack, carried }
+
+  /** Filter and map message rows exactly as the server's sanitiser keeps them. */
+  _phoneRowsFrom(list) {
+    const C = NPCManager;
+    return list
       .filter(msg => msg && typeof msg === 'object' && typeof msg.type === 'string' && typeof msg.text === 'string' && msg.text)
       // game.rb drops a line whose type is too long, and a call row whose text is not the plain engine shape
       .filter(msg => C.cpWithin(msg.type, C.MAX_PHONE_TYPE_CHARS))
@@ -3317,7 +3657,8 @@ export default class NPCManager {
               break;
             case 'timestamp':
             case 'gameTime':
-              if (typeof value === 'number') copy[field] = value;
+              // Finite only: NaN and Infinity would reach the wire as null
+              if (typeof value === 'number' && Number.isFinite(value)) copy[field] = value;
               break;
             case 'callEvent':
               if (typeof value === 'string' && C.PHONE_CALL_EVENTS.includes(value)) copy.callEvent = value;
@@ -3338,13 +3679,30 @@ export default class NPCManager {
         copy.read = !!msg.read;
         return copy;
       });
+  }
+
+  _phoneStateEntry(npc) {
+    const C = NPCManager;
+    // An exact mirror of sanitize_phone_state_entry (game.rb), so the seed built
+    // from the bootstrap matches this export and the thread is not resent on the
+    // first sync after a load (SYNC_DELTAS_PLAN 2.1).
+    const history = this._phoneRowsFrom((this.conversationHistory.get(npc.id) || [])
+      .slice(-C.PHONE_HISTORY_MAX_MESSAGES));
     const storyState = typeof npc.storyState === 'string' &&
       C.utf8ByteLength(npc.storyState) <= C.PHONE_STORY_STATE_MAX_BYTES ? npc.storyState : null;
     // A call in flight or a callback waiting is saved with its contact (plan 2.7, A4)
     const pendingCall = npc.pendingCall && typeof npc.pendingCall === 'object'
       ? JSON.parse(JSON.stringify(npc.pendingCall)) : null;
+    // Round-2 pick 13: the thread has lost its oldest rows to the 150-row cap. Mirrors
+    // sanitize_phone_state_entry ('pruned' kept only when true and rows remain).
+    const allRows = this.conversationHistory.get(npc.id) || [];
+    if (allRows.length === 0) { this._phonePruned.delete(npc.id); this._phonePrunedLoaded.delete(npc.id); }
     if (history.length === 0 && !storyState && !pendingCall) return null;
     const entry = { history };
+    if (history.length > 0 && (this._phonePruned.has(npc.id) || this._phoneRowsFrom(allRows).length > C.PHONE_HISTORY_MAX_MESSAGES)) {
+      this._phonePruned.add(npc.id);
+      entry.pruned = true;
+    }
     if (pendingCall) entry.pendingCall = pendingCall;
     if (storyState) {
       entry.storyState = storyState;
@@ -3385,18 +3743,31 @@ export default class NPCManager {
    * Applied now to NPCs already registered, otherwise when registerNPC sees them.
    * @param {Object} saved - { npcId: entry }
    * @param {Object} [opts]
+   * @param {Object} [opts.seq] - { npcId: cursor }, the bootstrap's savedPhoneSeq
    * @param {function} [opts.keyOf] - how the seed is serialised for the
    *   "changed since last save" compare (SYNC_DELTAS_PLAN 2.1). Must match the
    *   one exportPhoneState uses; the sync passes stableJson so the jsonb-reordered
    *   saved entry matches the client's export and is not resent.
    */
-  restorePhoneState(saved, { keyOf = JSON.stringify } = {}) {
+  restorePhoneState(saved, { keyOf = JSON.stringify, seq = null } = {}) {
     if (!saved || typeof saved !== 'object') return;
+    const C = NPCManager;
     for (const [npcId, entry] of Object.entries(saved)) {
       if (!entry || typeof entry !== 'object') continue;
       this._savedPhoneState.set(npcId, entry);
+      if (entry.pruned === true) { this._phonePruned.add(npcId); this._phonePrunedLoaded.add(npcId); }
+      else { this._phonePruned.delete(npcId); this._phonePrunedLoaded.delete(npcId); }
       // The server holds this already; only send it again once it changes
       this._phoneStateSent.set(npcId, keyOf(entry));
+      // Arm deltas for this contact when the server stated a usable cursor for it (savedPhoneSeq):
+      // an Integer within bounds and no smaller than the saved thread. Anything else leaves it unarmed.
+      this._phoneAck.delete(npcId);
+      const cursor = seq && typeof seq === 'object' && Object.prototype.hasOwnProperty.call(seq, npcId) ? seq[npcId] : null;
+      const rows = entry.history;
+      if (Number.isInteger(cursor) && cursor <= C.PHONE_SEQ_MAX && Array.isArray(rows) && cursor >= rows.length &&
+          rows.every(row => row && typeof row === 'object' && !Array.isArray(row))) {
+        this._phoneAck.set(npcId, this._phoneAckFor(rows, cursor, cursor - rows.length, entry, keyOf));
+      }
       if (this.npcs.has(npcId)) this._applySavedPhoneState(npcId);
     }
     console.log(`📱 Restored saved phone state for ${Object.keys(saved).length} contact(s)`);
@@ -3645,6 +4016,7 @@ export default class NPCManager {
     
     // Clear conversation history
     if (this.conversationHistory.has(npcId)) {
+      this._phoneNeedsWhole.add(npcId);
       this.conversationHistory.set(npcId, []);
       console.log(`[NPCManager] Cleared conversation history for ${npcId}`);
     }
@@ -3684,6 +4056,7 @@ export default class NPCManager {
 
     // Remove NPC from registry
     this.npcs.delete(npcId);
+    this._phoneNeedsWhole.add(npcId);
     this.conversationHistory.delete(npcId);
     // Keys are composite (`${npcId}:${eventPattern}:${handlerIndex}`), so a bare
     // delete(npcId) never matched anything — delete every key for this NPC.
@@ -3901,7 +4274,7 @@ export default class NPCManager {
   destroy() {
     this._clearLOSVisualizations();
     this.stopTimedMessages();
-    for (const npcId of [...this._delayedMappings.keys()]) this._cancelDelayedMappings(npcId);
+    for (const npcId of [...new Set([...this._delayedMappings.keys(), ...this._dueMarks.keys(), ...this._reactionTokens.keys()])]) this._cancelDelayedMappings(npcId);
     clearTimeout(this._scriptedCallTimer);
     this._scriptedCallTimer = null;
     this._scriptedCallQueue = [];

@@ -59,7 +59,7 @@ test('the fixture cleans to five calls, two visits, three finds', () => {
     assert.deepEqual(c.week.map((x) => x.id), ALL);
     assert.equal(c.visits.length, 2);
     assert.equal(c.finds.length, 3);
-    assert.equal(c.minRuns, 2);
+    assert.equal(c.minRuns, 1);
     assert.equal(c.week[1].options.length, 3);
 });
 test('cleanWeekConfig drops bad rows and cannot run without calls or visits', () => {
@@ -176,24 +176,32 @@ test('runWeek: null until all five are set; stepOption cycles and wraps', () => 
     M.stepOption(s, 'converter'); assert.equal(s.strip.converter, 'deskmsg');
     M.stepOption(s, 'converter'); assert.equal(s.strip.converter, 'install');
 });
-test('minRuns and Carry on: two runs on the same held calls never carry on; a changed strip does', () => {
+test('Carry on is available after any completed Run, clean or not; it is never gated on a changed strip', () => {
     const s = M.createWeekState(cfg());
+    assert.equal(M.canCarryOn(s), false, 'no Run yet');
     setStrip(s, ALL);
     M.runWeek(s);
-    assert.equal(M.canCarryOn(s), false);
+    assert.equal(M.canCarryOn(s), true, 'a clean first Run can carry on');
+    assert.equal(M.offerComparison(s), true, 'and is invited to compare');
     M.setOption(s, 'converter', 'deskmsg');                 // the tile changed, the call did not
     M.runWeek(s);
-    assert.equal(s.runs.length, 2);
-    assert.equal(M.canCarryOn(s), false, 'unchanged by held calls');
-    assert.equal(M.runWeek(s).changed, false);
+    assert.equal(M.canCarryOn(s), true);
     M.setOption(s, 'screen', 'leave');                      // a call moved from held to slipped
     const r = M.runWeek(s);
     assert.equal(r.changed, true);
-    assert.equal(M.canCarryOn(s), true);
+    assert.equal(M.offerComparison(s), false, 'a slip was run: no invitation');
     assert.equal(M.weekResult(s, true).finished, true);
     assert.equal(M.weekResult(s, false).finished, false);
+    assert.equal(M.weekResult(M.createWeekState(cfg()), true).finished, false, 'no Run: Carry on cannot finish the week');
 });
-test('minRuns from the config is honoured and a single Run on a changed strip is not a second Run', () => {
+test('the first Run stays the one recorded after a second Run (model)', () => {
+    const s = M.createWeekState(cfg());
+    setStrip(s, ALL); const first = M.heldKey(s); M.runWeek(s);
+    M.setOption(s, 'screen', 'leave'); M.runWeek(s);
+    assert.equal(s.runs[0].key, first);
+    assert.equal(s.runs.length, 2);
+});
+test('minRuns from the config is still honoured when a scenario asks for more than one Run', () => {
     const f = fixture(); f.minRuns = 3;
     const s = M.createWeekState(M.cleanWeekConfig(f));
     setStrip(s, ALL); M.runWeek(s);
@@ -264,6 +272,24 @@ test('setting a call moves the card on to the next unset call and marks nothing'
     assert.equal(q('.shd-day').textContent, 'Tuesday', 'the card goes to the next unset call after Friday, wrapping');
     scene.cleanup?.();
 });
+test('carryHintFor words the hint for the number of visits', () => {
+    const hintFor = (n) => {
+        const c = cfg();
+        c.visits = c.visits.slice(0, n);
+        const s = M.createWeekState(c);
+        setStrip(s, ALL);
+        M.runWeek(s);
+        return M.carryHintFor(s);
+    };
+    assert.match(hintFor(2), /^Both visitors were stopped\./);
+    assert.match(hintFor(1), /^The visitor was stopped\./);
+    const c3 = cfg();
+    c3.visits = [...c3.visits, { ...c3.visits[0], id: 'third' }];
+    const s3 = M.createWeekState(c3);
+    setStrip(s3, ALL);
+    M.runWeek(s3);
+    assert.match(M.carryHintFor(s3), /^All 3 visitors were stopped\./);
+});
 test('Run unlocks only when all five are set; Run shows replies, two visits and three finds', async () => {
     const { scene } = await open();
     setUi(ALL);
@@ -278,22 +304,93 @@ test('Run unlocks only when all five are set; Run shows replies, two visits and 
     assert.equal(q('.shd-near').textContent, 'Both stopped. You held more than two.');
     scene.cleanup?.();
 });
-test('Carry on is absent after one Run, absent after a Run on an unchanged strip, present after a changed one', async () => {
+test('CA0 R2 17-1: Run scrolls the results into view (every Run, including a re-run)', async () => {
+    const { scene } = await open();
+    const calls = [];
+    window.HTMLElement.prototype.scrollIntoView = function (opts) { calls.push([this.className, opts]); };
+    try {
+        setUi(ALL);
+        assert.equal(calls.length, 0, 'setting calls does not scroll');
+        click('.shd-run');
+        assert.equal(calls.length, 1);
+        assert.match(calls[0][0], /shd-results/);
+        assert.equal(calls[0][1].block, 'start');
+        pick('screen', 'leave');
+        click('.shd-run');
+        assert.equal(calls.length, 2);
+    } finally { delete window.HTMLElement.prototype.scrollIntoView; }
+    scene.cleanup?.();
+});
+test('CA0 R6 17 minor: Run scrolls on until Carry on is whole in view when the results are taller than the screen', async () => {
+    const { scene } = await open();
+    window.HTMLElement.prototype.scrollIntoView = function () {};
+    try {
+        setUi(ALL);
+        const root = q('.shd-root');
+        const sc = root.parentElement;
+        sc.style.overflowY = 'auto';
+        Object.defineProperty(sc, 'scrollHeight', { value: 1100, configurable: true });
+        Object.defineProperty(sc, 'clientHeight', { value: 600, configurable: true });
+        sc.getBoundingClientRect = () => ({ top: 50, bottom: 650 });
+        window.HTMLElement.prototype.getBoundingClientRect = function () {
+            return this.classList.contains('shd-carry') ? { top: 680, bottom: 716 } : { top: 0, bottom: 0 };
+        };
+        sc.scrollTop = 0;
+        click('.shd-run');
+        assert.equal(sc.scrollTop, 716 - 650 + 8, 'scrolled by the overhang plus a margin');
+    } finally {
+        delete window.HTMLElement.prototype.scrollIntoView;
+        delete window.HTMLElement.prototype.getBoundingClientRect;
+    }
+    scene.cleanup?.();
+});
+test('a clean first Run offers Carry on and the plain invitation line; Carry on finishes the week', async () => {
     const { scene, results } = await open();
+    assert.equal(q('.shd-carry'), null, 'nothing before a Run');
     setUi(ALL);
     click('.shd-run');
-    assert.equal(q('.shd-carry'), null);
-    assert.match(q('.shd-carryhint').textContent, /Change a call/);
-    pick('converter', 'deskmsg');                          // unchanged by held calls
-    click('.shd-run');
-    assert.equal(q('.shd-carry'), null);
-    assert.equal(scene.getTestState().sharedDeskWeek.runs, 2);
-    pick('screen', 'leave');                               // changed
-    click('.shd-run');
-    assert.ok(q('.shd-carry'));
+    assert.ok(q('.shd-carry'), 'Carry on after one clean Run');
+    assert.equal(q('.shd-carryhint').textContent, 'Both visitors were stopped. Want to see what one slip changes? Change a call and run again, or carry on.');
     assert.equal(results.length, 0);
     click('.shd-carry');
     assert.equal(results.length, 1);
+    assert.equal(results[0][1].finished, true);
+});
+test('after a slip is run Carry on stays and the invitation line goes; a second Run on an unchanged strip still carries on', async () => {
+    const { scene, results } = await open();
+    setUi(ALL);
+    click('.shd-run');
+    pick('converter', 'deskmsg');                          // unchanged by held calls
+    click('.shd-run');
+    assert.ok(q('.shd-carry'));
+    assert.equal(scene.getTestState().sharedDeskWeek.runs, 2);
+    pick('screen', 'leave');                               // a slip
+    click('.shd-run');
+    assert.ok(q('.shd-carry'));
+    assert.equal(q('.shd-carryhint'), null, 'no invitation once a slip has been run');
+    click('.shd-carry');
+    assert.equal(results[0][1].finished, true);
+});
+test('a first Run with a slip carries on with no invitation line', async () => {
+    const { scene } = await open();
+    setUi(['converter']);
+    click('.shd-run');
+    assert.ok(q('.shd-carry'));
+    assert.equal(q('.shd-carryhint'), null);
+    scene.cleanup?.();
+});
+test('the first Run is still what the debrief records after a clean first Run and a second Run with slips', async () => {
+    window.gameState = { globalVariables: FRESH() };
+    const { results } = await open({ pickGlobals: PICKS });
+    setUi(ALL);
+    click('.shd-run');
+    pick('screen', 'leave'); pick('file', 'desktop');
+    click('.shd-run');
+    click('.shd-carry');
+    const g = window.gameState.globalVariables;
+    assert.notEqual(g.e17_pick_screen, 'leave', 'the second Run slip is not recorded');
+    assert.notEqual(g.e17_pick_file, 'desktop');
+    assert.equal(g.e17_pick_screen, 'lock');
     assert.equal(results[0][1].finished, true);
 });
 test('a first-Run find ticks and a near line shows for a near strip', async () => {
@@ -357,5 +454,91 @@ test('a config that cannot run shows a plain line and closes with finished false
     assert.match(q('.shd-error').textContent, /not set up/);
     scene.requestClose();
     assert.equal(results[0][1].finished, false);
+});
+// ---- B3: Carry on writes the first Run's picks ----------------------------------------------------
+const PICKS = { protection: 'e17_pick_protection', converter: 'e17_pick_converter', signin: 'e17_pick_signin', file: 'e17_pick_file', screen: 'e17_pick_screen' };
+const FRESH = () => ({ e17_pick_protection: '', e17_pick_converter: '', e17_pick_signin: '', e17_pick_file: '', e17_pick_screen: '' });
+const emitted = [];
+window.eventDispatcher = { emit(name, data) { emitted.push([name, data]); } };
+test('Carry on writes the FIRST Run picks to pickGlobals, not the second Run picks', async () => {
+    window.gameState = { globalVariables: FRESH() };
+    emitted.length = 0;
+    const { scene, results } = await open({ pickGlobals: PICKS });
+    setUi(['converter']);                                   // first Run: portal, and the other four slip
+    click('.shd-run');
+    assert.deepEqual(window.gameState.globalVariables, FRESH(), 'a Run alone writes nothing');
+    setUi(['converter', 'screen', 'file']);                 // second Run, changed strip
+    click('.shd-run');
+    assert.deepEqual(window.gameState.globalVariables, FRESH(), 'nor does the second Run');
+    click('.shd-carry');
+    assert.deepEqual(window.gameState.globalVariables, { e17_pick_protection: 'pause', e17_pick_converter: 'portal', e17_pick_signin: 'hers', e17_pick_file: 'desktop', e17_pick_screen: 'leave' });
+    assert.equal(emitted.filter(([n]) => n.startsWith('global_variable_changed:e17_pick_')).length, 5, 'one change event per pick');
+    assert.deepEqual(results[0][1], { finished: true }, 'closeResult is unchanged');
+    scene.cleanup?.();
+});
+test('a pick already equal is not rewritten', async () => {
+    window.gameState = { globalVariables: { ...FRESH(), e17_pick_protection: 'pause', e17_pick_screen: 'leave' } };
+    emitted.length = 0;
+    const { scene } = await open({ pickGlobals: PICKS });
+    setUi([]);
+    click('.shd-run');
+    setUi(['screen']);
+    click('.shd-run');
+    click('.shd-carry');
+    const names = emitted.filter(([n]) => n.startsWith('global_variable_changed:e17_pick_')).map(([n]) => n.replace('global_variable_changed:', ''));
+    assert.deepEqual(names.sort(), ['e17_pick_converter', 'e17_pick_file', 'e17_pick_signin']);
+    scene.cleanup?.();
+});
+test('X after a Run, or after two, writes no pick', async () => {
+    window.gameState = { globalVariables: FRESH() };
+    const a = await open({ pickGlobals: PICKS });
+    setUi(ALL);
+    click('.shd-run');
+    a.scene.requestClose();
+    assert.deepEqual(window.gameState.globalVariables, FRESH());
+    const b = await open({ pickGlobals: PICKS });
+    setUi(ALL); click('.shd-run'); pick('screen', 'leave'); click('.shd-run');
+    assert.ok(q('.shd-carry'));
+    b.scene.requestClose();
+    assert.deepEqual(window.gameState.globalVariables, FRESH());
+    assert.equal(b.results[0][1].finished, false);
+});
+test('close with X then reopen: Carry on writes the first Run of the later sitting', async () => {
+    window.gameState = { globalVariables: FRESH() };
+    const a = await open({ pickGlobals: PICKS });
+    setUi([]);                                              // careless first Run: nothing held
+    click('.shd-run');
+    a.scene.requestClose();
+    assert.deepEqual(window.gameState.globalVariables, FRESH(), 'X writes nothing');
+    const b = await open({ pickGlobals: PICKS });
+    setUi(ALL);                                             // first Run of the new sitting: everything safe
+    click('.shd-run');
+    pick('screen', 'leave');
+    click('.shd-run');
+    click('.shd-carry');
+    assert.equal(window.gameState.globalVariables.e17_pick_protection, 'keep', 'the pre-X Run is not remembered');
+    assert.equal(window.gameState.globalVariables.e17_pick_converter, 'portal');
+    b.scene.cleanup?.();
+});
+test('no pickGlobals, no writes; an unknown call id or a non-string name is skipped', async () => {
+    window.gameState = { globalVariables: {} };
+    emitted.length = 0;
+    const a = await open();
+    setUi(ALL); click('.shd-run'); pick('screen', 'leave'); click('.shd-run'); click('.shd-carry');
+    assert.deepEqual(window.gameState.globalVariables, {});
+    assert.equal(emitted.filter(([n]) => /e17_pick_|_pick/.test(n)).length, 0);
+    const b = await open({ pickGlobals: { nocall: 'x_pick', screen: 7, file: 'f_pick' } });
+    setUi([]); click('.shd-run'); pick('screen', 'lock'); click('.shd-run'); click('.shd-carry');
+    assert.deepEqual(window.gameState.globalVariables, { f_pick: 'desktop' });
+});
+test('the tiles and the Run button sit in one dock stuck to the bottom, after the call card', async () => {
+    const { scene } = await open();
+    const dock = q('.shd-dock');
+    assert.ok(dock, 'a dock');
+    assert.ok(dock.querySelector('.shd-strip') && dock.querySelector('.shd-run'), 'tiles and Run inside it');
+    assert.ok(q('.shd-callcard').compareDocumentPosition(dock) & 4, 'dock follows the call card');
+    const css = readFileSync(join(here, '../../public/break_escape/css/shared-desk-minigame.css'), 'utf8');
+    assert.match(css, /\.shd-dock \{[^}]*position: sticky;[^}]*bottom: 0/);
+    scene.cleanup?.();
 });
 test('the harness saw no console errors', () => { assert.deepEqual(errors, []); });

@@ -15,6 +15,8 @@ VAR pin_cracker_found = false // Synced: the player has the PIN cracker
 VAR hint_vm_given = false
 VAR hint_encoding_given = false
 VAR hint_pin_given = false
+VAR pin_hint_narrowed = false
+VAR keypad_hint_pointed = false
 VAR hint_ransom_given = false
 VAR lockpicking_guide_hint_given = false
 VAR ssh_guide_hint_given = false
@@ -44,6 +46,7 @@ VAR lockpicking_guide_offered = false
 VAR ssh_guide_offered = false
 VAR privesc_guide_offered = false
 VAR scanning_guide_offered = false
+VAR field_kit_connected = false
 VAR vulnerability_guide_offered = false
 VAR exploitation_guide_offered = false
 VAR scanning_exploitation_guide_offered = false
@@ -78,6 +81,11 @@ VAR keycard_held = false
 // Round 3 (struggle M4)
 VAR attacked_guard = false
 VAR guard_knocked_out = false
+// Ward 3 strike (S7a): synced global, true while Ghost's pump change is live. The nudge level is local.
+VAR bed2_crisis_live = false
+VAR entered_menu_in_crisis = false // set when a hint is opened from the hub: true if the strike was already live then
+VAR ghost_clinical_cut = false
+VAR crisis_nudge_level = 0
 VAR found_boardroom_code = false
 
 // Local
@@ -105,10 +113,7 @@ EXTERNAL player_name()
 
 {player_name()}. You're in. Good.
 
-Forty-seven on generators, twelve hours of fuel, and a board vote in four.
-
-Front desk first. Get into their paper log, because the electronic one no longer exists.
-Then Dr. Kim. Past the ward, up through the handover room. She called us in.
+Front desk first. Then Gary in IT.
 -> first_call_choices
 
 // Playtest round: the opening menu rests in its own choices-only knot. After a reload
@@ -122,9 +127,7 @@ Then Dr. Kim. Past the ward, up through the handover room. She called us in.
     -> support_hub
 
 + [What should I know going in?]
-    One thing above all. Nobody in that building can grant you access to anything.
-    Their access control server is encrypted with the rest of it. Kim can authorise you until she's hoarse and no reader will care.
-    Every door in there is a person, a mechanical key, or your picks. Assume a badge saves you and you'll waste an hour.
+    If a door needs a key, ask reception. Anything else, ask whoever's next to it.
     -> support_hub
 
 + [Anything I should be careful of?]
@@ -147,10 +150,13 @@ Then Dr. Kim. Past the ward, up through the handover room. She called us in.
 // window is timed and a patient's breathing depends on it. Follow-ups that go stale
 // sit in choices-only knots that re-check their own state (PASS3 phone rule).
 
++ {bed2_crisis_live} [Ghost says one of the Ward 3 pumps is theirs. Where do I look?]
+    -> crisis_nudge
+
 + {slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased} [Bed 4. What do I do?]
     -> bed4_help
 
-+ {ransom_decision_made and not mission_complete} [I've made the recovery decision  --  what's left?]
++ {ransom_decision_made and not mission_complete and not (slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased)} [I've made the recovery decision  --  what's left?]
     -> hint_press_terminal
 
 + {ghost_deal_accepted and ransom_decision_made and not ghost_deal_discussed} [I took Ghost's deal  --  free keys for publishing the evidence]
@@ -165,10 +171,11 @@ Then Dr. Kim. Past the ward, up through the handover room. She called us in.
 + {cover_burned and insider_badge_id_found and not insider_identified} [I know whose badge SC-4471 is.]
     -> name_the_badge
 
-+ {flag_ghost_log_submitted and not ideology_discussed} [ENTROPY's ideology  --  how do we fight true believers?]
++ {flag_ghost_log_submitted and not ideology_discussed} [What do we do about ENTROPY's cells?]
     -> discuss_ideology
 
-+ {flag_database_submitted and not offline_keys_recovered and not hint_pin_given} [I need the offline backup keys]
++ {flag_database_submitted and not offline_keys_recovered and not ransom_decision_made} [I need the offline backup keys]
+    ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_pin_safe
 
 + {board_coverup_email_found and not board_email_discussed} [I found the board's cover-up email]
@@ -177,25 +184,27 @@ Then Dr. Kim. Past the ward, up through the handover room. She called us in.
 + {flag_ssh_submitted and not flag_proftpd_submitted and not hint_vm_given} [I need help with the ProFTPD exploitation.]
     -> hint_vm
 
-+ {flag_ssh_submitted and not hint_encoding_given} [I need help with encoding and decoding.]
++ {flag_ssh_submitted and not hint_encoding_given and not ransom_decision_made} [I need help with encoding and decoding.]
+    ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_encoding
 
 + {cover_burned and not cover_restored and not reached_security_office and not cover_advice_given} [My booking's been pulled. What are my options?]
     -> cover_burned_advice
 
-+ {cover_burned and not insider_advice_given} [Who pulls a consultant's booking in the middle of a ransomware incident?]
++ {cover_burned and not insider_advice_given and not insider_identified} [Who pulls a consultant's booking in the middle of a ransomware incident?]
     -> cover_burned_who
 
-+ {ghost_contacted_player and not ghost_reaction_discussed} [Ghost just reached out to me]
++ {ghost_contacted_player and not ghost_reaction_discussed and not flag_ghost_log_submitted} [Ghost just reached out to me]
     -> ghost_contact_reaction
 
-+ {seen_wall_safe and not reeves_safe_opened and not hint_wall_safe_given} [There's a keypad safe in Val's office. No code anywhere.]
++ {seen_wall_safe and not reeves_safe_opened and not flag_ghost_log_submitted and not insider_identified and not hint_wall_safe_given} [There's a keypad safe in Val's office. No code anywhere.]
     -> hint_wall_safe
 
 + {(lockpicking_guide_offered and not lockpicking_guide_hint_given) or (scanning_guide_offered and not scanning_guide_hint_given) or (ssh_guide_offered and not ssh_guide_hint_given) or (vulnerability_guide_offered and not vulnerability_guide_hint_given) or (scanning_exploitation_guide_offered and not scanning_exploitation_guide_hint_given) or (exploitation_guide_offered and not exploitation_guide_hint_given) or (privesc_guide_offered and not privesc_guide_hint_given) or (cyberchef_guide_offered and not cyberchef_guide_hint_given) or (infoleak_note_offered and not infoleak_note_hint_given)} [Send me a field guide.]
     -> field_guides
 
 + {dr_kim_met and not flag_ssh_submitted and not hint_lockpick_given} [Any tips for getting into the server room?]
+    ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_lockpick
 
 + {dr_kim_met and not flag_ssh_submitted and not hint_password_given} [How do I get Gary to cooperate?]
@@ -235,10 +244,35 @@ Then Dr. Kim. Past the ward, up through the handover room. She called us in.
 + [Not now.]
     -> support_hub
 
+=== crisis_nudge ===
+#speaker:agent_0x99
+~ crisis_nudge_level = crisis_nudge_level + 1
+{
+- crisis_nudge_level == 1:
+    {ghost_clinical_cut:
+        Their line into the ward is cut, but the pump keeps the rate they set. Get to Bed 2.
+    - else:
+        Ghost says it's a pump on Ward 3. Look at which patient is getting worse, and which pump is still on the network.
+    }
+- crisis_nudge_level == 2:
+    The ward keeps a device register at the nurses' station. It says which pump is on which bed.
+- else:
+    {ghost_clinical_cut:
+        With the network gone, each pump shows its real rate. Find the wrong one and point Sister Doyle at it.
+    - else:
+        Find the bed where the patient is getting worse. Off the network, that pump shows its real rate.
+        Pull its network lead, or cut Ghost off where they get in, in IT.
+    }
+}
+{crisis_nudge_level > 3:
+    ~ crisis_nudge_level = 3
+}
+-> support_hub
+
 === bed4_help ===
 #speaker:agent_0x99
-Patient ward, Bed 4, Mr Pryce. His ventilator's out of sync and nothing carries the alarm to the desk.
-There's a hand bag clipped to the bed frame. Come at him from the side or the foot.
+Ward 3, Bed 4, Mr Pryce. His ventilator's out of sync and nothing carries the alarm to the desk.
+There's a breathing bag clipped to the bed frame.
 Breathe for him until a nurse can take over.
 Nurse Raval will be heading to him too. If she's there first, take the bag from her. Go now.
 -> support_hub
@@ -255,10 +289,9 @@ Nurse Raval will be heading to him too. If she's there first, take the bag from 
 
 Right. This is recoverable.
 
-You haven't lost access. You never had any. You've lost the benefit of the doubt.
-Everything you've opened tonight, you opened because somebody chose to believe you.
+Staff opened doors tonight because they believed your booking, and now they don't.
 
-So go and get that back from somebody who has a reason to give it.
+Get a member of staff to vouch for you, or a real hospital lanyard.
 -> cover_burned_advice_choices
 
 === cover_burned_advice_choices ===
@@ -288,9 +321,12 @@ So go and get that back from somebody who has a reason to give it.
 
 === cover_burned_who ===
 #speaker:agent_0x99
+{insider_advice_given and insider_identified:
+    -> support_hub
+}
 ~ insider_advice_given = true
 
-Somebody who knew exactly which lever to pull.
+That call came from inside the building.
 
 Think what that call required: knowing you existed, that your booking was informal, and that nobody could check it.
 
@@ -300,12 +336,12 @@ This is somebody standing in the building with a telephone and a working knowled
 {insider_evidence_partial:
     And you've already found that an ENTROPY affiliate is embedded in that staff. Stop treating those as two problems. They're one.
 - else:
-    Which means when Ghost tells you they had help inside -- and they will -- take it seriously.
+    Which means somebody on the staff is helping them. Don't rule anyone out because they've been helpful.
 }
 
 + [So I'm looking for staff, not an intruder.]
     You're looking for somebody with standing. Someone the night staff wave through without asking.
-    Whoever burned you did it because you were about to reach something. Work out what, and you will have worked out who.
+    They did it because you were about to reach something. Who on nights knew you were heading for the server room? Ask Val.
     -> support_hub
 
 + [Noted. I'll keep pulling.]
@@ -321,19 +357,14 @@ This is somebody standing in the building with a telephone and a working knowled
 
 Ghost's watching the network. They've been on it since before you arrived.
 
-They know which rooms you've opened, and they can cut your line to me for a few seconds.
+They can see which doors you've opened, and they want you to know it.
 
-That's pressure, nothing more. They can't stop you from there.
+Mostly that's pressure. Don't assume it's all they can do.
 
 + [Ghost seems to think they're justified]
-    They do. ENTROPY cells are ideological -- they've convinced themselves that calculated harm is acceptable if it changes the system.
-    Ghost's right about St. Catherine's. Ghost also costed the dead first.
-    Their logic is their problem. Your job is those 47 patients.
-    -> support_hub
-
-+ [Ghost cut my SAFETYNET connection briefly]
-    Noted. Network-level access. We knew they had it.
-    Don't rely on me for anything time-critical from here on. What you're doing has to be done in the field.
+    They say so. What Ghost wants is this hospital made an example, so the next one pays the day the note lands.
+    Ghost's right about the board. Ghost also costed the dead first.
+    Their logic is their problem. Your job is the patients.
     -> support_hub
 
 + [Understood. Staying focused.]
@@ -349,13 +380,13 @@ You made a deal with Ghost. Free keys and no ransom, and in exchange you publish
 Narrator: A pause.
 
 #speaker:agent_0x99
-Ghost gets exactly what they wanted without spending £150,000.
+Ghost gets exactly what they wanted, and you do the publishing.
 
-You still make the final choice at that terminal.
+You still make the final choice at that relay.
 
 + [Is it wrong to have taken it?]
-    I don't know. You took a terrorist's keys to save lives, and kept the money off them.
-    The ethics depend entirely on what you do at the press terminal. Don't let Ghost own that decision.
+    I don't know. You took an extortionist's keys to save lives, and kept the money off them.
+    The ethics depend entirely on what you do at the comms relay. Don't let Ghost own that decision.
     -> support_hub
 
 + [I'm going to honour it]
@@ -363,7 +394,7 @@ You still make the final choice at that terminal.
     -> support_hub
 
 + [I might not honour it]
-    That's your call. Ghost will notice the breach. So will I.
+    That's your call. Ghost will notice.
     -> support_hub
 
 === board_email_reaction ===
@@ -372,7 +403,7 @@ You still make the final choice at that terminal.
 
 So the board meant to sack Gary and bury his warnings. That's a cover-up.
 
-That email will matter at the press terminal.
+That email will matter at the comms relay.
 
 + [This changes how I see the exposure decision]
     It should. Publishing just the budget decisions is one thing. Publishing the cover-up is another.
@@ -381,7 +412,7 @@ That email will matter at the press terminal.
 
 + [Gary had no idea the board was planning this]
     Probably not. He warned them in good faith.
-    If you want his vindication to be public, the press terminal is the mechanism.
+    If you want his name cleared in public, the comms relay is where you do it.
     -> support_hub
 
 + [Noted]
@@ -393,20 +424,19 @@ That email will matter at the press terminal.
 
 === hint_start ===
 #speaker:agent_0x99
+{dr_kim_met or cover_burned or flag_ssh_submitted:
+    -> support_hub
+}
 ~ hint_start_given = true
 
 Front desk, then through the ward to the offices.
 
-The night coordinator on reception has every mechanical override key on a hook behind her. Estates dumped them on her this morning.
-That includes IT. The first lock tonight is a person.
-
-Then Dr. Kim, the CTO. She called us in and she is out of options, which makes her useful and slightly unpredictable.
+Dr Kim's office is north of the handover room if you need her backing.
 
 + [What about Gary Whitlock?]
     IT administrator. Off the night handover room, behind that override lock.
-    He warned them about this exact weakness seven times and got told to stop escalating.
+    He asked seven times for the money to replace the backup server and got told to stop escalating.
     He's furious, and he holds the only working credential in the building.
-    Desk first, Kim second, Gary third. The order buys you goodwill you will want later.
     -> support_hub
 
 + [Understood]
@@ -414,6 +444,14 @@ Then Dr. Kim, the CTO. She called us in and she is out of options, which makes h
 
 === hint_lockpick ===
 #speaker:agent_0x99
+{hint_lockpick_given and flag_ssh_submitted:
+    -> support_hub
+}
+// Entry-only: a call left open here is sent to the hub when the strike starts, so its
+// topics are one tap away. Every answer below leaves for the hub, so it never re-runs.
+{bed2_crisis_live and not entered_menu_in_crisis:
+    -> support_hub
+}
 ~ hint_lockpick_given = true
 
 The server room is the one door in that hospital where picks and charm are both useless.
@@ -440,6 +478,9 @@ Get it from him, or take it off him. There's no other way past that reader.
 
 === hint_password ===
 #speaker:agent_0x99
+{flag_ssh_submitted:
+    -> support_hub
+}
 ~ hint_password_given = true
 
 Gary has spent six months being treated as an overhead. Don't be the fifth person tonight to walk in and treat him as one.
@@ -449,8 +490,7 @@ He does not want sympathy, he wants somebody to acknowledge he was right in writ
 And whatever you do, don't ask how he let this happen. He'll hand you the card and be no further use.
 
 + [What am I actually after from him?]
-    The server room card, and the credentials on the backup box. Shared admin login, never rotated. One of three.
-    He'll point you at it if he trusts you. Either way it's on a sticky note on his monitor.
+    The server room card, and the shared admin login for the backup box. Its password can't be changed. Gary knows where it's written down.
     -> support_hub
 
 + [Understood]
@@ -458,18 +498,20 @@ And whatever you do, don't ask how he let this happen. He'll hand you the card a
 
 === hint_vm ===
 #speaker:agent_0x99
+{flag_proftpd_submitted:
+    -> support_hub
+}
 ~ hint_vm_given = true
 
 The ProFTPD 1.3.3c backdoor. Remote code execution via a backdoor planted in the source code itself.
 
-A clean release shipped days later, back in 2010. St. Catherine's is still running the poisoned build. Your target.
+A clean release shipped days later, in 2010. Their backup appliance was built from the poisoned one, and nobody can patch it. Your target.
 
-The exploit gets you root on the backup server. Ghost's deployment log is in there.
+The exploit gets you root on the backup server. Ghost's operational log is in there.
 
-+ [What's the full exploit chain?]
-    Four flags. Gary's login gets the first. The backdoor gets root and the second.
-    Anonymous FTP holds the other two: a server notice, and Ghost's encoded log. Decode that one.
-    Each flag goes in at the drop-site terminal.
++ [How many flags am I after?]
+    Four flags on that box. Gary's login finds the first. The rest come from getting further in and reading what Ghost left there.
+    The first three flags go in at the drop-site. The fourth is the code for Ghost's lockbox in the rack.
     -> support_hub
 
 + [Got it]
@@ -573,7 +615,7 @@ Go on. Whose is it?
 + {read_night_rota and named_suspect == "val"} [Her rota number isn't 4471.]
     Then you've just cleared her. Who's left?
     -> name_the_badge_choices
-+ {inspected_asset_post} [Ghost's badge is the badge on the boardroom post log.]
++ {inspected_asset_post} [The badge in Ghost's log is the one on the boardroom post log.]
     {named_suspect == "reeves":
         -> badge_named_reeves
     }
@@ -589,8 +631,8 @@ Go on. Whose is it?
 #set_global:insider_identified:true
 #complete_task:unmask_identify
 That's how I read it.
-Badge SC-4471, the boardroom comms post, a man on nobody's rota. And the call that pulled your booking came from the phone on his post.
-He's still standing next to that terminal. Your call how you handle him.
+Badge SC-4471, the boardroom comms post, a man on nobody's rota. And an internal phone pulled your booking. He's stood next to one.
+He's still there. Your call how you handle him.
 -> support_hub
 
 === request_ssh_guide ===
@@ -632,7 +674,7 @@ Each guess, the lights rule out combinations. Four or five rows and the code has
 Take the lesson past one safe. Any system that tells an attacker how close they got is leaking. A wrong answer should say only "wrong".
 
 + [Received]
-    Their tool, their safe, their keys. I do enjoy the symmetry. Go.
+    Their own tool. Go.
     -> support_hub
 
 === request_scanning_guide ===
@@ -690,6 +732,9 @@ Module, payload, listener, and what to check once you're in. It's all there.
 
 === hint_encoding ===
 #speaker:agent_0x99
+{bed2_crisis_live and not entered_menu_in_crisis:
+    -> support_hub
+}
 ~ hint_encoding_given = true
 
 Encoding isn't encryption.
@@ -714,31 +759,49 @@ ENTROPY uses encoding for obfuscation and encryption for actual security. When y
 {pin_cracker_found:
     You're already carrying the answer. Clamp the cracker on, read the lights, close in.
 - else:
-    Nobody to ask, so don't. That's what the sealed case behind the rack is for.
-    Clamp it on, read the lights, close in.
+    No code on file and nobody to ask. There's a sealed case behind the server rack that isn't hospital kit. Pick its latch.
 }
 -> support_hub
 
 === hint_pin_safe ===
 #speaker:agent_0x99
+{hint_pin_given:
+    The PIN safe in the emergency store, far end of Ward 3. Four digits.
+    -> hint_pin_safe_choices
+}
 ~ hint_pin_given = true
 
 #set_global:escrow_safe_known:true
-Gary's backup procedures say the offline keys are in a physical PIN safe. Emergency equipment store, far end of the ward.
+Gary's backup procedures put the offline keys in a PIN safe. The emergency store, far end of Ward 3.
 
-Four-digit code. Hospitals use institutional dates -- founding years, significant administrative anniversaries.
+Four digits, and the code isn't in his procedures. It'll be a number that means something to the hospital.
+-> hint_pin_safe_choices
 
-The answer's somewhere in the building. Check plaques, framed documents, administrative notices.
-
-+ [I've already found a clue]
-    Trust it. Hospitals are consistent about this kind of thing.
+=== hint_pin_safe_choices ===
+{offline_keys_recovered or ransom_decision_made:
     -> support_hub
+}
+{bed2_crisis_live and not entered_menu_in_crisis:
+    -> support_hub
+}
+-> ladder
 
+// The answers loop here, below the guards, so an answer never re-runs them.
+= ladder
++ {not pin_hint_narrowed} [Narrow it down for me.]
+    ~ pin_hint_narrowed = true
+    Probably a year. Look at what the hospital puts up on its walls.
+    -> ladder
++ {pin_hint_narrowed} [Just tell me where.]
+    The founding plaque by the main doors in reception. Try the year on it.
+    -> ladder
++ [I've already found a clue]
+    Then try it.
+    -> support_hub
 + [What if I can't find the PIN?]
-    Then the noisy way. There's a sealed case behind the rack in the server room. Not hospital kit, no key for it anywhere.
+    Then the other way. There's a sealed case behind the rack in the server room. Not hospital kit, no key for it anywhere.
     Pick the latch; your picks will do it. Whoever left it there wanted that safe as badly as you do.
     -> support_hub
-
 + [Got it]
     -> support_hub
 
@@ -747,23 +810,25 @@ The answer's somewhere in the building. Check plaques, framed documents, adminis
 ~ hint_ransom_given = true
 
 {offline_keys_recovered and ghost_key_material_obtained:
-    You have both key sets. Independent recovery is genuinely on the table, which it wasn't an hour ago.
+    You have both key sets. Recovery without paying is on the table.
 - else:
     {offline_keys_recovered:
-        You have the escrow set. That's twelve hours on its own. Ghost's key material out of the staging cache would make it four.
+        You have the offline keys. That's eight hours to the wards on its own. Ghost's key drive from the lockbox would make it four.
     - else:
-        Right now the console takes a restore manifest and a ransom payment, and that's all.
-    The escrow keys in the storage safe are what give you a choice.
+        {ghost_deal_accepted:
+            The console will take Ghost's keys or a payment. The offline keys would give you a route that owes Ghost nothing.
+        - else:
+            Right now the console takes a restore manifest and a ransom payment, and that's all.
+            The offline keys in the emergency store safe are what give you a choice.
+        }
     }
 }
 
-Ghost will have given you deaths per hour, one figure for paying and a worse one for not. Put them down.
+Ghost keeps their casualty figures on their own machine, and they chose what to count. Don't take their sums as yours.
 
-Nobody can tell you how many a six-hour delay kills on a specific ward on a specific night.
-The person offering to is selling something.
+The console prints expected deaths for every route. They're estimates, and tonight they're the best figures anyone has.
 
-What's true is smaller and harder. Paying is faster, and it pays them. Doing it yourself is slower, and it doesn't.
-Everything past that is a guess wearing a decimal point.
+Paying is faster, and it pays them. Doing it yourself is slower, and it doesn't.
 -> hint_ransom_decision_choices
 
 === hint_ransom_decision_choices ===
@@ -775,14 +840,14 @@ Everything past that is a guess wearing a decimal point.
     What I'll say: don't let Ghost's framing decide it for you. They designed this dilemma. Don't let them own your answer.
     -> support_hub
 
-+ [Is there a third option?]
++ {not ghost_deal_accepted} [Is there a third option?]
     {ghost_offer_made:
         Ghost offered you one: free keys, in exchange for publishing the evidence.
-        Fastest of the lot, and no funding. But the keys stay Ghost's, and whatever they unlock, Ghost can reach again.
+        Fast, and they get no money. But the keys stay Ghost's, and whatever they unlock, Ghost can reach again.
         Your call.
         -> support_hub
     }
-    Not through official channels. The recovery console has the options available to you.
+    Only what the Recovery Console lists. The more keys you bring it, the more routes it offers.
     -> support_hub
 
 + [I'll make the call]
@@ -792,9 +857,9 @@ Everything past that is a guess wearing a decimal point.
 === ghost_deal_recovery_advice ===
 #speaker:agent_0x99
 
-If Ghost's keys are legitimate, that's your fastest path: no ransom, no ENTROPY funding, recovery inside the hour.
+If Ghost's free keys are real, that's fast: no ransom, no ENTROPY funding, recovery inside the hour.
 
-The cost is twofold. You publish the evidence at the press terminal.
+The cost is twofold. You publish the evidence at the comms relay.
 And the keys are Ghost's, so whatever they unlock, Ghost can reach again. We'd be weeks getting them out of that network.
 
 -> ghost_deal_recovery_advice_choices
@@ -804,12 +869,11 @@ And the keys are Ghost's, so whatever they unlock, Ghost can reach again. We'd b
     -> support_hub
 }
 + [The keys are real  --  Ghost transmitted them]
-    Then use them. And follow through at the press terminal.
-    Or don't. You're the one who has to decide what that means.
+    Then use them. What you send from the boardroom afterwards is still your decision.
     -> support_hub
 
 + [I haven't decided what to do with Ghost's deal yet]
-    Then decide before you walk into the recovery console. Don't go in uncertain.
+    Then decide before you touch the Recovery Console. Don't go in uncertain.
     -> support_hub
 
 === discuss_ideology ===
@@ -818,18 +882,16 @@ And the keys are Ghost's, so whatever they unlock, Ghost can reach again. We'd b
 
 You've read Ghost's calculations. They projected deaths before the operation started and proceeded anyway.
 
-This is what ENTROPY looks like across every cell we've uncovered. True believers, with risk models.
+This is what ENTROPY looks like in every cell we've uncovered. They want paying, and they call it a cause.
 
 + [How do you fight that?]
-    Evidence and consequences, long term.
-    True believers lose credibility when their predicted outcomes don't materialise.
-    If hospitals sector-wide improve security after this -- and attacks drop -- Ghost's ideology loses its proof of concept.
+    Evidence and consequences. We take the money out of it.
     -> support_hub
 
-+ [Ghost's diagnosis is hard to argue with]
++ [Ghost is right about the board, though]
     I know. Institutional negligence is real. The board's decisions were genuinely bad.
     The diagnosis is accurate. The question is whether you can count deaths as acceptable costs, carry on, and still be the good guys.
-    Ghost crossed it. That's why we're here.
+    Ghost decided they could. That's why we're here.
     -> support_hub
 
 + [Understood. Staying focused.]
@@ -838,13 +900,13 @@ This is what ENTROPY looks like across every cell we've uncovered. True believer
 === hint_press_terminal ===
 #speaker:agent_0x99
 
-Conference room. Hospital communications terminal.
+Boardroom. The emergency comms relay.
 
 The board liability email. Gary's six months of warnings. The full budget record.
 
-Transmit and it's public record within the hour. Don't transmit and it stays internal.
+Send, and the other trusts and the press have it tonight. Don't, and it stays inside the hospital.
 
-That's the last decision of this mission.
+That's the last decision tonight.
 -> hint_press_terminal_choices
 
 === hint_press_terminal_choices ===
@@ -852,16 +914,15 @@ That's the last decision of this mission.
     -> support_hub
 }
 + [What's the right choice here?]
-    Public exposure forces sector-wide change. Forty-three other hospitals on ENTROPY's reconnaissance list might patch before someone teaches them the same lesson.
-    Quiet resolution protects St. Catherine's. Gary's vindication stays an internal matter.
+    Publishing clears Gary and warns the other trusts. It's also the headline Ghost wants. Staying quiet denies Ghost that, and the board buries it.
     I'm not going to tell you which is right.
     -> support_hub
 
 + {ghost_deal_accepted} [I agreed to publish as part of Ghost's deal]
-    Then you know what you need to do. The question is whether you're honouring it.
+    Then the only question is whether you honour it.
     -> support_hub
 
-+ [Got it. Conference room.]
++ [Got it. Boardroom.]
     -> support_hub
 
 // ===========================================
@@ -895,17 +956,28 @@ That's the last decision of this mission.
 - tier == 3:
     {doors_asks > 1:Both carry badge numbers. Read them and find 4471.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
+    {doors_asks > 1:
+        ~ keypad_hint_pointed = true
+    }
     {doors_asks > 1:Every post keeps a log. The boardroom is a post too. Kim's desk diary has the keypad code.|The rota accounts for Val and her number. It isn't 4471.}
 - else:
-    {doors_asks > 1:Same badge. Who stands the boardroom post all night?|Put Ghost's badge number next to the boardroom post log.}
+    {doors_asks > 1:Same badge. Who stands the boardroom post all night?|Put the badge number from Ghost's log next to the boardroom post log.}
 }
 ->->
 
 === general_advice ===
 #speaker:agent_0x99
 
+{bed2_crisis_live:
+    {ghost_clinical_cut:
+        Ward 3 first. Ghost's line is cut but the pump still has their rate. Get to Bed 2.
+    - else:
+        Ward 3 first. Ghost has a pump there and the clock is running. Start at the nurses' station.
+    }
+    -> support_hub
+}
 {slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased:
-    Bed 4 is alarming and nobody's coming for him. Patient ward, now -- talk to Mr Pryce and bag him by hand.
+    Bed 4 is alarming and nobody's coming for him. Ward 3, now. Talk to Mr Pryce and bag him by hand.
     -> support_hub
 }
 // Round 3 (struggle M4): after a fight Val won't talk; say what's left.
@@ -932,13 +1004,17 @@ That's the last decision of this mission.
 {cover_burned and not insider_identified and not mission_complete:
     -> doors_nudge ->
 }
+{scanning_guide_offered and not field_kit_connected and not flag_ssh_submitted:
+    Plug your field kit into the spare network port in the server room. Nothing else in the building reaches the backup server.
+    -> support_hub
+}
 {scanning_guide_offered and not flag_ssh_submitted:
-    You're in the server room. Map the backup server from the Kali terminal, then get an SSH session with Gary's shared credential.
-    Each flag goes in the drop-site.
+    You're in the server room. Map the backup server from the Kali console, then get an SSH session with Gary's shared credential.
+    The first three flags go in at the drop-site. The fourth is the code for Ghost's lockbox in the rack.
     -> support_hub
 }
 {not dr_kim_met:
-    Reception first, then Kim. You want the override key and you want somebody who has met you willing to say so.
+    Gary has the override key, and you need it.
     -> support_hub
 }
 {dr_kim_met and not flag_ssh_submitted:
@@ -947,19 +1023,20 @@ That's the last decision of this mission.
 }
 {flag_ssh_submitted and not restore_manifest_obtained:
     Two tracks. Keep working the backup server. The database backup on it is the restore point the console needs, and it won't restore without one.
-    And the safe in emergency storage has the offline keys. You want both to recover on your own.
+    And the safe in the emergency store has the offline keys. You want both to recover on your own.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered:
-    The console has its restore point. The escrow keys in the emergency storage safe are what stop the ransom being your only way through it.
+    The console has its restore point. The offline keys in the emergency store safe stop the ransom being your only way through.
+    {flag_ssh_submitted and flag_proftpd_submitted and flag_database_submitted and not flag_ghost_log_submitted: Next is Ghost's operational log, still on that server. It's the last flag, and it holds the code for the lockbox in the rack.}
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and not flag_ghost_log_submitted:
-    Escrow plus manifest is twelve hours. Ghost's key material makes it four. It's in the locked rack cache. Ghost's log flag opens it.
+    Offline keys plus manifest: eight hours to the wards. Ghost's key drive makes it four. It's in the lockbox. The code is in Ghost's log.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and flag_ghost_log_submitted:
-    Escrow keys and a restore point is twelve hours. Ghost's key material is in the staging cache. Take it and you've got four.
+    Offline keys and a restore point: eight hours to the wards. Ghost's key drive is in the open lockbox. Take it and it's four.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered:
@@ -968,8 +1045,18 @@ That's the last decision of this mission.
     -> support_hub
 }
 {ransom_decision_made:
-    Conference room. Press terminal. That's the last step.
-    {not found_boardroom_code: Keypad code's in Kim's desk diary.{pin_cracker_found: Or clamp the cracker on it.}}
+    Boardroom. The comms relay. That's the last step.
+    {not found_boardroom_code:
+        {keypad_hint_pointed:
+            Kim's desk diary has the keypad code.
+        - else:
+            ~ keypad_hint_pointed = true
+            The boardroom's on a keypad. Somebody senior will have written the code down.
+        }
+        {pin_cracker_found:
+            Or clamp the cracker on it.
+        }
+    }
     -> support_hub
 }
 You know what you're doing. Go.

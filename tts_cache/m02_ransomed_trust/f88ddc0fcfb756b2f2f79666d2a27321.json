@@ -1,0 +1,21 @@
+{
+  "key": "f88ddc0fcfb756b2f2f79666d2a27321",
+  "npc": "ghost",
+  "text": "I reached her pump tonight from two hundred miles away.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:52:08Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/f88ddc0fcfb756b2f2f79666d2a27321.mp3",
+    "clean_md5": "7481e503af5c726a7aba0f5a37965b25",
+    "baked_md5": "9bf899b8892dec2998269e3c2f8aeb1e",
+    "baked": "2026-12-06"
+  }
+}

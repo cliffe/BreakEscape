@@ -789,6 +789,9 @@ export class MailClientMinigame extends SocialOverlayScene {
             inkChoice: Number.isInteger(extra.inkChoice) ? extra.inkChoice : null,
             onInkSent: (res, contact) => this._onInkSent(res, contact),
             meterDefault: this.config.showRedFlagMeter === true,
+            fixSingleOptions: this.params.fixSingleOptions === true,
+            // 2b: the runner's route from an empty Compose back to research (it closes mail first).
+            onBackToResearch: typeof this.params.onBackToResearch === 'function' ? () => this._backToResearch() : null,
             // Free-text flavour body (01 §2, 00 §13): the scenario turns the extra box on
             // with mailClient.bodyMode "freeText" or freeTextFlavour; the composer keeps it
             // unscored and unread.
@@ -804,6 +807,12 @@ export class MailClientMinigame extends SocialOverlayScene {
         this._syncCovered();
         this._popCompose = this.pushLayer(() => this.closeCompose(), 'compose');
         this.composeBtn.setAttribute('aria-expanded', 'true');
+    }
+
+    /** 2b: tell the host, then leave mail as a normal exit so the host's returnTo reopens it. */
+    _backToResearch() {
+        try { this.params.onBackToResearch?.(); } catch (err) { console.error('mail onBackToResearch failed:', err); }
+        this.requestClose();
     }
 
     closeCompose(restoreFocus = true) {

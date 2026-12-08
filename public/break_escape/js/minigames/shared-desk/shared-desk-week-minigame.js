@@ -10,8 +10,9 @@
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { mountPcMonitor } from '../../utils/pc-monitor.js';
+import { writeGlobal } from '../../systems/global-writer.js';
 import {
-    cleanWeekConfig, createWeekState, setOption, optionOf, allSet, runWeek, canCarryOn, weekResult, heldKey
+    cleanWeekConfig, createWeekState, setOption, optionOf, allSet, runWeek, canCarryOn, offerComparison, carryHintFor, weekResult, heldKey
 } from './shared-desk-week-model.js';
 
 function el(tag, className, text) {
@@ -60,14 +61,18 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
         strip.appendChild(el('span', 'shd-tracker-count', this.cfg.text.stripLabel));
         this.stripEl = el('ul', 'shd-strip');
         strip.appendChild(this.stripEl);
-        root.appendChild(strip);
+        // the strip and Run sit in a dock stuck to the bottom of the screen, so they stay in reach
+        // however tall the call card or the results are (CA0 R3 17-2)
+        const dock = el('div', 'shd-dock');
+        dock.appendChild(strip);
+        root.appendChild(dock);
         this.actionsEl = el('div', 'shd-actions shd-runrow');
         this.runBtn = el('button', 'aw-button shd-run', this.cfg.text.runLabel);
         this.runBtn.type = 'button';
         this.addEventListener(this.runBtn, 'click', (e) => { e.preventDefault?.(); this.run(); });
         this.runHint = el('span', 'shd-hint shd-runhint', this.cfg.text.runHint);
         this.actionsEl.append(this.runBtn, this.runHint);
-        root.appendChild(this.actionsEl);
+        dock.appendChild(this.actionsEl);
         this.resultsEl = el('section', 'shd-panel shd-results');
         this.resultsEl.setAttribute('aria-live', 'polite');
         this.resultsEl.hidden = true;
@@ -99,13 +104,62 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
         this.shownKey = this._stripKey();
         this.renderCall();
         this.renderResults(result);
+        this._showResults();
     }
 
-    /** Carry on: only after the model says a second Run on a changed strip has happened. */
+    /**
+     * CA0 R2 17-1: the results sit below the strip, which can be a scroll area's height or more away
+     * from the Run button, so a click appeared to do nothing. Bring the results to the top of the
+     * scroll area (scrollIntoView moves every scrolling ancestor, the monitor frame included).
+     * Reduced motion and test DOMs without scrollIntoView just skip it.
+     */
+    _showResults() {
+        const el = this.resultsEl;
+        if (!el || el.hidden || typeof el.scrollIntoView !== 'function') return;
+        try { el.scrollIntoView({ block: 'start', inline: 'nearest' }); } catch (e) { /* nothing to scroll */ }
+        this._keepCarryInView();
+    }
+
+    /**
+     * CA0 R6 minor: when the results are taller than the screen, scrolling them to the top left
+     * Carry on cut off at the frame's bottom edge. Scroll on until the button is whole in view
+     * (the top of the results may lose a line, which is the cheaper loss).
+     */
+    _keepCarryInView() {
+        const btn = this.resultsEl?.querySelector?.('.shd-carry');
+        if (!btn) return;
+        let sc = btn.parentElement;
+        while (sc && !(sc.scrollHeight > sc.clientHeight && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+        if (!sc) return;
+        const over = btn.getBoundingClientRect().bottom - sc.getBoundingClientRect().bottom + 8;
+        if (over > 0) sc.scrollTop += over;
+    }
+
+    /** Carry on: once the model says the minimum Runs have happened (any strip, clean or not). */
     carryOn() {
         if (!this.week || this.finished || !canCarryOn(this.week)) return;
         this.finished = true;
+        this.writePickGlobals();
         this.close();
+    }
+
+    /**
+     * ca17 B3: on Carry on, write the picks of the first Run of the sitting in which Carry on is
+     * pressed to the globals named by params.pickGlobals ({ callId: globalName }), so the debrief can
+     * recap them. One short option id per declared global, written once (a finished practice is never
+     * reopened), and a value already equal is not rewritten. X writes nothing and the next sitting starts a
+     * fresh run list, so a learner who closed with X and came back is recapped on the first Run of that later
+     * sitting (recording the first-ever Run would need episode state and a sync cost). No pickGlobals, no writes.
+     */
+    writePickGlobals() {
+        const map = this.params?.pickGlobals;
+        const first = this.week?.runs?.[0]?.strip;
+        if (!map || typeof map !== 'object' || !first) return;
+        for (const [callId, name] of Object.entries(map)) {
+            const value = first[callId];
+            if (typeof name !== 'string' || typeof value !== 'string' || !value) continue;
+            writeGlobal(name, value, { openChat: false });
+        }
     }
 
     _stripKey() {
@@ -212,8 +266,7 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
             b.type = 'button';
             this.addEventListener(b, 'click', (e) => { e.preventDefault?.(); this.carryOn(); });
             row.appendChild(b);
-        } else {
-            row.appendChild(el('span', 'shd-hint shd-carryhint', t.carryHint));
+            if (offerComparison(this.week)) row.appendChild(el('span', 'shd-hint shd-carryhint', carryHintFor(this.week)));
         }
         p.appendChild(row);
     }

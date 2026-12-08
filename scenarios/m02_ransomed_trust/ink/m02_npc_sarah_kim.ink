@@ -26,6 +26,8 @@ VAR topic_gary = false
 VAR topic_ransom_vote = false
 VAR topic_fire_drill = false
 VAR topic_escrow = false
+VAR kim_said_reeves = false
+VAR kim_said_decision = false
 VAR player_warned_kim = false
 VAR access_explained = false
 VAR advised_on_vote = false
@@ -37,15 +39,20 @@ VAR hub_quiet = false
 // Synced from globalVars by engine at call-open
 VAR insider_evidence_partial = false
 VAR insider_identified = false
+VAR insider_confronted = false // Synced scenario global: Reeves has been named to his face (arrest, exposure, handover or hostile)
 VAR cover_burned = false
 VAR cover_restored = false
 VAR board_coverup_email_found = false
 VAR offline_keys_recovered = false
+VAR ransom_decision_made = false // Synced scenario global: the ransom decision has been made at the console
+VAR paid_ransom = false
+VAR ghost_keys_used = false
 VAR kim_has_escrow_keys = false // Synced scenario global: the player handed Kim the escrow keys (hand_keys)
 VAR escrow_safe_known = false // Synced scenario global: the player has learnt of the emergency-store safe (flag 1, snag list, Kim, HaX, or opening it)
 // Playtest loop round 1: B11 retires the IT escape hatch once IT is open; R7 retires
 // the boardroom-code question once her diary has been read.
 VAR it_door_open = false
+VAR keycard_held = false // Synced scenario global: the player already holds Gary's server-room card (M2 routing gate)
 VAR found_boardroom_code = false
 
 // ===========================================
@@ -64,26 +71,35 @@ VAR found_boardroom_code = false
 // Round 1 (B11): near the top (README rule), so every route through the meeting counts.
 #complete_task:meet_dr_kim
 #unlock_aim:access_it_systems
-Narrator: Dr. Sarah Kim stands at the window with a mobile in each hand. She has been up since three, and good tailoring can't hide it.
+Narrator: Dr. Sarah Kim stands at the window with a mobile in each hand. She's been on the phone since three, and good tailoring can't hide it.
 
-Dr. Sarah Kim: You're the consultant.
+{
+- ransom_decision_made and not kim_said_decision:
+    ~ kim_said_decision = true
+    {
+    - paid_ransom:
+        Dr. Sarah Kim: It's paid. I'll tell the board it was my decision.
+    - ghost_keys_used:
+        Dr. Sarah Kim: Free keys, from the people who locked us out. I'll take the wards back, and I'll ask what it cost later.
+    - else:
+        Dr. Sarah Kim: The wards are coming back and nobody was paid. I can say that in the room.
+    }
+- not ransom_decision_made:
+    Dr. Sarah Kim: You're the consultant. Good. The board call's at eight, and they want to pay.
+}
 
-Dr. Sarah Kim: Three things, quickly. I'm waiting on a board call that's been rescheduled twice and will land the moment I stop expecting it.
-
-Dr. Sarah Kim: Forty-seven patients on generators. Twelve hours of fuel. And the board votes on paying these people in four.
-
-* [Then let's not waste any of it. Tell me how they got in.]
+* [Then let's get on. Tell me how they got in.]
     # influence_increased
     -> explain_attack
 
-* [You called us in. That took nerve, given what the vote's going to cost you.]
+* {not ransom_decision_made} [You called us in. That took nerve, given what the vote's going to cost you.]
     # influence_increased
     Dr. Sarah Kim: Nerve. That's a generous word for it.
     Dr. Sarah Kim: I'd already decided who was to blame. I wanted somebody in the building who wasn't me.
     ~ kim_guilt_revealed = true
     -> explain_attack
 
-* [Four things. You've missed one. What do you actually need from me?]
+* {not ransom_decision_made} [What do you need from me?]
     # influence_increased
     Dr. Sarah Kim: ...Yes. All right.
     Dr. Sarah Kim: I need an alternative. Any alternative. I cannot walk into that room with nothing but a Bitcoin address.
@@ -96,7 +112,7 @@ Dr. Sarah Kim: Forty-seven patients on generators. Twelve hours of fuel. And the
 === explain_attack ===
 ~ topic_attack_vector = true
 
-Dr. Sarah Kim: The backup server. A flaw in its file transfer software. Old, public, patchable for years.
+Dr. Sarah Kim: The backup server. A known flaw in its file-transfer software, on a unit the vendor stopped supporting years ago.
 
 Dr. Sarah Kim: I won't pretend I understand the detail. That's Gary Whitlock's world, and he's been trying to explain it to me since May.
 
@@ -125,7 +141,7 @@ Dr. Sarah Kim: And yes, I can defend it. I did, to a commissioning board, with a
 
 Narrator: She looks at the dead screen on her desk.
 
-Dr. Sarah Kim: "Never once failed." That was the actual sentence. I said it out loud in March.
+Dr. Sarah Kim: "Never once failed." That was the actual sentence. I said it out loud on Tuesday.
 
 * [You made a clinical trade-off with the information you had. That's the job.]
     # influence_increased
@@ -151,39 +167,36 @@ Dr. Sarah Kim: "Never once failed." That was the actual sentence. I said it out 
 ~ access_explained = true
 #give_item:id_badge:Visitor Badge (Countersigned)
 
-Dr. Sarah Kim: Now I disappoint you, and I'll be precise, because everyone I've told tonight assumes I'm being obstructive.
+Dr. Sarah Kim: I can't open doors for you tonight. I can sign your badge.
 
-Dr. Sarah Kim: I am the Chief Technology Officer of this hospital, and I cannot grant you access to a single room in it.
-
-* [Because?]
-    -> access_because
-
-* [Your badge system is encrypted along with everything else.]
-    # influence_increased
-    Dr. Sarah Kim: Thank you. Yes. Somebody listens.
-    -> access_because
+-> access_because
 
 === access_because ===
-Dr. Sarah Kim: Access control runs on the same estate as everything else. Every permission, every card, every door group, behind that ransom screen.
-
 Narrator: She signs your paper badge, writes an extension on it, and hands it back.
 
-Dr. Sarah Kim: That's the extent of my power tonight. A signature on a piece of card.
-
-Dr. Sarah Kim: The mechanical override keys are on a hook at reception, back down through the ward. Bernie has them, and more authority than her job title suggests. Be nice to her.
+Dr. Sarah Kim: If anyone asks, I'll back you.
 
 Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated and only takes a card that already exists.
 
-Dr. Sarah Kim: Gary has one. I don't.
+{keycard_held:
+    Dr. Sarah Kim: You've got Gary's card already? Then you're further along tonight than I am.
+- else:
+    Dr. Sarah Kim: Gary has one. I don't.
+}
 
-+ [So my route is Gary.]
+{ransom_decision_made and keycard_held:
+    ~ hub_quiet = true
+    -> hub
+}
+
++ {not keycard_held} [So my route is Gary.]
     Dr. Sarah Kim: Your route is Gary.
     Dr. Sarah Kim: Through the handover room, the door on the east side, behind the override lock.
     Dr. Sarah Kim: He's been in there since half past ten, and I haven't had the courage to knock.
     ~ hub_quiet = true
     -> hub
 
-+ [Then what have you actually got?]
++ {not ransom_decision_made} [Then what have you actually got?]
     Dr. Sarah Kim: A telephone, a dead terminal and four hours.
     ~ hub_quiet = true
     -> hub
@@ -193,14 +206,39 @@ Dr. Sarah Kim: Gary has one. I don't.
 // ===========================================
 
 === hub ===
+{
+- not hub_quiet and ransom_decision_made and paid_ransom and not kim_said_decision:
+    ~ kim_said_decision = true
+    Dr. Sarah Kim: It's paid. I'll tell the board it was my decision.
+    ~ hub_quiet = true
+- not hub_quiet and ransom_decision_made and ghost_keys_used and not kim_said_decision:
+    ~ kim_said_decision = true
+    Dr. Sarah Kim: Free keys, from the people who locked us out. I'll take the wards back, and I'll ask what it cost later.
+    ~ hub_quiet = true
+- not hub_quiet and ransom_decision_made and not paid_ransom and not ghost_keys_used and not kim_said_decision:
+    ~ kim_said_decision = true
+    Dr. Sarah Kim: The wards are coming back and nobody was paid. I can say that in the room.
+    ~ hub_quiet = true
+}
 {hub_quiet:
     ~ hub_quiet = false
 - else:
-    Dr. Sarah Kim: {cover_burned and not cover_restored and not cover_reaction: I've heard. Security control rang the switchboard about you.|{offline_keys_recovered and not kim_has_escrow_keys: Tell me you have something I can take into that room.|{&Progress?|Yes?|What do you need?}}}
+    Dr. Sarah Kim: {cover_burned and not cover_restored and not cover_reaction: I've heard. Security control rang the switchboard about you.|{offline_keys_recovered and not kim_has_escrow_keys and not ransom_decision_made: Tell me you have something I can take into that room.|{&Progress?|Yes?|What do you need?}}}
 }
 // Newest topics first (m01 support_hub pattern); spent topics retire; the fixed
 // choices (boardroom code, goodbye) sit last.
-+ {insider_evidence_partial and not insider_identified and not accuse_kim} [Someone in here helped ENTROPY in. You cut the budget. Was it you?]
++ {insider_identified and not kim_said_reeves} [Graham Reeves let the attackers in.]
+    ~ kim_said_reeves = true
+    Dr. Sarah Kim: Graham Reeves. He has stood outside my boardroom every night since the summer.
+    {insider_confronted:
+        Dr. Sarah Kim: Then I'll tell the board myself, before they hear it from anyone else.
+    - else:
+        Dr. Sarah Kim: I'll have someone watch that door. Nobody goes near him until you've dealt with him.
+    }
+    ~ hub_quiet = true
+    -> hub
+
++ {insider_evidence_partial and not insider_identified and not accuse_kim} [Someone in here helped the attackers in. You deferred the servers. Was it you?]
     -> accuse_kim
 
 + {cover_burned and not cover_restored and not cover_reaction} [Someone's rung security and told them I was never booked.]
@@ -214,20 +252,20 @@ Dr. Sarah Kim: Gary has one. I don't.
 
 // The escrow ask names the safe, so it waits until the player has learnt of it;
 // before that a neutral ask reaches the same PIN clue through escrow_lead_in.
-+ {escrow_safe_known and not topic_escrow and not offline_keys_recovered} [There's an offline key escrow in the emergency store. What's on that safe?]
++ {escrow_safe_known and not topic_escrow and not offline_keys_recovered and not ransom_decision_made} [There are offline keys in the emergency store. What's on that safe?]
     -> escrow_safe
 
-+ {not escrow_safe_known and not topic_escrow and not offline_keys_recovered} [Is anything in this building still offline? Anything they couldn't reach?]
++ {not escrow_safe_known and not topic_escrow and not offline_keys_recovered and not ransom_decision_made} [Is anything in this building still offline? Anything they couldn't reach?]
     -> escrow_lead_in
 
 // Blind-playtest fix: holding the escrow keys is a deliberate act, not only a console load.
-+ {offline_keys_recovered and not kim_has_escrow_keys} [(Hand her the escrow keys.)]
++ {offline_keys_recovered and not kim_has_escrow_keys and not ransom_decision_made} [(Show her the offline keys.)]
     -> hand_keys
 
-+ {topic_ransom_vote and not advised_on_vote} [You asked what to tell the board. I'll answer properly now.]
++ {not ransom_decision_made and topic_ransom_vote and not advised_on_vote} [You asked what to tell the board. I'll answer properly now.]
     -> ransom_decision_input
 
-+ {not topic_ransom_vote} [Talk me through this board vote.]
++ {not ransom_decision_made and not topic_ransom_vote} [Talk me through this board vote.]
     -> explain_board_vote
 
 + {not topic_fire_drill} [Anything odd on nights lately? Drills, alarms?]
@@ -249,7 +287,7 @@ Dr. Sarah Kim: Gary has one. I don't.
 
 + [I need to get on.]
     // D177: the alternative-keys line only fits while the player holds no keys.
-    {not offline_keys_recovered:
+    {not offline_keys_recovered and not ransom_decision_made:
         Dr. Sarah Kim: Then go. If you find me an alternative before they dial in, I'll use it.
     - else:
         Dr. Sarah Kim: Yes. Go.
@@ -270,18 +308,23 @@ Dr. Sarah Kim: Gary is the best administrator this hospital has, and I've spent 
 #unlock_task:learn_about_scapegoating
 Dr. Sarah Kim: He's going to be sacked. I don't think I get to make that decision any more. The paperwork will say "implementation failure".
 
-Dr. Sarah Kim: And what will finish me, when I'm old, is that he'll believe it was my idea.
+Dr. Sarah Kim: And the worst of it is, he'll believe it was my idea.
 
 + [Was it?]
     Dr. Sarah Kim: No.
-    Dr. Sarah Kim: But I deferred his budget, told him to stop escalating, and haven't been through that door once tonight. At some point the difference stops mattering.
+    Dr. Sarah Kim: But I deferred his budget, told him to stop escalating, and haven't been through that door once tonight.
     ~ hub_quiet = true
     -> hub
 
 + [Then go and tell him. It costs you nothing.]
     # influence_increased
-    Dr. Sarah Kim: When the wards are back.
-    Dr. Sarah Kim: If I go in now, I'm asking him to forgive me while his patients are on generators. That's management, dressed as an apology.
+    {ransom_decision_made:
+        Dr. Sarah Kim: Now the restore's running, I will.
+        Dr. Sarah Kim: I'll ring him now. He should hear it from me before the paperwork reaches him.
+    - else:
+        Dr. Sarah Kim: When the wards are back.
+        Dr. Sarah Kim: If I go in now, I'm asking him to forgive me while the wards are on generators.
+    }
     ~ hub_quiet = true
     -> hub
 
@@ -334,66 +377,53 @@ Dr. Sarah Kim: So they've decided it was him, and that he isn't to be allowed to
 Narrator: She sets both phones down.
 
 # influence_increased
-Dr. Sarah Kim: Whatever happens on this vote, that doesn't.
+{ransom_decision_made:
+    Dr. Sarah Kim: Whatever the board decided, that doesn't.
+- else:
+    Dr. Sarah Kim: Whatever happens on this vote, that doesn't.
+}
 
 Dr. Sarah Kim: You have my statement and his emails. If it comes to it, you have me in a committee room saying it out loud.
 
 
 + [Good. Hold that when the room gets warm.]
-    Dr. Sarah Kim: I've held the wrong thing since March. I can manage one night of holding the right one.
+    Dr. Sarah Kim: I will. I should have said it for him in May.
     ~ hub_quiet = true
     -> hub
 
 === fire_drill ===
 ~ topic_fire_drill = true
+~ insider_evidence_partial = true
+# influence_increased
+#set_global:insider_evidence_partial:true
 
-Dr. Sarah Kim: Six weeks ago there was a drill. Half past two, no notice, and nobody had scheduled it. I was rung at home, and Estates spent the next week furious.
-
-Dr. Sarah Kim: We put it down to a fault on the panel and moved on. We had a scanner to install.
-
-* [Somebody walked contractors in that night, under cover of a drill nobody called.]
-    ~ insider_evidence_partial = true
-    # influence_increased
-    #set_global:insider_evidence_partial:true
-    Dr. Sarah Kim: And I signed it off as a panel fault. #delivery: slowly
-    Dr. Sarah Kim: Find out who. Please.
-    ~ hub_quiet = true
-    -> hub
-
-* [Noted. I'll come back to it.]
-    Dr. Sarah Kim: Do.
-    ~ hub_quiet = true
-    -> hub
+Dr. Sarah Kim: Not one I approved. Drills go through Security. Ask Val Okonkwo who signed for it.
+~ hub_quiet = true
+-> hub
 
 // F3: the safe hint as an admission rather than assistance. She gives the year's meaning,
 // not its location; the estates snag list, Sister Doyle and the lobby plaque carry the rest,
 // so this is characterisation, not a gate.
 === escrow_lead_in ===
-Dr. Sarah Kim: One thing. The offline key escrow. It's in a safe in the emergency equipment store, and the safe is the problem.
+Dr. Sarah Kim: One thing. The offline keys. They're in a safe in the emergency store on Ward 3, and the safe is the problem.
 -> escrow_safe
 
 === escrow_safe ===
 ~ topic_escrow = true
-#set_global:found_safe_pin_clue:true
+#set_global:escrow_safe_known:true
 
 Dr. Sarah Kim: A four-digit keypad.
 
 Dr. Sarah Kim: Estates put it on the audit snag list. Three times. Item nineteen. I could give you the reference for most things by now.
 
 + [What's the code?]
-    Dr. Sarah Kim: The year we were founded. Never changed.
-    Dr. Sarah Kim: Nobody ever quite got to item nineteen. Including me. Especially me.
-    -> escrow_safe_out
-
-+ [Three times, and it's still on the default.]
-    Dr. Sarah Kim: Yes.
-    Dr. Sarah Kim: The year we were founded. I'm saying it quickly because it doesn't sound better slowly.
+    Dr. Sarah Kim: Sister Doyle uses that store. I'd have to look the code up, and I never did.
     -> escrow_safe_out
 
 === hand_keys ===
 ~ kim_has_escrow_keys = true
 #set_global:kim_has_escrow_keys:true
-Narrator: You put the drive in her hand. She turns it over twice, like someone checking it is real.
+Narrator: You show her the offline keys. She looks at them for a long moment.
 
 Dr. Sarah Kim: Then I've something to put in front of them besides a cheque.
 
@@ -401,7 +431,7 @@ Dr. Sarah Kim: Then I've something to put in front of them besides a cheque.
 -> hub
 
 === escrow_safe_out ===
-Dr. Sarah Kim: If those keys are still in there, they're the only thing in this building ENTROPY hasn't got a copy of.
+Dr. Sarah Kim: If those keys are still in there, they're the one thing in this building the attackers haven't copied.
 
 ~ hub_quiet = true
 -> hub
@@ -433,6 +463,11 @@ Dr. Sarah Kim: They dial in the moment they've finished arguing. What do I tell 
 -> ransom_decision_input
 
 === ransom_decision_input ===
+// R2-M2: a call left on this menu (X) and resumed after the decision must not take the advice late.
+{ransom_decision_made:
+    ~ hub_quiet = false
+    -> hub
+}
 ~ advised_on_vote = true
 
 Dr. Sarah Kim: Careful. I'll say it on that call as though I thought of it myself, and I won't name you if it goes badly.
@@ -450,9 +485,9 @@ Dr. Sarah Kim: Careful. I'll say it on that call as though I thought of it mysel
     #set_global:advised_board_refuse:true
     #set_global:advised_board_pay:false
     # influence_increased
-    Dr. Sarah Kim: You're asking me to stake forty-seven lives on you being quick.
+    Dr. Sarah Kim: You're asking me to stake every patient in this building on you being quick.
     Dr. Sarah Kim: ...All right. I'll hold them off as long as I can.
-    Dr. Sarah Kim: Do not make me a liar in that room, Agent.
+    Dr. Sarah Kim: Do not make me a liar in that room.
     ~ hub_quiet = true
     -> hub
 
@@ -462,7 +497,7 @@ Dr. Sarah Kim: Careful. I'll say it on that call as though I thought of it mysel
     #set_global:advised_board_pay:false
     # influence_increased
     Dr. Sarah Kim: Everyone in this building has had an opinion tonight.
-    Dr. Sarah Kim: You're the first to say the decision isn't theirs to make. Time I can buy. Go.
+    Dr. Sarah Kim: You're the first without one. Time I can buy. Go.
     ~ hub_quiet = true
     -> hub
 
@@ -473,7 +508,7 @@ Dr. Sarah Kim: Careful. I'll say it on that call as though I thought of it mysel
 === cover_reaction ===
 Dr. Sarah Kim: Rung security from where? #delivery: sharply
 
-Dr. Sarah Kim: I countersigned your badge an hour ago. I haven't spoken to security control all night.
+Dr. Sarah Kim: I signed your badge myself. Whoever rang security control, it wasn't this office.
 
 Narrator: She reaches for a phone, stops, and puts it down again.
 
@@ -487,7 +522,7 @@ Dr. Sarah Kim: Somebody in this building understood that before you did, and bef
     ~ hub_quiet = true
     -> hub
 
-+ [Take the call when it comes. I'll handle the rest of it.]
++ {not ransom_decision_made} [Take the call when it comes. I'll handle the rest of it.]
     Dr. Sarah Kim: Yes. Find something for me to hold up in there.
     ~ hub_quiet = true
     -> hub
@@ -497,24 +532,24 @@ Dr. Sarah Kim: Somebody in this building understood that before you did, and bef
 // ===========================================
 
 === accuse_kim ===
-Dr. Sarah Kim: I called you in at one this morning. I signed your badge. #delivery: very still
+Dr. Sarah Kim: I called you in after three. I signed your badge. #delivery: very still
 
 Dr. Sarah Kim: If I were working with these people, I'd be the least competent traitor in the history of the profession.
 
 + [You're right. That doesn't add up. I'm sorry.]
     # influence_decreased
-    Dr. Sarah Kim: I made a catastrophic decision in March. Inviting them in wasn't part of it.
+    Dr. Sarah Kim: I made a catastrophic decision on Tuesday. Inviting them in wasn't part of it.
     Dr. Sarah Kim: Now stop spending time we don't have, and go and find who did.
     ~ hub_quiet = true
     -> hub
 
-* [Guilt is a very good cover. So is calling us in.]
+* [Guilt is a very good cover. So is calling in a consultant.]
     -> accuse_kim_push
 
 === accuse_kim_push ===
 Dr. Sarah Kim: How dare you.
 
-Dr. Sarah Kim: People are dying on backup power because of a decision I made, and you're building a theory out of my remorse.
+Dr. Sarah Kim: People are at risk on backup power because of a decision I made, and you're building a theory out of my remorse.
 
 Dr. Sarah Kim: We are finished. Find your own way round my hospital.
 
@@ -528,12 +563,16 @@ Dr. Sarah Kim: We are finished. Find your own way round my hospital.
 // ===========================================
 
 === returning ===
+{ransom_decision_made and not kim_said_decision:
+    ~ hub_quiet = false
+    -> hub
+}
 {cover_burned and not cover_restored:
     Dr. Sarah Kim: I've heard. Security control rang the switchboard about you.
     ~ hub_quiet = true
     -> hub
 }
-{offline_keys_recovered and not kim_has_escrow_keys:
+{offline_keys_recovered and not kim_has_escrow_keys and not ransom_decision_made:
     Dr. Sarah Kim: Tell me you have something I can take into that room.
     ~ hub_quiet = true
     -> hub

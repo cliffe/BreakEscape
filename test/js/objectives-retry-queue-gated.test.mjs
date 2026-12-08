@@ -21,6 +21,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -29,7 +30,7 @@ const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toStr
 globalThis.window = { gameState: { globalVariables: {} } };
 globalThis.document = { querySelector: () => null };
 
-const { ObjectivesManager } = await import(dataUrl(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8')));
+const { ObjectivesManager } = await import(dataUrl(shimAim(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8'))));
 
 const REFUSE = { success: false, error: 'Not yet', reason: 'evidence', retryable: true };
 const OK = { success: true };
@@ -74,6 +75,7 @@ function harness(answer, { globals = {}, scenario = null, tasks = aims(), fired 
         return { status: 200, ok: true, json: async () => r };
     };
     const m = new ObjectivesManager({ on() {}, emit() {} });
+    m._retryDelaysMs = []; // no backoff or scene timer outlives a test (objective retry)
     m.initialize(tasks);
     return { m, posts, fireOnline: () => Promise.all(onlineListeners.map(fn => fn())) };
 }
@@ -146,17 +148,26 @@ test('a successful completeTask drains the queue (a completion can be another ta
     assert.equal(m.retryQueue.size, 0);
 });
 
-test('a transient failure queues a gated task but not a plain one', async () => {
+test('a transient failure queues every task type, gated or plain', async () => {
     const { m } = harness(() => ({ __status5xx: true }));
     await m.completeTask('plain');
-    assert.equal(m.retryQueue.size, 0, 'a plain task keeps its old behaviour');
+    assert.ok(m.retryQueue.has('plain'), 'a plain task survives a network blip too');
     await m.completeTask('gated');
     assert.ok(m.retryQueue.has('gated'), 'a gated task survives a network blip');
+    assert.ok(m._transientQueued.has('plain') && m._transientQueued.has('gated'));
 });
 
 test('the queue is client-only: state-sync never reads it, and a built payload does not carry it', async () => {
     const src = readFileSync(join(js, 'state-sync.js'), 'utf8');
-    for (const name of ['retryQueue', '_drainRequested', '_reconcileRefused', '_retryAlerted']) {
+    for (const name of ['retryQueue', '_drainRequested', '_reconcileRefused', '_retryAlerted',
+        '_transientQueued', '_retryAttempts', '_retryDueAt', '_retryTimer', '_retryTimerDueAt',
+        '_sceneRecheckTimer', '_retryDelaysMs', '_retryMaxTimedAttempts', '_retryTailMs',
+        '_retryPostTimeoutMs', '_retryNotBefore', '_lastThrottled', '_reloadAlerted', '_refreshCsrf',
+        '_retryStopped', '_retryRandom', '_retryTailJitter', '_retryAfterJitter', '_throttledIds',
+        '_servedOpenObjects', '_roomReconcilePosted', '_quietIds',
+        '_pendingConclusionTaskId', '_conclusionHandled',
+        '_missedWhileLocked',
+        '_missedPickups']) {
         assert.ok(!src.includes(name), `state-sync.js must not mention ${name}`);
     }
     const { m } = harness(() => REFUSE);

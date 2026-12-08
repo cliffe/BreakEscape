@@ -1,0 +1,21 @@
+{
+  "key": "c5d3d599158597bfa4eb8a80297ee6af",
+  "npc": "ghost",
+  "text": "I wanted you accurate about where you're standing.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:54:20Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/c5d3d599158597bfa4eb8a80297ee6af.mp3",
+    "clean_md5": "e1803df7c6998d1a486246d787548de0",
+    "baked_md5": "cff18e52b6e46ce1917d8526d52e5ac6",
+    "baked": "2026-12-06"
+  }
+}

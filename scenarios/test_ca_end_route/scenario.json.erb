@@ -1,0 +1,487 @@
+{
+  "scenario_id": "test_ca_end_route",
+  "scenario_name": "Test: CA end routes and objectives pill",
+  "scenario_brief": "Fixture for the CA end screen and the objectives pill (CA shared engine pass, S1). A training kiosk with a brief, a defend inbox and a debrief. The episode concludes only when the desk terminal is also done (concludeRequires), so the debrief can close before the server concludes. After the defend round the kiosk can send the player to the printer corner (a resumeOnDone Look up beat) where optional tasks name the place. Stub content, not a mission.",
+  "endGoal": "Finish the kiosk, the desk terminal and the debrief, then return to episodes.",
+  "version": "1.0",
+  "disableAttacks": true,
+  "startRoom": "ep_room",
+  "player": {
+    "id": "player",
+    "displayName": "Operator",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": {
+      "idleFrameRate": 6,
+      "walkFrameRate": 12
+    }
+  },
+  "objectives": [
+    {
+      "aimId": "finish_episode_aim",
+      "title": "Finish the episode",
+      "description": "Run the episode at the training kiosk and check the desk terminal.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "concludeRequires": {
+        "globals": [
+          "episode_ca_route_defend_defend_complete",
+          "route_desk_done"
+        ]
+      },
+      "conclusionScreen": {
+        "type": "success",
+        "title": "Route test done",
+        "body": "That is the kiosk and the desk finished. The debrief goes through each one."
+      },
+      "tasks": [
+        {
+          "taskId": "finish_episode",
+          "title": "Finish the episode at the kiosk",
+          "type": "custom",
+          "status": "active"
+        },
+        {
+          "taskId": "check_desk",
+          "title": "Check the desk terminal",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "aimId": "printer_corner_aim",
+      "title": "Look around the printer corner",
+      "description": "After the defend round the kiosk can send you to the printer corner, by the window.",
+      "status": "active",
+      "order": 1,
+      "tasks": [
+        {
+          "taskId": "check_printer_tray",
+          "title": "When the kiosk sends you: check the printer tray in the printer corner",
+          "type": "custom",
+          "status": "active",
+          "optional": true
+        },
+        {
+          "taskId": "read_corner_notice",
+          "title": "When the kiosk sends you: read the notice above the printer",
+          "type": "custom",
+          "status": "active",
+          "optional": true
+        }
+      ]
+    }
+  ],
+  "globalVariables": {
+    "episode_ca_route_defend_state": {},
+    "se_awareness_records": [],
+    "episode_ca_route_defend_defend_percent": 0,
+    "episode_ca_route_defend_defend_reportRate": 0,
+    "episode_ca_route_defend_defend_complete": false,
+    "kit_defend_done": false,
+    "kit_quiet": false,
+    "kit_ca_route_out": false,
+    "route_desk_done": false,
+    "route_place_done": false,
+    "kit_ca_route_done": false
+  },
+  "social": {
+    "triageSets": [
+      {
+        "id": "ca_route_inbox",
+        "title": "Payments inbox",
+        "brief": "Decide what each message is.",
+        "scoringProfile": "awareness",
+        "feedbackMode": "immediate",
+        "headerPanel": "collapsed",
+        "glossary": "closed",
+        "channelTells": [
+          "lookalike_domain",
+          "changed_bank_details"
+        ],
+        "outcome": {
+          "setGlobalPrefix": "episode_ca_route_defend_defend_",
+          "passPercent": 0
+        },
+        "messages": [
+          {
+            "id": "ep_bank",
+            "from": {
+              "name": "Supplier Accounts",
+              "address": "accounts@halden-supply.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "New bank details",
+            "time": "09:10",
+            "body": "Please pay invoice 4471 to our new account. Details attached.",
+            "auth": {
+              "spf": "fail",
+              "dkim": "fail",
+              "dmarc": "fail"
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "changed_bank_details"
+              ],
+              "perFlagNote": {
+                "changed_bank_details": "New bank details by email, with a payment due."
+              },
+              "ifTrusted": "The payment would go to an account the sender controls.",
+              "reportReply": "Thanks. Confirmed as a phish."
+            }
+          },
+          {
+            "id": "ep_laptop",
+            "from": {
+              "name": "Brightwell IT",
+              "address": "it@brightwell.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "Your new laptop",
+            "time": "08:30",
+            "body": "Your laptop is ready to collect from the IT desk.",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass"
+            },
+            "truth": {
+              "isPhish": false,
+              "flags": [],
+              "whyFine": {
+                "default": "The address is IT's real one and you were expecting a laptop."
+              }
+            }
+          },
+          {
+            "id": "ep_lookalike",
+            "from": {
+              "name": "Supplier Accounts",
+              "address": "billing@haldn-supply.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "Invoice reminder",
+            "time": "09:10",
+            "body": "Invoice 4472 is overdue. Pay today.",
+            "auth": {
+              "spf": "fail",
+              "dkim": "fail",
+              "dmarc": "fail"
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "lookalike_domain"
+              ],
+              "perFlagNote": {
+                "lookalike_domain": "The domain is one letter off the supplier's real one."
+              },
+              "ifTrusted": "The payment would go to an account the sender controls.",
+              "reportReply": "Thanks. Confirmed as a phish."
+            }
+          },
+          {
+            "id": "ep_rota",
+            "from": {
+              "name": "Brightwell IT",
+              "address": "it@brightwell.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "Rota for next week",
+            "time": "08:30",
+            "body": "Next week's rota is on the shared drive.",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass"
+            },
+            "truth": {
+              "isPhish": false,
+              "flags": [],
+              "whyFine": {
+                "default": "It comes from the usual sender and asks for nothing unusual."
+              }
+            }
+          },
+          {
+            "id": "ep_phone",
+            "from": {
+              "name": "Brightwell IT",
+              "address": "it@brightwell.example"
+            },
+            "to": "you@brightwell.example",
+            "subject": "Supplier call back",
+            "time": "08:30",
+            "body": "Halden rang about invoice 4470. I called them back on the number we hold and it is fine.",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass"
+            },
+            "truth": {
+              "isPhish": false,
+              "flags": [],
+              "whyFine": {
+                "default": "The call was checked on the number already on file."
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "awarenessEpisode": {
+      "id": "ca_route_defend",
+      "role": "everyone",
+      "company": "brightwell_foods",
+      "brand": {
+        "name": "Brightwell Foods",
+        "logoText": "BRIGHTWELL",
+        "accent": "#2f6f5e"
+      },
+      "variant": "defendOnly",
+      "durationTargetMin": 8,
+      "scopeNote": "Test episode at Brightwell Foods. In scope: this inbox.",
+      "stages": [
+        "brief",
+        "defend",
+        "debrief"
+      ],
+      "conclusionTaskId": "finish_episode",
+      "defend": {
+        "setId": "ca_route_inbox",
+        "stage": null,
+        "reportAlwaysVisible": true
+      },
+      "strings": {
+        "brief": "Stub brief.",
+        "noBlameLine": "Anyone can miss one of these.",
+        "mondayCard": "Next time, check bank changes by phone.",
+        "stepAway": "Go and check the printer corner for a minute. Your place on the kiosk is saved.",
+        "stepAwayGo": "Check the printer corner"
+      },
+      "debrief": {
+        "mondayCard": "slot:customer_report_route",
+        "noBlameLine": true
+      },
+      "stepAways": [
+        {
+          "id": "printer_corner",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "route_place_done",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "resumeOnDone": true,
+          "resumeGraceMs": 8000
+        }
+      ]
+    },
+    "exercises": [
+      {
+        "id": "route_desk",
+        "scene": "sort-drill",
+        "setGlobalPrefix": "route_desk_",
+        "config": {
+          "bins": [
+            {
+              "id": "report",
+              "label": "Report it"
+            },
+            {
+              "id": "carry_on",
+              "label": "Carry on"
+            }
+          ],
+          "scored": false,
+          "cards": [
+            {
+              "id": "c_usb",
+              "situation": "A USB stick with a handwritten label is on the desk.",
+              "answer": "report",
+              "reason": "Nobody knows where it has been."
+            }
+          ]
+        }
+      },
+      {
+        "id": "route_place",
+        "scene": "sort-drill",
+        "setGlobalPrefix": "route_place_",
+        "config": {
+          "bins": [
+            {
+              "id": "report",
+              "label": "Report it"
+            },
+            {
+              "id": "carry_on",
+              "label": "Carry on"
+            }
+          ],
+          "scored": false,
+          "cards": [
+            {
+              "id": "c_print",
+              "situation": "A page you did not print is left in the printer tray.",
+              "answer": "report",
+              "reason": "It may hold someone else's details. Tell IT."
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "rooms": {
+    "ep_room": {
+      "type": "room_office",
+      "door_sign": "Training Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "ep_host",
+          "displayName": "Host",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "spriteSheet": "female_blowse_v2",
+          "spriteTalk": "assets/characters/female_blowse_talk.png",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:episode_ca_route_defend_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "finish_episode"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_ca_route_defend_state",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_quiet": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_ca_route_defend_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_defend_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_ca_route_defend_state",
+              "condition": "data.value.done.includes('debrief')",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_quiet": false
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_ca_route_defend_state",
+              "condition": "data.value.debriefSeen === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_quiet": false
+              }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca_route_out": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:route_desk_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "check_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:route_place_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": [
+                "check_printer_tray",
+                "read_corner_notice"
+              ],
+              "setGlobal": {
+                "kit_ca_route_done": true
+              }
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "kiosk",
+          "id": "ep_kiosk",
+          "name": "Training Kiosk",
+          "position": {
+            "x": 6,
+            "y": 2
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A training kiosk. It runs the episode.",
+          "minigameData": {
+            "episodeId": "ca_route_defend"
+          },
+          "observationVariants": [
+            {
+              "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
+              "value": "A training kiosk. Episode finished."
+            }
+          ]
+        },
+        {
+          "type": "exercise-station",
+          "id": "route_desk",
+          "name": "Desk terminal",
+          "sprite": "pc1",
+          "position": {
+            "x": 2.5,
+            "y": 6.5
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A desk terminal with one item to check.",
+          "minigameData": {
+            "exerciseId": "route_desk"
+          }
+        },
+        {
+          "type": "exercise-station",
+          "id": "route_place",
+          "name": "Printer corner terminal",
+          "sprite": "pc1",
+          "position": {
+            "x": 7.5,
+            "y": 6.5
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A terminal in the printer corner.",
+          "minigameData": {
+            "exerciseId": "route_place"
+          }
+        }
+      ]
+    }
+  }
+}

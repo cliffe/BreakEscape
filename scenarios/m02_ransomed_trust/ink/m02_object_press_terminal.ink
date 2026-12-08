@@ -28,6 +28,8 @@ VAR ransom_decision_made = false
 // before the next globalVars sync.
 VAR mission_complete = false
 VAR exposed_hospital = false
+VAR relay_decision_sent = false // Synced scenario global: the send or the no-send has run; the close (and the ending) is still to come
+VAR ghost_deal_broken = false // Synced scenario global: set when the player keeps the bundle in after taking Ghost's deal
 
 // Phase 6 (low-risk): the base package below is always transmitted (the debrief's
 // exposed-path lines assume it went out, so it stays fixed). These optional pieces of
@@ -48,6 +50,44 @@ VAR awaiting_ambush = false
 // Playtest loop round 1 (B13)
 VAR ghost_deal_accepted = false
 
+// S10b: the ward-status block reads what the restore choice and the ward cost. All are synced
+// from globalVars when the terminal opens. The route is read from paid_ransom, ghost_keys_used
+// and slow_path_window_open (escrow alone); anything else past the decision is the combined restore.
+VAR paid_ransom = false
+VAR ghost_keys_used = false
+VAR slow_path_window_open = false
+VAR ward_recovering = false
+VAR restore_aftermath_shown = false
+// Impl review R1 finding 1: Ghost's strike on Ward 3 (bed2_ward_busy, from the pump hijack to
+// the reset, the arrest and the revive) holds the relay, so the mission cannot end mid-strike.
+VAR bed2_ward_busy = false
+VAR bed4_manually_stabilised = false
+VAR patient_bed4_deceased = false
+VAR bed2_arrested = false
+VAR bed2_arrest_known_at_decision = false
+VAR bed2_warning_seen = false
+VAR patient_bed2_deceased = false
+VAR bay_b_cr_death = false // Synced scenario global: PX part B M9, combined route's first Bay B death
+
+// Bed 2's fate is settled (she will die, whatever the timer's global says) when she had arrested
+// before the choice, the console showed the escrow warning, and the choice was not a fast restore.
+// The debrief and the credits use the same test, so all three agree. ward_recovering is the
+// guard: a player who read the escrow tile and then chose a faster route is not counted.
+=== function bed2_settled_dead ===
+~ return patient_bed2_deceased or (bed2_arrest_known_at_decision and bed2_warning_seen and not ward_recovering)
+
+// S10c: set on every way out of the decision menu, so the run after #exit_conversation does not
+// type the ward status into the closing thread. A reopen re-runs decision_menu with the flag clear
+// and shows the status as it is now (the phone shows only the lines that changed).
+VAR menu_quiet = false
+
+// Reopen fix: the two confirm screens are not resting knots of their own. A reopen resumes at the
+// knot that owns the saved choices, so confirm_upload / confirm_stay_quiet used to own them and a
+// changed global sent the reopen home to `start` with a different menu. The choices all live in
+// decision_menu now; `pending` says which confirm is on screen ("", "upload", "quiet"), is part of
+// the saved state, and decision_menu prints the matching warning on every pass.
+VAR pending = ""
+
 === start ===
 #speaker:computer
 
@@ -58,47 +98,100 @@ VAR ghost_deal_accepted = false
 {awaiting_ambush:
     -> ambush_backstop
 }
+{relay_decision_sent:
+    -> sent_awaiting_close
+}
 {not backdoor_fully_exploited:
     -> relay_locked_investigation
+}
+{bed2_ward_busy:
+    -> relay_locked_ward
 }
 {not ransom_decision_made:
     -> relay_locked_incident
 }
+{not restore_aftermath_shown:
+    -> relay_locked_aftermath
+}
 
-HOSPITAL COMMUNICATIONS TERMINAL
+ST. CATHERINE'S EMERGENCY COMMS RELAY · 02:58 major incident declared to region · 03:10 ambulances diverted · 03:40 two transfers requested, none taken
 
-Secure outgoing relay -- St. Catherine's regional press network.
-14 media recipients. 3 national health correspondents. SAFETYNET Evidence Archive.
+Loaded from the security consultant's evidence, ready to send as one bundle:
+- Board email on liability and Gary Whitlock
+- FY2024 Budget Report (backup appliance replacement deferred, MRI approved)
+- Gary Whitlock's seven warnings, May to November
+- Incident record: how the attackers got in and how the wards are being recovered
 
-Evidence package -- transmits as one bundle, all of it or none:
-- Board liability email (cover-up plan, Gary Whitlock scapegoating)
-- FY2024 Budget Report (£85,000 security deferred, £3.2 million MRI approved)
-- Gary Whitlock security advisory archive (May-November 2024, 7 formal warnings)
-- SAFETYNET forensic record (ENTROPY backdoor, decryption keys recovered)
+One send, to the whole incident list: 43 other trusts and 14 press contacts. Each gets the whole bundle. A send cannot be recalled.
 
-Transmission is irreversible. Once sent, this evidence enters permanent public record.
-
+#set_global:relay_opened:true
 -> decision_menu
+
+// What the restore choice cost, read at the top of decision_menu: on the first open, and again on
+// a reopen (the phone re-runs decision_menu when a global changed), so it is never stale. Only
+// reached once ransom_decision_made (the incident gate in start), so it never shows a half-made choice.
+// Bed 2 says "died" only once the world has her dead (patient_bed2_deceased, about 20 s after the
+// Bed 4 window); a settled fate before that reads as failing, as the ops board does.
+=== ward_status ===
+~ temp escrow = slow_path_window_open and not ward_recovering
+~ temp bed4 = ""
+~ temp bed2 = ""
+{escrow:
+    {patient_bed4_deceased:
+        ~ bed4 = "Ward 3 Bed 4: died"
+    - else:
+        {bed4_manually_stabilised:
+            ~ bed4 = "Ward 3 Bed 4: on manual ventilation"
+        - else:
+            ~ bed4 = "Ward 3 Bed 4: ventilator out of sync, nurse needed"
+        }
+    }
+}
+{
+- patient_bed2_deceased:
+    ~ bed2 = "Ward 3 Bed 2: died"
+- bed2_settled_dead():
+    ~ bed2 = "Ward 3 Bed 2: failing on paper obs, not expected to recover"
+- bed2_arrested:
+    ~ bed2 = "Ward 3 Bed 2: post-arrest, holding"
+}
+{ghost_keys_used or paid_ransom:
+    WARD STATUS · Bay B: 1 died before monitoring returned, family present · 1 stable on returned monitoring
+- else:
+    {escrow:
+        WARD STATUS · Bay B: 2 deteriorating, families called · Renal: one dialysis line failing, renal team called
+    - else:
+        {bay_b_cr_death:
+            WARD STATUS · Bay B: 1 died, 1 failing, family present
+        - else:
+            WARD STATUS · Bay B: 2 deteriorating, families called
+        }
+    }
+}
+{bed4 != "" and bed2 != "":
+    {bed4} · {bed2}
+- else:
+    {bed4}{bed2}
+}
+->->
 
 // ===========================================
 // GATES: the investigation must be complete AND the incident resolved
-// before the SAFETYNET evidence package will authenticate for release
+// before the evidence package will authenticate for release
 // ===========================================
 
 === relay_locked_investigation ===
 #speaker:computer
 
-HOSPITAL COMMUNICATIONS TERMINAL
+EMERGENCY COMMS RELAY
 
->>> OUTGOING RELAY LOCKED <<<
+>>> INCIDENT STATEMENT LOCKED <<<
 
-Evidence package FAILED AUTHENTICATION.
+Incident record incomplete. Cause of outage: NOT ESTABLISHED.
 
-The SAFETYNET forensic record is incomplete. A public release needs verified proof of the intrusion: the exploited backdoor and the recovered keys.
+Diverts and transfer requests still go out. No statement goes to the trusts or the press until the record says how the attackers got in.
 
-Nothing on file yet proves how ENTROPY got in.
-
-Finish working the backup server and recover the evidence. The archive will then accept a release.
+The security consultant's findings from the backup server complete the record.
 
 -> relay_locked_investigation_choices
 
@@ -112,42 +205,135 @@ Finish working the backup server and recover the evidence. The archive will then
 {backdoor_fully_exploited or mission_complete:
     -> start
 }
-+ [Step away from the terminal.]
++ [Step away from the relay.]
     #exit_conversation
     -> relay_locked_investigation_choices
+
+=== relay_locked_ward ===
+#speaker:computer
+
+>>> INCIDENT STATEMENT ON HOLD <<<
+
+Ward 3 has an emergency in progress.
+
+No statement goes out while it is. The relay opens again once the ward is stable.
+-> relay_locked_ward_choices
+
+// Re-checks the hold on a reopen: back to start once Ward 3 is clear.
+=== relay_locked_ward_choices ===
+{not bed2_ward_busy or mission_complete:
+    -> start
+}
++ [Step away from the relay.]
+    #exit_conversation
+    -> relay_locked_ward_choices
 
 === relay_locked_incident ===
 #speaker:computer
 
-HOSPITAL COMMUNICATIONS TERMINAL
+>>> INCIDENT STATEMENT ON HOLD <<<
 
->>> OUTGOING RELAY LOCKED <<<
+Cause on record. The incident desk has logged no restore.
 
-Evidence release held: incident still active.
-
-The forensic record checks out, but the emergency is still live.
-
-Recover the patient systems and log the ransom decision at the recovery console first. Then decide what the world gets to see.
+No statement goes out until the incident desk logs a restore under way.
 -> relay_locked_incident_choices
 
 === relay_locked_incident_choices ===
 {ransom_decision_made or mission_complete:
     -> start
 }
-+ [Step away from the terminal.]
++ [Step away from the relay.]
     #exit_conversation
     -> relay_locked_incident_choices
 
+=== relay_locked_aftermath ===
+#speaker:computer
+
+>>> INCIDENT STATEMENT ON HOLD <<<
+
+Restore started. The incident desk is taking a report from every ward.
+
+No statement goes out until the ward status is logged here. That takes about a minute.
+-> relay_locked_aftermath_choices
+
+// Re-checks the hold on a reopen: back to start once the ward report is in.
+=== relay_locked_aftermath_choices ===
+{restore_aftermath_shown or mission_complete:
+    -> start
+}
++ [Step away from the relay.]
+    #exit_conversation
+    -> relay_locked_aftermath_choices
+
 === decision_menu ===
+// The same gates as start: this knot owns every choice the terminal offers, so a reopen that
+// re-runs it must land where start would (a decision made elsewhere, or a gate not yet clear).
+{mission_complete:
+    -> decision_recorded
+}
+{awaiting_ambush:
+    -> ambush_backstop
+}
+{relay_decision_sent:
+    -> sent_awaiting_close
+}
+{not backdoor_fully_exploited:
+    -> relay_locked_investigation
+}
+{bed2_ward_busy:
+    -> relay_locked_ward
+}
+{not ransom_decision_made:
+    -> relay_locked_incident
+}
+{not restore_aftermath_shown:
+    -> relay_locked_aftermath
+}
+// The warning goes first, then the status, so a reopen on a confirm screen replays the warning
+// the player already read and adds only a status line that has changed.
+{
+- pending == "upload":
+    -> confirm_upload ->
+- pending == "quiet":
+    -> confirm_stay_quiet ->
+}
+{menu_quiet:
+    ~ menu_quiet = false
+- else:
+    -> ward_status ->
+}
 
-+ [I'm transmitting everything. The public needs to see this.]
-    -> confirm_upload
++ {pending == ""} [Send it. The trusts and the press get everything.]
+    ~ pending = "upload"
+    ~ menu_quiet = true
+    -> decision_menu
 
-+ [I'm leaving this undisclosed. The hospital's reputation stays intact.]
-    -> confirm_stay_quiet
++ {pending == ""} [Send nothing. It stays inside the hospital.]
+    ~ pending = "quiet"
+    ~ menu_quiet = true
+    -> decision_menu
 
-+ [I'll step away from the terminal for now.]
++ {pending == ""} [I'll step away from the relay for now.]
     // Back to the menu (not DONE) so reopening offers the decision again.
+    ~ menu_quiet = true
+    #exit_conversation
+    -> decision_menu
+
++ {pending == "upload"} [Confirmed. Send it all.]
+    ~ pending = ""
+    -> do_upload
+
++ {pending == "quiet" and not ghost_deal_accepted} [Confirmed. Keep it internal.]
+    ~ pending = ""
+    -> do_stay_quiet
+
++ {pending == "quiet" and ghost_deal_accepted} [Confirmed. Keep it internal, and break my word to Ghost.]
+    ~ pending = ""
+    -> do_stay_quiet
+
++ {pending != ""} [Not yet. I've people to see first.]
+    ~ pending = ""
+    ~ menu_quiet = true
     #exit_conversation
     -> decision_menu
 
@@ -155,104 +341,93 @@ Recover the patient systems and log the ransom decision at the recovery console 
 // UPLOAD PATH
 // ===========================================
 
+// Tunnel: the warning, printed by decision_menu while `pending` is "upload".
 === confirm_upload ===
 #speaker:computer
 
-CONFIRM UPLOAD?
+CONFIRM SEND?
 
-The full evidence package will be authenticated, attributed and transmitted.
+One send. The 43 other trusts and the 14 press contacts all get the whole bundle, tonight.
 
-St. Catherine's board cannot suppress this.
+A send cannot be recalled. Gary Whitlock's warnings become public.
 
-Gary Whitlock's warnings enter public record.
-
-This is the last thing you do in this building. Anyone you still want to see, see them first.
-
-+ [Confirmed. Send it all. #ending_check]
-    -> do_upload
-
-+ [Wait -- let me reconsider.]
-    -> decision_menu
+Sent in your name, as the incident's security consultant.
+->->
 
 === do_upload ===
 #speaker:computer
 
-TRANSMITTING...
+SENDING...
 
-[SENT] Board liability email -- Hospital Board Chair to Legal Department
-[SENT] FY2024 Budget Report -- IT security deferral vs MRI approval
-[SENT] Gary Whitlock advisory archive -- 7 warnings, 0 actioned responses, May-November 2024
-{lore_zds_invoice_found:[SENT] Zero Day Syndicate procurement invoice -- exploit sourcing, ENTROPY affiliate chain}
-{lore_ghosts_manifesto_found:[SENT] Recovered operator manifesto -- pre-planned mortality calculations, signed off}
-{insider_asset_exposed:[SENT] Named inside asset -- Graham Reeves, badge SC-4471, authorised the fire-drill device planting}
+[SENT] Board email -- Board Chair to Legal
+[SENT] FY2024 Budget Report -- backup appliance deferral vs MRI approval
+[SENT] Gary Whitlock's warnings -- 7 sent, 0 acted on
+[SENT] Incident record -- how the attackers got in
+{lore_zds_invoice_found:[SENT] Zero Day Syndicate invoice -- who sold the attackers this hospital}
+{lore_ghosts_manifesto_found:[SENT] The attackers' own statement of intent, with the deaths they planned for}
+{insider_asset_exposed:[SENT] Inside man named -- Graham Reeves, badge SC-4471, requested the fire drills}
 
-TRANSMISSION COMPLETE.
-
-14 media recipients confirmed. SAFETYNET Evidence Archive: logged.
-
-St. Catherine's board will face a public inquiry within 48 hours.
-
-Gary Whitlock's warnings are on the public record.
-
-Forty-three other hospitals on ENTROPY's reconnaissance list will see this story. Some will patch before anyone teaches them the same lesson.
-
-{lore_zds_invoice_found or lore_ghosts_manifesto_found or insider_asset_exposed:
-The material you assembled reaches past the board and into ENTROPY itself. All of it is now public, attributed and timestamped.
-}
+SENT. Trust network: delivered to 43. Replies: none yet. Press list: delivered to 14.
 
 #complete_task:decide_hospital_exposure
 ~ exposed_hospital = true
 #set_global:exposed_hospital:true
--> close_decision
+~ relay_decision_sent = true
+#set_global:relay_decision_sent:true
+-> sent_awaiting_close
 
 // ===========================================
 // SUPPRESS PATH
 // ===========================================
 
+// Tunnel: the warning, printed by decision_menu while `pending` is "quiet".
 === confirm_stay_quiet ===
 #speaker:computer
 
-CONFIRM: Do not transmit?
+CONFIRM: SEND NOTHING?
 
-The board liability email, budget decisions, and Gary Whitlock's warning archive remain confidential.
+The trusts get no incident statement and no cause. They keep tonight's diverts and transfer requests. The press list gets nothing.
 
-St. Catherine's reputation protected. Board members retain their positions.
+The board email, the budget report and Gary Whitlock's warnings stay inside the hospital.
 
-Gary Whitlock's situation remains an internal matter.
-
-This is the last thing you do in this building. Anyone you still want to see, see them first.
-
-// Playtest loop round 1 (B13): the promise to Ghost is on the line here.
-{ghost_deal_accepted:
-    You told Ghost this would go out. Keeping it internal breaks that promise.
-}
-
-The sector-wide vulnerability profile does not become public knowledge.
-
-+ [Confirmed. Keep it internal. #ending_check]
-    -> do_stay_quiet
-
-+ [Wait -- let me reconsider.]
-    -> decision_menu
+The bundle is cleared from this relay and cannot be reloaded.
+->->
 
 === do_stay_quiet ===
 #speaker:computer
 
-Evidence retained. No transmission.
+Nothing sent.
 
-St. Catherine's board has privately committed to a full security overhaul. Gary Whitlock's position will be resolved through internal channels.
+Trust network: no incident statement, no cause given. 43 trusts carry on as they were.
 
-The sector-wide risk profile -- 214 hospitals scanned, 147 with critical vulnerabilities -- remains unpublished.
+Press list: nothing.
 
-Other hospitals will not learn from this until something similar happens to them.
+Bundle cleared from this relay.
+
+{ghost_deal_accepted:
+    > RELAY SESSION INTERRUPTED
+    > A DEAL IS A DEAL. -- GHOST
+    > SESSION RESTORED
+    ~ ghost_deal_broken = true
+    #set_global:ghost_deal_broken:true
+}
 
 #complete_task:decide_hospital_exposure
 ~ exposed_hospital = false
 #set_global:exposed_hospital:false
--> close_decision
+~ relay_decision_sent = true
+#set_global:relay_decision_sent:true
+-> sent_awaiting_close
+
+// The send or the no-send has run. Nothing prints here, so a reopen shows only what changed;
+// the one choice is the close, and its ending check lets the player keep going instead.
+=== sent_awaiting_close ===
++ [Close the relay. #ending_check]
+    -> close_decision
 
 // Either finish the mission here, or hand the ending to Reeves' ambush.
 === close_decision ===
+#set_global:relay_closed:true
 {insider_identified or insider_confronted or night_security_supervisor_ko:
     ~ mission_complete = true
     #set_global:mission_complete:true
@@ -280,21 +455,19 @@ The supervisor's post beside the relay is empty. Whoever stood here has gone.
 === decision_recorded ===
 #speaker:computer
 
-HOSPITAL COMMUNICATIONS TERMINAL
-
-Outgoing relay: CLOSED. The release decision is on record and cannot be changed.
+Incident statement: DECIDED. The decision is on record and cannot be changed.
 
 {exposed_hospital:
-    Status: TRANSMITTED. The board email, the FY2024 budget report, Gary Whitlock's advisory archive and the SAFETYNET forensic record are public.
+    Status: SENT. The 43 other trusts and the 14 press contacts have the whole bundle.
 - else:
-    Status: WITHHELD. Nothing was transmitted. The evidence stays internal, and the sector-wide risk profile stays unpublished.
+    Status: NOT SENT. The trusts were given no cause. The evidence stays inside the hospital.
 }
 
 -> outcome_idle
 
 === outcome_idle ===
-+ [Review the transmission record.]
++ [Read the send record.]
     -> decision_recorded
-+ [Close the terminal.]
++ [Close the relay.]
     #exit_conversation
     -> outcome_idle

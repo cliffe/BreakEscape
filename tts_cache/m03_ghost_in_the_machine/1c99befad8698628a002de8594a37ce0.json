@@ -1,0 +1,13 @@
+{
+  "key": "1c99befad8698628a002de8594a37ce0",
+  "npc": "narrator",
+  "text": "He tries her phone. It rings out.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T05:48:29Z"
+}

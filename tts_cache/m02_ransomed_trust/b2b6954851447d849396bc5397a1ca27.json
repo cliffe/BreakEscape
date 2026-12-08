@@ -1,0 +1,21 @@
+{
+  "key": "b2b6954851447d849396bc5397a1ca27",
+  "npc": "ghost",
+  "text": "Go and see to your ward.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:17:03Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/b2b6954851447d849396bc5397a1ca27.mp3",
+    "clean_md5": "b3105310f7c45ac87c5d92f6d09aae74",
+    "baked_md5": "7fd33c85ac4e6f8abbf72ad7347c21e9",
+    "baked": "2026-12-05"
+  }
+}

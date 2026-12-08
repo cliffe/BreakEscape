@@ -195,16 +195,17 @@ def _strip_quiet(cond):
     return cond.replace(' && globalVars.kit_quiet === true', '')
 
 
-def _ask_condition(cond, done_key, choice_key):
-    """The ask's condition without the quiet flag, and with `not done` and `not answered yet`."""
+def _ask_condition(cond, done_key, choice_key, with_done=True):
+    """The ask's condition without the quiet flag, and with `not done` and `not answered yet`. With `with_done`
+    False (a set piece's `leadInNoDone`, the lost-bark fix) the lead-in bark reads only the live choice."""
     cond = _strip_quiet(cond) or 'true'
-    for term in (f'!globalVars.{done_key}', f"globalVars.{choice_key} === ''"):
+    for term in ((f'!globalVars.{done_key}',) if with_done else ()) + (f"globalVars.{choice_key} === ''",):
         if term not in cond:
             cond += f' && {term}'
     return cond
 
 
-def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key):
+def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_no_done=False, guard=None):
     """Re-arm after a reload. Pending and held mappings live in memory only, so a player who reloaded while
     the ask waited (its trigger already true, so it never fires again) would never be asked. On `game_loaded`:
     ask now if the beat is live, nobody has been asked and it is not over; or, if the ask was made and not
@@ -213,11 +214,14 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key):
         return []   # not a global-change trigger: nothing to catch up after a reload
     trigger = str(ask['eventPattern']).split(':', 1)[1]
     live = f'globalVars.{trigger} === true && globalVars.{out_key} === true && !globalVars.{done_key} && globalVars.{choice_key} === \'\''
+    if guard:
+        live += f' && {guard}'   # a piece's `rearmGuard` (ca06: not after the debrief) stays on every re-arm
     out = []
     for src in twins + [ask]:
         m = copy.deepcopy(src)
         m['eventPattern'] = 'game_loaded'
-        m['condition'] = f'{live} && globalVars.{asked_key} !== true'
+        lv = live.replace(f' && !globalVars.{done_key}', '') if (twins_no_done and src is not ask) else live
+        m['condition'] = f'{lv} && globalVars.{asked_key} !== true'
         m['onceOnly'] = True
         m[KEY] = f'{src[KEY]}~rearm'
         out.append(m)
@@ -235,7 +239,10 @@ def step_away_defaults(piece):
     the asked global gets `askCue` (a marker and a toast naming the colleague when it fires) and
     `whenPerceivable` (it waits until no minigame is open and the colleague is on camera or in the
     player's room, so the clock starts when the ask can be noticed); the colleague's ask bark
-    mapping on the same event waits with it. Both need a delayMs to wait on, so at least 1 ms."""
+    mapping on the same event waits with it. Both need a delayMs to wait on, so at least 1 ms.
+    Optional piece keys: `tailKeys` (keys of mappings kept after the re-arms), `noRearmKeys` (ask mappings that get no game_loaded re-arm: ca07's trust-path copy, whose reload ask is the plain one's), `leadInNoDone`, `tailFromChoice`, and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
+    stop re-asking after the debrief). It must be one `&&`-safe term: the engine's condition evaluator rejects
+    parentheses and `||`, so the guard is appended bare."""
     piece = copy.deepcopy(piece)
     asked = set()
     choice_key = None
@@ -247,6 +254,15 @@ def step_away_defaults(piece):
             t['delayMs'] = piece.get('replyMs', REPLY_MS)
             asked.add(t['startOnGlobal'])
             choice_key = next(k for k in sg if str(k).endswith('_choice'))
+    if piece.get('tailFromChoice') and choice_key:
+        # `tailFromChoice` (ca06): the reply window counts from the question really being put (the ink writes
+        # 'asked' into the choice), not from the `_asked` global, which is set when the ask is armed and can
+        # run out before the player ever talks to the colleague. Only a still-'asked' choice lapses to silent.
+        for t in piece.get('timers', []):
+            if str(t.get('id', '')).endswith('_t_tail') and t.get('startOnGlobal') in asked:
+                t['startOnGlobal'] = choice_key
+                t['condition'] = f"globalVars.{choice_key} === 'asked'"
+                t['waitUntilIdle'] = True
     done_key = None
     out_key = None
     # The `_t_done` fallback counted from `out`, but the ask now waits until it can be noticed, so a
@@ -297,16 +313,28 @@ def step_away_defaults(piece):
                     # depend on the kiosk's quiet flag (closing the debrief again clears it, and the dropped
                     # ask left the success screen held for ever), and must not run once the colleague has
                     # been answered or the beat is over
+                    # `leadInNoDone` (the lost-bark fix): the lead-in bark (the ask's twin) reads the live choice only,
+                    # so a done timer that flips while the player is in a minigame cannot drop it
+                    no_done = bool(piece.get('leadInNoDone'))
+                    x_done = lambda x: x is m or not no_done
                     for x in [m] + twins:
-                        x['condition'] = _ask_condition(x.get('condition'), done_key, choice_key)
-                    rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key)
+                        x['condition'] = _ask_condition(x.get('condition'), done_key, choice_key, x_done(x))
+                    if m.get(KEY) not in set(piece.get('noRearmKeys') or []):
+                        rearm += _rearm_mappings(m, twins, out_key, ask, done_key, choice_key, no_done, piece.get('rearmGuard'))
         if done_key and choice_key:
             # the follow-through (a witness reacts to the colleague's answer) is not tied to the quiet flag either
             for m in maps:
                 if str(m.get('eventPattern', '')).endswith(f':{choice_key}'):
                     m['condition'] = _strip_quiet(m.get('condition'))
         # appended last: the server keys a mapping by its index
+        # `tailKeys` (ca07 Trust bark): a mapping added after the re-arms were already in a shipped scenario
+        # stays after them, so no earlier mapping's index moves
+        tail_keys = set(piece.get('tailKeys') or [])
+        tail = [m for m in maps if m.get(KEY) in tail_keys]
+        if tail:
+            maps[:] = [m for m in maps if m.get(KEY) not in tail_keys]
         maps.extend(rearm)
+        maps.extend(tail)
     if done_key and choice_key:
         # a follow-through spoken by the host (ca02, ca07, ca18: the piece's own `mappings`) gets the same treatment
         for m in piece.get('mappings', []):
@@ -518,7 +546,7 @@ def _host_mappings(kit, row, prefix, state_global):
     m.append({KEY: 'quiet_off_debrief', 'eventPattern': state, 'condition': "data.value.done.includes('debrief')",
               'onceOnly': True, 'setGlobal': {'kit_quiet': False}})
     if row.get('stepAway'):
-        # The panel's Close can leave done without 'debrief'; debriefSeen is the second release.
+        # debriefSeen is set by Finish (same save as 'debrief') and by a bare Close; it is the second release.
         # Conditions support && only, never ||, so it is its own mapping.
         m.append({KEY: 'quiet_off_debrief_seen', 'eventPattern': state, 'condition': 'data.value.debriefSeen === true',
                   'onceOnly': True, 'setGlobal': {'kit_quiet': False}})

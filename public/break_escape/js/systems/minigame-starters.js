@@ -13,7 +13,7 @@ import { keypadTitle } from '../utils/lock-titles.js';
 import { resolveObjectField } from '../utils/conditional-text.js';
 import { socialOverlayParams } from '../minigames/framework/social-overlay.js';
 import { startInboxTriageMinigame } from './triage-starter.js';
-import { withLockedHint, appendLockedHint, lockedHintDuration } from '../utils/locked-hint.js';
+import { withLockedHint, lockedHintDuration, getLockedHint } from '../utils/locked-hint.js';
 import { rejectionAlert } from '../utils/flag-wording.js';
 import { startEpisodeRunner } from './episode-starter.js';
 import { writeGlobal } from './global-writer.js';
@@ -80,7 +80,7 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
         const success = Math.random() < 0.6; // 60% chance
         setTimeout(() => {
             if (success) {
-                window.gameAlert('Successfully picked the lock!', 'success', 'Lock Picked', 2000);
+                window.gameAlert('Successfully picked the lock!', 'success', 'Lock Picked', 2000, { kind: 'feedback' });
                 callback(true);
             } else {
                 // A real failed attempt: the caller (unlock-system.js) shows the one toast
@@ -234,9 +234,9 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
                 if (!gated) {
                     window.expectContainerAfterUnlock?.(lockable);
                     if (usedKey) {
-                        window.gameAlert('Successfully unlocked with the correct key!', 'success', 'Unlock Successful', 4000);
+                        window.gameAlert('Successfully unlocked with the correct key!', 'success', 'Unlock Successful', 4000, { kind: 'feedback' });
                     } else {
-                        window.gameAlert('Successfully picked the lock!', 'success', 'Lockpicking', 4000);
+                        window.gameAlert('Successfully picked the lock!', 'success', 'Lockpicking', 4000, { kind: 'feedback' });
                     }
                 }
                 callback(true, { method: usedKey ? 'key' : 'lockpick' });
@@ -261,7 +261,7 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
         // Fallback to simple key selection
         const correctKey = playerKeys.find(key => window.lockRef(key.scenarioData) === requiredKeyId);
         if (correctKey) {
-            window.gameAlert(`You used the ${correctKey.scenarioData.name} to unlock the ${type}.`, 'success', 'Unlock Successful', 4000);
+            window.gameAlert(`You used the ${correctKey.scenarioData.name} to unlock the ${type}.`, 'success', 'Unlock Successful', 4000, { kind: 'feedback' });
             if (unlockTargetCallback) {
                 unlockTargetCallback(lockable, type, lockable.layer);
             }
@@ -490,7 +490,7 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
                     || window.gameScenario?.rooms?.[lockable?.doorProperties?.connectedRoom]?.secondStep);
                 if (!gated) {
                     window.expectContainerAfterUnlock?.(lockable, type);
-                    window.gameAlert(successMsg, 'success', 'Unlock Successful', 4000);
+                    window.gameAlert(successMsg, 'success', 'Unlock Successful', 4000, { kind: 'feedback' });
                 }
                 // Small delay to ensure minigame cleanup completes before room loading
                 if (unlockTargetCallback) {
@@ -570,7 +570,7 @@ export function startPinMinigame(lockable, type, correctPin, callback) {
         const pinInput = prompt(`Enter PIN code:`);
         if (pinInput === correctPin) {
             console.log('PIN SUCCESS (fallback)');
-            window.gameAlert(`Correct PIN! The ${type} is now unlocked.`, 'success', 'PIN Accepted', 4000);
+            window.gameAlert(`Correct PIN! The ${type} is now unlocked.`, 'success', 'PIN Accepted', 4000, { kind: 'feedback' });
             callback(true);
         } else if (pinInput !== null) {
             console.log('PIN FAIL (fallback)');
@@ -608,6 +608,9 @@ export function startPinMinigame(lockable, type, correctPin, callback) {
         maxAttempts: lockable?.maxAttempts || lockable?.scenarioData?.maxAttempts || lockable?.doorProperties?.maxAttempts || undefined, // undefined: the minigame default (5), or no limit with a PIN cracker
         // The server strips `requires`, so a non-4 PIN declares its length (pinLength is not secret)
         pinLength: correctPin ? correctPin.length : (lockable?.scenarioData?.pinLength || lockable?.doorProperties?.pinLength || 4),
+        // The authored lockedHint, shown as a line inside the pad from open to close (a toast
+        // here is pulled into the held queue by the minigame start). Plain text, set by textContent.
+        lockedHint: getLockedHint(lockable),
         hasPinCracker: hasPinCracker,
         hasFingerprintKit: hasFingerprintKit,
         dustable: dustOption('dustable') === true,
@@ -619,13 +622,14 @@ export function startPinMinigame(lockable, type, correctPin, callback) {
             if (success) {
                 console.log('PIN MINIGAME SUCCESS');
                 window.expectContainerAfterUnlock?.(lockable, type);
-                window.gameAlert(`Correct PIN! The ${type} is now unlocked.`, 'success', 'PIN Accepted', 4000);
+                window.gameAlert(`Correct PIN! The ${type} is now unlocked.`, 'success', 'PIN Accepted', 4000, { kind: 'feedback' });
                 callback(true, result); // Pass result with serverResponse
             } else {
                 console.log('PIN MINIGAME FAILED');
                 // result.cancelled: the player just closed the pad -- say nothing
                 if (!result?.cancelled && !window.minigameClosedByDamage?.()) {
-                    window.gameAlert(appendLockedHint("Failed to enter correct PIN.", lockable), 'error', 'PIN Rejected', lockedHintDuration(lockable, 3000, "Failed to enter correct PIN."));
+                    // The authored lockedHint stays on the pad itself: not repeated in this toast
+                    window.gameAlert("Failed to enter correct PIN.", 'error', 'PIN Rejected', 3000);
                 }
                 callback(false, result);
             }
@@ -643,7 +647,7 @@ export function startPasswordMinigame(lockable, type, correctPassword, callback,
         const passwordInput = prompt(`Enter password:`);
         if (passwordInput === correctPassword) {
             console.log('PASSWORD SUCCESS (fallback)');
-            window.gameAlert(`Correct password! The ${type} is now unlocked.`, 'success', 'Password Accepted', 4000);
+            window.gameAlert(`Correct password! The ${type} is now unlocked.`, 'success', 'Password Accepted', 4000, { kind: 'feedback' });
             callback(true);
         } else if (passwordInput !== null) {
             console.log('PASSWORD FAIL (fallback)');
@@ -664,6 +668,8 @@ export function startPasswordMinigame(lockable, type, correctPassword, callback,
         title: keypadTitle('Enter password', lockable, type),
         password: correctPassword,
         passwordHint: options.passwordHint || '',
+        // The authored lockedHint as a line inside the pad; a note-only post-it view has none
+        lockedHint: options.submitText ? '' : getLockedHint(lockable),
         showHint: options.showHint || false,
         showKeyboard: options.showKeyboard || false,
         maxAttempts: options.maxAttempts || 3,
@@ -680,14 +686,15 @@ export function startPasswordMinigame(lockable, type, correctPassword, callback,
             if (success) {
                 console.log('PASSWORD MINIGAME SUCCESS');
                 window.expectContainerAfterUnlock?.(lockable, type);
-                window.gameAlert(`Correct password! The ${type} is now unlocked.`, 'success', 'Password Accepted', 4000);
+                window.gameAlert(`Correct password! The ${type} is now unlocked.`, 'success', 'Password Accepted', 4000, { kind: 'feedback' });
                 callback(true, result); // Pass result with serverResponse
             } else {
                 console.log('PASSWORD MINIGAME FAILED');
                 // No toast for the player's own close (UX slice 2a R3 m3) or a refusal the screen said
                 if (!window.minigameClosedByDamage?.() && !result?.closedByPlayer && !result?.refused) {
                     const rej = rejectionAlert(lockable, type, { message: "Failed to enter correct password.", title: 'Password Rejected' });
-                    window.gameAlert(appendLockedHint(rej.message, lockable), 'error', rej.title, lockedHintDuration(lockable, 3000, rej.message));
+                    // The authored lockedHint stays on the pad itself: not repeated in this toast
+                    window.gameAlert(rej.message, 'error', rej.title, 3000);
                 }
                 callback(false, result);
             }

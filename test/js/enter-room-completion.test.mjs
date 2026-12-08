@@ -27,6 +27,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -35,7 +36,7 @@ const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toStr
 globalThis.window = { gameState: { globalVariables: {} } };
 globalThis.document = { querySelector: () => null };
 
-const { ObjectivesManager } = await import(dataUrl(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8')));
+const { ObjectivesManager } = await import(dataUrl(shimAim(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8'))));
 
 function dispatcher() {
     const emitted = [];
@@ -96,6 +97,7 @@ function harness(responses, { scn = scenario(), syncReject = false } = {}) {
         return { status: 200, ok: true, json: async () => r };
     };
     const m = new ObjectivesManager(disp);
+    m._retryDelaysMs = []; // no backoff or scene timer outlives a test (objective retry)
     m.initialize(scn);
     const fireOnline = () => Promise.all(onlineListeners.map(fn => fn()));
     return { m, order, alerts, disp, fireOnline };

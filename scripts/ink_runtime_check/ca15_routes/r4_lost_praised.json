@@ -1,0 +1,9 @@
+{
+  "mission": "ca15_shadow_it",
+  "globals": { "kit_ca15_out": true, "kit_ca15_asked": true, "kit_ca15_stick_choice": "lost", "kit_ca15_done": true, "kit_defend_done": true, "kit_ep": "ca15" },
+  "steps": [
+    { "note": "Lost property was the player's pick: praised after the beat too." },
+    { "talk": "fatima", "knot": "start" },
+    { "said": ["Good call on that stick"], "notSaid": ["Chidi ended up"] }
+  ]
+}

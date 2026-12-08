@@ -66,15 +66,15 @@ Darren Price: Welcome aboard. Good to have you on the floor with us.
 
 === ca08 ===
 { kit_key_caught:
-    Darren Price: Good call flagging that one fast. A quick shout saves us a lot of grief later.
+    Darren Price: My account was being used against me, and you flagged it fast. Once someone's signed in as you, a quick shout boxes them in.
 - else:
-    Darren Price: One of the machines went down earlier. Always a scramble when a shared system drops.
+    Darren Price: My account had someone else in it after a click. The first odd sign is the one to report, because the sooner you do, the less they can reach.
 }
 -> bye
 
 === ca10 ===
 { kit_key_caught:
-    Darren Price: Well spotted. Those fake device-check prompts catch people out all the time.
+    Darren Price: Those fake device-check prompts catch people out all the time, careful people included.
 - else:
     Darren Price: Had a laptop out of action this week. Dodgy download, by the looks of it.
 }
@@ -133,6 +133,7 @@ Darren Price: Password's in, and now my phone wants me to approve it. Fine to sa
     -> DONE
 + [\[Say nothing\]]
     ~ kit_ca05_prompt_choice = "silent"
+    Darren Price: No answer? ...I'll say yes, then.
     #exit_conversation
     -> DONE
 

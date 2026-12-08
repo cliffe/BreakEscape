@@ -44,6 +44,12 @@ export class WifiPanelMinigame extends MinigameScene {
         this.frame.appendChild(this.pane);
         this.gameContainer.appendChild(this.frame);
         if (this.portal) this.renderPortal(); else this.renderList();
+        win().wifiPanel?.setOpen?.(true);
+    }
+
+    cleanup() {
+        win().wifiPanel?.setOpen?.(false);
+        super.cleanup?.();
     }
 
     renderList() {
@@ -54,6 +60,7 @@ export class WifiPanelMinigame extends MinigameScene {
         list.setAttribute('aria-label', 'Networks in range');
         for (const r of rows) {
             const li = wifiRow({ ssid: r.label, secured: r.secured, signal: r.signal, note: r.joined ? 'Joined' : (r.extra ? null : undefined) }, LABELS);
+            if (r.extra && r.joined) li.classList.add('wifi-panel-row-joined');
             li.classList.add('wifi-panel-row');
             li.dataset.apId = r.apId || '';
             if (r.extraId) li.dataset.extraId = r.extraId;
@@ -72,6 +79,7 @@ export class WifiPanelMinigame extends MinigameScene {
     choose(row) {
         if (row.extra) {
             win().wifiPanel?.pickExtra?.(row.extraId);
+            // The rows read the module's current network, so the hotspot row now shows "Joined" (and keeps it on reopen).
             this.renderList();
             return;
         }
@@ -110,7 +118,10 @@ export class WifiPanelMinigame extends MinigameScene {
     closeByPlayer() {
         if (this.portal && !this.answered) win().wifiPanel?.answerPortal?.(this.portal, false);
         this.gameResult = this.answered ? this.gameResult : { closed: true };
+        const backToList = !!this.portal && !this.answered;
         this.complete(!!this.answered);
+        // X on a sign-in page steps back to the Wi-Fi list it came from, not out of the panel
+        if (backToList) win().wifiPanel?.reopenList?.();
     }
 
     getTestState() {

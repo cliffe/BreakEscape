@@ -8,20 +8,20 @@ The cross-role finale. Your target is Brightwell Foods. First you play the scamm
 
 | Metric | Value |
 |---|---|
-| Story aims | 2 |
-| Total tasks | 2 (0 optional) |
+| Story aims | 3 |
+| Total tasks | 3 (1 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 0 |
 | Puzzle graph nodes / edges | 0 / 0 |
-| Story graph nodes / edges | 2 / 0 |
+| Story graph nodes / edges | 4 / 1 |
 
 ## Critical Path
 
-0 hops through story aims — minimum mandatory sequence to reach mission completion:
+1 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-****
+**episode step away → Hear the call out**
 
 ## How to Read These Diagrams
 
@@ -100,9 +100,13 @@ flowchart TD
 
   aim_red_team_aim{{"Write the message for the cloned-voice call"}}
   aim_finance_line_aim{{"Cover the finance line"}}
+  aim_hear_the_call_aim{{"Hear the call out"}}
+  story_episode_step_away>"episode step away"]
 
+  story_episode_step_away -.->|unlockAim| aim_hear_the_call_aim
 
   class aim_red_team_aim,aim_finance_line_aim aim
+  class aim_hear_the_call_aim,story_episode_step_away critical
 ```
 
 ## Story + Puzzle (Integrated)
@@ -132,10 +136,14 @@ flowchart TD
 
   aim_red_team_aim{{"Write the message for the cloned-voice call"}}
   aim_finance_line_aim{{"Cover the finance line"}}
+  aim_hear_the_call_aim{{"Hear the call out"}}
+  story_episode_step_away>"episode step away"]
   training_room("Training Room")
 
+  story_episode_step_away -.->|unlockAim| aim_hear_the_call_aim
 
   class aim_red_team_aim,aim_finance_line_aim aim
+  class aim_hear_the_call_aim,story_episode_step_away critical
   class training_room room
   class node_start start
 ```
@@ -206,9 +214,10 @@ flowchart TD
   rc_kit_cooler_6{"Water cooler"}
   rc_kit_ca07_pc_7{"Graham's PC"}
   rc_kit_ca07_folder_8{"Folder"}
-  rc_npc_agnieszka_duda_9("Agnieszka Duda")
-  rc_npc_gwen_pritchard_10("Gwen Pritchard")
-  rc_npc_graham_whitfield_11("Graham Whitfield")
+  rc_kit_ca07_payment_screen_9{"Calderpay: payment confirmation"}
+  rc_npc_agnieszka_duda_10("Agnieszka Duda")
+  rc_npc_gwen_pritchard_11("Gwen Pritchard")
+  rc_npc_graham_whitfield_12("Graham Whitfield")
 
   training_room --> rc_training_kiosk_1
   training_room --> rc_vm_voice_ravinder_train_2
@@ -218,12 +227,13 @@ flowchart TD
   training_room --> rc_kit_cooler_6
   training_room --> rc_kit_ca07_pc_7
   training_room --> rc_kit_ca07_folder_8
-  training_room --> rc_npc_agnieszka_duda_9
-  training_room --> rc_npc_gwen_pritchard_10
-  training_room --> rc_npc_graham_whitfield_11
+  training_room --> rc_kit_ca07_payment_screen_9
+  training_room --> rc_npc_agnieszka_duda_10
+  training_room --> rc_npc_gwen_pritchard_11
+  training_room --> rc_npc_graham_whitfield_12
 
   class training_room room
-  class rc_training_kiosk_1,rc_vm_voice_ravinder_train_2,rc_vm_voice_ravinder_cloned_3,rc_vm_voice_lindiwe_gate_4,rc_kit_coffee_5,rc_kit_cooler_6,rc_kit_ca07_pc_7,rc_kit_ca07_folder_8 item
-  class rc_npc_agnieszka_duda_9,rc_npc_gwen_pritchard_10,rc_npc_graham_whitfield_11 npc
+  class rc_training_kiosk_1,rc_vm_voice_ravinder_train_2,rc_vm_voice_ravinder_cloned_3,rc_vm_voice_lindiwe_gate_4,rc_kit_coffee_5,rc_kit_cooler_6,rc_kit_ca07_pc_7,rc_kit_ca07_folder_8,rc_kit_ca07_payment_screen_9 item
+  class rc_npc_agnieszka_duda_10,rc_npc_gwen_pritchard_11,rc_npc_graham_whitfield_12 npc
   class node_start start
 ```

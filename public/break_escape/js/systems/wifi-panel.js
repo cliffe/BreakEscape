@@ -41,13 +41,18 @@ function inRange(w = win()) {
     return out;
 }
 
+// The network the player is on now: { apId } or { extraId }, set by the latest join in this
+// session. Footholds pile up, so heldAt alone would mark every network ever joined. With no
+// join yet this session (a reload), the held ones still read Joined.
+let current = null;
+
 function rowOf(sprite) {
     const d = sprite.scenarioData;
     const row = {
         apId: d.id,
         label: String(d.ssid || d.name || d.id),
         signal: Number.isFinite(d.wifiSignal) ? d.wifiSignal : 0,
-        joined: win().networkLinks?.heldAt?.(d.id) != null
+        joined: current ? current.apId === d.id : win().networkLinks?.heldAt?.(d.id) != null
     };
     if (typeof d.wifiOpen === 'boolean') row.secured = !d.wifiOpen;
     return row;
@@ -56,15 +61,30 @@ function rowOf(sprite) {
 const portalDone = (portal) => [portal?.submitGlobals, portal?.closeGlobals]
     .some((m) => m && typeof m === 'object' && Object.keys(m).some((k) => globals()[k] === true));
 
+export const WIFI_OPEN_GLOBAL = 'wifi_panel_open';
+
 export const wifiPanel = {
     inRange,
+
+    /**
+     * Mirror "the panel or its sign-in page is open" into the one boolean `wifi_panel_open`, so a
+     * scenario can hold a bark back while the player is in it. Only written when the scenario
+     * declares the global; the minigame sets it on init and clears it on cleanup (X, Esc, pick).
+     */
+    setOpen(open) {
+        if (!(WIFI_OPEN_GLOBAL in globals())) return;
+        writeGlobal(WIFI_OPEN_GLOBAL, !!open);
+    },
+
+    /** Forget the current network (tests). */
+    _resetCurrent() { current = null; },
 
     /** The rows now: access points in range, then the extras the panel was opened with. */
     rows(extraRows = []) {
         const rows = inRange().map(rowOf);
         for (const x of Array.isArray(extraRows) ? extraRows : []) {
             if (!x || typeof x.id !== 'string' || typeof x.ssid !== 'string') continue;
-            rows.push({ apId: null, extraId: x.id, label: x.ssid, signal: Number.isFinite(x.signal) ? x.signal : 0, joined: false, extra: true });
+            rows.push({ apId: null, extraId: x.id, label: x.ssid, signal: Number.isFinite(x.signal) ? x.signal : 0, joined: current?.extraId === x.id, extra: true });
         }
         return rows;
     },
@@ -89,11 +109,25 @@ export const wifiPanel = {
         return w.networkLinks?.interactWifiAp?.(sprite) ?? { action: 'none' };
     },
 
+    /**
+     * After X on a sign-in page: show the list again, as "back". Only when the list had been
+     * opened with a config (a join made from an in-world access point click has no list to return to).
+     */
+    async reopenList() {
+        if (!this._config) return null;
+        const mg = win().MinigameFramework;
+        for (let i = 0; i < 120 && mg?.currentMinigame; i++) await new Promise((r) => setTimeout(r, 16));
+        if (mg?.currentMinigame) return null;
+        return this.open(this._config, { objectId: this._objectId });
+    },
+
     /** An extra row: write its one global, post nothing. */
     pickExtra(extraId) {
         const x = (this._config?.extraRows || []).find((r) => r?.id === extraId);
         if (!x) return { action: 'none' };
-        if (typeof x.setGlobal === 'string' && x.setGlobal) writeGlobal(x.setGlobal, true);
+        current = { extraId };
+        // emitAlways: choosing the hotspot again still tells the scenario the player moved onto it
+        if (typeof x.setGlobal === 'string' && x.setGlobal) writeGlobal(x.setGlobal, true, { emitAlways: true });
         return { action: 'extra', id: extraId };
     },
 
@@ -137,7 +171,12 @@ export const wifiPanel = {
         const d = win().eventDispatcher;
         if (!d?.on) return;
         this._attached = true;
-        d.on('network_joined', (data) => this.maybeOpenPortal(data));
+        current = null; // a new game or re-attach starts with no joined network
+        this.setOpen(false); // a save taken with the panel open must not reload as open
+        d.on('network_joined', (data) => {
+            if (data?.apId) current = { apId: data.apId };
+            this.maybeOpenPortal(data);
+        });
     }
 };
 

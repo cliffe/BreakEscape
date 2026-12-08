@@ -92,7 +92,10 @@ test('CA: the success screen waits, the debrief closing asks with the CA copy, e
     assert.equal(await asked, true);
     assert.equal(S.successScreenHeld(), false);
     S.showSuccessScreen({ title: 'Done' }, syncDeps());
-    assert.ok(S.isSuccessScreenOpen(), 'the success screen shows once released');
+    // a CA episode ends on its one conclusion screen, never the separate success screen
+    assert.equal(S.isSuccessScreenOpen(), false, 'no separate success screen');
+    assert.equal(document.querySelector('#ending-check-title').textContent, 'Done', 'the conclusion screen opens once released');
+    assert.equal(document.getElementById('ca-episode-return').textContent, 'Return to episodes');
 });
 
 test('CA: keep looking around leaves the hold on and a panel button that ends the episode', async () => {
@@ -149,4 +152,53 @@ test('non-CA: the optional-objective warning and its panel label are unchanged',
     E.holdEnding(() => {}, { reason: 'aim' });
     assert.equal(E.heldEndingLabel(), 'End the mission');
     assert.equal(S.successScreenHeld(), false);
+});
+
+test('CA: keep looking around raises one pointer toast back to the kiosk and the panel button', async () => {
+    setup(true);
+    const toasts = [];
+    window.gameAlert = (...a) => { toasts.push(a); };
+    const asked = E.confirmCaEpisodeEnd(syncDeps());
+    await tick();
+    click('ending-check-keep');
+    assert.equal(await asked, false);
+    assert.equal(toasts.length, 1);
+    assert.equal(toasts[0][0], E.CA_KEEP_HINT);
+    assert.match(toasts[0][0], /kiosk/);
+    // ending the episode raises no pointer
+    setup(true);
+    toasts.length = 0;
+    E.noteCaConcluded({});   // concluded: End opens the screen and says nothing more
+    const ended = E.confirmCaEpisodeEnd(syncDeps());
+    await tick();
+    click('ending-check-end');
+    assert.equal(await ended, true);
+    assert.equal(toasts.length, 0);
+    delete window.gameAlert;
+});
+
+test('CA: the keep-looking pointer is not repeated on a re-ask, and not raised when the overlay vanishes', async () => {
+    setup(true);
+    const toasts = [];
+    window.gameAlert = (...a) => { toasts.push(a); };
+    let asked = E.confirmCaEpisodeEnd(syncDeps());
+    await tick();
+    click('ending-check-keep');
+    await asked;
+    assert.equal(toasts.length, 1, 'first Keep: one pointer');
+    asked = E.confirmCaEpisodeEnd({ ...syncDeps(), reask: true });
+    await tick();
+    click('ending-check-keep');
+    assert.equal(await asked, false);
+    assert.equal(toasts.length, 1, 'a re-ask Keep raises no second pointer');
+    // an overlay removed by other code is answered Keep without a pointer
+    setup(true);
+    toasts.length = 0;
+    const gone = E.confirmCaEpisodeEnd(syncDeps());
+    await tick();
+    overlay().remove();
+    assert.equal(E.endingIsAsking(), false);
+    assert.equal(await gone, false);
+    assert.equal(toasts.length, 0);
+    delete window.gameAlert;
 });

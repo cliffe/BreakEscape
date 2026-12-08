@@ -1,0 +1,21 @@
+{
+  "key": "e430ccae8f144652aea8dbe15829dcce",
+  "npc": "ghost",
+  "text": "Now we find out what your word is worth. The relay in the boardroom is still on.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:53:21Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/e430ccae8f144652aea8dbe15829dcce.mp3",
+    "clean_md5": "5ee066c0cb04459f83c7f0ef863ccbc3",
+    "baked_md5": "c3e384511a7155317ed7ece294c35ce5",
+    "baked": "2026-12-06"
+  }
+}

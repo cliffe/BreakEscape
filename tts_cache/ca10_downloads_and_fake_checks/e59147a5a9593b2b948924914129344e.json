@@ -1,0 +1,13 @@
+{
+  "key": "e59147a5a9593b2b948924914129344e",
+  "npc": "kit_anjali_rao",
+  "text": "Those fake security checks are built to look completely routine, even to people who know what to look for.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca10_downloads_and_fake_checks",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T13:19:49Z"
+}

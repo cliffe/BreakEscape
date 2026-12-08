@@ -5,6 +5,7 @@
   "scenario_brief": "You are at Quayholt Insurance, on the afternoon a colleague's sign-in page asked her twice. First you sit in the stranger's chair and see what the first hour after the click looks like from the other end. Then you are Hana, and choose what to do at the minute she noticed. Then you cover for a second colleague, Ayaan, and sort the signs in his account. Only that last part is scored.",
   "endGoal": "See the first hour after a click, say what you would report out loud, then sort the signs in Ayaan's account at the training kiosk.",
   "version": "1.0",
+  "closedToastOnSkip": true,
   "disableAttacks": true,
   "npcThoughts": false,
   "startRoom": "training_room",
@@ -238,10 +239,10 @@
                 "unrequested_mfa_push"
               ],
               "perFlagNote": {
-                "unrequested_mfa_push": "A sign-in prompt you did not start, from a Windows PC outside the UK that is not yours, means someone has your password and is hoping you will tap Approve. Deny it and report it"
+                "unrequested_mfa_push": "A sign-in prompt you did not start, from an unknown location outside the UK on a Windows PC, may mean someone has the password and is hoping for a tap on Approve. Deny it and report it"
               },
-              "ifTrusted": "Approving would let the sender into your account, with your Quayholt access, from a computer you've never used.",
-              "reportReply": "Thanks. We've blocked that sign-in and reset your password, and we're checking what else was done from your account.",
+              "ifTrusted": "Approving would let whoever sent the prompt into the account from a computer outside the UK.",
+              "reportReply": "Thanks. We've blocked that sign-in and reset the password, and we're checking what else was done from the account.",
               "critical": true
             }
           },
@@ -351,6 +352,7 @@
             "truth": {
               "isPhish": false,
               "flags": [],
+              "reportLine": "Reported, and that is a fair call here. A claims file sent to the wrong client is a data incident, so passing it to security costs a colleague only a minute and puts the right people on it.",
               "whyFine": {
                 "default": "Reuben's real address, and a colleague owning up to a mistake and asking for help. A claims file sent to the wrong client is a data incident, so helping him and reporting it both fit. Security or the data protection officer (DPO) should hear about it, so the client can be asked to delete the file and the DPO can decide whether the ICO, the UK's data protection regulator, must be told. Checking with Reuben on a number you hold also scores in full."
               }
@@ -370,7 +372,7 @@
             },
             "factorStrings": {
               "ransomware_note": {
-                "redFlag": "A message or on-screen note claiming your files are locked and demanding payment"
+                "redFlag": "A message or on-screen note claiming your files are locked and telling you to follow its instructions to get them back"
               }
             },
             "truth": {
@@ -380,7 +382,7 @@
                 "ransomware_note"
               ],
               "perFlagNote": {
-                "ransomware_note": "Files that will not open and a note demanding payment is a sign to report at once and leave the device as it is: do not restart it, do not delete the note, do not try to open the files again"
+                "ransomware_note": "Files that will not open and a note telling you to follow its instructions to get them back is a sign to report at once and leave the device as it is: do not restart it, do not delete the note, do not try to open the files again"
               },
               "ifTrusted": "Acting on the note, or trying to fix it yourself, could destroy the evidence the team needs.",
               "reportReply": "Thanks. We've isolated the device and the shared drive. Leaving it as it was is exactly what helps."
@@ -468,14 +470,14 @@
               "location": "Unknown location, outside the UK",
               "device": "Windows PC"
             },
-            "note": "A sign-in prompt he did not start, from a device that is not his."
+            "note": "A sign-in prompt he did not start, from an unknown location outside the UK."
           }
         ],
         "line": "Most of the damage happens between noticing and reporting."
       },
       "strings": {
-        "stepAway": "Go and see the workstation. Someone may ask you something. It takes a few seconds. Your place on the kiosk is saved.",
-        "stepAwayGo": "Check the workstation",
+        "stepAway": "A colleague has come over from his desk, locked out of his own screen. Go and talk to him. It takes a few seconds, and your place on the kiosk is saved.",
+        "stepAwayGo": "Go and talk to the colleague",
         "defendIntro": "Go through the signs in the colleague's inbox and decide what to do with each one. Some mean someone else is in the account, and some are ordinary, and it is not always obvious which from the first line. Take them at your own pace.",
         "allPhishRight": "Every sign was caught, with every reason named.",
         "teamLine": "By reporting or checking {n} of these rather than carrying on, you got a taken-over account looked at sooner.",
@@ -491,7 +493,7 @@
         "conceptPanel": [
           {
             "heading": "The five questions a report answers",
-            "text": "A useful report answers five questions, as far as you know: what you noticed, when, where (which account, device or system), who is affected, and what you have done so far. Be honest about the last one: 'I clicked the link', 'I signed in', 'I restarted it'. A rough report now beats a perfect one later; the team will ask for the rest."
+            "text": "A useful report answers five questions, as far as you know: what you noticed, when, where (which account, device or system), who is affected, and what you have done so far. Be honest about the last one, for example that you clicked the link, signed in or restarted it. A rough report now beats a perfect one later; the team will ask for the rest."
           },
           {
             "heading": "First steps and recovery",
@@ -499,7 +501,7 @@
           },
           {
             "heading": "The minutes that matter",
-            "text": "To a real attacker, one approved sign-in is a trusted internal account, worth far more than an outside one because its messages are believed, its prompts reset more passwords, and its reach runs to the shared drive. The damage lands in the gap between noticing something is wrong and reporting it. Reporting the moment it feels off, rather than waiting to be sure, is where the chain breaks, because it closes that gap before the account can be spent.\n\nA report made in the first few minutes is what keeps a taken-over account from sending messages in a colleague's name, locking him out and reaching the shared drive. Because client and claimant details sit in that mailbox and on that drive, under UK GDPR the organisation assesses the breach without undue delay and, where it must report, tells the ICO within 72 hours, with the people affected told where the risk to them is high. A colleague spent the afternoon on the recovery either way."
+            "text": "To a real attacker, one approved sign-in is a trusted internal account: its messages are believed, its prompts reset more passwords, and its reach runs to the shared drive. The damage lands in the gap between noticing something is wrong and reporting it, so reporting the moment it feels off, rather than waiting to be sure, is where the chain breaks. Because client and claimant details sit in that mailbox and on that drive, under UK GDPR the breach is assessed without undue delay and, where it must be reported, the ICO is told within 72 hours, with the people affected told where the risk to them is high."
           }
         ],
         "flipPlay": {
@@ -614,6 +616,7 @@
           "replay": {
             "heading": "What Hana did",
             "prompt": "Your turn. It's the same minute. What would you do?",
+            "noBlame": "This is the same minute, from Hana's side. Nobody is in trouble for clicking a convincing page; it happens to careful people. The tally below only shows what each choice would and would not clear up.",
             "fixedLine": "And if she had rung at 14:52, when the page asked twice: the stranger gets five minutes.",
             "hanaLabel": "what Hana did",
             "anchorPip": "The first sign reaches Hana.",
@@ -626,7 +629,7 @@
             "summaries": {
               "tell": "IT signed everything out and dealt with what the stranger had done.",
               "password": "Here the change signed the stranger out. It doesn't remove a phone they added, and many systems don't sign other sessions out at all, so telling IT is the only fix you can count on.",
-              "let": "Nobody told IT at the start, so the desk acted later or never."
+              "let": "Nobody told IT, so nothing here was cleared up and the stranger kept the account for the rest of the hour."
             },
             "continue": "Continue",
             "lines": {
@@ -991,7 +994,7 @@
               "setGlobal": {
                 "kit_ca08_there": true
               },
-              "bark": "My screen's locked me out and a shared folder won't open. If someone's in my account, they'll be sending as me. Reporting it now."
+              "bark": "My screen's locked me out. If someone's in my account, I'm reporting it now."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca08_there",
@@ -1146,8 +1149,7 @@
           "position": {
             "x": 1.125,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         }
       ]
     }

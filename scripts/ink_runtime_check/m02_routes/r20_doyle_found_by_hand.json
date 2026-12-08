@@ -1,0 +1,35 @@
+{
+ "globals": {
+  "ghost_clinical_cut": true,
+  "bed2_found_by_doyle": true,
+  "bed2_crisis_over": true
+ },
+ "steps": [
+  {
+   "note": "r20: Doyle after the port 17 pull and a hand search"
+  },
+  {
+   "talk": "doyle",
+   "picks": [
+    "Security consultant.",
+    "I'll let you work."
+   ]
+  },
+  {
+   "set": {
+    "bed2_found_by_doyle": true
+   }
+  },
+  {
+   "talk": "doyle"
+  },
+  {
+   "said": [
+    "We found her pump by hand."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -137,6 +137,8 @@ module BreakEscape
       return nil unless params[:game_id].present?
 
       @game_for_scenario = Game.find_by(id: params[:game_id], player: current_player)
+      # A game the player may no longer play (the host's can_play_game) lends the picker nothing
+      @game_for_scenario = nil if @game_for_scenario && defined?(Pundit) && !policy(@game_for_scenario).show?
       return nil unless @game_for_scenario
 
       @game_for_scenario.scenario_data

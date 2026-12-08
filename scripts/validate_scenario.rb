@@ -485,6 +485,7 @@ def check_scenario_directory_structure(erb_path)
       if missing_fields.any?
         issues << "❌ ERROR: mission.json is missing required fields: #{missing_fields.join(', ')}"
       end
+      issues.concat(check_playtest_readiness(mission))
       # scoring and endingCheck are checked once, by the objective wiring check (with the rendered data)
     rescue JSON::ParserError => e
       issues << "❌ ERROR: mission.json contains invalid JSON: #{e.message}"
@@ -500,6 +501,23 @@ end
 # value is an error (the engine would silently fall back to "tasks"). With the
 # rendered scenario, warn when a mode that only reaches 100 on conclusion has no
 # missionConclusion aim, since such a mission can never score 100.
+# mission.json "playtest": how far playtesters may go with an unreleased listing of this mission
+# (Hacktivity reads it). not_ready hides it from playtesters; draft shows it with an "Early draft"
+# badge and a warning before the start; ready shows a "Ready for playtest" badge. Missing means
+# not_ready, which Hacktivity also assumes for any other value, so an unknown value is an error.
+# Only the owner moves a mission to ready (AGENTS.md "Playtest readiness").
+PLAYTEST_LEVELS = %w[not_ready draft ready].freeze
+
+def check_playtest_readiness(mission)
+  return [] unless mission.key?('playtest')
+
+  level = mission['playtest']
+  return [] if PLAYTEST_LEVELS.include?(level)
+
+  ["❌ ERROR: mission.json 'playtest' is #{level.inspect}; it must be one of #{PLAYTEST_LEVELS.join(', ')} " \
+   "(leave it out for not_ready)"]
+end
+
 SCORING_MODES = %w[tasks partial_then_complete completion].freeze
 
 def check_mission_scoring(mission, json_data = nil)
@@ -3137,7 +3155,7 @@ end
 #
 # Ink #give_item needs no extra check here: it names an NPC itemsHeld entry, which the ink
 # cross-reference in check_ink_files already requires.
-GIVE_ITEM_ALWAYS_ALLOWED = %w[notepad].freeze
+GIVE_ITEM_ALWAYS_ALLOWED = [BreakEscape::DeclaredGrants::NOTEPAD_TYPE].freeze
 GIVE_ITEM_DECOR_CUPS = %w[office-misc-cup office-misc-cup2 office-misc-cup3 office-misc-cup4
                           office-misc-cup5 coffee_cups1 mugs_tray1].freeze
 GRANT_SENSITIVE_TYPES = %w[key keycard lockpick rfid_cloner].freeze
@@ -5248,9 +5266,58 @@ def check_common_issues(json_data, valid_item_types = nil)
   issues
 end
 
+# Room objects the engine treats as inert decor (no observation, text or action, and not named anywhere
+# else in the scenario), as "rooms/<room>/objects[<i>]" paths. The rule is the engine's own: this asks
+# js utils/inert-object.js isInertScenarioObject through node rather than copying its type list, and
+# sets `referenced: true` the way the server does (ReferencedObjects: an object id that appears as a
+# token in a string or key anywhere outside an "id" value; ink text is not read here). Empty when node
+# is not available, so the observations warning then stays on.
+INERT_OBJECT_JS = File.expand_path('../public/break_escape/js/utils/inert-object.js', __dir__)
+
+def inert_scenario_object_paths(json_data, node_finder: method(:dialogue_lint_node))
+  rooms = json_data['rooms']
+  return [] unless rooms.is_a?(Hash) && File.file?(INERT_OBJECT_JS)
+  tokens = Set.new
+  walk = lambda do |v|
+    case v
+    when String then v.scan(/[A-Za-z0-9_-]+/) { |t| tokens << t }
+    when Array then v.each { |x| walk.call(x) }
+    when Hash
+      v.each do |k, x|
+        next if k == 'id'
+        walk.call(k)
+        walk.call(x)
+      end
+    end
+  end
+  walk.call(json_data)
+  paths = []
+  datas = []
+  rooms.each do |room_id, room|
+    next unless room.is_a?(Hash) && room['objects'].is_a?(Array)
+    room['objects'].each_with_index do |obj, idx|
+      next unless obj.is_a?(Hash)
+      paths << "rooms/#{room_id}/objects[#{idx}]"
+      datas << (tokens.include?(obj['id']) ? obj.merge('referenced' => true) : obj)
+    end
+  end
+  return [] if paths.empty?
+  node, = node_finder.call
+  return [] unless node
+  script = "import(process.argv[1]).then(async m => { let b = ''; for await (const c of process.stdin) b += c; " \
+           "console.log(JSON.stringify(JSON.parse(b).map(d => m.isInertScenarioObject(d)))); })"
+  out, status = Open3.capture2(node, '--no-warnings', '-e', script, INERT_OBJECT_JS, stdin_data: JSON.generate(datas))
+  return [] unless status.success?
+  flags = JSON.parse(out)
+  paths.each_index.select { |i| flags[i] == true }.map { |i| paths[i] }
+rescue StandardError
+  []
+end
+
 # Check for recommended fields and return warnings
 def check_recommended_fields(json_data)
   warnings = []
+  inert_paths = inert_scenario_object_paths(json_data)
 
   # Top-level recommended fields
   warnings << "Missing recommended field: 'globalVariables' - useful for Ink dialogue state management" unless json_data.key?('globalVariables')
@@ -5276,6 +5343,8 @@ def check_recommended_fields(json_data)
           # Skip observations warning for readable items that already provide their content via 'text'
           # (the text is the description; observations would be redundant)
           skip_obs = obj['readable'] && obj['text'] && !obj['text'].empty?
+          # ...or for inert decor, which the engine leaves unclickable (no observation is wanted there)
+          skip_obs ||= inert_paths.include?(path)
           unless obj.key?('observations') || skip_obs
             warnings << "Missing recommended field: '#{path}/observations' - helps players understand what items are"
           end
@@ -7530,6 +7599,70 @@ def check_engine_limits(json_data)
 
   issues.concat(check_or_in_global_conditions(json_data))
   issues.concat(check_action_conditions(json_data))
+  issues.concat(check_recovery_console_conditions(json_data))
+  issues
+end
+
+# backup_recovery consoles (backup-recovery-minigame.js): headerLines[].condition,
+# backupRecoverySources[].variants[].condition and confirmBlockedWhen.condition are read by
+# utils/global-condition.js evaluateGlobalCondition, which supports '&&' and '||' but
+# returns false for any term it cannot read. A typo in the block's condition therefore
+# means confirm is never held (an ERROR); a typo in a header or variant means that text
+# never shows (a WARNING). Variant setsGlobal keys should be declared globals.
+def check_recovery_console_conditions(json_data)
+  issues = []
+  declared = (json_data['globalVariables'] || {}).keys
+  check = lambda do |where, cond, severity|
+    if (problem = action_condition_problem(cond))
+      mark = severity == :error ? '❌ ERROR' : '⚠️ WARNING'
+      issues << "#{mark}: #{where} condition #{problem}. A recovery console condition is joined by '&&' and " \
+                "'||' (no parentheses) from terms of the form globalVars.x, !globalVars.x, or globalVars.x " \
+                "===, !==, >, <, >=, <= a literal. The console treats any other term as not holding, so " \
+                "#{severity == :error ? 'confirm is never held' : 'this text never shows'}."
+      next
+    end
+    cond.scan(/globalVars\.(\w+)/).flatten.uniq.each do |gv|
+      next if declared.include?(gv)
+      issues << "⚠️ WARNING: #{where} condition uses globalVars.#{gv}, which is not in globalVariables. " \
+                "Declare it, or the condition reads a name nothing is known to set."
+    end
+  end
+  walk = nil
+  walk = lambda do |node, path|
+    case node
+    when Array
+      node.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]") }
+    when Hash
+      data = node['type'] == 'backup_recovery' && node['minigameData'].is_a?(Hash) ? node['minigameData'] : nil
+      if data
+        base = "#{path} (#{node['id'] || 'backup_recovery'})"
+        Array(data['headerLines']).each_with_index do |line, i|
+          next unless line.is_a?(Hash) && line.key?('condition')
+          check.call("#{base} headerLines[#{i}]", line['condition'], :warn)
+        end
+        block = data['confirmBlockedWhen']
+        if block.is_a?(Hash)
+          check.call("#{base} confirmBlockedWhen", block['condition'], :error)
+        end
+        Array(data['backupRecoverySources']).each_with_index do |src, si|
+          next unless src.is_a?(Hash)
+          Array(src['variants']).each_with_index do |v, vi|
+            next unless v.is_a?(Hash)
+            where = "#{base} source '#{src['id']}' variants[#{vi}]"
+            check.call(where, v['condition'], :warn) if v.key?('condition')
+            next unless v['setsGlobal'].is_a?(Hash)
+            v['setsGlobal'].each_key do |key|
+              next if declared.include?(key)
+              issues << "⚠️ WARNING: #{where} setsGlobal writes '#{key}', which is not in globalVariables. " \
+                        "Declare it so the server and the dungeon graph know it."
+            end
+          end
+        end
+      end
+      node.each { |k, v| walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}") }
+    end
+  end
+  walk.call(json_data.reject { |k, _| k == 'objectives' }, '')
   issues
 end
 
@@ -7676,6 +7809,9 @@ def check_or_in_global_conditions(json_data)
         child_ctx = :torch if k == 'torch' && ctx.nil?
         child_ctx = :chat_background if k == 'chatBackground' && ctx.nil?
         child_ctx = :or_ok if %w[timeline statusRows portraitVariants].include?(k) && ctx.nil?
+        # backup_recovery consoles read headerLines, variants and confirmBlockedWhen through
+        # global-condition.js, which supports '||' (check_recovery_console_conditions reads them)
+        child_ctx = :or_ok if k == 'minigameData' && node['type'] == 'backup_recovery' && ctx.nil?
         # An action list: its entries' own conditions are exempt (see :action above)
         child_ctx = :action_list if ACTION_LIST_KEYS.include?(k) && ctx.nil?
         walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}", child_ctx)
@@ -8160,7 +8296,7 @@ end
 # pickpocket); koDrop: true lets a KO drop it anyway. A bad spec is an ERROR (never met: the NPC never
 # gives it). A takeable world copy or start-kit copy of a gated item bypasses the gate: an ERROR, and
 # the pair stays (never remove it; raise it with the mission's owner).
-def check_npc_give_requires(json_data)
+def check_npc_give_requires(json_data, repo_root = File.expand_path('..', __dir__))
   issues = []
   return issues unless json_data.is_a?(Hash) && json_data['rooms'].is_a?(Hash)
 
@@ -8174,6 +8310,7 @@ def check_npc_give_requires(json_data)
     end
   end
   issues.concat(npc_give_requires_misplaced(json_data))
+  issues.concat(npc_gated_give_knot_issues(json_data, repo_root))
   return issues if entries.empty?
 
   owned = scenario_server_owned_globals(json_data)
@@ -8213,7 +8350,7 @@ def check_npc_give_requires(json_data)
     if BreakEscape::ServerEvidence.holding_ids(item).empty?
       issues << "⚠️ WARNING: #{at}/giveRequires: the entry has no id or opens_lock, so copies of it cannot be checked."
     end
-    if item['type'] == 'notepad'
+    if item['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE
       issues << "⚠️ WARNING: #{at}/giveRequires: a notepad is always allowed on add, so the gate is never asked."
     end
 
@@ -8267,6 +8404,89 @@ def check_npc_give_requires(json_data)
       end
       flag.call(copy[:item], "#{kind} (#{copy[:at]})",
                 'so it hands the item over without this gate. Keep the pair; resolve it with the mission owner.')
+    end
+  end
+  issues
+end
+
+# S8 engine gap (m5, SERVER_TRUST_FIX_PLAN.md S8 notes): a gated #give_item shows its line only after the
+# server answers when it sits in a choice reply or an event knot, but a tag in the leading output of the knot a
+# conversation opens at (the NPC's currentKnot, or a knot that output diverts straight into, such as a hub) can run
+# as a preloaded opening, where the engine types the line before the server answers. A refusal then leaves
+# "Here it is" on screen with no item. Warn when such a tag is in (a) the opening set, unless an eventMapping
+# targets the knot, (b) any knot that owns choices (a reopen re-runs it), or (c) an eventMapping targetKnot knot
+# when the start knot shows no text first (the preload can land there). Engine fix not built: no shipped knot
+# does this (relay knots own no choices and sit behind a visible opening).
+def npc_gated_give_knot_issues(json_data, repo_root)
+  issues = []
+  BreakEscape::ServerEvidence.npc_entries(json_data).each do |entry|
+    npc = entry[:npc]
+    gated = Array(npc['itemsHeld']).grep(Hash).select { |h| h['giveRequires'] }
+    next if gated.empty? || !npc['storyPath'].is_a?(String)
+
+    ink_path = File.join(repo_root, npc['storyPath'].sub(/\.json\z/, '.ink'))
+    next unless File.file?(ink_path)
+
+    # knot => { tags: [[line_no, type, id]], diverts: [knot] } for the output before its first choice
+    knots = {}
+    knot = nil
+    leading = false
+    File.readlines(ink_path).each_with_index do |raw, i|
+      line = raw.sub(%r{//.*}, '').strip
+      if line.match?(/\A={2,}/) && (m = line.match(/\A=+\s*(?:function\s+)?(\w+)/))
+        knot = m[1]
+        knots[knot] = { tags: [], diverts: [], text: 0, choices: false }
+        leading = true
+        next
+      end
+      next unless knot
+
+      if line.match?(/\A[*+]/)
+        leading = false
+        knots[knot][:choices] = true
+      end
+      next unless leading
+
+      knots[knot][:text] += 1 if line.match?(/\A[^#~{}<>\-=*+]/) && !line.match?(/\A(?:VAR|CONST|INCLUDE|LIST|EXTERNAL)\b/)
+
+      if (t = line.match(/#give_item:(\w+)(?::(\w+))?/))
+        knots[knot][:tags] << [i + 1, t[1], t[2]]
+      end
+      knots[knot][:diverts] << line[/->\s*(\w+)/, 1] if line.match?(/->\s*\w+/)
+    end
+
+    start = npc['currentKnot'].to_s.empty? ? 'start' : npc['currentKnot']
+    opening = Set.new
+    queue = [start]
+    until queue.empty?
+      k = queue.shift
+      next if opening.include?(k) || !knots.key?(k)
+
+      opening << k
+      queue.concat(knots[k][:diverts].compact)
+    end
+    event_knots = Array(npc['eventMappings']).grep(Hash).map { |m| m['targetKnot'] }.compact
+    # An event knot can preload as the first thing a contact with no history shows (the engine's preload reads
+    # npc.currentKnot, which a top-level targetKnot moves). That is safe only when the start knot already has
+    # text the player sees first (in the start knot or one it diverts into), which writes the history row and blocks
+    # the preload.
+    visible_opening = opening.any? { |k| knots[k][:text].positive? }
+    # A knot that owns choices can be the one a reopen re-runs (_presentReopened), whichever way it was reached.
+    choice_knots = knots.select { |_, v| v[:choices] }.keys
+    reasons = {}
+    (opening - event_knots).each { |k| reasons[k] ||= "which a conversation can open at (the start knot '#{start}' or a knot it diverts into) and no eventMapping targets" }
+    choice_knots.each { |k| reasons[k] ||= 'which owns choices, so a reopen after a global changes can re-run it' }
+    event_knots.each { |k| reasons[k] ||= "which an eventMapping targetKnot moves '#{npc['id']}' to, and the start knot '#{start}' and the knots it diverts into show no text first, so it can preload as the opening" } unless visible_opening
+    reasons.each do |k, why|
+      next unless knots.key?(k)
+
+      knots[k][:tags].each do |line_no, type, id|
+        next unless gated.any? { |h| h['type'] == type && (id.nil? || h['id'] == id) }
+
+        issues << "⚠️ WARNING: #{File.basename(ink_path)} line #{line_no}: gated give_item '#{type}#{id ? ":#{id}" : ''}' (#{npc['id']}) is in the " \
+                  "leading output of knot '#{k}', #{why}. The line can show before the server answers and read as delivered after a refusal. " \
+                  'Put the tag in a choice reply or an event knot behind a visible opening.'
+      end
     end
   end
   issues
@@ -10386,7 +10606,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_npc_unlock_requires') { check_npc_unlock_requires(json_data) }
   run.call('check_biometric_requires_sample') { check_biometric_requires_sample(json_data) }
   run.call('check_task_complete_requires') { check_task_complete_requires(json_data) }
-  run.call('check_npc_give_requires') { check_npc_give_requires(json_data) }
+  run.call('check_npc_give_requires') { check_npc_give_requires(json_data, repo_root) }
   run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }
   run.call('check_network_model') { check_network_model(json_data, scenario_dir) }

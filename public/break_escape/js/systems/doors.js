@@ -641,6 +641,7 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
 async function handleDoorInteraction(doorSprite) {
     const player = window.player;
     if (!player) return;
+    window.noteInteractionSource?.(doorSprite); // the info label latches off what a minigame opens from
 
     const distance = Phaser.Math.Distance.Between(
         player.x, player.y,
@@ -961,6 +962,10 @@ function unlockDoor(doorSprite, roomData) {
         console.log(`📦 Caching room data for ${props.connectedRoom} from unlock response`);
         window.roomDataCache.set(props.connectedRoom, roomData);
     }
+
+    // The door's room is open: a speculative load refused earlier may ask again. Covers sprites
+    // opened with no unlock answer (a propped door restored after a reload). Cold path, one call.
+    try { window.ApiClient?.clearRoomRefusal?.(props.connectedRoom); } catch (e) { /* never block the open */ }
 
     // TODO: Implement unlock animation/effect
 

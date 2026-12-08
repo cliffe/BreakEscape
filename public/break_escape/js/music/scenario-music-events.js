@@ -312,6 +312,8 @@ function playEntry(entry, data) {
     // screen in front of a player who was simultaneously being told they were
     // not finished.
     const hasEnding = !!(entry.credits?.length || entry.closingCard);
+    // The credits are starting: the ending is committed whatever came before it (hostile NPCs stand down)
+    if (hasEnding) { try { window.endingCheck?.commit?.('credits'); } catch (e) { console.warn(`${TAG} ending commit failed:`, e); } }
     // Phone calls plan 2.3 row 28: the ringer closes only once the server agrees the mission
     // concluded (the two `result.concluded` branches below). A refusal leaves the player
     // playing, so calls must still ring.
@@ -373,7 +375,7 @@ function playEntry(entry, data) {
         // happen here, because this path opened the visualiser and never asked.
         const openCredits = (adjust = (o) => o, score = null) => window.BondVisualiser.open(adjust({
             credits:      withScoreLine(withCaseClosedLine(filteredLines, window.gameScenario, { caseClosedLine: entry.caseClosedLine }), score),
-            endNote:      scoreStatusNote(score),                 // stays in the STATUS row after the credits fade
+            endNote:      scoreStatusNote(score),                 // stays in the STATUS row once the credits have finished
             autoClose:    !!entry.stopAfterTrack,  // legacy: close when track ends
             autoStop:     !!entry.autoStop,         // new: stop music, keep vis open
             disableClose: !!entry.disableClose,
@@ -418,6 +420,8 @@ function playEntry(entry, data) {
             // Refused: the scenario declared technical work that is not done.
             // Say what is outstanding rather than rolling credits.
             console.warn(`${TAG} Conclusion refused; missing:`, result.missing);
+            // The ending did not happen: hostiles resume (the credits entry had committed it)
+            try { window.endingCheck?.uncommit?.('conclusion-refused'); } catch (e) { /* ignore */ }
             suspendRinger(false);
             // deferToMusic: no credits will roll, so the aim's screen held back for them shows
             try { window.objectivesManager?.openDeferredConclusionScreen?.(); } catch (e) { console.warn(`${TAG} deferred screen failed:`, e); }

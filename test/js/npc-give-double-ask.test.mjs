@@ -147,13 +147,15 @@ const bodyAt = (cx, cy, w, h) => ({
     center: { x: cx, y: cy }, left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2
 });
 
-async function koMidGive(giveOk) {
+async function koMidGive(giveOk, firstItem = null, koReleased = null, koSyncMs = 0) {
     const { npc, tray, posts, bridge } = setup();
+    if (firstItem) Object.assign(npc.itemsHeld[0], firstItem);
     npc.id = 'haxs';
     npc.roomId = 'north';
     npc._sprite = { npcId: 'haxs', x: 120, y: 150, body: Object.assign(bodyAt(120, 180, 18, 10), { setVelocity() {}, checkCollision: {} }), once() {}, anims: {}, play() {} };
     for (const r of Object.values(rooms)) r.objects = {};
     const synced = [];
+    const order = [];
     window.addToInventory = async (sprite) => {
         await window.fetch('/inventory', {});
         if (!giveOk) return { ok: false, reason: 'rejected' };
@@ -165,10 +167,11 @@ async function koMidGive(giveOk) {
         game: { textures: { exists: () => true }, add: { sprite: () => { const s = { x: 0, y: 0, texture: {}, setOrigin() { return s; }, setInteractive() { return s; }, setDepth() { return s; } }; return s; } } },
         npcBehaviorManager: { getBehavior: () => null },
         gameState: { globalVariables: {} },
-        RoomStateSync: { updateNpcState: () => Promise.resolve(true), addItemToRoom: (room, item) => { synced.push(item.id); return Promise.resolve(true); } }
+        RoomStateSync: { updateNpcState: () => { if (koReleased) npc.koDropPending = [...koReleased]; return new Promise((r) => setTimeout(() => { order.push('ko'); r(true); }, koSyncMs)); }, addItemToRoom: (room, item) => { synced.push(item.id); order.push('add:' + item.id); return Promise.resolve(true); } }
     });
     const mod = await import(dataUrl(hostileSrc + `\n// ${Math.random()}`));
     const sys = mod.initNPCHostileSystem();
+    window.npcHostileSystem = sys;
     const give = bridge.giveItem('haxs', 'phone');
     await tick();
     sys.setNPCHostile('haxs', true);
@@ -176,8 +179,8 @@ async function koMidGive(giveOk) {
     await new Promise((r) => setTimeout(r, 20)); // the drop syncs after the KO sync resolves
     posts[0].resolve();
     const result = await give;
-    await new Promise((r) => setTimeout(r, 20));
-    return { npc, tray, synced, result };
+    await new Promise((r) => setTimeout(r, 20 + koSyncMs));
+    return { npc, tray, synced, result, order, sys };
 }
 
 test('KO mid-give, give succeeds: the item is in the tray once and not on the floor', async () => {
@@ -190,10 +193,95 @@ test('KO mid-give, give succeeds: the item is in the tray once and not on the fl
     assert.deepEqual(npc.itemsHeld, []);
 }, { timeout: 3000 });
 
-test('KO mid-give, give fails: the item is not on the floor and not lost, the NPC still holds it', async () => {
+test('KO mid-give, give refused: the entry goes to the floor, it is not stuck held by the KO\'d NPC', async () => {
     const { npc, tray, synced, result } = await koMidGive(false);
     assert.equal(result.success, false);
+    assert.equal(result.notDelivered, true, 'the caller can tell the player got nothing');
     assert.deepEqual(tray, []);
-    assert.equal(synced.includes('p1'), false, 'not dropped while in flight');
-    assert.deepEqual(npc.itemsHeld.map((i) => i.id), ['p1'], 'held, so a later drop places it');
+    assert.deepEqual(synced.sort(), ['g1', 'p1', 'r1'], 'dropped once the refusal settled it');
+    assert.ok(rooms.north.objects.p1, 'on the floor');
+    assert.deepEqual(npc.itemsHeld, []);
+}, { timeout: 3000 });
+
+test('KO mid-give, gated give refused: the entry stays with its giver (the server has not freed it)', async () => {
+    const { npc, tray, synced, result } = await koMidGive(false, { giveRequires: { npcKo: 'haxs' } });
+    assert.equal(result.success, false);
+    assert.deepEqual(tray, []);
+    assert.equal(synced.includes('p1'), false, 'not dropped');
+    assert.deepEqual(npc.itemsHeld.map((i) => i.id), ['p1'], 'still held, so a re-ask can reach it');
+}, { timeout: 3000 });
+
+test('KO mid-give, gated give refused, but the KO answer freed the entry: it goes to the floor', async () => {
+    const { npc, tray, synced, result } = await koMidGive(false, { giveRequires: { npcKo: 'haxs' } }, ['p1']);
+    assert.equal(result.success, false);
+    assert.deepEqual(tray, []);
+    assert.equal(synced.includes('p1'), true, 'the server named it released, so it is dropped');
+    assert.ok(rooms.north.objects.p1);
+    assert.deepEqual(npc.itemsHeld, []);
+    assert.deepEqual(npc.koDropPending, [], 'no stale pending entry');
+}, { timeout: 3000 });
+
+// ---- review R1 follow-ups ---------------------------------------------------------------------------
+
+test('KO mid-give, give refused while the KO POST is slow: the floor add waits for the KO record (m2)', async () => {
+    const { synced, order } = await koMidGive(false, null, null, 120);
+    assert.ok(synced.includes('p1'), 'dropped');
+    assert.ok(order.indexOf('ko') !== -1 && order.indexOf('ko') < order.indexOf('add:p1'), `KO record first: ${order}`);
+}, { timeout: 3000 });
+
+test('refusal first, KO answer later: the held gated entry is dropped by redropPending (n4)', async () => {
+    const { npc, synced, sys } = await koMidGive(false, { giveRequires: { npcKo: 'haxs' } });
+    assert.deepEqual(npc.itemsHeld.map((i) => i.id), ['p1'], 'held after the refusal');
+    npc.koDropPending = ['p1'];
+    assert.equal(sys.redropPending('haxs'), 1);
+    await tick();
+    assert.equal(synced.includes('p1'), true);
+    assert.deepEqual(npc.itemsHeld, []);
+}, { timeout: 3000 });
+
+test('accepted gated give whose id the KO answer named: tray once, no floor copy, stale id harmless (n4)', async () => {
+    const { npc, tray, synced, result } = await koMidGive(true, { giveRequires: { npcKo: 'haxs' } }, ['p1']);
+    assert.equal(result.success, true);
+    assert.deepEqual(tray.map((i) => i.id), ['p1']);
+    assert.equal(synced.includes('p1'), false);
+    assert.equal(rooms.north.objects.p1, undefined);
+    assert.deepEqual(npc.itemsHeld, []);
+}, { timeout: 3000 });
+
+test('a throw after the server accepted is not a failed give: no notDelivered, no floor re-drop (m1)', async () => {
+    const { npc, bridge } = setup();
+    const redrops = [];
+    window.npcHostileSystem = { redropAfterRefusedGive: (...a) => { redrops.push(a); return 0; } };
+    window.playUISound = () => { throw new Error('audio failed'); };
+    try {
+        const r = await bridge.giveItem('haxs', 'phone');
+        assert.equal(r.success, true);
+        assert.notEqual(r.notDelivered, true);
+        assert.deepEqual(redrops, [], 'no re-drop of an item the player already has');
+        assert.ok(!npc.itemsHeld.some(h => h.type === 'phone'), 'n-2: the delivered entry leaves itemsHeld even though the throw came before the splice');
+        assert.equal(r.npcId, 'haxs');
+        assert.ok(r.item, 'the result still names the delivered item');
+    } finally {
+        delete window.playUISound;
+        delete window.npcHostileSystem;
+    }
+}, { timeout: 3000 });
+
+test('the failure alert says the item fell to the floor when the refusal dropped it, else "try asking again" (n3)', async () => {
+    const alerts = [];
+    const { bridge } = setup();
+    window.gameAlert = (m) => alerts.push(m);
+    window.addToInventory = async () => ({ ok: false, reason: 'rejected' });
+    try {
+        window.npcHostileSystem = { redropAfterRefusedGive: () => 1 };
+        await bridge.giveItem('haxs', 'phone');
+        assert.match(alerts[0], /fell to the floor/);
+        assert.doesNotMatch(alerts[0], /asking again/);
+        window.npcHostileSystem = { redropAfterRefusedGive: () => 0 };
+        await bridge.giveItem('haxs', 'phone');
+        assert.match(alerts[1], /Try asking again/);
+    } finally {
+        delete window.gameAlert;
+        delete window.npcHostileSystem;
+    }
 }, { timeout: 3000 });

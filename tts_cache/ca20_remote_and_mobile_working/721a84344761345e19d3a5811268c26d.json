@@ -1,0 +1,14 @@
+{
+  "key": "721a84344761345e19d3a5811268c26d",
+  "npc": "cafe_barista",
+  "text": "Sensible. Queue's this way.",
+  "delivery": "easy, approving",
+  "voice": "Sadachbia",
+  "style": "BeanBarrow's owner and barista, in his 50s, warm and unhurried. Speak with a consistent West Yorkshire accent with a light Ghanaian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T09:00:24Z"
+}

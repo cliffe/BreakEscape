@@ -22,7 +22,7 @@
 //
 // So the "wrong" opening costs the player the lanyard, the credentials from
 // his mouth, and his good opinion. It never costs them the mission -- the
-// sticky note on his monitor carries the credentials regardless.
+// password list by his monitor carries the credentials regardless.
 //
 // WALKING AWAY is free. Leaving before the card changes hands completes nothing
 // and burns nothing: talk_to_gary completes only when the card does, because the
@@ -56,13 +56,28 @@ VAR board_coverup_email_found = false
 VAR kim_statement_given = false      // Synced scenario global: Dr Kim has signed her statement for the player to carry
 VAR cover_burned = false // Synced scenario global: the player's booking has been pulled; also set by the talk_to_gary task mapping
 VAR cover_restored = false
+VAR radio_burn_heard = false         // local: Gary's radio has announced the burned booking, so the "pulled my booking" option is earned
 VAR insider_evidence_partial = false
 VAR insider_identified = false
-// Round 3 (best M4): retire the lanyard and sticky-note options once those are in hand.
+// Round 3 (best M4): retire the lanyard and password-list options once those are in hand.
 VAR staff_lanyard_obtained = false
 VAR password_hints_found = false
 VAR cost_checked = false             // the cost question has been answered (set inside each answer, so Esc re-asks)
 VAR cost_failed = false              // local: the player named a wrong figure this conversation
+// Synced scenario globals for the greetings in gary_news
+VAR flag_ssh_submitted = false
+VAR flag_proftpd_submitted = false
+VAR ghost_clinical_cut = false
+VAR ransom_decision_made = false
+VAR paid_ransom = false
+VAR ghost_keys_used = false
+// local: each greeting plays once; gary_leaving silences the way-out pass through gary_news
+VAR gary_said_port17 = false // Synced scenario global: PX part B M7, his bark on the pull
+VAR ward_recovering = false // Synced scenario global
+VAR gary_said_decision = false
+VAR gary_leaving = false
+VAR gary_box_said = false            // local: the grey box line plays once
+VAR ghost_device_taken = false       // Synced scenario global: the player already holds Ghost's device
 
 // ===========================================
 // ENTRY
@@ -85,7 +100,11 @@ VAR cost_failed = false              // local: the player named a wrong figure t
 // before the opening, so an Esc and a reload at these choices bring the opening back
 // instead of skipping to the hub.
 
-Narrator: Two dead terminals, a cold mug with a skin on it, and a printed stack of his own emails squared up beside the keyboard.
+{on_cabinet_picked:
+    Gary Whitlock: Now you've had a go at my cabinet. Who are you, then?
+- else:
+    Narrator: Two dead terminals, a cold mug with a skin on it, and a printed stack of his own emails squared up beside the keyboard.
+}
 
 Gary Whitlock: If you're head office, the answer's still no. I can't "just restore from backup". The backup's the bit they encrypted. #delivery: offhand, half his attention elsewhere
 
@@ -123,7 +142,7 @@ Gary Whitlock: You know.
 
 Narrator: He turns round properly for the first time.
 
-Gary Whitlock: Nobody's read them. Kim read the first one. Finance read the one with the number in it. Eighty-five thousand.
+Gary Whitlock: Nobody's read them. Kim read the first one. Finance read the one with the number. Eighty-five thousand, to replace a backup box nobody can patch.
 
 Gary Whitlock: After that it was "noted", and "noted", and "noted".
 
@@ -143,7 +162,7 @@ Gary Whitlock: Bit pathetic when you say it out loud.
     ~ gary_influence += 10
     # influence_increased
     Gary Whitlock: Well, where else am I going to be? There's people upstairs on generators.
-    Gary Whitlock: Turns out you can be furious and useful. Who knew.
+    Gary Whitlock: Someone has to be here.
     -> the_ask
 
 + [Then this time somebody actions it. What do you need from me?]
@@ -164,13 +183,13 @@ Gary Whitlock: Finally. Someone who wants the technical version. #delivery: swin
 
 Gary Whitlock: Backup server. ProFTPD. The poisoned one, one point three point three c.
 
-Gary Whitlock: Somebody trojaned the actual source release back in 2010 and it shipped with a backdoor built in. It's been public and patchable since. Fourteen years.
+Gary Whitlock: Somebody trojaned the source release back in 2010. Our backup unit was built from it, and the vendor stopped supporting it in 2019. I can't patch it.
 
-Gary Whitlock: Whoever did this didn't have to be clever. They had to be awake and have a scanner.
+Gary Whitlock: Whoever did this didn't have to be clever. They had to get one device onto our network.
 
 Gary Whitlock: That box holds every clinical backup we own. That's the whole disaster in one sentence, and I emailed that sentence in May.
 
-+ [Fourteen years unpatched on the backup box. Somebody chose not to fund that.]
++ [Five years past end of support. Somebody chose not to fund the replacement.]
     ~ gary_influence += 12
     # influence_increased
     ~ topic_warnings = true
@@ -195,7 +214,7 @@ Gary Whitlock: That box holds every clinical backup we own. That's the whole dis
 
 Gary Whitlock: My estate. #delivery: very still
 
-Gary Whitlock: I costed the fix in May. Eighty-five thousand pounds. I sent it seven times.
+Gary Whitlock: I costed the replacement in May. Eighty-five thousand pounds. I sent it seven times.
 
 Gary Whitlock: I was told to stop escalating it outside the department, in writing, by the Chief Technology Officer, and I have that email in my hand right now.
 
@@ -230,13 +249,23 @@ Gary Whitlock: And when the write-up says the administrator failed to maintain h
 // ===========================================
 
 === the_ask ===
+{gave_keycard and not radio_burn_heard and not cover_restored:
+    ~ radio_burn_heard = true
+    Narrator: Gary's radio crackles. Security control: a visitor claiming a booking, no booking on record. Anyone sees them, call it in.
+    Gary Whitlock: That'll be you, then.
+}
+{not gary_box_said and not ghost_device_taken:
+    ~ gary_box_said = true
+    Gary Whitlock: And that grey box over there isn't ours. It's been blinking since three.
+}
+-> gary_news ->
 + {not gave_keycard} [I need into the server room. What's it going to take?]
     -> keycard_request
 
 + {not topic_warnings} [Tell me about the warnings.]
     -> discuss_warnings
 
-+ {not topic_vulnerability} [Walk me through the vulnerability.]
++ {not topic_vulnerability and not flag_proftpd_submitted} [Walk me through the vulnerability.]
     -> discuss_vulnerability
 
 + [Nothing yet. I'll come back.]
@@ -245,17 +274,14 @@ Gary Whitlock: And when the write-up says the administrator failed to maintain h
     - else:
         Gary Whitlock: Course you will. Everybody comes back when they want something.
     }
+    ~ gary_leaving = true
     #exit_conversation
     -> gary_waiting
 
 === keycard_request ===
 Narrator: He pulls a lanyard out from under his collar.
 
-Gary Whitlock: You'll have found every reader in the building dead on the way here. The interesting bit is what's still alive.
-
 Gary Whitlock: This one. The server room reader's on its own controller, off the network. I argued for that in 2019 and actually won.
-
-Gary Whitlock: Turns out being right about one thing buys you exactly one working door.
 
 Gary Whitlock: Nobody can cut you a card of your own, either. The issuing machine went with the rest.
 
@@ -282,16 +308,16 @@ Narrator: He takes it off over his head and puts it in your hand.
 
 Gary Whitlock: There. It's got my name on it, so don't make me look daft.
 
-Narrator: {password_hints_found: He glances at the bare patch on the bezel where the note was.|He taps the sticky note on the monitor bezel without peeling it off.}
+Narrator: {password_hints_found: He glances at the bare patch by the monitor where the list was.|He taps the password list by the monitor.}
 
-Gary Whitlock: Shared admin credential on the backup box. Never rotated. Three candidates on that note. Don't make me read them out.
+Gary Whitlock: Vendor's admin password on the backup box, and I can't change it. It's one of the three on that list. Don't make me read them out.
 
-Gary Whitlock: It's on the list. The list is four years long, and the list is why we're here.
+Gary Whitlock: It's on my list. That list is four years long.
 
 -> offer_cabinet
 
 === cost_check ===
-Gary Whitlock: Before it goes round your neck. You talk like you've read them. #delivery: testing, not unkind
+Gary Whitlock: Before I hand it over, have you read my emails? #delivery: testing, not unkind
 Gary Whitlock: Go on then. What did I cost it at?
 
 * [A hundred and fifty thousand.]
@@ -357,7 +383,7 @@ Gary Whitlock: So if anybody asks, I gave it you. Don't get clever and say you f
 
 Narrator: He pushes it across the desk without looking at you.
 
-Gary Whitlock: Forty-seven people on generators. I'm not having you stood out there arguing about it.
+Gary Whitlock: There are people on generators. I'm not having you stood out there arguing about it.
 
 Gary Whitlock: Doesn't mean I've warmed to you.
 
@@ -399,7 +425,7 @@ Gary Whitlock: So I thought: at least when they come for me, it'll be on paper.
 
 Gary Whitlock: And now you've walked in with one of them in your hand.
 
-* [All seven go in the SAFETYNET record. You won't carry this alone.]
+* [All seven go in the incident record. You won't carry this alone.]
     #complete_task:learn_about_scapegoating
     #set_global:gary_protected:true
     Narrator: He has to look away for a second.
@@ -427,9 +453,9 @@ Gary Whitlock: And now you've walked in with one of them in your hand.
     Gary Whitlock: Server room. Isolated reader. Only card in the building that still works.
 }
 
-Narrator: {password_hints_found: He glances at the bare patch on the bezel where the note was.|He nods at the sticky note on the monitor bezel.}
+Narrator: {password_hints_found: He glances at the bare patch by the monitor where the list was.|He nods at the password list by the monitor.}
 
-Gary Whitlock: The backup box login's on that note. Never rotated. I know how that looks. Put it in the report. Put all of it in.
+Gary Whitlock: The backup box login's on that list. The firmware won't let me change it. I know how that looks. Put it in the report. Put all of it in.
 
 -> offer_cabinet
 
@@ -470,6 +496,13 @@ Gary Whitlock: If you can get into it, take the lot. Better your hands than the 
 {gary_defensive:
     -> defensive_hub
 }
+{gave_keycard and not radio_burn_heard and not cover_restored:
+    ~ radio_burn_heard = true
+    ~ hub_quiet = true
+    Narrator: Gary's radio crackles. Security control: a visitor claiming a booking, no booking on record. Anyone sees them, call it in.
+    Gary Whitlock: That'll be you, then.
+}
+-> gary_news ->
 {hub_quiet:
     ~ hub_quiet = false
 - else:
@@ -484,10 +517,10 @@ Gary Whitlock: If you can get into it, take the lot. Better your hands than the 
 + {not topic_warnings} [Tell me about the warnings you sent.]
     -> discuss_warnings
 
-+ {not topic_vulnerability} [Walk me through the vulnerability.]
++ {not topic_vulnerability and not flag_proftpd_submitted} [Walk me through the vulnerability.]
     -> discuss_vulnerability
 
-+ {not topic_passwords and not password_hints_found} [Is there anything reused on that backup server I should try?]
++ {not topic_passwords and not password_hints_found and not flag_ssh_submitted} [What's the admin login on that backup server?]
     -> discuss_passwords
 
 + {not topic_family} [Who's in the photo?]
@@ -502,11 +535,12 @@ Gary Whitlock: If you can get into it, take the lot. Better your hands than the 
 + {(cover_burned or gave_keycard) and not cover_restored and not gave_lanyard and not staff_lanyard_obtained and (not lanyard_refused or gary_influence >= 15)} [Someone's pulled my booking with security. I need something that holds up.]
     -> the_lanyard
 
-+ {insider_evidence_partial and gave_keycard and not insider_identified} [Someone inside helped ENTROPY in. Was that you?]
++ {insider_evidence_partial and gave_keycard and not insider_identified} [Someone inside helped them in. Was that you?]
     -> accuse_gary
 
 + {not gave_keycard} [I should get on.]
     Gary Whitlock: Right. Card'll be here.
+    ~ gary_leaving = true
     #exit_conversation
     -> gary_waiting
 
@@ -516,6 +550,7 @@ Gary Whitlock: If you can get into it, take the lot. Better your hands than the 
     - else:
         Gary Whitlock: Yeah.
     }
+    ~ gary_leaving = true
     #exit_conversation
     ~ hub_quiet = true
     -> hub
@@ -527,13 +562,13 @@ Gary Whitlock: If you can get into it, take the lot. Better your hands than the 
 === discuss_warnings ===
 ~ topic_warnings = true
 
-Gary Whitlock: Seventeenth of May. First formal one. "Critical severity, immediate patching required." I don't use "critical" lightly.
+Gary Whitlock: Seventeenth of May. First formal one. "Critical severity, replace the unit." I don't use "critical" lightly.
 
-Gary Whitlock: Reply on the twenty-first. Deferred to next financial year, and would I please stop escalating outside the department.
+Gary Whitlock: So I sent it six more times. Every one got a polite no.
 
-Gary Whitlock: So I did it six more times. What else are you going to do?
+Gary Whitlock: Last reply came on Tuesday. Deferred to next financial year, and would I please stop escalating outside the department.
 
-Gary Whitlock: Eighty-five thousand for the server work. Three point two million for the new scanner. Board voted seven to two.
+Gary Whitlock: Eighty-five thousand for a new backup server. Three point two million for the new scanner. Board voted seven to two.
 
 + [Seven to two. Somebody in that room agreed with you.]
     ~ gary_influence += 10
@@ -567,7 +602,7 @@ Gary Whitlock: Somebody put a backdoor in the actual source tree back in 2010 an
 
 Gary Whitlock: Unauthenticated remote code execution. You don't need a password, you need a port.
 
-Gary Whitlock: A clean version was out within days. We are still running the poisoned build, in 2024, on the box that holds every clinical backup in this hospital.
+Gary Whitlock: Our unit has the poisoned build in its firmware, and the vendor ended support in 2019. It still holds every clinical backup in this hospital.
 
 // Playtest loop round 1 (A4/R8): each follow-up offers the other, so the pointer at
 // the module isn't lost by asking "why reachable" first.
@@ -580,8 +615,7 @@ Gary Whitlock: A clean version was out within days. We are still running the poi
 === vuln_reachable ===
 ~ gary_influence += 5
 # influence_increased
-Gary Whitlock: A contractor set it up in 2011. Every year since, moving it's been on a list under something more urgent.
-Gary Whitlock: Nobody decides to be insecure. They just keep deciding something else matters more.
+Gary Whitlock: A contractor put it on the main network in 2011. Moving it has lost out to something more urgent every year since.
 {vuln_door:
     ~ hub_quiet = true
     -> hub
@@ -610,9 +644,9 @@ Gary Whitlock: Fourteen years that hole's been there. Might as well get one usef
 === discuss_passwords ===
 ~ topic_passwords = true
 
-Narrator: He jerks a thumb at a curling sticky note on the monitor bezel, embarrassed.
+Narrator: He jerks a thumb at his worn password list by the monitor, embarrassed.
 
-Gary Whitlock: Shared admin credential on the backup box. Never rotated. Been on my list since twenty twenty-one. It's all on there.
+Gary Whitlock: Vendor's admin account on the backup box. The firmware won't let me change the password, so it's written down. It's all on there.
 
 Gary Whitlock: Go on, say it. It's a disgrace.
 
@@ -659,7 +693,7 @@ Gary Whitlock: Best day of the year, and I spent twenty minutes of it on an emai
 ~ gary_influence += 12
 # influence_increased
 #complete_task:learn_about_scapegoating
-Narrator: He reads the statement twice, then folds it flat as though it might bruise.
+Narrator: He reads the statement twice, then folds it carefully.
 Gary Whitlock: Her name. Her signature. Seven emails and one honest page.
 ~ hub_quiet = true
 -> hub
@@ -671,7 +705,7 @@ Gary Whitlock: Go on.
 
 Narrator: You describe the email. Board chair to Legal: call it an implementation failure, draw up termination papers and a non-disparagement agreement.
 
-Narrator: He's quiet long enough that the ventilation is the loudest thing in the room.
+Narrator: He says nothing for a long moment.
 
 Gary Whitlock: Non-disparagement.
 
@@ -706,8 +740,6 @@ Gary Whitlock: They've written the ending before the generators have even run ou
 // ===========================================
 
 === the_lanyard ===
-Gary Whitlock: Somebody's pulled your booking.
-
 Gary Whitlock: Everything's down. So somebody picked up a phone and said words.
 
 {gary_influence >= 15:
@@ -736,6 +768,7 @@ Gary Whitlock: Go on. And whoever made that phone call, I'd like to know who.
     ~ gary_influence += 5
     # influence_increased
     Gary Whitlock: Right.
+    ~ gary_leaving = true
     #exit_conversation
     ~ hub_quiet = true
     -> hub
@@ -752,7 +785,7 @@ Gary Whitlock: There's a blank contractor pass in there. I'm not giving it to yo
 
 Gary Whitlock: An hour ago you were on the visitor list. Now you're not. I can't tell which of those is the lie.
 
-+ [Forty-seven people on that ward say you should.]
++ [The people on that ward say you should.]
     Gary Whitlock: They do. And if I'm wrong about you, it lands on them. So I want better than a good sentence.
     -> lanyard_refused_out
 
@@ -767,6 +800,7 @@ Gary Whitlock: Sister Doyle on Ward Three's been signing agency staff in and out
 
 Gary Whitlock: Whether she opens it for you is between you and her.
 
+~ gary_leaving = true
 #exit_conversation
 ~ hub_quiet = true
 -> hub
@@ -780,6 +814,13 @@ Gary Whitlock: Whether she opens it for you is between you and her.
 -> defensive_hub
 
 === defensive_hub ===
+{gave_keycard and not radio_burn_heard and not cover_restored:
+    ~ radio_burn_heard = true
+    ~ hub_quiet = true
+    Narrator: Gary's radio crackles. Security control: a visitor claiming a booking, no booking on record. Anyone sees them, call it in.
+    Gary Whitlock: That'll be you, then.
+}
+-> gary_news ->
 {hub_quiet:
     ~ hub_quiet = false
 - else:
@@ -809,6 +850,7 @@ Gary Whitlock: Whether she opens it for you is between you and her.
 
 + [Fine.]
     Gary Whitlock: Fine.
+    ~ gary_leaving = true
     #exit_conversation
     ~ hub_quiet = true
     -> defensive_hub
@@ -846,7 +888,7 @@ Gary Whitlock: That's my filing cabinet.
 === accuse_gary ===
 Gary Whitlock: Say that again.
 
-Gary Whitlock: You think the affiliate is the bloke who sent seven emails begging them to close the hole.
+Gary Whitlock: You think the person who let them in is the bloke who sent seven emails begging the board to replace that box.
 
 Gary Whitlock: Have a think about that. Go on. I'll wait.
 
@@ -887,6 +929,7 @@ Gary Whitlock: Get out.
 // ===========================================
 
 === gary_waiting ===
+-> gary_news ->
 {gary_waiting_primed and not gave_keycard:
     {gary_trusts_player:
         Gary Whitlock: {&Card's still here. You know what you came in for. Just ask.|Still here. Still got it. Still yours when you want it.}
@@ -904,12 +947,42 @@ Gary Whitlock: Get out.
 + [Still nothing. I'll come back.]
     ~ gary_waiting_primed = false
     Gary Whitlock: Mm.
+    ~ gary_leaving = true
     #exit_conversation
     -> gary_waiting
 
 // ===========================================
 // RETURN VISITS
 // ===========================================
+
+=== gary_news ===
+{gary_leaving:
+    ~ gary_leaving = false
+    ->->
+}
+{
+- gave_keycard and ghost_clinical_cut and not gary_said_port17:
+    ~ gary_said_port17 = true
+    ~ hub_quiet = true
+    Gary Whitlock: Port seventeen. I've been through the patch log twice. Nobody logged that lead.
+- gave_keycard and ransom_decision_made and paid_ransom and not gary_said_decision:
+    ~ gary_said_decision = true
+    ~ hub_quiet = true
+    Gary Whitlock: I heard they paid. A hundred and fifty thousand, when the fix was eighty-five.
+- gave_keycard and ransom_decision_made and ghost_keys_used and not gary_said_decision:
+    ~ gary_said_decision = true
+    ~ hub_quiet = true
+    Gary Whitlock: The wards are coming back on keys the attackers handed over. Nobody paid. I'll be rebuilding every one of those servers.
+- gave_keycard and ransom_decision_made and not paid_ransom and not ghost_keys_used and not gary_said_decision:
+    ~ gary_said_decision = true
+    ~ hub_quiet = true
+    {ward_recovering:
+        Gary Whitlock: My offline keys checking their own drive, host by host. Wish I'd thought of that.
+    - else:
+        Gary Whitlock: They're restoring with my offline keys and nobody was paid. First time anyone's been glad I kept them.
+    }
+}
+->->
 
 === returning ===
 {cover_burned and not cover_restored and not gave_lanyard:

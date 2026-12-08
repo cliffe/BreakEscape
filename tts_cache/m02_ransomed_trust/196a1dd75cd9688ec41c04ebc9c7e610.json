@@ -1,0 +1,13 @@
+{
+  "key": "196a1dd75cd9688ec41c04ebc9c7e610",
+  "npc": "narrator",
+  "text": "He stops smiling.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T06:02:53Z"
+}

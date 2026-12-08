@@ -31,6 +31,7 @@ VAR bernie_vouched = false
 VAR gary_protected = false
 VAR insider_badge_id_found = false
 VAR inspected_asset_post = false
+VAR read_night_rota = false // Synced: the player has read the Security Office night rota (a second source for this post)
 VAR exposed_hospital = false
 VAR awaiting_ambush = false
 VAR mission_complete = false
@@ -74,11 +75,15 @@ Graham Reeves: Still here. What can I do for you?
 #set_global:reeves_known:true
 Narrator: He stands beside the comms relay, hands loosely clasped, like a man who has stood in exactly that spot for a very long time and doesn't mind.
 
-Graham Reeves: Evening. You'll be the consultant Dr Kim brought in.
+{cover_burned:
+    Graham Reeves: I gather there was some confusion about your booking. Sorted now, is it?
+- else:
+    Graham Reeves: You'll be the consultant Dr Kim brought in.
+}
 
 Graham Reeves: Graham Reeves, night security supervisor. I've the comms watch while the systems are down.
 
-Graham Reeves: Anything you want to send from that terminal comes through me first. Just process. It's a bad night for half a story getting out.
+Graham Reeves: Anything going out on that relay, I log it first. Just process.
 
 -> cover_hub
 
@@ -94,7 +99,7 @@ Graham Reeves: Anything you want to send from that terminal comes through me fir
 // this post. Without it the player can only probe, and he deflects.
 // Playtest loop round 1 (A10): the number comes only from Ghost's log (flag 4), and the
 // post log must be read too; cover_burned keeps him from being taken before his call.
-+ {cover_burned and insider_badge_id_found and inspected_asset_post and not insider_identified} [Ghost's log names badge SC-4471. That's this post's badge.]
++ {cover_burned and insider_badge_id_found and (inspected_asset_post or read_night_rota or reeves_safe_opened) and not insider_identified} [Ghost's log names badge SC-4471. That's this post's badge.]
     -> name_him
 
 // Round 1 (A10): feeds the red herring. He points at Val, and he lies.
@@ -110,14 +115,13 @@ Graham Reeves: Anything you want to send from that terminal comes through me fir
     Graham Reeves: You've been in Val's office. I'd put that back where you found it.
     -> cover_hub
 
-+ {insider_badge_id_found and not inspected_asset_post and not asked_badge} [What badge number do you carry on this post?]
++ {insider_badge_id_found and not inspected_asset_post and not read_night_rota and not reeves_safe_opened and not insider_identified and not asked_badge} [SC-4471. Whose badge is that?]
     ~ asked_badge = true
-    Graham Reeves: The one security issued me, same as everybody's. Why do you ask?
-    Graham Reeves: If it's badge numbers you're after, Officer Okonkwo keeps the rota. She's very thorough.
+    Narrator: He doesn't look at the relay. He looks at the door.
+    Graham Reeves: I couldn't tell you. Officer Okonkwo keeps the rota, badge numbers and all.
     -> cover_hub
 
 + [Nothing for now.]
-    Graham Reeves: Of course. I'll be here.
     Graham Reeves: Do get those wards back, won't you. People are relying on it.
     #exit_conversation
     -> DONE
@@ -125,9 +129,9 @@ Graham Reeves: Anything you want to send from that terminal comes through me fir
 === cover_guarding ===
 ~ asked_guarding = true
 
-Graham Reeves: The relay, principally. It's the only line out of this building that still works.
+Graham Reeves: The relay, principally. It's the only line to the region that still works.
 
-Graham Reeves: The danger tonight is the press getting half of it. People fill the gaps with whatever frightens them most.
+Graham Reeves: Ambulance diverts, transfers, the other trusts, the press office. It all goes through that box tonight, so somebody stands by it.
 
 Graham Reeves: So what leaves this room is the whole picture, or nothing at all.
 
@@ -174,11 +178,9 @@ Graham Reeves: If somebody wanted to make a person disappear tonight, they would
 === confrontation ===
 Narrator: You say the badge number out loud. SC-4471. The fire drill nobody scheduled.
 
-Narrator: The courteous expression switches off, cleanly, like a lamp.
+Narrator: He stops smiling.
 
 Graham Reeves: So you did the work.
-
-Graham Reeves: Good. Otherwise I'd have sat here another six hours being helpful, and that's far more tiring than this.
 
 {cover_burned:
     -> confrontation_the_call
@@ -188,22 +190,19 @@ Graham Reeves: Good. Otherwise I'd have sat here another six hours being helpful
 === confrontation_the_call ===
 Narrator: He tilts his head at the wall phone.
 
-Graham Reeves: You'll want to ask about the telephone. #delivery: lightly
-
-Graham Reeves: I rang control from that phone and told them there was no consultant booked. That was all. Eleven words.
+Graham Reeves: I rang control from that phone and told them there was no consultant booked. That was all.
 
 Graham Reeves: No violence. Nothing anyone could charge me with. I removed your standing.
 
 Graham Reeves: Someone with no standing spends the night explaining themselves in corridors instead of reading logs.
 
 {insider_method_confirmed:
-    Graham Reeves: You've read their note about it, haven't you. "Better at this than we pay him to be."
-    Graham Reeves: I did rather enjoy that.
+    Graham Reeves: You'll have read what they wrote about me. The method was mine. I offered it.
 }
 
 * [It cost me twenty minutes.]
-    Graham Reeves: Twenty minutes. On a twelve-hour generator.
-    Graham Reeves: That's the scale I work in. Nobody ever notices the twenty minutes. That's why it works.
+    Graham Reeves: Twenty minutes, with the fuel running down.
+    Graham Reeves: Nobody writes up twenty minutes lost to a mix-up. That's why it works.
     -> confrontation_why
 
 * [You've stood here all night being helpful, after you'd sabotaged me.]
@@ -212,38 +211,34 @@ Graham Reeves: Someone with no standing spends the night explaining themselves i
     -> confrontation_why
 
 * {bernie_vouched} [It didn't work. Bernie put her own name against mine.]
-    Narrator: For the first time, something crosses his face that he hasn't chosen.
+    Narrator: For the first time tonight, he looks surprised.
     Graham Reeves: ...Bernadette did that.
-    Graham Reeves: Six months, and she never once made me sign her book. I took that for laziness.
-    Graham Reeves: It appears it was manners.
+    Graham Reeves: All those nights, and she never once made me sign her book. I took that for laziness.
     -> confrontation_why
 
 === confrontation_why ===
-Graham Reeves: You want to know why. They always want to know why.
-
 * [You held the door open for people who put a ward on generators.]
     Graham Reeves: I held a door open. Be precise about that. Everyone in this building held one, and none of them will be asked about it.
     -> monologue_1
 
-* [Six months on this post and you sold it. What did they pay you?]
-    Graham Reeves: Ask the second question first next time. It's the one you actually want answered.
+* [You've held this post since the summer and you sold it.]
     -> monologue_1
 
-* [I don't need why. I need you away from that terminal.]
+* [I don't need why. I need you away from that relay.]
     Graham Reeves: You'll get the why anyway. It's the only part of this I'm here for.
     -> monologue_1
 
 === monologue_1 ===
 Graham Reeves: Money. That's the first guess, always.
 
-Graham Reeves: Do you know what this hospital pays a night supervisor to hold a building full of sick people together, ten till six?
+Graham Reeves: Do you know what this hospital pays a night supervisor to hold a building full of sick people together?
 
-Graham Reeves: Less than the catering for the meeting where they cut Gary Whitlock's budget. I carried the trays out afterwards.
+Graham Reeves: Not enough to be listened to. Gary Whitlock asked all summer for a backup server, and I stood outside that boardroom while they noted it.
 
 Graham Reeves: I raised the servers too. I've been raising things since the day I arrived. I was told to mind my post.
 
 * [Being ignored doesn't give you licence.]
-    Graham Reeves: No. Licences are what people with titles issue each other.
+    Graham Reeves: No. I didn't ask for one.
     -> monologue_2
 
 * [So they came along and listened.]
@@ -251,20 +246,13 @@ Graham Reeves: I raised the servers too. I've been raising things since the day 
     -> monologue_2
 
 * [Gary was ignored too. He wrote seven emails. He didn't do this.]
-    Graham Reeves: No. He wrote his seven emails and waited to be listened to. In a fortnight they'll sack him for it.
-    Graham Reeves: That's not a counter-argument. That's my closing statement.
+    Graham Reeves: No. He wrote his seven emails and waited to be listened to. In a day or two they'll sack him for it.
     -> monologue_2
 
 === monologue_2 ===
 Graham Reeves: "Recruited" is the word everyone reaches for. They agreed with me. That's all.
 
-Graham Reeves: And look at what I did. I confirmed a window. I walked two men through a lobby during a drill. I made one telephone call.
-
-Graham Reeves: The deferred patch, the scanner over the servers: every one of those was decided by somebody with a title, in daylight, with minutes taken.
-
-Graham Reeves: They built it. I only stopped it being invisible.
-
-Narrator: His hand settles near the lanyard at his collar.
+Graham Reeves: The board built it. I only stopped it being invisible.
 
 -> confrontation_choice
 
@@ -293,9 +281,9 @@ Graham Reeves: No fuss. Good.
 
 Graham Reeves: I told them a fuss was beneath the point.
 
-Graham Reeves: The point is that nobody in this sector can ever say they didn't know. Give it a year. You'll see it in the budgets.
+Graham Reeves: The point is that nobody in this sector can say they didn't know.
 
-Narrator: He offers his wrists without being asked. Whatever else he is, he came to work tonight ready to be caught.
+Narrator: He offers his wrists without being asked.
 
 {gary_protected:
     Graham Reeves: The IT lad. Whitlock.
@@ -314,9 +302,9 @@ Graham Reeves: Publish it?
 
 Graham Reeves: Then publish all of it. My name against the board's, same paragraph, same size type.
 
-Graham Reeves: Let the readers decide which of us they're angrier at. I suspect it won't be me. That's the whole thesis.
+Graham Reeves: Let the readers decide which of us they're angrier at. I suspect it won't be me.
 
-Narrator: You log his identity into the SAFETYNET evidence package. He doesn't resist when backup takes the door.
+Narrator: You log his name into the evidence package. He stays where he is.
 
 #set_global:reeves_stance:public
 #set_global:insider_confronted:true
@@ -331,7 +319,7 @@ Graham Reeves: Straight to the agency. Cleaner.
 
 Graham Reeves: Fewer chances for either of us to say something we actually mean.
 
-Narrator: You signal SAFETYNET. Reeves sits at the boardroom table, folds his hands, and waits like a man who thinks he's already won the argument.
+Narrator: You signal SAFETYNET. Reeves sits at the boardroom table, folds his hands, and waits.
 
 #set_global:reeves_stance:handover
 #set_global:insider_confronted:true
@@ -341,11 +329,9 @@ Narrator: You signal SAFETYNET. Reeves sits at the boardroom table, folds his ha
 
 === choice_hostile ===
 ~ insider_confronted = true
-Narrator: He steps back from the terminal.
+Narrator: He steps back from the relay.
 
 Graham Reeves: Then we're past talking.
-
-Graham Reeves: Everyone always is. Right up until the lights go out.
 
 #hostile:night_security_supervisor
 #set_global:reeves_stance:hostile
@@ -364,17 +350,17 @@ Graham Reeves: Everyone always is. Right up until the lights go out.
 ~ insider_confronted = true
 #set_global:insider_confronted:true
 #set_global:insider_ambushed:true
-{exposed_hospital:
-    Narrator: Your transmission clears the relay. Behind you, unhurried, the courteous supervisor steps between you and the door.
+{cover_friendly:
+    Narrator: You close the relay. Behind you, unhurried, Graham Reeves steps between you and the door.
 - else:
-    Narrator: You close the terminal without sending anything. Behind you, unhurried, the courteous supervisor steps between you and the door.
+    Narrator: You close the relay. Behind you, unhurried, a man in a plain suit, who has stood by the relay all night, steps between you and the door.
 }
 
-Graham Reeves: I'm sorry. I can't let you leave believing that was only careless budgeting.
+Graham Reeves: You'd have left here thinking it was careless budgeting. It wasn't.
 
 Graham Reeves: I'm the man who made sure it ran on schedule. Badge SC-4471. A fire drill six weeks ago that facilities never called.
 
-Graham Reeves: And the telephone call, which I imagine cost you a good deal of your evening.
+Graham Reeves: And the telephone call, which I imagine cost you a good deal of your night.
 
 // Round 2: one reply for the player before he goes. Every answer ends the same way.
 * [You won't get far.]
@@ -384,8 +370,6 @@ Graham Reeves: And the telephone call, which I imagine cost you a good deal of y
 * [Say nothing.]
     Graham Reeves: That's fair. I'd have nothing to say to me either.
 -
-Graham Reeves: You should have looked harder.
-
 Narrator: You move half a second too late. He's through the door, and by the time you reach the corridor it's empty.
 
 #set_global:insider_asset_escaped:true

@@ -1,0 +1,21 @@
+{
+  "key": "4b69ca56256672c650bfdfb5d05ad9d4",
+  "npc": "ghost",
+  "text": "Thirty-one hospitals before this one. Every one of them paid, and told nobody.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:54:28Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/4b69ca56256672c650bfdfb5d05ad9d4.mp3",
+    "clean_md5": "c0a858399a8b13688db5ff44c75a081c",
+    "baked_md5": "bef650aa079c33d18d8338bde701bf10",
+    "baked": "2026-12-06"
+  }
+}

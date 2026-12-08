@@ -1,0 +1,19 @@
+{
+ "globals": {
+  "backdoor_fully_exploited": true, "ransom_decision_made": true, "restore_aftermath_shown": true,
+  "slow_path_window_open": true, "paid_ransom": false, "ward_recovering": false,
+  "bed2_arrested": true, "bed2_back": true, "bed2_arrest_known_at_decision": false, "bed2_warning_seen": false,
+  "bed4_manually_stabilised": false, "patient_bed4_deceased": true
+ },
+ "steps": [
+  { "note": "r9b: escrow chosen before flag 4, then the arrest. No Bed 2 death. Bed 4 was not bagged and died." },
+  { "talk": "press", "picks": ["step away"] },
+  { "said": [
+    "Renal: one dialysis line failing",
+    "Ward 3 Bed 4: died",
+    "Ward 3 Bed 2: post-arrest, holding"
+   ],
+   "notSaid": ["Bed 2: died", "failing on paper obs", "SAFETYNET"] },
+  { "maxRun": 9 }
+ ]
+}

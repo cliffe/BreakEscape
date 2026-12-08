@@ -1,0 +1,16 @@
+{
+ "globals": { "backdoor_fully_exploited": true, "ransom_decision_made": true, "paid_ransom": true, "ward_recovering": true, "restore_aftermath_shown": true },
+ "steps": [
+  { "note": "Ransom paid: Bay B line only." },
+  { "talk": "press", "picks": ["step away"] },
+  { "said": ["WARD STATUS · Bay B: 1 died before monitoring returned, family present · 1 stable on returned monitoring"], "notSaid": ["Renal", "Bed 4", "Bed 2", "SAFETYNET"] },
+  { "note": "Inside the first minute after the choice: held for the ward report." },
+  { "set": { "restore_aftermath_shown": false } },
+  { "talk": "press", "reload": "wipe", "picks": ["step away"] },
+  { "said": ["INCIDENT STATEMENT ON HOLD", "taking a report from every ward"], "notSaid": ["WARD STATUS ·", "[choice] Send it", "SAFETYNET"] },
+  { "note": "Locked before the incident gate: no ward-status block." },
+  { "set": { "ransom_decision_made": false, "paid_ransom": false } },
+  { "talk": "press", "reload": "wipe", "picks": ["step away"] },
+  { "said": ["INCIDENT STATEMENT ON HOLD", "incident desk has logged no restore"], "notSaid": ["WARD STATUS", "SAFETYNET"] }
+ ]
+}

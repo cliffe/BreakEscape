@@ -277,3 +277,17 @@ test('mailClient.doneClosesClient: Done after a landing leaves the client; by de
         scene.cleanup();
     }
 });
+
+test('fixSingleOptions (E3): the param reaches the composer; absent, SAFETYNET opens as before', () => {
+    let o = open({ fixSingleOptions: true });
+    o.scene.openCompose();
+    assert.equal(o.scene.composer.opts.fixSingleOptions, true);
+    // One contact, so To is fixed text with the option and a select without it.
+    assert.equal(o.host.querySelector('select.mail-compose-to'), null);
+    o.scene.cleanup();
+    o = open();
+    o.scene.openCompose();
+    assert.equal(o.scene.composer.opts.fixSingleOptions, false);
+    assert.ok(o.host.querySelector('select.mail-compose-to'));
+    o.scene.cleanup();
+});

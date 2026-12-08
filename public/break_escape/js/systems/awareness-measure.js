@@ -88,7 +88,11 @@ export function buildBlock(result, ctx = {}) {
     };
 }
 
-/** A phish counts as caught on Report, Delete or Verify (as the scorer's phishCaught). */
+/**
+ * A phish counts as caught on Report, Delete or Verify. This is the scorer's default phishCaught,
+ * not a headline narrowed by outcome.messageCaughtVerdicts (scoring.headlineUsesCaughtVerdicts):
+ * discrimination() does not apply that map, so stored records keep their meaning.
+ */
 const CAUGHT = new Set(['report', 'delete', 'verify']);
 /** A genuine item is a false alarm on Report or Delete (as the scorer's falseAlarms). Verify is not. */
 const FALSE_ALARM = new Set(['report', 'delete']);

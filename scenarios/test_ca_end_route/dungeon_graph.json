@@ -1,0 +1,10 @@
+{
+  "scenario": "test_ca_end_route",
+  "start_room": "ep_room",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

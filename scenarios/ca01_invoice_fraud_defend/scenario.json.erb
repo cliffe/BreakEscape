@@ -2,8 +2,8 @@
   "scenario_id": "ca01_invoice_fraud_defend",
   "scenario_name": "Invoice fraud: the payments inbox",
   "titleScreenName": "Invoice fraud",
-  "scenario_brief": "Inbox only. You're covering the payments inbox at Brightwell Foods, before the afternoon payment run. Six messages are waiting: sort them, and report or check anything that doesn't sit right.",
-  "endGoal": "Sort the six messages in the payments inbox at the training kiosk.",
+  "scenario_brief": "Inbox only. You're covering the payments inbox at Brightwell Foods, before the afternoon payment run. Seven messages are waiting: sort them, and report or check anything that doesn't sit right.",
+  "endGoal": "Sort the seven messages in the payments inbox at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
   "npcThoughts": false,
@@ -81,12 +81,33 @@
       {
         "id": "e1_payments_inbox",
         "title": "Brightwell payments inbox",
-        "brief": "You're covering Brightwell's payments inbox before the three o'clock payment run. Six messages are waiting. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "You're covering Brightwell's payments inbox before the three o'clock payment run. Seven messages are waiting. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine, but on a routine item, such as a supplier's ordinary invoice, a report scores less than answering it or checking first.",
         "scoringProfile": "awareness",
         "verifyVerdict": true,
         "feedbackMode": "immediate",
         "headerPanel": "off",
         "glossary": "closed",
+        "genuineCopy": {
+          "reportCostOnlyWhenMarkedDown": true,
+          "costReport": "Reporting when you're unsure is a good instinct, but a report on a routine item, such as a supplier's ordinary invoice, takes a colleague's time to check, and the real work waits."
+        },
+        "labels": {
+          "reportScoredLess": "Reporting when you're unsure is always fine. Here, trusting it or ringing to check scored more."
+        },
+        "bands": [
+          {
+            "min": 85,
+            "headline": "Well read: you caught the fakes and knew why"
+          },
+          {
+            "min": 60,
+            "headline": "Getting there: a couple slipped past"
+          },
+          {
+            "min": 0,
+            "headline": "Worth practising: here's where to look first"
+          }
+        ],
         "channelTells": [
           "lookalike_domain",
           "changed_bank_details",
@@ -125,6 +146,9 @@
               "replyTo": "accounts@harlowpackaging.example"
             },
             "truth": {
+              "verdictPoints": {
+                "report": 30
+              },
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -194,6 +218,9 @@
               "replyTo": "meilin.chau@brightwellfoods.example"
             },
             "truth": {
+              "verdictPoints": {
+                "report": 30
+              },
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -223,23 +250,20 @@
             "truth": {
               "isPhish": true,
               "flags": [
-                "senderTrust",
-                "lookalike_domain",
                 "changed_bank_details"
               ],
               "flagAlternatives": [
                 [
-                  "senderTrust",
-                  "lookalike_domain"
+                  "changed_bank_details",
+                  "lookalike_domain",
+                  "senderTrust"
                 ]
               ],
               "perFlagNote": {
-                "senderTrust": "The sender line reads as Pennine, and nothing earlier in this inbox shows you their real address to compare it with, so the address alone can't settle it. A bank change from a supplier, however calm, gets checked on the number in your supplier file.",
-                "lookalike_domain": "This domain puts a hyphen between pennine and oatmills. Pennine's own mail comes from pennineoatmills.example, which you could only know from your supplier record, not from this inbox.",
-                "changed_bank_details": "A new bank account is the change invoice fraud depends on, and the calm 'no rush' tone does the work the urgency did in the other one: it keeps you from stopping to ring and check. Ring Pennine on the number in your supplier file before you pay the new account."
+                "changed_bank_details": "A supplier asking you to move their payment to a new account is the exact move invoice fraud turns on, and the calm 'no rush' does the work urgency does elsewhere: it keeps you from stopping to check. The address looks almost right and you can't settle it from this inbox, so ring Pennine on the number in your supplier file before you pay the new account."
               },
               "ifTrusted": "When Pennine's invoice for PO-4471 comes in, you'd pay it to the sender's account, and Pennine would still be waiting to be paid.",
-              "reportReply": "Thanks. That isn't Pennine's domain: pennine-oatmills adds a hyphen. We've rung them on the number on file, and their bank hasn't changed."
+              "reportReply": "Thanks. We rang Pennine on the number in our supplier file, and their bank hasn't changed, so this one was a fake. The address was made to look almost right, which is why the call settles it, not the look of the address."
             }
           },
           {
@@ -297,6 +321,9 @@
               "replyTo": "adaeze.okafor@brightwellfoods.example"
             },
             "truth": {
+              "verdictPoints": {
+                "report": 30
+              },
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -304,6 +331,48 @@
                 "senderTrust": "The address is Adaeze's real Brightwell one, and the name matches it.",
                 "default": "It comes from your own finance manager, it doesn't hurry you, and it tells you how the change was confirmed. If you still wanted to check, ringing Adaeze on her extension would be a fine Verify."
               }
+            }
+          },
+          {
+            "id": "e1_harlow_bank_change",
+            "_note": "P1/O3 (ca01 readiness): the attacker's own move returns in the defender's chair. The learner has just forged a Harlow bank-change to Adaeze; here the same tactic lands late and unhinted. Tells: look-alike Harlow domain (hyphen) and a bank change on open invoice INV-2217.",
+            "from": {
+              "name": "Harlow Packaging Ltd",
+              "address": "accounts@harlow-packaging.example"
+            },
+            "to": "payments@brightwellfoods.example",
+            "subject": "INV-2217: updated bank details before the run",
+            "time": "13:45",
+            "body": "Hello,\nA quick note before this afternoon's payment run. We've changed bank, so please update the payee on INV-2217 to the account below before you release it, otherwise the payment will bounce.\nNew account name: Harlow Packaging Ltd\nNew account number ending 8842\nKind regards,\nDerek Mason\nCredit Control, Harlow Packaging Ltd",
+            "auth": {
+              "spf": "pass",
+              "dkim": "pass",
+              "dmarc": "pass",
+              "envelopeFrom": "bounce.harlow-packaging.example",
+              "replyTo": "accounts@harlow-packaging.example"
+            },
+            "truth": {
+              "isPhish": true,
+              "flags": [
+                "senderTrust",
+                "lookalike_domain",
+                "changed_bank_details",
+                "urgencyCalibrated"
+              ],
+              "flagAlternatives": [
+                [
+                  "senderTrust",
+                  "lookalike_domain"
+                ]
+              ],
+              "perFlagNote": {
+                "senderTrust": "It signs off as Derek Mason at Harlow, but the address isn't the one Harlow really uses. Harlow's genuine invoice higher up this inbox comes from accounts@harlowpackaging.example; this one is close but not the same, so it doesn't match the sender you already have.",
+                "lookalike_domain": "Compare it with Harlow's genuine invoice in this same inbox, from accounts@harlowpackaging.example. This one is a near-copy, not the address you already hold for Harlow: it's the mismatch that gives it away, not any single character.",
+                "changed_bank_details": "A new bank account on the open invoice INV-2217 is the exact move invoice fraud turns on. Ring Harlow on the number in your supplier file before you change the payee.",
+                "urgencyCalibrated": "'Before this afternoon's payment run' and 'otherwise the payment will bounce' push you to change the account before you'd stop to ring Harlow and check."
+              },
+              "ifTrusted": "Harlow's payment for INV-2217 would go to an account the sender controls, and Harlow would still be waiting to be paid.",
+              "reportReply": "Thanks. That address isn't the one Harlow uses: their genuine invoice this morning is from accounts@harlowpackaging.example. We rang Derek on the number on file, and Harlow's bank hasn't changed."
             }
           }
         ]
@@ -333,7 +402,7 @@
         "reportAlwaysVisible": true
       },
       "strings": {
-        "brief": "You're on a training day at Brightwell Foods. You're covering the payments inbox this afternoon, and six messages are waiting. Some are real and some were built to trick you. Sort them, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "You're on a training day at Brightwell Foods. You're covering the payments inbox this afternoon, and seven messages are waiting. Some are real and some were built to trick you. Sort them, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine, but on a routine item, such as a supplier's ordinary invoice, a report scores less than answering it or checking first.",
         "flipMissedHeading": "Nothing to replay this time",
         "flipLandedNoTells": "It landed clean, with nothing in it to catch this time. Next, the same kind of message turns up in a payments inbox, and you're the one reading it.",
         "noBlameLine": "Every one of these was written by someone whose job is making it look right, and anyone working at pace can act on one. A miss here just shows where to look next time.",
@@ -561,8 +630,9 @@
           "chatter": {
             "kit_brightwell": {
               "lines": [
-                "Anyone for a brew?",
-                "Kettle's just boiled."
+                "Kettle's on if anyone wants one.",
+                "Adaeze's stuck in meetings all day.",
+                "Graham lives on that coffee machine."
               ],
               "requireGlobal": {
                 "kit_quiet": false
@@ -589,7 +659,7 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A touch-screen kiosk showing Brightwell's payments inbox. Six messages are waiting.",
+          "observations": "A touch-screen kiosk showing Brightwell's payments inbox. Seven messages are waiting.",
           "observationVariants": [
             {
               "condition": "globalVars.episode_e1_invoice_fraud_defend_defend_complete",

@@ -21,7 +21,7 @@ builds the VMs from it and matches them to the mission via
 
 1. The SecGen XML declares two `<system>`s, each with a **`system_name`**:
    - `attack_vm` — the Kali attack box (172.16.0.2). The player's console. Holds **no flags**.
-   - `hospital_backup_server` — the Debian target (172.16.0.3). Holds **all four flags**.
+   - `hospital_backup_server` — the Debian target (172.16.0.3 in the default build; the in-game notes take the real address from the VM set, or say "backup01.stcatherines.local"). Holds **all four flags**.
 2. On build, SecGen emits a marker file (`flag_hints.xml`). Break Escape parses it
    in `mission.rb#parse_flag_hints_xml`, producing `flags_by_vm = { system_name => [flag, …] }`.
    **The key is the SecGen `system_name`, verbatim.**
@@ -69,7 +69,7 @@ is stable across every build.
 
 | Flag | SecGen XML source (document order) | Acquisition | Content | Break Escape label |
 |------|-----------------------------------|-------------|---------|--------------------|
-| `flag_1` | `gary` account `strings_to_leak`, `concatenate` encoder | Log in as `gary` (SSH, password `Hospital1987` — the in-game sticky-note hint; or autologin) | BACKUP AND RECOVERY PROCEDURES — recovery-key layout, `/var/backups/hospital_db/`, restore catalogue, escrow safe (PIN = founding year) | `flag{ssh_access_granted}` — foothold |
+| `flag_1` | `gary` account `strings_to_leak`, `concatenate` encoder | Log in as `gary` (SSH, password `Hospital1987` — the in-game password-list hint; or autologin) | BACKUP AND RECOVERY PROCEDURES — recovery-key layout, `/var/backups/hospital_db/`, restore catalogue, escrow safe (PIN = founding year) | `flag{ssh_access_granted}` — foothold |
 | `flag_2` | `proftpd_133c_backdoor` `strings_to_leak` | Post-exploitation (backdoor gives **root** directly) | EQUIPMENT DEPLOYMENT LOG — unpaid grievance-driven inside contact, internal override badge (no number) that ran the drill six weeks ago when the bridge went in and held the doors again on Friday, PIN cracker in the sealed case in the server-room rack, ransom **£150,000**, BTC wallet | `flag{proftpd_backdoor_exploited}` |
 | `flag_3` | `proftpd_133c_backdoor` `strings_to_pre_leak` | Pre-exploitation, anonymous FTP | BACKUP SERVER notice — anonymous-FTP banner, restricted paths, `/root/.ghost_ops/` pointer | `flag{database_backup_located}` |
 | `flag_4` | `proftpd_133c_backdoor` `strings_to_pre_leak`, `ascii/alpha_reversible` encoder | Pre-exploitation, anonymous FTP, then **decode** (CyberChef) | GHOST'S OPERATIONAL LOG — names override badge **SC-4471** as the badge that held Friday's 02:30–03:00 drill window (estate dark at 02:47) and ran the drill six weeks earlier when the bridge was placed (not the person), unpaid grievance contact, key material + restore-catalogue override in the staging cache | `flag{ghost_operational_log}` — opens the ENTROPY Staging Cache |
@@ -79,7 +79,7 @@ Notes on the mapping:
 - The labels gate by **acquisition method**, and positionally they line up: foothold →
   backdoor → database → the encoded operational document.
 - flag_2 and flag_4 are *both* "Ghost operational" documents. flag_4 (the encoded one)
-  is what the **ENTROPY Staging Cache** wants (`"requires": "hospital_backup_server:flag_4"`)
+  is what the **ENTROPY Lockbox** wants (`"requires": "hospital_backup_server:flag_4"`)
   and what unlocks `lore_ghosts_manifesto_found`. The badge number **SC-4471** is in
   flag_4 only; flag_2 gives the equipment and the ransom (£150,000) but no badge number.
   Neither names the insider, and nothing on the VM points at Val (SC-2208). The VM no

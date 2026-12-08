@@ -229,6 +229,15 @@ module BreakEscape
       assert_equal 1, @game.player_state['room_states']['lab']['objects_added'].count { |o| o['id'] == 'tagged_thing' }
     end
 
+    test "a repeated remove_object for the same scenario item succeeds and records it once" do
+      note = { 'type' => 'notes', 'name' => 'Slip', 'id' => 'visitor_slip', 'takeable' => true, 'readable' => true }
+      @game.scenario_data = { 'startRoom' => 'lab', 'rooms' => { 'lab' => { 'objects' => [note.dup], 'npcs' => [] } } }
+      @game.player_state['unlockedRooms'] = ['lab']
+      assert @game.remove_item_from_room!('lab', 'visitor_slip')
+      assert @game.remove_item_from_room!('lab', 'visitor_slip')
+      assert_equal ['visitor_slip'], @game.player_state['room_states']['lab']['objects_removed']
+    end
+
     test "player drop is refused for an item the player does not hold or that is not droppable" do
       @game.scenario_data = { 'startRoom' => 'lab', 'rooms' => { 'lab' => { 'objects' => [], 'npcs' => [] } } }
       @game.player_state['unlockedRooms'] = ['lab']
@@ -1561,6 +1570,63 @@ module BreakEscape
       refute check.call({ 'type' => 'keycard', 'id' => 'kevin_park_held_1', 'name' => 'Server Room Keycard',
                           'opens_lock' => 'server_keycard' }), 'an unlisted item'
       refute check.call('not a hash'), 'a malformed entry'
+    end
+
+    # Game#replays_credits? (the server twin of load-gates.js willReplayCredits)
+    def credits_game(objectives, concluded: true)
+      @game.mission_concluded_at = concluded ? Time.current : nil
+      @game.scenario_data = { 'startRoom' => 'reception', 'rooms' => {}, 'objectives' => objectives }
+      # A real concluded row has its conclusion aim completed (legacy rule 2 of run_concluded?).
+      if concluded
+        @game.player_state['objectivesState'] = { 'aims' => { 'finish' => { 'status' => 'completed' } }, 'tasks' => {} }
+      end
+      @game
+    end
+
+    def conclusion_aim(screen)
+      { 'aimId' => 'finish', 'missionConclusion' => true, 'conclusionScreen' => screen }
+    end
+
+    test 'replays_credits? is true for a concluded game whose conclusion aim ends on bond_visualiser' do
+      assert credits_game([conclusion_aim({ 'type' => 'bond_visualiser' })]).replays_credits?
+    end
+
+    test 'replays_credits? is false when the game is not concluded' do
+      refute credits_game([conclusion_aim({ 'type' => 'bond_visualiser' })], concluded: false).replays_credits?
+    end
+
+    test 'replays_credits? is false for other screen types' do
+      %w[success end_screen].each do |type|
+        refute credits_game([conclusion_aim({ 'type' => type })]).replays_credits?, type
+      end
+    end
+
+    test 'replays_credits? is false when objectives are nil or a Hash' do
+      refute credits_game(nil).replays_credits?
+      refute credits_game({ 'aimId' => 'finish', 'missionConclusion' => true }).replays_credits?
+    end
+
+    test 'replays_credits? is false when scenario_data is not a Hash' do
+      @game.mission_concluded_at = Time.current
+      @game.scenario_data = nil
+      refute @game.replays_credits?
+    end
+
+    test 'replays_credits? skips an aim that is a String' do
+      refute credits_game(['finish']).replays_credits?
+      assert credits_game(['finish', conclusion_aim({ 'type' => 'bond_visualiser' })]).replays_credits?
+    end
+
+    test 'replays_credits? is false when conclusionScreen is a String or has no type' do
+      refute credits_game([conclusion_aim('bond_visualiser')]).replays_credits?
+      refute credits_game([conclusion_aim({ 'title' => 'The end' })]).replays_credits?
+      refute credits_game([conclusion_aim(nil)]).replays_credits?
+    end
+
+    test 'replays_credits? reads the first conclusion aim, past a non-conclusion aim listed before it' do
+      other = { 'aimId' => 'side', 'conclusionScreen' => { 'type' => 'bond_visualiser' } }
+      assert credits_game([other, conclusion_aim({ 'type' => 'bond_visualiser' })]).replays_credits?
+      refute credits_game([other, conclusion_aim({ 'type' => 'success' })]).replays_credits?
     end
   end
 end

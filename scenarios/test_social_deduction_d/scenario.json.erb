@@ -220,6 +220,9 @@
     "network_isolated": true,
     "backup_restore_initiated": false,
     "backup_recovery_source": "",
+    "kiosk_alert": false,
+    "kiosk_hold": false,
+    "kiosk_alert_seen": false,
     "recovery_eta_hours": 0,
     "backup_reinfected": false,
     "ded_d_steward_influence": 0,
@@ -1579,6 +1582,18 @@
           ],
           "minigameData": {
             "consoleTitle": "NIGHT TRAIN // LOST DEVICE BACKUP",
+            "changedMessage": "The kiosk has changed. Read the line again, then confirm.",
+            "headerLines": [
+              {
+                "text": "CONDUCTOR'S ALERT: A handset in carriage 3 is flagged as stolen. Restores are logged.",
+                "tone": "danger",
+                "condition": "globalVars.kiosk_alert"
+              }
+            ],
+            "confirmBlockedWhen": {
+              "condition": "globalVars.kiosk_hold",
+              "message": "Kiosk busy with the guard's check. Try again in a moment."
+            },
             "backupRecoverySources": [
               {
                 "id": "seat_3b_backup",
@@ -1590,6 +1605,19 @@
                 "bullets": [
                   "One backup on file, from carriage 3."
                 ],
+                "confirmNote": "One backup, restored once.",
+                "variants": [
+                  {
+                    "condition": "globalVars.kiosk_alert",
+                    "addBullets": [
+                      "The conductor has flagged this handset. Restoring it will be on the log."
+                    ],
+                    "confirmNote": "One backup, restored once, and the conductor will see it.",
+                    "setsGlobal": {
+                      "kiosk_alert_seen": true
+                    }
+                  }
+                ],
                 "outcomeHeader": "BACKUP RESTORED",
                 "outcomeStatus": "HANDSET RECORD RESTORED",
                 "outcomeBullets": [
@@ -1599,6 +1627,102 @@
               }
             ]
           }
+        },
+        {
+          "id": "d_sw_alert_on",
+          "type": "notes",
+          "name": "kiosk kiosk_alert ON",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 5,
+            "y": 4
+          },
+          "observations": "A test switch plate. Sets kiosk_alert to true.",
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "kiosk_alert",
+              "value": true
+            },
+            {
+              "type": "hint",
+              "title": "Test switch",
+              "message": "kiosk_alert = true"
+            }
+          ]
+        },
+        {
+          "id": "d_sw_alert_off",
+          "type": "notes",
+          "name": "kiosk kiosk_alert OFF",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 6,
+            "y": 4
+          },
+          "observations": "A test switch plate. Sets kiosk_alert to false.",
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "kiosk_alert",
+              "value": false
+            },
+            {
+              "type": "hint",
+              "title": "Test switch",
+              "message": "kiosk_alert = false"
+            }
+          ]
+        },
+        {
+          "id": "d_sw_hold_on",
+          "type": "notes",
+          "name": "kiosk kiosk_hold ON",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "observations": "A test switch plate. Sets kiosk_hold to true.",
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "kiosk_hold",
+              "value": true
+            },
+            {
+              "type": "hint",
+              "title": "Test switch",
+              "message": "kiosk_hold = true"
+            }
+          ]
+        },
+        {
+          "id": "d_sw_hold_off",
+          "type": "notes",
+          "name": "kiosk kiosk_hold OFF",
+          "takeable": false,
+          "readable": false,
+          "position": {
+            "x": 8,
+            "y": 4
+          },
+          "observations": "A test switch plate. Sets kiosk_hold to false.",
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "kiosk_hold",
+              "value": false
+            },
+            {
+              "type": "hint",
+              "title": "Test switch",
+              "message": "kiosk_hold = false"
+            }
+          ]
         },
         {
           "id": "d_door4",

@@ -28,6 +28,7 @@ VAR victoria_fate = "" // Synced scenario global: Sterling's fate (recruited/arr
 VAR usb_seen = false
 VAR lore_directive_found = false
 VAR roster_seen = false
+VAR ffion_said_zero_day = false // Synced scenario global (A14): set when Ffion has used the name Zero Day, so the training-programmes choice only appears once the player has heard it
 // Pass 4 synced globals. receptionist_ko: she noticed the empty front desk (fix 2).
 // clone_call_done: set when the night-transition scene plays, so from then on it
 // is night (fix 3); mission_phase flips while the player is still in her room.
@@ -35,6 +36,12 @@ VAR roster_seen = false
 VAR receptionist_ko = false
 VAR clone_call_done = false
 VAR guard_told_safetynet = false
+// Slice 3 (B2.2-B2.4): Terry walks out to her, the alert and her clock. All synced scenario globals.
+VAR sterling_alerted = false // Synced scenario global
+VAR terry_to_sterling = false // Synced scenario global
+VAR sterling_clock_armed = false // Synced scenario global
+VAR sterling_gone = false // Synced scenario global
+VAR guard_knocked_out = false // Synced scenario global
 // Pass 5 blind (B-11): synced. Has the player met the name Sable (briefing topic,
 // transaction log, distcc call)? Only then does the player say it to her face.
 VAR sable_named = false
@@ -88,6 +95,12 @@ VAR cloner_deflection = ""
 #speaker:victoria_sterling
 { victoria_fate == "ko":
     -> out_cold
+}
+{ sterling_gone and victoria_fate == "":
+    Narrator: She's already through the door.
+    ~ idle_quiet = true
+    #exit_conversation
+    -> idle
 }
 // Re-entry guard: once her fate is decided the confrontation never replays.
 { victoria_fate != "" and victoria_fate != "ko":
@@ -165,11 +178,11 @@ Victoria Sterling: Competent is cheap. That's not why you're here.
     # influence_increased
     Victoria Sterling: "Real impact." Good. Let's talk about what that means.
     -> philosophy_intro
-* [I've heard Zero Day's training programmes are... unconventional.]
+* {ffion_said_zero_day} [I've heard Zero Day's training programmes are... unconventional.]
     ~ victoria_influence = victoria_influence + 5
     # influence_increased
     ~ victoria_suspicious = victoria_suspicious + 5
-    Victoria Sterling: Unconventional. That's the polite word. Sit down and I'll tell you the other one.
+    Victoria Sterling: Unconventional. That's the polite word for it.
     -> philosophy_intro
 
 === philosophy_intro ===
@@ -189,7 +202,7 @@ Victoria Sterling: You find a hole and do the decent thing. The vendor sits on i
 * [Researchers deserve fair pay for what they find.]
     ~ victoria_influence = victoria_influence + 15
     # influence_increased
-    Victoria Sterling: Good. You'd be amazed how many people choke on that sentence.
+    Victoria Sterling: Good. Most candidates choke on that sentence.
     -> market_efficiency_pitch
 * [This sounds like you're advocating selling vulnerabilities.]
     ~ victoria_influence = victoria_influence - 5
@@ -229,7 +242,10 @@ Victoria Sterling: What matters is who knows first, and who pays them for knowin
     // Pass 2 blind fixes: the old "Go on." / "What else?" / "Ask." read as filler.
     Victoria Sterling: {&What else would you like to know?|There's a board behind me, if you've run out of questions.|Ask. I'll tell you if it's above your pay grade.}
 }
-+ {not topic_zero_day_philosophy} [What is Zero Day actually for?]
+// R1 fix (M6): the name Zero Day is only offered once Ffion has said it; otherwise the same topic is asked without it.
++ {not topic_zero_day_philosophy && ffion_said_zero_day} [What is Zero Day actually for?]
+    -> zero_day_philosophy
++ {not topic_zero_day_philosophy && not ffion_said_zero_day} [What is the training network actually for?]
     -> zero_day_philosophy
 + {not topic_ethics} [Can I ask about the ethics of it?]
     -> ethics_discussion
@@ -278,13 +294,13 @@ Victoria Sterling: We find it, we price it, and we find the somebody.
 * [And what do the buyers do with these exploits?]
     ~ victoria_influence = victoria_influence + 5
     # influence_increased
-    Victoria Sterling: Everyone asks that in their first week. Nobody asks it in their second.
+    Victoria Sterling: That's up to them. I sell the vulnerability. I don't follow it home.
     -> moral_rationalization
 * [And you don't care what the buyers do? That's wilful ignorance.]
     ~ victoria_influence = victoria_influence - 10
     # influence_decreased
     ~ victoria_suspicious = victoria_suspicious + 10
-    Victoria Sterling: Wilful. Yes. It's the only kind of ignorance worth paying for.
+    Victoria Sterling: Wilful, yes. I'd rather not know what they do with it.
     { victoria_suspicious >= 10 and not suspicion_warned:
         ~ suspicion_warned = true
         Narrator: Her smile stays exactly where it was. Her eyes don't. A recruit wouldn't have said that.
@@ -347,12 +363,12 @@ Narrator: She waits. When you don't fill the silence, she does.
 ~ victoria_influence = victoria_influence + 10
 # influence_increased
 Victoria Sterling: Most people draw it wherever they stop understanding the work.
-Victoria Sterling: I don't make holes. I find them, and I'm honest about the invoice.
+Victoria Sterling: I don't make the holes. I find them and put a price on them.
 -> hub
 
 === ethics_response_pragmatic ===
 #speaker:victoria_sterling
-Victoria Sterling: Good. Indignation is cheap, and it pays nobody's rent.
+Victoria Sterling: Good. Then we'll get on.
 ~ victoria_influence = victoria_influence + 10
 # influence_increased
 ~ victoria_trusts_player = true
@@ -426,7 +442,7 @@ Narrator: You get up and go to the board, close to Victoria.
         Victoria Sterling: The training lab. Have a look.
     }
 }
-Narrator: The cloner in your pocket starts reading her card. Custom keys: you'll need Darkside afterwards, and that takes about thirty seconds. Keep her talking while it reads.
+Narrator: The cloner in your pocket starts reading her card. Custom keys, so Darkside comes after, about thirty seconds. Stay close and keep her talking.
 ~ rfid_clone_started = true
 -> clone_rfid_distraction
 
@@ -479,7 +495,7 @@ Narrator: Back at the board. The cloner finds her card again and starts a fresh 
 // asked_lab_* flags survive a reload). This sticky fallback keeps the knot from ever
 // running dry, however many reloads land mid-read.
 + [What do the students find hardest?]
-    Victoria Sterling: Patience. They want root in the first minute. The good ones wait.
+    Victoria Sterling: Patience. They want root in the first minute. The ones who last learn to wait.
     -> clone_check_1
 
 === clone_check_1 ===
@@ -543,14 +559,14 @@ Victoria Sterling: You ask questions like someone taking notes. I like that in s
 }
 // Pass 2 blind fixes: "Nearly there. Keep her talking." read as a game prompt.
 Narrator: Against your leg, the cloner is still working. A few seconds more.
-* [Skills are cheap. Knowing where to sell them isn't.]
+* [Anyone can find a hole. Knowing who'll pay for it is rarer.]
     ~ cloner_deflection = "flattery"
     #set_global:cloner_deflection:flattery
     ~ victoria_influence = victoria_influence + 10
     # influence_increased
     Victoria Sterling: Exactly. Which is why my researchers are paid like surgeons.
     -> clone_complete
-* [This lab can't have been cheap to build.]
+* [This lab must have cost a fortune to build.]
     ~ cloner_deflection = "diagram"
     #set_global:cloner_deflection:diagram
     Narrator: Your eyes stay on the network diagram.
@@ -612,18 +628,18 @@ Victoria Sterling: That's enough philosophy for one afternoon. The programme sta
     Victoria Sterling: Good. I'll have the enrolment details sent over.
     -> meeting_end
 * [Let me think it over.]
-    Victoria Sterling: Do. The good ones always want a night on it.
+    Victoria Sterling: Do. Sleep on it.
     -> meeting_end
 * [Thanks for being straight with me.]
     ~ victoria_influence = victoria_influence + 5
     # influence_increased
-    Victoria Sterling: I'm always straight with people. It's the cheapest way to be believed.
+    Victoria Sterling: I'm always straight with people. It saves time.
     -> meeting_end
 
 === meeting_end ===
 #speaker:victoria_sterling
 // The guard joke holds: she never learnt his name (m03_npc_terry_mott.ink ask_victoria).
-Victoria Sterling: Have a look round on your way out. Reception, the main hallway. Not the executive wing. The guard gets territorial.
+Victoria Sterling: Stay out of the executive wing on your way out. The guard gets territorial.
 { victoria_trusts_player:
     Victoria Sterling: Off the record, you didn't flinch once. People who don't flinch do well here.
 }
@@ -641,7 +657,11 @@ Narrator: Her phone buzzes. She glances at it, then at the door, and the meeting
     -> confrontation_decision
 }
 #display:victoria-neutral
-Narrator: Victoria is standing by the window. Coat on, a slim bag over one shoulder. She has been waiting for you.
+{ sterling_alerted:
+    Narrator: Victoria is standing by the window, coat on, a slim bag over one shoulder, car keys in her hand. She was on her way out.
+- else:
+    Narrator: Victoria is standing by the window. Coat on, a slim bag over one shoulder. She has been waiting for you.
+}
 Victoria Sterling: You came back after hours. Recruits don't do that.
 // One read-back of the afternoon (cycle 3, D4-2). Since D3-21 every player reaches
 // the night with a test answer, so branches below the test could never play. Order:
@@ -649,7 +669,7 @@ Victoria Sterling: You came back after hours. Recruits don't do that.
 // the end of the afternoon, a rude one, then the player's own answer to her test.
 // The goodbye stance adds one line only where it sharpens the "sold" line.
 { receptionist_ko:
-    Victoria Sterling: Nor do they leave my receptionist on her own floor. She can't remember your face. I can.
+    Victoria Sterling: Nor do they leave my receptionist on her own floor.
 - else:
   {
   - read_dropped:
@@ -667,7 +687,7 @@ Victoria Sterling: You came back after hours. Recruits don't do that.
         Victoria Sterling: And you told me this was exactly the work you'd been looking for. I believed you. That's the part I mind.
     }
   - victoria_test_answer == "hedged":
-    Victoria Sterling: Report it and bill them anyway, you said. I took that for greed. It was a conscience keeping its options open.
+    Victoria Sterling: Report it and bill them anyway, you said. I took that for greed. I was wrong.
   - else:
     // Only after a reload or a chat closed before the test.
     Victoria Sterling: You were very easy to like this afternoon. That should have worried me sooner.
@@ -688,9 +708,16 @@ Victoria Sterling: You came back after hours. Recruits don't do that.
     }
 }
 // Pass 4 (fix 6): telling her own guard costs the player the question.
-{ guard_told_safetynet:
+{
+- terry_to_sterling and sterling_alerted and guard_told_safetynet:
+    Victoria Sterling: And my night guard came to see me earlier, terribly excited. SAFETYNET, he said. I expect he promised you he wouldn't.
+    Victoria Sterling: So let's not perform the part where I'm surprised. Say what you came to say.
+- guard_told_safetynet and not terry_to_sterling and not guard_knocked_out:
     Victoria Sterling: And my night guard rang me earlier, terribly excited. SAFETYNET, he said. I expect he promised you he wouldn't.
     Victoria Sterling: So let's not perform the part where I'm surprised. Say what you came to say.
+- terry_to_sterling and sterling_alerted and not guard_told_safetynet:
+    Victoria Sterling: Terry says I sent you for some files. I didn't.
+    Victoria Sterling: So let's not perform the part where I'm surprised. Who are you with?
 - else:
     Victoria Sterling: So let's not perform the part where I'm surprised. Who are you with?
 }
@@ -700,15 +727,15 @@ Victoria Sterling: You came back after hours. Recruits don't do that.
     -> the_reckoning
 * {not (sable_named or transaction_log_read or revelation_heard)} [SAFETYNET. And I've read your approvals.]
     ~ victoria_night_opened = true
-    Victoria Sterling: Then you've read more than my accountant. He'll be disappointed.
+    Victoria Sterling: Then you know what I sell. Go on.
     -> the_reckoning
 * [St. Catherine's Hospital. Your ProFTPD exploit. People died on that ward.]
     ~ victoria_night_opened = true
     ~ came_via_hospital = true
     Victoria Sterling: I sold a vulnerability. What a buyer builds with it is a buyer's problem.
     Victoria Sterling: Your Ghost liked to tell people they wrote that exploit themselves. They bought it from me, hospital premium and all.
-    ++ [Forty per cent extra for a hospital. You priced the bodies in.]
-        Victoria Sterling: I priced the urgency in. Hospitals pay fast, and they pay quietly. That isn't cruelty. It's arithmetic.
+    ++ [A premium for a hospital. You priced the bodies in.]
+        Victoria Sterling: I priced the urgency in. Hospitals pay fast, and they pay quietly. I didn't do it to be cruel.
         -> the_reckoning
 * {usb_seen or lore_directive_found or roster_seen} [I've been through your office{sable_named or transaction_log_read or revelation_heard:, Sable}. Your desk. Your files.]
     ~ victoria_night_opened = true
@@ -722,10 +749,10 @@ Victoria Sterling: You came back after hours. Recruits don't do that.
 #speaker:victoria_sterling
 #display:victoria-neutral
 Victoria Sterling: You want the confession. The tears for the ward.
-Victoria Sterling: I read what that ward cost, down to the number. It changed nothing I believe.
+Victoria Sterling: I read what that ward cost, down to the number. It didn't change my mind.
 // D4-14: on the St. Catherine's route she has just made this defence.
 { not came_via_hospital:
-    Victoria Sterling: Vulnerabilities are facts. Someone will always sell the facts. Better a professional who logs the sale than a criminal who doesn't.
+    Victoria Sterling: Someone was always going to sell it. I keep better records.
 }
 + [That's the story you tell yourself so you can sleep.]
     Victoria Sterling: I sleep perfectly. That's the part people like you can never forgive.
@@ -773,7 +800,7 @@ Victoria Sterling: So decide what you actually want from the next thirty seconds
 === confrontation_decision ===
 ~ victoria_decision_reached = true
 // P1: the deal needs the drive from her desk. Without it she declines once.
-+ {usb_seen or lore_directive_found} [I have your Phase 2 directive. Give me the Architect and I'll fight for a deal. Not immunity. #ending_check]
++ {usb_seen or lore_directive_found} [Work for us from inside. Feed us Phase 2, stay out of a cell. #ending_check]
     -> confrontation_recruit
 + {not (usb_seen or lore_directive_found) and not recruit_refused} [Work for us.]
     -> recruit_declined
@@ -782,9 +809,14 @@ Victoria Sterling: So decide what you actually want from the next thirty seconds
 + [Go. I've got what I need off your servers. You're just the signature now. #ending_check]
     -> confrontation_escape
 // Only while something optional is still open (whiteboard, roster, the drive once found, Danny).
-+ {(night_explored and not whiteboard_decoded) or (exec_wing_night and (not roster_decoded or danny_fate == "")) or ((usb_seen or lore_directive_found) and not directive_decoded)} [Not yet. There's something I want to finish first.]
++ {(night_explored and not whiteboard_decoded) or (exec_wing_night and not roster_decoded) or danny_fate == "" or ((usb_seen or lore_directive_found) and not directive_decoded)} [Not yet. There's something I want to finish first.]
     ~ confront_held = true
-    Narrator: Sterling hasn't left.
+    {
+    - sterling_clock_armed:
+        Narrator: Sterling checks her watch. Her car is waiting.
+    - else:
+        Narrator: Sterling hasn't left.
+    }
     ~ idle_quiet = true
     #exit_conversation
     -> idle
@@ -798,8 +830,12 @@ Victoria Sterling: Still one move. Choose it.
 
 === confrontation_recruit ===
 #speaker:victoria_sterling
-Victoria Sterling: Not immunity. At least you're honest.
-Victoria Sterling: Then you already have the what. I'm the when.
+Victoria Sterling: A desk instead of a cell. Fine.
+{ danny_fate == "protected":
+    // R1 fix (M5): she only knows the player has met him, not what he said to SAFETYNET.
+    Victoria Sterling: And Foster. Whatever he's told you, he keeps quiet now, or I'm no use to you.
+}
+Victoria Sterling: You know about Phase 2, so you have the what. I'm the when.
 Narrator: She lets the bag slide off her shoulder onto the desk.
 Victoria Sterling: I don't have the Architect's name. Nobody does. But I have the comms protocol, the rails the money moves on, and the Phase 2 window.
 Victoria Sterling: The window opens in weeks. Some of what they bought from me is already installed.
@@ -816,6 +852,7 @@ Victoria Sterling: You didn't move me. You're simply a better bet than a shallow
 Narrator: You put yourself between Victoria and the door. She measures the distance, the odds, and lets the bag drop.
 Victoria Sterling: You understand this stops nothing. I'm a desk. They'll have it filled by Monday. #delivery: quietly
 Victoria Sterling: The evidence is real. The name is real. And none of it reaches the Architect. Enjoy the paperwork.
+Narrator: Two of ours come up the stairs for her.
 ~ victoria_fate = "arrested"
 #set_global:victoria_fate:arrested
 #complete_task:victoria_choice_made
@@ -840,9 +877,15 @@ Narrator: She's past you and gone before the lift doors settle.
 // Pass 5 (P1-26): synced so HaX's "she won't engage" hint shows only once seen.
 #set_global:sterling_on_call_seen:true
 // Pass 2 blind fixes: the long asterisk cue is narration now.
-Narrator: Sterling is on the phone by the window, her back to the door, voice low.
-Victoria Sterling: No. Not tonight. I said I'd deal with it myself.
-Narrator: She doesn't seem to have heard you come in. You ease back out before she turns round.
+{ sterling_alerted:
+    Narrator: Sterling's on the phone, packing her laptop into a slim bag.
+    Victoria Sterling: Keep the car out front. I'll be down when I'm finished here.
+    Narrator: She hasn't seen you. You step back out.
+- else:
+    Narrator: Sterling is on the phone by the window, her back to the door, voice low.
+    Victoria Sterling: No. Not tonight. I said I'd deal with it myself.
+    Narrator: She doesn't seem to have heard you come in. You ease back out before she turns round.
+}
 ~ idle_quiet = true
 #exit_conversation
 -> idle
@@ -880,11 +923,23 @@ Narrator: She's out cold. Whatever she knows, she isn't saying it tonight.
         { victoria_fate != "":
             Narrator: Sterling has nothing more to say to you.
         - else:
-            { night_confrontation_ready:
-                Narrator: Sterling hasn't left.
+            {
+            - sterling_gone:
+                Narrator: The room's empty.
+            - night_confrontation_ready:
+                {
+                - sterling_clock_armed:
+                    Narrator: Sterling checks her watch. Her car is waiting.
+                - else:
+                    Narrator: Sterling hasn't left.
+                }
             - else:
                 { clone_call_done:
-                    Narrator: Sterling's still on the phone, her back to the door.
+                    { sterling_alerted:
+                        Narrator: Sterling's still on the phone. Her laptop's gone from the table.
+                    - else:
+                        Narrator: Sterling's still on the phone, her back to the door.
+                    }
                 - else:
                     Victoria Sterling: Was there something else?
                 }
@@ -892,7 +947,7 @@ Narrator: She's out cold. Whatever she knows, she isn't saying it tonight.
         }
     }
 }
-+ {victoria_fate == "" and night_confrontation_ready} [Sterling. We need to talk.]
++ {victoria_fate == "" and night_confrontation_ready and not sterling_gone} [Sterling. We need to talk.]
     -> nighttime_confrontation
 + {victoria_fate == "" and not night_confrontation_ready and not victoria_card_cloned and not clone_call_done} [Sorry. One more question.]
     -> start
@@ -900,6 +955,10 @@ Narrator: She's out cold. Whatever she knows, she isn't saying it tonight.
     -> start
 + {victoria_fate == "" and not night_confrontation_ready and clone_call_done} [Look in on Sterling]
     -> start
++ {sterling_gone and victoria_fate == ""} [Leave]
+    ~ idle_quiet = true
+    #exit_conversation
+    -> idle
 + {victoria_fate == "ko"} [She's out cold. Leave her.]
     Narrator: You leave her where she fell.
     ~ idle_quiet = true

@@ -204,6 +204,8 @@ export class ConsequenceSandboxMinigame extends SocialOverlayScene {
         });
         card.appendChild(this.confirmButton);
         try { heading.focus(); } catch (e) { /* focus is a nicety */ }
+        // E2c: the result heading is scrolled to the top of the view, so the mark and reason are never below the fold.
+        try { heading.scrollIntoView?.({ block: 'start' }); } catch (e) { /* scrolling is a nicety */ }
     }
 
     _tallyText() {

@@ -15,6 +15,7 @@ VAR kit_defend_done = false
 VAR kit_caught = false
 VAR kit_key_caught = false
 VAR kit_ca04_host_said = false
+VAR ca04_sent_diary = false
 VAR hub_quiet = false
 
 === start ===
@@ -25,9 +26,12 @@ VAR hub_quiet = false
     ~ hub_quiet = false
 - else:
     { kit_defend_done && not kit_ca04_host_said:
+        { ca04_sent_diary:
+            Thandiwe Moyo: Your own email only asked Tomás for a diary, so there was nothing in it for him to pay. The emails that work mention her trip and ask for money.
+        }
         { kit_key_caught:
             { kit_caught:
-                Thandiwe Moyo: You checked it before it moved, so the money stayed put and the account that email named got nothing.
+                Thandiwe Moyo: In Tomás's seat you checked the payment email before any money moved, so the account it named got nothing.
             - else:
                 Thandiwe Moyo: You held the payment that mattered, so nothing left. A couple of the others are worth a second look in the debrief.
             }

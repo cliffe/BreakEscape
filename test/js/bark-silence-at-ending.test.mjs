@@ -13,7 +13,7 @@ const dir = mkdtempSync(join(tmpdir(), 'bark-silence-'));
 writeFileSync(join(dir, 'policy.mjs'), readFileSync(join(js, 'systems/bark-release-policy.js'), 'utf8'));
 writeFileSync(join(dir, 'npc-barks.mjs'), `
 import { releaseHeldBarks as realRelease } from './policy.mjs';
-const releaseHeldBarks = (q, o) => realRelease(q, { ...o, gapMs: 5, voiceCapMs: 5, pauseMs: 0 });
+const releaseHeldBarks = (q, o) => realRelease(q, { ...o, gapMs: 5, voiceCapMs: 5, pauseMs: 0, sleep: (ms) => (globalThis.__sleep || ((n) => new Promise(r => setTimeout(r, n))))(ms) });
 const ASSETS_PATH = '', overlayDepth = () => 0, displayDashes = (s) => s;
 const workstationPopupOpen = () => false, phoneThreadOpenFor = () => false, openPhoneThread = () => null, threadTextKey = () => '';
 const dialogLayerOpen = () => false;
@@ -87,15 +87,26 @@ test('new barks are refused for the rest of the session', async () => {
 
 test('a release already running when the ending starts shows nothing further', async () => {
   const s = system();
-  hold(true);
-  for (const t of ['a', 'b', 'c']) s.showBark({ npcId: 'n', text: t });
-  hold(false);
-  const draining = s.drainDeferredBarks();
-  await wait(0);
-  s.silence();
-  await draining;
-  assert.ok(s.rendered.length <= 1, `rendered ${s.rendered}`);
-  assert.equal(s.deferredBarkQueue.length, 0);
+  // The gap between barks is a gate the test opens, not a wall-clock timer, so machine load
+  // cannot let the second bark through before silence() runs.
+  let openGap;
+  const gap = new Promise(r => { openGap = r; });
+  globalThis.__sleep = () => gap;
+  try {
+    hold(true);
+    for (const t of ['a', 'b', 'c']) s.showBark({ npcId: 'n', text: t });
+    hold(false);
+    const draining = s.drainDeferredBarks();
+    for (let i = 0; i < 50 && s.rendered.length < 1; i++) await Promise.resolve();   // first bark shown, release now waiting on the gap
+    assert.deepEqual(s.rendered, ['a']);
+    s.silence();
+    openGap();
+    await draining;
+    assert.deepEqual(s.rendered, ['a']);
+    assert.equal(s.deferredBarkQueue.length, 0);
+  } finally {
+    delete globalThis.__sleep;
+  }
 });
 
 test('bond-visualiser opens with missionOver call silence; an ordinary open does not', () => {

@@ -1,0 +1,21 @@
+{
+  "key": "ea81715708f5f61120c5cc2dc3f04acc",
+  "npc": "ghost",
+  "text": "That does me nearly as much good as the money would have.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:54:04Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/ea81715708f5f61120c5cc2dc3f04acc.mp3",
+    "clean_md5": "08f92c7d78b2f78f167c088bc6e70948",
+    "baked_md5": "54ce2dacc2df4f98b2fcb11ffd67d8e8",
+    "baked": "2026-12-06"
+  }
+}

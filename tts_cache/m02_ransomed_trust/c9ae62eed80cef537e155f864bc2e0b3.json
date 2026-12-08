@@ -1,0 +1,13 @@
+{
+  "key": "c9ae62eed80cef537e155f864bc2e0b3",
+  "npc": "ward_nurse",
+  "text": "Mrs Hargreaves is gone. Don't say anything. Just finish it.",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:58:14Z"
+}

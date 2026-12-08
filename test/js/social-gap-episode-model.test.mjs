@@ -178,7 +178,7 @@ test('childLaunch: stages with no child give null; unknown stage gives null', ()
 test('childLaunch tolerates a missing attack and defend block', () => {
     assert.deepEqual(M.childLaunch({}, 'osint').params, { siteIds: [] });
     assert.deepEqual(M.childLaunch({}, 'build').params, { landingPageId: null, targetId: null });
-    assert.deepEqual(M.childLaunch({}, 'write'), { kind: 'mail', sceneType: 'mail-client', params: { accountIds: [], defaultAccount: null, maxSends: 1 } });
+    assert.deepEqual(M.childLaunch({}, 'write'), { kind: 'mail', sceneType: 'mail-client', params: { accountIds: [], defaultAccount: null, maxSends: 1, fixSingleOptions: true } });
     assert.deepEqual(M.childLaunch({}, 'defend').options, { triageSetId: null, conclusionTaskId: null });
     assert.deepEqual(M.childLaunch(null, 'mfa').params, { pushes: [], approvesAt: null, mode: 'attacker' });
 });

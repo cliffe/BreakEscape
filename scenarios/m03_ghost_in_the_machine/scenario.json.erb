@@ -30,9 +30,13 @@ end
 #              m02's invoice reads "TOTAL: $55,000 (15% ENTROPY discount applied)",
 #              so the line items are the discounted prices (pass 2 blind fixes 2)
 #   attack   - Friday 15 November 2024, 02:47; ransom GBP 150,000 in Bitcoin
-#   deaths   - m02 always ends with at least one dead (1, 2, 5 or 6, by the
-#              player's recovery choice), so m03 never states a count and its
-#              lines hold for a single death as well as many
+#   deaths   - m02 now ends with 1 to 5 dead: paid 1, Ghost's keys 1, combined 2,
+#              offline keys 3 to 5 (Mr Pryce bagged 3 or 4, not bagged 4 or 5).
+#              The briefing's carried-over recap states the count (it says "at
+#              least" for the offline route because Mrs Hargreaves's death is not
+#              exported). Everywhere else m03 states no count, so its lines hold
+#              for one death as well as many.
+#              test/js/m02-carryover-counts.test.mjs pins the recap to m02.
 #   zdlink   - m02's link to Zero Day is the boardroom-safe invoice (or, if the
 #              player never found it, analysts tracing it "after you left").
 #              m02's Ghost log named an insider badge, NOT the seller, so m03
@@ -51,12 +55,11 @@ whiteboard_message_encoded = rot13("NIGHT TEAM: CATALOGUE STAYS IN THE WALL SAFE
 client_roster_content = "ZERO DAY: ACTIVE CLIENT ROSTER (export)\n- GHOST / Ransomware Incorporated: healthcare package, DELIVERED. Target selected for client: St. Catherine's, from the 214-site survey\n- OBSIDIAN: ransomware deployment, Q4 pricing sent\n- VORTEX: credential harvesting\n- CRITICAL MASS: grid storage / BMS access, Phase 2 priority\n- ECLIPSE: industrial espionage"
 client_roster_hex = hex_encode(client_roster_content)
 
-architect_directive = "PHASE 2 -- INFRASTRUCTURE.\nZero Day supplies. Critical Mass executes.\nPriority one: grid storage and substation control (BMS, SCADA). Priority two: hospitals on generator when the grid drops.\nThe window opens within weeks. Winter.\nSt. Catherine's was the proof of concept. Either they paid, or they buried people. Both fund us; both teach the next client.\n-- The Architect"
+architect_directive = "PHASE 2 -- INFRASTRUCTURE.\nZero Day supplies. Critical Mass executes.\nPriority one: grid storage and substation control (BMS, SCADA). Priority two: hospitals on generator when the grid drops.\nThe window opens within weeks. Winter.\nSt. Catherine's was the proof of concept. The next buyers have seen it work.\n-- The Architect"
 architect_directive_double = base64_encode(rot13(architect_directive))
 
-lore_fragment_1 = "ZERO DAY: A BRIEF HISTORY (internal -- not for day staff)\n\nWhiteHat Security Services: founded 2010 by Victoria Sterling. Legitimate pentest firm. Still is, on the ground floor.\n\nThe research division is the other thing. It stopped reporting what it found to vendors and started selling it -- first quietly, then as a marketplace. Cell name: Zero Day Syndicate. Cell lead: 0day (identity held).\n\nSterling runs the front and the sales floor under the sign-off name SABLE. She answers to 0day and, above him, the Architect.\n\nHouse line: 'Every vulnerability we sell proves security was already broken. We just got paid for the honesty.'"
-
-lore_fragment_2 = "Q4 2024 EXPLOIT CATALOGUE (internal)\n\nPremium tier:\n- ProFTPD 1.3.3c source backdoor: $25,000 (healthcare premium +40% applied)\n- Apache Struts2 RCE: $18,000\n- Windows SMBv3 RCE: $45,000\n\nStandard tier:\n- distcc 2.x remote exec (CVE-2004-2687): $3,200 (legacy estates)\n- Assorted SQLi vectors: $800-$2,400\n\nNote: healthcare buyers carry a 40% premium. They pay fast and they pay quietly.\n\nSOLD: ProFTPD package to GHOST (Ransomware Incorporated), inv. ZDS-2024-0847. Target: St. Catherine's Regional Medical Centre. Approved: SABLE.\n\nRESERVED, NOT FOR OPEN SALE (Phase 2): building-management and substation-control access packages, held for CRITICAL MASS. Release on the Architect's word."
+lore_fragment_1 = "ZERO DAY: NIGHT TEAM INDUCTION (internal -- not for day staff)\n\nRead this before your first night shift.\n\nWhiteHat Security Services: founded 2010 by Victoria Sterling. Legitimate pentest firm. Still is, on the ground floor.\n\nThe research division is the other thing. It stopped reporting what it found to vendors and started selling it -- first quietly, then as a marketplace. Cell name: Zero Day Syndicate. Cell lead: 0day (identity held).\n\nSterling runs the front and the sales floor under the sign-off name SABLE. She answers to 0day and, above him, the Architect.\n\nTarget surveys are drawn up in the office across the corridor from hers. Healthcare site list: survey job ZD-S-214."
+lore_fragment_2 = "Q4 2024 ACCESS KIT CATALOGUE (internal)\n\nThe bugs are old and public. What we sell is the working kit and the list of who still runs it.\n\nPremium tier (kit plus live target list):\n- ProFTPD 1.3.3c access kit: $25,000 (healthcare premium +40% applied)\n- Apache Struts2 access kit: $18,000\n- Windows SMBv3 access kit: $45,000\n\nStandard tier:\n- distcc 2.x access kit (CVE-2004-2687, legacy estates): $3,200\n- Assorted SQLi target lists: $800-$2,400\n\nNote: healthcare buyers carry a 40% premium. They pay fast and they pay quietly.\n\nSOLD: ProFTPD kit and target list to GHOST (Ransomware Incorporated), inv. ZDS-2024-0847. Target: St. Catherine's Regional Medical Centre. Approved: SABLE.\n\nRESERVED, NOT FOR OPEN SALE (Phase 2): building-management and substation-control access packages, held for CRITICAL MASS. Release on the Architect's word."
 
 lore_fragment_3_encoded = architect_directive_double
 
@@ -64,8 +67,9 @@ lore_fragment_3_encoded = architect_directive_double
 # price_board_shift (SecGen caesar_shift encoder, shift_key pinned to the SAME value in
 # SecGen scenarios/break_escape/safetynet/m03_ghost_in_the_machine.xml). Sable moved it off
 # ROT13; the number is in her unsent email (exec office PC -> Base64), the one that also
-# carries the safe code. The runbook and HaX point at her mail. A 25-key shift can also be
-# brute-forced, which the lab sheet teaches as the fallback. Change both sides together.
+# carries the safe code. The Night Team Rota, the Training Lab Runbook and HaX point at her
+# mail. A 25-key shift can also be brute-forced, which the lab sheet teaches as the
+# fallback. Change both sides together.
 price_board_shift = 7
 
 # P3-2: the VM's flag-3 price list (SecGen only, in SECGEN_PROPOSED_m03_ghost_in_the_machine.xml)
@@ -77,7 +81,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
 
 %>
 {
-  "scenario_brief": "Somebody sold Ghost the way into St. Catherine's. The trail leads to WhiteHat Security, a respectable pentest firm with Zero Day Syndicate's exploit market running out of its back rooms. Walk in as a recruit, clone your way past the card readers, and come back after hours for their training network and the paper trail. Then decide what happens to the people who made that night possible.",
+  "scenario_brief": "Zero Day Syndicate sold Ghost the way into St. Catherine's, picked from a survey of 214 hospitals. One of the others is next. Zero Day runs its exploit market out of the back rooms of WhiteHat Security, a respectable pentest firm. Walk in as a recruit, clone your way past the card readers, and go after their training network and the paper trail. Find out which hospital is next, then decide what happens to the people who made that night possible.",
 
   "show_scenario_brief": "once",
 
@@ -201,17 +205,23 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           { "text": "STERLING'S NHS QUESTION: REPORT IT, THEN INVOICE, a conscience keeping its options open", "style": "entry", "condition": "globalVars.victoria_test_answer === 'hedged'" },
           { "text": "STERLING'S NHS QUESTION: ASKED WHAT THE BUYER WANTED IT FOR, she should have ended the interview there", "style": "entry", "condition": "globalVars.victoria_test_answer === 'asked'" },
           { "text": "VICTORIA STERLING: TURNED, a cold asset now, not a convert", "style": "entry", "condition": "globalVars.victoria_fate === 'recruited'" },
-          { "text": "VICTORIA STERLING: ARRESTED, marketplace seized, the name kept from The Architect", "style": "entry", "condition": "globalVars.victoria_fate === 'arrested'" },
-          { "text": "VICTORIA STERLING: ESCAPED, the evidence stayed, she didn't", "style": "entry", "condition": "globalVars.victoria_fate === 'escaped'" },
+          { "text": "VICTORIA STERLING: ARRESTED, marketplace seized; the trail stops short of the Architect", "style": "entry", "condition": "globalVars.victoria_fate === 'arrested'" },
+          { "text": "VICTORIA STERLING: ESCAPED, walked past you; the evidence stayed, she didn't", "style": "entry", "condition": "globalVars.victoria_fate === 'escaped' && globalVars.sterling_gone !== true" },
+          { "text": "VICTORIA STERLING: ESCAPED, warned, and gone before you reached her", "style": "entry", "condition": "globalVars.victoria_fate === 'escaped' && globalVars.sterling_gone === true" },
           { "text": "VICTORIA STERLING: NEUTRALISED, taken down on site", "style": "entry", "condition": "globalVars.victoria_fate === 'ko'" },
-          { "text": "DANNY FOSTER: PROTECTED, came in on his own, not charged", "style": "entry", "condition": "globalVars.danny_fate === 'protected' && globalVars.danny_ko !== true" },
-          { "text": "DANNY FOSTER: EXPOSED, named in full, charged alongside Zero Day", "style": "entry", "condition": "globalVars.danny_fate === 'exposed' && globalVars.danny_ko !== true" },
+          { "text": "DANNY FOSTER: PROTECTED, rang us himself, not charged", "style": "entry", "condition": "globalVars.danny_fate === 'protected' && globalVars.danny_ko !== true" },
+          { "text": "DANNY FOSTER: EXPOSED, charged alongside Sterling", "style": "entry", "condition": "globalVars.danny_fate === 'exposed' && globalVars.danny_ko !== true && globalVars.victoria_fate !== 'recruited' && globalVars.victoria_fate !== 'escaped'" },
+          { "text": "DANNY FOSTER: EXPOSED, charged; Sterling wasn't", "style": "entry", "condition": "globalVars.danny_fate === 'exposed' && globalVars.danny_ko !== true && globalVars.victoria_fate === 'recruited'" },
+          { "text": "DANNY FOSTER: EXPOSED, charged; alone in the dock", "style": "entry", "condition": "globalVars.danny_fate === 'exposed' && globalVars.danny_ko !== true && globalVars.victoria_fate === 'escaped'" },
           { "text": "DANNY FOSTER: LEFT TO CHOOSE, phone off, whereabouts unknown", "style": "warning", "condition": "globalVars.danny_fate === 'left' && globalVars.danny_ko !== true" },
           { "text": "DANNY FOSTER: TAKEN DOWN IN HIS OWN OFFICE", "style": "warning", "condition": "globalVars.danny_fate === 'ko'" },
           { "text": "DANNY FOSTER: KNOCKED OUT AFTER YOU'D SPOKEN, picked up in his office", "style": "warning", "condition": "globalVars.danny_ko === true && globalVars.danny_fate !== 'ko' && !!globalVars.danny_fate" },
-          { "text": "DANNY FOSTER: NEVER FOUND, his name is still in the recon files", "style": "warning", "condition": "!globalVars.danny_fate" },
-          { "text": "NINE MORE HOSPITALS ON THE SAME FTP BUILD: named by Foster, patched before the next job", "style": "entry", "condition": "globalVars.danny_named_sites === true" },
-          { "text": "THE NEXT HOSPITAL: somewhere on the 214-site survey, still running St. Catherine's build", "style": "warning", "condition": "globalVars.danny_named_sites !== true" },
+          { "text": "DANNY FOSTER: SEEN, NO DECISION, his name is still in the recon files", "style": "warning", "condition": "!globalVars.danny_fate && globalVars.danny_scene_opened === true" },
+          { "text": "DANNY FOSTER: NOT SEEN, his name is still in the recon files", "style": "warning", "condition": "!globalVars.danny_fate && globalVars.danny_scene_opened !== true" },
+          { "text": "NINE MORE HOSPITALS ON THE SAME FTP BUILD: named by Foster, patched before the next job", "style": "entry", "condition": "globalVars.danny_named_sites === true && globalVars.next_site_sold !== true" },
+          { "text": "THE NEXT HOSPITAL: SOLD LAST NIGHT, patched before use once Foster named the sites", "style": "entry", "condition": "globalVars.danny_named_sites === true && globalVars.next_site_sold === true" },
+          { "text": "THE NEXT HOSPITAL: SOLD LAST NIGHT, still unpatched, somewhere on the 214-site survey", "style": "warning", "condition": "globalVars.next_site_sold === true && globalVars.danny_named_sites !== true" },
+          { "text": "THE NEXT HOSPITAL: somewhere on the 214-site survey, still running St. Catherine's build", "style": "warning", "condition": "globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true" },
           { "text": "TERRY MOTT, NIGHT GUARD: KNOCKED OUT ON SHIFT", "style": "warning", "condition": "globalVars.guard_knocked_out === true" },
           { "text": "FFION REES, WHITEHAT RECEPTION: KNOCKED OUT AT HER OWN DESK", "style": "warning", "condition": "globalVars.receptionist_ko === true" },
           { "text": "WHITEHAT STAFF: SOMEONE STRUCK BY DAY", "style": "warning", "condition": "globalVars.wh_staff_attacked === true && !globalVars.zainab_ko && !globalVars.yusuf_ko" },
@@ -219,7 +229,14 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           { "text": "ZAINAB HUSSAIN AND YUSUF DEMIR, WHITEHAT STAFF: KNOCKED OUT BY DAY", "style": "warning", "condition": "globalVars.zainab_ko === true && globalVars.yusuf_ko === true" },
           { "text": "ZAINAB HUSSAIN, WHITEHAT STAFF: KNOCKED OUT BY DAY", "style": "warning", "condition": "globalVars.zainab_ko === true && globalVars.yusuf_ko !== true" },
           { "text": "YUSUF DEMIR, WHITEHAT STAFF: KNOCKED OUT BY DAY", "style": "warning", "condition": "globalVars.yusuf_ko === true && globalVars.zainab_ko !== true" },
-          { "text": "THE GUARD: LIED TO, AND BELIEVED", "style": "warning", "condition": "globalVars.guard_lie_believed === true && globalVars.guard_told_safetynet !== true && globalVars.guard_bribed !== true" },
+          { "text": "THE GUARD: LIED TO, AND BELIEVED", "style": "warning", "condition": "globalVars.guard_lie_believed === true && globalVars.terry_to_sterling !== true && globalVars.guard_told_safetynet !== true && globalVars.guard_bribed !== true && globalVars.guard_knocked_out !== true" },
+          { "text": "THE GUARD: LIED TO, AND WENT TO CHECK WITH STERLING", "style": "warning", "condition": "globalVars.terry_to_sterling === true && globalVars.guard_lie_believed !== true && globalVars.guard_told_safetynet !== true && globalVars.guard_bribed !== true && globalVars.guard_knocked_out !== true" },
+          { "text": "THE GUARD: LIED TO; YOU REACHED STERLING BEFORE HE COULD CHECK", "style": "warning", "condition": "globalVars.terry_to_sterling === true && globalVars.guard_lie_believed === true && globalVars.guard_told_safetynet !== true && globalVars.guard_bribed !== true && globalVars.guard_knocked_out !== true" },
+          { "text": "THE GUARD: PAID OFF, five hundred of ours in his pocket", "style": "warning", "condition": "globalVars.guard_bribed === true && globalVars.guard_knocked_out !== true" },
+          { "text": "THE GUARD: TOLD WHO YOU WERE", "style": "warning", "condition": "globalVars.guard_told_safetynet === true && globalVars.sterling_alerted !== true && globalVars.guard_bribed !== true && globalVars.guard_knocked_out !== true" },
+          { "text": "THE GUARD: TOLD WHO YOU WERE, AND WENT STRAIGHT TO STERLING", "style": "warning", "condition": "globalVars.guard_told_safetynet === true && globalVars.terry_to_sterling === true && globalVars.sterling_alerted === true && globalVars.guard_bribed !== true && globalVars.guard_knocked_out !== true" },
+          { "text": "THE GUARD: CAUGHT YOU, AND KNOWS YOUR FACE", "style": "warning", "condition": "globalVars.guard_detection_count !== 0 && globalVars.guard_lie_believed !== true && globalVars.terry_to_sterling !== true && globalVars.sterling_alerted !== true && globalVars.guard_told_safetynet !== true && globalVars.guard_bribed !== true && globalVars.guard_knocked_out !== true" },
+          { "text": "THE GUARD: CAUGHT YOU RUNNING, AND RADIOED STERLING", "style": "warning", "condition": "globalVars.sterling_alerted === true && globalVars.terry_to_sterling !== true && globalVars.guard_told_safetynet !== true && globalVars.guard_bribed !== true && globalVars.guard_knocked_out !== true" },
           { "text": "PERFECT STEALTH: past the night guard unseen, with no excuses and no bribes", "style": "entry", "condition": "globalVars.guard_detection_count === 0 && globalVars.exec_office_entered === true && globalVars.guard_knocked_out !== true && globalVars.guard_told_safetynet !== true && globalVars.guard_bribed !== true && globalVars.guard_challenged !== true" },
           { "text": "" },
           { "text": "THE ARCHITECT: identity still unknown. Phase 2 looms.", "style": "warning" },
@@ -243,14 +260,14 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     {
       "aimId": "act1_gain_access",
       "title": "Get Inside WhiteHat",
-      "description": "Your visitor pass gets you as far as reception. Get past the card reader and face to face with Victoria Sterling.",
+      "description": "Your visitor pass gets you in. The conference room reader wants a staff badge. Get past it and face to face with Victoria Sterling.",
       "status": "active",
       "order": 0,
       "tasks": [
         {
           "taskId": "clone_reception_badge",
           "title": "Find a way past the conference room's card reader",
-          "description": "Staff badges only beyond reception. Find a way through.",
+          "description": "The conference room door takes staff badges only. Find a way through.",
           "_comment": "Gate minor m1: completes when the conference door actually opens (unlock_room, so the emulate at the reader), not when the clone is saved. A receptionist KO does not complete it by itself (the room is still locked, so the server would refuse); the player picks up the dropped badge and opens the door, which completes it. The clone Save keeps its own feedback: reception_badge_cloned drives HaX's emulate hint and ticks copy_staff_badge.",
           "type": "unlock_room",
           "targetRoom": "conference_room_01",
@@ -260,7 +277,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "_comment": "Pass 5 blind (B-2): the reader refusal needs an on-screen cue, not only a phone text. HaX's door_unlock_attempt mapping on the conference reader unlocks this (toast and panel); closing_debrief completes it when clone_reception_badge completes (clone or KO). It opens on the first reader refusal (door_unlock_attempt) or when the briefing explains the cloner (cloner_explained). Optional.",
           "taskId": "copy_staff_badge",
           "title": "Copy the receptionist's staff badge with your cloner",
-          "description": "The reader wants a staff badge. The receptionist wears one on her lanyard, and the cloner reads a badge from arm's length. Stand close, talk to her and lean in by the lanyard.",
+          "description": "The reader wants a staff badge. The receptionist wears one, and your cloner copies a badge from a few centimetres.",
           "type": "custom",
           "status": "locked",
           "optional": true
@@ -275,8 +292,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
         },
         {
           "taskId": "clone_rfid_card",
-          "title": "Clone Victoria's keycard at her whiteboard",
-          "description": "Ask Victoria about the training lab on her whiteboard and keep her talking while the cloner reads her custom-key executive keycard. It's your route into the server room.",
+          "title": "Clone Sterling's executive keycard",
+          "description": "Her card opens the server room. It has custom keys: stay close for the whole read, then run Darkside in the cloner. It takes about thirty seconds.",
           "type": "custom",
           "status": "active"
         },
@@ -284,7 +301,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "_comment": "Pass 5 (R1-1): after the card is saved (or Sterling is knocked out) the list used to go empty and players stood still. Unlocked by HaX's objective_task_completed:clone_rfid_card mapping (every route completes that task); completed by HaX's clone_call_done mapping when the night scene closes.",
           "taskId": "leave_until_dark",
           "title": "Step out to the main hallway to end the day",
-          "description": "Leaving the conference room ends the afternoon at once: you walk out with the visitors and come back once the building has shut. Finish anything you want to do by daylight first.",
+          "description": "Leaving the conference room ends the afternoon: you sign out and come back once the building has shut. Finish anything you want to do by daylight first.",
           "type": "custom",
           "status": "locked"
         }
@@ -293,7 +310,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     {
       "aimId": "act2_breach_server_room",
       "title": "Breach The Server Room",
-      "description": "After hours, emulate Victoria's keycard at the server room door, get onto the training network, and pull the evidence that ties Zero Day to St. Catherine's.",
+      "description": "After hours, emulate Sterling's keycard at the server room door, get onto the training network, and pull the evidence that ties Zero Day to St. Catherine's.",
       "status": "locked",
       "order": 1,
       <%# P1-6: act 2 opens on the night turn, not the instant act 1 completes in
@@ -354,7 +371,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "_comment": "P1-8: completes on READING the printed transaction log (its onRead sets transaction_log_read), not on the distcc flag submission, which removes the duplicate tick and gives the reveal its own visible beat. Pass 2 blind fixes (B F8): HaX's revelation call reads the same log out, so the end of that call (revelation_heard) completes it too.",
           "taskId": "find_operational_logs",
           "title": "Find out what the transaction log says",
-          "description": "The drop-site prints Zero Day's transaction log when the distcc flag lands. Read it, or take HaX's call about it. It names GHOST and St. Catherine's",
+          "description": "The drop-site prints Zero Day's transaction log when the distcc flag lands. Read it, or take HaX's call about it.",
           "type": "custom",
           "status": "active"
         }
@@ -363,7 +380,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     {
       "aimId": "search_executive_office",
       "title": "Search Sterling's Office",
-      "description": "Sterling's private office holds the client roster and the paper trail. Get through the door and crack her machine. The consultant who mapped the hospital works across the corridor.",
+      "description": "Sterling's private office holds the client roster and the paper trail. Get through the door and crack her machine.",
       "status": "locked",
       "order": 2,
       <%# P1-30: opens on the first night-time entry to the executive wing, not with
@@ -374,8 +391,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
       "tasks": [
         {
           "taskId": "access_victoria_computer",
-          "title": "Crack Victoria's office computer",
-          "description": "Crack the password on Victoria Sterling's executive office computer",
+          "title": "Crack Sterling's office computer",
+          "description": "Crack the password on Sterling's executive office computer",
           "type": "unlock_object",
           "targetObject": "victoria_computer",
           "status": "active"
@@ -391,8 +408,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
         {
           "_comment": "P1-29: Danny's optional task sits with the executive wing he works in (round 1 put it under the server room aim). Settle Accounts is story-gated, so this can't reveal it early.",
           "taskId": "danny_choice_made",
-          "title": "Talk to the consultant, Danny Foster",
-          "description": "He works in the office across the corridor from Sterling's. He drew the hospital survey. What happens to him may come down to you.",
+          "title": "Find who drew survey ZD-S-214",
+          "description": "Target surveys are drawn up in this wing. Whoever drew it knows which hospital is next. What happens to them may come down to you.",
           "type": "custom",
           "status": "active",
           "optional": true
@@ -428,7 +445,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
         {
           "taskId": "decode_whiteboard",
           "title": "Decode the night team's whiteboard",
-          "description": "The note on the server room whiteboard is scrambled. Read it, then run it through the CyberChef workstation until it makes sense. It sits with the wall safe it is about.",
+          "description": "The note on the server room whiteboard is scrambled. Run it through the CyberChef workstation until it reads.",
           "type": "custom",
           "status": "active",
           "optional": true
@@ -477,7 +494,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     {
       "aimId": "moral_choices",
       "title": "Settle Accounts",
-      "description": "Sterling signed the sale. Go and face her.",
+      "description": "Sterling signed the sale. Decide what happens to her.",
       "status": "locked",
       "order": 5,
       "missionConclusion": true,
@@ -514,7 +531,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "_comment": "Pass 2 blind fixes (B F1, user 2026-10-12): a KO no longer ends the mission on the spot. Unlocked once Sterling is down and all four flags are in (HaX's npc_ko and night_confrontation_ready mappings); completed by the phone ink (extract_go) when the player asks HaX to bring them in, which also sets victoria_choice_made and so opens the debrief. Optional, so it never gates the aim on the other routes.",
           "taskId": "call_in_after_sweep",
           "title": "Finish your sweep, then call HaX to bring you in",
-          "description": "Sterling's down. Anything you haven't read yet is still in the building. When you're ready to leave, call HaX.",
+          "description": "Anything you haven't read yet is still in the building. When you're ready to leave, call HaX.",
           "type": "custom",
           "status": "locked",
           "optional": true
@@ -629,7 +646,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "takeable": false,
           "readable": true,
           "readDisplay": "gameDisplay",
-          "text": "WhiteHat Security Services -- Floor Directory\n\nRECEPTION (you are here)\nMAIN HALLWAY: straight ahead, north\n  - Conference room: first door on the left (card access)\n  - Server room: end of the hallway (executive cards only)\nEXECUTIVE WING: east off the main hallway\n  - CEO's office, consultants' offices\n\nVisitors: please sign in at the desk. Staff badges are required beyond reception.",
+          "text": "WhiteHat Security Services -- Floor Directory\n\nRECEPTION (you are here)\nMAIN HALLWAY: straight ahead, north\n  - Conference room: first door on the left (card access)\n  - Server room: end of the hallway (executive cards only)\nEXECUTIVE WING: east off the main hallway\n  - CEO's office, consultants' offices\n\nVisitors: please sign in at the desk. The executive wing is staff only.",
           "observations": "Floor directory by the reception desk"
         },
         {
@@ -776,10 +793,41 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "A4 fix pass (S7): at night she has come back for her charger. One bark the first time the player walks into reception after the night turn, before she has spoken to them at night, so her being at the desk at eleven reads as on purpose. Her chat opens on different words.",
               "eventPattern": "room_entered:reception_lobby",
-              "condition": "globalVars.clone_call_done === true && globalVars.receptionist_ko !== true && !globalVars.ffion_night_story",
+              "condition": "globalVars.clone_call_done === true && globalVars.receptionist_ko !== true && globalVars.receptionist_ko_day !== true && !globalVars.ffion_night_story",
               "onceOnly": true,
               "bark": "Charger, charger... I know I left it here somewhere.",
               "barkDelay": 400
+            },
+            {
+              "_comment": "NO-21 (m03 story fix-now), appended last (index rule): after her night chat she says she is going, so she leaves once the conversation closes. Gated on ffion_night_story being set so a close before the night question does not hide her. Copies the setVisible spelling of Sterling's P3-25 hide on conference_room_01.",
+              "eventPattern": "conversation_closed:ffion_rees",
+              "condition": "globalVars.clone_call_done === true && globalVars.ffion_night_story !== '' && globalVars.receptionist_ko !== true",
+              "setVisible": false
+            },
+            {
+              "_comment": "NO-21 reload twin (Sterling's P3-25 pattern, not onceOnly: setVisible is idempotent): a reload in reception after she has gone keeps her gone.",
+              "eventPattern": "room_entered:reception_lobby",
+              "condition": "globalVars.clone_call_done === true && !!globalVars.ffion_night_story && globalVars.receptionist_ko !== true",
+              "setVisible": false
+            },
+            {
+              "_comment": "A18 (m03 story rework), appended last (index rule): a day-knocked-out Ffion no longer lies at reception at night. The night-transition line already says 'before anyone wonders why the front desk is empty'. Hides when the night turn lands.",
+              "eventPattern": "global_variable_changed:clone_call_done",
+              "condition": "value === true && globalVars.receptionist_ko_day === true",
+              "setVisible": false
+            },
+            {
+              "_comment": "A18 reload twin (same pattern as the NO-21 twin above: setVisible is idempotent, not onceOnly): a reload in reception at night keeps her gone.",
+              "eventPattern": "room_entered:reception_lobby",
+              "condition": "globalVars.clone_call_done === true && globalVars.receptionist_ko_day === true",
+              "setVisible": false
+            },
+            {
+              "_comment": "R1 fix (m10), appended last (index 7; the two A18 conditions above were edited in place, indexes unchanged): records that she was knocked out by DAY, so the A18 hides do not also catch a Ffion knocked out at night. The condition tests clone_call_done, not the flag it sets.",
+              "eventPattern": "npc_ko:ffion_rees",
+              "condition": "globalVars.clone_call_done !== true",
+              "onceOnly": true,
+              "setGlobal": { "receptionist_ko_day": true }
             }
           ],
           "rfidCard": {
@@ -801,7 +849,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "rfid_protocol": "MIFARE_Classic_Weak_Defaults",
               "name": "Staff Access Badge",
               "takeable": true,
-              "observations": "The receptionist's physical staff badge: opens the conference area. If you took it the hard way, you skipped cloning it.",
+              "observations": "Ffion's staff badge. It opens the conference room.",
               "puzzle_graph_note": "Cloned from her lanyard with the RFID cloner (or dropped on a KO)",
               "puzzle_graph_unlocks": ["conference_room_01"],
               "puzzle_graph_and_with": "rfid_cloner"
@@ -834,7 +882,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
 <%# Slice 5 spoken lines (DIALOGUE_SAMPLE.md, clips 1 to 8 and 17 to 27). Exchanges are heard once; each gate keeps them to the afternoon with all three staff on their feet. %>
           "chatterCooldownMin": 2,
           "chatter": {
-            "coffee": ["Van's on a yellow line. Two minutes.", "Three sites today. This is my lunch.", "Milk's off again. Who buys the milk?", "Cardiff traffic's worse than Leeds."],
+            "coffee": ["Bench room's full again. Sofa it is.", "Van's in for its MOT. Day on the sofa.", "Milk's off again. Who buys the milk?", "Cardiff traffic's worse than Leeds."],
             "cooler": ["Eight years in vans. I live on water.", "The cups have walked off again.", "Locked my screen. Old habit, that.", "Last site had no signal at all."]
           },
           "exchanges": [
@@ -895,7 +943,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             { "_comment": "R1 mapped breaks (plan section 3). Coffee break: closing the chat with Ffion sends Yusuf for a coffee (Zainab follows, mapping on her). Cooler coupling: Zainab starting the cooler brings him.",
               "eventPattern": "conversation_closed:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && !globalVars.wh_staff_upset", "delayMs": 2000, "cooldown": 120000, "needs": { "set": { "caffeine": 20 } } },
             { "eventPattern": "npc_use_started:hallway_cooler", "condition": "data.npcId === 'zainab_hussain' && globalVars.mission_phase !== 'act2_infiltration' && !globalVars.wh_staff_upset", "delayMs": 2000, "cooldown": 150000, "needs": { "set": { "thirst": 20 } } },
-            { "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && globalVars.clone_call_done !== true && !globalVars.zainab_ko && !globalVars.yusuf_ko", "onceOnly": true, "bark": "Zainab, ring someone. Now." }
+            { "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && globalVars.clone_call_done !== true && !globalVars.zainab_ko && !globalVars.yusuf_ko", "onceOnly": true, "bark": "Ffion? Ffion! Can you hear me?" }
           ],
           "observations": "A WhiteHat senior consultant in the club chair, waiting for a client who is running late."
         },
@@ -928,7 +976,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "rfid_protocol": "MIFARE_Classic_Custom_Keys",
               "name": "Executive Keycard (Nightshade's copy)",
               "takeable": true,
-              "observations": "A working copy of Sterling's executive card, built by Nightshade from the reader logs. Opens what hers opens."
+              "observations": "A working copy of Sterling's executive card. Nightshade built it from keys a sniffer on the conference reader caught when she badged in. Opens what hers opens."
             },
             {
               "type": "lab-workstation",
@@ -984,14 +1032,14 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "timedMessages": [
             {
               "delay": 3000,
-              "message": "Your interview's with Victoria Sterling in the conference room, behind a staff card reader. Reception will sign you in. Message me if you get stuck.",
+              "message": "Your interview's with Victoria Sterling in the conference room. Reception will sign you in. Message me if you get stuck.",
               "type": "text",
               "waitForEvent": "conversation_closed:briefing_cutscene"
             }
           ],
           "eventMappings": [
             {
-              "_comment": "Blind m03 m8/m10: the optional staff-badge task used to unlock only if the reader was tried before cloning, so the ending warning (which lists open optional tasks) never mentioned it. It now also opens as soon as the cloner has been explained (briefing, HaX), which is also when Ffion's 'lean in by her lanyard' choice appears.",
+              "_comment": "Blind m03 m8/m10: the optional staff-badge task used to unlock only if the reader was tried before cloning, so the ending warning (which lists open optional tasks) never mentioned it. It now also opens as soon as the cloner has been explained (briefing, HaX), which is also when Ffion's 'Lean in' choice appears.",
               "eventPattern": "global_variable_changed:cloner_explained",
               "condition": "value === true && globalVars.reception_badge_cloned !== true && globalVars.receptionist_ko !== true",
               "onceOnly": true,
@@ -1005,15 +1053,15 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "setGlobal": { "conference_reader_tried": true, "staff_badge_task_shown": true },
               "unlockTask": "copy_staff_badge",
-              "sendTimedMessage": { "delay": 1500, "message": "That reader wants a staff badge. The cloner in your kit copies one from arm's length. Talk to the receptionist and lean in by her lanyard." }
+              "sendTimedMessage": { "delay": 1500, "message": "That reader won't take a visitor pass." }
             },
             {
               "_comment": "Pass 4 round 2: delay 0 so the warning lands as the player walks in, before they reach the guard or the door. exec_wing_entered lets the debrief tell 'never went near him' from 'went near him and never got caught'. P1-21: condition makes this disjoint from the hear_debrief backstop on the same pattern.",
               "eventPattern": "room_entered:executive_wing_hallway",
-              "condition": "globalVars.debrief_played !== true",
+              "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done === true",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true },
-              "sendTimedMessage": { "delay": 0, "message": "Sterling's office is keyed -- that's your pick kit. A guard works this corridor. If he sees you, he stops you. If he sees you picking, he won't stop at talking." }
+              "sendTimedMessage": { "delay": 0, "message": "Sterling's office is keyed, and a guard works this corridor. If he sees you, he stops you. Seen picking, he won't stop at talking." }
             },
             {
               "eventPattern": "room_entered:server_room",
@@ -1038,20 +1086,20 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "card_emulated",
               "condition": "data.success === false && data.cardName === 'Staff Access Badge'",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "That's the reception badge. The server room reader wants Sterling's executive card." }
+              "sendTimedMessage": { "delay": 1500, "message": "That's the staff badge. The server room reader wants Sterling's executive card." }
             },
             {
               "_comment": "Pass 4: a receptionist KO leaves the badge on the floor, not in the cloner (the task completes later, when the door opens).",
               "eventPattern": "global_variable_changed:reception_badge_cloned",
               "condition": "value === true && globalVars.receptionist_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Reception badge is in the cloner. Emulate it at the conference room reader." }
+              "sendTimedMessage": { "delay": 1500, "message": "Staff badge is in the cloner. Emulate it at the conference room reader." }
             },
             {
               "eventPattern": "npc_ko:ffion_rees",
               "condition": "globalVars.mission_phase !== 'act2_infiltration'",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "The receptionist's down. Her staff badge will be on the floor by her if you still need it. And an empty front desk gets noticed. Sterling will notice." }
+              "sendTimedMessage": { "delay": 2500, "message": "The receptionist's down. Her staff badge will be on the floor by her if you still need it. Sterling will notice an empty front desk." }
             },
             {
               "_comment": "P3-15: at night the desk is empty anyway, so no 'Sterling will notice'.",
@@ -1079,7 +1127,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:victoria_card_cloned",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "skipIfGlobal": "clone_call_done", "message": "Card's saved. Thank her. Once you step out into the hallway the day's over: you leave with the visitors, and we come back after dark." }
+              "sendTimedMessage": { "delay": 2500, "skipIfGlobal": "clone_call_done", "message": "Card's saved. Thank her and go. Once you're in the hallway the afternoon's over, and you come back after dark." }
             },
             {
               "_comment": "P1-8/P1-18: reading the printed transaction log completes find_operational_logs (its own visible beat). onRead on the drop-site log item sets transaction_log_read.",
@@ -1099,7 +1147,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "_comment": "Pass 4: the post-clone phone call is replaced by the night_transition cutscene (reception_lobby), which plays on the first hallway entry after the clone. HaX's instruction follows as a text the player can reread.",
               "eventPattern": "conversation_closed:night_transition",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 0, "message": "You're in. Server room's at the north end of the main hallway: use Sterling's card at the reader. Mind the guard in the executive wing." }
+              "sendTimedMessage": { "delay": 0, "message": "You're in. Server room's at the north end of the main hallway: use Sterling's card at the reader." }
             },
             {
               "eventPattern": "item_picked_up:workstation",
@@ -1161,28 +1209,30 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "objective_task_completed:submit_network_scan_flag",
               "onceOnly": true,
               "setGlobal": { "flag_scan_submitted": true },
-              "sendTimedMessage": { "delay": 2000, "message": "Scan's in. That's their lab mapped. One of those services should look familiar: the FTP server runs the build that opened St. Catherine's." }
+              "sendTimedMessage": { "delay": 2000, "message": "Scan's in. The FTP server on their lab runs the same build that opened St. Catherine's." }
             },
             {
-              "_comment": "Story pass (flag 2 STRONG): the note says they rehearse St. Catherine's 'before every healthcare job', so there is a next hospital on Danny's survey. HaX points at Danny while he can still be asked (m03_danny_choice.ink next_job sets danny_named_sites; the debrief and credits read it). Two disjoint mappings on danny_ko (globalVarOnKO, so it covers a KO before or after talking); each sets flag_ftp_submitted.",
+              "_comment": "Story pass (flag 2 STRONG): the note says they rehearse St. Catherine's 'before every healthcare job', so there is a next hospital on Danny's survey. HaX points at the survey author by job id (ZD-S-214, the same id as the briefing and the induction sheet; A1 opt 1, so Danny is not named here) while he can still be asked (m03_danny_choice.ink next_job sets danny_named_sites; the debrief and credits read it). Two disjoint mappings on danny_ko (globalVarOnKO, so it covers a KO before or after talking); each sets flag_ftp_submitted.",
               "eventPattern": "objective_task_completed:submit_ftp_flag",
-              "condition": "globalVars.danny_ko !== true",
+              "condition": "globalVars.danny_ko !== true && globalVars.danny_fate !== 'protected'",
               "onceOnly": true,
               "setGlobal": { "flag_ftp_submitted": true },
-              "sendTimedMessage": { "delay": 2000, "message": "FTP's in. Read the note: they rehearse St. Catherine's before every healthcare job. There's a next hospital. Danny Foster drew their survey -- he'll know which sites still run that build." }
+              "sendTimedMessage": { "delay": 2000, "message": "FTP's in. They rehearse St. Catherine's before every healthcare job. The next one sells tonight. Whoever drew ZD-S-214 has the site list. Get it first." }
             },
             {
               "eventPattern": "objective_task_completed:submit_ftp_flag",
               "condition": "globalVars.danny_ko === true",
               "onceOnly": true,
               "setGlobal": { "flag_ftp_submitted": true },
-              "sendTimedMessage": { "delay": 2000, "message": "FTP's in. Read the note: they rehearse St. Catherine's before every healthcare job. The survey has a next hospital, and its author's out cold. We'll find it the slow way." }
+              "sendTimedMessage": { "delay": 2000, "message": "FTP's in. They rehearse St. Catherine's before every healthcare job. The next one sells tonight. Danny's out cold, so no list." }
             },
             {
+              "_comment": "Story pass m5: conditioned on draft_seen (the text names Sterling's own shift, which only a player who read her draft has). The neutral twin at the end of this list sets flag_http_submitted for everyone else; this mapping's setGlobal is skipped when the condition is false, so both set it.",
               "eventPattern": "objective_task_completed:submit_http_flag",
+              "condition": "globalVars.draft_seen === true",
               "onceOnly": true,
               "setGlobal": { "flag_http_submitted": true },
-              "sendTimedMessage": { "delay": 2000, "message": "Price list's in, unlocked with Sterling's own shift. Read the healthcare tier and you'll see why we're here." }
+              "sendTimedMessage": { "delay": 2000, "message": "Price list's in. That's the shift Sterling mails out. Read the healthcare line." }
             },
             {
               "_comment": "P3-3: a text that opens the revelation call when clicked (m02 A7 pattern), so the drop-site isn't closed under the player. revelation_heard is still set at the end of the call, so the all-flags text still waits for it.",
@@ -1252,13 +1302,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:night_confrontation_ready",
               "condition": "value === true && globalVars.victoria_ko !== true && globalVars.revelation_heard === true && globalVars.danny_fate === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Everything's off their network. Sterling's waiting in the conference room. Want a say in Danny Foster's fate? His office is in the executive wing -- go there first, then her." }
+              "sendTimedMessage": { "delay": 4000, "message": "Network's done. Sterling's still in the conference room. Want a say in Danny Foster's fate? Go to his office in the executive wing first." }
             },
             {
               "eventPattern": "global_variable_changed:night_confrontation_ready",
               "condition": "value === true && globalVars.victoria_ko !== true && globalVars.revelation_heard === true && globalVars.danny_fate !== ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Everything's off their network. Sterling's waiting in the conference room. She's your last move." }
+              "sendTimedMessage": { "delay": 4000, "message": "Everything's off their network. Sterling's still in the conference room. She's your last move." }
             },
             <%# Victoria KO. Keyed on npc_ko:<id>. In pass 2 globalVarOnKO did not emit a
                 change event, so handlers on global_variable_changed:victoria_ko never
@@ -1295,7 +1345,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "completeTask": "victoria_choice_made",
               "unlockTask": "call_in_after_sweep",
-              "sendTimedMessage": { "delay": 2500, "message": "She's down. Finish the sweep and get out. Call me when you want bringing in." }
+              "sendTimedMessage": { "delay": 2500, "message": "She's down. Finish your sweep, then call me and I'll bring you in." }
             },
             {
               "_comment": "Day-KO path. Settling her fate the instant the last flag lands would fire the debrief on top of the revelation call and the drop-site, so the texts wait for the revelation call and the player calls in when ready. P1-7: danny_fate variants.",
@@ -1313,15 +1363,15 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Pass 4 round 2: distcc was the last flag, so night_confrontation_ready was set while the revelation call was still playing. Send the all-flags message once the call has ended. P1-7: danny_fate variants here too; keep each pair in step with the night_confrontation_ready copies above.",
               "eventPattern": "global_variable_changed:revelation_heard",
-              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate === ''",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate === '' && globalVars.sterling_gone !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. Sterling's waiting in the conference room. Want a say in Danny Foster's fate? His office is in the executive wing -- go there first, then her." }
+              "sendTimedMessage": { "delay": 2000, "message": "Network's done. Sterling's still in the conference room. Want a say in Danny Foster's fate? Go to his office in the executive wing first." }
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
-              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== ''",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_ko !== true && globalVars.danny_fate !== '' && globalVars.sterling_gone !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. Sterling's waiting in the conference room. She's your last move." }
+              "sendTimedMessage": { "delay": 2000, "message": "Everything's off their network. Sterling's still in the conference room. She's your last move." }
             },
             {
               "eventPattern": "global_variable_changed:revelation_heard",
@@ -1382,13 +1432,161 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration'", "onceOnly": true, "setGlobal": { "wh_staff_upset": true } },
             { "_comment": "R2: witnessed only when a staffer is on their feet to see it (both KO'd means nobody saw). HaX's text (plan section 2) goes with the same test; wording as approved in DIALOGUE_SAMPLE.md.",
               "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && !globalVars.zainab_ko", "onceOnly": true, "setGlobal": { "wh_staff_witnessed": true },
-              "sendTimedMessage": { "delay": 6500, "message": "Reception had company. Get the badge and get out." } },
+              "sendTimedMessage": { "delay": 6500, "message": "Someone saw that. Get through that door before anyone rings Sterling." } },
             { "_comment": "R2: the other branch of the same test (the validator's condition grammar has no ||): Zainab down, Yusuf still up.",
               "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && globalVars.zainab_ko && !globalVars.yusuf_ko", "onceOnly": true, "setGlobal": { "wh_staff_witnessed": true },
-              "sendTimedMessage": { "delay": 6500, "message": "Reception had company. Get the badge and get out." } },
+              "sendTimedMessage": { "delay": 6500, "message": "Someone saw that. Get through that door before anyone rings Sterling." } },
             { "eventPattern": "global_variable_changed:wh_staff_attacked", "condition": "value === true", "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Leave the staff alone. You're here to clone cards, not start fights." } },
-              { "_comment": "Server trust S9 (review m1): a pickup-set latch for the relayed item, so the re-offer does not rest on the has_* sync alone. Appended last (index rule).", "eventPattern": "item_picked_up:keycard", "condition": "data.itemId === 'relayed_executive_keycard'", "onceOnly": true, "setGlobal": { "relay_card_received": true } }
+              { "_comment": "Server trust S9 (review m1): a pickup-set latch for the relayed item, so the re-offer does not rest on the has_* sync alone. Appended last (index rule).", "eventPattern": "item_picked_up:keycard", "condition": "data.itemId === 'relayed_executive_keycard'", "onceOnly": true, "setGlobal": { "relay_card_received": true } },
+            { "_comment": "Story pass m5 (flag 3): the original flag-3 mapping now needs draft_seen, so its text can say the shift was Sterling's own. This neutral twin, appended last (index rule), covers a player who decoded the price list another way and sets flag_http_submitted, which the guarded mapping would skip.",
+              "eventPattern": "objective_task_completed:submit_http_flag", "condition": "globalVars.draft_seen !== true", "onceOnly": true, "setGlobal": { "flag_http_submitted": true },
+              "sendTimedMessage": { "delay": 2000, "message": "Price list's in. Read the healthcare line." } },
+            { "_comment": "LDO-1 (m03 story fix-now): the night wing warning above is now gated on clone_call_done, so by day a visit would set neither global. This day twin, appended last (index rule), sets the same two globals so the debrief still reads exec_wing_entered, and says the wing is staff only by day. Neither mapping tests a flag it sets.",
+              "eventPattern": "room_entered:executive_wing_hallway", "condition": "globalVars.debrief_played !== true && globalVars.clone_call_done !== true", "onceOnly": true, "setGlobal": { "lockpicking_guide_offered": true, "exec_wing_entered": true },
+              "sendTimedMessage": { "delay": 0, "message": "Executive wing's staff only by day, and the guard's on. Leave Sterling's office for tonight." } },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B0: the car on the square, said once, six seconds after the night turn text, before any later line leans on it. Validator CHECK 5 overlap with HaX 14 (the night turn text) is intended: 6 s apart, one reply each.",
+              "eventPattern": "conversation_closed:night_transition",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 6000,
+                "message": "I've a SAFETYNET car parked on the square. It watches the front doors and anyone leaving, not inside. I'll tell you what it sees."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.1: the protected twin of the FTP text. With the edited mapping above and the danny_ko twin the three conditions are disjoint and cover every case, so flag_ftp_submitted is always set.",
+              "eventPattern": "objective_task_completed:submit_ftp_flag",
+              "condition": "globalVars.danny_fate === 'protected' && globalVars.danny_ko !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "flag_ftp_submitted": true
+              },
+              "sendTimedMessage": {
+                "delay": 2000,
+                "message": "FTP's in. They rehearse St. Catherine's before every healthcare job. Danny's already with us."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.3: the sale clock ran out (timer next_site_sale sets next_site_sold). Not shown after the debrief.",
+              "eventPattern": "global_variable_changed:next_site_sold",
+              "condition": "value === true && globalVars.debrief_played !== true && globalVars.danny_ko !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1000,
+                "message": "Too late. The next hospital's just been sold. The ZD-S-214 site list can still get it patched before they use it."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.4: Danny phoned his site list in before the sale ran out (chain on closing_debrief sets sites_phoned). 6.5 s delay keeps it clear of the B4.1 text. The sold twin is the last HaX mapping appended (review M1).",
+              "eventPattern": "global_variable_changed:sites_phoned",
+              "condition": "value === true && globalVars.next_site_sold !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 6500,
+                "message": "Danny's phoned his site list in. Nine hospitals. We're ringing them tonight. That sale's dead."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: Sterling alerted before the four flags. HaX reports only what the car on the square sees, and gives no route order (the fourth-flag text sends the player to Danny first). Not when her fate is already settled (knocked out or taken: review M2). Disjoint with the next mapping on night_confrontation_ready.",
+              "eventPattern": "global_variable_changed:sterling_alerted",
+              "condition": "value === true && globalVars.night_confrontation_ready !== true && globalVars.victoria_fate === ''",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "A car's pulled up at the front, engine running. I think it's for Sterling. Once the flags are in, she won't wait long."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: Sterling alerted after the four flags.",
+              "eventPattern": "global_variable_changed:sterling_alerted",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_fate === ''",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "A car's pulled up at the front, engine running. I think she's about to leave. Get to the conference room."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.4: Sterling's clock ran out (timer sterling_leaves sets sterling_gone).",
+              "eventPattern": "global_variable_changed:sterling_gone",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "Sterling's gone. Our car saw her leave the building. Finish what you're doing, then call me."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.1: Danny protected; he rang HaX himself and the car sees him leave.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'protected'",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 2000,
+                "message": "Danny's rung us and he's coming out. Our car will meet him."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.2: Danny exposed. From the player's own choice; says nothing about the guard on his door, which HaX cannot see.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'exposed'",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 2000,
+                "message": "Danny's on the record. Our people will collect him once you're done."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.3: Danny left to decide; the car's reach is the only thing HaX can offer.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'left'",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 2000,
+                "message": "You've left Danny to decide. If he runs, our car will see him leave."
+              }
+            },
+            {
+              "_comment": "Phase 2 R1 fixes (7 Dec), review M1: the sold twin of the sites_phoned text (HaX 70 now needs next_site_sold !== true). Danny phoned his list in after the sale already ran out; the board still reads SOLD, so HaX says what the list can still do. Appended last (index rule).",
+              "eventPattern": "global_variable_changed:sites_phoned",
+              "condition": "value === true && globalVars.next_site_sold === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 6500,
+                "message": "Danny's phoned his site list in. Nine hospitals. We'll patch the one that sold before they can use it."
+              }
+            },
+            {
+              "_comment": "Phase 2 R1 fixes (7 Dec), review m6: Danny knocked out after the FTP flag. The sale goes ahead on the 20-minute timer, so HaX says what that means. Not after the list is out, the sale has run out or the debrief has played.",
+              "eventPattern": "global_variable_changed:danny_ko",
+              "condition": "value === true && globalVars.flag_ftp_submitted === true && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "Danny's out cold, so no site list tonight. The sale still goes ahead. We'll find the hospital the slow way."
+              }
+            },
+            {
+              "_comment": "Phase 2 R1 fixes (7 Dec), review m7: the player got the list in Danny's own scene (next_job), which stops the sale clock. sites_phoned excludes the protected route (its chain sets sites_phoned before danny_named_sites, and HaX 70/77 speak there).",
+              "eventPattern": "global_variable_changed:danny_named_sites",
+              "condition": "value === true && globalVars.sites_phoned !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 2000,
+                "message": "Got Danny's list. We're ringing all nine tonight. That sale's dead."
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 3 (m03 story rework, 7 Dec), R2 m1: the sale goes ahead after a Danny KO (the timer no longer tests danny_ko). HaX 69 keeps the no-KO text; this is its KO twin, so the sold text never promises a list that cannot exist. Appended last (index rule).",
+              "eventPattern": "global_variable_changed:next_site_sold",
+              "condition": "value === true && globalVars.debrief_played !== true && globalVars.danny_ko === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1000,
+                "message": "Too late. The next hospital's just been sold."
+              }
+            }
           ]
         },
         {
@@ -1512,6 +1710,68 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "targetKnot": "start",
               "background": "assets/backgrounds/hq1.png",
               "disableClose": true
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.4 step 1: a protected Danny after the FTP flag gets the list to SAFETYNET. Chain of globals so no mapping tests the flag it sets (sites_phoned, then danny_named_sites). danny_ko excluded so the knockout twin's text stands alone.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'protected' && globalVars.flag_ftp_submitted === true && globalVars.danny_named_sites !== true && globalVars.danny_ko !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "sites_phoned": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.4 step 2: the same, when the FTP flag lands after Danny was protected.",
+              "eventPattern": "global_variable_changed:flag_ftp_submitted",
+              "condition": "value === true && globalVars.danny_fate === 'protected' && globalVars.danny_named_sites !== true && globalVars.danny_ko !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "sites_phoned": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B1.4 step 3: sites_phoned names the sites (cancels the sale timer; the credits line 'named by Foster' stays true).",
+              "eventPattern": "global_variable_changed:sites_phoned",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "danny_named_sites": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: lie route challenges again. Terry's list may not be loaded when the alert fires, so the reset sits here (always loaded). Not the SAFETYNET route (guard_told_safetynet keeps him quiet) and not after a knockout.",
+              "eventPattern": "global_variable_changed:sterling_alerted",
+              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet !== true && globalVars.guard_knocked_out !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "guard_waved_on": false,
+                "guard_lie_believed": false
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.3 arm 1: Sterling's clock starts only when she is alerted AND all four flags are in. This mapping fires when the alert is the later of the two. Neither arm mapping tests sterling_clock_armed.",
+              "eventPattern": "global_variable_changed:sterling_alerted",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_fate === ''",
+              "onceOnly": true,
+              "setGlobal": {
+                "sterling_clock_armed": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.3 arm 2: the same when the fourth flag is the later of the two.",
+              "eventPattern": "global_variable_changed:night_confrontation_ready",
+              "condition": "value === true && globalVars.sterling_alerted === true && globalVars.victoria_fate === ''",
+              "onceOnly": true,
+              "setGlobal": {
+                "sterling_clock_armed": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.4: Sterling left by the clock. The optional call-in task opens (the KO route's task). The confrontation task is not skipped here (scenario_ending_bypass_test F1: skipping a missionConclusion-aim task can end the mission with no optional-objectives warning); the player settles it by calling HaX in, where extract_go_escaped completes it.",
+              "eventPattern": "global_variable_changed:sterling_gone",
+              "condition": "value === true",
+              "onceOnly": true,
+              "unlockTask": "call_in_after_sweep"
             }
           ]
         },
@@ -1561,7 +1821,15 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.clone_call_done === true && globalVars.victoria_fate !== '' && globalVars.victoria_fate !== 'ko' && globalVars.victoria_choice_made !== true",
               "onceOnly": true,
               "setGlobal": { "victoria_choice_made": true }
-            }<% end %>
+            }<% end %>,
+            {
+              "_comment": "A10 (6 Dec): a player who goes from the server room straight to Sterling never enters the executive wing at night, so the office aim (which holds Danny's task) never opened and the ending warning could not list him. Opens it when the confrontation becomes ready. Appended last on the start-room night_transition NPC: Sterling's own list would not load in reception, and the closing_debrief NPC already listens to this event.",
+              "eventPattern": "global_variable_changed:night_confrontation_ready",
+              "condition": "value === true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "exec_wing_night": true },
+              "unlockAim": "search_executive_office"
+            }
           ]
         }
       ]
@@ -1677,6 +1945,19 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "room_entered:conference_room_01",
               "condition": "globalVars.victoria_fate !== '' && globalVars.victoria_fate !== 'ko'",
               "setVisible": false
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.4: her clock ran out (timer sterling_leaves). She walks out if the player is in the room, hides at once if not. Heard only once her room has loaded, so the room_entered catch-up below covers the rest.",
+              "eventPattern": "global_variable_changed:sterling_gone",
+              "condition": "value === true",
+              "onceOnly": true,
+              "walkOut": {}
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.4 catch-up and reload: sterling_gone with her room not loaded when it fired. P3-25's hide above does not cover this (her fate stays '' until the HaX call-in). Not onceOnly; setVisible is idempotent.",
+              "eventPattern": "room_entered:conference_room_01",
+              "condition": "globalVars.sterling_gone === true",
+              "setVisible": false
             }
           ],
           "rfidCard": {
@@ -1691,7 +1972,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "rfid_protocol": "MIFARE_Classic_Custom_Keys",
               "name": "Executive Keycard",
               "takeable": true,
-              "observations": "Victoria's physical executive keycard: opens the server room. Taking it off her means you never needed to clone it.",
+              "observations": "Sterling's executive card. It opens the server room.",
               "puzzle_graph_note": "Cloned at the whiteboard during the interview with the RFID cloner (or dropped on a KO)",
               "puzzle_graph_unlocks": ["server_room"],
               "puzzle_graph_and_with": "rfid_cloner"
@@ -1710,7 +1991,10 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "server": { "radius": 56, "intensity": 0.7, "floorTint": 0.6 },
           "network_rack": { "radius": 56, "intensity": 0.7, "floorTint": 0.6 },
           "storage_array": { "radius": 56, "intensity": 0.7, "floorTint": 0.6 },
-          "market_board": { "color": "#a8f0c8", "radius": 56, "intensity": 1.0, "offsetY": 4, "effect": "screen" }
+          "market_board": [
+            { "condition": "globalVars.next_site_sold === true", "color": "#ff5050", "radius": 56, "intensity": 1.0, "offsetY": 4, "effect": "pulse" },
+            { "color": "#a8f0c8", "radius": 56, "intensity": 1.0, "offsetY": 4, "effect": "screen" }
+          ]
         }
       },
       "connections": {
@@ -1721,6 +2005,22 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
       "requires": "victoria_keycard_clone",
       "objects": [
         {
+          "type": "notes",
+          "id": "market_board_screen",
+          "name": "Market Board",
+          "position": "as-type:market_board",
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "observations": "A wall screen listing Zero Day's stock.",
+          "text": "Zero Day marketplace. Next lot: healthcare package, FTP build matched. Reserve met soon.",
+          "textVariants": [
+            { "condition": "globalVars.next_site_sold === true", "value": "SOLD. Healthcare package, FTP build matched. Delivery to the buyer in progress." },
+            { "condition": "globalVars.danny_named_sites === true", "value": "LOT WITHDRAWN. Healthcare package, FTP build matched. Seller unavailable." }
+          ]
+        },
+        {
           "type": "safe",
           "id": "server_filing_cabinet",
           "name": "Filing Cabinet",
@@ -1730,14 +2030,21 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "lockType": "key",
           "keyPins": [30, 45, 35, 50],
           "difficulty": "easy",
-          "observations": "A four-drawer filing cabinet, locked. The label on the top drawer reads TRAINING LAB -- STUDENT MATERIALS.",
+          "observations": "A four-drawer filing cabinet, locked. The label on the top drawer reads NIGHT TEAM.",
           "contents": [
             {
               "type": "notes",
               "name": "Training Lab Runbook",
               "takeable": true,
               "readable": true,
-              "text": "STUDENT RUNBOOK -- TRAINING LAB\n\n1. nmap the lab network from the server room terminal. Everything you need answers a scan.\n2. The FTP box runs ProFTPD 1.3.3c, the trojaned 2010 build. Anonymous login works; nothing that matters lives in the anonymous folder.\n3. The web host serves the price list. It used to be plain ROT13; Sable has put it on her own shift and mails the number to clients. Still only a letter shift, not real encryption: twenty-five possible keys, so ROT13 Brute Force on the CyberChef laptop will list them all.\n4. The legacy build runs distcc. Do not run exploits against it without sign-off.\n\nInstructor note: the legacy box is not a toy. Leave it alone."
+              "text": "NIGHT TEAM RUNBOOK -- TRAINING LAB\n\n1. nmap the lab network from the server room terminal. A scan shows you what's on it.\n2. The FTP box runs ProFTPD 1.3.3c, the trojaned 2010 build. Anonymous login works; nothing that matters lives in the anonymous folder.\n3. The web host serves the price list. It used to be plain ROT13; Sable has put it on her own shift and mails the number to clients.\n4. The legacy build runs distcc. Nobody touches it without Sable's sign-off."
+            },
+            {
+              "type": "notes",
+              "name": "Night Team Rota",
+              "takeable": true,
+              "readable": true,
+              "text": "NIGHT TEAM ROTA -- WHITEHAT SECURITY\n\nSecurity: T. Mott, nightly, executive wing.\nD. Foster: evenings, own office. Not on the client-site rota.\nV. Sterling (Sable): mails the shift number for the price list from her office, to clients and the night team, whenever she cuts a new one.\n\nAnything for the night team goes through Sable."
             }
           ]
         },
@@ -1751,7 +2058,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "lockType": "pin",
           "requires": "<%= catalogue_safe_code %>",
           "difficulty": "medium",
-          "observations": "A wall safe with a four-digit keypad. Whoever set it didn't write the code anywhere obvious.",
+          "observations": "A wall safe with a four-digit keypad.",
           "contents": [
             {
               "type": "text_file",
@@ -1759,7 +2066,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "takeable": true,
               "readable": true,
               "text": "<%= json_escape(lore_fragment_2) %>",
-              "observations": "Zero Day's internal catalogue: prices, buyers, and stock held back. The healthcare sale names Ghost, St. Catherine's and Sable's sign-off.",
+              "observations": "Zero Day's internal catalogue: kits, target lists, prices, buyers, and stock held back. The healthcare sale names Ghost, St. Catherine's and Sable's sign-off.",
               "onRead": { "setVariable": { "catalogue_seen": true } }
             }
           ]
@@ -1771,7 +2078,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "takeable": false,
           "readable": true,
           "text": "<%= whiteboard_message_encoded %>",
-          "observations": "Every letter has moved the same number of places along the alphabet. A shift like that has only twenty-five possible keys, so ROT13 Brute Force on the laptop can show them all.",
+          "observations": "Every letter has moved the same number of places along the alphabet.",
           "onRead": { "setVariable": { "whiteboard_seen": true } },
           "puzzle_graph_role": "clue",
           "puzzle_graph_unlocks": ["wall_safe_server"],
@@ -1807,7 +2114,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           ],
           "puzzle_graph_role": "tool",
           "puzzle_graph_note": "Decoding tool — take it, then paste the whiteboard, Sterling's draft, the client roster and the desk drive to reveal the intel",
-          "observations": "A laptop left open on CyberChef. Take it, then paste anything encoded you find: ROT13, Base64, hex, and layered combinations all decode here. ROT13 is only a letter shift of 13; the same operation takes any amount, so a different shift needs only its number. With no number, a letter shift has just twenty-five keys: ROT13 Brute Force tries them all, and you pick the one that reads as English."
+          "observations": "The CyberChef workstation, left open. Take it, then paste anything encoded you find: ROT13, Base64, hex, and layered combinations all decode here. ROT13 is only a letter shift of 13; the same operation takes any amount, so a different shift needs only its number. With no number, a letter shift has just twenty-five keys: ROT13 Brute Force tries them all, and you pick the one that reads as English."
         },
         {
           "type": "flag-station",
@@ -1830,7 +2137,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               ending. %>
           "flagRewards": [
             { "type": "give_item", "item_name": "Training Network Map", "label": "Training network mapped: their service list is in hand.", "description": "network-scan flag submitted - the drop-site prints the scan's service map" },
-            { "type": "give_item", "item_name": "FTP Rehearsal Note", "label": "FTP box rooted. Its operator note says there's a next hospital.", "description": "FTP flag submitted - the drop-site prints the operator note off the FTP box" },
+            { "type": "give_item", "item_name": "FTP Rehearsal Note", "label": "FTP box rooted: the operator's note prints out.", "description": "FTP flag submitted - the drop-site prints the operator note off the FTP box" },
             { "type": "give_item", "item_name": "Zero Day Price List", "label": "Pricing intelligence decoded.", "description": "pricing flag submitted - the drop-site prints the decoded price list" },
             { "type": "give_item", "item_name": "Zero Day Transaction Log", "label": "distcc box compromised: the transaction log prints out.", "description": "distcc flag submitted - the drop-site prints the recovered transaction log" }
           ],
@@ -1841,8 +2148,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "Training Network Map",
               "takeable": true,
               "readable": true,
-              "text": "TRAINING NETWORK // SERVICE MAP\nReturned by your scan of Zero Day's isolated lab: one target host, three services.\n\nSERVICE       WHAT IT IS\nftp           file transfer -- the exact build that opened St. Catherine's\nweb           internal price board\ndistcc        a compile service on a high port, long past end of life\n\nThey rehearse on a copy of what they sell.",
-              "observations": "The map your scan returned: the one host on Zero Day's training lab and every service it runs. The file-transfer service is the one that should look familiar.",
+              "text": "TRAINING NETWORK // SERVICE MAP\nReturned by your scan of Zero Day's isolated lab: one target host, three services.\n\nSERVICE       WHAT IT IS\nftp           file transfer -- the exact build that opened St. Catherine's\nweb           internal price board\ndistcc        a compile service on a high port, long past end of life",
+              "observations": "The map your scan returned: one host on Zero Day's training lab and every service it runs.",
               "puzzle_graph_role": "reward"
             },
             {
@@ -1851,8 +2158,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "FTP Rehearsal Note",
               "takeable": true,
               "readable": true,
-              "text": "FTP BOX // OPERATOR NOTE (restricted)\nPulled off the training lab's file-transfer box.\n\n\"This is the exact build we shipped to GHOST. We rehearse the St. Catherine's delivery on this box before every healthcare job. Do not patch it -- the rehearsal has to match what the buyer gets.\"\n\nEvery healthcare job. St. Catherine's came off a survey of 214 hospitals, and it was only the first.",
-              "observations": "An operator's own note off the FTP box: they rehearse the St. Catherine's attack before every healthcare job. There is a next hospital, and it is somewhere on the same survey.",
+              "text": "FTP BOX // OPERATOR NOTE (restricted)\nPulled off the training lab's file-transfer box.\n\n\"This is the exact build we shipped to GHOST. We rehearse the St. Catherine's delivery on this box before every healthcare job. Do not patch it -- the rehearsal has to match what the buyer gets.\"",
+              "observations": "An operator's note off the FTP box.",
               "puzzle_graph_role": "reward"
             },
             {
@@ -1861,8 +2168,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "Zero Day Price List",
               "takeable": true,
               "readable": true,
-              "text": "ZERO DAY SYNDICATE // Q4 PRICE LIST\nDecoded from the lab's web box with Sable's own shift, the number out of her own mail. A shift is not real encryption: twenty-five possible keys, and she posted hers.\n\nLINE ITEM                          PRICE\nFile-transfer source backdoor      25,000\n  + healthcare sector premium      +40%\nTarget selection consultation      on request\n\nNote the premium: they charge more to aim it at a hospital.",
-              "observations": "The price board off the web box, decoded with the shift from Sterling's mail. The healthcare premium is why we are here -- they charge extra to point it at a hospital.",
+              "text": "ZERO DAY SYNDICATE // Q4 PRICE LIST\nDecoded from the lab's web box. Sable moved it off ROT13 onto her own shift.\n\nLINE ITEM                          PRICE\nFile-transfer source backdoor      25,000\n  (healthcare: 40% premium included)\nTarget selection consultation      on request",
+              "observations": "The price board off the web box, decoded.",
               "puzzle_graph_role": "reward"
             },
             {
@@ -1979,6 +2286,136 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "conversationMode": "person-chat",
               "onceOnly": false,
               "cooldown": 3000
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.1: the lie, or telling him SAFETYNET, sends him to Sterling (ink sets terry_to_sterling). delayMs 500 so the walk starts after the chat closes. Never when hostile (a hostile NPC fades in place on walkOut instead of walking) or knocked out.",
+              "eventPattern": "global_variable_changed:terry_to_sterling",
+              "condition": "value === true && globalVars.clone_call_done === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true",
+              "onceOnly": true,
+              "delayMs": 500,
+              "walkOut": {
+                "to": "main_hallway"
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: he walks back in once Sterling is alerted (timer terry_reaches_sterling, or the radio route). Believed-lie and told-SAFETYNET variants are disjoint on guard_told_safetynet; the bark plays on arrival.",
+              "eventPattern": "global_variable_changed:sterling_alerted",
+              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet !== true && globalVars.guard_knocked_out !== true && globalVars.victoria_fate === ''",
+              "onceOnly": true,
+              "walkIn": {},
+              "bark": "Right. Where's our friend with the files got to?"
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: the told-SAFETYNET return, a mutter with a reason.",
+              "eventPattern": "global_variable_changed:sterling_alerted",
+              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet === true && globalVars.guard_knocked_out !== true && globalVars.victoria_fate === ''",
+              "onceOnly": true,
+              "walkIn": {},
+              "bark": "Had to tell her. It's my job."
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2/B3: after the walk-in he resumes his patrol. delayMs 500 because the arrival event fires before the engine clears the walk and resume_patrol is refused mid-walk. data.owner === 'walk' tells a walk-in arrival from a patrolOverride arrival. With Danny exposed, B4.2's door-hold mapping takes him instead.",
+              "eventPattern": "npc_arrived:terry_mott",
+              "delayMs": 500,
+              "condition": "data.owner === 'walk' && globalVars.sterling_alerted === true && globalVars.terry_to_sterling === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true && globalVars.danny_fate !== 'exposed'",
+              "actions": [
+                {
+                  "type": "resume_patrol",
+                  "npc": "terry_mott"
+                }
+              ]
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2 reload twin: Terry only hears events once his room has loaded, so a reload during the 20 s (or an unloaded wing when the timer fired) would leave him hidden. Show him on the next entry. Not onceOnly; setVisible is idempotent.",
+              "eventPattern": "room_entered:executive_wing_hallway",
+              "condition": "globalVars.sterling_alerted === true && globalVars.terry_to_sterling === true && globalVars.guard_knocked_out !== true",
+              "setVisible": true
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.2 (1): Danny exposed, Terry never left: he takes up a post one tile beside Danny's door (tile 2,4; the door mouth is tile 1,4, fixed from check_door_alignment.py's door positions). Danny, frightened of Sterling, rang the night desk himself, so the post is taken after a 20 s phone call (delayMs; the bark is Terry saying so; review m5). Live probe P4 must measure BOTH sight lines from (2,4): Sterling's door and the west doorway every return to the wing uses (~1.8 tiles, inside his 150 px range); at ~6 tiles Sterling's door is out of his reach, so if P4 confirms it, pick a tile near (4,3) or accept it as a lockpick reward and note it in STORY_FACTS (review m4). patrolOverride is not saved, so twins 4 and 5 re-issue it on room entry.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'exposed' && globalVars.terry_to_sterling !== true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true",
+              "onceOnly": true,
+              "delayMs": 20000,
+              "bark": "Mr Foster rang down. Wants someone on his door. Didn't say why.",
+              "barkDelay": 300,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 2,
+                  "y": 4
+                },
+                "speed": 60,
+                "stopOnArrival": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.2 (2): Danny exposed after Terry went to Sterling and she was alerted (he is back, or walking back).",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'exposed' && globalVars.terry_to_sterling === true && globalVars.sterling_alerted === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true",
+              "onceOnly": true,
+              "delayMs": 20000,
+              "bark": "Mr Foster rang down. Wants someone on his door. Didn't say why.",
+              "barkDelay": 300,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 2,
+                  "y": 4
+                },
+                "speed": 60,
+                "stopOnArrival": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.2 (3): Danny was exposed before the alert; the door-hold waits for the end of the walk-in (an override started on the alert event is overwritten by the walk-in). No bark: the walk-in bark plays.",
+              "eventPattern": "npc_arrived:terry_mott",
+              "delayMs": 500,
+              "condition": "data.owner === 'walk' && globalVars.danny_fate === 'exposed' && globalVars.terry_to_sterling === true && globalVars.sterling_alerted === true && globalVars.guard_attacking !== true && globalVars.guard_knocked_out !== true",
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 2,
+                  "y": 4
+                },
+                "speed": 60,
+                "stopOnArrival": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.2 (4) reload twin: a patrolOverride stop is not saved, so re-issue the door-hold on entering the wing (Terry never left).",
+              "eventPattern": "room_entered:executive_wing_hallway",
+              "condition": "globalVars.danny_fate === 'exposed' && globalVars.terry_to_sterling !== true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true",
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 2,
+                  "y": 4
+                },
+                "speed": 60,
+                "stopOnArrival": true
+              }
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.2 (5) reload twin: the same after the lie route (Terry back, Sterling alerted).",
+              "eventPattern": "room_entered:executive_wing_hallway",
+              "condition": "globalVars.danny_fate === 'exposed' && globalVars.sterling_alerted === true && globalVars.terry_to_sterling === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true",
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 2,
+                  "y": 4
+                },
+                "speed": 60,
+                "stopOnArrival": true
+              }
+            },
+            {
+              "_comment": "Phase 2 R1 fixes (7 Dec), review M2: Sterling's fate was settled (knocked out or taken) while Terry was away, so the timer never alerts her and Terry never walks back in. Show him on the next wing entry. Not onceOnly; setVisible is idempotent.",
+              "eventPattern": "room_entered:executive_wing_hallway",
+              "condition": "globalVars.terry_to_sterling === true && globalVars.guard_knocked_out !== true && globalVars.victoria_fate !== ''",
+              "setVisible": true
+            },
+            {
+              "_comment": "Phase 2 slice 3 (m03 story rework, 7 Dec), t3: the same show-him-again as Terry 12, on the moment the fate is set (a fate set while the wing is loaded). Not when the timer has alerted Sterling (his walk-in does it) or when he was knocked out. Appended last (index rule).",
+              "eventPattern": "global_variable_changed:victoria_fate",
+              "condition": "value !== '' && globalVars.terry_to_sterling === true && globalVars.sterling_alerted !== true && globalVars.guard_knocked_out !== true",
+              "setVisible": true
             }
           ]
         }
@@ -2005,6 +2442,19 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
       "difficulty": "medium",
       "objects": [
         {
+          "type": "bag",
+          "sprite": "bag13",
+          "id": "sterling_packed_bag",
+          "name": "Packed Bag",
+          "position": { "x": 3.3, "y": 5.5 },
+          "takeable": false,
+          "readable": true,
+          "observations": "An overnight bag on the floor under the desk, zipped shut.",
+          "text": "An overnight bag, packed and zipped. Inside: a change of clothes and a rail timetable, Friday circled.",
+          "_comment": "Phase 2 slice 4: bag_seen is read by the debrief's victoria_escaped (the Friday bag line plays only for a player who read this).",
+          "onRead": { "setVariable": { "bag_seen": true } }
+        },
+        {
           "type": "safe",
           "id": "exec_filing_cabinet",
           "name": "Filing Cabinet",
@@ -2018,11 +2468,11 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "contents": [
             {
               "type": "text_file",
-              "name": "Zero Day: A Brief History",
+              "name": "Night Team Induction Sheet",
               "takeable": true,
               "readable": true,
               "text": "<%= json_escape(lore_fragment_1) %>",
-              "observations": "An internal history, written for the people who already know what the firm is."
+              "observations": "An induction sheet for the night team, written for people who already know what the firm is. It says where the target surveys are drawn up."
             }
           ]
         },
@@ -2039,14 +2489,14 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "postitNote": "IT reset: Surname plus the year the firm was founded. Change it!",
           "showPostit": true,
           "difficulty": "medium",
-          "observations": "Victoria Sterling's executive computer, password protected. A helpdesk slip is stuck to the monitor: your password was reset to the house default, surname plus the year we were founded. Please change it at next login. It doesn't look as if she did.",
+          "observations": "Victoria Sterling's executive computer, password protected. IT reset it on Tuesday, and the reset slip is still on the monitor.",
           "contents": [
             {
               "type": "text_file",
               "name": "Unsent email to the night team (raw source)",
               "takeable": true,
               "readable": true,
-              "text": "<%= base64_encode("To: night team. From: Sable.\nCatalogue safe re-coded to #{catalogue_safe_code} -- memorise it, do not write it on the board again.\nObsidian Q4 pricing goes out Friday: ProFTPD-class $25k, Struts $18k, healthcare +40% as ever.\nThe web price board is off ROT13 -- any student could read it. Every letter now moves on #{price_board_shift} places. Clients get the number from me, nobody else.\nArchitect wants the Phase 2 list same day. -V") %>",
+              "text": "<%= base64_encode("To: night team. From: Sable.\nCatalogue safe re-coded to #{catalogue_safe_code} -- memorise it, do not write it on the board again.\nObsidian Q4 pricing goes out Friday: ProFTPD-class $25k with the healthcare premium in, Struts $18k.\nThe web price board is off ROT13 -- any student could read it. Every letter now moves on #{price_board_shift} places. Clients get the number from me, nobody else.\nArchitect wants the Phase 2 list same day. -V") %>",
               "observations": "An unsent email to the night team, shown as raw message source. Her mail client saved it before it was ever sent: one unbroken block of upper and lower case letters, digits, + and /. Not a word of English in it.",
               "onRead": { "setVariable": { "draft_seen": true } },
               "puzzle_graph_role": "clue",
@@ -2071,7 +2521,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "position": "as-type:exec_desk_drawer",
           "takeable": false,
           "locked": false,
-          "observations": "A shallow compartment under the top drawer of Sterling's desk, not locked. She did not expect anyone to go through her desk.",
+          "observations": "A shallow compartment under the top drawer, not locked.",
           "contents": [
             {
               "type": "text_file",
@@ -2095,7 +2545,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
         "mode": "on", "darkAmbient": "#1e2740",
         "variants": [ { "condition": "globalVars.clone_call_done === true", "mode": "dark" } ],
         "emitters": {
-          "office-misc-lamp": [ { "condition": "globalVars.clone_call_done === true", "color": "#ffc880", "radius": 64, "intensity": 0.6, "offsetX": 10 }, { "intensity": 0 } ],
+          "office-misc-lamp": [ { "condition": "globalVars.clone_call_done === true && globalVars.danny_fate === 'left'", "color": "#ffc880", "radius": 64, "intensity": 0.15, "offsetX": 10 }, { "condition": "globalVars.clone_call_done === true", "color": "#ffc880", "radius": 64, "intensity": 0.6, "offsetX": 10 }, { "intensity": 0 } ],
           "fire_alarm_point": [ { "intensity": 0 } ]
         }
       },
@@ -2132,10 +2582,10 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "contents": [
             {
               "type": "text_file",
-              "name": "Folder: GHOST -- Hospital Infrastructure Assessment",
+              "name": "Folder: St. Catherine's Regional -- Infrastructure Assessment",
               "takeable": true,
               "readable": true,
-              "text": "GHOST -- HOSPITAL INFRASTRUCTURE ASSESSMENT (D. Foster)\n\nNetwork map of St. Catherine's Regional. Patient monitoring and critical care topology. FTP server flagged: ProFTPD, unpatched source build. Exploitation feasibility: HIGH.\n\nEmail, D. Foster to V. Sterling: \"Assessment complete. FTP vulnerability confirmed exploitable, architecture documented. Ready for the client. -DF\"\n\nSterling's reply, one line: \"Perfect. Security-awareness client, as discussed. Bill it to research.\"",
+              "text": "ST. CATHERINE'S REGIONAL -- INFRASTRUCTURE ASSESSMENT (D. Foster)\n\nNetwork map of St. Catherine's Regional. Patient monitoring and critical care topology. FTP server flagged: ProFTPD built from the backdoored source release. Exploitation feasibility: HIGH.\n\nEmail, D. Foster to V. Sterling: \"Assessment complete. FTP vulnerability confirmed exploitable, architecture documented. Ready for the client. -DF\"\n\nSterling's reply, one line: \"Perfect. Security-awareness client, as discussed. Bill it to research.\"",
               "observations": "Danny's hospital assessment, the email he sent with it, and Sterling's one-line reply.",
               "onRead": { "setVariable": { "danny_evidence_seen": true } }
             },
@@ -2144,7 +2594,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "Personal notes (unsent)",
               "takeable": true,
               "readable": true,
-              "text": "It was my map. My vulnerability notes. She said it was a security-awareness client.\n\nThen I saw the news. The ward. The topology matched exactly what I documented.\n\nI asked her. She said I was being paranoid, that hospitals get attacked all the time. Then she offered me a raise and called me 'essential'. She knows that I know.\n\nI should go to someone. But if I do, I'm the man who drew the map. What happens to them? To me?",
+              "text": "It was my map. My vulnerability notes. She said it was a security-awareness client.\n\nThen I saw the news. The ward. They got in through the FTP box I flagged.\n\nI asked her. She said I was being paranoid, that hospitals get attacked all the time. Then she offered me a raise and called me 'essential'. She knows that I know.\n\nI should go to someone. But if I do, I'm the man who drew the map. What happens to them? To me?",
               "observations": "Danny's own notes to himself. Not sent to anyone."
             }
           ]
@@ -2176,8 +2626,17 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Night-only scene (he is 'sitting in the dark'). Out at client sites in the afternoon; appears when the player enters his office after mission_phase flips. Not onceOnly: setVisible is idempotent, and re-firing re-reveals him after a reload (an initiallyHidden NPC is re-hidden on room load, npc-sprites.js:222). His office has no pickable lock, so a hidden Danny can't trip a lockpick LoS interrupt.",
               "eventPattern": "room_entered:danny_office",
-              "condition": "globalVars.mission_phase === 'act2_infiltration'",
+              "condition": "globalVars.mission_phase === 'act2_infiltration' && globalVars.danny_fate !== 'protected'",
               "setVisible": true
+            },
+            {
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B4.1: protected Danny walks out to SAFETYNET's car when his chat closes (the ink's coat line is slice 3).",
+              "eventPattern": "conversation_closed:danny_foster",
+              "condition": "globalVars.danny_fate === 'protected'",
+              "onceOnly": true,
+              "walkOut": {
+                "to": "executive_wing_hallway"
+              }
             }
           ],
           "observations": "Danny Foster, a WhiteHat consultant. He looks like a man who hasn't slept properly in weeks."
@@ -2201,6 +2660,47 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
   "exportGlobals": ["victoria_fate", "danny_fate", "danny_ko", "directive_decoded", "guard_bribed",
                     "sterling_on_call_seen", "guard_knocked_out", "receptionist_ko"],
 
+  <%# Phase 2 clocks (slice 1, data only; the mappings and ink that start and read them come later).
+      next_site_sale: the next hospital sells 20 minutes after the FTP flag unless Danny's list is out.
+      sterling_leaves: Sterling gets away 8 minutes after she is alerted unless her fate is settled.
+      terry_reaches_sterling: hidden; Terry gets to Sterling 20 s after he leaves his post.
+      Conditions use only the forms the HUD evaluator supports (=== / !== / && on globalVars). %>
+  "timers": [
+    {
+      "id": "next_site_sale",
+      "label": "NEXT HOSPITAL SALE",
+      "delayMs": 1200000,
+      "startOnGlobal": "flag_ftp_submitted",
+      "cancelOnGlobal": "danny_named_sites",
+      "condition": "globalVars.danny_fate !== 'protected' && globalVars.danny_named_sites !== true && globalVars.debrief_played !== true",
+      "waitUntilIdle": true,
+      "showCountdown": true,
+      "setGlobal": { "next_site_sold": true }
+    },
+    {
+      "id": "sterling_leaves",
+      "label": "STERLING LEAVING",
+      "delayMs": 480000,
+      "startOnGlobal": "sterling_clock_armed",
+      "cancelOnGlobal": "victoria_fate",
+      "condition": "globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
+      "waitUntilIdle": true,
+      "showCountdown": true,
+      "setGlobal": { "sterling_gone": true }
+    },
+    {
+      "id": "terry_reaches_sterling",
+      "label": "Terry reaches Sterling",
+      "delayMs": 20000,
+      "startOnGlobal": "terry_to_sterling",
+      "condition": "globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true && globalVars.victoria_fate === ''",
+      "waitUntilIdle": true,
+      "showCountdown": false,
+      "setGlobal": { "sterling_alerted": true }
+    }
+  ],
+  "timerHud": { "maxClocks": 2 },
+
   "globalVariables": {
     "relay_card_received": false,
     "mission_phase": "act1_meeting",
@@ -2213,6 +2713,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "guard_detection_count": 0,
     "guard_knocked_out": false,
     "receptionist_ko": false,
+    "receptionist_ko_day": false,
     "victoria_ko": false,
     "victoria_fate": "",
     "player_approach": "",
@@ -2277,6 +2778,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "danny_ko": false,
     "named_target_selection": false,
     "defended_danny": false,
+    "ffion_said_zero_day": false,
     "ffion_night_story": "",
     "victoria_test_answer": "",
     "cloner_glimpsed": false,
@@ -2291,6 +2793,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "heard_ex_open_door": false,
     "heard_ex_tailgate": false,
     "heard_ex_client_sites": false,
-    "afternoon_goodbye": ""
+    "afternoon_goodbye": "",
+    "terry_to_sterling": false,
+    "sterling_alerted": false,
+    "sterling_clock_armed": false,
+    "sterling_gone": false,
+    "next_site_sold": false,
+    "sites_phoned": false,
+    "bag_seen": false
   }
 }

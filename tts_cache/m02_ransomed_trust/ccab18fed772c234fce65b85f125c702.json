@@ -1,0 +1,13 @@
+{
+  "key": "ccab18fed772c234fce65b85f125c702",
+  "npc": "patient_bed5",
+  "text": "Four more hours on paper, I'm told. I shall keep watching for them.",
+  "voice": "Autonoe",
+  "style": "Retired schoolteacher, seventy-one, post-operative and fully alert. British-Chinese, raised in Edinburgh -- a clear, precise Scottish accent. Calm, observant, quietly furious on behalf of the sicker patients around her. Speaks in complete sentences because she has always spoken in complete sentences.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T09:00:48Z"
+}

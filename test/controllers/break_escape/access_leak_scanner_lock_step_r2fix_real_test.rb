@@ -143,14 +143,17 @@ module BreakEscape
       rows[w]['body']['promptsSent'] = MfaModel::MAX_PROMPTS
       assert_equal [], scan(rows)
 
+      # The device code is an HMAC of the game id, so it is any six digits and its integer can fall inside the bounds below (a
+      # code of 000123 is a legal retryIn). A leaked code is only out of bounds past the larger bound, so lift a small one.
       code = @real[idx(@real, 'GET', 'mfa/device') { |r| r['status'] == 200 }]['body']['code']
+      leaked = [code.to_i, MfaModel::CODE_CLOSED_SECONDS + 1].max
       v = idx(@real, 'POST', 'mfa/verify') { |r| r['body']['mfaIncorrect'] }
       locked = lambda do |n|
         rows = deep(@real)[0..v]
         rows[v]['body'] = { 'success' => false, 'codeLocked' => true, 'retryIn' => n, 'targetType' => 'object', 'targetId' => 'priya_safe' }
         rows
       end
-      assert_includes scan(locked.call(code.to_i)), ['lock_step_answer', 'lockstep:refusal:mfa/verify']
+      assert_includes scan(locked.call(leaked)), ['lock_step_answer', 'lockstep:refusal:mfa/verify']
       assert_includes scan(locked.call(MfaModel::CODE_CLOSED_SECONDS + 1)), ['lock_step_answer', 'lockstep:refusal:mfa/verify']
       assert_includes scan(locked.call(0)), ['lock_step_answer', 'lockstep:refusal:mfa/verify']
       assert_equal [], scan(locked.call(MfaModel::CODE_CLOSED_SECONDS))
@@ -162,7 +165,7 @@ module BreakEscape
         rows[-1]['t'] = rows[-2]['t']
         rows
       end
-      assert_includes scan(soon.call(code.to_i)), ['lock_step_answer', 'lockstep:refusal:mfa/prompt']
+      assert_includes scan(soon.call(leaked)), ['lock_step_answer', 'lockstep:refusal:mfa/prompt']
       assert_includes scan(soon.call(MfaModel::PROMPT_GAP_SECONDS + 1)), ['lock_step_answer', 'lockstep:refusal:mfa/prompt']
       assert_equal [], scan(soon.call(MfaModel::PROMPT_GAP_SECONDS))
       assert_equal [], scan(soon.call(1))

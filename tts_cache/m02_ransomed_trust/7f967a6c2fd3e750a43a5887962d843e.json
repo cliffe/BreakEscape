@@ -1,0 +1,21 @@
+{
+  "key": "7f967a6c2fd3e750a43a5887962d843e",
+  "npc": "ghost",
+  "text": "I've been reading their estates paperwork while you work. There's a five-year plan in there that had this server decommissioned in 2019.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:13:47Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/7f967a6c2fd3e750a43a5887962d843e.mp3",
+    "clean_md5": "cb58096f73b3c343e81b843baaaa349e",
+    "baked_md5": "11cfe6000814520c5fddea8329f5989a",
+    "baked": "2026-12-05"
+  }
+}

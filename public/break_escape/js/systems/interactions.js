@@ -8,6 +8,7 @@ import { handleUnlock } from './unlock-system.js';
 import { handleDoorInteraction } from './doors.js';
 import { collectFingerprint, handleBiometricScan } from './biometrics.js';
 import { addToInventory, createItemIdentifier } from './inventory.js';
+import * as inventoryModule from './inventory.js';
 import { playUISound, playGameSound } from './ui-sounds.js';
 import { applyActions } from './apply-actions.js';
 // Namespace import: harnesses stub apply-actions.js with applyActions only, and the gated
@@ -915,6 +916,9 @@ export function handleObjectInteraction(sprite) {
         return;
     }
 
+    // the info label latches off the object a minigame opens from (ui/info-label.js)
+    window.noteInteractionSource?.(sprite);
+
     // interactionWarning gate: show the author's "are you sure?" before anything else,
     // including the object_interacted event below. Returns true when it has taken over
     // this interaction (warning shown, or dropped because the player is busy).
@@ -922,7 +926,8 @@ export function handleObjectInteraction(sprite) {
 
     // A short use pose facing the object when the player's atlas has one (systems/player-poses.js);
     // cosmetic, the interaction goes on at once
-    try { window.playerPoses?.use?.(sprite); } catch (e) { /* cosmetic */ }
+    // (not for undressed decor with no text and no action, flagged inertDecor by rooms.js: clicking it does nothing, so nothing is acted out)
+    try { if (!sprite.inertDecor || sprite.interactable === true || sprite._dispenser) window.playerPoses?.use?.(sprite); } catch (e) { /* cosmetic */ }
 
     // Emit object interaction event (for NPCs to react)
     // A mapping on this event may start a scripted call (the duty handset's call from Ghost).
@@ -2153,6 +2158,11 @@ export function handleObjectInteraction(sprite) {
             // Taken from a container, the return on close announces it (returnToContainerAfterNotes),
             // as it does for the notes reader, so it is not announced twice
             if (addedNote && addedNote.read !== true && !window.pendingContainerReturn) {
+                // The viewer opens a moment later (readInPlace, below). Say so first, so the toast
+                // is held for it and drawn once on close. Raised blind, it was drawn, pulled back
+                // when the viewer opened and drawn again on close: two "Note Added" toasts for
+                // one read (sis02 NIS Notification Form).
+                if (window.gameDisplay) window.expectPanelWithin?.(1000);
                 window.announceNoteAdded?.(data.name);
             }
         }
@@ -2185,18 +2195,14 @@ export function handleObjectInteraction(sprite) {
             }
 
             if (data.takeable) {
-                playUISound('item');
-                if (window.eventDispatcher) {
-                    window.eventDispatcher.emit(`item_picked_up:${data.type}`, {
-                        itemType: data.type,
-                        itemName: data.name,
-                        itemId: data.id,
-                        collectionGroup: data.collection_group || null,
-                        roomId: window.currentPlayerRoom
-                    });
-                }
+                const takeableBefore = sprite.scenarioData.takeable;
                 sprite.scenarioData.takeable = false; // Prevent re-firing
-                addToInventory(sprite); // Register with server (UI slot skipped in inventory.js)
+                // Store it on the server first; the pickup sound and item_picked_up follow only
+                // when the add succeeded, and a failed add makes the note takeable again. Not
+                // awaited: the reader opens at once. (UI slot skipped in inventory.js.)
+                // A harness that stubs inventory.js without the helper keeps the bare add.
+                Promise.resolve((inventoryModule.takeNoteAndAnnounce || addToInventory)(sprite, takeableBefore))
+                    .catch(err => console.warn('[Interaction] note take failed:', err));
             }
             if (window.startNotesMinigame) {
                 // A filed item opens the same page but is not added to the Notepad.
@@ -2212,6 +2218,13 @@ export function handleObjectInteraction(sprite) {
             const addedNote = window.addNote(data.name, resolvedText, data.important || false);
             // addNote returns the existing note on a re-read (marked read): toast only a new note
             if (addedNote && addedNote.read !== true) {
+                // This object opens the viewer below (observationDisplay "gameDisplay", or text too
+                // long for the toast). Say so first so the toast is held for it and drawn once on
+                // close, not drawn, pulled back and redrawn (as readDisplay gameDisplay, above).
+                const displayMode = data.observationDisplay || data.onInteract?.display;
+                const opensViewer = displayMode === 'gameDisplay' ||
+                    (data.readDisplay !== 'toast' && isLongToastText(toastObs(resolvedObservations, resolvedText), resolvedText));
+                if (opensViewer && window.gameDisplay) window.expectPanelWithin?.(1000);
                 window.announceNoteAdded?.(data.name);
             }
         }
@@ -2231,7 +2244,12 @@ export function handleObjectInteraction(sprite) {
             name: data.name,
             identifier: createItemIdentifier(sprite.scenarioData)
         });
-        playUISound('item');
+        // A notes-family item taken from a container (a gameDisplay note) is announced by
+        // takeNoteAndAnnounce once the server has stored it: no sound before the answer, and
+        // it is counted even if the return on close is replaced
+        const fromContainerNote = !!window.pendingContainerReturn && /^notes\d*$/.test(data.type || '')
+            && typeof inventoryModule.takeNoteAndAnnounce === 'function';
+        if (!fromContainerNote) playUISound('item');
         // KNOWN BUG, deliberately left as-is: addToInventory is async, so this
         // holds a Promise, which is always truthy -- the early return below has
         // never once fired. Awaiting it would need handleObjectInteraction to
@@ -2241,7 +2259,9 @@ export function handleObjectInteraction(sprite) {
         // behavioural change to the pickup path and wants a playtest behind it,
         // not a blind edit. Fixing it is tracked separately from the giveItem
         // item-loss fix that changed addToInventory's return contract.
-        const added = addToInventory(sprite);
+        const added = fromContainerNote
+            ? inventoryModule.takeNoteAndAnnounce(sprite, data.takeable)
+            : addToInventory(sprite);
         // Every pickup says so ("Picked up <name>"), not only the few types with a
         // toast of their own (inventory.js announcePickup)
         Promise.resolve(added).then(res => {
@@ -2301,8 +2321,8 @@ export function handleObjectInteraction(sprite) {
                     const { body, title } = gameDisplayParts(data, sprite, resolvedObservations,
                         data.readable ? resolvedText : null);
                     window.gameDisplay(body, title, { html: true });
-                } else {
-                    window.gameAlert(message.trim() || data.name || sprite.name || '', 'info', data.name, 5000);
+                } else if (message.trim()) {
+                    window.gameAlert(message.trim(), 'info', data.name, 5000);
                 }
             }
         };
@@ -2394,9 +2414,10 @@ export function handleObjectInteraction(sprite) {
             const { body, title } = gameDisplayParts(data, sprite,
                 toastObs(resolvedObservations, resolvedText), resolvedText);
             window.gameDisplay(body, title, { html: true });
-        } else {
-            // whole: a readable object's text is never cut to the phone's two lines
-            window.gameAlert(message.trim() || data.name || sprite.name || '', 'info', data.name, 5000,
+        } else if (message.trim()) {
+            // whole: a readable object's text is never cut to the phone's two lines.
+            // No authored observation or text: nothing is shown (the name alone is not a description).
+            window.gameAlert(message.trim(), 'info', data.name, 5000,
                 data.readable && resolvedText ? { whole: true } : undefined);
         }
     }

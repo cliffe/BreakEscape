@@ -1,0 +1,13 @@
+{
+  "key": "4f26d1a6091905d04ab2421a0432a6d5",
+  "npc": "narrator",
+  "text": "He steps back from the relay.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T06:03:54Z"
+}

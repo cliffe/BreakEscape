@@ -37,13 +37,13 @@ const pick = (s, label) => {
 test('Kim offers to take the escrow keys only once they are recovered, and only once', () => {
     let s = open('m02_npc_sarah_kim.json', 'hub');
     text(s);
-    assert.ok(!labels(s).some((t) => t.includes('Hand her the escrow keys')));
+    assert.ok(!labels(s).some((t) => t.includes('Show her the offline keys')));
     s = open('m02_npc_sarah_kim.json', 'hub', { offline_keys_recovered: true });
     text(s);
-    const out = pick(s, 'Hand her the escrow keys');
+    const out = pick(s, 'Show her the offline keys');
     assert.match(out, /something to put in front of them besides a cheque/);
     assert.equal(s.variablesState.kim_has_escrow_keys, true);
-    assert.ok(!labels(s).some((t) => t.includes('Hand her the escrow keys')));
+    assert.ok(!labels(s).some((t) => t.includes('Show her the offline keys')));
     const bye = pick(s, 'I need to get on');
     assert.match(bye, /Yes\. Go\./);
 });
@@ -92,8 +92,34 @@ test('empty containers use a scenario emptyText; the m02 safe and badge wording 
     const inter = readFileSync(join(root, 'public/break_escape/js/systems/interactions.js'), 'utf8');
     assert.match(inter, /data\.emptyText/);
     const scn = readFileSync(join(root, 'scenarios/m02_ransomed_trust/scenario.json.erb'), 'utf8');
-    assert.match(scn, /"emptyText": "Empty\. The escrow keys you took are in your notepad\."/);
+    assert.match(scn, /"emptyText": "Empty\. The offline keys you took are in your notepad\."/);
     assert.doesNotMatch(scn, /Badge number: withheld in this log/);
-    assert.match(scn, /Ghost's operational log names the badge/);
+    assert.match(scn, /Ghost's log names the badge that held the doors: SC-4471/);
     for (const g of ['advised_board_time', 'reeves_stance', 'kim_has_escrow_keys']) assert.ok(scn.includes(`"${g}"`), g);
+});
+
+// m02 S9 mop-up (a): HaX's "before the press terminal" nudge also fires for a player who read the night rota.
+import { readFileSync as s9Read } from 'node:fs';
+import { spawnSync as s9Spawn } from 'node:child_process';
+import s9Test from 'node:test';
+import s9Assert from 'node:assert/strict';
+s9Test('HaX press-terminal nudge: rota-only players get one, and the pair never both fire', () => {
+    const base = new URL('../../', import.meta.url).pathname;
+    const script = `$stdout = File.open(File::NULL, 'w'); $stderr = File.open(File::NULL, 'w')
+      require ${JSON.stringify(base + 'scripts/validate_scenario.rb')}
+      json, = render_erb_to_json(${JSON.stringify(base + 'scenarios/m02_ransomed_trust/scenario.json.erb')})
+      STDOUT.puts JSON.generate(json)`;
+    const r = s9Spawn('ruby', ['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    s9Assert.equal(r.status, 0, r.stderr);
+    const sc = JSON.parse(r.stdout.trim().split('\n').pop());
+    const maps = [];
+    (function walk(n) { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') { if (n.eventPattern === 'global_variable_changed:ransom_decision_made' && n.sendTimedMessage && /Before the comms relay/.test(n.sendTimedMessage.message)) maps.push(n); Object.values(n).forEach(walk); } })(sc);
+    s9Assert.equal(maps.length, 3);
+    const ev = (c, g) => new Function('value', 'globalVars', `return (${c});`)(true, g);
+    const open = { insider_badge_id_found: true, insider_identified: false };
+    for (const g of [{}, { inspected_asset_post: true }, { read_night_rota: true }, { inspected_asset_post: true, read_night_rota: true }]) {
+        const fired = maps.filter((m) => ev(m.condition, { ...open, ...g }));
+        s9Assert.equal(fired.length, 1, `exactly one nudge for ${JSON.stringify(g)}`);
+    }
+    s9Assert.equal(maps.filter((m) => ev(m.condition, { ...open, insider_identified: true })).length, 0);
 });

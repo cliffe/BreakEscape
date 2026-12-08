@@ -180,12 +180,14 @@ test('kit: every non-fixture kit row has its shell, and the shell holds exactly 
   for (const r of rows) {
     const sc = readShell(r.id);
     const want = exportKit(r.id);
+    // a kit mapping need not name a kit_ global (ca11's debrief_aim pair does not), so the tool's own records count too
+    const wantMaps = new Set((want.mappings || []).map(canon));
     const tr = sc.rooms.training_room;
     const got = {
       npcs: tr.npcs.filter((n) => n.id.startsWith('kit_')),
       objects: tr.objects.filter((o) => o.id.startsWith('kit_')),
       globals: Object.fromEntries(Object.entries(sc.globalVariables).filter(([k]) => k.startsWith('kit_'))),
-      mappings: (hostOf(sc).eventMappings || []).filter(isKitMapping),
+      mappings: (hostOf(sc).eventMappings || []).filter((m) => isKitMapping(m) || wantMaps.has(canon(m))),
       timers: (sc.timers || []).filter((t) => String(t.id || '').startsWith('kit_')),
       scenario: {
         ...(sc.npcThoughts !== undefined ? { npcThoughts: sc.npcThoughts } : {}),
@@ -299,16 +301,46 @@ test('kit conformance: pools, quiet gate, mappings and kiosk text in every shell
 // ---- plan 4.5 chain rules ----------------------------------------------------------------------
 // A chain shell is one with the step-away panel. Every kit mapping (host and kit staff) is walked.
 // _comment: engine-ignored note, used by retired-in-place slots that keep later once-only indices.
-const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'unlockTask', 'completeTask', 'skipTask'];
+const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'fireDuringMinigame', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'unlockTask', 'unlockAim', 'completeTask', 'skipTask'];
 // Bark gates. The ask bark (a targetKnot bark on there, and its game_loaded re-arm copy) does not read kit_quiet in a
 // shell with the done backstop: reopening and closing the debrief sets kit_quiet false, which would drop the ask.
 // It reads !done and an empty choice instead. A follow-through bark on the answer reads !done and may keep or drop
 // kit_quiet (nothing that sets done reads it). Every other chain bark keeps kit_quiet === true.
 const hasBackstop = (sc) => (sc.timers || []).some((t) => /^kit_ca\d+_t_done_out$/.test(t.id));
+// Tarrowby lost-bark fix: the lead-in (ask) bark of these three drops !done and reads only the live choice (the kit set piece's
+// `leadInNoDone`), so a done timer that flips while the player is in a minigame cannot drop it. The ask mapping beside it keeps !done.
+const LEAD_IN_NO_DONE = new Set(['ca02', 'ca06', 'ca15']);
 const barkGateOk = (m, sc) => {
   const c = m.condition || '';
-  if (m.targetKnot && hasBackstop(sc)) return !/kit_quiet/.test(c) && /!globalVars\.kit_ca\d+_done/.test(c) && /_choice === ''/.test(c);
+  if (m.targetKnot && hasBackstop(sc)) {
+    const ep = (c.match(/kit_(ca\d+)_/) || [])[1];
+    if (LEAD_IN_NO_DONE.has(ep)) return !/kit_quiet/.test(c) && !/!globalVars\.kit_ca\d+_done/.test(c) && /_choice === ''/.test(c);
+    return !/kit_quiet/.test(c) && /!globalVars\.kit_ca\d+_done/.test(c) && /_choice === ''/.test(c);
+  }
+  // followThroughNoDone episodes (CA R5 C11, ca05 only so far): the choice-triggered follow-through bark drops !done so it
+  // still fires when the player lingers in the chat past the delay (the mapping waits for the chat to close, by which
+  // time done would be true). It must still read out, exclude the right answer (captured value and live choice) and not
+  // read kit_quiet; onceOnly keeps it to a single play.
+  const ft = Object.values(W56).find((w) => w.followThroughNoDone && m.eventPattern === `global_variable_changed:${w.choice}`);
+  // A right-answer bark (ca18's good-path Ama line, value === right) cannot misfire: nothing flips the choice back off the
+  // right answer, so it needs only out, no !done and no kit_quiet. Every other row on the choice is a wrong-answer bark.
+  if (ft && hasBackstop(sc) && c.includes(`value === '${ft.right}'`)) return !/kit_quiet/.test(c) && !/!globalVars\.kit_ca\d+_done/.test(c) && c.includes(`globalVars.kit_${ft.ep}_out === true`);
+  if (ft && hasBackstop(sc)) return !/kit_quiet/.test(c) && !/!globalVars\.kit_ca\d+_done/.test(c) && c.includes(`globalVars.kit_${ft.ep}_out === true`) && c.includes(`value !== '${ft.right}'`) && c.includes(`globalVars.${ft.choice} !== '${ft.right}'`);
+  // ca15 lost-bark fix: Nilesh's two arrival barks (at_host, chidi_at_host) drop !done and read the live stick choice for
+  // their path ('handin' / 'leave'), so a minigame held open past the sibling done row (or the hold-queue drain) cannot drop them.
+  // ca09 has the same shape (its at_host bark reads note_choice === 'mention').
+  if (/^global_variable_changed:kit_ca(?:15_(?:chidi_)?|09_)at_host$/.test(m.bark ? m.eventPattern : '')) {
+    const [ep, key, path] = m.eventPattern.includes('ca09') ? ['ca09', 'note_choice', 'mention'] : ['ca15', 'stick_choice', m.eventPattern.includes('chidi') ? 'leave' : 'handin'];
+    return /kit_quiet === true/.test(c) && !/!globalVars\.kit_ca\d+_done/.test(c) && c.includes(`globalVars.kit_${ep}_${key} === '${path}'`) && c.includes(`globalVars.kit_${ep}_out === true`);
+  }
   if (/^global_variable_changed:kit_ca\d+_\w+_choice$/.test(m.eventPattern) && hasBackstop(sc)) return /!globalVars\.kit_ca\d+_done/.test(c);
+  // ca07's two Agnieszka outcome lines (Trust: the bank cannot recall the money; Caught: IT reached Ravinder) fire once the call is
+  // done, so they key on done itself (value === true), need out and an answered call, pick their outcome from the Trust flags,
+  // and never read kit_quiet (the line is spoken after the learner has left the kiosk, quiet or not)
+  if (m.bark && m.eventPattern === 'global_variable_changed:kit_ca07_done') {
+    return c.startsWith('value === true') && c.includes('globalVars.kit_ca07_out === true') && c.includes("globalVars.kit_ca07_call_choice !== ''") &&
+      !/kit_quiet/.test(c) && m.onceOnly === true && /kit_ca07_vm_(?:trusted === true|caught === true)/.test(c);
+  }
   return /globalVars\.kit_quiet === true/.test(c);
 };
 const globalsRead = (cond) => [...String(cond || '').matchAll(/globalVars\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
@@ -385,19 +417,31 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // ca11's Yusuf also has four episode barks (defend lead-in, practice done, reported, not reported): they follow the
     // episode state and the kit verdict globals, not the printout chain, so they are not chain barks
     const episodeBark = (x) => name === 'ca11_misdirected_data' && /^global_variable_changed:(episode_e11_misdirected_data_state|kit_key_caught|kit_defend_done)$/.test(x.m.eventPattern);
-    const barks = staffMaps.filter((x) => x.m.bark && !episodeBark(x));
+    // Mutually exclusive alternatives count as one chain bark: same NPC, same event, conditions identical except one
+    // `globalVars.G === true` against `globalVars.G !== true` (ca19's Niamh arrival bark, split on kit_key_caught). Only one
+    // of the pair can ever fire in a run. Anything else (a third variant, a differing clause) still counts on its own.
+    const barkRows = staffMaps.filter((x) => x.m.bark && !episodeBark(x));
+    const flipKey = (x) => `${x.who}|${x.m.eventPattern}|${String(x.m.condition || '').replace(/(globalVars\.\w+) !== true/g, '$1 === true')}`;
+    const groups = new Map();
+    for (const x of barkRows) groups.set(flipKey(x), [...(groups.get(flipKey(x)) || []), x]);
+    const complementary = (g) => g.length === 2 && g.filter((x) => /globalVars\.\w+ !== true/.test(x.m.condition || '')).length === 1 && g.filter((x) => String(x.m.condition || '') === flipKey(x).split('|').slice(2).join('|')).length === 1;
+    const barks = [...groups.values()].flatMap((g) => (complementary(g) ? [g[0]] : g));
     // ca11 (CA0 B1, 27 Nov): the two long printout barks are split into four short ones so each fits one bubble page
     const barkCap = (name === 'ca11_misdirected_data' ? 4 : row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0);   // every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
-    assert.ok(barks.length >= 1 && barks.length <= barkCap, where(`1 to ${barkCap} chain barks (including the re-arm), found ${barks.length}`));
-    for (const { m, who } of barks) {
+    assert.ok(barks.length >= 1 && barks.length <= barkCap, where(`1 to ${barkCap} chain barks (including the re-arm; a complementary === true / !== true pair counts once), found ${barks.length}`));
+    for (const { m, who } of barkRows) {
       assert.ok(barkGateOk(m, sc), where(`${who} bark gate (ask: no kit_quiet, !done, empty choice; others: kit_quiet)`));
       assert.ok(globalsRead(m.condition).includes(outG), where(`${who} bark needs ${outG} (plan 4.5)`));
     }
     // the only episode_step_away mapping is the host's, and it sets only the out global
     // (a task-only step-away mapping, ca06's unlockTask for the notice objective, sets no global and is not the out mapping)
+    // unlockAim already opens its aim's first task, so a step-away mapping opens a task by unlockTask or by unlockAim
+    // (the redundant pair was dropped to stop two overlapping toasts); neither present still fails
+    const aimsById = Object.fromEntries((sc.objectives || []).map((a) => [a.aimId, a]));
+    const opensTask = (m) => !!m.unlockTask || [].concat(m.unlockAim || []).some((id) => aimsById[id]?.tasks?.[0]?.taskId);
     const steps = maps.filter((x) => x.m.eventPattern === 'episode_step_away' && x.m.setGlobal);
     assert.ok(steps.length === 1 && steps[0].host, where('one step-away mapping, on the host'));
-    assert.ok(maps.filter((x) => x.m.eventPattern === 'episode_step_away' && !x.m.setGlobal).every((x) => x.host && x.m.onceOnly === true && x.m.unlockTask && !x.m.bark), where('other step-away mappings are host-only, once, unlockTask only'));
+    assert.ok(maps.filter((x) => x.m.eventPattern === 'episode_step_away' && !x.m.setGlobal).every((x) => x.host && x.m.onceOnly === true && opensTask(x.m) && !x.m.bark), where('other step-away mappings are host-only, once, and open a task (unlockTask, or unlockAim whose first task is that task) only'));
     assert.deepEqual(Object.keys(steps[0].m.setGlobal), [outG], where('step-away sets only the out global'));
     // every staff mapping listens on the out global, a kit_ global, or a chain event, with the out global in its condition
     const chainEvents = /^(npc_returned_post|workstation_owner_\w+|npc_use_failed|conversation_closed|game_loaded|npc_arrived:[\w]+|npc_use_started:[\w]+)/;
@@ -449,8 +493,21 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     if (row && row.attack) assert.ok(/To a real attacker/.test(deb), where('layer 0 passage in the debrief'));
     // no ambient displayName (full or first name) in the social block
     // (ca11's story is Yusuf's own forwarded email, so his name is in its social text on purpose: CA0 B1 plan, 27 Nov;
-    // ca19's step-away panel and debrief name Darren Price on purpose, so the learner knows whom to see: CA0 regate, 4 Dec)
-    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price'))) {
+    // ca19's step-away panel and debrief name Darren Price on purpose, so the learner knows whom to see: CA0 regate, 4 Dec;
+    // ca06's step-away cue names Zainab Hussain, who is by the notice, for the same reason: CA0 readiness r4, 4 Dec;
+    // ca05's step-away sends the learner to Darren Price at his desk, so its stepAway strings name him on purpose too: CA0 R5 C3, 4 Dec;
+    // ca10's step-away sends the learner to Darren Price at his desk as well, so its stepAway strings name him on purpose too: CA0 R5 C5, 4 Dec;
+    // ca16's step-away (full and defend twin) sends the learner to Niamh Doherty at her desk, so its stepAway strings name her on purpose too: CA R5 C6, 4 Dec)
+    // ca17 names Fatima Begum and Chidi Okeke on purpose (CA0 R5 C7 F4, 4 Dec): both are genuine Tarrowby colleagues
+    //   whose everyday asks are the unsafe ones (the personal lookup and the shared login), which is the acceptable-use
+    //   lesson, and Chidi's two o'clock run is the desk call the learner sets, so the episode names the people it is about)
+    // ca14's step-away cue names Lorna, whose PC the learner is sent to, so the HUD task and the cue agree: CA engine Lane A, 5 Dec
+    // ca18's step-away card names Lorna, whom the learner is sent to at reception for the password-reset beat, so the card points to the right person: persona R1205 m2, 5 Dec
+    // ca09's step-away cue names Chidi Okeke, whose screen the learner is sent to read, so the HUD task and the cue agree: CA0 R5 C7c, 5 Dec
+    // ca12's step-away prompt and its screen-choice debrief panel name Thandiwe Moyo, whose unlocked screen the learner is sent to watch and then sees paid off: CA R5 C2 R2, 4 Dec;
+    // ca07's step-away sends the learner to hear the call at Graham Whitfield's desk, so its stepAway waiting card and its debrief (which narrate what happened at his desk) name him on purpose: ca07 R1205, 5 Dec
+    // ca13's step-away sends the learner to Graham Whitfield's PC to read the summary and have a word with him, so its stepAway strings name him on purpose too: R1205 persona fix, 5 Dec
+    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_fatima_begum') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_chidi_okeke') && !(name === 'ca09_passwords' && x.id === 'kit_chidi_okeke') && !(name.startsWith('ca16_insider_risk') && x.id === 'kit_niamh_doherty') && !(name === 'ca10_downloads_and_fake_checks' && x.id === 'kit_darren_price') && !(name === 'ca12_visitor_tailgater' && x.id === 'kit_thandiwe_moyo') && !(name === 'ca14_social_media' && x.id === 'kit_lorna_easton') && !(name === 'ca13_ai_assistant' && x.id === 'kit_graham_whitfield') && !(name === 'ca07_voice_ceo' && x.id === 'kit_graham_whitfield') && !(name === 'ca18_credential_attacks_at_scale' && x.id === 'kit_lorna_easton'))) {
       assert.deepEqual(nameOffenders(sc.social, [n.displayName]), [], where(`${n.displayName} appears in social`));
     }
     // the shared stub diverts on kit_defend_done and kit_ep
@@ -883,13 +940,13 @@ test('keyCaughtVerdicts: the check fails on a mutated scratch copy (lost entry, 
 // chain test above already visits them; these cases pin what is specific to each shell.
 // ---------------------------------------------------------------------------------------------------
 const W3 = {
-  ca03_helpdesk_reset: { ep: 'ca03', setPiece: 'ca03_people_locked_out', walker: 'kit_anjali_rao', partner: 'kit_niamh_doherty', hostId: 'darren_price', there: 'kit_ca03_there', hostReply: true, push: true, verdicts: undefined },
+  ca03_helpdesk_reset: { ep: 'ca03', setPiece: 'ca03_people_locked_out', walker: 'kit_anjali_rao', partner: 'kit_niamh_doherty', hostId: 'darren_price', there: 'kit_ca03_there', hostReply: false, push: false, verdicts: undefined }, // R1205 (5 Dec): ca03 is an ask shell like ca19, so no host reply on there and no push,
   ca08_after_the_click: { ep: 'ca08', setPiece: 'ca08_machine_out', walker: 'kit_darren_price', partner: 'kit_niamh_doherty', hostId: 'anjali_rao', there: 'kit_ca08_there', hostReply: true, push: true, verdicts: ['report'] },
   ca11_misdirected_data: { ep: 'ca11', setPiece: 'ca11_stray_printout', walker: 'kit_yusuf_demir', partner: null, hostId: null, there: 'kit_ca11_at_tray', hostReply: false, push: false, verdicts: ['report'] },
   ca19_malware_and_updates: { ep: 'ca19', setPiece: 'ca19_isolated_beside_running', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca19_there', hostReply: false, push: false, verdicts: ['report', 'verify'] },
 };
 const W4 = {
-  ca06_texts_and_qr: { ep: 'ca06', company: 'tarrowby_logistics', setPiece: 'ca06_notice', walker: 'kit_zainab_hussain', partner: 'kit_fatima_begum', hostId: 'chidi_okeke', there: 'kit_ca06_there', choice: 'kit_ca06_notice_choice', silent: 'silent', knot: 'ca06_notice', stub: 'zainab_hussain', staffBarks: 2, verdicts: ['report', 'verify'], values: ['check', 'fine', 'silent'], panelEntries: 3, extraReads: ['kit_key_caught'], arrayWrap: true },
+  ca06_texts_and_qr: { ep: 'ca06', company: 'tarrowby_logistics', setPiece: 'ca06_notice', walker: 'kit_zainab_hussain', partner: 'kit_fatima_begum', hostId: 'chidi_okeke', there: 'kit_ca06_there', choice: 'kit_ca06_notice_choice', silent: 'silent', knot: 'ca06_notice', stub: 'zainab_hussain', staffBarks: 2, verdicts: ['report', 'verify'], values: ['check', 'fine', 'silent'], panelEntries: 4, extraReads: ['kit_key_caught', 'kit_ca06_out'], arrayWrap: true },
   ca09_passwords: { ep: 'ca09', company: 'tarrowby_logistics', setPiece: 'ca09_note_on_screen', walker: 'kit_chidi_okeke', partner: 'kit_fatima_begum', hostId: 'nilesh_solanki', there: 'kit_ca09_note_up', choice: 'kit_ca09_note_choice', silent: 'silent', knot: 'ca09_note', stub: 'chidi_okeke', staffBarks: 2, verdicts: undefined, values: ['mention', 'fine', 'silent'], panelEntries: 2, arrayWrap: false },
   ca15_shadow_it: { ep: 'ca15', company: 'tarrowby_logistics', setPiece: 'ca15_found_stick', walker: 'kit_fatima_begum', partner: 'kit_chidi_okeke', hostId: 'nilesh_solanki', there: 'kit_ca15_there', choice: 'kit_ca15_stick_choice', silent: 'leave', knot: 'ca15_stick', stub: 'fatima_begum', staffBarks: 3, verdicts: ['report', 'verify'], values: ['handin', 'lost', 'leave'], panelEntries: 3, arrayWrap: true },
   ca16_insider_risk: { ep: 'ca16', company: 'quayholt_insurance', setPiece: 'ca16_borrowed_login', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca16_there', choice: 'kit_ca16_signin_choice', silent: 'silent', knot: 'ca16_signin', stub: 'niamh_doherty', staffBarks: 2, verdicts: ['report', 'verify'], values: ['desk', 'lend', 'silent'], panelEntries: 6, extraReads: ['kit_key_caught'], arrayWrap: false },
@@ -907,22 +964,31 @@ const W5 = {
     partner: 'kit_agnieszka_duda', partnerStub: 'agnieszka_duda', partnerGuard: 'kit_ca13_moved && kit_key_caught', hostId: 'gwen_pritchard', hostSpeaks: false,
     there: 'kit_ca13_there', choice: 'kit_ca13_send_choice', silent: 'silent', knot: 'ca13_send', right: 'ring', wrong: 'send', values: ['ring', 'send', 'silent'],
     staffBarks: 3, hostBarks: 0, panelEntries: 5, extraReads: ['phish_assist_reader_landed', 'phish_assist_reader_plain_sent'], arrayWrap: true, walks: 1, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
-    pcName: "Graham's PC", pron: 'his', movedSprite: 'pc1', requestDelay: 5500 },
+    pcName: "Graham's PC", pron: 'his', movedSprite: 'pc1', requestDelay: 5500,
+    // CA lost-bark fix (Brightwell): as ca05, the follow-through pair drops !done and reads the live choice.
+    followThroughNoDone: true },
   ca14_social_media: { ep: 'ca14', company: 'merrin_sallow', setPiece: 'ca14_team_photo', colleague: 'kit_lorna_easton', stub: 'lorna_easton',
     partner: 'kit_delphine_arvanitis', partnerStub: 'delphine_arvanitis', partnerGuard: 'kit_ca14_moved', hostId: 'julian_sallow', hostSpeaks: false,
     there: 'kit_ca14_there', choice: 'kit_ca14_photo_choice', silent: 'silent', knot: 'ca14_photo', right: 'crop', wrong: 'post', values: ['crop', 'post', 'silent'],
     staffBarks: 3, hostBarks: 0, panelEntries: 3, arrayWrap: true, walks: 1, spawn: { x: 3.9, y: 6 }, pcPos: { x: 3.28125, y: 6.96875, elevation: 24.2 },
-    pcName: "Lorna's PC", pron: 'hers', movedSprite: 'pc1', requestDelay: 5500 },
+    pcName: "Lorna's PC", pron: 'hers', movedSprite: 'pc1', requestDelay: 5500,
+    // CA lost-bark fix (Merrin Sallow): as ca05, the follow-through pair drops !done and reads the live choice.
+    followThroughNoDone: true },
   ca05_signin_pages: { ep: 'ca05', company: 'quayholt_insurance', setPiece: 'ca05_signin_prompt', colleague: 'kit_darren_price', stub: 'darren_price',
     partner: 'kit_anjali_rao', partnerStub: 'anjali_rao', partnerGuard: 'kit_ca05_moved && kit_key_caught', hostId: 'niamh_doherty', hostSpeaks: false,
     there: 'kit_ca05_there', choice: 'kit_ca05_prompt_choice', silent: 'silent', knot: 'ca05_prompt', right: 'stop', wrong: 'approve', values: ['stop', 'approve', 'silent'],
     staffBarks: 3, hostBarks: 0, panelEntries: 3, arrayWrap: true, walks: 1, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
-    pcName: "Darren's workstation", pron: 'his', movedSprite: 'pc1', requestDelay: 5500 },
+    pcName: "Darren's workstation", pron: 'his', movedSprite: 'pc1', requestDelay: 5500,
+    // CA R5 C11: the follow-through pair drops !done (a chat held open past the done backstop must not drop the bark) and
+    // reads the live choice instead, so a Deny picked after the backstop flipped the choice to silent plays no bark.
+    followThroughNoDone: true },
   ca02_cv_lures: { ep: 'ca02', company: 'tarrowby_logistics', setPiece: 'ca02_enable_editing', colleague: 'kit_chidi_okeke', stub: 'chidi_okeke',
     partner: 'kit_zainab_hussain', partnerStub: 'zainab_hussain', partnerGuard: 'kit_ca02_moved', hostId: 'fatima_begum', hostSpeaks: true,
     there: 'kit_ca02_there', choice: 'kit_ca02_cv_choice', silent: 'silent', knot: 'ca02_cv', right: 'report', wrong: 'enable', values: ['report', 'enable', 'silent'],
     staffBarks: 2, hostBarks: 1, panelEntries: 3, arrayWrap: true, walks: 0, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
-    pcName: "Chidi's PC", pron: 'his', movedSprite: 'pc1_locked_isolated', requestDelay: 5500 },
+    pcName: "Chidi's PC", pron: 'his', movedSprite: 'pc1_locked_isolated', requestDelay: 5500,
+    // CA lost-bark fix (Tarrowby): as ca05, the follow-through pair drops !done and reads the live choice.
+    followThroughNoDone: true },
 };
 // Wave 6 (WAVE6_BUILD.md s12): ca10, ca07 and ca18, in the wave 5 shape. EMPTY until each shell's kit step (sheet s13 steps 3-5)
 // adds its entry; every W6 case loops over it, so an empty map passes. Fields as W5's, plus askedFirst, kioskVariants and requestDelay.
@@ -934,22 +1000,28 @@ const W6 = {
     there: 'kit_ca10_there', choice: 'kit_ca10_check_choice', silent: 'silent', knot: 'ca10_check', right: 'close', wrong: 'paste', values: ['close', 'paste', 'silent'],
     askedFirst: 'kit_ca05_asked', kioskVariants: 2, requestDelay: 5500, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
     pcName: "Darren's workstation", pron: 'his', movedSprite: 'pc1', panelEntries: 2, arrayWrap: false, walks: 1,
+    // CA lost-bark fix (Quayholt): as ca05, the follow-through pair drops !done and reads the live choice.
+    followThroughNoDone: true,
   },
   ca07_voice_ceo: {
     ep: 'ca07', company: 'brightwell_foods', setPiece: 'ca07_call_on_hold', colleague: 'kit_graham_whitfield', stub: 'graham_whitfield', hostId: 'agnieszka_duda',
-    hostSpeaks: true, hostBarks: 1, staffBarks: 2,
+    hostSpeaks: true, hostBarks: 1, staffBarks: 4,   // 4: the Trust variant (chg_out_trusted) joins Graham's plain on-the-line bark, and the trust-path ask copy (chg_ca07_there_knot_ca07_call_trusted) joins the plain ask
     partner: 'kit_gwen_pritchard', partnerStub: 'gwen_pritchard', partnerGuard: 'kit_ca07_moved && kit_key_caught',
     there: 'kit_ca07_there', choice: 'kit_ca07_call_choice', silent: 'silent', knot: 'ca07_call', right: 'ringback', wrong: 'pay', values: ['ringback', 'pay', 'silent'],
     askedFirst: 'kit_ca13_asked', kioskVariants: 1, requestDelay: 5500, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
-    pcName: "Graham's PC", pron: 'his', movedSprite: 'pc1', panelEntries: 2, arrayWrap: true, walks: 1,
+    pcName: "Graham's PC", pron: 'his', movedSprite: 'pc1', panelEntries: 6, extraReads: ['kit_ca07_vm_trusted', 'kit_ca07_vm_caught', 'kit_key_caught'], arrayWrap: true, walks: 1,   // 6: the two call-choice entries plus the four Trust (vm_trusted / vm_caught) entries
+    // CA lost-bark fix (Brightwell): as ca05, the follow-through pair drops !done and reads the live choice.
+    followThroughNoDone: true,
   },
   ca18_credential_attacks_at_scale: {
     ep: 'ca18', company: 'merrin_sallow', setPiece: 'ca18_reset_password', colleague: 'kit_lorna_easton', stub: 'lorna_easton', hostId: 'ama_owusu',
-    hostSpeaks: true, hostBarks: 1, staffBarks: 2,
+    hostSpeaks: true, hostBarks: 2, staffBarks: 2,
     partner: 'kit_delphine_arvanitis', partnerStub: 'delphine_arvanitis', partnerGuard: 'kit_ca18_moved && kit_key_caught',
     there: 'kit_ca18_there', choice: 'kit_ca18_reset_choice', silent: 'silent', knot: 'ca18_reset', right: 'words', wrong: 'save', values: ['words', 'save', 'silent'],
     askedFirst: 'kit_ca14_asked', kioskVariants: 1, requestDelay: 5500, spawn: { x: 3.9, y: 6 }, pcPos: { x: 3.28125, y: 6.96875, elevation: 24.2 },
     pcName: "Lorna's PC", pron: 'hers', movedSprite: 'pc1', panelEntries: 2, arrayWrap: false, walks: 1,
+    // CA R5 C10: both follow-through rows drop !done and read the live choice (same shape as ca05).
+    followThroughNoDone: true,
   },
 };
 // keyed by shell name (the map's own keys), not by `ep` as W5_WALK is
@@ -1058,6 +1130,17 @@ test('wave 3: chain barks, the walk, the partner and the timer have the shape th
       assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [out, 125000, `!globalVars.${done} && globalVars.kit_ca19_asked !== true`, { [done]: true }], `${name}: t_done_out backstop`);
       assert.deepEqual([T('there').startOnGlobal, T('there').delayMs, T('there').condition, T('there').setGlobal], [out, 12000, '!globalVars.kit_ca19_there', { kit_ca19_there: true }], `${name}: t_there`);
       assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal], ['kit_ca19_asked', 45000, "globalVars.kit_ca19_restart_choice === ''", { kit_ca19_restart_choice: 'silent' }], `${name}: t_tail`);
+    } else if (w.ep === 'ca03') {
+      // ca03 (R1205, 5 Dec) became an ask shell (the spare-desk ask): same timer shape as ca19 without t_there,
+      // because Anjali's arrival is the walk's own npc_arrived mapping.
+      const T = (id) => (sc.timers || []).find((x) => x.id === `kit_ca03_t_${id}`);
+      assert.deepEqual([t.startOnGlobal, t.delayMs, t.condition, t.setGlobal], ['kit_ca03_asked', 65000, `!globalVars.${done}`, { [done]: true }], `${name}: t_done starts on the ask`);
+      assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [out, 125000, `!globalVars.${done} && globalVars.kit_ca03_asked !== true`, { [done]: true }], `${name}: t_done_out backstop`);
+      assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal], ['kit_ca03_asked', 45000, "globalVars.kit_ca03_choice === ''", { kit_ca03_choice: 'silent' }], `${name}: t_tail`);
+    } else if (w.ep === 'ca11') {
+      // ca11 (room-beat fix, 2026-12-05): the tray beat is chat-driven. Yusuf's tray_done sets the done global, so no
+      // fallback timer exists; the debrief-done backstop skips the optional task instead.
+      assert.equal(t, undefined, `${name}: no fallback timer, the beat is chat-driven`);
     } else {
       assert.ok(t && t.startOnGlobal === out && t.setGlobal[done] === true && t.condition === `!globalVars.${done}` && t.delayMs >= 10000, `${name}: fallback timer`);
     }
@@ -1119,13 +1202,19 @@ test('wave 3: ca11 walks twice off one arrival, ca11 line 2 routes through kit_c
   assert.ok(maps.filter((m) => /^npc_arrived:/.test(m.eventPattern)).length === 1, 'one npc_arrived mapping, no second arrival');
   const second = maps.find((m) => m.patrolOverride && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray');
   assert.ok(second, 'second patrolOverride listens on kit_ca11_at_tray');
-  // CA0 B1: the printout speech is four short barks; the last one (10.5 s after the tray arrival) sets kit_ca11_done
-  const l2 = maps.find((m) => m.bark && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray' && m.setGlobal);
-  assert.ok(l2 && l2.setGlobal && l2.setGlobal.kit_ca11_done === true, 'line 2 sets kit_ca11_done');
+  // CA0 B1: the printout speech is four short barks; the last one (10.5 s after the tray arrival) no longer finishes the task:
+  // Yusuf's ink (#set_global kit_ca11_done) or the 145 s fallback timer does, after the tray choice.
+  const l2 = maps.filter((m) => m.bark && m.eventPattern === 'global_variable_changed:kit_ca11_at_tray').pop();
+  assert.ok(l2 && !l2.setGlobal, 'line 2 sets nothing');
+  assert.ok(!maps.some((m) => m.setGlobal && m.setGlobal.kit_ca11_done === true), 'no Yusuf mapping sets kit_ca11_done');
   assert.ok(l2.delayMs === 10500, `the last line waits 10500 ms after the tray arrival (got ${l2.delayMs})`);
+  const timer = (sc.rooms.training_room.timers || sc.timers || []).find((t) => t.id === 'kit_ca11_t_done');
+  assert.ok(!timer || timer.delayMs === 145000, 'the fallback timer waits 145 s');
   assert.ok(maps.some((m) => m.needs === 'resume' && m.eventPattern === 'global_variable_changed:kit_ca11_done'), 'Yusuf resumes on done');
   assert.ok(sc.rooms.training_room.npcs.filter((n) => n.id.startsWith('kit_') && n.person).length === 1, 'Yusuf is the only kit colleague');
-  assert.ok(!w3Maps(hostOf(sc)).some((m) => /kit_ca11_(at_tray|done)/.test(m.eventPattern)), 'no host reply mapping on ca11');
+  // the host does carry the tray task's own bookkeeping now (complete on kit_ca11_done); it never replies to the tray
+  assert.ok(!w3Maps(hostOf(sc)).some((m) => /kit_ca11_(at_tray|done)/.test(m.eventPattern) && !m.completeTask), 'no host reply mapping on ca11');
+  assert.ok(w3Maps(hostOf(sc)).filter((m) => /kit_ca11_(at_tray|done)/.test(m.eventPattern)).every((m) => m.completeTask === 'see_printer_tray' && !m.bark), 'the only host mapping on the tray globals completes see_printer_tray');
 });
 
 test('wave 3: spriteVariants swaps (ca03 pc4 to pc4_locked, ca08 pc1 to pc1_locked) read the out global and keep the footprint', () => {
@@ -1164,7 +1253,12 @@ test('wave 3: ca19 notice states (plain before the look-up, isolated after) and 
   const sc = readShell('ca19_malware_and_updates');
   const iso = w3Obj(sc, 'kit_ca19_isolated');
   assert.ok(iso.observations === "Niamh's workstation.", 'base notice is plain');
-  assert.deepEqual(iso.observationVariants, [{ condition: 'globalVars.kit_ca19_out === true', value: 'IT have isolated this PC. The post-it with a big X on it says it\'s not to be used.' }]);
+  // ca19 persona m5: when the player did not report or check the ransom note (kit_key_caught false), the
+  // isolated notice shows the cost (her laptop reached, being rebuilt) ahead of the neutral caught-path line.
+  assert.deepEqual(iso.observationVariants, [
+    { condition: 'globalVars.kit_ca19_out === true && globalVars.kit_key_caught !== true', value: "IT are rebuilding this one: whatever was on Leo's laptop reached Niamh's before anyone reported it, and a morning's work went with it." },
+    { condition: 'globalVars.kit_ca19_out === true', value: "IT are checking every laptop on the floor, so this one is off until they're done." },
+  ]);
   assert.ok(iso.interactable === true && iso.takeable === false);
   assert.ok(!('lighting' in iso) && iso.lockType !== 'ransomware_display', 'no emitter, no ransomware_display');
   const run = w3Obj(sc, 'kit_ca19_running');
@@ -1184,12 +1278,14 @@ test('wave 3: ca19 notice states (plain before the look-up, isolated after) and 
 test('wave 3: every spriteVariants / revealOnGlobal / timer start in the four kits names a kit_<ep>_ global set at or after the look-up', () => {
   for (const [name, w] of Object.entries(W3)) {
     const sc = readShell(name);
-    // ca19 also reads asked (the reply timers start on it) and restart_choice (Darren's machine shows the answer)
-    const ok = new RegExp(`^kit_${w.ep}_(out|there|done|at_tray${w.ep === 'ca19' ? '|asked|restart_choice' : ''})$`);
+    // ca19 also reads asked (the reply timers start on it) and restart_choice (Darren's machine shows the answer),
+    // and kit_key_caught (persona m5: the isolated PC and Niamh's notes show the cost when the note was not reported).
+    const ok = new RegExp(`^kit_${w.ep}_(out|there|done|at_tray${w.ep === 'ca19' ? '|asked|restart_choice' : w.ep === 'ca03' ? '|asked' : ''})$`);   // R1205: ca03's reply timers start on asked too
+    const okGlobal = (g) => ok.test(g) || (w.ep === 'ca19' && g === 'kit_key_caught');
     for (const o of sc.rooms.training_room.objects.filter((x) => x.id.startsWith('kit_'))) {
       if (o.revealOnGlobal) assert.ok(ok.test(o.revealOnGlobal), `${name} ${o.id} reveal`);
       for (const v of o.spriteVariants || []) assert.ok(globalsRead(v.condition).every((g) => ok.test(g)), `${name} ${o.id} sprite variant`);
-      for (const v of o.observationVariants || []) assert.ok(globalsRead(v.condition).every((g) => ok.test(g)), `${name} ${o.id} observation variant`);
+      for (const v of o.observationVariants || []) assert.ok(globalsRead(v.condition).every((g) => okGlobal(g)), `${name} ${o.id} observation variant`);
     }
     for (const t of (sc.timers || []).filter((x) => String(x.id).startsWith('kit_'))) assert.ok(ok.test(t.startOnGlobal), `${name} timer ${t.id}`);
     for (const { m, who } of allKitMappings(sc)) assert.ok(!/kit_attack_done/.test(JSON.stringify(m)) || who === 'host', `${name} ${who}: no chain mapping reads kit_attack_done`);
@@ -1378,7 +1474,9 @@ test('wave 4: strings.stepAway is the shared line and the first key; the kiosk a
     const sc = w4Shell(name);
     const sa = sc.social.awarenessEpisode.strings;
     assert.equal(Object.keys(sa)[0], 'stepAway', `${name}: stepAway first`);
-    assert.ok(/^Go and (see|read) /.test(sa.stepAway) && /Your place on the kiosk is saved\.$/.test(sa.stepAway) && typeof sa.stepAwayGo === 'string' && sa.stepAwayGo.length > 0, `${name}: stepAway text and its own go verb`);
+    // ca13's step-away was reworded for the R1205 persona fix (5 Dec): it sends the learner to read the summary on Graham's PC and have a word with him, so it opens "Leave the kiosk ..." rather than the house "Go and see/read ..." lead. The ending and the go verb are unchanged.
+    const stepAwayLead = name === 'ca13_ai_assistant' ? /^Leave the kiosk /.test(sa.stepAway) : /^Go and (see|read) /.test(sa.stepAway);
+    assert.ok(stepAwayLead && /Your place on the kiosk is saved\.$/.test(sa.stepAway) && typeof sa.stepAwayGo === 'string' && sa.stepAwayGo.length > 0, `${name}: stepAway text and its own go verb`);
     assert.ok(!('stepAwayHeading' in sa), `${name}: no stepAwayHeading`);
     const panel = sa.conceptPanel;
     assert.ok(Array.isArray(panel), `${name}: conceptPanel is an array`);
@@ -1408,7 +1506,10 @@ test('wave 4: no || in any kit mapping, timer or variant of the four shells; eve
       assert.ok(!String(m.condition || '').includes('||'), `${name} ${who}: no ||`);
       assert.ok(m.onceOnly === true, `${name} ${who}: onceOnly on ${m.eventPattern}`);
       // a task complete/skip keys on kit_<ep>_closed_unseen, which only the beat itself sets (ca14 Look first)
-      if (!m.completeTask && !m.skipTask) assert.ok(globalsRead(m.condition).includes(`kit_${w.ep}_out`), `${name} ${who}: ${m.eventPattern} reads the out global`);
+      // ca07's vm_trusted_clear keeps the Trust flag in step with vm_caught: it must fire whenever any later round catches the
+      // voicemail, so it deliberately has no out gate (the set mapping, which does read out, is still checked)
+      const keepsTrustFlag = who === 'host' && m.eventPattern === 'global_variable_changed:kit_ca07_vm_caught' && Object.keys(m.setGlobal || {}).join() === 'kit_ca07_vm_trusted' && m.setGlobal.kit_ca07_vm_trusted === false;
+      if (!m.completeTask && !m.skipTask && !keepsTrustFlag) assert.ok(globalsRead(m.condition).includes(`kit_${w.ep}_out`), `${name} ${who}: ${m.eventPattern} reads the out global`);
       if (/^npc_arrived/.test(m.eventPattern)) assert.ok(/data\.owner !== 'needs'/.test(m.condition), `${name} ${who}: arrival filters needs walks`);
       if (m.bark) assert.ok(barkGateOk(m, sc), `${name} ${who}: bark gate on ${m.eventPattern}`);
       if (m.patrolOverride) assert.ok(m.patrolOverride.speed === 90 && Number.isFinite(m.patrolOverride.targetTile.x), `${name} ${who}: walk speed 90`);
@@ -1437,6 +1538,31 @@ test('wave 4: exact staff-bark count per shell; Nilesh barks are host mappings, 
   }
 });
 
+test('ca15 and ca09 lost-bark guard: Nilesh at_host barks drop !done and read the live stick choice for their path', () => {
+  const sc = w4Shell('ca15_shadow_it'), w = W4.ca15_shadow_it;
+  const host = w4Maps(sc, w).filter((x) => x.host && x.m.bark).map((x) => x.m);
+  assert.equal(host.length, 2, 'ca15: two Nilesh barks');
+  const byPath = { handin: host.find((m) => m.eventPattern === 'global_variable_changed:kit_ca15_at_host'), leave: host.find((m) => m.eventPattern === 'global_variable_changed:kit_ca15_chidi_at_host') };
+  for (const [path, m] of Object.entries(byPath)) {
+    assert.ok(m && m.onceOnly === true, `${path}: bark row is onceOnly`);
+    assert.ok(!m.condition.includes('kit_ca15_done'), `${path}: bark does not read done (the sibling done row, or the hold-queue drain, must not drop it)`);
+    assert.ok(m.condition.includes(`globalVars.kit_ca15_stick_choice === '${path}'`), `${path}: bark reads the live stick choice`);
+    assert.ok(m.condition.includes('globalVars.kit_ca15_out === true') && m.condition.includes('globalVars.kit_quiet === true'), `${path}: bark keeps out and quiet`);
+    assert.ok(!m.condition.includes('||'), `${path}: no ||`);
+  }
+  // ca09 (same fix): its one Nilesh bark reads note_choice === 'mention', not done; the done row stays at 5 s
+  const s9 = w4Shell('ca09_passwords'), m9 = w4Maps(s9, W4.ca09_passwords);
+  const b9 = m9.filter((x) => x.host && x.m.bark).map((x) => x.m);
+  assert.equal(b9.length, 1);
+  assert.equal(b9[0].eventPattern, 'global_variable_changed:kit_ca09_at_host');
+  assert.ok(!b9[0].condition.includes('kit_ca09_done') && b9[0].condition.includes("globalVars.kit_ca09_note_choice === 'mention'") && b9[0].onceOnly === true && !b9[0].condition.includes('||'), 'ca09 bark: no done, live note choice');
+  assert.equal(m9.map((x) => x.m).find((m) => m.eventPattern === 'global_variable_changed:kit_ca09_at_host' && m.setGlobal && m.setGlobal.kit_ca09_done === true).delayMs, 5000);
+  // the sibling done rows are unchanged: 5 s after hand-in arrival, 7.5 s after Chidi's arrival
+  const done = (pat) => w4Maps(sc, w).map((x) => x.m).find((m) => m.eventPattern === pat && m.setGlobal && m.setGlobal.kit_ca15_done === true);
+  assert.equal(done('global_variable_changed:kit_ca15_at_host').delayMs, 5000);
+  assert.equal(done('global_variable_changed:kit_ca15_chidi_at_host').delayMs, 7500);
+});
+
 test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked, fallbacks) is in every shell', () => {
   for (const [name, w] of Object.entries(W456)) {
     const sc = w4Shell(name);
@@ -1454,35 +1580,47 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     if (ep === 'ca09') assert.ok(!close.condition.includes('||') && close.condition.split(' && ').includes('globalVars.kit_ca09_note_seen === true'), `${name}: close-silent needs the note seen`);
     // ca09: an unseen close starts a short timer that settles "asked" to silent (no wait for the 60 s fallback),
     // from a mapping that is last in the colleague's list, onceOnly, && only; the knot re-offers while the choice is 'asked'
+    // R1205: ca09 timer raised 12000 -> 30000 ms so a slower reader of Chidi's screen is not auto-silenced (upper bound 30000).
     if (ep === 'ca09') {
       const last = cm.filter((m) => m.eventPattern !== 'game_loaded').slice(-1)[0];   // the three re-arm mappings are appended after it
       assert.ok(last.eventPattern === `conversation_closed:kit_${w.stub}` && last.onceOnly === true && !last.condition.includes('||') && last.condition.split(' && ').includes("globalVars.kit_ca09_note_seen !== true") && last.condition.includes(`${ch} === 'asked'`) && last.setGlobal && last.setGlobal.kit_ca09_closed_unseen === true, `${name}: last mapping marks an unseen close`);
       const tu = (sc.timers || []).find((t) => t.id === 'kit_ca09_t_unseen');
-      assert.ok(tu && tu.startOnGlobal === 'kit_ca09_closed_unseen' && tu.delayMs >= 6000 && tu.delayMs <= 20000 && tu.condition === `globalVars.${ch} === 'asked' && globalVars.kit_ca09_note_seen !== true` && tu.setGlobal[ch] === 'silent', `${name}: unseen-close timer settles asked to silent`);
+      assert.ok(tu && tu.startOnGlobal === 'kit_ca09_closed_unseen' && tu.delayMs >= 6000 && tu.delayMs <= 30000 && tu.condition === `globalVars.${ch} === 'asked' && globalVars.kit_ca09_note_seen !== true` && tu.setGlobal[ch] === 'silent', `${name}: unseen-close timer settles asked to silent`);
       assert.ok(sc.globalVariables.kit_ca09_closed_unseen === false, `${name}: kit_ca09_closed_unseen is a scenario global`);
       const ink = readFileSync(join(root, 'scenarios/_office_kit/ink', `${w.stub}_ambient.ink`), 'utf8');
       const g = ink.match(/=== ca09_note ===\n(\{[^\n]*:)\n/)[1];
       assert.ok(!g.includes('"asked"'), `${name}: knot guard does not divert while the choice is asked (it re-offers)`);
     }
     const dm = cm.find((m) => m.eventPattern === `global_variable_changed:${ep === 'ca15' ? 'kit_ca15_done' : done}` && m.setGlobal && m.setGlobal[ch] === w.silent);
-    assert.ok(dm && dm.condition.includes(`${ch} === 'asked'`), `${name}: done turns asked into ${w.silent}`);
+    // ca06 (2026-12-05): done also settles a heard-but-unanswered ask (choice still empty): asked heard and no real answer
+    if (ep === 'ca06') assert.ok(dm && dm.condition.includes('globalVars.kit_ca06_asked === true') && ['check', 'fine', 'silent'].every((v) => dm.condition.includes(`${ch} !== '${v}'`)) && !dm.condition.includes('||'), `${name}: done turns an unanswered heard ask into ${w.silent}`);
+    else assert.ok(dm && dm.condition.includes(`${ch} === 'asked'`), `${name}: done turns asked into ${w.silent}`);
     const tail = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_tail`);
-    assert.ok(tail && tail.startOnGlobal === asked && tail.delayMs === 45000 && tail.condition === `globalVars.${ch} === ''` && tail.setGlobal[ch] === w.silent, `${name}: tail timer`);
+    // ca06 (2026-12-05): the tail counts from the question being put (ink writes 'asked'), not from the notice read
+    const tailStart = ep === 'ca06' ? ch : asked, tailCond = ep === 'ca06' ? `globalVars.${ch} === 'asked'` : `globalVars.${ch} === ''`;
+    // ca15 R1205 (2026-12-05): ca15's reply window is 90 s (persona run: too short to answer Fatima), so its tail and ask cue
+    // are 90000 and its done fallback moves 45 s later to 160000
+    assert.ok(tail && tail.startOnGlobal === tailStart && tail.delayMs === (ep === 'ca15' ? 90000 : 45000) && tail.condition === tailCond && tail.setGlobal[ch] === w.silent, `${name}: tail timer`);
     const fb = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done`);
-    assert.ok(fb && fb.startOnGlobal === asked && fb.setGlobal[done] === true && fb.condition === `!globalVars.${done}` && fb.delayMs === (ep === 'ca15' ? 115000 : 85000), `${name}: done fallback`);
+    assert.ok(fb && fb.startOnGlobal === asked && fb.setGlobal[done] === true && fb.condition === `!globalVars.${done}` && fb.delayMs === (ep === 'ca15' ? 160000 : 85000), `${name}: done fallback`);
     // backstop: done is also set 60 s after the ask's own tail, started from out alone (reload / reopened-debrief cannot strand it)
     const fbo = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done_out`);
     assert.ok(fbo && fbo.startOnGlobal === `kit_${ep}_out` && fbo.setGlobal[done] === true && fbo.condition === `!globalVars.${done} && globalVars.${asked} !== true` && fbo.delayMs === fb.delayMs + 60000, `${name}: done backstop from out`);
     // the ask is gated on not answered and not done; the re-arm copies the same and add asked !== true / === true
-    assert.ok(ask.condition.includes(`!globalVars.${done}`) && ask.condition.includes(`globalVars.${ch} === ''`) && !/kit_quiet/.test(ask.condition) && ask.askCue === true && ask.askCueUntil === ch && ask.askCueMs === 45000, `${name}: ask gated on !done and empty choice, no kit_quiet, marker lasts the reply window`);
+    assert.ok(ask.condition.includes(`!globalVars.${done}`) && ask.condition.includes(`globalVars.${ch} === ''`) && !/kit_quiet/.test(ask.condition) && ask.askCue === true && ask.askCueUntil === ch && ask.askCueMs === (ep === 'ca15' ? 90000 : 45000), `${name}: ask gated on !done and empty choice, no kit_quiet, marker lasts the reply window`);
     const rearm = cm.filter((m) => m.eventPattern === 'game_loaded');
-    assert.ok(rearm.length === 3 && rearm.every((m) => m.onceOnly === true && m.delayMs === ask.delayMs && m.condition.includes(`globalVars.${w.there} === true`) && m.condition.includes(`!globalVars.${done}`)), `${name}: three onceOnly game_loaded re-arm mappings, same delay as the ask`);
-    assert.deepEqual(cm.slice(-3), rearm, `${name}: re-arm mappings are appended last`);
+    assert.ok(rearm.length === 3 && rearm.every((m) => m.onceOnly === true && m.delayMs === ask.delayMs && m.condition.includes(`globalVars.${w.there} === true`) && (m.condition.includes(`!globalVars.${done}`) || (LEAD_IN_NO_DONE.has(ep) && m.bark && m.targetKnot))), `${name}: three onceOnly game_loaded re-arm mappings, same delay as the ask`);
+    // re-arms come after every mapping that existed before the tail keys were added; only the piece's named tailKeys (ca07's Trust
+    // bark, added after the re-arms were shipped, so no earlier mapping's index moves) may follow them, and none of those is a re-arm
+    const tailN = (readKit(`${w.company}.json`).setPieces[w.setPiece].tailKeys || []).length;
+    assert.ok(cm.slice(cm.length - tailN).every((m) => m.eventPattern !== 'game_loaded'), `${name}: the ${tailN} tail mapping(s) are not re-arms`);
+    assert.deepEqual(cm.slice(0, cm.length - tailN).slice(-3), rearm, `${name}: re-arm mappings are appended last (before only the named tail keys)`);
     if (!(name in W5 || name in W6)) {
       // every walk has a fallback timer
       const walkTimers = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${ep}_t_`) && !['tail', 'done', 'done_out'].includes(t.id.split('_t_')[1]));
       assert.ok(walkTimers.length >= 1, `${name}: a walk fallback timer`);
-      assert.ok(walkTimers.every((t) => t.delayMs >= 6000 && t.delayMs <= 20000), `${name}: walk fallbacks 6-20 s`);
+      // R1205: ca09 kit_ca09_t_unseen is a settle timer (30 s), not a walk fallback; its own 6-30 s bound is asserted in the ca09 block above.
+      assert.ok(walkTimers.filter((t) => t.id !== 'kit_ca09_t_unseen').every((t) => t.delayMs >= 6000 && t.delayMs <= 20000), `${name}: walk fallbacks 6-20 s`);
       // the colleague's needs freeze
       const th = col.needs && col.needs.thirst;
       assert.ok(th && th.decayPerMin === 0.01 && th.urgentAt === 50 && th.initial > 50, `${name}: colleague thirst is frozen (full dict)`);
@@ -1579,15 +1717,21 @@ test('wave 4: each request knot guards itself, offers only allowed values, and t
     const body = m[1];
     // the guard is the knot's first statement
     const lines = body.split('\n').filter((l) => l.trim() && !l.trim().startsWith('//'));
+    // ca06 opens with a debriefed guard (a bark's pending knot can land here after the debrief), then the answered-value guard
+    if (w.ep === 'ca06') {
+      assert.ok(/^\{\s*kit_ca06_debriefed:\s*$/.test(lines[0]) && lines[1].trim() === '-> ca06' && lines[2].trim() === '}', `${name}: a debriefed guard comes first`);
+      lines.splice(0, 3);
+    }
     const guard = lines[0];
     assert.ok(/^\{.*:\s*$/.test(guard) && /^\s+-> \w+\s*$/.test(lines[1]) && lines[2].trim() === '}', `${name}: the knot opens with a guard block that diverts`);
-    assert.ok(guard.includes(`kit_${w.ep}_done`), `${name}: guard names done`);
+    // ca06 deliberately leaves the done timer out of its guard: the backstop timer sets done, and a player who only now walks up must still get the question (R7 fix)
+    if (w.ep !== 'ca06') assert.ok(guard.includes(`kit_${w.ep}_done`), `${name}: guard names done`);
     for (const v of w.values) assert.ok(guard.includes(`== "${v}"`), `${name}: guard names ${v}`);
     assert.equal(lines[1].trim(), `-> ${w.ep}`, `${name}: guard diverts to the stub knot`);
     // start diverts on asked into the knot, before any kit_defend_done divert
     const startBody = ink.match(/=== start ===([\s\S]*?)(?=\n=== )/)[1].split('\n').filter((l) => l.trim() && !l.trim().startsWith('//'));
     // the divert may also fire on an early click: asked || (out && not done) (social-early-click-request.test.mjs)
-    assert.ok(/^\{\s*kit_\w+_asked(\s*\|\|\s*\(kit_\w+_out && not kit_\w+_done\))?\s*:\s*$/.test(startBody[0]) && startBody[0].includes(`kit_${w.ep}_asked`) && startBody[1].trim() === `-> ${w.knot}`, `${name}: start's first statement diverts on asked into ${w.knot}`);
+    assert.ok(/^\{\s*(?:not kit_\w+_debriefed && \()?kit_\w+_asked(\s*\|\|\s*\(kit_\w+_out && (not kit_\w+_done|\(kit_\w+_notice_choice == \"\" \|\| kit_\w+_notice_choice == \"asked\"\))\))?\)?\s*:\s*$/.test(startBody[0]) && startBody[0].includes(`kit_${w.ep}_asked`) && startBody[1].trim() === `-> ${w.knot}`, `${name}: start's first statement diverts on asked into ${w.knot}`);
     assert.ok(startBody.findIndex((l) => l.includes('kit_defend_done')) > 1, `${name}: the asked divert comes before the kit_defend_done divert`);
     // one + option writes each value, and the first spoken line is the request bark
     for (const v of w.values) {
@@ -1743,12 +1887,21 @@ test('wave 5: knot guard: the request knot opens with the moved guard, then the 
     const body = w5Knot(ink, w.knot);
     assert.ok(body, `${name}: knot ${w.knot}`);
     const lines = w5Lines(body);
-    // lines 0-2: the moved guard
-    assert.ok(/^\{.*:\s*$/.test(lines[0]) && lines[0].includes(`kit_${w.ep}_moved`), `${name}: line 0 is the moved guard`);
-    assert.equal(lines[1].trim(), '-> bye', `${name}: the moved guard diverts to bye`);
-    assert.equal(lines[2].trim(), '}', `${name}: the moved guard closes`);
-    if (w.ep === 'ca13') assert.ok(lines[0].includes(`${w.choice} == "${w.right}" && not kit_key_caught`), `${name}: the moved guard also sends "${w.right}" with the key message not caught to bye`);
-    else assert.ok(!lines[0].includes('kit_key_caught'), `${name}: the moved guard has no key-message term`);
+    // lines 0-2: the first guard diverts to bye (or, for ca18, to its consequence knot).
+    // ca13 (R1205 persona fix, 5 Dec): the kit_ca13_moved term was dropped from this guard so a silent/sent beat (which sets moved) falls through to the value guard and the room reaction, matching the debrief; what stays is only the ring-without-key goodbye. Every other W5 episode still opens on the plain moved guard.
+    // ca18's moved (wrong-reset) path diverts to a consequence knot, not straight to bye, so a second
+    // visit lands an outcome line (persona R1205 m3, 5 Dec); the other wave shells still go to bye.
+    const movedTarget = w.ep === 'ca18' ? '-> ca18_after_reset' : '-> bye';
+    assert.ok(/^\{.*:\s*$/.test(lines[0]), `${name}: line 0 opens a guard`);
+    assert.equal(lines[1].trim(), movedTarget, `${name}: the first guard diverts to ${movedTarget}`);
+    assert.equal(lines[2].trim(), '}', `${name}: the first guard closes`);
+    if (w.ep === 'ca13') {
+      assert.ok(lines[0].includes(`${w.choice} == "${w.right}" && not kit_key_caught`), `${name}: the first guard sends "${w.right}" with the key message not caught to bye`);
+      assert.ok(!lines[0].includes(`kit_${w.ep}_moved`), `${name}: the first guard no longer carries the moved term (R1205)`);
+    } else {
+      assert.ok(lines[0].includes(`kit_${w.ep}_moved`), `${name}: line 0 is the moved guard`);
+      assert.ok(!lines[0].includes('kit_key_caught'), `${name}: the moved guard has no key-message term`);
+    }
     // lines 3-5: the value guard
     const guard = lines[3];
     assert.ok(/^\{.*:\s*$/.test(guard) && lines[4].trim() === `-> ${w.ep}` && lines[5].trim() === '}', `${name}: lines 3-5 are a value guard that diverts to the stub knot`);
@@ -1791,13 +1944,17 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     assert.deepEqual([r3.condition, r3.delayMs, r3.setGlobal], [c.v, 1500, { [w.there]: true }], `${name}: row 3 sets there after 1500`);
     const r4 = cm.find((m) => m.eventPattern === w5Out(w) && m.bark);
     only(r4, 'row 4');
-    assert.deepEqual([r4.condition, r4.delayMs, r4.targetKnot], [`${c.v} && ${c.Q}`, 1500, undefined], `${name}: row 4 first line, quiet only (a race is impossible 1.5 s after out)`);
+    // ca07 only: the plain first line also waits for the voicemail not to be trusted (the Trust variant is the tail mapping)
+    const r4Extra = ep === 'ca07' ? ' && globalVars.kit_ca07_vm_trusted !== true && globalVars.kit_ca07_call_choice === \'\'' : '';
+    assert.deepEqual([r4.condition, r4.delayMs, r4.targetKnot], [`${c.v} && ${c.Q}${r4Extra}`, 1500, undefined], `${name}: row 4 first line, quiet only (a race is impossible 1.5 s after out)`);
     const r5 = cm.find((m) => m.eventPattern === there && m.bark && m.targetKnot === w.knot);
     const r6 = cm.find((m) => m.eventPattern === there && m.setGlobal && m.setGlobal[`kit_${ep}_asked`] === true);
     only(r5, 'row 5'); only(r6, 'row 6');
     // the ask carries no kit_quiet (reopening the debrief clears it and dropped the ask): it reads an empty choice and !done
-    assert.equal(r5.condition, `${c.v} && globalVars.${ch} === '' && ${c.nD}`, `${name}: row 5 reads an empty choice and not done, no quiet`);
-    assert.equal(r6.condition, `${c.v} && ${c.nD} && globalVars.${ch} === ''`, `${name}: row 6 reads not done and an empty choice, no quiet`);
+    // ca07 only: the plain ask rows also wait for the voicemail not to be trusted (the trust-path copies, later delay, are tail mappings)
+    const tr = ep === 'ca07' ? ' && globalVars.kit_ca07_vm_trusted !== true' : '';
+    assert.equal(r5.condition, LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === ''${tr} && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
+    assert.equal(r6.condition, `${c.v}${tr} && ${c.nD} && globalVars.${ch} === ''`, `${name}: row 6 reads not done and an empty choice, no quiet`);
     assert.ok(!/kit_quiet/.test(r5.condition + r6.condition), `${name}: neither ask row reads kit_quiet`);
     assert.deepEqual([r6.askCue, r6.askCueUntil, r6.askCueMs, r6.whenPerceivable], [true, ch, 45000, true], `${name}: row 6 marker lasts the reply window and until the answer`);
     const rd = w.requestDelay ?? 4500;   // 5500 after Fc (the first-line clip runs 4.70 s from 1.5 s)
@@ -1815,7 +1972,8 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     assert.equal(r12.condition, `${c.v} && globalVars.${ch} === 'asked'`, `${name}: row 12 done turns asked into ${w.silent}`);
     const T = (id) => (sc.timers || []).find((t) => t.id === `kit_${ep}_t_${id}`);
     assert.deepEqual([T('there').startOnGlobal, T('there').delayMs, T('there').condition, T('there').setGlobal], [`kit_${ep}_out`, 4000, `!globalVars.${w.there}`, { [w.there]: true }], `${name}: t_there`);
-    assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal], [`kit_${ep}_asked`, 45000, `globalVars.${ch} === ''`, { [ch]: w.silent }], `${name}: t_tail`);
+    assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal],
+      ep === 'ca06' ? [ch, 45000, `globalVars.${ch} === 'asked'`, { [ch]: w.silent }] : [`kit_${ep}_asked`, 45000, `globalVars.${ch} === ''`, { [ch]: w.silent }], `${name}: t_tail`);
     assert.deepEqual([T('done').startOnGlobal, T('done').delayMs, T('done').condition, T('done').setGlobal], [`kit_${ep}_asked`, 85000, c.nD, { [`kit_${ep}_done`]: true }], `${name}: t_done`);
     // the backstop: started from out alone, 60 s after t_done would have fired
     assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [`kit_${ep}_out`, 85000 + 60000, `${c.nD} && globalVars.kit_${ep}_asked !== true`, { [`kit_${ep}_done`]: true }], `${name}: t_done_out backstop`);
@@ -1826,20 +1984,29 @@ test('wave 5: follow-through pairing: rows 8 and 9 share trigger, delay and cond
   w56Each((name, w, sc) => {
     const c = w5Conds(w), cm = w5CM(sc, w), ep = w.ep;
     const trig = `global_variable_changed:${w.choice}`;
+    // followThroughNoDone (ca05, CA R5 C11): the pair drops !done so the bark still fires when the player lingers in the
+    // chat past the 8 s delay, and reads the live choice (not the captured value) so a late Deny cancels it.
+    const expCond = w.followThroughNoDone ? `${c.wrong} && ${c.O} && globalVars.${w.choice} !== '${w.right}'` : `${c.wrong} && ${c.O} && ${c.nD}`;
     const r9 = cm.find((m) => m.eventPattern === trig && m.setGlobal && m.setGlobal[`kit_${ep}_moved`] === true);
     assert.ok(r9 && r9.onceOnly === true, `${name}: row 9 sets moved`);
-    assert.deepEqual([r9.condition, r9.delayMs, r9.setGlobal], [`${c.wrong} && ${c.O} && ${c.nD}`, 8000, { [`kit_${ep}_moved`]: true }], `${name}: row 9`);
+    assert.deepEqual([r9.condition, r9.delayMs, r9.setGlobal], [expCond, 8000, { [`kit_${ep}_moved`]: true }], `${name}: row 9`);
     // row 8: the speaker's bark (ca02: a host mapping)
     const pool = w.hostSpeaks ? w3Maps(hostOf(sc)) : w5PM(sc, w);
     const r8 = pool.find((m) => m.eventPattern === trig && m.bark);
     assert.ok(r8 && r8.onceOnly === true, `${name}: row 8 is a bark on ${w.hostSpeaks ? 'the host' : w.partner}`);
     // the follow-through is not tied to kit_quiet (the debrief reopened and closed cleared it): row 8 is row 9's condition
-    assert.equal(r8.condition, `${c.wrong} && ${c.O} && ${c.nD}`, `${name}: row 8 condition`);
+    assert.equal(r8.condition, expCond, `${name}: row 8 condition`);
     assert.equal(r8.condition, r9.condition, `${name}: row 8 is row 9's condition (no quiet)`);
     assert.ok(!/kit_quiet/.test(r8.condition), `${name}: row 8 does not read kit_quiet`);
     assert.equal(r8.delayMs, r9.delayMs, `${name}: rows 8 and 9 share the delay`);
     assert.ok(!cm.some((m) => m.eventPattern === trig && m.bark), `${name}: the colleague does not speak the follow-through`);
-    if (w.hostSpeaks) assert.ok(r8.condition.includes(c.nD), `${name}: the host line reads !done`);
+    if (w.hostSpeaks && !w.followThroughNoDone) assert.ok(r8.condition.includes(c.nD), `${name}: the host line reads !done`);
+    if (w.followThroughNoDone) {
+      assert.ok(!r8.condition.includes(c.nD) && !r9.condition.includes(c.nD), `${name}: the flagged pair does not read !done`);
+      assert.ok(r8.condition.includes(c.O) && r8.condition.includes(`value !== '${w.right}'`) && r8.condition.includes(`globalVars.${w.choice} !== '${w.right}'`), `${name}: flagged row 8 reads out and excludes the right answer and the live right choice`);
+      assert.ok(r9.condition.includes(c.O) && r9.condition.includes(`value !== '${w.right}'`) && r9.condition.includes(`globalVars.${w.choice} !== '${w.right}'`), `${name}: flagged row 9 reads out and excludes the right answer and the live right choice`);
+      assert.ok(r8.onceOnly === true && r9.onceOnly === true && r8.delayMs === r9.delayMs, `${name}: flagged rows 8 and 9 stay onceOnly and equal`);
+    }
     const r10 = cm.find((m) => m.eventPattern === trig && m.setGlobal && m.setGlobal[`kit_${ep}_done`] === true);
     assert.ok(r10 && r10.onceOnly === true, `${name}: row 10 exists`);
     assert.deepEqual([r10.condition, r10.delayMs], [`value === '${w.right}' && ${c.O} && ${c.nD}`, 4000], `${name}: row 10 right answer, 4000`);
@@ -1847,6 +2014,25 @@ test('wave 5: follow-through pairing: rows 8 and 9 share trigger, delay and cond
     assert.ok(r11 && r11.onceOnly === true, `${name}: row 11 exists`);
     assert.deepEqual([r11.condition, r11.delayMs], [c.v, 5000], `${name}: row 11 on moved, 5000`);
   });
+});
+
+test('ca14 and ca18 lost-bark guard (Merrin Sallow): follow-through bark and moved row drop !done and read the live choice', () => {
+  for (const [name, ep, choice, right] of [['ca14_social_media', 'ca14', 'kit_ca14_photo_choice', 'crop'], ['ca18_credential_attacks_at_scale', 'ca18', 'kit_ca18_reset_choice', 'words']]) {
+    const sc = w4Shell(name);
+    const all = sc.rooms.training_room.npcs.flatMap((n) => w3Maps(n));
+    const onChoice = all.filter((m) => m.eventPattern === `global_variable_changed:${choice}` && (m.bark || (m.setGlobal && m.setGlobal[`kit_${ep}_moved`])) && !(m.condition || '').includes(`value === '${right}'`));
+    assert.equal(onChoice.length, 2, `${name}: the wrong-answer follow-through bark and the moved row`);
+    for (const m of onChoice) {
+      assert.ok(m.onceOnly === true, `${name}: onceOnly`);
+      assert.ok(!m.condition.includes(`kit_${ep}_done`), `${name}: no !done (a held bark is re-checked when released, by which time done is true)`);
+      assert.ok(m.condition.includes(`globalVars.${choice} !== '${right}'`) && m.condition.includes(`globalVars.kit_${ep}_out === true`), `${name}: reads out and the live choice`);
+      assert.ok(!m.condition.includes('||'), `${name}: no ||`);
+    }
+  }
+  // the moved row still feeds done 5 s later, so the bark's 8 s delay can land after done: the case that used to lose it
+  const sc14 = w4Shell('ca14_social_media');
+  const dn = w3Maps(w3Npc(sc14, 'kit_lorna_easton')).find((m) => m.eventPattern === 'global_variable_changed:kit_ca14_moved' && m.setGlobal && m.setGlobal.kit_ca14_done === true);
+  assert.equal(dn.delayMs, 5000);
 });
 
 test('wave 5: replacement for the fallback-timer case: no mapping reads npc_arrived, the only timers are t_there, t_tail, t_done, t_done_out (and ca14 t_unseen)', () => {
@@ -1905,7 +2091,9 @@ test('wave 5: kiosk: the last variant is the finished one, every earlier one rea
     assert.ok(typeof ov[ov.length - 1].value === 'string' && ov[ov.length - 1].value.length > 0, `${name}: kiosk finished text`);
     for (const v of ov.slice(0, -1)) assert.ok(/!globalVars\.episode_\w+_defend_complete/.test(v.condition), `${name}: earlier variant reads !defend_complete (${v.condition})`);
     const sa = sc.social.awarenessEpisode.strings;
-    assert.ok(/^Go and see /.test(sa.stepAway) && /Your place on the kiosk is saved\.$/.test(sa.stepAway) && typeof sa.stepAwayGo === 'string' && sa.stepAwayGo.length > 0, `${name}: stepAway text and its own go verb`);
+    // ca13's step-away was reworded for the R1205 persona fix (5 Dec): it opens "Leave the kiosk ..." rather than the house "Go and see ..." lead. Ending and go verb unchanged.
+    const stepAwayLead = name === 'ca13_ai_assistant' ? /^Leave the kiosk /.test(sa.stepAway) : /^Go and see /.test(sa.stepAway);
+    assert.ok(stepAwayLead && /Your place on the kiosk is saved\.$/.test(sa.stepAway) && typeof sa.stepAwayGo === 'string' && sa.stepAwayGo.length > 0, `${name}: stepAway text and its own go verb`);
     assert.equal(Object.keys(sa)[0], 'stepAway', `${name}: stepAway is the first strings key`);
     const host = hostOf(sc);
     assert.ok(w3Maps(host).some((m) => m.eventPattern === 'episode_step_away' && m.condition === 'globalVars.kit_defend_done === true' &&
@@ -1928,8 +2116,10 @@ test('wave 5: PC: three mirrored literal variant entries (moved, right answer, o
     assert.deepEqual(pc.position, w.pcPos, `${name}: PC position`);
     assert.equal(pc.requiresItemHint, `${w.pcName}. It's ${w.pron} to sign in to.`, `${name}: base hint`);
     const conds = [`globalVars.kit_${w.ep}_moved === true`, `globalVars.${w.choice} === '${w.right}'`, `globalVars.kit_${w.ep}_out === true`];
+    // ca14: a fourth variant ("Lorna is waiting to hear" only while the choice is still 'asked') sits before the plain out one
+    if (w.ep === 'ca14') conds.splice(2, 0, `globalVars.kit_ca14_out === true && globalVars.${w.choice} === 'asked' && !globalVars.kit_ca14_done`);
     assert.deepEqual((pc.spriteVariants || []).map((v) => v.condition), conds, `${name}: spriteVariants conditions, in order`);
-    assert.deepEqual((pc.spriteVariants || []).map((v) => v.value), [w.movedSprite, 'pc1', 'pc1'], `${name}: spriteVariants values`);
+    assert.deepEqual((pc.spriteVariants || []).map((v) => v.value), conds.map((c, i) => (i === 0 ? w.movedSprite : 'pc1')), `${name}: spriteVariants values`);
     assert.deepEqual((pc.requiresItemHintVariants || []).map((v) => v.condition), conds, `${name}: hint variants mirror the sprite variants`);
     for (const v of pc.requiresItemHintVariants) assert.ok(typeof v.value === 'string' && v.value.startsWith(w.pcName), `${name}: hint variant text names the PC`);
     assert.equal(w.movedSprite, w.ep === 'ca02' ? 'pc1_locked_isolated' : 'pc1', `${name}: moved sprite`);
@@ -1972,7 +2162,7 @@ test('wave 5: ca14 seen gate: two object_interacted host mappings, close needs s
   const last = lm.filter((m) => m.eventPattern !== 'game_loaded').slice(-1)[0];
   assert.deepEqual([last.eventPattern, last.condition, last.onceOnly, last.setGlobal], ['conversation_closed:kit_lorna_easton', `globalVars.${w.choice} === 'asked' && ${c.O} && globalVars.kit_ca14_seen !== true`, true, { kit_ca14_closed_unseen: true }], 'the unseen close is last in Lorna\'s list');
   const tu = (sc.timers || []).find((t) => t.id === 'kit_ca14_t_unseen');
-  assert.deepEqual([tu.startOnGlobal, tu.delayMs, tu.condition, tu.setGlobal], ['kit_ca14_closed_unseen', 20000, `globalVars.${w.choice} === 'asked' && globalVars.kit_ca14_seen !== true`, { [w.choice]: 'silent' }], 't_unseen');
+  assert.deepEqual([tu.startOnGlobal, tu.delayMs, tu.condition, tu.setGlobal], ['kit_ca14_closed_unseen', 60000, `globalVars.${w.choice} === 'asked' && globalVars.kit_ca14_seen !== true`, { [w.choice]: 'silent' }], 't_unseen');
   assert.ok(sc.globalVariables.kit_ca14_seen === false && sc.globalVariables.kit_ca14_closed_unseen === false, 'seen and closed_unseen declared false');
   const body = w5Knot(w5Ink(w.stub), w.knot);
   assert.ok(body, `knot ${w.knot} exists`);
@@ -1983,12 +2173,26 @@ test('wave 5: ca14 seen gate: two object_interacted host mappings, close needs s
   assert.ok(!w5Lines(body)[3].includes('"asked"'), 'the value guard does not divert on asked');
 });
 
-test('wave 5: Graham, Niamh and Darren specifics: Graham\'s two-term guard, Niamh\'s stop branch and VAR, Darren\'s plain guard', () => {
+test('ca14 photo task: Delphine slot 4 keeps its original pattern, the tick is appended last, and the skip does not read the flipped choice', () => {
+  const sc = readShell('ca14_social_media');
+  const npc = sc.rooms.training_room.npcs.find((n) => n.id === 'kit_delphine_arvanitis');
+  const m = w3Maps(npc);
+  assert.equal(m[4].eventPattern, 'global_variable_changed:kit_ca14_seen', 'index 4 keeps its base eventPattern (mappings are index-keyed)');
+  const tick = m[m.length - 1];
+  assert.equal(tick.eventPattern, 'global_variable_changed:kit_ca14_photo_choice');
+  assert.equal(tick.completeTask, 'look_at_team_photo');
+  const skip = m.find((x) => x.skipTask === 'look_at_team_photo');
+  assert.ok(skip && !/=== 'silent'/.test(skip.condition) && !/\|\|/.test(skip.condition), 'skip is order-independent and has no ||');
+  assert.match(skip.condition, /photo_choice !== 'crop' && globalVars\.kit_ca14_photo_choice !== 'post'/);
+});
+
+test('wave 5: Graham, Niamh and Darren specifics: Graham\'s ring-without-key guard, Niamh\'s stop branch and VAR, Darren\'s plain guard', () => {
   if ('ca13_ai_assistant' in W5) {
     const gk = w5Knot(w5Ink('graham_whitfield'), 'ca13_send');
     assert.ok(gk, 'Graham: knot ca13_send exists');
     const l = w5Lines(gk)[0];
-    assert.equal(l, '{ kit_ca13_moved || (kit_ca13_send_choice == "ring" && not kit_key_caught):', 'Graham: the first guard has both terms');
+    // R1205 persona fix (5 Dec): the kit_ca13_moved term was dropped from this guard. moved is only ever set for a send/silent beat, and those must reach the value guard and the ca13 room reaction (matching the debrief) instead of this goodbye. What remains is the ring-without-key goodbye.
+    assert.equal(l, '{ kit_ca13_send_choice == "ring" && not kit_key_caught:', 'Graham: the first guard is the ring-without-key goodbye');
   }
   if ('ca05_signin_pages' in W5) {
     const dk = w5Knot(w5Ink('darren_price'), 'ca05_prompt');
@@ -2101,7 +2305,10 @@ test('wave 6: knot guard: the request knot opens with the moved guard, then the 
     assert.ok(body, `${name}: knot ${w.knot}`);
     const lines = w5Lines(body);
     assert.ok(/^\{.*:\s*$/.test(lines[0]) && lines[0].includes(`kit_${w.ep}_moved`), `${name}: line 0 is the moved guard`);
-    assert.equal(lines[1].trim(), '-> bye', `${name}: the moved guard diverts to bye`);
+    // ca18's moved (wrong-reset) path diverts to a consequence knot, not straight to bye, so a second
+    // visit lands an outcome line (persona R1205 m3, 5 Dec); the other wave shells still go to bye.
+    const movedTarget = w.ep === 'ca18' ? '-> ca18_after_reset' : '-> bye';
+    assert.equal(lines[1].trim(), movedTarget, `${name}: the moved guard diverts to ${movedTarget}`);
     assert.equal(lines[2].trim(), '}', `${name}: the moved guard closes`);
     const guard = lines[3];
     assert.ok(/^\{.*:\s*$/.test(guard) && lines[4].trim() === `-> ${w.ep}` && lines[5].trim() === '}', `${name}: lines 3-5 are a value guard that diverts to the stub knot`);
@@ -2187,7 +2394,7 @@ test('wave 6: host and speaker inks: out/done/moved VARs, the recap branches in 
     const c = w5Conds(w), hb = w3Maps(hostOf(sc)).filter((m) => m.bark && m.eventPattern === `global_variable_changed:${w.choice}`);
     assert.equal(hb.length, w.hostBarks, `${name}: host barks`);
     // no kit_quiet: reopening and closing the debrief clears it, and the follow-through must not depend on it
-    for (const m of hb) assert.ok([c.O, c.nD].every((t) => m.condition.includes(t)) && !m.condition.includes(c.Q), `${name}: host bark reads out and !done, not quiet`);
+    for (const m of hb) assert.ok([c.O, ...(w.followThroughNoDone ? [] : [c.nD])].every((t) => m.condition.includes(t)) && !m.condition.includes(c.Q), `${name}: host bark reads out and !done, not quiet`);
   });
 });
 
@@ -2266,4 +2473,56 @@ test('wave 5: each silent-keyed debrief entry says the player said nothing and n
     assert.doesNotMatch(silent[0].text, /You said nothing|nobody stopped/, `${name}: no blame wording`);
     assert.ok(!cp.some((e) => e !== silent[0] && e.condition && /silent/.test(e.condition)), `${name}: silent keyed once`);
   }
+});
+
+test('wave 5: ca14 PC "Lorna is waiting to hear" only while the photo choice is asked; the plain out hint drops it', () => {
+  const sc = readShell('ca14_social_media');
+  const pc = w3Obj(sc, 'kit_ca14_pc');
+  const out = pc.requiresItemHintVariants.filter((v) => v.condition.startsWith('globalVars.kit_ca14_out === true'));
+  assert.equal(out.length, 2, 'asked variant then plain out variant');
+  assert.ok(out[0].condition.includes("kit_ca14_photo_choice === 'asked'") && out[0].value.includes('Lorna is waiting to hear'), 'asked variant keeps the sentence');
+  assert.ok(out[1].condition === 'globalVars.kit_ca14_out === true' && !out[1].value.includes('waiting to hear'), 'plain variant has no waiting sentence');
+  // R3 m1: once the task is done or skipped (kit_ca14_done) the asked variant must not match, in the hint and the mirrored sprite list
+  assert.ok(out[0].condition.includes('!globalVars.kit_ca14_done'), 'hint asked variant is off once the task is done');
+  const spr = pc.spriteVariants.filter((v) => v.condition.includes("kit_ca14_photo_choice === 'asked'"));
+  assert.equal(spr.length, 1);
+  assert.ok(spr[0].condition.includes('!globalVars.kit_ca14_done'), 'sprite asked variant mirrors the done guard');
+});
+
+test('Tarrowby lost-bark fix: ca02, ca06 and ca15 lead-in barks (and their reload twins) read the live choice, not !done; the ask keeps !done', () => {
+  for (const name of ['ca02_cv_lures', 'ca06_texts_and_qr', 'ca15_shadow_it']) {
+    const w = W456[name], sc = w4Shell(name), ep = w.ep, ch = w.choice;
+    const all = [];
+    for (const n of sc.rooms.training_room.npcs) for (const m of n.eventMappings || []) if (m.bark && m.targetKnot === w.knot) all.push(m);
+    assert.ok(all.length >= 2, `${name}: the lead-in bark and its game_loaded twin exist`);
+    for (const m of all) {
+      assert.ok(!m.condition.includes(`kit_${ep}_done`), `${name} ${m.eventPattern}: lead-in bark does not read done`);
+      assert.ok(m.condition.includes(`globalVars.${ch} === ''`) && !m.condition.includes('||'), `${name} ${m.eventPattern}: reads the live choice, no ||`);
+    }
+    const asks = [];
+    for (const n of sc.rooms.training_room.npcs) for (const m of n.eventMappings || []) if (m.setGlobal && m.setGlobal[`kit_${ep}_asked`] === true) asks.push(m);
+    assert.ok(asks.length >= 2 && asks.every((m) => m.condition.includes(`!globalVars.kit_${ep}_done`)), `${name}: the asked-setting mappings keep !done`);
+  }
+});
+
+// ca06 R12 (review R3 M1, m1): the notice objective's skip and complete mappings
+test('ca06: the notice skip needs the learner to have gone out; the complete mapping stops after the debrief', () => {
+  const sc = w4Shell('ca06_texts_and_qr');
+  const maps = hostOf(sc).eventMappings || [];
+  const skip = maps.find((m) => m.skipTask === 'read_parking_notice');
+  const complete = maps.find((m) => m.completeTask === 'read_parking_notice');
+  assert.ok(skip && complete, 'both notice mappings exist on the host');
+  assert.ok(skip.condition.includes('globalVars.kit_ca06_out === true'), 'skip requires kit_ca06_out');
+  assert.ok(complete.condition.includes('globalVars.kit_ca06_debriefed !== true'), 'complete stops once debriefed');
+  const run = (cond, globalVars, data = {}, value) => new Function('globalVars', 'data', 'value', `return (${cond});`)(globalVars, data, value);
+  // Carry-on route: never went out, Finish set debriefSeen: no skip (no "Aim closed" toast)
+  assert.strictEqual(run(skip.condition, { kit_ca06_out: false }, { value: { debriefSeen: true } }), false);
+  assert.strictEqual(run(skip.condition, {}, { value: { debriefSeen: true } }), false);
+  // went out, debrief seen, notice not done: still skips
+  assert.strictEqual(run(skip.condition, { kit_ca06_out: true }, { value: { debriefSeen: true } }), true);
+  // went out and finished the notice: no skip
+  assert.strictEqual(run(skip.condition, { kit_ca06_out: true, kit_ca06_done: true }, { value: { debriefSeen: true } }), false);
+  // the 145 s timer after Finish cannot complete the skipped task
+  assert.strictEqual(run(complete.condition, { kit_ca06_out: true, kit_ca06_debriefed: true }, {}, true), false);
+  assert.strictEqual(run(complete.condition, { kit_ca06_out: true, kit_ca06_debriefed: false }, {}, true), true);
 });

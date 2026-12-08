@@ -80,9 +80,13 @@ try {
   const requiredIds = await page.evaluate(() => Object.values(window.objectivesManager.taskIndex).filter(t => !t.optional).map(t => t.taskId));
   log('required tasks', requiredIds.length);
   if (mode === 'hostile') {
-    const refused = [];
-    for (const id of requiredIds) { const r = await api('POST', `/objectives/tasks/${id}`); if (r.status !== 200) refused.push(`${id}:${r.status}`); }
-    log('forged task POSTs not accepted:', refused.join(' '));
+    const refused = [], accepted = [];
+    for (const id of requiredIds) {
+      const r = await api('POST', `/objectives/tasks/${id}`);
+      if (r.status !== 200) refused.push(`${id}:${r.status}`); else accepted.push(id);
+    }
+    log('server-only task POSTs refused (evidence):', refused.join(' ') || 'none');
+    log('manual task POSTs accepted (client-ticked, not evidence):', accepted.join(' ') || 'none');
     const c = await api('POST', '/conclude');
     log('forged /conclude ->', c.status, JSON.stringify(c.body));
     check(c.body?.success === false && c.body?.status === 'in_progress' && !c.body?.missionConcludedAt, 'forged /conclude refused, status in_progress, no missionConcludedAt');

@@ -1,0 +1,13 @@
+{
+ "globals": {
+  "backdoor_fully_exploited": true, "ransom_decision_made": true, "restore_aftermath_shown": true,
+  "ghost_keys_used": true, "ward_recovering": true, "paid_ransom": false
+ },
+ "steps": [
+  { "note": "Ghost's keys: one Bay B patient holding on returned monitoring." },
+  { "talk": "press", "picks": ["step away"] },
+  { "said": ["WARD STATUS · Bay B: 1 died before monitoring returned, family present · 1 stable on returned monitoring"],
+    "notSaid": ["Renal", "Bed 4", "SAFETYNET"] },
+  { "maxRun": 9 }
+ ]
+}

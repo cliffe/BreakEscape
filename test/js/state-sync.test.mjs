@@ -479,3 +479,37 @@ test('an empty currentPlayerRoom is never sent', () => {
   const changes = sync.buildChanges();
   if (changes) assert.equal(changes.body.currentRoom, undefined, 'no bare empty-string room');
 });
+
+// --- Phone delta sync (PHONE_STATE_DELTA_SYNC_PLAN 3.5): what StateSync passes on from the answer ---
+
+test('confirm passes phoneSeq and phoneResync on, and a contact left needing a whole form asks for a sync soon', async () => {
+  const sync = resetGame();
+  const calls = [];
+  window.npcManager.markPhoneStateSynced = (exported, opts) => { calls.push(opts); return opts.resync ? opts.resync : []; };
+  let soon = 0;
+  sync.requestSoon = () => { soon++; };
+  reply = () => ({ ok: true, json: { success: true, phoneSeq: { hax: 3 }, phoneResync: ['ghost'] } });
+  await sync.sync();
+  assert.deepEqual(calls[0].serverSeq, { hax: 3 });
+  assert.deepEqual(calls[0].resync, ['ghost']);
+  assert.equal(typeof calls[0].keyOf, 'function');
+  assert.equal(soon, 1);
+});
+
+test('a stale answer with phoneResync is read before the stale return; notSaved phoneState flags nothing', async () => {
+  const sync = resetGame();
+  const required = [];
+  window.npcManager.requirePhoneResync = ids => { required.push(ids); return ids; };
+  let marked = 0;
+  window.npcManager.markPhoneStateSynced = () => { marked++; return []; };
+  sync.requestSoon = () => {};
+  reply = () => ({ ok: true, json: { success: true, stale: true, phoneResync: ['hax'] } });
+  await sync.sync();
+  assert.deepEqual(required, [['hax']]);
+  assert.equal(marked, 0, 'a stale answer confirms nothing');
+  reply = () => ({ ok: true, json: { success: true, notSaved: ['phoneState'] } });
+  window.gameState.globalVariables.a = 9;
+  await sync.sync();
+  assert.equal(marked, 0, 'notSaved phoneState is not confirmed');
+  assert.equal(required.length, 1, 'and nothing is flagged');
+});

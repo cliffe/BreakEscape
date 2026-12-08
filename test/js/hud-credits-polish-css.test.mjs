@@ -101,6 +101,9 @@ test('C2: the hover label is set once and survives img to slot margin moves', ()
 
 test('C2: a key ring slot rebuilt or removed under the pointer clears the hover label first', () => {
     const src = read('js/systems/inventory.js');
-    const re = /if \(keyRing\.slot\.matches\(':hover'\)\) clearHudLabel\(\);\s*keyRing\.slot\.remove\(\);/g;
-    assert.equal((src.match(re) || []).length, 2, 'both key ring slot removals');
+    // the removal when the last key goes, and the rebuild (which swaps the slot in place)
+    const removal = /if \(keyRing\.slot\.matches\(':hover'\)\) clearHudLabel\(\);\s*keyRing\.slot\.remove\(\);/g;
+    const rebuild = /if \(oldSlot && oldSlot\.matches\(':hover'\)\) clearHudLabel\(\);[\s\S]*?if \(oldSlot\) oldSlot\.remove\(\);/g;
+    assert.equal((src.match(removal) || []).length, 1, 'the key ring slot removal');
+    assert.equal((src.match(rebuild) || []).length, 1, 'the key ring slot rebuild');
 });

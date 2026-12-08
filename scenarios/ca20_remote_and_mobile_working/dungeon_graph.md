@@ -2,26 +2,26 @@
 
 # ca20_remote_and_mobile_working — Scenario Graph Reference
 
-Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.
+Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
-| Story aims | 2 |
-| Total tasks | 2 (1 optional) |
+| Story aims | 3 |
+| Total tasks | 3 (1 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 2 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
 | Puzzle graph nodes / edges | 7 / 6 |
-| Story graph nodes / edges | 2 / 0 |
+| Story graph nodes / edges | 4 / 1 |
 
 ## Critical Path
 
-0 hops through story aims — minimum mandatory sequence to reach mission completion:
+1 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-****
+**episode world beat → The café day**
 
 ## How to Read These Diagrams
 
@@ -113,9 +113,13 @@ flowchart TD
 
   aim_attacker_morning_aim{{"The attacker's morning"}}
   aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
+  aim_cafe_day_aim{{"The café day"}}
+  story_episode_world_beat>"episode world beat"]
 
+  story_episode_world_beat -.->|unlockAim| aim_cafe_day_aim
 
   class aim_attacker_morning_aim,aim_tell_them_apart_aim aim
+  class aim_cafe_day_aim,story_episode_world_beat critical
 ```
 
 ## Story + Puzzle (Integrated)
@@ -152,6 +156,8 @@ flowchart TD
   cafe_porch("BeanBarrow porch")
   aim_attacker_morning_aim{{"The attacker's morning"}}
   aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
+  aim_cafe_day_aim{{"The café day"}}
+  story_episode_world_beat>"episode world beat"]
 
   cafe --> wifiap_cafe_guest_ap
   wifiap_cafe_guest_ap --> net_beanbarrow_guest
@@ -159,10 +165,12 @@ flowchart TD
   wifiap_cafe_copy_ap --> net_beanbarrow_copy
   training_room --> cafe
   cafe --> cafe_porch
+  story_episode_world_beat -.->|unlockAim| aim_cafe_day_aim
 
   class wifiap_cafe_guest_ap,wifiap_cafe_copy_ap lock
   class cafe,net_beanbarrow_guest,net_beanbarrow_copy,training_room,cafe_porch room
   class aim_attacker_morning_aim,aim_tell_them_apart_aim aim
+  class aim_cafe_day_aim,story_episode_world_beat critical
   class node_start start
 ```
 
@@ -233,7 +241,7 @@ flowchart TD
   rc_training_kiosk_1{"Training kiosk"}
   rc_kit_vending_2{"Drinks machine"}
   rc_npc_zainab_hussain_3("Zainab Hussain")
-  rc_ca20_kit_rogue_ap_4{"Pocket rogue AP"}
+  rc_ca20_kit_rogue_ap_4{"Wi-Fi copy box"}
   rc_npc_fatima_begum_5("Fatima Begum")
   rc_npc_chidi_okeke_6("Chidi Okeke")
   rc_npc_lorna_easton_7("Lorna Easton")
@@ -242,10 +250,10 @@ flowchart TD
   rc_cafe_cups_10{"Cups"}
   rc_cafe_chalkboard_11{"Menu board"}
   rc_cafe_guest_ap_12{"BeanBarrow Guest access point"}
-  rc_cafe_window_plant_13{"Plant by the window"}
+  rc_cafe_window_plant_13{"Leafy plant in the corner"}
   rc_cafe_copy_ap_14{"BeanBarrow Guest access point (second)"}
-  rc_ca20_planted_ap_15{"Planted rogue AP"}
-  rc_cafe_plant_dressing_16{"Tall plant by the foosball"}
+  rc_ca20_planted_ap_15{"Planted copy box"}
+  rc_cafe_plant_dressing_16{"Tall plant"}
   rc_cafe_planter_17{"Planter"}
   rc_player_laptop_18{"Your laptop"}
   rc_npc_kofi_mensah_19("Kofi Mensah")

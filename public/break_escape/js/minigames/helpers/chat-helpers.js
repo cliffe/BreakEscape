@@ -22,8 +22,9 @@ export function choiceAsksEnding(tags) {
  * phone chat handleChoice). A choice tagged inside its brackets,
  * `+ [Walk me through it. #ending_check]`, asks when optional objectives are open: "End the
  * mission now" resolves true and the caller takes the choice as normal; "Keep going" resolves
- * false and the caller takes nothing, so ink does not move and the same choices stay on
- * screen. Resolves true at once when the choice has no such tag, nothing is open or the
+ * 'kept' and the caller takes nothing, so ink does not move. A text thread keeps the same
+ * choices on screen; a phone ringer call hangs up and closes the phone (phone-chat handleChoice),
+ * and the hub's choice rings it again. Resolves true at once when the choice has no such tag, nothing is open or the
  * module is not loaded. Resolves false at once, asking nothing, while the question is already
  * up for another trigger. A tag after the brackets keeps its old meaning (processGameActionTags).
  */
@@ -35,7 +36,13 @@ export async function confirmEndingBeforeChoice(tags, checker = (typeof window !
         checker.nudge?.();
         return false;
     }
-    if (typeof checker.needsAnswer === 'function' && !checker.needsAnswer()) return true;
+    if (typeof checker.needsAnswer === 'function' && !checker.needsAnswer()) {
+        // Nothing to ask: the choice that starts the debrief goes ahead, so the ending is committed.
+        // Phone chat reaches this; person chat commits the same way itself (commitIfNoQuestion in
+        // _askEndingBeforeChoice) because it skips this call when nothing is open.
+        checker.commit?.('choice');
+        return true;
+    }
     return !!(await checker.confirm({ reason: 'choice' }));
 }
 
@@ -152,6 +159,7 @@ export async function processGameActionTags(tags, ui, options = {}) {
                             if (ui && !giveResult.inFlight) ui.showNotification(`⚠️ ${giveResult.error}`, 'warning');
                         }
                         result.success = giveResult.success;
+                        if (giveResult.notDelivered) result.notDelivered = true;
                     } else {
                         result.message = '⚠️ give_item requires item type parameter';
                         console.warn(result.message);

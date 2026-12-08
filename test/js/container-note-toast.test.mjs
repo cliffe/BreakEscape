@@ -100,7 +100,7 @@ test('the last note of a container toasts once at once, with the world pickup wo
     takeFrom(note, []);
     returnToContainerAfterNotes();
     assert.ok(alerts.length === 1, `one toast, got ${alerts.length}`);
-    assert.deepEqual(alerts[0], ['Added "Candidate Assessment" to your notes.', 'info', 'Note Added', 3000]);
+    assert.deepEqual(alerts[0], ['Added "Candidate Assessment" to your notes.', 'info', 'Note Added', 3000, { kind: 'feedback' }]);
     assert.ok(starts.length === 0, 'nothing reopens');
 });
 
@@ -187,7 +187,7 @@ test('the toast text is the helper the world pickup uses (one wording)', () => {
     setup();
     assert.ok(typeof window.announceNoteAdded === 'function', 'inventory.js exposes announceNoteAdded');
     window.announceNoteAdded('Memo');
-    assert.deepEqual(alerts[0], ['Added "Memo" to your notes.', 'info', 'Note Added', 3000]);
+    assert.deepEqual(alerts[0], ['Added "Memo" to your notes.', 'info', 'Note Added', 3000, { kind: 'feedback' }]);
 });
 
 test('a normal item take keeps its in-window message and raises no note toast', async () => {
@@ -394,6 +394,8 @@ test('a non-takeable note opened from a session device is not added to the inven
         setup();
         const adds = [];
         window.addToInventory = (s) => { adds.push(s); };
+        // the return on close adds through takeNoteAndAnnounce (the real inventory.js sets it on window)
+        const realTake = window.takeNoteAndAnnounce; window.takeNoteAndAnnounce = window.addToInventory;
         window.handleObjectInteraction = (sprite) => { sprite.scenarioData.takeable = false; }; // as interactions.js does
         const note = { id: 'box_note', type: 'notes', name: 'Desk note', takeable, readable: true, text: 'x' };
         const mg = new ContainerMinigame(document.getElementById('mg'), {
@@ -403,5 +405,6 @@ test('a non-takeable note opened from a session device is not added to the inven
         returnToContainerAfterNotes();
         assert.equal(adds.length, expected, `takeable ${takeable}: add calls`);
         delete window.addToInventory; delete window.handleObjectInteraction;
+        if (realTake) window.takeNoteAndAnnounce = realTake; else delete window.takeNoteAndAnnounce;
     }
 });

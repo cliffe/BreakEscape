@@ -331,6 +331,12 @@ export class NPCCombat {
       return;
     }
 
+    // The ending was committed mid-swing: no damage
+    if (!playerCanBeAttacked()) {
+      console.log(`${npcId} attack held - the player cannot be attacked now (KO or ending)`);
+      return;
+    }
+
     // A conversation or a cutscene opened mid-swing: no damage (7.1b)
     if (attacksPausedByUI()) {
       console.log(`${npcId} attack held - conversation or cutscene open`);

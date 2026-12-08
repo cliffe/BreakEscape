@@ -1,0 +1,536 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "R10 run 1A (paid): state reached before the first talk"
+  },
+  {
+   "set": {
+    "insider_identified": false,
+    "ransom_decision_made": true,
+    "paid_ransom": true,
+    "ghost_keys_used": false,
+    "advised_board_time": false,
+    "advised_board_refuse": false,
+    "advised_board_pay": false,
+    "access_explained": true
+   }
+  },
+  {
+   "talk": "kim"
+  },
+  {
+   "said": [
+    "It's paid."
+   ],
+   "notSaid": [
+    "Progress?",
+    "Free keys, from the people who locked us out.",
+    "The wards are coming back and nobody was paid."
+   ]
+  },
+  {
+   "talk": "kim"
+  },
+  {
+   "notSaid": [
+    "It's paid."
+   ]
+  },
+  {
+   "talk": "kim",
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Progress?"
+   ],
+   "notSaid": [
+    "It's paid."
+   ]
+  },
+  {
+   "note": "R10 run 2B (paid): state reached between two talks"
+  },
+  {
+   "set": {
+    "insider_identified": false,
+    "ransom_decision_made": false,
+    "paid_ransom": false,
+    "ghost_keys_used": false,
+    "advised_board_time": false,
+    "advised_board_refuse": false,
+    "advised_board_pay": false,
+    "access_explained": true
+   }
+  },
+  {
+   "talk": "kim",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "Progress?"
+   ],
+   "notSaid": [
+    "It's paid."
+   ]
+  },
+  {
+   "set": {
+    "ransom_decision_made": true,
+    "paid_ransom": true
+   }
+  },
+  {
+   "talk": "kim"
+  },
+  {
+   "said": [
+    "It's paid."
+   ],
+   "notSaid": [
+    "Progress?",
+    "Yes?",
+    "What do you need?",
+    "Free keys, from the people who locked us out.",
+    "The wards are coming back and nobody was paid."
+   ]
+  },
+  {
+   "talk": "kim"
+  },
+  {
+   "notSaid": [
+    "It's paid."
+   ]
+  },
+  {
+   "talk": "kim",
+   "reload": "page"
+  },
+  {
+   "notSaid": [
+    "It's paid."
+   ]
+  },
+  {
+   "note": "R10 run 3A (free keys): state reached before the first talk"
+  },
+  {
+   "set": {
+    "insider_identified": false,
+    "ransom_decision_made": true,
+    "paid_ransom": false,
+    "ghost_keys_used": true,
+    "advised_board_time": false,
+    "advised_board_refuse": false,
+    "advised_board_pay": false,
+    "access_explained": true
+   }
+  },
+  {
+   "talk": "kim",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "Free keys, from the people who locked us out."
+   ],
+   "notSaid": [
+    "Progress?",
+    "It's paid.",
+    "The wards are coming back and nobody was paid."
+   ]
+  },
+  {
+   "talk": "kim"
+  },
+  {
+   "notSaid": [
+    "Free keys, from the people who locked us out."
+   ]
+  },
+  {
+   "talk": "kim",
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Progress?"
+   ],
+   "notSaid": [
+    "Free keys, from the people who locked us out."
+   ]
+  },
+  {
+   "note": "R10 run 4B (free keys): state reached between two talks"
+  },
+  {
+   "set": {
+    "insider_identified": false,
+    "ransom_decision_made": false,
+    "paid_ransom": false,
+    "ghost_keys_used": false,
+    "advised_board_time": false,
+    "advised_board_refuse": false,
+    "advised_board_pay": false,
+    "access_explained": true
+   }
+  },
+  {
+   "talk": "kim",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "Progress?"
+   ],
+   "notSaid": [
+    "Free keys, from the people who locked us out."
+   ]
+  },
+  {
+   "set": {
+    "ransom_decision_made": true,
+    "ghost_keys_used": true
+   }
+  },
+  {
+   "talk": "kim"
+  },
+  {
+   "said": [
+    "Free keys, from the people who locked us out."
+   ],
+   "notSaid": [
+    "Progress?",
+    "Yes?",
+    "What do you need?",
+    "It's paid.",
+    "The wards are coming back and nobody was paid."
+   ]
+  },
+  {
+   "talk": "kim"
+  },
+  {
+   "notSaid": [
+    "Free keys, from the people who locked us out."
+   ]
+  },
+  {
+   "talk": "kim",
+   "reload": "page"
+  },
+  {
+   "notSaid": [
+    "Free keys, from the people who locked us out."
+   ]
+  },
+  {
+   "note": "R10 run 5A (offline keys only): state reached before the first talk"
+  },
+  {
+   "set": {
+    "insider_identified": false,
+    "ransom_decision_made": true,
+    "paid_ransom": false,
+    "ghost_keys_used": false,
+    "advised_board_time": false,
+    "advised_board_refuse": false,
+    "advised_board_pay": false,
+    "access_explained": true
+   }
+  },
+  {
+   "talk": "kim",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "The wards are coming back and nobody was paid."
+   ],
+   "notSaid": [
+    "Progress?",
+    "It's paid.",
+    "Free keys, from the people who locked us out."
+   ]
+  },
+  {
+   "talk": "kim"
+  },
+  {
+   "notSaid": [
+    "The wards are coming back and nobody was paid."
+   ]
+  },
+  {
+   "talk": "kim",
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Progress?"
+   ],
+   "notSaid": [
+    "The wards are coming back and nobody was paid."
+   ]
+  },
+  {
+   "note": "R10 run 6B (offline keys only): state reached between two talks"
+  },
+  {
+   "set": {
+    "insider_identified": false,
+    "ransom_decision_made": false,
+    "paid_ransom": false,
+    "ghost_keys_used": false,
+    "advised_board_time": false,
+    "advised_board_refuse": false,
+    "advised_board_pay": false,
+    "access_explained": true
+   }
+  },
+  {
+   "talk": "kim",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "Progress?"
+   ],
+   "notSaid": [
+    "The wards are coming back and nobody was paid."
+   ]
+  },
+  {
+   "set": {
+    "ransom_decision_made": true
+   }
+  },
+  {
+   "talk": "kim"
+  },
+  {
+   "said": [
+    "The wards are coming back and nobody was paid."
+   ],
+   "notSaid": [
+    "Progress?",
+    "Yes?",
+    "What do you need?",
+    "It's paid.",
+    "Free keys, from the people who locked us out."
+   ]
+  },
+  {
+   "talk": "kim"
+  },
+  {
+   "notSaid": [
+    "The wards are coming back and nobody was paid."
+   ]
+  },
+  {
+   "talk": "kim",
+   "reload": "page"
+  },
+  {
+   "notSaid": [
+    "The wards are coming back and nobody was paid."
+   ]
+  },
+  {
+   "note": "R10 run 7: the Reeves choice"
+  },
+  {
+   "set": {
+    "insider_identified": false,
+    "ransom_decision_made": false,
+    "paid_ransom": false,
+    "ghost_keys_used": false,
+    "advised_board_time": false,
+    "advised_board_refuse": false,
+    "advised_board_pay": false,
+    "access_explained": true
+   }
+  },
+  {
+   "talk": "kim",
+   "reload": "wipe"
+  },
+  {
+   "notSaid": [
+    "Graham Reeves let the attackers in."
+   ]
+  },
+  {
+   "set": {
+    "insider_identified": true
+   }
+  },
+  {
+   "talk": "kim",
+   "picks": [
+    "Graham Reeves let the attackers in."
+   ]
+  },
+  {
+   "said": [
+    "He has stood outside my boardroom"
+   ]
+  },
+  {
+   "talk": "kim"
+  },
+  {
+   "notSaid": [
+    "Graham Reeves let the attackers in.",
+    "He has stood outside my boardroom"
+   ]
+  },
+  {
+   "talk": "kim",
+   "reload": "page"
+  },
+  {
+   "notSaid": [
+    "Graham Reeves let the attackers in.",
+    "He has stood outside my boardroom"
+   ]
+  },
+  {
+   "note": "R10 run 8: Reeves named and the ransom paid before the first talk"
+  },
+  {
+   "set": {
+    "insider_identified": true,
+    "ransom_decision_made": true,
+    "paid_ransom": true,
+    "ghost_keys_used": false,
+    "advised_board_time": false,
+    "advised_board_refuse": false,
+    "advised_board_pay": false,
+    "access_explained": true
+   }
+  },
+  {
+   "talk": "kim",
+   "picks": [
+    "Graham Reeves let the attackers in."
+   ],
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "It's paid.",
+    "He has stood outside my boardroom"
+   ],
+   "notSaid": [
+    "Progress?"
+   ]
+  },
+  {
+   "talk": "kim"
+  },
+  {
+   "notSaid": [
+    "It's paid.",
+    "Graham Reeves let the attackers in.",
+    "He has stood outside my boardroom"
+   ]
+  },
+  {
+   "talk": "kim",
+   "reload": "page"
+  },
+  {
+   "notSaid": [
+    "It's paid.",
+    "Graham Reeves let the attackers in.",
+    "He has stood outside my boardroom"
+   ]
+  },
+  {
+   "note": "R10 run 9: an open that resumes inside a topic knot"
+  },
+  {
+   "set": {
+    "insider_identified": false,
+    "ransom_decision_made": true,
+    "paid_ransom": true,
+    "ghost_keys_used": false,
+    "advised_board_time": false,
+    "advised_board_refuse": false,
+    "advised_board_pay": false,
+    "access_explained": true
+   }
+  },
+  {
+   "talk": "kim",
+   "knot": "ransom_decision_input",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "It's paid."
+   ],
+   "notSaid": [
+    "Careful. I'll say it on that call",
+    "Don't pay. Give me the time",
+    "It isn't my decision."
+   ]
+  },
+  {
+   "talk": "kim"
+  },
+  {
+   "notSaid": [
+    "It's paid.",
+    "Careful. I'll say it on that call"
+   ]
+  },
+  {
+   "note": "R10 run 10 (R2-M2): combined route, a call parked on the board-vote menu and resumed after the decision"
+  },
+  {
+   "set": {
+    "insider_identified": false,
+    "ransom_decision_made": true,
+    "paid_ransom": false,
+    "ghost_keys_used": false,
+    "advised_board_time": false,
+    "advised_board_refuse": false,
+    "advised_board_pay": false,
+    "access_explained": true
+   }
+  },
+  {
+   "talk": "kim",
+   "knot": "ransom_decision_input",
+   "reload": "wipe"
+  },
+  {
+   "said": [
+    "The wards are coming back and nobody was paid."
+   ],
+   "notSaid": [
+    "Careful. I'll say it on that call",
+    "Don't pay. Give me the time",
+    "I'll hold them off",
+    "Do not make me a liar"
+   ]
+  },
+  {
+   "expect": {
+    "advised_board_refuse": false,
+    "advised_board_pay": false,
+    "advised_board_time": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

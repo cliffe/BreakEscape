@@ -26,6 +26,7 @@ copy('minigames/person-chat/person-chat-pretext.js', 'person-chat-pretext.mjs', 
     .replace("'../../systems/social-intel.js'", "'./social-intel.mjs'"));
 // pretext-card.js imports mail-composer (a heavy chain) only for the prep board; the wording
 // helpers under test need none of it, so the import is neutralised to keep the test light.
+copy('minigames/pretext-prep/pretext-hint.js', 'pretext-hint.js');
 copy('minigames/pretext-prep/pretext-card.js', 'pretext-card.mjs', (s) => s
     .replace(/import \{[^}]*\} from '\.\.\/mail-client\/mail-composer\.js';/, 'const heldFactIds = () => [], heldProvides = () => [], optionsForSlot = () => [];'));
 
@@ -97,4 +98,26 @@ test('callWords/callBeginLabel: a phone call versus a social DM (prepLabels stil
     // prepLabels overrides whatever the theme would pick
     assert.equal(C.callWords({ prepLabels: { title: 'Line up the message' } }, phoneNpc, 'social').title, 'Line up the message');
     assert.equal(C.callBeginLabel({ prepLabels: { beginLabel: 'Send it' } }, phoneNpc, 'social'), 'Send it');
+});
+
+test('renderDebrief rows: reasonLabels name rows in plain words, unlisted ids keep the old text', () => {
+    const rows = (spec) => {
+        document.body.innerHTML = '';
+        const container = document.createElement('div');
+        const s = {
+            grantedAsks: [], refusals: 0, reportedThisCall: false,
+            log: [
+                { turn: 1, kind: 'line', id: 'open', entries: [{ delta: 10, reason: 'staffId' }], band: 0 },
+                { turn: 2, kind: 'line', id: 'ringback_stage', entries: [], band: 0 },
+                { turn: 3, kind: 'ask', id: 'reset_password', entries: [{ delta: -10, reason: 'reset_password' }], band: 0 }
+            ]
+        };
+        P.renderDebrief(container, { session: s, spec, onDone: () => {} });
+        return [...container.querySelectorAll('.pretext-debrief-lines li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim());
+    };
+    assert.deepEqual(rows({}), ['+10 CALM staffId', '0 CALM ringback stage', '-10 CALM reset password']);
+    assert.deepEqual(
+        rows({ reasonLabels: { staffId: 'Gave a staff reference', ringback_stage: 'Avoided the ring-back' } }),
+        ['+10 CALM Gave a staff reference', '0 CALM Avoided the ring-back', '-10 CALM reset password']
+    );
 });

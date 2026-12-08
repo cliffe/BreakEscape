@@ -1,6 +1,7 @@
 // ca20 BeanBarrow barista, Kofi Mensah (person, cafe). Scratch copy for compile checks.
 VAR ca20_cafe_open = false
 VAR ca20_ordered = false
+VAR ca20_laptop_pick = "" // Synced scenario global
 
 === start ===
 { not ca20_cafe_open:
@@ -30,3 +31,18 @@ VAR ca20_ordered = false
 + [That's all, thanks.]
     #exit_conversation
     -> hub
+
+=== laptop_open ===
+// The player walked away from the open laptop (workstation_owner_left). Both answers are real.
+Kofi Mensah: That your laptop over on your table, love? The screen's still lit. #delivery: friendly, a quick heads-up across the counter
++ [Lock the screen before I queue.]
+    ~ ca20_laptop_pick = "take_it"
+    #set_global:player_laptop_screen_locked:true
+    Kofi Mensah: Sensible. Queue's this way. #delivery: easy, approving
+    #exit_conversation
+    -> END
++ [It's two minutes. Leave it.]
+    ~ ca20_laptop_pick = "leave_it"
+    Kofi Mensah: Your call. Queue's this way. #delivery: easy, a little doubtful
+    #exit_conversation
+    -> END

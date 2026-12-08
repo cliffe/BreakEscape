@@ -89,6 +89,12 @@ module BreakEscape
       end
     end
 
+    # Closed for a concluded run, or by a host's Finish button (status completed, no conclusion).
+    # A restarted run is open again: the column alone is the host record, not this run.
+    def lure_case_closed?
+      run_concluded? || (status == 'completed' && mission_concluded_at.nil?)
+    end
+
     # Judge, record and answer one send. `input` is the permitted body (string keys). Returns
     # { status:, body: }. Saves once on a recorded send; the controller holds the row lock.
     def send_lure!(input)
@@ -98,7 +104,7 @@ module BreakEscape
       # L4: a target without serverJudge and an id the scenario does not have answer alike, so the endpoint
       # does not reveal which ids exist.
       return lure_refusal(:not_found, 'unknown_target') unless target
-      return lure_refusal(:unprocessable_entity, 'case_closed') if mission_completed?
+      return lure_refusal(:unprocessable_entity, 'case_closed') if lure_case_closed?
 
       store = (player_state[STORE_KEY] ||= {})
       entry = store[target_id].is_a?(Hash) ? store[target_id] : nil

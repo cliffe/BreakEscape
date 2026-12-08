@@ -171,7 +171,7 @@ const dir = mkdtempSync(join(tmpdir(), 'phone-lookup-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 const files = readdirSync(join(js, 'minigames/osint-browser')).filter((f) => f.endsWith('.js')).map((f) => `minigames/osint-browser/${f}`);
 for (const rel of [...files, 'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
-    'minigames/pretext-prep/pretext-card.js', 'minigames/mail-client/mail-composer.js', 'systems/phish-rules.js',
+    'minigames/pretext-prep/pretext-card.js', 'minigames/pretext-prep/pretext-hint.js', 'minigames/mail-client/mail-composer.js', 'systems/phish-rules.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/global-writer.js', 'systems/social-intel.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
@@ -237,6 +237,18 @@ test('answer mode: a fact for another slot says so, stays open, writes nothing',
     assert.equal(s._answered, undefined);
     assert.equal(s._liveText, 'That doesn\'t answer her question.');
     assert.equal(s._last.answer, 'wrong');
+});
+
+test('answer mode: the wrong-answer line carries the cross marker, not the green tick', async () => {
+    const s = open({ answer: { blank: 'team', question: 'Which team?', callId: 'c1' }, returnTo: ret() });
+    await settle();
+    s.selectBlock({ id: 'row_baker', fact: 'hampshire_careers' });
+    await settle();
+    const fb = s.container.querySelector('.ob-feedback[data-for="row_baker"]');
+    assert.ok(fb, 'the feedback line is drawn under the block');
+    assert.match(fb.textContent, /doesn't answer her question/);
+    assert.ok(fb.classList.contains('is-wrong'));
+    assert.match(fb.querySelector('img.ob-icon').getAttribute('src'), /mark-cross\.png$/);
 });
 
 test('answer mode: a block with no fact, or Close with nothing picked, writes nothing', async () => {

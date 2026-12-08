@@ -6,7 +6,7 @@ export default async (page, bridge, mark) => {
   const mv = async (x, y, label) => { mark('move:' + label, { x, y }); const r = await bridge.moveTo(x, y, { timeoutMs: 15000 }); mark('arrived:' + label, { ok: r && r.ok, reason: r && r.reason }); await sleep(400); };
   // the head-start game opens the 'Mission Brief' notes minigame; close it first
   for (let i = 0; i < 3 && (await bridge.getState()).activeMinigame; i++) { mark('close-brief'); await bridge.minigame.close().catch(() => {}); await sleep(800); }
-  for (let i = 0; i < 4; i++) { const b = (await bridge.getState()).blockingUi; if (!b) break; mark('dismiss-ui', { text: String(b.text).slice(0, 60), buttons: b.buttons.map(x => x.label) }); const tut = /tutorial/i.test(b.classes + b.text); await bridge.dismissBlockingUi(tut ? 'figure it out' : null).catch(() => {}); await sleep(800); }
+  for (let i = 0; i < 4; i++) { const b = (await bridge.getState()).blockingUi; if (!b) break; mark('dismiss-ui', { text: String(b.text).slice(0, 60), buttons: b.buttons.map(x => x.label) }); const tut = /tutorial/i.test(b.classes + b.text); const dr = await bridge.dismissBlockingUi(tut ? 'figure it out' : null).catch(() => null); if (dr && dr.reason === 'ambiguous-blocking-ui') throw new Error('dismiss-ui: ambiguous-blocking-ui, labels=' + JSON.stringify(dr.labels)); await sleep(800); }
   await mv(96, 150, 'a'); await mv(220, 200, 'b'); await mv(120, 230, 'c'); await mv(270, 80, 'door-approach');
   mark('enterRoom', await bridge.enterRoom('main_office_area').then(r => !!(r && r.ok !== false)).catch(e => String(e)));
   await sleep(800);

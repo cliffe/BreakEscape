@@ -66,6 +66,8 @@ export default async (page, bridge, mark) => {
   // three slots, one by one
   const slots = [['sender_name', /Derek Mason/i, 'slot1'], ['sender_address', /derek\.mason@harlowpackaging/i, 'slot2'], ['invoice', /INV-2217/i, 'slot3']];
   for (const [slot, re, label] of slots) {
+    // E3: a one-option blank is fixed text now (.mail-blank-fixed), nothing to click.
+    if (!(await page.$(`button.mail-blank[data-slot="${slot}"]`))) { mark(label + '-fixed'); continue; }
     await mouseClick(page, `button.mail-blank[data-slot="${slot}"]`, null, { steps: 12, dwell: 450 });
     await waitVisible(page, '.mail-picker-option'); await sleep(700);
     const opts = await page.$$eval('.mail-picker-option', els => els.filter(e => e.offsetParent).map(e => (e.innerText || '').replace(/\s+/g, ' ').trim()));

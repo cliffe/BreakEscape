@@ -106,6 +106,17 @@ test('hiding one hostile while another is still conscious and visible keeps the 
     assert.deepEqual(switches, ['calm'], 'positive control: b is hidden, a was the last visible hostile');
 });
 
+test('a conscious hostile in another room keeps the fight music after a hide and a KO (test_hidden_hostiles shape)', () => {
+    // lobby guard, hidden day guard and an annex post guard: the music proof's hide-then-ko route
+    // read "threat" because post_guard was never knocked out. The engine was right to hold the fight.
+    const c = setup(['lobby', 'day', 'post']); mapHide(c.m, 'day');
+    night();
+    koEvent('lobby', c);
+    assert.deepEqual(switches, [], 'post is hostile, conscious and visible: the fight goes on');
+    koEvent('post', c);
+    assert.deepEqual(switches, ['calm'], 'the hidden day guard does not count once post is down');
+});
+
 test('hiding a peaceful NPC, or a KO\'d hostile, does not switch the playlist', () => {
     const c = setup(['a', 'b'], { hostile: ['a'], ko: ['b'] }); mapHide(c.m, 'b');
     night();

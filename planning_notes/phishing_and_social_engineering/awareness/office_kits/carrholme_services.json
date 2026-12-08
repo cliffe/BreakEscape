@@ -72,11 +72,56 @@
       }
     },
     "ca11_stray_printout": {
+      "mappings": [
+        {
+          "_kitKey": "step_away_unlock_see_printer_tray",
+          "eventPattern": "episode_step_away",
+          "condition": "globalVars.kit_defend_done === true",
+          "onceOnly": true,
+          "unlockTask": "see_printer_tray"
+        },
+        {
+          "_kitKey": "chg_ca11_done_complete_see_printer_tray",
+          "eventPattern": "global_variable_changed:kit_ca11_done",
+          "condition": "value === true && globalVars.{out} === true",
+          "onceOnly": true,
+          "completeTask": "see_printer_tray"
+        },
+        {
+          "_kitKey": "state_debrief_skip_see_printer_tray",
+          "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
+          "condition": "data.value.debriefSeen === true && globalVars.{out} === true && globalVars.kit_ca11_done !== true",
+          "onceOnly": true,
+          "skipTask": "see_printer_tray"
+        },
+        {
+          "_kitKey": "defend_done_unlock_debrief_aim",
+          "eventPattern": "global_variable_changed:episode_e11_misdirected_data_defend_complete",
+          "condition": "value === true",
+          "onceOnly": true,
+          "unlockAim": "debrief_aim"
+        },
+        {
+          "_kitKey": "state_debrief_complete_go_through_debrief",
+          "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
+          "condition": "data.value.done.includes('debrief')",
+          "onceOnly": true,
+          "completeTask": "go_through_debrief"
+        },
+        {
+          "_kitKey": "state_debrief_done_skip_see_printer_tray",
+          "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
+          "condition": "data.value.done.includes('debrief') && globalVars.{out} === true && globalVars.kit_ca11_done !== true",
+          "onceOnly": true,
+          "skipTask": "see_printer_tray"
+        }
+      ],
       "globals": {
         "kit_ca11_at_tray": false,
         "kit_ca11_done": false,
         "kit_ca11_landed": false,
-        "kit_ca11_payroll_caught": false
+        "kit_ca11_payroll_caught": false,
+        "kit_ca11_room_choice": ""
       },
       "messageGlobals": { "e11_payroll_notice": "kit_ca11_payroll_caught" },
       "messageCaughtVerdicts": { "e11_payroll_notice": ["report", "verify"] },
@@ -97,7 +142,7 @@
         {
           "type": "notes",
           "id": "kit_ca11_printout",
-          "name": "Misdirected printout",
+          "name": "Note in the tray",
           "sprite": "notes1",
           "takeable": false,
           "position": {
@@ -106,20 +151,10 @@
             "elevation": 20
           },
           "revealOnGlobal": "kit_ca11_out",
-          "observations": "A care home's resident list, with health notes. Not Carrholme's."
+          "observations": "A note in the tray asking Yusuf to resend Monday's figures to payroll@carrholme-services.example, properly this time. Signed Gwen."
         }
       ],
-      "timers": [
-        {
-          "id": "kit_ca11_t_done",
-          "startOnGlobal": "kit_ca11_out",
-          "delayMs": 14000,
-          "condition": "!globalVars.kit_ca11_done",
-          "setGlobal": {
-            "kit_ca11_done": true
-          }
-        }
-      ],
+      "timers": [],
       "staff": {
         "yusuf_demir": {
           "eventMappings": [
@@ -152,7 +187,7 @@
               "setGlobal": {
                 "kit_ca11_at_tray": true
               },
-              "bark": "This printout isn't ours. It's a care home's resident list."
+              "bark": "There's a note in our tray. Gwen wants Monday's figures resent."
             },
             {
               "_kitKey": "chg_ca11_at_tray",
@@ -171,10 +206,10 @@
             {
               "_kitKey": "chg_ca11_at_tray_sets_ca11_done",
               "eventPattern": "global_variable_changed:kit_ca11_at_tray",
-              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true && globalVars.kit_ca11_room_choice === ''",
               "onceOnly": true,
               "delayMs": 7000,
-              "bark": "You'll want this today. It's a shortlist of vulnerable people."
+              "bark": "Come and look before I send anything. One wrong send was enough."
             },
             {
               "_kitKey": "chg_ca11_done",
@@ -186,28 +221,25 @@
             {
               "_kitKey": "chg_ca11_at_tray_second_bark",
               "eventPattern": "global_variable_changed:kit_ca11_at_tray",
-              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true && globalVars.kit_ca11_room_choice === ''",
               "onceOnly": true,
               "delayMs": 3500,
-              "bark": "It has health notes on it. Someone sent it here by mistake."
+              "bark": "Says to send them properly this time. I was about to do it."
             },
             {
               "_kitKey": "chg_ca11_at_tray_sets_ca11_done_last_bark",
               "eventPattern": "global_variable_changed:kit_ca11_at_tray",
-              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_quiet === true && globalVars.kit_ca11_room_choice === ''",
               "onceOnly": true,
               "delayMs": 10500,
-              "setGlobal": {
-                "kit_ca11_done": true
-              },
-              "bark": "Addresses and all, in the wrong hands, handed over for free."
+              "bark": "When you've a minute. I'd rather check this one with you first."
             },
             {
               "_kitKey": "chg_ep_lead_in_bark_ca11",
               "eventPattern": "global_variable_changed:episode_e11_misdirected_data_state",
               "condition": "data.value && data.value.stage === 'defend'",
               "onceOnly": true,
-              "bark": "That Monday email was mine. Could you resend those figures, properly?"
+              "bark": "That Monday email was mine: wrong Sam. Glad you're on the desk."
             },
             {
               "_kitKey": "chg_ep_practice_done_bark_ca11",

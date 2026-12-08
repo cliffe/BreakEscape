@@ -1,0 +1,13 @@
+{
+  "key": "8c63702e29584f658dceb50fc2b6b59d",
+  "npc": "narrator",
+  "text": "The cloner picks up her staff badge: a MIFARE card on default keys.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T20:58:41Z"
+}

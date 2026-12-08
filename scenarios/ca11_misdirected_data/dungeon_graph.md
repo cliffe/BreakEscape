@@ -2,20 +2,20 @@
 
 # ca11_misdirected_data — Scenario Graph Reference
 
-You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a customer, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.
+You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a care home that sends Carrholme its laundry, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
-| Story aims | 1 |
-| Total tasks | 1 (0 optional) |
+| Story aims | 3 |
+| Total tasks | 3 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 0 |
 | Puzzle graph nodes / edges | 0 / 0 |
-| Story graph nodes / edges | 1 / 0 |
+| Story graph nodes / edges | 3 / 0 |
 
 ## Critical Path
 
@@ -99,9 +99,11 @@ flowchart TD
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   aim_desk_inbox_aim{{"Clear the Care Laundry desk inbox"}}
+  aim_see_printer_tray_aim{{"Check the printer tray"}}
+  aim_debrief_aim{{"Go through the debrief"}}
 
 
-  class aim_desk_inbox_aim aim
+  class aim_desk_inbox_aim,aim_see_printer_tray_aim,aim_debrief_aim aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -130,10 +132,12 @@ flowchart TD
   node_start --> training_room
 
   aim_desk_inbox_aim{{"Clear the Care Laundry desk inbox"}}
+  aim_see_printer_tray_aim{{"Check the printer tray"}}
+  aim_debrief_aim{{"Go through the debrief"}}
   training_room("Training Room")
 
 
-  class aim_desk_inbox_aim aim
+  class aim_desk_inbox_aim,aim_see_printer_tray_aim,aim_debrief_aim aim
   class training_room room
   class node_start start
 ```
@@ -199,7 +203,7 @@ flowchart TD
   rc_training_kiosk_1{"Training kiosk"}
   rc_kit_cooler_2{"Water cooler"}
   rc_kit_ca11_printer_3{"Photocopier"}
-  rc_kit_ca11_printout_4{"Misdirected printout"}
+  rc_kit_ca11_printout_4{"Note in the tray"}
   rc_npc_tomasz_wi_niewski_5("Tomasz Wiśniewski")
   rc_npc_yusuf_demir_6("Yusuf Demir")
 

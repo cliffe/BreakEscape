@@ -192,6 +192,18 @@ test('syncRoom makes decor dispensers interactable and leaves other sprites alon
     assert.equal(new D.Dispensers().syncRoom('nowhere'), 0);
 });
 
+test('syncRoom gives a decor machine flagged inert its hand cursor back', async () => {
+    const { dropHandCursorIfInert, restoreInteractive } = await import(js('utils/inert-object.js'));
+    const c = cooler(); c.scenarioData = { name: 'water-cooler', type: 'water-cooler', takeable: false, readable: false };
+    c.input = { cursor: 'pointer' };
+    dropHandCursorIfInert(c);
+    assert.equal(c.inertDecor, true); assert.equal(c.input.cursor, undefined);
+    resetWindow({ rooms: { P2: { objects: { a: c } } }, inertObject: { restoreInteractive } });
+    new D.Dispensers().syncRoom('P2');
+    assert.equal(c.inertDecor, false);
+    assert.equal(c.input.cursor, 'pointer');
+});
+
 test('action menu: the readable fridge offers Read it and Take something to eat', () => {
     resetWindow();
     const f = fridge();

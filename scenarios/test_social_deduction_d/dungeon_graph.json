@@ -1,0 +1,171 @@
+{
+  "scenario": "test_social_deduction_d",
+  "start_room": "d_car1",
+  "nodes": [
+    {
+      "id": "door_d_car2",
+      "label": "Carriage 2<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "d_car2",
+      "label": "Carriage 2",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_d_car3",
+      "label": "Carriage 3<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "d_car3",
+      "label": "Carriage 3",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_d_car4",
+      "label": "Carriage 4<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "d_car4",
+      "label": "Carriage 4",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_d_car5",
+      "label": "Carriage 5<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "d_car5",
+      "label": "Carriage 5",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "d_car1",
+      "label": "Carriage 1",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lockpick",
+      "label": "Lockpick",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_d_briefcase",
+      "label": "D Briefcase",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_d_chen_case",
+      "label": "D Chen Case",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "wait_by_the_door_for_the_next_stop",
+      "label": "Wait by the door for the next stop",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_d_car2",
+      "to": "d_car2",
+      "soft": false
+    },
+    {
+      "from": "door_d_car3",
+      "to": "d_car3",
+      "soft": false
+    },
+    {
+      "from": "door_d_car4",
+      "to": "d_car4",
+      "soft": false
+    },
+    {
+      "from": "door_d_car5",
+      "to": "d_car5",
+      "soft": false
+    },
+    {
+      "from": "d_car1",
+      "to": "lockpick",
+      "soft": false
+    },
+    {
+      "from": "lockpick",
+      "to": "lock_d_briefcase",
+      "soft": false
+    },
+    {
+      "from": "lockpick",
+      "to": "lock_d_chen_case",
+      "soft": false
+    },
+    {
+      "from": "d_car1",
+      "to": "wait_by_the_door_for_the_next_stop",
+      "soft": false
+    },
+    {
+      "from": "wait_by_the_door_for_the_next_stop",
+      "to": "door_d_car2",
+      "soft": false
+    },
+    {
+      "from": "d_car2",
+      "to": "lock_d_chen_case",
+      "soft": false
+    },
+    {
+      "from": "d_car2",
+      "to": "wait_by_the_door_for_the_next_stop",
+      "soft": false
+    },
+    {
+      "from": "wait_by_the_door_for_the_next_stop",
+      "to": "door_d_car3",
+      "soft": false
+    },
+    {
+      "from": "d_car3",
+      "to": "wait_by_the_door_for_the_next_stop",
+      "soft": false
+    },
+    {
+      "from": "wait_by_the_door_for_the_next_stop",
+      "to": "door_d_car4",
+      "soft": false
+    },
+    {
+      "from": "d_car4",
+      "to": "lock_d_briefcase",
+      "soft": false
+    },
+    {
+      "from": "d_car4",
+      "to": "wait_by_the_door_for_the_next_stop",
+      "soft": false
+    },
+    {
+      "from": "wait_by_the_door_for_the_next_stop",
+      "to": "door_d_car5",
+      "soft": false
+    }
+  ]
+}

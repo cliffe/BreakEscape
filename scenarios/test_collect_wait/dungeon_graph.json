@@ -1,0 +1,25 @@
+{
+  "scenario": "test_collect_wait",
+  "start_room": "wait_archive",
+  "nodes": [
+    {
+      "id": "wait_archive",
+      "label": "Archive",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "wait_workshop",
+      "label": "Workshop",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "wait_archive",
+      "to": "wait_workshop",
+      "soft": false
+    }
+  ]
+}

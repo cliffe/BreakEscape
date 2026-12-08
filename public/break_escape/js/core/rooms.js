@@ -82,20 +82,14 @@ import { drinkableCupName, isObjectConsumed } from '../systems/consumables.js';
 import { deskBoxModeFor, tableBodyBox, isFixedChair, chairMotion } from '../systems/desk-footprints.js';
 import { blockFor, bodyOfBlock } from '../systems/seat-box.js';
 import { chooseAmbient } from '../systems/ambient-choice.js';
+import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.js';
+import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
+import { dropHandCursorIfInert, isInertScenarioObject } from '../utils/inert-object.js';
 
 // True when the saved inventory (restored on reload) holds this room-map item
 function heldInSavedInventory(id) {
     const held = window.gameScenario?.playerInventory;
     return !!id && Array.isArray(held) && held.some(i => i && i.id === id);
-}
-
-// Default hover text for decor: "drug_trolley1" -> "A drug trolley."
-// The site-set prefix on an asset name is dropped, so "aes_tool_trolley1" reads
-// "A tool trolley.", not "An aes tool trolley." (m04 engine regression F6).
-const DECOR_SET_PREFIX = /^(aes|pnw|hq|qdc|hce|uni|zds)_/i;
-function describeDecor(name) {
-    const words = String(name).replace(DECOR_SET_PREFIX, '').replace(/\d+$/, '').replace(/[_-]+/g, ' ').trim();
-    return `${/^[aeiou]/i.test(words) ? 'An' : 'A'} ${words}.`;
 }
 
 export let rooms = {};
@@ -149,6 +143,14 @@ let gameRef = null;
 // Room data cache - stores room data returned from unlock API to avoid duplicate fetches
 const roomDataCache = new Map();
 window.roomDataCache = roomDataCache; // Make available for unlock system
+
+// Speculative loads (an NPC walking in, a route pre-load) the server refused with 403: not asked
+// for again until the room is unlocked (systems/room-load-refusals.js)
+const roomRefusals = createRefusalMemo();
+window.clearRoomRefusal = (roomId) => roomRefusals.clear(roomId);
+// A room's data arriving (the unlock answer carries it) is the room being unlocked
+const cacheSet = roomDataCache.set.bind(roomDataCache);
+roomDataCache.set = (roomId, data) => { roomRefusals.clear(roomId); return cacheSet(roomId, data); };
 
 // ===== ITEM POOL MANAGEMENT (PHASE 2 IMPROVEMENTS) =====
 // Moved to module level to avoid temporal dead zone errors
@@ -385,6 +387,11 @@ function applyScenarioProperties(sprite, scenarioObj, roomId, index) {
     // removeItemFromRoom sends the correct id when the player picks it up.
     sprite.objectId = scenarioObj.id || `${roomId}_${scenarioObj.type}_${index}`;
     sprite.setInteractive({ useHandCursor: true });
+    sprite.inertDecor = false;   // authored data: the decor default (dropHandCursorIfInert) no longer applies
+    // A scenario object with no observation, text or action is undressed decor: no highlight, no hand
+    // cursor, no use pose, nothing on click (utils/inert-object.js). The Object.keys copy below can
+    // still set interactable from the data, so the verdict is applied after it.
+    const inertScenario = isInertScenarioObject(scenarioObj);
     
     // Store all scenario properties for interaction system
     // IMPORTANT: Skip Phaser-internal / placement-reserved properties:
@@ -401,6 +408,12 @@ function applyScenarioProperties(sprite, scenarioObj, roomId, index) {
     // Ensure phones are always interactable (override scenario data if needed)
     if (scenarioObj.type === 'phone') {
         sprite.interactable = true;
+    }
+
+    if (inertScenario) {
+        sprite.interactable = false;
+        sprite.inertDecor = true;
+        if (sprite.input) sprite.input.cursor = undefined;   // the zone stays; only the hand goes
     }
     
     // Log applied data for debugging
@@ -956,23 +969,30 @@ const OBJECT_SCALES = {
 const roomLoadsInFlight = new Map();
 
 // Function to load a room lazily via API endpoint
-async function loadRoom(roomId) {
+async function loadRoom(roomId, opts = {}) {
     if (window.rooms && window.rooms[roomId]) {
         console.log(`Room ${roomId} is already loaded, skipping reload`);
         return;
     }
     const pending = roomLoadsInFlight.get(roomId);
-    if (pending) return pending;
-    const load = loadRoomOnce(roomId);
-    roomLoadsInFlight.set(roomId, load);
+    if (pending) {
+        if (opts.speculative || !pending.speculative) return pending.load;
+        // The player's load joined a speculative one, which may end quietly (a 403 it was
+        // allowed to swallow, a skip). Wait for it, then make the player's own request.
+        try { await pending.load; } catch (e) { /* the player's own load reports its own */ }
+        if (window.rooms && window.rooms[roomId]) return;
+        return loadRoom(roomId, opts);
+    }
+    const load = loadRoomOnce(roomId, opts);
+    roomLoadsInFlight.set(roomId, { load, speculative: !!opts.speculative });
     try {
         return await load;
     } finally {
-        if (roomLoadsInFlight.get(roomId) === load) roomLoadsInFlight.delete(roomId);
+        if (roomLoadsInFlight.get(roomId)?.load === load) roomLoadsInFlight.delete(roomId);
     }
 }
 
-async function loadRoomOnce(roomId) {
+async function loadRoomOnce(roomId, { speculative = false } = {}) {
     const position = window.roomPositions[roomId];
 
     if (!position) {
@@ -994,7 +1014,22 @@ async function loadRoomOnce(roomId) {
         roomData = roomDataCache.get(roomId);
         roomDataCache.delete(roomId); // Clear from cache after use
     } else {
+        // A speculative load (opts.speculative: an NPC walking in, a route pre-load) of a room
+        // the client knows is shut, or that the server has just refused, is not sent: the server
+        // is right to refuse it and the answer would only be logged as an error
+        if (speculative) {
+            const known = isKnownLocked(roomId, {
+                scenario: window.gameScenario,
+                rooms: window.rooms
+            });
+            if (known || roomRefusals.has(roomId)) {
+                console.log(`Room ${roomId} is not open yet, not requesting it`);
+                return;
+            }
+        }
         console.log(`Lazy loading room from API: ${roomId}`);
+        // Read before the request: an unlock that lands while it is in flight makes a 403 stale
+        const refusalGen = roomRefusals.generation(roomId);
 
         try {
             // Fetch room data from server endpoint
@@ -1007,6 +1042,12 @@ async function loadRoomOnce(roomId) {
             const response = await fetch(`/break_escape/games/${gameId}/room/${roomId}`);
 
             if (!response.ok) {
+                if (speculative && response.status === 403) {
+                    // "Not yet": the server's answer for a room not open to the player. Asked for again
+                    // after it is unlocked (the unlock answer carries the room data).
+                    if (roomRefusals.note(roomId, refusalGen)) console.log(`Room ${roomId} is not open yet (403); not asking again until it is unlocked`);
+                    return;
+                }
                 console.error(`Failed to load room ${roomId}: ${response.status} ${response.statusText}`);
                 return;
             }
@@ -1966,6 +2007,10 @@ export function createRoom(roomId, roomData, position) {
         }
 
         console.log(`Creating room ${roomId} of type ${roomData.type}`);
+
+        // An object the server serves unlocked meets its unlock_object task (reload heal). Here, not in
+        // loadRoomOnce, because the boot room (core/game.js) reaches createRoom without the loader.
+        try { window.objectivesManager?.reconcileRoomObjects?.(roomData); } catch (error) { console.warn('Objects reconcile failed:', error); }
         const gameScenario = window.gameScenario;
 
         // Build a set of item types that are in startItemsInInventory
@@ -2321,12 +2366,13 @@ export function createRoom(roomId, roomData, position) {
                         tableSprite.objectId = `${roomId}_dynamic_table_${index}`;
                         tableSprite.setInteractive({ useHandCursor: true });
                         tableSprite.scenarioData = {
-                            name: scenarioObj.name || textureKey,
+                            name: scenarioObj.name || decorDisplayName(textureKey),
                             type: 'table',
                             takeable: false,
                             readable: false,
-                            observations: scenarioObj.observations || describeDecor(textureKey)
+                            observations: scenarioObj.observations || ''
                         };
+                        dropHandCursorIfInert(tableSprite);   // no text and no action: no hand cursor
 
                         // Depth: same formula as regular objects (bottom-Y + 0.5)
                         const tableDepth = (tableSprite.y + tableSprite.height) + 0.5;
@@ -2908,13 +2954,13 @@ export function createRoom(roomId, roomData, position) {
                     
                     // Give default properties to tables (so NPC table collision detection works)
                     if (type === 'table') {
-                        const cleanName = imageName.replace(/-.*$/, '').replace(/\d+$/, '');
+                        const cleanName = decorTypeKey(imageName);
                         sprite.scenarioData = {
-                            name: cleanName,
+                            name: decorDisplayName(imageName),
                             type: 'table',  // Mark explicitly as table type
                             takeable: false,
                             readable: false,
-                            observations: describeDecor(cleanName)
+                            observations: ''   // undressed decor has no authored description: clicking it shows nothing
                         };
                         console.log(`Applied table properties to ${imageName}`);
                     }
@@ -2922,13 +2968,13 @@ export function createRoom(roomId, roomData, position) {
                     // Give default properties to regular items (non-scenario items)
                     if (type === 'item' || type === 'table_item') {
                         // Strip out suffix after first dash and any numbers for cleaner names
-                        const cleanName = imageName.replace(/-.*$/, '').replace(/\d+$/, '');
+                        const cleanName = decorTypeKey(imageName);
                         sprite.scenarioData = {
-                            name: cleanName,
+                            name: decorDisplayName(imageName),
                             type: cleanName,
                             takeable: false,
                             readable: false,
-                            observations: describeDecor(cleanName)
+                            observations: ''   // undressed decor has no authored description: clicking it shows nothing
                         };
                         console.log(`Applied default properties to ${type} ${imageName} -> ${cleanName}`);
 
@@ -2973,6 +3019,10 @@ export function createRoom(roomId, roomData, position) {
                     // Note: Click handling is now done by the main scene's pointerdown handler
                     // which checks for all objects at the clicked position
                     
+                    // Undressed decor (no authored text, no action) gets no hand cursor; a scenario object
+                    // applied to this sprite later sets its own cursor again (applyScenarioProperties)
+                    dropHandCursorIfInert(sprite);
+
                     console.log(`Created Tiled object: ${sprite.objectId} at (${sprite.x}, ${sprite.y})`);
                     
                     return { sprite, type };

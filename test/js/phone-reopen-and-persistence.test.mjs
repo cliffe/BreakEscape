@@ -214,7 +214,7 @@ test('the inventory and phone-chat preloads both use the shared preload', () => 
 
 test('opening a thread updates the HUD phone badge straight away', () => {
     const src = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
-    assert.match(src, /this\.history\.markAllRead\(\);\s*\n\s*if \(window\.updatePhoneBadge && this\.phoneId\) window\.updatePhoneBadge\(this\.phoneId\);/);
+    assert.match(src, /this\.history\.markAllRead\(typing \? unreadNpc : null\);\s*\n\s*if \(window\.updatePhoneBadge && this\.phoneId\) window\.updatePhoneBadge\(this\.phoneId\);/);
 });
 
 // ---------------------------------------------------------------- E9 / E16

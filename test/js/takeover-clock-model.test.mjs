@@ -42,8 +42,21 @@ test('enumeration: 52 runs anchor at 15:52, 70 never fill a pip, 191 show the sa
     assert.equal(same.length, 191);
 });
 
-test('enumeration: the stranger gets back in through the phone in 240 of the 442 runs under Password only', () => {
-    assert.equal(complete.filter((r) => M.replay(r, 'password').events.some((e) => e.type === 'back')).length, 240);
+test('enumeration: the stranger gets back in through the phone in 189 of the 442 runs under Password only', () => {
+    assert.equal(complete.filter((r) => M.replay(r, 'password').events.some((e) => e.type === 'back')).length, 189);
+});
+
+test('guarantees: only telling IT brings in the desk; password only and let it go never ring it', () => {
+    for (const r of runs) {
+        for (const mode of ['password', 'let']) {
+            const x = M.replay(r, mode);
+            assert.equal(x.desk, false, `${mode} should never involve the desk`);
+            assert.equal(x.tally.searching, false, `${mode} should never be searching`);
+            assert.equal(x.tally.deskKnew, null, `${mode} should never let the desk know`);
+            assert.ok(!x.events.some((e) => e.type === 'ring'), `${mode} should never ring`);
+            assert.ok(!x.events.some((e) => e.type === 'signout' && e.by === 'desk'), `${mode} should have no desk sign-out`);
+        }
+    }
 });
 
 test('enumeration: no full run holds seven actions, and the contact send is never anywhere but last', () => {
@@ -196,11 +209,15 @@ test('replay: tell rings at the anchor; sign-out five minutes later; later picks
     assert.equal(r.tally.left.length, 0, 'the desk clears what was left');
 });
 
-test('replay: let it go keeps every pick at its own minute and she rings at the next sign', () => {
+test('replay: let it go runs the whole hour, the desk never knows, and it ends on still signed in', () => {
     const kept = run(['read', 'reply', 'reset', 'phone']);
     const r = M.replay(kept, 'let');
     const phone = r.entries.find((e) => e.id === 'phone');
     assert.equal(phone.status, 'done', 'a pick cut off by the call now finishes');
+    assert.ok(r.events.some((e) => e.type === 'still' && e.at === M.END));
+    assert.ok(!r.events.some((e) => e.type === 'ring'));
+    assert.equal(r.desk, false);
+    assert.equal(r.tally.deskKnew, null);
 });
 
 test('replay: password only drops the session at anchor plus five; with the phone added she is back ten minutes later', () => {

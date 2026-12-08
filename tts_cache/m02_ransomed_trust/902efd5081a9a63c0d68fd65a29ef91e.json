@@ -1,0 +1,13 @@
+{
+  "key": "902efd5081a9a63c0d68fd65a29ef91e",
+  "npc": "narrator",
+  "text": "His eyes go to you, then to the screen.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T08:59:30Z"
+}

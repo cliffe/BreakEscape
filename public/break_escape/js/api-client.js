@@ -1,5 +1,8 @@
 import { getApiBase, getCsrfToken } from './config.js';
 
+/** How long a /tts request may take (a live Gemini generation is slow, not endless). */
+export const TTS_TIMEOUT_MS = 25000;
+
 /**
  * API Client for BreakEscape server communication
  */
@@ -122,6 +125,7 @@ export class ApiClient {
       if (lockStep && typeof lockStep.run === 'function') {
         const finalAnswer = await lockStep.run(answer, body, opts);
         this._drainRetriesAfterUnlock(finalAnswer);
+        this._clearRoomRefusalAfterUnlock(finalAnswer, targetType, targetId);
         return finalAnswer;
       }
       const cancel = new Error('Second step cancelled');
@@ -147,7 +151,26 @@ export class ApiClient {
       }
     }
     this._drainRetriesAfterUnlock(answer);
+    // A door unlock that succeeded opens its room: a speculative load the server refused earlier
+    // may ask again (core/rooms.js, systems/room-load-refusals.js)
+    this._clearRoomRefusalAfterUnlock(answer, targetType, targetId);
     return answer;
+  }
+
+  static _clearRoomRefusalAfterUnlock(answer, targetType, targetId) {
+    if (answer && answer.success && targetType === 'door') this.clearRoomRefusal(targetId);
+  }
+
+  // The one place a room's speculative-load refusal is forgotten (core/rooms.js, systems/
+  // room-load-refusals.js). Every path that opens a room calls this with the room the door leads
+  // to: a door unlock (above), the unlock_door action (systems/apply-actions.js), an NPC unlock
+  // (systems/npc-game-bridge.js), a propped door (systems/npc-workarounds.js).
+  static clearRoomRefusal(...roomIds) {
+    if (typeof window === 'undefined') return;
+    for (const id of roomIds.flat()) {
+      if (!id) continue;
+      try { window.clearRoomRefusal?.(id); } catch (e) { /* no rooms module (tests) */ }
+    }
   }
 
   // Server trust S7: an unlock the server accepted can be the evidence a queued, refused task
@@ -386,8 +409,14 @@ export class ApiClient {
       // so an untagged line's request is unchanged
       const body = { npc_id: npcId, text: text };
       if (delivery) body.delivery = delivery;
+      // A generation that never answers must not hold a line's text back: after TTS_TIMEOUT_MS
+      // the request is dropped (null), and a caller (the terminal typeout) goes on silently
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), TTS_TIMEOUT_MS) : null;
+      try {
       const response = await fetch(`${getApiBase()}/tts`, {
         method: 'POST',
+        ...(controller ? { signal: controller.signal } : {}),
         credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
@@ -407,6 +436,9 @@ export class ApiClient {
       const baked = response.headers.get('X-Voice-FX-Baked');
       if (baked) blob.voiceFxBaked = baked;
       return blob;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
     } catch (error) {
       console.warn('[TTS] Request failed:', error.message);
       return null;

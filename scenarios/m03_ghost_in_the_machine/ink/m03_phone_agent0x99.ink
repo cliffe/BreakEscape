@@ -20,6 +20,8 @@ VAR roster_seen = false
 VAR usb_seen = false
 VAR lore_directive_found = false
 VAR victoria_fate = ""
+// A12: synced. The briefing approach pick shapes the order of HaX's progress lines.
+VAR player_approach = ""
 // Pass 4 (fix 8): set here when the player tells HaX what the decoded drive says.
 // Gates nothing; the debrief says "you decoded it" only when it is true.
 VAR directive_decoded = false
@@ -46,6 +48,7 @@ VAR guard_knocked_out = false
 VAR guard_attacking = false
 // Pass 5 (P3-7): a day KO of Sterling changes the recap.
 VAR victoria_ko = false
+VAR sterling_gone = false // Synced scenario global
 // Pass 5 (P3-19): synced, so the hub can re-offer calls whose text the player missed.
 VAR revelation_heard = false
 VAR pc_call_done = false
@@ -118,7 +121,7 @@ VAR hint_guard_hostile_given = false
 // Pass 2 blind fixes (B F1, user 2026-10-12): a KO'd Sterling no longer ends the
 // mission at once. With the case made, the player sweeps the building and calls in
 // here when ready to leave. First in the hub: it is the way out.
-+ {victoria_ko and night_confrontation_ready and not victoria_choice_made} [I'm done in here. Bring me in.]
++ {(victoria_ko or sterling_gone) and night_confrontation_ready and not victoria_choice_made} [I'm done in here. Bring me in.]
     #place_call:extract_call
     -> DONE
 // Server trust S9: the relay copy is gated on Sterling's KO record on the server. If that refused
@@ -134,9 +137,9 @@ VAR hint_guard_hostile_given = false
     -> on_exploit_catalog_found
 + {pc_call_done and not pc_call_heard} [I'm on Sterling's machine. What am I looking for?]
     -> on_victoria_computer_accessed
-+ {night_confrontation_ready and victoria_fate == "" and not hint_confrontation_given} [Sterling's still in the conference room. How do I play this?]
++ {night_confrontation_ready and victoria_fate == "" and not sterling_gone and not hint_confrontation_given} [Sterling's still in the conference room. How do I play this?]
     -> hint_confrontation
-+ {(usb_seen or lore_directive_found) and not directive_decoded} [About the drive from her desk. I've decoded it.]
++ {(usb_seen or lore_directive_found) and not directive_decoded} [About the drive from her desk.]
     -> directive_ask
 + {sterling_on_call_seen and not night_confrontation_ready and not hint_sterling_night_given} [Sterling's here tonight but she won't engage. What now?]
     -> hint_sterling_night
@@ -148,13 +151,13 @@ VAR hint_guard_hostile_given = false
     -> hint_guard
 + {clone_call_done and whiteboard_seen and not catalogue_seen and not hint_safe_given} [I can't get the server room wall safe open.]
     -> hint_safe
-+ {clone_read_dropped and not victoria_card_cloned and not clone_call_done and not hint_clone_given} [I can't get a clean read on Sterling's card. She keeps stepping away.]
++ {clone_read_dropped and not victoria_card_cloned and not clone_call_done and not hint_clone_given} [Sterling stepped away and the read dropped.]
     -> hint_clone
 + {(briefing_played and not rfid_guide_given) or (cyberchef_guide_offered and not cyberchef_guide_given) or (netexploit_guide_offered and not recon_guide_given) or (flag_scan_submitted and not netexploit_guide_given) or (flag_scan_submitted and not proftpd_guide_given) or (lockpicking_guide_offered and not lockpicking_guide_given)} [Send me a field guide.]
     -> field_guides
 + {briefing_played and not victoria_card_cloned and not clone_call_done and not hint_rfid_given} [How do I clone these keycards?]
     -> hint_rfid
-+ {exec_wing_entered and not exec_office_entered and not hint_lockpicking_given} [How do I get past the locked doors?]
++ {clone_call_done and exec_wing_entered and not exec_office_entered and not hint_lockpicking_given} [How do I get past the locked doors?]
     -> hint_lockpicking
 + {exec_office_entered and not (draft_seen or roster_seen) and not hint_password_given} [How do I get into Sterling's computer?]
     -> hint_password
@@ -190,12 +193,12 @@ VAR hint_guard_hostile_given = false
 #speaker:agent_0x99
 ~ hint_confrontation_given = true
 {player_name()}. You've got the logs, and she's still in the conference room. The case stands whether or not she's in cuffs.
-Want the Architect? Offer her a deal, and a cold one. She flips to save herself, not because she's sorry -- don't mistake the two.
+Want the Architect? Offer her a deal, and a cold one. She'll deal to save herself, nothing more.
 Want her off the board? Arrest her. But she came ready to run, so corner her or she walks.
 And if the evidence is enough for you, let her go and secure it.
 // D3-23: the lever the revelation call handed over.
 { revelation_heard:
-    And if you want to see her stop and think, ask her about the ten thousand.
+    Put the ten thousand for target selection to her. She can't call that a buyer's problem.
 }
 { victoria_fate == "" and not (usb_seen or lore_directive_found):
     If it's the deal you want, bring her something she can't shrug off. The drive in her desk.
@@ -210,7 +213,7 @@ And if the evidence is enough for you, let her go and secure it.
 #give_item:lab-workstation:m03_rfid_field_guide
 RFID cloning guide sent.
 Read, crack, emulate. Reception's card is weak defaults -- a dictionary attack is near instant.
-Sterling's is custom keys. Read it, then run Darkside. About half a minute.
+Sterling's is custom keys. Keep her talking while it reads, then run Darkside. About thirty seconds.
 + [Received]
     -> hub
 
@@ -268,14 +271,15 @@ The legacy distcc daemon on 3632 runs jobs for anyone who asks -- CVE-2004-2687.
 #speaker:agent_0x99
 ~ hint_sterling_night_given = true
 She's on a call, back to the door, and she won't deal with you until you put something in front of her.
-Finish the network first: recon, the services, the distcc box. Once the case is made she'll turn round.
+Finish the network first: recon, the services, the distcc box. Once all four flags are in, go back and face her.
 + [Understood]
     -> hub
 
 === hint_danny ===
 #speaker:agent_0x99
 ~ hint_danny_given = true
-One. Danny Foster, a consultant, in the south office off the executive wing. He drew the recon that made the hospital job possible.
+Besides the guard and the receptionist, one: Danny Foster, in the south office off the executive wing.
+He drew the recon that made the hospital job possible.
 Whether he answers for that or gets a way out is partly your call. See him before you settle with Sterling.
 + [Got it]
     -> hub
@@ -310,8 +314,12 @@ So it's on her office machine, an unsent message saved as raw source. Decode it 
 === hint_clone ===
 #speaker:agent_0x99
 ~ hint_clone_given = true
-Her card's custom keys. It takes about half a minute to read, and she steps away when she's wary.
-Stand at the whiteboard, keep her talking about the lab, and don't ask the question that makes her suspicious.
+Her card's custom keys. The cloner needs her close for the whole read, and she steps away when she's wary.
+{ receptionist_ko:
+    She's wary after reception. Walk that back with her first, then try the board again.
+- else:
+    Stand at the whiteboard and keep her talking about the lab. Don't push her on ethics or who buys. That's when she walks off.
+}
 If the read drops, take her back to the board and start again.
 + [Got it]
     -> hub
@@ -323,8 +331,8 @@ If the read drops, take her back to the board and start again.
 #set_global:cloner_explained:true
 Two stages. Reception first. Talk to her and lean in by her lanyard, and the cloner reads her badge.
 Weak defaults: read it, crack it, save it. That opens the conference door.
-Then Sterling's executive card in the meeting. Custom keys -- read it, then Darkside, half a minute.
-Best moment's at the whiteboard. Keep her talking.
+Then Sterling's executive card in the meeting. Custom keys: keep her talking while it reads, then run Darkside. About thirty seconds.
+Best moment's at the whiteboard.
 + [Read, crack, emulate. Got it.]
     That order every time. The server room won't open until you emulate her cracked card at the door.
     -> hub
@@ -363,7 +371,7 @@ And if it's still scrambled after one pass, it's layered. Decode again.
 ~ hint_network_given = true
 The VM terminal in the server room is the only way onto their training network. Scan it first, then work whatever the scan finds.
 The FTP box is the ProFTPD backdoor from St. Catherine's.
-The web host has the price list, on Sterling's own letter shift now. She mails the number out; check her machine.
+The web host has the price list, encoded with a shift Sterling picked. The shift's in her mail; check her machine.
 distcc is the one that matters -- that's where the operational logs sit. Submit all four at the drop-site terminal.
 + [Got it]
     -> hub
@@ -373,7 +381,7 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
 // Playtest round: reads the player's actual state instead of a fixed status.
 { not clone_call_done:
     { victoria_card_cloned:
-        Sterling's card is saved. Step out into the main hallway when you're done: that ends the day, and we come back after dark.
+        Sterling's card is saved. Step out into the main hallway when you're done: that ends the day.
         -> report_end
     }
     { victoria_ko:
@@ -382,45 +390,52 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
         - has_keycard and not relay_card_received:
             Nightshade's copy hasn't reached your kit. Ask me to send it again, then step into the main hallway: that ends the day.
         - relay_card_sent or relay_card_received:
-            Nightshade's copy of her card is in your kit. Step out into the main hallway: that ends the day, and we come back after dark.
+            Nightshade's copy of her card is in your kit. Step out into the main hallway: that ends the day.
         - else:
-            Step out into the main hallway when you're ready: that ends the day, and we come back after dark.
+            Step out into the main hallway when you're ready: that ends the day.
         }
         -> report_end
     }
     { reception_badge_cloned or receptionist_ko:
         You've got the staff badge. Conference room next: Sterling's card, at the whiteboard.
     - else:
-        Day one still. Get through the conference reader to reach Sterling. Stuck on the reader? Ask me how to clone a card.
+        Still the afternoon. Get through the conference reader to reach Sterling. Stuck on the reader? Ask me how to clone a card.
     }
     -> report_end
 }
 { night_confrontation_ready:
     { danny_fate == "":
         // Pass 2 blind fixes: after a KO of Sterling there is no "before Sterling".
-        The case is made. If Danny Foster matters to you, see him {victoria_ko:before you leave|before Sterling}.
+        The case is made. If Danny Foster matters to you, see him {victoria_ko or sterling_gone:before you leave|before Sterling}.
     - else:
         // D5-7: true for each Danny outcome.
         {
         - danny_fate == "ko" or danny_ko:
-            Network's stripped, the case is made, and Danny's out cold in his office.{not victoria_ko: Sterling's your last move.}
+            Network's stripped, the case is made, and Danny's out cold in his office.{not victoria_ko and not sterling_gone: Sterling's your last move.}
         - danny_fate == "protected":
-            Network's stripped, the case is made, and Danny's on his way in.{not victoria_ko: Sterling's your last move.}
+            Network's stripped, the case is made, and Danny's on his way in.{not victoria_ko and not sterling_gone: Sterling's your last move.}
         - danny_fate == "exposed":
-            Network's stripped, the case is made, and Danny's on the record.{not victoria_ko: Sterling's your last move.}
+            Network's stripped, the case is made, and Danny's on the record.{not victoria_ko and not sterling_gone: Sterling's your last move.}
         - else:
-            Network's stripped, the case is made, and Danny's choice is his now.{not victoria_ko: Sterling's your last move.}
+            Network's stripped, the case is made, and Danny's choice is his now.{not victoria_ko and not sterling_gone: Sterling's your last move.}
         }
     }
-    { victoria_ko:
+    {
+    - victoria_ko:
         Sterling's still out cold. Finish your sweep, then call me and I'll bring you in.
+    - sterling_gone:
+        Sterling's gone. Finish your sweep, then call me and I'll bring you in.
     - else:
         Sterling's in the conference room.
     }
-    { victoria_fate == "" and not (usb_seen or lore_directive_found):
+    { victoria_fate == "" and not sterling_gone and not (usb_seen or lore_directive_found):
         And her desk drawer's still got that drive in it, if you want something to bargain with.
     }
     -> report_end
+}
+// A12: a thorough player hears the paper-trail nudge first; the others hear it after the flags.
+{ player_approach == "cautious" and not (draft_seen or roster_seen or usb_seen):
+    Sterling's office is still unread, if you want her paper as well as her servers.
 }
 { flag_scan_submitted and flag_ftp_submitted and flag_http_submitted:
     Recon, FTP and pricing are in. Just distcc left -- that's the logs, that's the case.
@@ -434,7 +449,7 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
 { (usb_seen or lore_directive_found) and not directive_decoded:
     That drive's still unread. The CyberChef workstation's in the server room.
 }
-{ not (draft_seen or roster_seen or usb_seen):
+{ player_approach != "cautious" and not (draft_seen or roster_seen or usb_seen):
     Sterling's office is still unread, if you want her paper as well as her servers.
 }
 { guard_knocked_out:
@@ -492,14 +507,15 @@ Client roster, transaction records, anything to the Architect.
     -> DONE
 }
 {
-    - call_is_callback: Knew you'd get back to me. Open your copy and read along.
-    - call_answer_seconds > 10: Thought I'd lost you. Open your copy and read along.
-    - else: Logs are up on my side. Open your copy and read along.
+    - call_is_callback: Knew you'd get back to me.
+    - call_answer_seconds > 10: Thought I'd lost you.
+    - else: Logs are up on my side.
 }
 There it is. The ProFTPD backdoor, line item on invoice ZDS-2024-0847. Twenty-five thousand, part of a package to Ghost.
 And a line under it: "Target Selection Consultation", ten thousand. They chose the hospital for Ghost.
 Target line: St. Catherine's Regional. Sable's sign-off on the approval.
 St. Catherine's had the buyer's invoice. Now we have the seller's ledger, and a case with a name.
+I'm sending the ledger to Command tonight. The Architect signed off this sale too.
 -> m2_revelation_choices
 
 // Pass 3c: choices live in text-free knots. When the phone reopens with changed
@@ -560,12 +576,13 @@ Finish up, then Sterling. And be careful. Reasonable as she sounds, she signed t
 ~ catalogue_call_heard = true
 The internal catalogue. Not the price list off their web host: this one has the buyers.
 The ProFTPD sale names Ghost and St. Catherine's outright. And there's stock held back for Critical Mass. Phase 2 has a shopping list.
+I'm passing the stock list to Command now. They need to work out what Critical Mass plans to hit.
 -> hub
 
 === on_architect_directive_found ===
 #speaker:agent_0x99
 That drive from her desk. Run it through the CyberChef workstation in the server room{not clone_call_done: tonight} and tell me what it says.
-If it's what I think, it's the Architect talking.
+If it's what I think, it's the Architect talking, and the plan goes after hospitals running on generator.
 -> directive_answer_choices
 
 // Pass 4 (fix 8): an ungated check on the two-layer decode. A wrong answer costs
@@ -577,11 +594,11 @@ Go on. What does it say?
 -> directive_answer_choices
 
 === directive_answer_choices ===
-+ {not directive_decoded} [Substations first. Then hospital records, once the grid drops. Spring.]
++ {not directive_decoded} [It starts next year, once the money's in.]
     -> directive_wrong
-+ {not directive_decoded} [Grid storage and substations first. Then hospitals, once they're running on generator. Winter.]
++ {not directive_decoded} [It starts within weeks, this winter.]
     -> directive_right
-+ {not directive_decoded} [Grid storage first. Then water treatment, while hospitals run on generator. Before Christmas.]
++ {not directive_decoded} [It's on hold until the Architect names a date.]
     -> directive_wrong
 + [I haven't got it to read yet. I'll come back to you.]
     -> directive_later
@@ -617,12 +634,12 @@ Base64 first, then whatever's under it. Message me when it reads.
 #give_item:keycard:relayed_executive_keycard
 ~ relay_card_sent = true
 Well. That's one way to end a job interview.
-If her card's come loose, leave it where it fell -- it's evidence.
-Nightshade lifted its keys from the reader logs and built you a working copy.
-It's in your kit now. It opens what hers opens, which means the server room tonight.
+Her card came off when she went down. Pick it up.
+There's a spare in your kit anyway. Nightshade had a sniffer on the conference reader and caught her keys when she badged in.
+Either card opens the server room tonight.
 // Pass 5 (R1-1): say what to do next, not only what's in the kit.
 // Pass 2 blind fixes: say that the hallway ends the day (testers didn't know).
-Step out into the main hallway before anyone finds her. That ends the day; come back after dark.
+Step out into the main hallway before anyone finds her. That ends the day.
 -> relay_card_done
 
 // Server trust S9: a re-ask when the first give was refused or lost. One short new line.
@@ -668,13 +685,19 @@ Sending the copy again. Check your kit.
     #complete_task:call_in_after_sweep
     -> extract_confirm
 + [Not yet. I'm still looking.]
-    Go on, then. She's not leaving her desk tonight.
+    { sterling_gone:
+        Go on, then. The evidence isn't going anywhere.
+    - else:
+        Go on, then. She's not going anywhere.
+    }
     #exit_conversation
     -> DONE
 
 === extract_confirm ===
 // lint: call-knot
-+ [On my way. #ending_check]
++ {sterling_gone} [On my way. #ending_check]
+    -> extract_go_escaped
++ {not sterling_gone} [On my way. #ending_check]
     -> extract_go
 
 === extract_go ===
@@ -683,5 +706,16 @@ Sending the copy again. Check your kit.
 #set_global:victoria_choice_made:true
 ~ victoria_choice_made = true
 Leave her to us.
+#exit_conversation
+-> DONE
+
+=== extract_go_escaped ===
+// lint: call-knot
+#speaker:agent_0x99
+#set_global:victoria_fate:escaped
+#complete_task:victoria_choice_made
+#set_global:victoria_choice_made:true
+~ victoria_choice_made = true
+She won't get far. We've got enough to charge her.
 #exit_conversation
 -> DONE

@@ -242,21 +242,19 @@ test('actions run through the injected applyActions, falling back to window.appl
 
 const pickupTrig = (over = {}) => trig({ id: 'p', on: 'item_picked_up:*', once: false, ...over });
 
-test('notepad: with a game id and playerInventory an array, the notepad add after game_loaded runs nothing', () => {
+test('notepad: its load-time add runs before game_loaded (unheard); a later notepad pickup is a real one', () => {
     const s = setup({ playerInventory: [], triggers: [pickupTrig(), pickupTrig({ id: 'n', on: 'item_picked_up:notepad' })] });
-    s.dispatcher.emit('game_loaded');
-    s.dispatcher.emit('item_picked_up:notepad', pick('notepad', 'whatever'));
+    s.dispatcher.emit('item_picked_up:notepad', pick('notepad', 'load')); // create(), before game_loaded
     assert.equal(s.ran.length, 0);
-    assert.equal('trig_fired:p' in s.globals, false);
-    assert.equal('trig_fired:n' in s.globals, false);
-    s.dispatcher.emit('item_picked_up:notepad', pick('notepad', 'again'));
-    assert.equal(s.ran.length, 2, 'only the first notepad emit is dropped');
+    s.dispatcher.emit('game_loaded');
+    assert.equal('notepadIgnored' in s.handle.getState(), false, 'no one-shot notepad flag is held');
+    s.dispatcher.emit('item_picked_up:notepad', pick('notepad', 'later'));
+    assert.equal(s.ran.length, 2, 'the first notepad event after arming is not swallowed');
 });
 
 test('no game id: no notepad entry and no start-item map', () => {
     const s = setup({ gameId: null, startItemsInInventory: [{ type: 'id_badge', id: 'x' }], triggers: [pickupTrig()] });
     s.dispatcher.emit('game_loaded');
-    assert.equal(s.handle.getState().notepadIgnored, false);
     assert.deepEqual(s.handle.getState().startIgnored, {});
     s.dispatcher.emit('item_picked_up:notepad', pick('notepad', 'n1'));
     s.dispatcher.emit('item_picked_up:id_badge', pick('id_badge', 'x'));
@@ -275,12 +273,11 @@ test('start items with no playerInventory: the fallback add is dropped once, lat
     assert.equal(s.ran.length, 2, 'another id runs');
 });
 
-test('playerInventory: [] beside start items: start part empty, notepad entry stays', () => {
+test('playerInventory: [] beside start items: the start part is empty', () => {
     const s = setup({ playerInventory: [], startItemsInInventory: [{ type: 'id_badge', id: 'x' }], triggers: [pickupTrig()] });
     s.dispatcher.emit('game_loaded');
     const st = s.handle.getState();
     assert.deepEqual(st.startIgnored, {});
-    assert.equal(st.notepadIgnored, true);
     s.dispatcher.emit('item_picked_up:id_badge', pick('id_badge', 'x'));
     assert.equal(s.ran.length, 1);
 });
@@ -298,8 +295,8 @@ test('playerInventory holding the item: restore ran before game_loaded (unheard)
 test('reload with an id-less saved item, then a second pickup of that type, fires', () => {
     const s = setup({ playerInventory: [{ type: 'phone', name: 'Phone' }], triggers: [pickupTrig()] });
     s.dispatcher.emit('item_picked_up:phone', pick('phone', undefined, { roomId: null }));
+    s.dispatcher.emit('item_picked_up:notepad', pick('notepad', 'n', { roomId: null })); // before game_loaded
     s.dispatcher.emit('game_loaded');
-    s.dispatcher.emit('item_picked_up:notepad', pick('notepad', 'n'));
     assert.equal(s.ran.length, 0);
     s.dispatcher.emit('item_picked_up:phone', pick('phone', undefined));
     assert.equal(s.ran.length, 1);

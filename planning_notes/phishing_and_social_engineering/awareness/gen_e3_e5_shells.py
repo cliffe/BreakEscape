@@ -65,10 +65,10 @@ HOSTS = {
 LINES = {
     ('e3', 'defend'): (
         "You're in Leila's seat this morning. Three calls are queued on the kiosk, and there's a sign-in prompt from overnight on her phone. Take your time with each one.",
-        {'catch': ("You turned down that overnight sign-in prompt Leila hadn't started, so no stranger got into her account or her service desk access.",
-                   'A prompt you didn\'t start means someone has your password. Deny it and report it, whatever the hour.'),
+        {'catch': ("You turned down that overnight sign-in prompt Leila hadn't started, so no stranger got into her account.",
+                   'A prompt you didn\'t start is one to deny and report, whatever the hour.'),
          'miss': ("That sign-in prompt at two in the morning, the one Leila hadn't started, was the one to turn down.",
-                  "One tap on Approve and a stranger is in Leila's account, with her service desk access, from a computer she's never used.")},
+                  "One tap on Approve and a stranger could be in Leila's account, from a PC outside the UK.")},
         'Thanks, Darren.', 'Shout if you need me.'),
     ('e5', 'defend'): (
         "Hiya. There are five pages open on the kiosk, each one from a link somebody got this morning. Have a look at each before you'd sign in.",
@@ -622,6 +622,7 @@ def defend_only(ekey):
     sc['globalVariables'].update(d.get('extra_globals', {}))
     meta = {
         'display_name': d['display'],
+        'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
         'description': d['desc'],
         'difficulty_level': 1,
         'scoring': 'completion',
@@ -710,6 +711,7 @@ def check(ekey, pair, stage):
                   tier='none')   # checks never carry the kit (plan 4.4)
     meta = {
         'display_name': display,
+        'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
         'description': desc,
         'organiser_note': awareness_deploy.CHECK_ORGANISER_NOTE,
         'difficulty_level': 1,

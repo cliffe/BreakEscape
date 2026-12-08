@@ -1,0 +1,13 @@
+{
+  "key": "1842a4d0079a83c59fea7e38ff81cab0",
+  "npc": "ffion_rees",
+  "text": "Here's your badge. Ms. Sterling's in the conference room, through the reader on the left. I'll buzz you in, give me a minute.",
+  "voice": "Kore",
+  "style": "Front-desk receptionist at a smart tech firm, mid-twenties. Speak with a consistent South Wales (Cardiff) accent throughout -- do not shift to any other accent. Bright, slightly high pitch; quick, chatty pace. Genuinely friendly, a little in awe of her boss and not remotely suspicious of visitors.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T23:29:37Z"
+}

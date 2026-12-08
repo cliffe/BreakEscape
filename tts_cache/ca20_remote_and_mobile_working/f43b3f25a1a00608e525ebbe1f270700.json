@@ -1,0 +1,13 @@
+{
+  "key": "f43b3f25a1a00608e525ebbe1f270700",
+  "npc": "zainab_hussain",
+  "text": "At the hotel, the strong one shouting FREE wasn't the name on your key-card sleeve. Anyone can call a hotspot that. Check at the desk, or use your own.",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T09:00:03Z"
+}

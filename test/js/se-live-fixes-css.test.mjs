@@ -114,3 +114,9 @@ test('kiosk flip card and its address bar wrap a long URL', () => {
     everyIs('awareness-skin.css', '.tri-address', 'overflow-wrap', 'anywhere');
     everyIs('awareness-skin.css', '.tri-address', 'min-width', '0');
 });
+
+test('the open-book failed-call hint is readable on the light panel (live check 8)', () => {
+    // .pretext-hint sets a light text colour for the dark prep card; on the episode runner's light panel that was
+    // pale grey on white. The panel rule must out-rank it and take the panel's own text colour.
+    everyIs('episode-runner.css', '.epr-panel .epr-call-hint', 'color', 'inherit');
+});

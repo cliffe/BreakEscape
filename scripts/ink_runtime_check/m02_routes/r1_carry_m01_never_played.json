@@ -6,13 +6,15 @@
   {
    "talk": "briefing",
    "picks": [
-    "Why is SAFETYNET",
-    "Enough background"
+    "Why us?",
+    "What do you need me to do?",
+    "What if someone asks who I am?"
    ]
   },
   {
    "said": [
-    "Derek Lawson's cell, Social Fabric. That material gave us our first real map"
+    "Derek Lawson's cell, Social Fabric. That material gave us our first real map",
+    "Your field kit only works plugged into their server network"
    ],
    "notSaid": [
     "You put Derek on the floor at Viral Dynamics",
@@ -26,7 +28,9 @@
   {
    "talk": "debrief",
    "picks": [
-    "You mean Derek",
+    "Derek's arithmetic",
+    "But ENTROPY got nothing",
+    "Ghost escaped",
     "This was ENTROPY again",
     "So the cells"
    ]

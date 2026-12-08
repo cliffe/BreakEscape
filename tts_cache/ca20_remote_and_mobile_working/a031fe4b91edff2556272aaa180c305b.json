@@ -1,0 +1,13 @@
+{
+  "key": "a031fe4b91edff2556272aaa180c305b",
+  "npc": "zainab_hussain",
+  "text": "Join the exact name the venue's posted, from the board or the staff. A stronger signal, or a \"FREE\" in the name, proves nothing on its own.",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T23:54:23Z"
+}

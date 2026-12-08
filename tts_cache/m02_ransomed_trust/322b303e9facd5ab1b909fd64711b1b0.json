@@ -1,0 +1,13 @@
+{
+  "key": "322b303e9facd5ab1b909fd64711b1b0",
+  "npc": "roaming_ward_nurse",
+  "text": "Bed 3's alarming off the network, but its rate is right. Nothing wrong with that pump. Give me a minute.",
+  "voice": "Erinome",
+  "style": "Staff nurse, late twenties, four hours into doing the work of a monitoring system by hand. Consistent West Yorkshire accent -- Bradford, flat and quick. Brisk to the point of curt, not unkind, genuinely has no time for you. Talks while walking.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:27:29Z"
+}

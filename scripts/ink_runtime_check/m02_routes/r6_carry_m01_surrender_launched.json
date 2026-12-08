@@ -12,8 +12,9 @@
   {
    "talk": "briefing",
    "picks": [
-    "Why is SAFETYNET",
-    "Enough background"
+    "Why us?",
+    "What do you need me to do?",
+    "Where do I start?"
    ]
   },
   {
@@ -32,7 +33,9 @@
   {
    "talk": "debrief",
    "picks": [
-    "You mean Derek",
+    "Derek's arithmetic",
+    "But ENTROPY got nothing",
+    "Ghost escaped",
     "This was ENTROPY again",
     "So the cells"
    ]

@@ -16,9 +16,13 @@
 //   opens    tried, opened an account       holds    still being tried when the rig is switched off
 //   found    a roster or word-list entry the learner's facts could build (not a guess)
 //   sprayed  a spray pass: one candidate, tried once on every account in the roster
+//   A row may also carry `source` (a built guess's "from your notes" line) and `note` (shown by the scene
+//   once the row is reached and is not `missing`).
 //
 //   modeOf(config)                  'target' unless config.mode names a registered builder (else null)
-//   buildRun(config, globals)       the run for the config, or null for an unknown mode
+//   buildRun(config, globals, opts) the run for the config, or null for an unknown mode; opts.targetName is the
+//                                   colleague's display name (target mode draws "Target: <name>")
+//   slotFacts(slot)                 the intel fact ids a pattern slot needs (factIds, or the one factId)
 //   intelCollected(globals, factId) whether se_intel_<factId> is true
 //   GuesserRun                      steps through a run: advance(), runAll(), landed, switchOffReady
 //   rowState(row, resolved)         'queued' | 'struck' | 'notfound' | 'opened' | 'trying'
@@ -40,6 +44,8 @@ export const DEFAULT_TEXT = Object.freeze({
     patternsHeading: 'Built from what you found',
     patternsIntro: 'Each guess uses one fact you collected about this person.',
     missing: 'A guess you could not build: you have not found the fact it needs.',
+    targetLabel: 'Target',
+    targetFromNote: 'from your note',
     reuseHeading: 'The same password somewhere else',
     reuseIntro: 'People reuse a password. If one site loses it, every account that shares it is open.',
     reuseRow: 'The password from {site}, tried on the work account',
@@ -103,13 +109,45 @@ export function slotGuess(slot) {
     return isStr(slot.id) ? slot.template.split(`{${slot.id}}`).join(slot.word) : slot.template;
 }
 
-function buildTarget(config, { globals }) {
+/** The intel fact ids a pattern slot reads: `factIds` (every one needed) or the single `factId`. */
+export function slotFacts(slot) {
+    if (!isObj(slot)) return [];
+    if (Array.isArray(slot.factIds)) return slot.factIds.filter(isStr);
+    return isStr(slot.factId) ? [slot.factId] : [];
+}
+
+/** Whether every fact the slot reads is held (false for a slot that lists none). */
+function slotHeld(globals, slot) {
+    const facts = slotFacts(slot);
+    return facts.length > 0 && facts.every((f) => intelCollected(globals, f));
+}
+
+/** A commonList entry is a string or { text, note }: its text and optional note. */
+function commonEntry(entry) {
+    if (isStr(entry)) return { text: entry };
+    if (isObj(entry) && isStr(entry.text)) return { text: entry.text, ...(isStr(entry.note) ? { note: entry.note } : {}) };
+    return null;
+}
+
+/**
+ * The target line: the colleague's name (opts.targetName, resolved by the runner from social.people) and,
+ * once the learner holds the role note (config.targetFactId), the role (config.targetLabel). Null with no
+ * name to show. The role is never added while its fact is missing, so the line never reads "not found".
+ */
+function targetLine(config, globals, opts) {
+    const name = isObj(opts) && isStr(opts.targetName) ? opts.targetName : null;
+    if (!name) return null;
+    const role = isStr(config.targetLabel) && intelCollected(globals, config.targetFactId) ? config.targetLabel : null;
+    return { name, role };
+}
+
+function buildTarget(config, { globals, opts }) {
     const panels = [];
-    const common = (Array.isArray(config.commonList) ? config.commonList : []).filter(isStr);
+    const common = (Array.isArray(config.commonList) ? config.commonList : []).map(commonEntry).filter(Boolean);
     if (common.length) {
         panels.push({
             id: 'common', heading: textFor(config, 'commonHeading'), intro: textFor(config, 'commonIntro'),
-            rows: common.map((text, i) => ({ id: `common_${i + 1}`, text, outcome: 'struck' }))
+            rows: common.map((e, i) => ({ id: `common_${i + 1}`, text: e.text, outcome: 'struck', ...(e.note ? { note: e.note } : {}) }))
         });
     }
     const slots = (Array.isArray(config.patternSlots) ? config.patternSlots : []).filter(isObj);
@@ -119,11 +157,15 @@ function buildTarget(config, { globals }) {
             rows: slots.map((slot, i) => {
                 const id = isStr(slot.id) ? slot.id : `slot_${i + 1}`;
                 const guess = slotGuess(slot);
-                // A guess is built only from a fact the learner collected; otherwise the row names no guess.
-                if (!guess || !intelCollected(globals, slot.factId)) {
+                // A guess is built only from the facts the learner collected; otherwise the row names no guess.
+                if (!guess || !slotHeld(globals, slot)) {
                     return { id, text: isStr(slot.label) ? slot.label : textFor(config, 'missing'), outcome: 'missing' };
                 }
-                return { id, text: guess, outcome: 'struck' };
+                return {
+                    id, text: guess, outcome: 'struck',
+                    ...(isStr(slot.sourceLabel) ? { source: slot.sourceLabel } : {}),
+                    ...(isStr(slot.note) ? { note: slot.note } : {})
+                };
             })
         });
     }
@@ -134,7 +176,9 @@ function buildTarget(config, { globals }) {
         panels.push({
             id: 'reuse', heading: textFor(config, 'reuseHeading'), intro: textFor(config, 'reuseIntro'),
             rows: [{
-                id: 'reuse', text: found ? row : textFor(config, 'missing'), outcome: found ? 'opens' : 'missing',
+                id: 'reuse', text: found ? row : (isStr(reuse.label) ? reuse.label : textFor(config, 'missing')),
+                outcome: found ? 'opens' : 'missing',
+                ...(found && isStr(reuse.sourceLabel) ? { source: reuse.sourceLabel } : {}),
                 ...(isStr(reuse.note) ? { note: reuse.note } : {})
             }]
         });
@@ -142,7 +186,10 @@ function buildTarget(config, { globals }) {
     const demo = isObj(config.passphraseDemo) ? config.passphraseDemo : null;
     // A passphrase demo never lands, whatever the config says.
     if (demo) panels.push(passphrasePanel(config, demo));
-    return { note: isStr(config.note) ? config.note : textFor(config, 'note'), panels };
+    return {
+        note: isStr(config.note) ? config.note : textFor(config, 'note'), panels,
+        target: targetLine(config, globals, opts)
+    };
 }
 
 // ── the organisation-scale builders (E18): spray, stuff ───────────────────────────
@@ -244,7 +291,8 @@ function sprayPanel(config, roster, words) {
             ? textFor(config, 'sprayNoTargets')
             : textFor(config, 'sprayResult').split('{n}').join(String(opens)).split('{m}').join(String(roster.accounts)),
         outcome: noTargets ? 'blocked' : (opens > 0 ? 'opens' : 'struck'),
-        ...(isStr(spray.note) ? { note: spray.note } : {})
+        // Shown only when the spray opened accounts (the scene shows any note on a reached, found row).
+        ...(isStr(spray.note) && !noTargets && opens > 0 ? { note: spray.note } : {})
     });
     return { id: 'spray', heading: textFor(config, 'sprayHeading'), intro: textFor(config, 'sprayIntro'), rows };
 }
@@ -290,13 +338,13 @@ export function modeOf(config) {
  * The run for a config and the learner's globals: { mode, note, panels, rows }. `rows` is every
  * panel's rows in order, the sequence the learner steps through. Null for a mode with no builder.
  */
-export function buildRun(config, globals = null) {
+export function buildRun(config, globals = null, opts = null) {
     const mode = modeOf(config);
     if (!mode) return null;
-    const built = MODE_BUILDERS[mode](isObj(config) ? config : {}, { globals: isObj(globals) ? globals : {} });
+    const built = MODE_BUILDERS[mode](isObj(config) ? config : {}, { globals: isObj(globals) ? globals : {}, opts: isObj(opts) ? opts : {} });
     const rows = [];
     for (const panel of built.panels) for (const row of panel.rows) rows.push({ ...row, panelId: panel.id });
-    return { mode, note: built.note, panels: built.panels, rows };
+    return { mode, note: built.note, panels: built.panels, rows, target: built.target ?? null };
 }
 
 const STATE_OF = Object.freeze({ struck: 'struck', missing: 'notfound', opens: 'opened', holds: 'trying', found: 'found', sprayed: 'sprayed', blocked: 'blocked' });

@@ -1,0 +1,13 @@
+{
+  "key": "cee9ea71b7176df7ecd1ea115152889e",
+  "npc": "ward_nurse",
+  "text": "It takes a PIN. The code's on Estates' snag list in the handover room. Go and read it. I've got patients.",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:58:42Z"
+}

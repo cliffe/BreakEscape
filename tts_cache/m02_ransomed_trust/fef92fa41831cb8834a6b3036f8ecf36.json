@@ -1,0 +1,21 @@
+{
+  "key": "fef92fa41831cb8834a6b3036f8ecf36",
+  "npc": "ghost",
+  "text": "It will cost Mrs Hargreaves her life.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T06:21:51Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/fef92fa41831cb8834a6b3036f8ecf36.mp3",
+    "clean_md5": "318f5bfdbbe7ac14cc599a98c8f3d902",
+    "baked_md5": "ce39f51db47e60df5e508071446a04a9",
+    "baked": "2026-12-07"
+  }
+}

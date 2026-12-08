@@ -60,11 +60,11 @@
               "text": "Our people: Catherine Merrin (Managing Partner), Julian Sallow (Partner), Yasmin Chaudhry (Finance Controller), Thandiwe Moyo (Studio Manager), Dani Fenwick (Junior Architect) and the wider studio team.",
               "fact": "ms_team_roster" },
             { "id": "blk_staff_catherine", "kind": "staff", "person": "catherine", "name": "Catherine Merrin",
-              "role": "Managing Partner", "address": "catherine.merrin@merrinsallow.example" },
+              "role": "Managing Partner", "address": "catherine.merrin@merrinsallow.example", "note": "A staff email address, built as firstname.lastname. Worth having: every name on the team page turns into an address this way." },
             { "id": "blk_staff_julian", "kind": "staff", "person": "julian", "name": "Julian Sallow",
-              "role": "Partner", "address": "julian.sallow@merrinsallow.example" },
+              "role": "Partner", "address": "julian.sallow@merrinsallow.example", "note": "A staff email address, built as firstname.lastname. Worth having: every name on the team page turns into an address this way." },
             { "id": "blk_staff_dani", "kind": "staff", "person": "dani", "name": "Dani Fenwick",
-              "role": "Junior Architect", "address": "dani.fenwick@merrinsallow.example" } ] },
+              "role": "Junior Architect", "address": "dani.fenwick@merrinsallow.example", "note": "A staff email address, built as firstname.lastname. Worth having: every name on the team page turns into an address this way." } ] },
           { "id": "contact", "title": "Contact us", "blocks": [
             { "id": "blk_contact", "kind": "field",
               "text": "General enquiries reach us at hello@merrinsallow.example. Individual staff can be reached at firstname.lastname@merrinsallow.example.",
@@ -85,7 +85,7 @@
       { "id": "merrin_social", "name": "Friendface", "url": "friendface.example", "type": "social",
         "profiles": [
           { "person": "thandiwe", "posts": [
-            { "id": "post_thandiwe_other", "text": "Models back from the workshop for the Calderbank Mills review. Long day, good one." } ] } ] }
+            { "id": "post_thandiwe_other", "text": "Models back from the workshop for the Calderbank Mills review. Long day, good one.", "note": "The Calderbank Mills project is named on the practice's own Projects page too." } ] } ] }
     ]
   }
 }

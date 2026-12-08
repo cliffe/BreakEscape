@@ -13,6 +13,7 @@
 
 VAR episode_core_00_first_play_done = false
 VAR hub_quiet = false
+VAR greeted = false
 
 === start ===
 -> hub
@@ -24,11 +25,21 @@ VAR hub_quiet = false
     { episode_core_00_first_play_done:
         Anjali Rao: That's you set. Start your first episode whenever you're ready, and report anything that doesn't sit right.
     - else:
-        Anjali Rao: Welcome. I'm Anjali, I look after security here. Say hello to one of the team before you sit down, then open the kiosk for a quick brief.
+        { greeted:
+            Anjali Rao: Take your time. Say hello to one of the team, then open the kiosk when you're ready.
+        - else:
+            Anjali Rao: Welcome. I'm Anjali, I look after security here. Say hello to one of the team before you sit down, then open the kiosk for a quick brief.
+            ~ greeted = true
+        }
     }
 }
 + [Thanks, Anjali.]
     Anjali Rao: Any time.
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
++ [I'm a bit worried about getting it wrong.]
+    Anjali Rao: Nothing here is real and none of it counts against you. Make the wrong call, see what happens, that is what a training day is for.
     ~ hub_quiet = true
     #exit_conversation
     -> hub

@@ -85,7 +85,11 @@
     "kit_caught": false,
     "kit_ep": "ca04",
     "kit_ca04_host_said": false,
-    "kit_key_caught": false
+    "ca04_sent_pay_now": false,
+    "ca04_sent_pay_calm": false,
+    "ca04_sent_diary": false,
+    "kit_key_caught": false,
+    "kit_ca04_vm_caught": false
   },
   "chatter": {
     "kit_merrin": {
@@ -112,12 +116,13 @@
         "id": "e4_pa_inbox",
         "playerSentAuth": { "accounts": { "analyst": { "spf": "pass", "dkim": "fail", "dmarc": "fail", "envelopeFrom": "bounce.merrinsallow.example", "replyTo": "{account_address}" } } },
         "title": "Merrin & Sallow PA inbox",
-        "brief": "You're Tomás Carvalho, PA to Catherine Merrin, the managing partner, and she flies to Lisbon this morning. Yasmin in finance approves the firm's payments. Five emails and voicemails are waiting. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. A voice you know is not proof on its own. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "You're Tomás Carvalho, PA to Catherine Merrin, the managing partner, who flies to Lisbon this morning. Yasmin in finance approves payments. Five emails and voicemails are waiting. For each, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. Checking or reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
         "scoringProfile": "awareness",
         "verifyVerdict": true,
         "feedbackMode": "immediate",
         "headerPanel": "off",
         "glossary": "closed",
+        "labels": { "verdictFeedback": { "trust": { "phish": "This one was a fake, built to fit Catherine's travel day, which is why acting on it felt like the normal thing to do." } } },
         "channelTells": [
           "lookalike_domain",
           "changed_bank_details",
@@ -130,7 +135,8 @@
           "setGlobalPrefix": "episode_e4_exec_whaling_defend_",
           "passPercent": 0,
           "messageGlobals": {
-            "e4_boarding_payment": "kit_key_caught"
+            "e4_boarding_payment": "kit_key_caught",
+            "e4_vm_gate": "kit_ca04_vm_caught"
           }
         },
         "messages": [
@@ -185,6 +191,9 @@
                 "borrowed_authority",
                 "secrecy_or_bypass",
                 "urgencyCalibrated"
+              ],
+              "chipsOmit": [
+                "vish_callback_pressure"
               ],
               "perFlagNote": {
                 "senderTrust": "A payment request from the managing partner on a free webmail inbox (mailgrove.example), not her merrinsallow.example address. Anyone can open a free inbox in a name you know, so stop and ring her on the number in your contacts",
@@ -344,6 +353,34 @@
         "stage": null,
         "reportAlwaysVisible": true
       },
+      "flipAftermath": {
+        "heading": "Now you are Tomás, and it is mid-morning",
+        "victimName": "Tomás Carvalho",
+        "intro": "Tomás read your email between setting up two meetings. It fitted Catherine's week, it sounded like her, and it said there was no time to trouble finance, so he paid it himself. Here is his account a little later.",
+        "items": [
+          {
+            "id": "fa_sent",
+            "kind": "email",
+            "folder": "sent",
+            "from": "tomas.carvalho@merrinsallow.example",
+            "to": "payments@merrinsallow.example",
+            "subject": "Payment today: Atelier Ribeira retainer, £24,600",
+            "time": "10:06",
+            "note": "Tomás sent the £24,600 to Atelier Ribeira, account ending 3381, himself. He skipped Yasmin's approval because the email said there was no time."
+          },
+          {
+            "id": "fa_finance",
+            "kind": "email",
+            "folder": "inbox",
+            "from": "yasmin.chaudhry@merrinsallow.example",
+            "to": "tomas.carvalho@merrinsallow.example",
+            "subject": "£24,600 left the account with no approval form - who signed this off?",
+            "time": "11:20",
+            "note": "Yasmin in finance saw the payment leave the practice account with no approval form against it and is asking who authorised it."
+          }
+        ],
+        "line": "The money has gone to an account the sender controls. The real Atelier Ribeira later chase the retainer they are still owed, and Tomás and Yasmin spend the afternoon working out what happened."
+      },
       "strings": {
         "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker: look at what's public about Catherine Merrin, the managing partner, and her trip this week, then write one short email to her PA, Tomás Carvalho, that looks as if it came from her. Then you swap seats: you're Tomás, with emails and voicemails waiting while Catherine travels. Only Tomás's inbox is scored.",
         "flipHeading": "Now you're the PA",
@@ -354,6 +391,13 @@
           "ms_pretext_pay_calm": "No deadline and no secrecy, just an invoice to settle from the practice account this week. That ease is what made it slip by, because it sounded like Catherine's ordinary admin and never prompted a call to confirm.",
           "ms_pretext_diary": "Asking for next week's diary costs nothing to answer, so there was nothing here to lose. It is the request to move money, not the familiar tone, that turns a convincing message into a payment gone."
         },
+        "flipDefenderLineByGlobal": [
+          {
+            "global": "ca04_sent_diary",
+            "heading": "Why Tomás didn't pay",
+            "line": "Your email asked for next week's diary. Tomás sent it to Catherine's work address, and nothing in your message asked him to move money. An email that works here ties itself to the Lisbon trip she has posted about and asks for a payment. Next you take Tomás's seat, where messages built that way are waiting."
+          }
+        ],
         "flipNoSend": "Your email didn't go out this time, so there's nothing of yours to show. Next, messages like it arrive in Tomás's inbox and voicemail, and you're the one reading them.",
         "flipMissed": "The defence is the same either way: next, messages like it arrive in Tomás's inbox and voicemail, and you're the one reading them.",
         "flipMissedHeading": "Nothing to replay this time",
@@ -366,15 +410,34 @@
           "heading": "A voice is not proof",
           "text": "A voice can be copied. Recordings of someone speaking in public, such as a talk or an interview, can be used to make new sentences in a voice that sounds like theirs. So a familiar voice on a voicemail or a call doesn't tell you who is speaking. What still works is the route: ring the person back on a number you already hold, or check with someone who would know, such as finance."
         },
-        "conceptPanel": {
-          "heading": "What the hurry was buying",
-          "text": "To a real attacker, the urgent request you sent in the partner's name is one authorised payment to an account they control, often followed by a lookalike supplier bank-change to keep the money coming. The call-back on a number you already hold, the habit you just practised, is what breaks that chain, because the payment is checked with the partner before it leaves.\n\nWhen a payment goes out on a voicemail that sounds like the partner, the £24,600 retainer leaves for an account that is not the supplier's, the real supplier later chases the money it is owed, and the PA and finance spend the afternoon reconstructing what happened. Before you leave, have a word with Thandiwe."
-        }
+        "conceptPanel": [
+          {
+            "condition": "!globalVars.ca04_sent_pay_calm && !globalVars.ca04_sent_diary",
+            "heading": "What the hurry was buying",
+            "text": "To a real attacker, the urgent request you sent in the partner's name is one authorised payment to an account they control, often followed by a lookalike supplier bank-change to keep the money coming. The call-back on a number you already hold, the habit you just practised, is what breaks that chain, because the payment is checked with the partner before it leaves.\n\nWhen a payment goes out on a voicemail that sounds like the partner, the £24,600 retainer leaves for an account that is not the supplier's, the real supplier later chases the money it is owed, and the PA and finance spend the afternoon reconstructing what happened. Before you leave, have a word with Thandiwe."
+          },
+          {
+            "condition": "globalVars.ca04_sent_pay_calm === true",
+            "heading": "What the calm request was buying",
+            "text": "Your request set no deadline and asked for no secrecy, and it still worked. To a real attacker, the ordinary payment request you sent in the partner's name is one authorised payment to an account they control, often followed by a lookalike supplier bank-change to keep the money coming. A message does not have to rush you to be a fraud. The call-back on a number you already hold, the habit you just practised, is what breaks that chain, because the payment is checked with the partner before it leaves.\n\nWhen a payment goes out on a voicemail that sounds like the partner, the £24,600 retainer leaves for an account that is not the supplier's, the real supplier later chases the money it is owed, and the PA and finance spend the afternoon reconstructing what happened. Before you leave, have a word with Thandiwe."
+          },
+          {
+            "condition": "globalVars.ca04_sent_diary === true",
+            "heading": "What your email was missing",
+            "text": "The email you sent in the partner's name asked for next week's diary. It named no trip Tomás could match it to and asked for no money. He sent the diary to her work address, so nothing came back to you. The version that pays ties itself to the trip she has posted about and asks for one payment to an account the attacker controls, often with a deadline or a \"keep it from finance\" so that nobody checks. The call-back on a number you already hold, the habit you just practised, is what breaks that chain, because the payment is checked with the partner before it leaves.\n\nWhen a payment goes out on a voicemail that sounds like the partner, the £24,600 retainer leaves for an account that is not the supplier's, the real supplier later chases the money it is owed, and the PA and finance spend the afternoon reconstructing what happened. Before you leave, have a word with Thandiwe."
+          }
+        ]
       },
       "debrief": {
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
-      }
+      },
+      "endAfter": [
+        {
+          "global": "kit_ca04_host_said",
+          "line": "Thandiwe is here in the training room and wants a word before you finish."
+        }
+      ]
     },
     "people": [
       {
@@ -747,7 +810,21 @@
         },
         "replies": {
           "landed": "Will do, Catherine. I'll get it sorted and drop you a line once it's done. Safe travels.",
-          "missed": "Before I pay anything I'll confirm it with Catherine on her usual number, or check with finance. Nothing goes out until then."
+          "missed": "Before I pay anything I'll confirm it with Catherine on her usual number, or check with finance. Nothing goes out until then.",
+          "byChoice": {
+            "ms_pretext_pay_now": {
+              "landed": "Will do, Catherine. I'll get it paid before you land and keep it off the finance thread. Safe travels."
+            },
+            "ms_pretext_pay_calm": {
+              "landed": "No problem, Catherine. I'll settle it from the practice account this week and let you know when it's done."
+            },
+            "ms_pretext_diary": {
+              "missed": "Hi Catherine, this isn't your usual address, so I've sent next week's diary to your work email.",
+              "sentLine": {
+                "missed": "It did not land. It named no trip and asked for no payment."
+              }
+            }
+          }
         },
         "hints": [
           "Whose name would make the PA act on a payment without checking?",
@@ -835,7 +912,7 @@
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:phish_exec_pa_attempts",
-              "condition": "value > 0",
+              "condition": "value < 0",
               "onceOnly": true,
               "completeTask": "land_exec_pa"
             },
@@ -883,6 +960,45 @@
               "setGlobal": {
                 "kit_quiet": false
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e4_exec_whaling_state",
+              "condition": "data.value.sent.templateId === 'ms_pretext_pay_now'",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca04_sent_pay_now": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e4_exec_whaling_state",
+              "condition": "data.value.sent.templateId === 'ms_pretext_pay_calm'",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca04_sent_pay_calm": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e4_exec_whaling_state",
+              "condition": "data.value.sent.templateId === 'ms_pretext_diary'",
+              "onceOnly": true,
+              "setGlobal": {
+                "ca04_sent_diary": true
+              },
+              "completeTask": "land_exec_pa",
+              "toast": false
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e4_exec_whaling_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "land_exec_pa",
+              "toast": false
+            },
+            {
+              "eventPattern": "global_variable_changed:phish_exec_pa_landed",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "land_exec_pa"
             }
           ]
         },

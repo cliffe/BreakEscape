@@ -1,0 +1,13 @@
+{
+  "key": "f2fed209da1337bc9f7e1c02e0c002ed",
+  "npc": "narrator",
+  "text": "He jerks a thumb at his worn password list by the monitor, embarrassed.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T06:00:23Z"
+}

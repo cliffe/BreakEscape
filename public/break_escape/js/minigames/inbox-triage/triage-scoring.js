@@ -13,8 +13,10 @@
  * profile   'analyst' | 'awareness' (default 'awareness', the mission default in 05).
  *           'verify' is awareness only; an analyst set that sends it throws.
  *
- * phishCaught counts phish answered Report, Delete or Verify; reportCount (and reportRate)
- * counts Report only.
+ * phishCaught counts phish answered Report, Delete or Verify (or, for a message listed in the
+ * optional `caughtVerdicts` map { id: [verdicts] }, only the listed ones, and only when the set opts
+ * in with scoring.headlineUsesCaughtVerdicts: true; otherwise the map is ignored here); reportCount
+ * (and reportRate) counts Report only.
  *
  * Each message is worth 100: 60 for the verdict, 40 for the reasons. Per-message scores are
  * rounded to whole points (halves up) and the round percent is the mean of those, halves up,
@@ -29,9 +31,26 @@ export const NONE_CHIP = 'none';
 /**
  * The scorer's notion of a phish caught: answered Report, Delete or Verify (a Trust is a miss).
  * scoreTriage's phishCaught and the outcome.messageGlobals writes both use it.
+ * `only` (optional) is the message's own list from outcome.messageCaughtVerdicts (see
+ * caughtVerdictsFor): when it is a non-empty array the verdict must also be in it.
  */
-export function isCaughtVerdict(verdict) {
+export function isCaughtVerdict(verdict, only = null) {
+    if (Array.isArray(only) && only.length) return only.includes(verdict) && isCaughtVerdict(verdict);
     return verdict === 'report' || verdict === 'delete' || verdict === 'verify';
+}
+
+/**
+ * The verdicts that count as caught for one message, from a map { messageId: [verdicts] }
+ * (the set's outcome.messageCaughtVerdicts), or null for the default (Report, Delete or Verify).
+ * Only report/delete/verify are kept; a missing or empty entry gives null. The single source:
+ * systems/triage-starter.js messageCaughtVerdicts(set, id) calls it.
+ */
+export function caughtVerdictsFor(map, messageId) {
+    if (!map || typeof map !== 'object' || Array.isArray(map)) return null;
+    const list = map[messageId];
+    if (!Array.isArray(list)) return null;
+    const kept = list.filter((v) => v === 'report' || v === 'delete' || v === 'verify');
+    return kept.length ? kept : null;
 }
 
 /** 05 "Round score and bands". Authored bands on the set replace these. */
@@ -196,14 +215,18 @@ export function criticalWhat(kinds, labels = [], fallback = null) {
  * real:   analyst 40 / 20 / 0 for 0 / 1 / 2+ false claims; awareness always 40
  * F = 0 on a phish is invalid data (the validator refuses it); it scores 0 rather than dividing.
  */
-export function flagPoints(profile, isPhish, { caught, falseClaims, authored }) {
+export function flagPoints(profile, isPhish, { caught, falseClaims, authored }, { falseClaimsCost = false } = {}) {
     if (!PROFILES.includes(profile)) throw new RangeError(`triage-scoring: unknown scoringProfile "${profile}"`);
+    // CA R1205 (ca16 insider risk): the falseClaimsCost opt-in makes an awareness set score wrong ticks
+    // the way the analyst profile already does, so a wrong tick costs points instead of being free.
+    // Default off, so every other awareness set keeps the "no falseClaims term" behaviour unchanged.
+    const penalise = profile === 'analyst' || falseClaimsCost === true;
     if (isPhish) {
         if (authored === 0) return 0;
-        const net = profile === 'analyst' ? caught - falseClaims : caught;
+        const net = penalise ? caught - falseClaims : caught;
         return 40 * clamp01(net / authored);
     }
-    if (profile === 'awareness') return 40;
+    if (profile === 'awareness' && !penalise) return 40;
     return falseClaims === 0 ? 40 : falseClaims === 1 ? 20 : 0;
 }
 
@@ -296,7 +319,7 @@ export function unitAccepts(unit) {
     return [...unit.members, ...(unit.alternates || [])];
 }
 
-export function scoreTriage({ messages, answers, profile = 'awareness', bands, passPercent, scoring = null } = {}) {
+export function scoreTriage({ messages, answers, profile = 'awareness', bands, passPercent, scoring = null, caughtVerdicts = null } = {}) {
     if (!PROFILES.includes(profile)) throw new RangeError(`triage-scoring: unknown scoringProfile "${profile}"`);
     if (!Array.isArray(messages)) throw new TypeError('triage-scoring: messages must be an array');
     const byId = new Map();
@@ -308,6 +331,15 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
     const falseByFactor = {};
     const unanswered = [];
     const deleteNotCaught = isObj(scoring) && scoring.deleteCountsAsCaught === false;
+    // CA0 R2 09-1 (opt-in): kinds whose tells are credited by the verdict itself. A phish of such a
+    // kind handled with full verdict marks counts every authored tell as caught, ticked or not, so
+    // the right call (Deny and report) cannot score 60 or read "caught 0 of 1" for an unticked box.
+    const creditKinds = isObj(scoring) && Array.isArray(scoring.tellsCreditedByVerdict) ? scoring.tellsCreditedByVerdict : [];
+    // CA R1205 (ca16): opt-in so a wrong flag tick costs points (see flagPoints). Off everywhere else.
+    const falseClaimsCost = isObj(scoring) && scoring.falseClaimsCost === true;
+    // Opt-in per set (scoring.headlineUsesCaughtVerdicts: true): the headline count honours the
+    // set's outcome.messageCaughtVerdicts. Without the flag the map is ignored, as before.
+    const caughtMap = isObj(scoring) && scoring.headlineUsesCaughtVerdicts === true ? caughtVerdicts : null;
     let phishTotal = 0, phishCaught = 0, reportCount = 0, verifyCount = 0, falseAlarms = 0;
     let flagsCaught = 0, flagsAuthored = 0;
     const criticalMisses = [];
@@ -339,7 +371,8 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         // identical to one-flag-one-unit scoring.
         const units = flagUnits(authoredFlags, truth.flagAlternatives);
         const accepted = new Set(units.flatMap(unitAccepts));
-        const unitCaught = (u) => unitAccepts(u).some((m) => tickedSet.has(m));
+        const tellsCredited = isPhish && creditKinds.includes(kind) && vPts >= FULL_VERDICT_POINTS;
+        const unitCaught = (u) => tellsCredited || unitAccepts(u).some((m) => tickedSet.has(m));
         const caught = ticked.filter((f) => accepted.has(f));
         const missed = units.filter((u) => !unitCaught(u)).map((u) => u.note);
         const falseClaims = ticked.filter((f) => !accepted.has(f));
@@ -348,7 +381,7 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         // the verdict row on the usual 100-point scale (the full-marks option earns 100, as a fully
         // caught phish does); with the 40 flag points missing it would cap a mixed round at 60.
         const isChoice = kind === 'choice';
-        const fPts = isChoice ? 0 : flagPoints(profile, isPhish, { caught: caughtUnits, falseClaims: falseClaims.length, authored: units.length });
+        const fPts = isChoice ? 0 : flagPoints(profile, isPhish, { caught: caughtUnits, falseClaims: falseClaims.length, authored: units.length }, { falseClaimsCost });
         const score = isChoice ? roundHalfUp(vPts * 100 / FULL_VERDICT_POINTS) : roundHalfUp(vPts + fPts);
         const critical = isCriticalMiss(profile, isPhish, verdict, kind, truth.critical);
         if (critical) {
@@ -359,10 +392,13 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         perMessage.push({
             id: msg.id, isPhish, verdict, verdictPoints: vPts, flagPoints: roundHalfUp(fPts), score,
             caught, missed, falseClaims, answered: true,
+            // Only present when the scoring option is set, so older sets' results stay byte-identical.
+            ...(creditKinds.length ? { tellsCredited } : {}),
             // One line per tell for the review card and the debrief: a group shows once, under
             // the first member the learner ticked (or its note when none was ticked).
             units: units.map((u) => {
                 const hit = unitAccepts(u).find((m) => tickedSet.has(m));
+                if (!hit && tellsCredited) return { note: u.note, caught: true, shown: u.note };
                 const shown = hit && u.members.includes(hit) ? hit : u.note;
                 // A second tick from the same either-tick group is covered by the first, not scored
                 // again; carried so the review can acknowledge it ("also ticked").
@@ -391,9 +427,17 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
             // like Report and the card calls it sound. It is not a report, so reportCount stays
             // Report only (05 "Extensions for the awareness episodes").
             // CA0 B2: scoring.deleteCountsAsCaught === false (opt-in) leaves Delete out of the caught tally.
-            if (isCaughtVerdict(verdict) && !(deleteNotCaught && verdict === 'delete')) phishCaught += 1;
+            // outcome.messageCaughtVerdicts narrows what counts as caught for one message (a ransom
+            // heads-up is caught by Report, not by Delete); `notCaught` marks such an answer so the
+            // headline split names it and the per-item card and headline agree.
+            const only = caughtVerdictsFor(caughtMap, msg.id);
+            const caught = isCaughtVerdict(verdict, only) && !(deleteNotCaught && verdict === 'delete');
+            if (caught) phishCaught += 1;
+            else if (only && isCaughtVerdict(verdict)) perMessage[perMessage.length - 1].notCaught = true;
             if (verdict === 'report') reportCount += 1;
-            if (verdict === 'verify') phishVerified += 1;
+            // A Verify the set does not count as a catch stays out of the "checked" tally too, so the
+            // headline split adds up; notCaughtText names it ("checked but not reported").
+            if (verdict === 'verify' && (caught || !only)) phishVerified += 1;
             flagsCaught += caughtUnits;
             flagsAuthored += units.length;
         } else if (verdict === 'report' || verdict === 'delete') {
@@ -733,7 +777,7 @@ export function caughtHow(result, kindOfId, verbOf = null) {
     const residual = Math.max(0, (Number(result.phishCaught) || 0) - reported - checked);
     const answers = Array.isArray(result.answers) ? result.answers : [];
     let denied = 0, refused = 0, deleted = residual;
-    const deleteCatches = answers.filter((a) => isObj(a) && a.isPhish === true && a.verdict === 'delete');
+    const deleteCatches = answers.filter((a) => isObj(a) && a.isPhish === true && a.verdict === 'delete' && a.notCaught !== true);
     if (deleteCatches.length && typeof kindOfId === 'function') {
         denied = 0; refused = 0; deleted = 0;
         for (const a of deleteCatches) {
@@ -742,10 +786,14 @@ export function caughtHow(result, kindOfId, verbOf = null) {
             else if (k === 'call') refused += 1;
             else deleted += 1;
         }
-        if (denied + refused + deleted !== residual && !answers.some((a) => isObj(a) && a.isPhish === true)) {
-            denied = 0; refused = 0; deleted = residual;
-        }
     }
+    // The bracket must add up to the headline's caught count: with deleteCountsAsCaught off a Delete
+    // is not a catch, so the loop above must not re-count it (residual is then 0). With consistent data the
+    // cap either zeroes all three or changes nothing; the order only matters for inconsistent stored results.
+    let room = residual;
+    refused = Math.min(refused, room); room -= refused;
+    denied = Math.min(denied, room); room -= denied;
+    deleted = Math.min(deleted, room);
     // The kind of the first caught phish handled with a verdict, so a relabel that varies by kind
     // (Report vs Escalate) is read against the right button. null when none / no kindOfId.
     const kindFor = (verdict) => {
@@ -764,4 +812,34 @@ export function caughtHow(result, kindOfId, verbOf = null) {
     if (denied) how.push(`${denied} ${verb('delete', 'push', 'denied')}`);
     if (deleted) how.push(`${deleted} ${verb('delete', 'email', 'deleted')}`);
     return how;
+}
+
+/**
+ * With `scoring.deleteCountsAsCaught: false` a deleted phish is not in the caught count, so it would
+ * vanish from the summary. This names them in plain words ("2 deleted without reporting") so the
+ * learner sees that deleting is not reporting. A set that opts in with
+ * scoring.headlineUsesCaughtVerdicts also gets its excluded answers named (answers marked
+ * `notCaught`): a Delete reads "deleted" (a push "denied", a call "turned away", as caughtHow does,
+ * via `kindOfId`) and an excluded Verify reads "checked but not reported". '' when nothing applies.
+ */
+export function notCaughtText(result, scoring, kindOfId = null) {
+    const all = isObj(scoring) && scoring.deleteCountsAsCaught === false;
+    const answers = Array.isArray(result?.answers) ? result.answers : [];
+    let deleted = 0, denied = 0, refused = 0, checked = 0;
+    for (const a of answers) {
+        if (!isObj(a) || a.isPhish !== true) continue;
+        if (a.verdict === 'delete' && (all || a.notCaught === true)) {
+            // Only an answer the headline map excluded is kind-aware; the older deleteCountsAsCaught wording stays "deleted".
+            const k = a.notCaught === true && typeof kindOfId === 'function' ? kindOfId(a.id) : null;
+            if (k === 'push') denied += 1;
+            else if (k === 'call') refused += 1;
+            else deleted += 1;
+        } else if (a.verdict === 'verify' && a.notCaught === true) checked += 1;
+    }
+    const out = [];
+    if (deleted) out.push(`${deleted} deleted without reporting`);
+    if (denied) out.push(`${denied} denied without reporting`);
+    if (refused) out.push(`${refused} turned away without reporting`);
+    if (checked) out.push(`${checked} checked but not reported`);
+    return out.join(', ');
 }

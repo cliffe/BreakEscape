@@ -232,7 +232,8 @@
                   ]
                 }
               },
-              "puzzle_graph_role": "vm"
+              "puzzle_graph_role": "vm",
+              "referenced": true
             },
             {
               "id": "network_map_screen",
@@ -443,7 +444,8 @@
                 ]
               },
               "observations": "The network map. Three exception rules show in orange. Review them before any cut.",
-              "puzzle_graph_role": "lock"
+              "puzzle_graph_role": "lock",
+              "referenced": true
             },
             {
               "id": "it_security_office_pc_3",
@@ -853,7 +855,8 @@
                 ]
               },
               "interactable": true,
-              "observations": "The command board: incident timeline on the left, system status on the right."
+              "observations": "The command board: incident timeline on the left, system status on the right.",
+              "referenced": true
             },
             {
               "id": "backup_console",
@@ -2302,7 +2305,8 @@
                   "value": "Bed 2's pump. The screen shows a rate in mg/hr and the line is running.",
                   "condition": "globalVars.pump_programmed_at"
                 }
-              ]
+              ],
+              "referenced": true
             },
             {
               "id": "mar_charts_stack",
@@ -2347,7 +2351,8 @@
                 "language": "en-GB"
               },
               "timestamp": "Yesterday, 10:47 PM",
-              "observations": "The ward desk phone. The message light is blinking — one unheard voicemail."
+              "observations": "The ward desk phone. The message light is blinking — one unheard voicemail.",
+              "referenced": true
             },
             {
               "id": "ehr_terminal",
@@ -2471,7 +2476,8 @@
                   "value": "Bed 4 is still alarming, but a nurse is with him now.",
                   "condition": "globalVars.bed4_escalated && !globalVars.patient_bed4_deceased"
                 }
-              ]
+              ],
+              "referenced": true
             },
             {
               "id": "bed5_vitals",

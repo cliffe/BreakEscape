@@ -79,6 +79,8 @@ export const makeRun = (narrow) => async (page, bridge, mark) => {
   // the two slots, one by one
   const slots = [['when', /next week/i, 'slot-when'], ['system', /new finance system/i, 'slot-system']];
   for (const [slot, re, label] of slots) {
+    // E3: a one-option blank is fixed text now (.mail-blank-fixed), nothing to click.
+    if (!(await page.$(`button.mail-blank[data-slot="${slot}"]`))) { mark(label + '-fixed'); continue; }
     await mouseClick(page, `button.mail-blank[data-slot="${slot}"]`, null, { steps: 12, dwell: 450 });
     await waitVisible(page, '.mail-picker-option'); await sleep(700);
     const opts = await page.$$eval('.mail-picker-option', els => els.filter(e => e.offsetParent).map(e => (e.innerText || '').replace(/\s+/g, ' ').trim()));
@@ -88,6 +90,8 @@ export const makeRun = (narrow) => async (page, bridge, mark) => {
     await page.waitForFunction((s) => { const b = document.querySelector(`button.mail-blank[data-slot="${s}"]`); return b && b.dataset.chosen; }, slot, { timeout: 5000 });
     await sleep(350); mark(label); mark('frame:' + label); await watchFlags(); await sleep(1100); await watchFlags();
   }
+  // E3: the ask opens on its placeholder and Send stays off until it is picked.
+  await page.selectOption('select.mail-compose-template[data-part="ask"]', 'df_ask_calm'); await sleep(500); mark('ask-set'); await watchFlags();
   mark('redflags-final', { count: await flagCount(page) });
   await logRect('redflags', '.mail-redflag-count'); await logRect('composer', '.mail-composer');
   if (await textShowing(page, /No plausible reason|No red flags right now/i)) mark('warn-redflag-reason-showing');

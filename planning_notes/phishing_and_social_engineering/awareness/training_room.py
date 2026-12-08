@@ -26,6 +26,18 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 HOST_POSITION = {'x': 5.5, 'y': 3.8}     # sprite centre in tiles (176,122); feet near y 154, head clear of the skirting (ROOMS_REVIEW_C1 t2)
+# Per-episode host positions where the default stands on a set piece (ca19: clear of the kiosk).
+# Keyed by scenario directory; gen_e8_e17_shells.py e19 host_position must match.
+HOST_POSITION_OVERRIDES = {
+    'ca19_malware_and_updates': {'x': 4.0, 'y': 3.8},
+    'ca19_malware_and_updates_defend': {'x': 4.0, 'y': 3.8},
+}
+
+
+def host_position(shell=None):
+    return HOST_POSITION_OVERRIDES.get(shell, HOST_POSITION)
+
+
 START_POSITION = {'x': 6, 'y': 6.2}      # between host and kiosk (192,198)
 
 _LIGHTING = json.loads((HERE / 'training_room_lighting.json').read_text())

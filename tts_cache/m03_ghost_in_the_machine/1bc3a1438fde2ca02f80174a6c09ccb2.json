@@ -1,0 +1,13 @@
+{
+  "key": "1bc3a1438fde2ca02f80174a6c09ccb2",
+  "npc": "victoria_sterling",
+  "text": "Report it and bill them anyway, you said. I took that for greed. I was wrong.",
+  "voice": "Despina",
+  "style": "CEO and former conference speaker, late forties. Speak with a consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, low-to-mid pitch; unhurried, polished pace. Cool, precise and amused; never raises her voice, because she has never needed to.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T23:31:24Z"
+}

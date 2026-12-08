@@ -529,8 +529,12 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
 <%# Mission conclusion (sis02 pattern). No VM or flag work. The server holds the ending for one
     record every honest route leaves: it_security_office unlocked with ravi_rfid_card (server trust
     S3). Priya S. stands in major_incident_room, whose only door is from that office, so the normal
-    debrief, the ICO-deadline forced debrief and a KO of dr_sharma all pass it. Without it a
-    forged POST run cannot conclude and the score stays capped at 99. npc_sharma.ink debrief_end sets debrief_complete
+    debrief, the ICO-deadline forced debrief and a KO of dr_sharma all pass it. A forged run of task
+    POSTs that never unlocks the office cannot conclude and its score stays capped at 99. This does not
+    stop a cheap forge: Sarah gives ravi_rfid_card in the opening briefing (card_id only, no giveRequires),
+    so one inventory POST for the card plus one rfid unlock POST meets the gate (the documented residue,
+    SERVER_TRUST_FIX_PLAN.md section 1). Expected validator warning: "roomUnlocked:it_security_office:
+    evidence costs one POST plus taking the key (sarah_mitchell's itemsHeld)". npc_sharma.ink debrief_end sets debrief_complete
     and completes attend_debrief straight after it; the music event on debrief_complete rolls the
     credits and POSTs /conclude. The old globals gate on debrief_complete, with attend_debrief
     completed as main_debrief began, answered "Not Yet..." at the start of every debrief. %>

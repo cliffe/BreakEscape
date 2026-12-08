@@ -46,7 +46,7 @@ module BreakEscape
     before_action :require_game_in_host_event, only: [:show]
     # Review R2 n1: runs before set_game, whose params[:id] parses the whole JSON body, so the
     # cap limits parse cost as well as report cost. Reads only the Content-Length header.
-    prepend_before_action :refuse_oversized_body, only: [:npc_frustration, :clone_card]
+    prepend_before_action :refuse_oversized_body, only: [:npc_frustration, :clone_card, :inventory]
     # Step 7: re-prepend the format header after the prepend above, so it is restored to the front
     # of this controller's callback chain (a later prepend goes in front). A Rails test asserts
     # set_format_header is the first before callback of every engine controller except the static one.
@@ -272,6 +272,14 @@ module BreakEscape
     # moves to atomic per-path writes — see the FUTURE IMPROVEMENT note above.
     def reset
       authorize @game if defined?(Pundit)
+      # Round-2 pick 10: a concluded game that a host owns keeps its completion and score, so a
+      # hand-made POST cannot zero the score (and drop it off the leaderboard). No UI reaches
+      # this; the host's own Restart says the same. Standalone games still restart.
+      if @game.host_owns_score? && @game.mission_completed?
+        return render json: { success: false, reason: 'concluded', error: 'Completed missions cannot be restarted.' },
+                      status: :unprocessable_entity
+      end
+
       @game.reset_player_state!
       render json: { success: true }
     rescue Pundit::NotAuthorizedError
@@ -291,6 +299,10 @@ module BreakEscape
     # atomic per-path writes — see the FUTURE IMPROVEMENT note above. (The new
     # Game record created afterward needs no locking — it doesn't exist yet.)
     def new_session
+      # new_session? asks the host's can_play_game too: a game the player may no longer play (an
+      # unreleased mission whose playtest access ended) is refused here, before anything is
+      # abandoned or created. Past this point the host has said yes, so a slot that
+      # can_continue_in_slot refuses (an event that has ended) still gets an unlinked practice game.
       authorize @game if defined?(Pundit)
 
       preserved_keys = %w[vm_set_id vm_ips flags_by_vm standalone_flags]
@@ -361,8 +373,11 @@ module BreakEscape
         # This allows the client to restore completed/progress state
         # Aims the client opened by unlockCondition are derived here, since
         # the server never recorded them (see Game#objectives_state_for_client).
-        if @game.player_state['objectivesState'].present?
-          filtered['objectivesState'] = @game.objectives_state_for_client
+        # The copy carries the server's own collect progress, so an old save whose progress PUT never
+        # landed still gets its count: attach when state is stored or the derivation produced tasks.
+        derived_objectives = @game.objectives_state_for_client
+        if @game.player_state['objectivesState'].present? || derived_objectives['tasks'].present?
+          filtered['objectivesState'] = derived_objectives
         end
 
         # show_scenario_brief "once": the brief has been shown, don't reopen it
@@ -460,6 +475,11 @@ module BreakEscape
         # Phone threads (texts, read state, story position) per phone contact.
         if @game.player_state['phoneState'].present?
           filtered['savedPhoneState'] = @game.player_state['phoneState']
+        end
+        # The server-stated cursor of each stored contact: the page sends a per-contact delta only
+        # for a contact it holds one for (PHONE_STATE_DELTA_SYNC plan 3.6).
+        if PHONE_DELTA_ANSWERS && @game.player_state['phoneState'].present?
+          filtered['savedPhoneSeq'] = @game.phone_seq_map
         end
 
         # Mail client state (mailboxes, pending reply jobs, threads, drafts,
@@ -677,7 +697,7 @@ module BreakEscape
       # unlockedObjects, and a folder under a sign-in PC or in a profile needs a session
       # that admits it, with it and every container above it unlocked.
       # S8c unit 14: below a closed step, or a gated object not open, is refused as an invented id
-      return render_error("Container not found: #{container_id}", :not_found) if lock_step_container_refused?(container_id)
+      return render_error("Container not found: #{echo_cut(container_id)}", :not_found) if lock_step_container_refused?(container_id)
       # S4b R1 M1: a container in a locked room the player has not reached answers as an invented
       # id, not "not unlocked". One already in unlockedObjects keeps its answer, as on /unlock: only
       # a server-checked unlock (a remote NPC or flag reward among them) writes that list. A sign-in
@@ -685,7 +705,7 @@ module BreakEscape
       # unlock_scope_refused?.
       if @game.object_room_unreached?(container_id) && !@game.object_unlocked?(container_id) &&
          !@game.find_login_pc(container_id)
-        return render_error("Container not found: #{container_id}", :not_found)
+        return render_error("Container not found: #{echo_cut(container_id)}", :not_found)
       end
 
       located = @game.login_scope_of(container_id)
@@ -694,7 +714,7 @@ module BreakEscape
 
       # S8c R1-SERVER1: judge the object about to be served, not the one the id string resolved to
       if located && lock_step_served_refused?(located[:object])
-        return render_error("Container not found: #{container_id}", :not_found)
+        return render_error("Container not found: #{echo_cut(container_id)}", :not_found)
       end
 
       if located && located[:scope] && located[:scope][:type] == 'resource'
@@ -710,14 +730,14 @@ module BreakEscape
 
       # Find container in scenario data
       container_data = find_container_in_scenario(container_id)
-      return render_error("Container not found: #{container_id}", :not_found) unless container_data
-      return render_error("Container not found: #{container_id}", :not_found) if lock_step_served_refused?(container_data)
+      return render_error("Container not found: #{echo_cut(container_id)}", :not_found) unless container_data
+      return render_error("Container not found: #{echo_cut(container_id)}", :not_found) if lock_step_served_refused?(container_data)
 
       # Check if container is unlocked (check multiple possible identifiers)
       is_unlocked = check_container_unlocked(container_id, container_data)
 
       unless is_unlocked
-        return render_error("Container not unlocked: #{container_id}", :forbidden)
+        return render_error("Container not unlocked: #{echo_cut(container_id)}", :forbidden)
       end
 
       # Return filtered contents
@@ -913,7 +933,7 @@ module BreakEscape
       # as notSaved so the client does not mark them confirmed and resends them.
       @not_saved = []
       Game.transaction do
-        @game = Game.lock.select(*SYNC_STATE_COLUMNS).find(params[:id])
+        @game = Game.lock.select(*sync_state_columns).find(params[:id])
         authorize @game if defined?(Pundit)
 
         # Step 7: refuse a game stored above current (or with an unreadable formatVersion) before any
@@ -997,6 +1017,7 @@ module BreakEscape
         # nothing, so neither is set.
         body[:notSaved] = @not_saved if @not_saved.any?
         body[:mailTrimmed] = @mail_trimmed if @mail_trimmed.present?
+        add_phone_delta_answer_fields(body)
         add_capture_answer_fields(body)
         body[:endedRelayPcIds] = @ended_relay_pc_ids if @ended_relay_pc_ids.present?
         # Globals and tasks a server credit wrote during this sync (a viaPass tailgate)
@@ -1006,6 +1027,7 @@ module BreakEscape
         body = { success: true }
         body[:notSaved] = @not_saved if @not_saved.any?
         body[:mailTrimmed] = @mail_trimmed if @mail_trimmed.present?
+        add_phone_delta_answer_fields(body)
         add_capture_answer_fields(body)
         body[:endedRelayPcIds] = @ended_relay_pc_ids if @ended_relay_pc_ids.present?
         # Globals and tasks a server credit wrote during this sync (a viaPass tailgate)
@@ -1268,8 +1290,14 @@ module BreakEscape
       method = params[:method]
       # Every card id the client holds, for an rfid lock with an access list (4.1).
       card_ids = params.key?(:card_ids) ? Array(params[:card_ids]).map(&:to_s) : nil
+      # Lockless door reach: a door with no lock opens only from a room the player has reached on
+      # one side of it (Game#lockless_door_unreachable?). First, so a refusal writes nothing.
+      if target_type == 'door' && target_id.is_a?(String) && @game.lockless_door_unreachable?(target_id, method, attempt)
+        return render json: { success: false, reason: 'not_reachable' }, status: :unprocessable_entity
+      end
       # Server trust S10: the print the reader accepted rides this POST, merged before
       # validate_unlock because sync_state can lag it; the merge stands if the unlock is refused
+      # (a lockless-door refusal above returns before it, so that one merges nothing)
       merge_unlock_biometric_samples!
       # Open before this request: validate_unlock grants it whatever is sent, so the answer
       # must not say which of the sent cards the list admits, or a request per copy would
@@ -1484,9 +1512,15 @@ module BreakEscape
       action_type = params[:action_type] || params[:actionType]
       item = params[:item]
 
-      Rails.logger.info "[BreakEscape] inventory endpoint: action=#{action_type}, item=#{item.inspect}"
+      Rails.logger.info "[BreakEscape] inventory endpoint: action=#{log_safe(action_type)}, #{loggable_item_summary(item)}"
 
       begin
+        # An add or a remove names an item as an object; a missing item, a string or an array
+        # is a malformed request, answered with fixed text (never an exception message).
+        if %w[add remove].include?(action_type) && !item.is_a?(ActionController::Parameters)
+          return render json: { success: false, message: 'Invalid item' }, status: :bad_request
+        end
+
         case action_type
         when 'add'
           # Validate item exists and is collectible
@@ -1500,6 +1534,14 @@ module BreakEscape
           # here only for an add that names an id or a name: identity matches a bare type
           # against any item of that type. The item the add resolves to is checked below.
           client_item = item.to_unsafe_h
+          # The Notepad: the client's hash only says "add it". The server stores its own fixed
+          # copy, at most one per game; a repeat is a quiet success.
+          if client_item['type'] == BreakEscape::DeclaredGrants::NOTEPAD_TYPE
+            return render json: { success: true, already: true } if @game.notepad_held?
+
+            @game.add_inventory_item!(NOTEPAD_ITEM.deep_dup)
+            return render json: { success: true }
+          end
           if (client_item['id'].present? || client_item['name'].present?) && @game.planted_device?(client_item)
             return render json: { success: false, message: BreakEscape::NetworkAccess::DEVICE_IN_USE },
                          status: :unprocessable_entity
@@ -1511,7 +1553,7 @@ module BreakEscape
           # nightshade_lock"). A give that names its NPC still validates, so the
           # gift record for that NPC is kept.
           if source_npc_id.blank? && source_pc_id.blank? && source_resource_id.blank? && @game.inventory_includes?(item.to_unsafe_h)
-            Rails.logger.info "[BreakEscape] Item already in inventory, accepted without revalidation: #{item['type']} / #{item['name']}"
+            Rails.logger.info "[BreakEscape] Item already in inventory, accepted without revalidation: #{log_safe(item['type'])} / #{log_safe(item['name'])}"
             # R1-S1: a fact earned by a give_item reward arrives here as a held item; its entry is
             # served for the ids the player has earned (the ids come from the client's item; earned_fact_entries answers only earned ones)
             # P10-S1: in a deduction case the client's copy carries no unearned cell id, so the ids
@@ -1522,7 +1564,7 @@ module BreakEscape
           end
           # A dispensed coffee, water or fridge item comes only from POST dispense, which builds it
           if BreakEscape::Dispensers.dispensed_id?(client_item['id'])
-            return render json: { success: false, message: "Item not found in scenario: #{item['type']}" },
+            return render json: { success: false, message: "Item not found in scenario: #{echo_cut(item['type'])}" },
                           status: :unprocessable_entity
           end
           validation_error = validate_item_collectible(item, source_npc_id, source_pc_id: source_pc_id, transfer: transfer,
@@ -1532,10 +1574,10 @@ module BreakEscape
           # no "not takeable", no "Container not unlocked")
           if lock_step_take_refused?(@collectible_item) || lock_step_take_error_hidden?(validation_error) ||
              take_error_in_unreached_room?(validation_error)
-            validation_error = "Item not found in scenario: #{item['type']}"
+            validation_error = "Item not found in scenario: #{echo_cut(item['type'])}"
           end
           if validation_error
-            Rails.logger.warn "[BreakEscape] inventory validation failed: #{validation_error}"
+            Rails.logger.warn "[BreakEscape] inventory validation failed: #{log_safe(validation_error, 160)}"
             return render json: { success: false, message: validation_error },
                          status: :unprocessable_entity
           end
@@ -1544,7 +1586,7 @@ module BreakEscape
                          status: :unprocessable_entity
           end
 
-          Rails.logger.info "[BreakEscape] Adding item to inventory: #{item['type']} / #{item['name']}"
+          Rails.logger.info "[BreakEscape] Adding item to inventory: #{log_safe(item['type'])} / #{log_safe(item['name'])}"
           # Store the server's copy, never the client's fields (M6): the key and
           # lockpick checks read opens_lock, scenarioData and type from it.
           # S7: a take or an NPC give stamps the facts the stored copy reveals; a declared grant does not
@@ -1592,7 +1634,7 @@ module BreakEscape
             end
           end
           @game.record_planted_item!(item['id'], used_on) if used_on.present?
-          @game.remove_inventory_item!(item['id'])
+          @game.remove_inventory_item!(item['id'], item.to_unsafe_h)
           render json: { success: true }
 
         when 'hide'
@@ -1628,14 +1670,18 @@ module BreakEscape
         else
           render json: { success: false, message: 'Invalid action' }, status: :bad_request
         end
+      rescue NoServerCopy => e
+        Rails.logger.error "[BreakEscape] Inventory add refused, no server copy: #{e.message}"
+        render json: { success: false, message: 'Item not found in scenario' },
+               status: :unprocessable_entity
       rescue ActiveRecord::RecordInvalid => e
         Rails.logger.error "[BreakEscape] Inventory save failed: #{e.message}"
-        render json: { success: false, message: "Failed to save inventory: #{e.message}" },
+        render json: { success: false, message: 'Failed to save inventory' },
                status: :unprocessable_entity
       rescue => e
         Rails.logger.error "[BreakEscape] Inventory error: #{e.class} - #{e.message}"
         Rails.logger.error e.backtrace.join("\n")
-        render json: { success: false, message: "Inventory error: #{e.message}" },
+        render json: { success: false, message: 'Inventory error' },
                status: :internal_server_error
       end
     end
@@ -2143,7 +2189,7 @@ module BreakEscape
       status = :no_content
       format_refusal = nil
       Game.transaction do
-        @game = Game.lock.select(*SYNC_STATE_COLUMNS).find(params[:id])
+        @game = Game.lock.select(*sync_state_columns).find(params[:id])
         authorize @game, :show? if defined?(Pundit)
         format_refusal = sync_format_refusal
         raise ActiveRecord::Rollback if format_refusal
@@ -2400,7 +2446,7 @@ module BreakEscape
       end
 
       case refusal
-      when :not_found then render json: { error: "Container not found: #{pc_id}" }, status: :not_found
+      when :not_found then render json: { error: "Container not found: #{echo_cut(pc_id)}" }, status: :not_found
       when :not_reachable then render json: { success: false, reason: 'not_reachable' }, status: :forbidden
       when :locked, :not_admin then render json: { success: false, reason: refusal.to_s }, status: :unprocessable_entity
       else render json: answer
@@ -2525,14 +2571,18 @@ module BreakEscape
         return render json: { success: false, error: 'Missing task_id' }, status: :bad_request
       end
 
-      # For submit_flags tasks, accept submittedFlags from request body for validation
-      # For collect_items tasks, accept currentCount from client (avoids inventory async race)
-      validation_data = params[:validation_data] || {}
+      # A fresh plain Hash, never the request's own parameters: nothing the client sends under
+      # validation_data reaches the validators. submittedFlags is read as before. currentCount is
+      # only a claim (the server counts collect tasks itself, Game#collect_refusal) and is passed
+      # only when it is an Integer or a string of one to six digits; a Float, array, hash or other
+      # string leaves the key absent.
+      validation_data = {}
       if params[:submittedFlags].present?
         validation_data[:submittedFlags] = params[:submittedFlags]
       end
-      if params[:currentCount].present?
-        validation_data[:currentCount] = params[:currentCount].to_i
+      claimed = params[:currentCount]
+      if claimed.is_a?(Integer) || (claimed.is_a?(String) && claimed.match?(/\A\d{1,6}\z/))
+        validation_data[:currentCount] = claimed.to_i
       end
 
       # trusted: false — this is the client route; a server-completed-only task (a gate's
@@ -2953,16 +3003,31 @@ module BreakEscape
     # keeps its limit; clone_card gets 8 KB (a saved card is at most 4 KB,
     # Game::MAX_SAVED_CARD_BYTES). PUT /sync_state keeps its own after-parse caps.
     CLONE_CARD_MAX_BODY_BYTES = 8 * 1024
+    # POST /inventory: one item per add or remove. No client sends more than one item today; the cap
+    # keeps headroom for the owner's constraint (round-2 pick 6: a player can hold over 100 items, so
+    # the size gate must clear a realistic 150-item body). Largest takeable item in any scenario: 5,311 bytes (sis03 coverage_decision_form); a
+    # typical text item is about 2.4 KB (m10 notes), so 150 of them are about 360 KB, and the widest
+    # fixed body is update_saved_cards (64 KB, Game::MAX_SAVED_CARDS_BYTES). 512 KB clears 150 typical
+    # items with margin and is half of nginx's 1 MB default (production sets no client_max_body_size),
+    # so the game answers 413 before nginx would. inventory_body_nginx_test pins both sides.
+    INVENTORY_MAX_BODY_BYTES = 512 * 1024
     OVERSIZED_BODY_LIMITS = {
       'npc_frustration' => NPC_FRUSTRATION_MAX_BYTES,
-      'clone_card' => CLONE_CARD_MAX_BODY_BYTES
+      'clone_card' => CLONE_CARD_MAX_BODY_BYTES,
+      'inventory' => INVENTORY_MAX_BODY_BYTES
     }.freeze
+    # A value echoed back in a response or error is cut to this many characters.
+    ECHO_MAX_CHARS = BreakEscape::NetworkAccess::ECHO_MAX_CHARS
+
+    def echo_cut(value)
+      BreakEscape::NetworkAccess.echo_cut(value)
+    end
 
     def refuse_oversized_body
       limit = OVERSIZED_BODY_LIMITS[action_name]
       return unless limit && request.content_length.to_i > limit
 
-      render json: { error: 'request too large' }, status: :payload_too_large
+      render json: { success: false, error: 'request too large', message: 'Request too large' }, status: :payload_too_large
     end
 
     def find_vm_launcher_room(scenario_data, vm_title)
@@ -2978,6 +3043,12 @@ module BreakEscape
 
     def set_game
       @game = Game.find(params[:id])
+      # Refuse a caller who may not see this game (GamePolicy#show?, which asks the host's
+      # can_play_game) before the format upgrade below can write to it. Every predicate an action
+      # under set_game authorises with is show? or show? and more, except new_session?, which is
+      # owner and the hook; an owner the hook allows passes show? too. So this refuses nobody the
+      # action would have let in; the policy (and the hook's answer) is cached for its authorize.
+      authorize @game, :show? if defined?(Pundit)
       # Step 7: bring the stored game up to the current format at load, under its row lock. A game
       # stored above current, or with an unreadable formatVersion, is refused before any other work.
       @game.ensure_current_format!
@@ -3017,13 +3088,35 @@ module BreakEscape
       raise ActiveRecord::RecordNotFound, "Game #{@game.id} is not in event #{event_id}"
     end
 
-    # What sync_state reads or writes. scenario_data is left out (it is fetched
-    # only for the rare paths that need it). Reading an attribute not listed
-    # here raises ActiveModel::MissingAttributeError; reload_persistence_test
-    # saves every section on this load to catch that. player_type / player_id
-    # are for the policy, updated_at for the save. The after_commit completion
-    # checks read saved_changes only, and nothing here changes their columns.
-    SYNC_STATE_COLUMNS = %i[id player_type player_id player_state updated_at].freeze
+    # What sync_state (and doom_tick) reads or writes. scenario_data is left out
+    # (60-150 KB; fetched only for the rare paths that need it). Reading an
+    # attribute not listed here raises ActiveModel::MissingAttributeError;
+    # reload_persistence_test saves every section on this load to catch that.
+    # player_type / player_id are for the policy, updated_at for the save. The
+    # after_commit completion checks read saved_changes only, and nothing here
+    # changes their columns. mission_id, status and the host's game_slot_id
+    # (sync_state_columns adds it when the column exists) are small keys for the
+    # host's can_play_game hook, so it can read game.mission, game.game_slot and
+    # game.status on the narrow row.
+    SYNC_STATE_COLUMNS = %i[id player_type player_id mission_id status player_state updated_at].freeze
+
+    def sync_state_columns
+      @sync_state_columns ||=
+        Game.column_names.include?('game_slot_id') ? SYNC_STATE_COLUMNS + [:game_slot_id] : SYNC_STATE_COLUMNS
+    end
+
+    # Off switch for the per-contact phone delta (PHONE_STATE_DELTA_SYNC plan 3.6). While true the
+    # bootstrap states a cursor per stored contact (savedPhoneSeq) and sync answers list the
+    # cursors they wrote (phoneSeq). With it false no page is ever given a cursor, so every page
+    # sends whole forms; the server still accepts both forms.
+    PHONE_DELTA_ANSWERS = true
+
+    # phoneSeq: the cursor of each contact this request wrote or matched. phoneResync: contacts whose
+    # delta was refused (their ids passed the id check; at most 64). Each key is omitted when empty.
+    def add_phone_delta_answer_fields(body)
+      body[:phoneSeq] = @phone_seq if PHONE_DELTA_ANSWERS && @phone_seq.present?
+      body[:phoneResync] = @phone_resync if @phone_resync.present?
+    end
 
     # A stale clientTs this much older than the stored one is accepted and
     # resets it. Wall-clock time is enough because a reload happens on one
@@ -3375,7 +3468,12 @@ module BreakEscape
 
       if params[:phoneState].respond_to?(:to_unsafe_h)
         phone = ring_filter_section('phoneState', params[:phoneState].to_unsafe_h, skip)
-        @not_saved << 'phoneState' if phone && @game.merge_phone_state!(phone) == false
+        if phone
+          @not_saved << 'phoneState' if @game.merge_phone_state!(phone) == false
+          result = @game.phone_sync_result
+          @phone_seq = result[:seq]
+          @phone_resync = result[:resync]
+        end
       end
 
       # mailState: each key replaces the saved message, thread or list whole, so
@@ -3835,12 +3933,12 @@ module BreakEscape
     def render_container_refusal(refusal, container_id, located)
       case refusal
       when :not_found
-        render_error("Container not found: #{container_id}", :not_found)
+        render_error("Container not found: #{echo_cut(container_id)}", :not_found)
       when :unreachable
         pc_id = located[:scope][:type] == 'resource' ? container_id : located[:scope][:id]
-        render json: { error: "PC not reachable: #{pc_id}", reason: 'unreachable' }, status: :forbidden
+        render json: { error: "PC not reachable: #{echo_cut(pc_id)}", reason: 'unreachable' }, status: :forbidden
       else
-        render_error("Container not unlocked: #{container_id}", :forbidden)
+        render_error("Container not unlocked: #{echo_cut(container_id)}", :forbidden)
       end
     end
 
@@ -3877,7 +3975,7 @@ module BreakEscape
       return render json: { error: 'Malformed from', reason: 'malformed' }, status: :bad_request if params.key?(:from) && params[:from].nil?
 
       info = @game.find_login_pc(container_id)
-      return render json: { error: "PC not reachable: #{container_id}", reason: 'unreachable' }, status: :forbidden unless info
+      return render json: { error: "PC not reachable: #{echo_cut(container_id)}", reason: 'unreachable' }, status: :forbidden unless info
 
       pc = info[:object]
       npc = @game.session_identity(pc['id'])
@@ -3887,10 +3985,10 @@ module BreakEscape
         # route (foothold, from, relay) keeps its answer: a remote sign-in there is honest, and a
         # foothold dropped by an unplug looks the same as a made-up one (R3 m1, left as is).
         unless honest_route_named? || @game.login_pc_reachable?(info)
-          return render_error("Container not found: #{container_id}", :not_found)
+          return render_error("Container not found: #{echo_cut(container_id)}", :not_found)
         end
 
-        return render json: { error: "Not signed in: #{container_id}", reason: 'no_session' }, status: :forbidden
+        return render json: { error: "Not signed in: #{echo_cut(container_id)}", reason: 'no_session' }, status: :forbidden
       end
 
       # Keyring K2 (plan 3.8): the route the request names, judged against the server's record
@@ -3905,9 +4003,9 @@ module BreakEscape
         # Keyring K5 (plan 10): a session token that has run out; the client says "{label} has expired."
         return render json: { error: 'Session token expired', reason: 'expired' }, status: :forbidden
       elsif refusal == 'no_session'
-        return render json: { error: "PC not reachable: #{container_id}", reason: 'no_session' }, status: :forbidden
+        return render json: { error: "PC not reachable: #{echo_cut(container_id)}", reason: 'no_session' }, status: :forbidden
       elsif refusal
-        return render json: { error: "PC not reachable: #{container_id}", reason: 'unreachable' }, status: :forbidden
+        return render json: { error: "PC not reachable: #{echo_cut(container_id)}", reason: 'unreachable' }, status: :forbidden
       end
 
       @game.settle_session_at_keyboard!(pc['id']) if route.nil?
@@ -4032,8 +4130,23 @@ module BreakEscape
       BreakEscape::ItemIdentity.held_in?(item, inventory)
     end
 
-    # Items that are always allowed in inventory (core game mechanics)
-    ALWAYS_ALLOWED_ITEMS = %w[notepad].freeze
+    # Raised when an add passed validation but there is no server copy to store. The action
+    # answers it as an invented item; nothing is stored.
+    class NoServerCopy < StandardError; end
+
+    # The one stored Notepad entry. The notepad is not a scenario item: the client asks for it
+    # (sendNotepadAddIfMissing) and the server stores this fixed copy, never the client's
+    # fields. Same fields as the client's notepadItemData(); nothing else is kept, so no lock
+    # reference, flag list, scenarioData or client text can ride in on it.
+    NOTEPAD_ITEM = {
+      'type' => BreakEscape::DeclaredGrants::NOTEPAD_TYPE,
+      'name' => 'Notepad',
+      'sprite' => 'notes5',
+      'takeable' => true,
+      'readable' => true,
+      'text' => 'Use this notepad to review your collected notes and observations.',
+      'observations' => 'A handy notepad for keeping track of important information.'
+    }.freeze
 
     # Cups of coffee or tea standing in a room are Tiled map decor, not scenario
     # objects, so they are never "found in the scenario". The client picks one up
@@ -4044,27 +4157,15 @@ module BreakEscape
       office-misc-cup5 coffee_cups1 mugs_tray1
     ].freeze
 
-    # Fields a client-built inventory item (notepad, decor cup) must not carry:
-    # lock references the key check reads, the lockType/PIN-cracker fields, the
-    # flag-station list, the card fields, and the authored-behaviour fields a
-    # client must not invent (a forged droppable would pass the player_drop check
-    # in Game#add_item_to_room!, a forged needsTag would feed an NPC need, a forged
-    # wearable would let POST wear put on a costume the scenario never offered).
-    # Single source with the model's FORGEABLE_LOCK_FIELDS, via
-    # ItemIdentity::FORGEABLE_ITEM_FIELDS, plus the whole scenarioData, which a
-    # client-built item has no business carrying (code review R1, m1).
-    # The clientAdded marker (ItemIdentity::CLIENT_ADDED_MARKER) is server-only: only
-    # Game#add_item_to_room! stamps it. A client must not set it on an item it builds
-    # (an always-allowed item reaches the non-Hash branch below with just this filter),
-    # so a security marker is never client-writable (code review R2, m2).
-    # owner names whose thing an item is (a Friendface phone's owner, since format 2); only the
-    # scenario sets it, so a client-built item could otherwise mint one (q35 review R1 m1). phoneOf
-    # stays listed so a tab still running pre-format-2 code cannot send the old name either.
-    CLIENT_ITEM_FORBIDDEN_FIELDS = (
-      BreakEscape::ItemIdentity::FORGEABLE_ITEM_FIELDS +
-      %w[scenarioData phoneOf owner] +
-      [BreakEscape::ItemIdentity::CLIENT_ADDED_MARKER]
-    ).freeze
+    # The hover name of each decor cup, by cup image: the same table as consumables.js
+    # DRINKABLE_CUPS (test/js/consumables.test.mjs keeps them in step). The server stores
+    # a decor cup from this, never from the name the client sent.
+    DECOR_CUP_NAMES = {
+      'office-misc-cup' => 'Cup of coffee', 'office-misc-cup2' => 'Mug of coffee',
+      'office-misc-cup3' => 'Mug of coffee', 'office-misc-cup4' => 'Glass of tea',
+      'office-misc-cup5' => 'Iced coffees', 'coffee_cups1' => 'Takeaway coffees',
+      'mugs_tray1' => 'Tray of coffee'
+    }.freeze
 
     # The revealsFacts ids of an item's stored copy (the same level the stamp reads).
     # The stored inventory copy an already-held add matches (Game#inventory_includes?'s rule), or the
@@ -4081,6 +4182,20 @@ module BreakEscape
       end || item
     end
 
+    # A client-supplied value as the log may show it: cut to 40 characters and inspected, so a
+    # newline cannot start a forged log line and a long value cannot flood the log.
+    # Strings are dumped (not inspected) so every non-ASCII character, including U+0085 and U+202E, is escaped.
+    def log_safe(value, limit = 40)
+      value.to_s[0, limit].dump
+    end
+
+    # What the log may say about a client's item: type and name, cut short. Never the whole item.
+    def loggable_item_summary(item)
+      return 'item=none' unless item.is_a?(ActionController::Parameters)
+
+      "item type=#{log_safe(item['type'])} name=#{log_safe(item['name'])}"
+    end
+
     def stored_item_fact_ids(item)
       return [] unless item.is_a?(Hash)
 
@@ -4094,10 +4209,11 @@ module BreakEscape
     # reference, a lockpick type or a flag list. A held container the player
     # has unlocked is stored unlocked, as the client would have sent it.
     def canonical_inventory_item(client_item)
+      return decor_cup_item(client_item) if @decor_cup
+
       source = @collectible_item
-      unless source.is_a?(Hash)
-        return client_item.except(*CLIENT_ITEM_FORBIDDEN_FIELDS)
-      end
+      # No server copy means no add: the client's own hash is never stored.
+      raise NoServerCopy, "no server copy for #{log_safe(client_item['type'])}" unless source.is_a?(Hash)
 
       copy = source.deep_dup
       # A declared grant's contents stay on the server, served from the held grant
@@ -4117,6 +4233,21 @@ module BreakEscape
       copy.delete('textWithheld')
       @game.send(:filter_requires_and_contents_recursive, copy)
       copy
+    end
+
+    # The stored copy of a verified map decor cup, built from the verified id and type and the
+    # scenario, with nothing else from the client: the client builds exactly these fields
+    # (core/rooms.js, the decor cup block) and re-reads them on reload (inventory.js
+    # playerInventory). The name comes from DECOR_CUP_NAMES and the observation line is the
+    # client's own wording, picked by the scenario's disableAttacks, so no client string is kept
+    # (no fingerprint, lock, key, evidence, scenarioData or nested field can ride in on a cup).
+    def decor_cup_item(client_item)
+      name = DECOR_CUP_NAMES.fetch(client_item['type'])
+      quiet = @game.scenario_data['disableAttacks'] == true
+      observations = "#{name}, still warm. " +
+                     (quiet ? 'Take it with you and drink it whenever you like.' : 'Take it with you; drinking it gives back a little health.')
+      { 'id' => client_item['id'], 'type' => client_item['type'], 'name' => name,
+        'decor' => true, 'takeable' => true, 'observations' => observations }
     end
 
     # Server trust S8: an NPC-held entry's gate is met, or it says koDrop and the NPC is KO'd
@@ -4151,12 +4282,13 @@ module BreakEscape
       @collectible_location = nil
       @collectible_item = nil
       @collectible_transfer = nil
+      @decor_cup = false
       item_type = item['type']
       # A key is addressed by the lock it opens; everything else by its id.
       item_id = BreakEscape::ItemIdentity.identity_candidates(item).first
       item_name = item['name']
 
-      Rails.logger.info "[BreakEscape] validate_item_collectible: type=#{item_type}, id=#{item_id}, name=#{item_name}"
+      Rails.logger.info "[BreakEscape] validate_item_collectible: type=#{log_safe(item_type)}, id=#{log_safe(item_id)}, name=#{log_safe(item_name)}"
 
       # From a sign-in desktop: only that PC's session decides (access model, section 6)
       return validate_login_item_collectible(item_type, item_id, item_name, source_pc_id, transfer) if source_pc_id.present?
@@ -4173,16 +4305,21 @@ module BreakEscape
         return nil
       end
 
-      # Always allow core game items like notepad
-      if ALWAYS_ALLOWED_ITEMS.include?(item_type)
-        Rails.logger.info "[BreakEscape] Item is always allowed: #{item_type}"
-        return nil
-      end
+      # The notepad never reaches here: the add action stores its fixed copy first.
 
-      # A room-map cup picked up as decor has no scenario entry to check
-      if item['decor'] == true && DECOR_CUP_TYPES.include?(item_type) && item['id'].present?
-        Rails.logger.info "[BreakEscape] Item is a room-map decor cup: #{item_type} / #{item['id']}"
-        return nil
+      # A room-map cup picked up as decor has no scenario entry to check, so the map is the check:
+      # the id must be a cup the client draws in a scenario room (Dispensers.decor_cup_room), and
+      # that room must be reached as the dispense endpoint reads it (player_reached_room?). An id
+      # naming an authored object, an invented id, or a cup in an unreached room falls through to
+      # the checks below and is refused as an item the scenario does not hold. A scenario with
+      # ambientConsumables false has no such cups either.
+      if item['decor'] == true
+        cup_room = BreakEscape::Dispensers.decor_cup_room(@game.scenario_data, item['id'], item_type, DECOR_CUP_TYPES)
+        if cup_room && @game.player_reached_room?(cup_room)
+          Rails.logger.info "[BreakEscape] Item is a room-map decor cup: #{log_safe(item_type)} / #{log_safe(item['id'])}"
+          @decor_cup = true
+          return nil
+        end
       end
 
       # Check if this is a starting item first (if so, skip all other checks)
@@ -4209,7 +4346,7 @@ module BreakEscape
         if grant
           @collectible_location = { type: 'grant', path: grant['path'] }
           @collectible_item = grant['item']
-          Rails.logger.info "[BreakEscape] Item is a declared grant: #{item_type} at #{grant['path']}"
+          Rails.logger.info "[BreakEscape] Item is a declared grant: #{log_safe(item_type)} at #{grant['path']}"
           return nil
         end
       end
@@ -4218,8 +4355,8 @@ module BreakEscape
       found_item_info = find_accessible_item(item_type, item_id, item_name, source_npc_id)
 
       unless found_item_info
-        error_msg = "Item not found in scenario: #{item_type}"
-        Rails.logger.warn "[BreakEscape] #{error_msg}"
+        error_msg = "Item not found in scenario: #{echo_cut(item_type)}"
+        Rails.logger.warn "[BreakEscape] #{log_safe(error_msg, 160)}"
         return error_msg
       end
 
@@ -4230,7 +4367,7 @@ module BreakEscape
 
       # Check if item is takeable
       unless found_item['takeable']
-        error_msg = "Item is not takeable: #{found_item['name']}"
+        error_msg = "Item is not takeable: #{echo_cut(found_item['name'])}"
         Rails.logger.warn "[BreakEscape] #{error_msg}"
         return error_msg
       end
@@ -4239,7 +4376,7 @@ module BreakEscape
       if location[:type] == 'container'
         container_id = location[:container_id]
         unless @game.player_state['unlockedObjects'].include?(container_id)
-          error_msg = "Container not unlocked: #{container_id}"
+          error_msg = "Container not unlocked: #{echo_cut(container_id)}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
@@ -4247,7 +4384,7 @@ module BreakEscape
         # unlock path refuses it (step_room_unreached?); an unlockedObjects entry alone does not reach it.
         resolved = @game.resolve_unlock_target(container_id)
         if resolved && @game.step_room_unreached?(resolved[:object], resolved[:path])
-          error_msg = "Container not reached: #{container_id}"
+          error_msg = "Container not reached: #{echo_cut(container_id)}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
@@ -4255,7 +4392,7 @@ module BreakEscape
         room_id = location[:room_id]
         room_info = @game.scenario_data['rooms'][room_id]
         if room_info && room_info['locked'] && !@game.player_state['unlockedRooms'].include?(room_id)
-          error_msg = "Room not unlocked: #{room_id}"
+          error_msg = "Room not unlocked: #{echo_cut(room_id)}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
@@ -4268,7 +4405,7 @@ module BreakEscape
         if location[:added] && BreakEscape::MfaModel::OWNER_BOUND_TYPES.include?(found_item['type']) && owner.is_a?(String) &&
            !Array(@game.player_state['droppedItems']).include?(found_item['id']) &&
            !@game.npc_room_drop_allowed?(owner, found_item)
-          error_msg = "NPC does not give this item: #{owner}"
+          error_msg = "NPC does not give this item: #{echo_cut(owner)}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
@@ -4281,11 +4418,11 @@ module BreakEscape
           # contact: encounter it here (the runner records the same on the client).
           if headless_email_record?(npc_id)
             # Review R2 n1: a gated give that the gate would refuse writes nothing (no encounter record)
-            return "Item not found in scenario: #{item_type}" unless npc_gate_open?(found_item, npc_id)
+            return "Item not found in scenario: #{echo_cut(item_type)}" unless npc_gate_open?(found_item, npc_id)
 
             @game.encounter_npc!(npc_id)
           else
-            error_msg = "NPC not encountered: #{npc_id}"
+            error_msg = "NPC not encountered: #{echo_cut(npc_id)}"
             Rails.logger.warn "[BreakEscape] #{error_msg}"
             return error_msg
           end
@@ -4298,7 +4435,7 @@ module BreakEscape
         # picked up from the local sprite once the KO has reached the server.
         if BreakEscape::MfaModel::OWNER_BOUND_TYPES.include?(found_item['type']) && !@game.npc_offers_item?(npc_id, found_item['type']) &&
            !@game.npc_defeated?(npc_id)
-          error_msg = "NPC does not give this item: #{npc_id}"
+          error_msg = "NPC does not give this item: #{echo_cut(npc_id)}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
@@ -4307,7 +4444,7 @@ module BreakEscape
         # entry also once the NPC is KO'd. Refused with the answer an item that is not there gets (no oracle).
         unless npc_gate_open?(found_item, npc_id)
           Rails.logger.warn "[BreakEscape] giveRequires unmet for #{npc_id}'s #{found_item['id']}"
-          return "Item not found in scenario: #{item_type}"
+          return "Item not found in scenario: #{echo_cut(item_type)}"
         end
       elsif location[:type] == 'flag_station'
         # A flag station's item is its reward for a flag: collectible only once
@@ -4316,13 +4453,13 @@ module BreakEscape
         # path is a re-collect, e.g. after the item was used up or removed.)
         flag_station_id = location[:flag_station_id]
         unless flag_station_item_earned?(location[:station], found_item)
-          error_msg = "Flag not submitted for this reward: #{flag_station_id}"
+          error_msg = "Flag not submitted for this reward: #{echo_cut(flag_station_id)}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
       end
 
-      Rails.logger.info "[BreakEscape] Item collection valid: #{item_type}"
+      Rails.logger.info "[BreakEscape] Item collection valid: #{log_safe(item_type)}"
       nil # No error
     end
 
@@ -4332,25 +4469,25 @@ module BreakEscape
     # above it is unlocked; 5. it is takeable; 6. its transfer allows Copy or Move.
     def validate_login_item_collectible(item_type, item_id, item_name, source_pc_id, transfer)
       info = @game.find_login_pc(source_pc_id)
-      return "Not a sign-in PC: #{source_pc_id}" unless info
+      return "Not a sign-in PC: #{echo_cut(source_pc_id)}" unless info
 
       pc = info[:object]
-      return "Not signed in: #{source_pc_id}" unless @game.session_identity(pc['id'])
+      return "Not signed in: #{echo_cut(source_pc_id)}" unless @game.session_identity(pc['id'])
 
       found = @game.find_login_item(pc) { |obj| BreakEscape::ItemIdentity.addressed_by?(obj, item_type, item_id, item_name) }
-      return "Item not found on this PC: #{item_type}" unless found
+      return "Item not found on this PC: #{echo_cut(item_type)}" unless found
 
       scope = found[:scope]
-      return "Not available to this session: #{item_type}" unless @game.scope_admitted_by_session?(scope, pc['id'])
+      return "Not available to this session: #{echo_cut(item_type)}" unless @game.scope_admitted_by_session?(scope, pc['id'])
 
       locked = found[:path].find { |container| container['locked'] && !@game.object_unlocked?(container['id']) }
-      return "Container not unlocked: #{locked['id']}" if locked
+      return "Container not unlocked: #{echo_cut(locked['id'])}" if locked
 
       file = found[:object]
-      return "Item is not takeable: #{file['name']}" unless file['takeable']
+      return "Item is not takeable: #{echo_cut(file['name'])}" unless file['takeable']
 
       choice = transfer.presence || 'move'
-      return "Invalid transfer: #{choice}" unless %w[copy move].include?(choice)
+      return "Invalid transfer: #{echo_cut(choice)}" unless %w[copy move].include?(choice)
 
       allowed = file['transfer'].presence || 'both'
       return "This file can only be #{allowed == 'copy' ? 'copied' : 'moved'}" unless allowed == 'both' || allowed == choice

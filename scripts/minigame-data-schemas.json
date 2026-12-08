@@ -452,7 +452,12 @@
     ],
     "optional": [
       "consoleTitle",
-      "keySlots"
+      "keySlots",
+      "headerLines",
+      "confirmNote",
+      "confirmBlockedWhen",
+      "changedMessage",
+      "placeholder"
     ]
   },
   "dual_auth": {

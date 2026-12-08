@@ -35,6 +35,14 @@ VAR route_quiet = false
 // memory and clears it; fight_was_reset picks his one wary line on the way back in.
 VAR terry_fight_reset = false
 VAR fight_was_reset = false
+// Slice 3 (B2.1-B2.2): he walks out to tell Sterling, radios her on a run, and comes
+// back to challenge a lie. The first three are scenario globals; lie_caught is local.
+VAR sterling_alerted = false // Synced scenario global
+VAR terry_to_sterling = false // Synced scenario global
+VAR victoria_fate = "" // Synced scenario global
+VAR guard_told_safetynet = false // Synced scenario global
+VAR sterling_gone = false // Synced scenario global (t3: a lie after she has left must not send him walking)
+VAR lie_caught = false
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -46,6 +54,12 @@ VAR fight_was_reset = false
 #speaker:npc
 { terry_fight_reset:
     -> fight_reset
+}
+{ sterling_alerted and terry_to_sterling and not guard_told_safetynet and not guard_hostile and not bribe_accepted and not lie_caught and mission_phase == "act2_infiltration":
+    ~ lie_caught = true
+    #display:guard-hostile
+    Terry Mott: You. She sent nobody. #delivery: hard and cold, the penny dropped, clipped and aggressive but not shouting Every word clearly enunciated, his South London accent and age kept.
+    -> trespass_warning
 }
 { guard_hostile:
     #display:guard-hostile
@@ -235,9 +249,19 @@ VAR fight_was_reset = false
         # influence_decreased
         Terry Mott: Funny. Ffion said notebook.
         // D4-9: the catch has teeth; he doesn't wave the story through.
-        Terry Mott: Notebook, files. Make your mind up. Get what you came for, and don't make me come looking.
-        ~ hub_quiet = true
-        -> hub
+        {
+        - victoria_fate == "" and not sterling_gone:
+            #set_global:terry_to_sterling:true
+            #set_global:guard_waved_on:true
+            Terry Mott: Notebook, files. I'll ask her myself.
+            ~ idle_quiet = true
+            #exit_conversation
+            -> guard_idle
+        - else:
+            Terry Mott: Notebook, files. Make your mind up. Get what you came for, and don't make me come looking.
+            ~ hub_quiet = true
+            -> hub
+        }
     - ffion_night_story == "sterling":
         ~ guard_influence = guard_influence + 10
         # influence_increased
@@ -250,7 +274,7 @@ VAR fight_was_reset = false
     - else:
         ~ guard_influence = guard_influence + 10
         # influence_increased
-        Terry Mott: Ms. Sterling mentioned a potential recruit... alright.
+        Terry Mott: Ms. Sterling told me nothing about it. Still, she keeps odd hours. Alright.
     }
     -> excuse_victoria
 * [Building maintenance, late shift. Checking the air con.]
@@ -314,6 +338,9 @@ Terry Mott: You got ID? Key card?
 
 === excuse_victoria ===
 #speaker:npc
+{ victoria_fate == "" and not sterling_gone:
+    #set_global:terry_to_sterling:true
+}
 Terry Mott: She does ring down at odd hours. Which files?
 * [Training programme enrolment forms. From her office.]
     ~ guard_influence = guard_influence + 10
@@ -322,18 +349,33 @@ Terry Mott: She does ring down at odd hours. Which files?
     { (not day_greeted or ffion_night_story == "sterling") and guard_detection_count == 0:
         ~ guard_suspicious = false
     }
-    Terry Mott: Don't make me come looking for you.
-    ~ hub_quiet = true
     #set_global:guard_lie_believed:true
-    -> hub
+    #set_global:guard_waved_on:true
+    { victoria_fate == "" and not sterling_gone:
+        Terry Mott: She's in tonight, as it happens. Conference room. I'll go and ask her which files. You stay right there.
+    - else:
+        Narrator: He tries her phone. It rings out.
+        Terry Mott: Not answering. Get your files and be quick about it.
+    }
+    ~ idle_quiet = true
+    #exit_conversation
+    -> guard_idle
 * [She didn't specify -- said I'd know them when I saw them. Confidential.]
     ~ guard_influence = guard_influence + 5
     # influence_increased
     ~ guard_suspicious = true
-    Terry Mott: Confidential, huh. Well, don't take too long.
-    ~ hub_quiet = true
     #set_global:guard_lie_believed:true
-    -> hub
+    #set_global:guard_waved_on:true
+    Terry Mott: Confidential, huh.
+    { victoria_fate == "" and not sterling_gone:
+        Terry Mott: She's in tonight, as it happens. Conference room. I'll go and ask her. You stay right there.
+    - else:
+        Narrator: He tries her phone. It rings out.
+        Terry Mott: Not answering. Get your files and be quick about it.
+    }
+    ~ idle_quiet = true
+    #exit_conversation
+    -> guard_idle
 
 === excuse_maintenance ===
 #speaker:npc
@@ -423,6 +465,10 @@ Narrator: You count five hundred into his hand.
 // Pass 4 (fix 6): he rings Sterling, whatever he promises. Victoria's night
 // opener and the debrief both read this.
 #set_global:guard_told_safetynet:true
+~ guard_told_safetynet = true
+{ victoria_fate == "" and not sterling_gone:
+    #set_global:terry_to_sterling:true
+}
 Terry Mott: SAFETYNET. Never heard of you. Is that meant to make me feel better?
 * [Here are my credentials. I need your cooperation -- people get hurt if this goes wrong.]
     ~ guard_influence = guard_influence + 30
@@ -460,8 +506,9 @@ Terry Mott: What do you need from me?
     Terry Mott: But she pays well, so I don't ask questions.
     -> coop_hub
 * [Have you noticed anything unusual? Strange visitors? Odd hours?]
-    Terry Mott: More late meetings lately. Last week, some bloke who didn't give a name and didn't want telling twice.
+    Terry Mott: More late meetings lately. Last week, some bloke who wouldn't give a name. Didn't like being asked.
     Terry Mott: And Ms. Sterling's had a packed bag under her desk since Tuesday. Didn't think anything of it till now.
+    Terry Mott: And Mr Foster's been sat in his office since this evening. Hasn't come out.
     ~ guard_influence = guard_influence + 5
     # influence_increased
     -> coop_hub
@@ -609,6 +656,10 @@ Terry Mott: I'm giving you one chance. Leave now, or I'm calling the police. #de
     -> guard_idle
 * [Try to run past the guard]
     Terry Mott: HEY! STOP! #delivery: a sudden full-throated shout, loud and harsh, startled and furious, each word barked Every word clearly enunciated, his South London accent and age kept.
+    { not sterling_alerted and victoria_fate == "" and not sterling_gone:
+        Terry Mott: Ms. Sterling, it's Terry. Someone's in the exec wing. #delivery: urgent and breathless into his phone, low and hurried, speaking while he moves Every word clearly enunciated, his South London accent and age kept.
+        #set_global:sterling_alerted:true
+    }
     #hostile:terry_mott
     ~ idle_quiet = true
     #exit_conversation
@@ -644,6 +695,10 @@ Narrator: The guard reaches for his radio.
     -> trespass_warning
 * [Run]
     Terry Mott: Oi! Get back here! #delivery: a loud angry shout, harsh and raised, bellowed as he gives chase Every word clearly enunciated, his South London accent and age kept.
+    { not sterling_alerted and victoria_fate == "" and not sterling_gone:
+        Terry Mott: Ms. Sterling, it's Terry. Someone's in the exec wing. #delivery: urgent and breathless into his phone, low and hurried, speaking while he moves Every word clearly enunciated, his South London accent and age kept.
+        #set_global:sterling_alerted:true
+    }
     #hostile:terry_mott
     ~ idle_quiet = true
     #exit_conversation
