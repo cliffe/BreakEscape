@@ -1248,7 +1248,7 @@
             },
             {
               "eventPattern": "workstation_owner_left:player_laptop",
-              "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === ''",
+              "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === '' && !globalVars.ca20_call_due",
               "onceOnly": true,
               "conversationMode": "person-chat",
               "targetKnot": "laptop_open",
@@ -1259,6 +1259,15 @@
               "condition": "value === true && !globalVars.ca20_cafe_done",
               "onceOnly": true,
               "bark": "Is that your phone going, love?"
+            },
+            {
+              "_comment": "Twin of the laptop_open mapping above for after Lorna's call: the validator's conditions take no || so '!call_due || call_ended' is two mappings. Appended last so eventMappings indexes stay put.",
+              "eventPattern": "workstation_owner_left:player_laptop",
+              "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === '' && globalVars.ca20_call_due === true && globalVars.ca20_call_ended === true",
+              "onceOnly": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "laptop_open",
+              "cooldown": 0
             }
           ]
         },
