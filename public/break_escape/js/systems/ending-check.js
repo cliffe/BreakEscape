@@ -635,13 +635,16 @@ function showCaConclusion(screen, deps = {}) {
     const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : '');
     const heading = str(screen?.title) || str(aimScreen?.title) || CA_HEADING;
     const body = episodeNoDebrief() ? str(screen?.body) : '';
+    // A debrief episode's body is blanked (the send-off showed in the question); it gets the recap instead.
+    let recap = null;
+    if (!episodeNoDebrief()) { try { recap = win()?.episodeEndRecap?.() || null; } catch (e) { recap = null; } }
     caScreenOpen = true;
     openModal([], () => {
         caScreenOpen = false;
         // X or Esc: the episode has ended; the panel keeps the way out. A reload replays this screen.
         if (!navigating) holdEnding(() => leaveCaEpisode(deps), { reason: CA_DONE });
     }, {
-        heading, body, end: returnLabelFor(screen), endId: CA_RETURN_ID, single: true,
+        heading, body, recap, end: returnLabelFor(screen), endId: CA_RETURN_ID, single: true,
         onPrimary: () => { leaveCaEpisode(deps); },
         blockClose: () => navigating
     });
@@ -853,6 +856,24 @@ function openModal(open, done, copy = null) {
         p.className = 'ending-check-intro game-confirm-message';
         p.textContent = displayDashes(more);
         content.appendChild(p);
+    }
+
+    // The CA recap (a debrief episode's end card): band headline, the score row, one habit line. textContent only.
+    if (copy?.recap) {
+        const r = copy.recap;
+        const box = doc.createElement('div');
+        box.className = 'ca-end-recap';
+        const add = (cls, text) => {
+            if (!text) return;
+            const p = doc.createElement('p');
+            p.className = cls;
+            p.textContent = displayDashes(text);
+            box.appendChild(p);
+        };
+        add('ca-end-recap-headline', r.headline);
+        if (Number.isFinite(r.percent)) add('ca-end-recap-score', `How much you read right: ${r.percent}%`);
+        add('ca-end-recap-habit', r.habit);
+        if (box.childNodes.length) content.appendChild(box);
     }
 
     // The intro already says they are optional, so a scenario's own "Optional:" lead-in is dropped
