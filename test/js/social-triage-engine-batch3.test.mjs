@@ -331,7 +331,7 @@ test('the CA-12 reception-desk sets show no phone wording on their visitor cards
         const start = txt.indexOf('"id": "e12_reception_desk"');
         assert.ok(start > 0, f);
         const set = txt.slice(start);
-        assert.match(set, /"kind": \{ "call": "Visitor" \}/, f);
+        assert.match(set, /"kind":\s*\{\s*"call":\s*"Visitor"\s*\}/, f); // whitespace-tolerant: the generator pretty-prints it over three lines
         assert.match(set, /"callHeading": "Visitor at reception"/, f);
         const calls = set.match(/"kind": "call",/g) || [];
         assert.equal(calls.length, 6, f);
