@@ -37,9 +37,15 @@ module BreakEscape
   # in any conversation, the NPC's own voice or none, and the endpoint accepts
   # it from any scenario story (TtsLineResolver#narrator_line_in_stories). The
   # batch walks only voiced hosts unless the scenario sets
-  # `"ttsNarrateUnvoicedStories": true`: then the stories of person NPCs with
-  # no voice are walked too, for their narrator lines only (eh_lodge, where
-  # the narrator tells every suspect conversation and the suspects are silent).
+  # `"ttsNarrateUnvoicedStories": true`: then the stories of person NPCs and
+  # start-room objects with no voice are walked too, for their narrator lines
+  # only (eh_lodge, where the narrator tells every suspect conversation and the
+  # suspects are silent). The endpoint's index (spoken_lines, delivered_lines)
+  # gains the same lines, so with the flag on it voices a narrator line's
+  # `#delivery:` note from such a story, as it does for voiced hosts (the
+  # scenario's own text; without the flag the line is accepted untagged). A
+  # bare `#speaker:narrator` tag is not read as the narrator here, flag or not.
+  # Top-level `npcs` are not walked, as for voiced hosts.
   class TtsLineExtractor
     # delivery: the line's `#delivery:` note (person-chat lines only), or nil.
     Entry = Struct.new(:npc_id, :text, :voice, :source, :path, :key, :delivery, keyword_init: true)
@@ -177,20 +183,24 @@ module BreakEscape
       end
     end
 
-    # Person NPCs with a story and no voice, walked for narrator lines only,
-    # when the scenario opts in (`ttsNarrateUnvoicedStories`). A story a voiced
-    # host already loads is left out: its lines are walked there.
+    # Person NPCs and start-room objects with a story and no voice, walked for
+    # narrator lines only, when the scenario opts in (`ttsNarrateUnvoicedStories`).
+    # A story a voiced person-chat host already loads is left out: its lines are
+    # walked there. A voiced phone host walks only its call knots, so a story it
+    # shares is still walked here.
     def narration_hosts
       @narration_hosts ||= begin
         list = []
         if scenario_data['ttsNarrateUnvoicedStories'] == true
-          voiced = hosts.map { |h| h['storyPath'] }
-          each_room_npc do |npc|
-            next unless npc['storyPath'] && !npc['voice'].is_a?(Hash) && npc['npcType'] != 'phone'
-            next if voiced.include?(npc['storyPath']) || list.any? { |h| h['storyPath'] == npc['storyPath'] }
+          walked = hosts.reject { |h| h['npcType'] == 'phone' }.map { |h| h['storyPath'] }
+          add = lambda do |npc|
+            next unless npc.is_a?(Hash) && npc['storyPath'] && !npc['voice'].is_a?(Hash) && npc['npcType'] != 'phone'
+            next if walked.include?(npc['storyPath']) || list.any? { |h| h['storyPath'] == npc['storyPath'] }
 
             list << npc
           end
+          each_room_npc(&add)
+          Array(scenario_data['startRoomObjects']).each(&add)
         end
         list
       end
@@ -586,7 +596,7 @@ module BreakEscape
         path = resolve_ink_path(story)
         [story, path && File.exist?(path) ? [File.mtime(path).to_f, File.size(path)] : nil]
       end
-      hosts_ids = hosts.map { |h| [h['id'], h['storyPath']] }
+      hosts_ids = (hosts + narration_hosts).map { |h| [h['id'], h['storyPath']] }
       outcomes = []
       each_pretext_outcome_line { |npc_id, text, _path| outcomes << [npc_id, text] }
       Digest::MD5.hexdigest(Marshal.dump([people, stories, hosts_ids, outcomes, @variables.to_a.sort_by { |k, _| k.to_s }]))

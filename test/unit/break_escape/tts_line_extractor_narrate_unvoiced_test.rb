@@ -65,7 +65,10 @@ module BreakEscape
 
     test 'keys include the narration clips, so tts:wasted keeps them' do
       ex = TtsLineExtractor.new('narrate_test', data(suspect), chatter: false)
-      key = TtsService.new.cache_key_for('She had not been in the bar.', NARRATOR['name'], NARRATOR['style'], NARRATOR['language'])
+      key = TtsService.new.cache_key_for('She looked at the door before she answered.', NARRATOR['name'], NARRATOR['style'], NARRATOR['language'])
+      assert_includes ex.keys, key
+      key = TtsService.new.cache_key_for('She had not been in the bar.', NARRATOR['name'], NARRATOR['style'], NARRATOR['language'],
+                                         'flatly, a beat late')
       assert_includes ex.keys, key
     end
 
@@ -73,6 +76,82 @@ module BreakEscape
       twin = suspect('id' => 'twin', 'storyPath' => DIR.join('handler.json').to_s)
       e = entries(handler, twin)
       assert_equal 1, e.count { |x| x.text == 'The line crackled.' }
+    end
+
+    # The endpoint path (review R1 minor 1): TtsLineResolver reads the cached extractor index.
+    def resolver(flag:)
+      TtsLineResolver.new(scenario_name: 'narrate_test', scenario_data: data(suspect, handler, flag: flag))
+    end
+
+    # The extractor reads only a Narrator: prefix as the narrator; a bare #speaker:narrator tag
+    # is not one (speaker_from_tags), so the flag adds no tag-only lines to the endpoint.
+    test 'endpoint: a tag-only #speaker:narrator line is not walked or accepted, flag or not' do
+      narrator = data(flag: true)['narrator']
+      [true, false].each do |flag|
+        r = resolver(flag: flag).resolve('narrator', narrator, 'The rain had not stopped all evening.')
+        assert_nil r.line
+        assert_equal :forbidden, r.status
+      end
+      refute_includes entries(suspect).map(&:text), 'The rain had not stopped all evening.'
+    end
+
+    test 'endpoint: a Narrator: line is accepted either way (narrator_line_in_stories); the flag adds its delivery note' do
+      narrator = data(flag: true)['narrator']
+      [true, false].each do |flag|
+        assert_equal 'She had not been in the bar.',
+                     resolver(flag: flag).resolve('narrator', narrator, 'She had not been in the bar.').line
+      end
+      on = TtsLineExtractor.cached('narrate_test', data(suspect, handler, flag: true))
+      assert_equal 'flatly, a beat late', on.delivery_for('narrator', 'She had not been in the bar.', 'flatly, a beat late')
+      off = TtsLineExtractor.cached('narrate_test', data(suspect, handler, flag: false))
+      assert_nil off.delivery_for('narrator', 'She had not been in the bar.', 'flatly, a beat late')
+    end
+
+    test "endpoint: the unvoiced NPC's own line is still not accepted as the narrator" do
+      narrator = data(flag: true)['narrator']
+      assert_nil resolver(flag: true).resolve('narrator', narrator, 'I was in the bar all night.').line
+    end
+
+    test 'the batch keys a narrator delivery note as person-chat sends it' do
+      e = entries(suspect).find { |x| x.text == 'She had not been in the bar.' }
+      assert_equal 'flatly, a beat late', e.delivery
+    end
+
+    # Review R1 minor 2: a voiced phone host walks only its call knots, so a story it shares
+    # with an unvoiced person NPC is still walked for that NPC's narration.
+    test 'a story shared with a voiced phone host is still walked for narration' do
+      phone = { 'id' => 'line', 'displayName' => 'Line', 'npcType' => 'phone', 'voice' => HANDLER,
+                'storyPath' => DIR.join('suspect.json').to_s, 'call' => [{ 'knot' => 'nowhere' }] }
+      e = entries(phone, suspect)
+      assert_includes e.map(&:text), 'She looked at the door before she answered.'
+    end
+
+    # Review R1 minor 3: start-room objects with a story and no voice are walked too.
+    test 'a start-room object with a story and no voice is walked for narration' do
+      d = data(flag: true)
+      d['startRoomObjects'] = [{ 'id' => 'statue', 'storyPath' => DIR.join('suspect.json').to_s }]
+      e = TtsLineExtractor.new('narrate_test', d, chatter: false).entries
+      assert_includes e.map(&:text), 'She looked at the door before she answered.'
+    end
+
+    # Review R1 minor 4: V6 (TtsOfficeLines) reads each_host_story_line and the person-chat keys.
+    test 'office lines: narration of an unvoiced story outside office knots is not office life' do
+      Dir.mktmpdir do |dir|
+        r = TtsOfficeLines.new('narrate_test', data(suspect, handler), cache_dir: dir).report
+        assert_empty r.voices.flat_map(&:clips)
+      end
+    end
+
+    test "office lines: an exchange knot in an unvoiced story counts its narrator lines as exchange" do
+      Dir.mktmpdir do |dir|
+        talker = suspect('exchanges' => [{ 'knot' => 'start', 'with' => 'handler' }])
+        clips = TtsOfficeLines.new('narrate_test', data(talker, handler), cache_dir: dir).report.voices.flat_map(&:clips)
+        mine = clips.select { |c| c.npc_id == 'narrator' }
+        assert_includes mine.map(&:text), 'She looked at the door before she answered.'
+        assert_equal ['exchange'], mine.map(&:kind).uniq
+        refute(mine.any?(&:shared), 'an exchange knot is office life, not the person-chat batch')
+        refute(mine.any?(&:cached))
+      end
     end
   end
 end
