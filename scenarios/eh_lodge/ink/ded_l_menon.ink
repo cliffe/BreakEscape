@@ -86,7 +86,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 + {menon_asked and lodge_got_cable and not menon_given and not deduction_favour_ded_l_menon and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [I've brought your cable.] -> menon_favour_done
 + {ded_l_menon_questions > 0 and not menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [You keep glancing at the door. Everything okay?] -> menon_worry
 + {menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [About the forum login.] -> menon_trust_ask
-+ {deduction_verdict_ded_l_menon == "" and not deduction_closed} [I know what you are.] -> menon_accuse
++ {deduction_verdict_ded_l_menon == "" and not deduction_closed} [I know what you are, Ravi. You're one of the circle.] -> menon_accuse
 + [I'll let you get on.] -> menon_leave
 
 === menon_talk_lecture ===

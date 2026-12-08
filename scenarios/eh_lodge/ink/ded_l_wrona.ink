@@ -82,7 +82,7 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 + {wrona_asked and lodge_got_tin and not wrona_given and not deduction_favour_ded_l_wrona and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [I've brought your tobacco tin.] -> wrona_favour_done
 + {ded_l_wrona_questions > 0 and not wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [You look like a man with something on his mind.] -> wrona_worry
 + {wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [About the harbour office.] -> wrona_trust_ask
-+ {deduction_verdict_ded_l_wrona == "" and not deduction_closed} [I know what you are.] -> wrona_accuse
++ {deduction_verdict_ded_l_wrona == "" and not deduction_closed} [I know what you are, Tomasz. You're one of the circle.] -> wrona_accuse
 + [I'll let you get back to your drink.] -> wrona_leave
 
 === wrona_talk_job ===

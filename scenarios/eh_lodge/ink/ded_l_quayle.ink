@@ -96,7 +96,7 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 + {quayle_asked and lodge_got_cane and not quayle_given and not deduction_favour_ded_l_quayle and not deduction_closed and deduction_verdict_ded_l_quayle != "guilty"} [I've brought your cane.] -> quayle_favour_done
 + {ded_l_quayle_questions > 0 and not quayle_worry and deduction_verdict_ded_l_quayle == "" and not deduction_closed} [You look as if the evening's weighing on you.] -> quayle_worry
 + {quayle_worry and deduction_verdict_ded_l_quayle == "" and not deduction_closed} [About your farewell.] -> quayle_trust_ask
-+ {deduction_verdict_ded_l_quayle == "" and not deduction_closed} [I know what you are.] -> quayle_accuse
++ {deduction_verdict_ded_l_quayle == "" and not deduction_closed} [I know what you are, Harriet. You're one of the circle.] -> quayle_accuse
 + [I'll let you get back to your book.] -> quayle_leave
 
 === quayle_talk_lecture ===
