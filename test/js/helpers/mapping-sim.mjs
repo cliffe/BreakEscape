@@ -69,7 +69,9 @@ export function holds(cond, ctx) {
     return cond.split('&&').every((t) => term(t, ctx));
 }
 
-export async function makeSim(scenario) {
+// opts.unloaded: NPC ids whose mappings are not listening (their room has not loaded since a reload).
+// opts.delays: a mapping with delayMs waits in sim.pending until sim.tick(), which re-checks its condition (as the engine does).
+export async function makeSim(scenario, opts = {}) {
     const dir = mkdtempSync(join(tmpdir(), 'mapsim-'));
     writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
     for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js', 'utils/desktop-app.js', 'systems/objectives-manager.js',
@@ -91,16 +93,34 @@ export async function makeSim(scenario) {
     const mgr = new ObjectivesManager({ on() {}, emit() {} });
     mgr.initialize(JSON.parse(JSON.stringify(scenario.objectives || [])));
 
-    const lists = npcsOf(scenario).map((n) => (n.eventMappings || []).map((m, i) => ({ npc: n.id, i, m })));
+    const lists = npcsOf(scenario).filter((n) => !(opts.unloaded || []).includes(n.id)).map((n) => (n.eventMappings || []).map((m, i) => ({ npc: n.id, i, m })));
     const used = new Set();
     const sim = {
-        globals, mgr, fired: [],
+        globals, mgr, fired: [], pending: [],
         open: () => E.openOptionalObjectives(mgr).map((o) => o.taskId),
         status: (id) => mgr.taskIndex[id]?.status,
         async set(key, value) {
             const prev = globals[key];
             globals[key] = value;
             if (prev !== value) await sim.fire(`global_variable_changed:${key}`, { value, name: key });
+        },
+        async apply(id, m) {
+            if (m.onceOnly || m.once) used.add(id);
+            sim.fired.push(id);
+            for (const [k, v] of Object.entries(m.setGlobal || {})) await sim.set(k, v);
+            // The engine reveals the task before the aim (npc-manager), so the aim is not announced twice.
+            for (const t of [].concat(m.unlockTask || [])) mgr.unlockTask(t);
+            for (const a of [].concat(m.unlockAim || [])) mgr.unlockAim(a);
+            for (const t of [].concat(m.completeTask || [])) await mgr.completeTask(t);
+            for (const t of [].concat(m.skipTask || [])) await mgr.skipTask(t);
+        },
+        // The delays are up: each waiting mapping checks its condition again, then fires.
+        async tick() {
+            const due = sim.pending.splice(0);
+            for (const p of due) {
+                if ((p.m.onceOnly || p.m.once) && used.has(p.id)) continue;
+                if (holds(p.m.condition, { data: p.data, globals })) await sim.apply(p.id, p.m);
+            }
         },
         async fire(pattern, data = {}) {
             for (const list of lists) {
@@ -109,14 +129,8 @@ export async function makeSim(scenario) {
                     const id = `${npc}#${i}`;
                     if ((m.onceOnly || m.once) && used.has(id)) continue;
                     if (!holds(m.condition, { data, globals })) continue;
-                    if (m.onceOnly || m.once) used.add(id);
-                    sim.fired.push(id);
-                    for (const [k, v] of Object.entries(m.setGlobal || {})) await sim.set(k, v);
-                    // The engine reveals the task before the aim (npc-manager), so the aim is not announced twice.
-                    for (const t of [].concat(m.unlockTask || [])) mgr.unlockTask(t);
-                    for (const a of [].concat(m.unlockAim || [])) mgr.unlockAim(a);
-                    for (const t of [].concat(m.completeTask || [])) await mgr.completeTask(t);
-                    for (const t of [].concat(m.skipTask || [])) await mgr.skipTask(t);
+                    if (opts.delays && m.delayMs > 0) { sim.pending.push({ id, npc, i, m, data }); continue; }
+                    await sim.apply(id, m);
                 }
             }
         },
