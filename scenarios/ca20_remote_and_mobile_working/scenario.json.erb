@@ -1297,10 +1297,34 @@
               "cooldown": 0
             },
             {
+              "_comment": "Moved to Zainab Hussain in this commit; neutralised here so the landed mapping index stays put (the condition can never be true). Original: The call ended and the player had already settled the laptop (locked it or took it): nothing left to offer, release the hold. Two mappings (no || in conditions) that exclude the chat mapping above.",
+              "eventPattern": "global_variable_changed:ca20_call_ended",
+              "condition": "globalVars.ca20_moved_never === true",
+              "fireOnlyWhenLoaded": true,
+              "setGlobal": { "ca20_laptop_hold": false },
+              "cooldown": 0
+            },
+            {
+              "_comment": "Moved to Zainab Hussain in this commit; neutralised here so the landed mapping index stays put (the condition can never be true). ",
+              "eventPattern": "global_variable_changed:ca20_call_ended",
+              "condition": "globalVars.ca20_moved_never === true",
+              "fireOnlyWhenLoaded": true,
+              "setGlobal": { "ca20_laptop_hold": false },
+              "cooldown": 0
+            },
+            {
               "_comment": "Kofi's laptop_open chat has closed (answered or closed with X): release the hold.",
               "eventPattern": "conversation_closed:cafe_barista",
               "condition": "globalVars.ca20_laptop_hold === true && globalVars.ca20_laptop_offered === true && globalVars.ca20_call_ended === true",
               "setGlobal": { "ca20_laptop_hold": false },
+              "cooldown": 0
+            },
+            {
+              "_comment": "Moved to Zainab Hussain in this commit; neutralised here so the landed mapping index stays put (the condition can never be true). Original: Hold released: close the café day if everything else is already done (the same test as the cafe_done mappings in the training-room block).",
+              "eventPattern": "global_variable_changed:ca20_laptop_hold",
+              "condition": "globalVars.ca20_moved_never === true",
+              "fireOnlyWhenLoaded": true,
+              "setGlobal": { "ca20_cafe_done": true },
               "cooldown": 0
             }
           ]

@@ -144,7 +144,8 @@ test('the delayed release does nothing when Kofi did open the chat, and the chat
 });
 
 test('the moved release mappings no longer need fireOnlyWhenLoaded; only the chat (it needs Kofi) keeps it', { skip }, () => {
-    const all = npcsOf(scenario).flatMap((n) => (n.eventMappings || []).map((m) => ({ n: n.id, m })));
+    // Kofi keeps neutralised placeholders at his landed indices (condition can never be true); ignore those.
+    const all = npcsOf(scenario).flatMap((n) => (n.eventMappings || []).map((m) => ({ n: n.id, m }))).filter(({ m }) => !String(m.condition || '').includes('ca20_moved_never'));
     const holdFalse = all.filter(({ m }) => m.setGlobal && m.setGlobal.ca20_laptop_hold === false);
     assert.ok(holdFalse.some(({ n }) => n === 'zainab_hussain'));
     for (const { n, m } of holdFalse.filter(({ n }) => n === 'zainab_hussain')) assert.notEqual(m.fireOnlyWhenLoaded, true, m.eventPattern);
