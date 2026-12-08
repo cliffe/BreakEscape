@@ -244,7 +244,7 @@ test('cutscene ink: over every verdict and favour combination the cause lines ar
         }
         if (a) want.push("Narrator: Professor Harriet Quayle's cane, fetched.");
         if (b) want.push("Narrator: Delphine Oduya's umbrella, fetched.");
-        assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', 'Narrator: Dagon has fed on every mistake tonight:', ...want, "Handler: It's fed. That's it, then. Get out before the sea comes up those stairs."]);
+        assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', 'Narrator: By then Dagon had fed on every mistake of the night:', ...want, "Handler: It's fed. That's it, then. Get out before the sea comes up those stairs."]);
         // the first line opens the chat (the 45 s fallback stands down); lodge_lost and the exit come on the tags-only step after the last line
         assert.ok(tags.includes('0:set_global:lodge_fed_chat_open:true'), tags.join(' | '));
         assert.deepEqual(tags.filter((t) => /lodge_lost|exit_conversation/.test(t)), ['end:set_global:lodge_lost:true', 'end:exit_conversation']);
@@ -260,10 +260,10 @@ test('suspect parity: the cult penalty\'s shared lines are identical across the 
     const FIRST = { quayle: 'Harriet', menon: 'Ravi', oduya: 'Delphine', wrona: 'Tomasz', hargreaves: 'Mei Lin' };
     const norm = (s, id) => s.split(NAMES[`ded_l_${id}`]).join('<Name>').split(FIRST[id]).join('<First>').replace(/\b(her|him|she|he|She|He|his)\b/g, '<p>');
     const lines = (id) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8').split('\n')
-        .filter((l) => /^\s*Narrator: .*(weighs below|harder than for a wrong name|jumps over a foot|a foot and a half)/.test(l)).map((l) => norm(l.trim(), id));
+        .filter((l) => /^\s*Narrator: .*(weighed as much as|harder than for a wrong name|leapt over a foot|a foot and a half)/.test(l)).map((l) => norm(l.trim(), id));
     const base = lines('quayle');
     assert.equal(base.length, 4);
-    assert.ok(base.includes('Narrator: Think before you fetch it. A favor for one of the circle weighs below as much as a wrong name.'));
+    assert.ok(base.includes('Narrator: A word, before you fetched it: below, a favor for one of the circle weighed as much as a wrong name.'));
     for (const id of ['menon', 'oduya', 'wrona', 'hargreaves']) assert.deepEqual(lines(id), base, id);
     // the warning now shows at every ask, not only the first
     for (const id of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {

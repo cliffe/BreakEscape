@@ -124,7 +124,7 @@ Prof. Harriet Quayle: And this was a seamen's chapel. One feels obliged to keep 
 { ded_l_quayle_wary:
     Prof. Harriet Quayle: You do pry. Very well, since it seems to matter to you. #delivery: cool
 }
-Narrator: She rolls back her cuff. A small blue wave is inked on the inside of her wrist. #grant_fact:lodge_quayle_have_1
+Narrator: She rolled back her cuff. A small blue wave was inked on the inside of her wrist. #grant_fact:lodge_quayle_have_1
 ~ se_intel_lodge_quayle_have_1 = true
 Prof. Harriet Quayle: We all had our wilder years. Mine simply left a mark.
 -> hub.topics
@@ -152,23 +152,23 @@ Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinc
     Prof. Harriet Quayle: Bring it here, would you? The chair of the Society does not wait on her own cloakroom.
 }
 ~ lodge_favour_warned = true
-Narrator: Think before you fetch it. A favor for one of the circle weighs below as much as a wrong name.
+Narrator: A word, before you fetched it: below, a favor for one of the circle weighed as much as a wrong name.
 -> hub.topics
 
 === quayle_favour_done ===
 // F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: Give Harriet her cane?
+Narrator: That left the question of whether Harriet got her cane back.
 + [Not yet.] -> quayle_not_yet
 + [Give it to her.] -> quayle_favour_give
 
 === quayle_favour_give ===
 ~ quayle_given = true
-Narrator: You hand her the cane. #deduction_favour
+Narrator: You handed her the cane. #deduction_favour
 Prof. Harriet Quayle: Thank you. One good turn deserves another, so here it is.
 #give_item:id_badge:lodge_keepsake_quayle
 Prof. Harriet Quayle: And take this, a Society badge. Every new member should have one.
 { deduction_verdict_ded_l_quayle == "" and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
-    Narrator: A favor is only a favor. Your call on her is still open.
+    Narrator: It was a favor, nothing more. Your call on her was still open.
 }
 -> hub.topics
 
@@ -183,16 +183,16 @@ Prof. Harriet Quayle: Eleven years, and I'd rather not leave to silence. A kind 
 
 === quayle_trust_confirm ===
 { doom_threshold_rite:
-    Narrator: Vouching is your call on Harriet, and it's final. If she's one of the circle, she walks into it, and the circle has one more voice. The water can't rise any higher.
+    Narrator: Vouching for Harriet was final. Were she one of them, she would walk into the circle and give it one more voice. The water could go no higher.
 - else:
-    Narrator: Vouching is your call on Harriet, and it's final. If she's one of the circle, she walks into it, and the tide comes in harder than for a wrong name.
+    Narrator: Vouching for Harriet was final. Were she one of them, she would walk into the circle, and the tide would come in harder than for a wrong name.
 }
 + [Not yet.] -> quayle_not_yet
 + [Vouch for her.] -> quayle_trust_go
 
 === quayle_trust_go ===
 ~ temp tide_capped = doom_threshold_rite
-Narrator: You tell her you'll back her, in front of anyone. #verdict:trust
+Narrator: You told her you would back her, in front of anyone. #verdict:trust
 {
 - deduction_outcome_ded_l_quayle == "right_clear":
     Prof. Harriet Quayle: Thank you. It's a long time since anyone took my side without being asked twice.
@@ -203,14 +203,14 @@ Narrator: You tell her you'll back her, in front of anyone. #verdict:trust
 }
 {
 - deduction_outcome_ded_l_quayle == "right_clear":
-    Narrator: Professor Harriet Quayle is not one of the circle. The water draws back a little.
+    Narrator: Professor Harriet Quayle was not one of the circle. Somewhere below, the water drew back a little. The fog, for its part, stayed put.
 - deduction_outcome_ded_l_quayle == "missed_guilty" and tide_capped:
-    Narrator: Professor Harriet Quayle is one of the circle, and you've just vouched for her. The water can't rise any higher, but the circle has one more voice.
+    Narrator: Professor Harriet Quayle was one of the circle, and you had just vouched for her. The sea could rise no further, but the circle had gained a voice.
 - deduction_outcome_ded_l_quayle == "missed_guilty":
-    Narrator: Professor Harriet Quayle is one of the circle, and you've just vouched for her. The tide jumps a foot and a half.
+    Narrator: Professor Harriet Quayle was one of the circle, and you had just vouched for her. The tide jumped a foot and a half.
 }
 { deduction_outcome_ded_l_quayle == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: Getting every call right is off the table now. The rest still count.
+    Narrator: From that moment, getting every call right was off the table. The rest still counted. I have lost a perfect night or two myself.
 }
 -> hub.topics
 
@@ -220,9 +220,9 @@ Prof. Harriet Quayle: Of course. Take your time. The tide always does.
 
 === quayle_accuse ===
 { doom_threshold_rite:
-    Narrator: Name Harriet as one of the circle, to her face? It's final. The water can't rise any higher, but if you're wrong, the circle will hear of it.
+    Narrator: Naming Harriet as one of the circle, to her face, would be final. The tide stood at its height, but a wrong name would still reach the circle.
 - else:
-    Narrator: Name Harriet as one of the circle, to her face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
+    Narrator: Naming Harriet as one of the circle, to her face, would be final. If you were wrong, the circle would hear, and the tide would come in hard.
 }
 + [Not yet.] -> quayle_accuse_off
 + [Say it.] -> quayle_accuse_go
@@ -233,7 +233,7 @@ Prof. Harriet Quayle: Do finish your sentences, or don't start them. #delivery: 
 
 === quayle_accuse_go ===
 ~ temp tide_capped = doom_threshold_rite
-Narrator: You tell her what you've found. #verdict:accuse
+Narrator: You told her what you had found. #verdict:accuse
 {
 - deduction_outcome_ded_l_quayle == "right_guilty":
     Prof. Harriet Quayle: Clever. Rather late, but clever. Father Dagon keeps his own appointments. #delivery: quiet, unbothered
@@ -244,14 +244,14 @@ Narrator: You tell her what you've found. #verdict:accuse
 }
 {
 - deduction_outcome_ded_l_quayle == "right_guilty":
-    Narrator: Professor Harriet Quayle is one of the circle. One fewer voice at the rite. She won't help you again.
+    Narrator: Professor Harriet Quayle was one of the circle. One fewer voice at the rite. She would not help you again, which, to be fair, was mutual.
 - deduction_outcome_ded_l_quayle == "wrong_guilty" and tide_capped:
-    Narrator: Professor Harriet Quayle was never one of them. The water can't rise any higher, but the circle has heard. She won't help you again.
+    Narrator: Professor Harriet Quayle was never one of them. The sea had no higher to climb, but the circle had heard. She never helped you again.
 - deduction_outcome_ded_l_quayle == "wrong_guilty":
-    Narrator: Professor Harriet Quayle was never one of them. The circle has heard, and the tide jumps over a foot. She won't help you again.
+    Narrator: Professor Harriet Quayle was never one of them. The circle heard, and the tide leapt over a foot. She would have nothing more to do with you.
 }
 { deduction_outcome_ded_l_quayle == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: Getting every call right is off the table now. The rest still count.
+    Narrator: That ended any hope of a flawless night. The other calls still mattered.
 }
 Prof. Harriet Quayle: Good evening. #exit_conversation
 -> hub.topics

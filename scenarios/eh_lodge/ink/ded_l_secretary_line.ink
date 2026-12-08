@@ -126,5 +126,5 @@ No bother. Night, now.
 === no_answer ===
 // lint: call-knot
 // Narration, so TTS leaves it unspoken (dialog R1 F1). The line rings out while the desk is wary (lodge_desk_wary: call.when false; a trigger clears the flag when the player changes room). The call entry's `unavailable` names this knot (LODGE_REDRESS_PLAN T0, S0d).
-Narrator: The line rings and rings. Nobody picks up. #exit_conversation
+Narrator: The line rang on and on into the fog. Nobody picked up. #exit_conversation
 -> DONE

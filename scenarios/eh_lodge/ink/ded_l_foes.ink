@@ -50,7 +50,7 @@ Father Dagon: ...I am here. #exit_conversation
 
 === fed ===
 Father Dagon in full flood: ...every one of you... mine... #set_global:lodge_fed_chat_open:true
-Narrator: Dagon has fed on every mistake tonight:
+Narrator: By then Dagon had fed on every mistake of the night:
 {
 - deduction_outcome_ded_l_quayle == "wrong_guilty":
     Narrator: Professor Harriet Quayle, named for nothing.

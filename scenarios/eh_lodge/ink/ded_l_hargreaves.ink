@@ -115,7 +115,7 @@ Mei Lin Hargreaves: I took a photo. Then I ran. Very scholarly of me. #delivery:
 { ded_l_hargreaves_wary:
     Mei Lin Hargreaves: I suppose so. Just don't touch, okay? #delivery: hesitant
 }
-Narrator: She slides a photocopy across: a leaf of the Codex, its margins crowded with her notes. #grant_fact:lodge_hargreaves_have_1
+Narrator: She slid a photocopy across: a leaf of the Codex, its margins crowded with her notes. #grant_fact:lodge_hargreaves_have_1
 ~ se_intel_lodge_hargreaves_have_1 = true
 Mei Lin Hargreaves: It's only a copy, not the real thing. Please don't tell anyone where I copied it.
 -> hub.topics
@@ -143,23 +143,23 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
     Mei Lin Hargreaves: Could you get it back for me? Three weeks of work, and I'm too embarrassed to ask Gwen.
 }
 ~ lodge_favour_warned = true
-Narrator: Think before you fetch it. A favor for one of the circle weighs below as much as a wrong name.
+Narrator: A word, before you fetched it: below, a favor for one of the circle weighed as much as a wrong name.
 -> hub.topics
 
 === hargreaves_favour_done ===
 // F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: Give Mei Lin her notebook?
+Narrator: That left the question of whether Mei Lin got her notebook back.
 + [Not yet.] -> hargreaves_not_yet
 + [Give it to her.] -> hargreaves_favour_give
 
 === hargreaves_favour_give ===
 ~ hargreaves_given = true
-Narrator: You hand her the notebook. #deduction_favour
+Narrator: You handed her the notebook. #deduction_favour
 Mei Lin Hargreaves: You absolute star. My transcriptions! Okay, I owe you.
 #give_item:key-ring:lodge_ward_charm
 Mei Lin Hargreaves: And this is for luck, my grandmother's charm. It's only a keepsake, but it's my favourite.
 { deduction_verdict_ded_l_hargreaves == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona:
-    Narrator: A favor is only a favor. Your call on her is still open.
+    Narrator: It was a favor, nothing more. Your call on her was still open.
 }
 -> hub.topics
 
@@ -174,16 +174,16 @@ Mei Lin Hargreaves: If she asks, could you tell her I'm a proper researcher? I r
 
 === hargreaves_trust_confirm ===
 { doom_threshold_rite:
-    Narrator: Vouching is your call on Mei Lin, and it's final. If she's one of the circle, she walks into it, and the circle has one more voice. The water can't rise any higher.
+    Narrator: Vouching for Mei Lin was final. Were she one of them, she would walk into the circle and give it one more voice. The water could go no higher.
 - else:
-    Narrator: Vouching is your call on Mei Lin, and it's final. If she's one of the circle, she walks into it, and the tide comes in harder than for a wrong name.
+    Narrator: Vouching for Mei Lin was final. Were she one of them, she would walk into the circle, and the tide would come in harder than for a wrong name.
 }
 + [Not yet.] -> hargreaves_not_yet
 + [Vouch for her.] -> hargreaves_trust_go
 
 === hargreaves_trust_go ===
 ~ temp tide_capped = doom_threshold_rite
-Narrator: You tell her you'll vouch for her with Siobhan. #verdict:trust
+Narrator: You told her you would vouch for her with Siobhan. #verdict:trust
 {
 - deduction_outcome_ded_l_hargreaves == "right_clear":
     Mei Lin Hargreaves: Thank you! Honestly. I'll put you in my acknowledgements. Page one.
@@ -194,14 +194,14 @@ Narrator: You tell her you'll vouch for her with Siobhan. #verdict:trust
 }
 {
 - deduction_outcome_ded_l_hargreaves == "right_clear":
-    Narrator: Mei Lin Hargreaves is not one of the circle. The water draws back a little.
+    Narrator: Mei Lin Hargreaves was not one of the circle. Somewhere below, the water drew back a little. The fog, for its part, stayed put.
 - deduction_outcome_ded_l_hargreaves == "missed_guilty" and tide_capped:
-    Narrator: Mei Lin Hargreaves is one of the circle, and you've just vouched for her. The water can't rise any higher, but the circle has one more voice.
+    Narrator: Mei Lin Hargreaves was one of the circle, and you had just vouched for her. The sea could rise no further, but the circle had gained a voice.
 - deduction_outcome_ded_l_hargreaves == "missed_guilty":
-    Narrator: Mei Lin Hargreaves is one of the circle, and you've just vouched for her. The tide jumps a foot and a half.
+    Narrator: Mei Lin Hargreaves was one of the circle, and you had just vouched for her. The tide jumped a foot and a half.
 }
 { deduction_outcome_ded_l_hargreaves == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: Getting every call right is off the table now. The rest still count.
+    Narrator: From that moment, getting every call right was off the table. The rest still counted. I have lost a perfect night or two myself.
 }
 -> hub.topics
 
@@ -211,9 +211,9 @@ Mei Lin Hargreaves: That's fine! I'm used to waiting. Peer review takes years.
 
 === hargreaves_accuse ===
 { doom_threshold_rite:
-    Narrator: Name Mei Lin as one of the circle, to her face? It's final. The water can't rise any higher, but if you're wrong, the circle will hear of it.
+    Narrator: Naming Mei Lin as one of the circle, to her face, would be final. The tide stood at its height, but a wrong name would still reach the circle.
 - else:
-    Narrator: Name Mei Lin as one of the circle, to her face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
+    Narrator: Naming Mei Lin as one of the circle, to her face, would be final. If you were wrong, the circle would hear, and the tide would come in hard.
 }
 + [Not yet.] -> hargreaves_accuse_off
 + [Say it.] -> hargreaves_accuse_go
@@ -224,7 +224,7 @@ Mei Lin Hargreaves: What I am? A PhD student. Is that bad? #delivery: rattled
 
 === hargreaves_accuse_go ===
 ~ temp tide_capped = doom_threshold_rite
-Narrator: You tell her what you've found. #verdict:accuse
+Narrator: You told her what you had found. #verdict:accuse
 {
 - deduction_outcome_ded_l_hargreaves == "right_guilty":
     Mei Lin Hargreaves: Oh. Well done. You'd have made a good folklorist. It won't matter. #delivery: quiet, unsettlingly calm
@@ -235,14 +235,14 @@ Narrator: You tell her what you've found. #verdict:accuse
 }
 {
 - deduction_outcome_ded_l_hargreaves == "right_guilty":
-    Narrator: Mei Lin Hargreaves is one of the circle. One fewer voice at the rite. She won't help you again.
+    Narrator: Mei Lin Hargreaves was one of the circle. One fewer voice at the rite. She would not help you again, which, to be fair, was mutual.
 - deduction_outcome_ded_l_hargreaves == "wrong_guilty" and tide_capped:
-    Narrator: Mei Lin Hargreaves was never one of them. The water can't rise any higher, but the circle has heard. She won't help you again.
+    Narrator: Mei Lin Hargreaves was never one of them. The sea had no higher to climb, but the circle had heard. She never helped you again.
 - deduction_outcome_ded_l_hargreaves == "wrong_guilty":
-    Narrator: Mei Lin Hargreaves was never one of them. The circle has heard, and the tide jumps over a foot. She won't help you again.
+    Narrator: Mei Lin Hargreaves was never one of them. The circle heard, and the tide leapt over a foot. She would have nothing more to do with you.
 }
 { deduction_outcome_ded_l_hargreaves == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: Getting every call right is off the table now. The rest still count.
+    Narrator: That ended any hope of a flawless night. The other calls still mattered.
 }
 Mei Lin Hargreaves: Please just leave me alone. #exit_conversation
 -> hub.topics
