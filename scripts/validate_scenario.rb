@@ -3986,6 +3986,9 @@ def check_common_issues(json_data, valid_item_types = nil)
     item['contents']&.each_with_index { |c, i| check_item_type.call(c, "#{item_path}/contents[#{i}]", true) }
     item['itemsHeld']&.each_with_index { |c, i| check_item_type.call(c, "#{item_path}/itemsHeld[#{i}]") }
   end
+  if json_data.is_a?(Hash) && json_data.key?('ttsScenario')
+    issues << "❌ ERROR: 'ttsScenario' is a tooling-only key (tools/playtest/swap-scenario-game.rb stamps it on swapped test games); a scenario must not author it. Remove it."
+  end
   start_room_id = json_data['startRoom']
   if json_data.dig('player', 'startRoom')
     issues << "❌ ERROR: 'startRoom' must be a top-level field, not nested under 'player'. Move it to the top level and remove player.startRoom."

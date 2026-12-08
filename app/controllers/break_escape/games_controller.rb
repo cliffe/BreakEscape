@@ -818,7 +818,7 @@ module BreakEscape
       # zero-width or bidi marks) can't add words to a clip or replace the clip
       # every player hears. An NPC voices only its own lines (TtsLineResolver).
       resolved = TtsLineResolver.new(
-        scenario_name: @game.mission&.name,
+        scenario_name: tts_scenario_name,
         scenario_data: tts_scenario_data,
         story_file: method(:resolve_and_compile_ink),
         player_name: tts_player_name
@@ -836,8 +836,9 @@ module BreakEscape
       # Voice from the scenario as it is now, so games started before a voice was
       # restyled still hit the regenerated cache. The snapshot is the fallback.
       snapshot_voice = voice_config
-      voice_config = @game.mission&.current_voice_configs&.dig(npc_id) || snapshot_voice
-      scenario_name = @game.mission&.name
+      # A swapped test game (tts_swapped?) has no template of its own: the game's own voices stand.
+      voice_config = (tts_swapped? ? nil : @game.mission&.current_voice_configs&.dig(npc_id)) || snapshot_voice
+      scenario_name = tts_scenario_name
 
       # A clip on the current model, else one from the previous model (missions
       # not yet regenerated), else generate. Old clips are served before
@@ -4798,7 +4799,20 @@ module BreakEscape
     # The game's scenario for the /tts line checks: rooms in the template's order,
     # which the jsonb column does not keep (TtsLineResolver.in_template_order).
     def tts_scenario_data
-      @tts_scenario_data ||= TtsLineResolver.in_template_order(@game.scenario_data, @game.mission&.template_room_order)
+      @tts_scenario_data ||= TtsLineResolver.in_template_order(@game.scenario_data, tts_swapped? ? nil : @game.mission&.template_room_order)
+    end
+
+    # The folder name clips are cached under: the mission's, or for a swapped test game
+    # the swapped scenario's (TtsService.scenario_folder checks the stored value).
+    # Memoised: one answer per request, whatever the filesystem does meanwhile.
+    def tts_scenario_name
+      return @tts_scenario_name if defined?(@tts_scenario_name)
+
+      @tts_scenario_name = TtsService.scenario_folder(@game.mission&.name, @game.scenario_data)
+    end
+
+    def tts_swapped?
+      tts_scenario_name != @game.mission&.name
     end
 
     # The player name the server holds for this game: the only value a
@@ -4820,7 +4834,7 @@ module BreakEscape
       return nil unless client_note.is_a?(String) && client_note.length <= 1000
 
       wanted = TtsService.clean_delivery(client_note)
-      scenario_name = @game.mission&.name
+      scenario_name = tts_scenario_name
       return nil unless wanted && scenario_name
 
       note = TtsLineExtractor.cached(scenario_name, tts_scenario_data).delivery_for(npc_id, text, wanted)
