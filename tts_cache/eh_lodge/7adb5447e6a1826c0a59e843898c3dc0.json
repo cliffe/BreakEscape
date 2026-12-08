@@ -1,0 +1,13 @@
+{
+  "key": "7adb5447e6a1826c0a59e843898c3dc0",
+  "npc": "narrator",
+  "text": "She turned her phone around. Her sale notices were on the forum, every one posted as DeepOne.",
+  "voice": "Charon",
+  "style": "The handler, recounting it later. A deep, low-octave, deadpan American voice, telling events after the fact: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T20:54:41Z"
+}

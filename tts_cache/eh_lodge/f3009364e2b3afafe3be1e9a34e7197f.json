@@ -1,0 +1,13 @@
+{
+  "key": "f3009364e2b3afafe3be1e9a34e7197f",
+  "npc": "narrator",
+  "text": "Delphine Oduya was never one of them. The tide could rise no higher, but the circle had heard. She never helped you again.",
+  "voice": "Charon",
+  "style": "The handler, recounting it later. A deep, low-octave, deadpan American voice, telling events after the fact: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T20:55:47Z"
+}

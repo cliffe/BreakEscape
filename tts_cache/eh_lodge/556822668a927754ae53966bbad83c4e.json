@@ -1,0 +1,13 @@
+{
+  "key": "556822668a927754ae53966bbad83c4e",
+  "npc": "narrator",
+  "text": "Professor Harriet Quayle was never one of them. The tide could rise no higher, but the circle had heard. She never helped you again.",
+  "voice": "Charon",
+  "style": "The handler, recounting it later. A deep, low-octave, deadpan American voice, telling events after the fact: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T20:58:05Z"
+}
