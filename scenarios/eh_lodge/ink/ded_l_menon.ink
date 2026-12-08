@@ -114,7 +114,7 @@ Ravi Menon: It logs every door. Which is great until somebody asks me to read th
 { ded_l_menon_wary:
     Ravi Menon: After earlier? Fine. Quick look, and hands off the keyboard. #delivery: reluctant
 }
-Narrator: He tilts the laptop towards you: the forum's admin page, signed in as DeepOne. #grant_fact:lodge_menon_online
+Narrator: He tilts the laptop toward you: the forum's admin page, signed in as DeepOne. #grant_fact:lodge_menon_online
 ~ se_intel_lodge_menon_online = true
 Ravi Menon: That's me, the moderator. Very dramatic name. I didn't pick it. The founder did, in 2009.
 -> hub.topics
@@ -142,7 +142,7 @@ Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. No
     Ravi Menon: Grab it before slide nine dies, would you? The speaker will call it an omen.
 }
 ~ lodge_favour_warned = true
-Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
+Narrator: Think before you fetch it. A favor for one of the circle weighs below as much as a wrong name.
 -> hub.topics
 
 === menon_favour_done ===
@@ -158,7 +158,7 @@ Ravi Menon: Legend. Right, one good turn. Keep this to yourself.
 #give_item:cable:lodge_keepsake_menon
 Ravi Menon: Oh, and have my spare charger. Tonight's going to be a long one.
 { deduction_verdict_ded_l_menon == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
-    Narrator: A favour is only a favour. Your call on him is still open.
+    Narrator: A favor is only a favor. Your call on him is still open.
 }
 -> hub.topics
 

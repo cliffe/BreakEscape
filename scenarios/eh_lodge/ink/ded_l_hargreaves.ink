@@ -143,7 +143,7 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
     Mei Lin Hargreaves: Could you get it back for me? Three weeks of work, and I'm too embarrassed to ask Gwen.
 }
 ~ lodge_favour_warned = true
-Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
+Narrator: Think before you fetch it. A favor for one of the circle weighs below as much as a wrong name.
 -> hub.topics
 
 === hargreaves_favour_done ===
@@ -159,7 +159,7 @@ Mei Lin Hargreaves: You absolute star. My transcriptions! Okay, I owe you.
 #give_item:key-ring:lodge_ward_charm
 Mei Lin Hargreaves: And this is for luck, my grandmother's charm. It's only a keepsake, but it's my favourite.
 { deduction_verdict_ded_l_hargreaves == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona:
-    Narrator: A favour is only a favour. Your call on her is still open.
+    Narrator: A favor is only a favor. Your call on her is still open.
 }
 -> hub.topics
 
