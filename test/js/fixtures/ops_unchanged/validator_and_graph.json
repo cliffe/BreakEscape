@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "3ae0bd8450fe7baa4111ae3def389833044e208a72cb317c3906d7b29f6f2a85",
+      "sourceHash": "f503343ed8ed37b6d2686cf4b116f5e62fed7d0cc733307a6a5495ecc22bc923",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2091,7 +2091,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 43 issue(s) and suggestion(s):",
+        "⚠️ Found 42 issue(s) and suggestion(s):",
         "",
         "1. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 4 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
         "2. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
@@ -2134,8 +2134,7 @@
         "39. 💡 SUGGESTION: global 'ca20_trap_on' is set (/rooms/training_room/npcs[0]/eventMappings[6]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "40. 💡 SUGGESTION: global 'ca20_laptop_left_lit' is set (/rooms/training_room/npcs[0]/eventMappings[19]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "41. 💡 SUGGESTION: global 'ca20_outside' is set (/rooms/training_room/npcs[0]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "42. 💡 SUGGESTION: global 'ca20_laptop_read' is set (/rooms/cafe/npcs[2]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "43. ⚠️ WARNING: 'scenarios/ca20_remote_and_mobile_working/ink/lorna_easton.ink:11': VAR ca20_call_pick is assigned in this ink (line 33, 44, 56) and is also scenario global 'ca20_call_pick', which /rooms/training_room/npcs[3]/eventMappings[1]/setGlobal and /rooms/training_room/npcs[3]/eventMappings[2]/setGlobal also set. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
+        "42. ⚠️ WARNING: 'scenarios/ca20_remote_and_mobile_working/ink/lorna_easton.ink:11': VAR ca20_call_pick is assigned in this ink (line 33, 44, 56) and is also scenario global 'ca20_call_pick', which /rooms/training_room/npcs[3]/eventMappings[1]/setGlobal and /rooms/training_room/npcs[3]/eventMappings[2]/setGlobal also set. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
         "",
         "ℹ Office-life sync budget (V8): office-life onceOnly mappings 2/10; small keys 2/64",
         "",
