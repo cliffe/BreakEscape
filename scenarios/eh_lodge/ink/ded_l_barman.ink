@@ -153,7 +153,7 @@ Kwame Mensah: Lost property lives under the bar. Whose?
 ~ kwame_lp_quayle = true
 #give_item:clipboard:lodge_lv_quayle_3
 Kwame Mensah: The vote of thanks card, hers.
-Kwame Mensah: Take it up to her in the library, would you? She'll want it.
+Kwame Mensah: Take it through to her in the library, would you? She'll want it.
 -> kwame_lp_menu
 
 === kwame_lp_menon_give ===
@@ -167,21 +167,21 @@ Kwame Mensah: Run it back to him in the hall, would you? He'll want it.
 ~ kwame_lp_oduya = true
 #give_item:gloves_box:lodge_lv_oduya_3
 Kwame Mensah: The display case gloves, Delphine's.
-Kwame Mensah: Take it over to her, would you? She's just there. She'll want it.
+Kwame Mensah: Take it over to her, would you? She'll want it.
 -> kwame_lp_menu
 
 === kwame_lp_wrona_give ===
 ~ kwame_lp_wrona = true
 #give_item:checklist:lodge_lv_wrona_3
 Kwame Mensah: The pilots' night rota, Tomasz's.
-Kwame Mensah: Take it over to him, would you? He's just there. He'll want it.
+Kwame Mensah: Take it over to him, would you? He'll want it.
 -> kwame_lp_menu
 
 === kwame_lp_hargreaves_give ===
 ~ kwame_lp_hargreaves = true
 #give_item:office-misc-pens:lodge_lv_hargreaves_3
 Kwame Mensah: The signing pen, Mei Lin had it last.
-Kwame Mensah: Take it up to her in the library, would you? She'll want it.
+Kwame Mensah: Take it through to her in the library, would you? She'll want it.
 -> kwame_lp_menu
 
 === kwame_lp_siobhan_give ===

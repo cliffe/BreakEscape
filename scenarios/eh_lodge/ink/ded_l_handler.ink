@@ -162,7 +162,7 @@ Take the quay steps to the chapel door; it shuts behind you. Start at the board 
 + {not deduction_closed and se_intel_lodge_quayle_have_2 and deduction_verdict_ded_l_quayle == "" and not named_quayle} [About the sigil.] -> sigil
 + {not deduction_closed} [I'm ready to go below.] -> close_check
 + {not deduction_closed} [Where do I start?] -> tips
-+ {not deduction_closed} [How does the kit work?] -> kit_menu
++ {not deduction_closed and not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text)} [How does the kit work?] -> kit_menu
 + {not deduction_closed and unnamed_count() > 0} [I want to name someone.] -> name_menu
 
 === hub_wait ===

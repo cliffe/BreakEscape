@@ -386,11 +386,11 @@
             {
               "_why": "Playtest fix 6: the clicker lure worked but nothing said so. The first errand item any member carries off tells the player the owner is away. npc_picked_up data carries itemId (npc-needs.js).",
               "eventPattern": "npc_picked_up:*",
-              "condition": "data.itemId.includes('lodge_lv_')",
+              "condition": "data.itemId.includes('lodge_lv_') && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "They've gone to put it away. Their bag's on its own until they're back."
+                "message": "They've gone to put it away. Their things are on their own until they're back."
               }
             }
           ]

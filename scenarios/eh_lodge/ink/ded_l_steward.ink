@@ -142,7 +142,7 @@ Gwen Pryce: Lost property? Folk leave everything with me. Whose?
     ~ gwen_lp_quayle = true
     #give_item:checklist:lodge_lv_quayle_2
     Gwen Pryce: The evening's running order, hers.
-    Gwen Pryce: Take it up to her in the library, would you? She'll want it.
+    Gwen Pryce: Take it through to her in the library, would you? She'll want it.
 - not gwen_lp2_quayle:
     ~ gwen_lp2_quayle = true
     #give_item:checklist:lodge_lv_quayle_4
@@ -206,7 +206,7 @@ Gwen Pryce: Lost property? Folk leave everything with me. Whose?
     ~ gwen_lp_hargreaves = true
     #give_item:checklist:lodge_lv_hargreaves_2
     Gwen Pryce: A bookplate with Mei Lin's name on.
-    Gwen Pryce: Take it up to her in the library, would you? She'll want it.
+    Gwen Pryce: Take it through to her in the library, would you? She'll want it.
 - not gwen_lp2_hargreaves:
     ~ gwen_lp2_hargreaves = true
     #give_item:checklist:lodge_lv_hargreaves_4
