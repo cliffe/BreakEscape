@@ -117,6 +117,22 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
         const el = this.resultsEl;
         if (!el || el.hidden || typeof el.scrollIntoView !== 'function') return;
         try { el.scrollIntoView({ block: 'start', inline: 'nearest' }); } catch (e) { /* nothing to scroll */ }
+        this._keepCarryInView();
+    }
+
+    /**
+     * CA0 R6 minor: when the results are taller than the screen, scrolling them to the top left
+     * Carry on cut off at the frame's bottom edge. Scroll on until the button is whole in view
+     * (the top of the results may lose a line, which is the cheaper loss).
+     */
+    _keepCarryInView() {
+        const btn = this.resultsEl?.querySelector?.('.shd-carry');
+        if (!btn) return;
+        let sc = btn.parentElement;
+        while (sc && !(sc.scrollHeight > sc.clientHeight && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+        if (!sc) return;
+        const over = btn.getBoundingClientRect().bottom - sc.getBoundingClientRect().bottom + 8;
+        if (over > 0) sc.scrollTop += over;
     }
 
     /** Carry on: once the model says the minimum Runs have happened (any strip, clean or not). */

@@ -321,6 +321,29 @@ test('CA0 R2 17-1: Run scrolls the results into view (every Run, including a re-
     } finally { delete window.HTMLElement.prototype.scrollIntoView; }
     scene.cleanup?.();
 });
+test('CA0 R6 17 minor: Run scrolls on until Carry on is whole in view when the results are taller than the screen', async () => {
+    const { scene } = await open();
+    window.HTMLElement.prototype.scrollIntoView = function () {};
+    try {
+        setUi(ALL);
+        const root = q('.shd-root');
+        const sc = root.parentElement;
+        sc.style.overflowY = 'auto';
+        Object.defineProperty(sc, 'scrollHeight', { value: 1100, configurable: true });
+        Object.defineProperty(sc, 'clientHeight', { value: 600, configurable: true });
+        sc.getBoundingClientRect = () => ({ top: 50, bottom: 650 });
+        window.HTMLElement.prototype.getBoundingClientRect = function () {
+            return this.classList.contains('shd-carry') ? { top: 680, bottom: 716 } : { top: 0, bottom: 0 };
+        };
+        sc.scrollTop = 0;
+        click('.shd-run');
+        assert.equal(sc.scrollTop, 716 - 650 + 8, 'scrolled by the overhang plus a margin');
+    } finally {
+        delete window.HTMLElement.prototype.scrollIntoView;
+        delete window.HTMLElement.prototype.getBoundingClientRect;
+    }
+    scene.cleanup?.();
+});
 test('a clean first Run offers Carry on and the plain invitation line; Carry on finishes the week', async () => {
     const { scene, results } = await open();
     assert.equal(q('.shd-carry'), null, 'nothing before a Run');
