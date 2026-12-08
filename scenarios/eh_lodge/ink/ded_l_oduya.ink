@@ -65,7 +65,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
     Delphine Oduya: I watch my stock very closely, you know. And my stool. #delivery: dry, pointed
 - doom_threshold_stirs and not oduya_tide_noted:
     ~ oduya_tide_noted = true
-    Delphine Oduya: The damp is climbing the display case. Twenty years, and I've never watched it rise.
+    Delphine Oduya: The damp is climbing the bar mirror. Twenty years on this coast, and I've never watched it rise.
 - else:
     Delphine Oduya: {&Kwame's coffee is improving, or I am getting worse. One of the two.|Back for more? I charge for appraisals, but conversation's free.|Still browsing? Take your time. The best finds never hurry.}
 }
@@ -110,7 +110,7 @@ Delphine Oduya: And the bar is warm. Never underestimate a warm bar on this coas
 { ded_l_oduya_wary:
     Delphine Oduya: You're very curious for a guest. Still, it's public. Look. #delivery: cool
 }
-Narrator: She turns her phone round: her sale notices on the forum, every one posted as DeepOne. #grant_fact:lodge_oduya_online
+Narrator: She turned her phone around. Her sale notices were on the forum, every one posted as DeepOne. #grant_fact:lodge_oduya_online
 ~ se_intel_lodge_oduya_online = true
 Delphine Oduya: Ravi set me up with it. My own account kept losing its password, and I kept losing patience.
 -> hub.topics
@@ -138,24 +138,23 @@ Delphine Oduya: My briefcase? Trade. A dealer never opens her case at the bar.
     Delphine Oduya: The mist off the harbour soaks you through, and the shop is three streets away.
 }
 ~ lodge_favour_warned = true
-Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
+Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
 -> hub.topics
 
 === oduya_favour_done ===
 // F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: Give Delphine her umbrella?
+Narrator: That left the question of whether Delphine got her umbrella back.
 + [Not yet.] -> oduya_not_yet
 + [Give it to her.] -> oduya_favour_give
 
 === oduya_favour_give ===
 ~ oduya_given = true
-Narrator: You hand her the umbrella. #deduction_favour
+Narrator: You handed her the umbrella. #deduction_favour
 Delphine Oduya: Wonderful. Fair's fair, so let me pay you back.
-Narrator: Something for your notes.
 #give_item:book:lodge_keepsake_oduya
 Delphine Oduya: Have a catalogue too, with my card. Every good customer starts somewhere.
 { deduction_verdict_ded_l_oduya == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
-    Narrator: A favour is only a favour. Your call on her is still open.
+    Narrator: Doing her a favor was not a verdict. Your call on her was still open.
 }
 -> hub.topics
 
@@ -170,16 +169,16 @@ Delphine Oduya: If he asks you, say I'm known here. That's all he needs to hear.
 
 === oduya_trust_confirm ===
 { doom_threshold_rite:
-    Narrator: Vouching is your call on Delphine, and it's final. If she's one of the circle, she walks into it, and the circle has one more voice. The water can't rise any higher.
+    Narrator: Vouching for Delphine would be final. Were she one of them, she would walk into the circle and give it one more voice. The tide could rise no higher.
 - else:
-    Narrator: Vouching is your call on Delphine, and it's final. If she's one of the circle, she walks into it, and the tide comes in harder than for a wrong name.
+    Narrator: Vouching for Delphine would be final. Were she one of them, she would walk into the circle, and the tide would come in harder than for a wrong name.
 }
 + [Not yet.] -> oduya_not_yet
 + [Vouch for her.] -> oduya_trust_go
 
 === oduya_trust_go ===
 ~ temp tide_capped = doom_threshold_rite
-Narrator: You tell her you'll speak for her to anyone who asks. #verdict:trust
+Narrator: You told her you would speak for her to anyone who asked. #verdict:trust
 {
 - deduction_outcome_ded_l_oduya == "right_clear":
     Delphine Oduya: Thank you. A good word on this coast is worth more than a first edition.
@@ -190,14 +189,14 @@ Narrator: You tell her you'll speak for her to anyone who asks. #verdict:trust
 }
 {
 - deduction_outcome_ded_l_oduya == "right_clear":
-    Narrator: Delphine Oduya is not one of the circle. The water draws back a little.
+    Narrator: Delphine Oduya was not one of the circle. Somewhere below, the water drew back a little. The fog, for its part, stayed put.
 - deduction_outcome_ded_l_oduya == "missed_guilty" and tide_capped:
-    Narrator: Delphine Oduya is one of the circle, and you've just vouched for her. The water can't rise any higher, but the circle has one more voice.
+    Narrator: Delphine Oduya was one of the circle, and you had just vouched for her. The tide could rise no higher, but the circle had gained a voice.
 - deduction_outcome_ded_l_oduya == "missed_guilty":
-    Narrator: Delphine Oduya is one of the circle, and you've just vouched for her. The tide jumps a foot and a half.
+    Narrator: Delphine Oduya was one of the circle, and you had just vouched for her. The tide jumped a foot and a half.
 }
 { deduction_outcome_ded_l_oduya == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: Getting every call right is off the table now. The rest still count.
+    Narrator: From that moment, getting every call right was off the table. The rest still counted. I have lost a perfect night or two myself.
 }
 -> hub.topics
 
@@ -207,9 +206,9 @@ Delphine Oduya: Of course. Good things are worth waiting for. Ask any collector.
 
 === oduya_accuse ===
 { doom_threshold_rite:
-    Narrator: Name Delphine as one of the circle, to her face? It's final. The water can't rise any higher, but if you're wrong, the circle will hear of it.
+    Narrator: Naming Delphine as one of the circle, to her face, would be final. The tide could rise no higher, but a wrong name would still reach the circle.
 - else:
-    Narrator: Name Delphine as one of the circle, to her face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
+    Narrator: Naming Delphine as one of the circle, to her face, would be final. If you were wrong, the circle would hear, and the tide would come in hard.
 }
 + [Not yet.] -> oduya_accuse_off
 + [Say it.] -> oduya_accuse_go
@@ -220,10 +219,10 @@ Delphine Oduya: Careful. In my trade, a claim without provenance is worth nothin
 
 === oduya_accuse_go ===
 ~ temp tide_capped = doom_threshold_rite
-Narrator: You tell her what you've found. #verdict:accuse
+Narrator: You told her what you had found. #verdict:accuse
 {
 - deduction_outcome_ded_l_oduya == "right_guilty":
-    Delphine Oduya: Well read. Leaf 213 was never for sale, you know. It was an invitation, and Father Dagon has already accepted. #delivery: calm, cold
+    Delphine Oduya: Well read. Leaf two-thirteen was never for sale, you know. It was an invitation, and Father Dagon has already accepted. #delivery: calm, cold
 - deduction_outcome_ded_l_oduya == "wrong_guilty":
     Delphine Oduya: Twenty years I've traded on this coast, and you say that to my face, in front of the members? #delivery: furious, low
 - else:
@@ -231,20 +230,20 @@ Narrator: You tell her what you've found. #verdict:accuse
 }
 {
 - deduction_outcome_ded_l_oduya == "right_guilty":
-    Narrator: Delphine Oduya is one of the circle. One fewer voice at the rite. She won't help you again.
+    Narrator: Delphine Oduya was one of the circle. One fewer voice at the rite. She would not help you again, which, to be fair, was mutual.
 - deduction_outcome_ded_l_oduya == "wrong_guilty" and tide_capped:
-    Narrator: Delphine Oduya was never one of them. The water can't rise any higher, but the circle has heard. She won't help you again.
+    Narrator: Delphine Oduya was never one of them. The tide could rise no higher, but the circle had heard. She never helped you again.
 - deduction_outcome_ded_l_oduya == "wrong_guilty":
-    Narrator: Delphine Oduya was never one of them. The circle has heard, and the tide jumps over a foot. She won't help you again.
+    Narrator: Delphine Oduya was never one of them. The circle heard, and the tide leapt over a foot. She would have nothing more to do with you.
 }
 { deduction_outcome_ded_l_oduya == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: Getting every call right is off the table now. The rest still count.
+    Narrator: That ended any hope of a flawless night. The other calls still mattered.
 }
 Delphine Oduya: Good night. #exit_conversation
 -> hub.topics
 
 === oduya_leave ===
-Delphine Oduya: Enjoy the evening. Don't lean on the display case. The glass is older than the Society. #exit_conversation
+Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the Society. #exit_conversation
 -> hub.topics
 
 === caught_bag ===

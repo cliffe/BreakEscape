@@ -100,6 +100,15 @@
 %>
 {
   "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion. Look around, talk to people, and find out who serves Father Dagon. Then go below and send him back to the deep.\n\nThe key on your board shows the circle's three signs:\nSworn: Carries the Drowned Star sigil.\nScribe: Posts as DeepOne, and holds a leaf of the Codex, or a copy of one.\nTidemarked: Has a wave tattoo, and was at the vestry door when the tide bell rang (21:13).\nA member belongs to the circle only when their row shows a whole line of the key.\n\nStakes: Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in even faster. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Vouch for one of the circle, or do one of them a favour, and they will be stronger below. Get every call wrong and you may not stop Dagon. Watch the tide.",
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Charon",
+      "style": "The handler, recounting it later. A deep, low-octave, deadpan American voice, telling events after the fact: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+      "language": "en-US"
+    }
+  },
   "show_scenario_brief": "on_resume",
 <% if cp_fed %>  "skip_brief_popup_if_global": "lodge_fed_below",
 <% end %>
@@ -216,12 +225,17 @@
           "phoneId": "player_phone",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_handler.json",
           "currentKnot": "start",
+          "voice": {
+            "name": "Charon",
+            "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+            "language": "en-US"
+          },
           "timedConversation": {
             "delay": 1500,
             "waitForEvent": "game_loaded",
             "targetKnot": "brief_call",
             "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.eh_briefing_done<% if cp_fed %> && !globalVars.lodge_fed<% end %>" },
-            "callLabel": "Lodge desk, secure",
+            "callLabel": "Field desk, secure",
             "skipIfGlobal": "eh_briefing_done"
           },
           "eventMappings": [
@@ -231,7 +245,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Bags, then. Picks work, but not with the owner watching. Leave a thing of theirs well inside their room. The kit menu has more.",
+                "message": "Bags, then. Picks work, but not with the owner watching. Leave a thing of theirs well inside their room. Ask me how the kit works.",
                 "targetKnot": "tool_bags"
               }
             },
@@ -241,7 +255,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Locked screens. People guard phones more closely than souls. A PIN is usually a date, day then month. The kit menu has more.",
+                "message": "Locked screens. People guard phones more closely than souls. A PIN is usually a date, day then month. Ask me how the kit works.",
                 "targetKnot": "tool_devices"
               }
             },
@@ -251,7 +265,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Raffle cards. Nobody refuses a raffle. Leave one well inside a member's room, and they'll scan it at the drum. The kit menu has more.",
+                "message": "Raffle cards. Nobody refuses a raffle. Leave one well inside a member's room. They'll scan it at the drum. Ask me how the kit works.",
                 "targetKnot": "tool_raffle"
               }
             },
@@ -261,7 +275,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "The vestry wants a fingerprint. Lift one from a glass or a cup; someone enrolled must have touched it. The kit menu has more.",
+                "message": "The vestry wants a fingerprint. Lift one from a glass or a cup; someone enrolled must have touched it. Ask me how the kit works.",
                 "targetKnot": "tool_vestry"
               }
             },
@@ -271,7 +285,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "The office is locked, and a spare card sits in the key safe. Siobhan set its code. People tell callers things. Try the notice board.",
+                "message": "Siobhan's office is locked to anyone without a card. Ask me how the kit works.",
                 "targetKnot": "tool_office"
               }
             },
@@ -281,8 +295,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "You're through the vestry door. Before you read anything into whose print opened it, a word.",
-                "targetKnot": "print_row"
+                "message": "You're through the vestry door. That new row on the log is you, under someone else's name. It says whose print, not whose hand."
               }
             },
             {
@@ -291,7 +304,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 8000,
-                "message": "They've started tidying up. I'd tell you not to panic, but I never do.",
+                "message": "They know someone's asking. I'd tell you not to panic, but I never do.",
                 "targetKnot": "circle_warned"
               }
             },
@@ -302,7 +315,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 20000,
-                "message": "That call didn't land. Open the board and hold that row up against the key. What it has, and what it lacks."
+                "message": "Before the next one, open the board and hold each row up against the key. What it has, and what it lacks."
               }
             },
             {
@@ -3531,10 +3544,9 @@ CREDITS
           ]
         },
         "credits": [
-          { "text": "THE RITE WAS FINISHED", "style": "title" },
-          { "text": "MEMBERS' NIGHT", "style": "subtitle" },
+          { "text": "MEMBERS' NIGHT", "style": "title" },
+          { "text": "LOST", "style": "subtitle" },
           { "text": "" },
-          { "text": "Dagon fed on every mistake.", "style": "warning" },
 <%= member_credits.sub(/,\z/, '') %>
         ]
       }<% end %>
@@ -4726,8 +4738,8 @@ CREDITS
           { "type": "unlock_door", "room_id": "lodge_vestry" },
           { "type": "unlock_door", "room_id": "lodge_undercroft" },
           { "type": "unlock_door", "room_id": "lodge_sea_steps", "condition": "globalVars.eh_sea_door_known" },
-          { "type": "hint", "title": "The way down", "message": "Somewhere below the hall, a bolt draws back. The vestry stair is open." },
-          { "type": "hint", "title": "The sea door", "message": "And on the terrace, the sea door stands unbarred.", "condition": "globalVars.eh_sea_door_known" },
+          { "type": "hint", "title": "The way down", "message": "Somewhere below the hall, a bolt draws back. The vestry stair is open.", "condition": "globalVars.eh_sea_door_known !== true" },
+          { "type": "hint", "title": "The way down", "message": "Somewhere below the hall, a bolt draws back. The vestry stair is open, and so is the sea door.", "condition": "globalVars.eh_sea_door_known" },
           { "type": "hint", "title": "The sea door", "message": "The sea door stays barred. Someone upstairs could have shown you the way in from the water.", "condition": "globalVars.eh_sea_door_known !== true && globalVars.deduction_outcome_ded_l_wrona === 'right_clear'" },
 
 <% if cp_fed %><% fed_rows.each do |c| %>          { "type": "set_global", "key": "lodge_fed", "value": true, "condition": "<%= c %>" },
@@ -4736,7 +4748,6 @@ CREDITS
           { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_risen"], "condition": "<%= fedgate.call('globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true') %>" },
           { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_stands"], "condition": "<%= fedgate.call('globalVars.doom_threshold_rite === true') %>" },
           { "type": "lighting_dip", "level": 0.5, "ms": 3000, "condition": "globalVars.deduction_solved === true" },
-          { "type": "hint", "title": "Below", "message": "The chant is thin and ragged. There are gaps in the circle.", "condition": "<%= fedgate.call('globalVars.deduction_missed === 0') %>" },
           { "type": "hint", "title": "Below", "message": "Too few voices called. Only the shadow of Dagon came up.", "condition": "<%= fedgate.call('globalVars.deduction_solved === true') %>" },
           { "type": "hint", "title": "Below", "message": "Below, the font is brimming. Dagon is waking.", "condition": "<%= fedgate.call('globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true') %>" },
           { "type": "hint", "title": "Below", "message": "Dagon has risen out of the font. The stairs are wet.", "condition": "<%= fedgate.call('globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true') %>" },
@@ -5974,7 +5985,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Oduya and Wrona have both left the bar. Nobody is watching their bags for a little while: a good moment to pick one."
+          "message": "Oduya and Wrona have both left the bar. Their bags are on their own. I wouldn't take long."
         }
       ]
     },
@@ -5992,7 +6003,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Oduya and Wrona have both left the bar. Nobody is watching their bags for a little while: a good moment to pick one."
+          "message": "Oduya and Wrona have both left the bar. Their bags are on their own. I wouldn't take long."
         }
       ]
     },
@@ -6082,7 +6093,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Quayle and Hargreaves have both left the library. Nobody is watching their bags for a little while: a good moment to pick one."
+          "message": "Quayle and Hargreaves have both left the library. Their bags are on their own. I wouldn't take long."
         }
       ]
     },
@@ -6100,7 +6111,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Quayle and Hargreaves have both left the library. Nobody is watching their bags for a little while: a good moment to pick one."
+          "message": "Quayle and Hargreaves have both left the library. Their bags are on their own. I wouldn't take long."
         }
       ]
     },
@@ -6190,7 +6201,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Menon and Siobhan are both away from their desks. Nobody is watching the AV desk or her office for a little while: a good moment to look inside."
+          "message": "Menon's left the AV desk, and Siobhan's left her office. Neither's watching their things. I wouldn't take long."
         }
       ]
     },
@@ -6208,7 +6219,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Menon and Siobhan are both away from their desks. Nobody is watching the AV desk or her office for a little while: a good moment to look inside."
+          "message": "Menon's left the AV desk, and Siobhan's left her office. Neither's watching their things. I wouldn't take long."
         }
       ]
     },
@@ -6480,7 +6491,7 @@ CREDITS
       "condition": "!globalVars.lodge_inside",
       "actions": [
         { "type": "lighting_dip", "level": 0.2, "ms": 2500 },
-        { "type": "hint", "title": "The door", "message": "The door booms shut behind you. Members' night is in session." },
+        { "type": "hint", "title": "The door", "message": "The door booms shut behind you. Members' Night is in session." },
         { "type": "set_global", "key": "lodge_inside", "value": true, "syncSoon": true }
       ]
     },
