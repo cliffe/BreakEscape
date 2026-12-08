@@ -118,7 +118,10 @@ export class WifiPanelMinigame extends MinigameScene {
     closeByPlayer() {
         if (this.portal && !this.answered) win().wifiPanel?.answerPortal?.(this.portal, false);
         this.gameResult = this.answered ? this.gameResult : { closed: true };
+        const backToList = !!this.portal && !this.answered;
         this.complete(!!this.answered);
+        // X on a sign-in page steps back to the Wi-Fi list it came from, not out of the panel
+        if (backToList) win().wifiPanel?.reopenList?.();
     }
 
     getTestState() {

@@ -508,4 +508,14 @@ test('no pickGlobals, no writes; an unknown call id or a non-string name is skip
     setUi([]); click('.shd-run'); pick('screen', 'lock'); click('.shd-run'); click('.shd-carry');
     assert.deepEqual(window.gameState.globalVariables, { f_pick: 'desktop' });
 });
+test('the tiles and the Run button sit in one dock stuck to the bottom, after the call card', async () => {
+    const { scene } = await open();
+    const dock = q('.shd-dock');
+    assert.ok(dock, 'a dock');
+    assert.ok(dock.querySelector('.shd-strip') && dock.querySelector('.shd-run'), 'tiles and Run inside it');
+    assert.ok(q('.shd-callcard').compareDocumentPosition(dock) & 4, 'dock follows the call card');
+    const css = readFileSync(join(here, '../../public/break_escape/css/shared-desk-minigame.css'), 'utf8');
+    assert.match(css, /\.shd-dock \{[^}]*position: sticky;[^}]*bottom: 0/);
+    scene.cleanup?.();
+});
 test('the harness saw no console errors', () => { assert.deepEqual(errors, []); });

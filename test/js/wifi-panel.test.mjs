@@ -304,3 +304,21 @@ test('wifi_panel_open mirrors the panel and sign-in page: set on open, cleared o
     wifiPanel._attached = false;
     window.gameState.globalVariables = saved;
 });
+
+test('X on a sign-in page steps back to the Wi-Fi list; X on the list just closes', async () => {
+    const started = [];
+    window.MinigameFramework = { currentMinigame: null, mainGameScene: {}, startMinigame: (t, c, p) => { started.push([t, p]); return {}; } };
+    wifiPanel._config = { extraRows: [{ id: 'h', ssid: 'Hotspot' }] };
+    wifiPanel._objectId = 'laptop';
+    const portal = { page: {}, button: 'Sign in', submitGlobals: {}, closeGlobals: {} };
+    const mk = (p) => { const m = Object.create(WifiPanelMinigame.prototype); m.portal = p; m.complete = () => {}; return m; };
+    mk(portal).closeByPlayer();
+    await new Promise((r) => setTimeout(r, 40));
+    assert.equal(started.length, 1, 'the list comes back');
+    assert.equal(started[0][1].portal, undefined, 'the list, not a portal');
+    assert.equal(started[0][1].objectId, 'laptop');
+    mk(null).closeByPlayer();
+    const answered = mk(portal); answered.answered = true; answered.closeByPlayer();
+    await new Promise((r) => setTimeout(r, 40));
+    assert.equal(started.length, 1, 'closing the list, or a submitted page, does not reopen it');
+});

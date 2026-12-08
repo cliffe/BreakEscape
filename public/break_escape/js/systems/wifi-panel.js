@@ -109,6 +109,18 @@ export const wifiPanel = {
         return w.networkLinks?.interactWifiAp?.(sprite) ?? { action: 'none' };
     },
 
+    /**
+     * After X on a sign-in page: show the list again, as "back". Only when the list had been
+     * opened with a config (a join made from an in-world access point click has no list to return to).
+     */
+    async reopenList() {
+        if (!this._config) return null;
+        const mg = win().MinigameFramework;
+        for (let i = 0; i < 120 && mg?.currentMinigame; i++) await new Promise((r) => setTimeout(r, 16));
+        if (mg?.currentMinigame) return null;
+        return this.open(this._config, { objectId: this._objectId });
+    },
+
     /** An extra row: write its one global, post nothing. */
     pickExtra(extraId) {
         const x = (this._config?.extraRows || []).find((r) => r?.id === extraId);
