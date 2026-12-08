@@ -82,3 +82,24 @@ test('a viewer on top (not the container) is not waited for', async () => {
     assert.equal(r.reason, 'note-open');
     assert.ok(Date.now() - t0 < 300);
 });
+
+test('take with no item (a tester sent a name field, args empty) says take-needs-item, not no-item-matching:undefined', async () => {
+    const c = openContainer();
+    drawItem(c, "Officer's robe");
+    for (const bad of [undefined, null, '']) {
+        const r = await minigameBridge.take(bad);
+        assert.equal(r.ok, false);
+        assert.equal(r.reason, 'take-needs-item', JSON.stringify(r));
+        assert.match(r.hint, /args/);
+    }
+    assert.deepEqual(globalThis.__clicks, []);
+});
+
+test('take accepts an object with name, item or index', async () => {
+    const c = openContainer();
+    drawItem(c, "Officer's robe");
+    drawItem(c, 'Key');
+    assert.equal((await minigameBridge.take({ name: 'robe' })).took, "Officer's robe");
+    assert.equal((await minigameBridge.take({ item: 'key' })).took, 'Key');
+    assert.equal((await minigameBridge.take({ index: 1 })).took, 'Key');
+});
