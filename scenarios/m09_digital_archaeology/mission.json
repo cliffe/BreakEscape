@@ -1,5 +1,6 @@
 {
   "display_name": "Digital Archaeology",
+  "playtest": "not_ready",
   "description": "A courier carried the Architect's order to a records archive in Helena, Montana: burn Helena before the Publication. Get inside after hours while the director feeds a shredder box by box, take the restricted series before it is ash, and follow the paper to the man who signed it. The Season 1 finale begins.",
   "difficulty_level": 3,
   "secgen_scenario": "break_escape/safetynet/m09_digital_archaeology.xml",

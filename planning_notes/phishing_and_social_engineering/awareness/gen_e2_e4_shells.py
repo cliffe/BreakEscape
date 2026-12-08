@@ -626,6 +626,7 @@ def defend_only(ekey):
                   tier=office_kit.tier_of(row), kit_row=row)
     meta = {
         'display_name': d['display'],
+        'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
         'description': d['desc'],
         'difficulty_level': 1,
         'scoring': 'completion',
@@ -706,6 +707,7 @@ def check(ekey, pair, stage):
                   tier='none')   # checks never carry the kit (plan 4.4)
     meta = {
         'display_name': display,
+        'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
         'description': desc,
         'organiser_note': awareness_deploy.CHECK_ORGANISER_NOTE,
         'difficulty_level': 1,

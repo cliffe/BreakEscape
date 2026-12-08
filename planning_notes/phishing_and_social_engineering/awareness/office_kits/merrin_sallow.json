@@ -224,8 +224,7 @@
           "position": {
             "x": 2.46875,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         },
         {
           "type": "pc",
@@ -746,8 +745,7 @@
           "position": {
             "x": 2.46875,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         },
         {
           "type": "pc",
@@ -909,8 +907,7 @@
           "position": {
             "x": 2.46875,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         },
         {
           "type": "hce_art_canvas",
@@ -1239,8 +1236,7 @@
           "position": {
             "x": 2.46875,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         }
       ],
       "timers": [

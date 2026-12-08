@@ -162,7 +162,7 @@
       "graphHtmlHash": "212a415b510526735cbb243ffe3774e910b0d28b10c467573127969d0a09acf8"
     },
     "test_access_devices": {
-      "sourceHash": "34f55a1da158a79ce66505b5d22140b8f78ccc8b6a45c640867ac1c48f441635",
+      "sourceHash": "3cbae4788d5e5c3265571e3222a7be4165d7690f4b9829eb4669ca8a1ea77af6",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/test_access_devices/scenario.json.erb",
@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "dcd9f772c0fd4532c93101862d89d00edfc4d20e74161c19d7ecbc5e0c0bb100",
+      "sourceHash": "3ae0bd8450fe7baa4111ae3def389833044e208a72cb317c3906d7b29f6f2a85",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2234,7 +2234,7 @@
       "graphHtmlHash": "4c217fa524926f6dc00817fbe452875d60e4756fe494a90712a125d800496cd9"
     },
     "ca20_remote_and_mobile_working_defend": {
-      "sourceHash": "bf98b6c9001163f544954e407b7d9a419721f19f6a7a4f42624f5c7d03823059",
+      "sourceHash": "1c6196a085c9c481a7c9ec9d2e50682ebf17781a8b939e0767aab4c09ed0999f",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working_defend/scenario.json.erb",
@@ -2340,7 +2340,7 @@
       "graphHtmlHash": "58b8cb563e6a4fa1999b12526394d8a1543be5e24ffdc088e72df8739e2b1f9d"
     },
     "demo_access_tour": {
-      "sourceHash": "e82cbfc78a55f11b0ab09023234bd5f5335d1328fb641ae16928145c1bce9eaa",
+      "sourceHash": "78e937dc08be25a5b6041036a9c7aff183f9cacf59d3249f43b44003596ed290",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/demo_access_tour/scenario.json.erb",
@@ -3109,7 +3109,7 @@
       "graphHtmlHash": "de715f00a2bfcb71533e240d359f2f47dbf7e7cb6e96da0aeeec42cdbd0a2ff9"
     },
     "ca03_helpdesk_reset": {
-      "sourceHash": "d3db54dff9d249b82d98eedfd0217442923b4ea3df19056e53289af9d7ae3a0a",
+      "sourceHash": "58977530c91d5f857c082d7c5b2e6d5e33df6010cdc41d825bf452756b400615",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca03_helpdesk_reset/scenario.json.erb",
@@ -3223,7 +3223,7 @@
       "graphHtmlHash": "651a960a79a052f66b24188b7dca91baa70f5625b8d23b66739d843b6ab389b2"
     },
     "ca12_visitor_tailgater": {
-      "sourceHash": "39ddb52d6f18c36da3b44e400f1673829927eb0573afcfaae73ee790ec12f1d5",
+      "sourceHash": "7342b3a5516d1750ccce572e052e63717893fbf776dc250772a975ed0091d3ed",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca12_visitor_tailgater/scenario.json.erb",
@@ -4052,7 +4052,7 @@
       "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
     },
     "lab_physical_pentest": {
-      "sourceHash": "9af11d52c283ebab026ee554dc822b9fef2ec5ab84954fe8697113e86d870f64",
+      "sourceHash": "c61e8c438e247bb2808c39e26b83754a060a1e21ed5c65f91cda0f4f255a9df6",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -4905,7 +4905,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "79b48d30475609c4d814a3cdf2a3867e14d0a4d6feb6da673775c4c06260d93f",
+      "sourceHash": "e924589fc16d79e03590ce2c3d70c414993940b13958b83c8600f9405818c4e9",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "70ea41cf69f87381e26efe5d88bee7ab2e879b78b6db865988850091ad42a3bf",
+      "sourceHash": "28dcdad164205c787e9c038d44a733e8dd837990ee66e445509f9c4b1d1630cb",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -7295,6 +7295,62 @@
       ],
       "reason": "m02 coherence R2 text edits (e55d807024)",
       "date": "2026-12-05"
+    },
+    {
+      "scenarios": [
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working",
+        "demo_access_tour",
+        "lab_physical_pentest",
+        "m01_first_contact",
+        "test_access_devices"
+      ],
+      "reason": "observation fields removed from inert decor (owner trim, ca/next)",
+      "date": "2026-12-07"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working",
+        "ca20_remote_and_mobile_working_defend",
+        "demo_access_tour",
+        "lab_physical_pentest",
+        "lab_social_engineering",
+        "m01_first_contact",
+        "m02_ransomed_trust",
+        "test_access_devices",
+        "test_access_keyring",
+        "test_access_networks",
+        "test_author_notes",
+        "test_dm_social",
+        "test_social_m5_channels",
+        "test_social_slice"
+      ],
+      "reason": "validator skips the observations recommended-field warning for inert decor (isInertScenarioObject rule); removes the warnings the thin-observations trim (9b56c68992) added",
+      "date": "2026-12-07"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working",
+        "ca20_remote_and_mobile_working_defend",
+        "demo_access_tour",
+        "lab_physical_pentest",
+        "lab_social_engineering",
+        "m01_first_contact",
+        "m02_ransomed_trust",
+        "test_access_devices",
+        "test_access_keyring",
+        "test_access_networks",
+        "test_author_notes",
+        "test_dm_social",
+        "test_social_m5_channels",
+        "test_social_slice"
+      ],
+      "reason": "ca20 espresso observation restored (live dispenser, not inert)",
+      "date": "2026-12-08"
     }
   ]
 }

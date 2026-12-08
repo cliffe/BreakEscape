@@ -397,8 +397,7 @@
           "position": {
             "x": 1.125,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         }
       ],
       "timers": [
@@ -612,8 +611,7 @@
           "position": {
             "x": 6.47,
             "y": 7.75
-          },
-          "observations": "Box files, moved over to clear the desk."
+          }
         },
         {
           "type": "journal_stack",
@@ -625,8 +623,7 @@
           "position": {
             "x": 1.125,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         },
         {
           "type": "notes",
@@ -903,8 +900,7 @@
           "position": {
             "x": 6.47,
             "y": 7.75
-          },
-          "observations": "Box files, moved over to clear the desk."
+          }
         }
       ],
       "resources": {
@@ -1254,8 +1250,7 @@
           "position": {
             "x": 1.125,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         }
       ],
       "timers": [
@@ -1528,8 +1523,7 @@
           "position": {
             "x": 1.125,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         }
       ],
       "timers": [
@@ -1774,8 +1768,7 @@
           "position": {
             "x": 6.47,
             "y": 7.75
-          },
-          "observations": "Box files, moved over to clear the desk."
+          }
         }
       ],
       "resources": {

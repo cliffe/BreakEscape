@@ -199,6 +199,7 @@ Everything else goes into the approval log for the user: engine or server change
 - **Images are generated one at a time** (or in small batches once a style is approved), with feedback between. PixelLab is preferred (flat subscription), at the target size, never downscaled.
 - **Minigames should be fun and educational, not hard.**
 - UK English, plain writing, no AI-sounding filler. No attribution lines in commits.
+- **Playtest readiness is the owner's call** (owner, 2026-12-07). Every mission's `mission.json` carries `"playtest"`: `not_ready` (playtesters can't see or play its unreleased listing; also what a missing field means), `draft` (shown with an "Early draft" badge and a warning before the start; feedback welcome) or `ready` (a "Ready for playtest" badge). Hacktivity enforces it for playtest grants only; admins, own-org VIP previews and released listings are unaffected. **Only the owner moves a mission to `ready`**: the owner playtests each mission personally before it opens to other playtesters. Agents may set `not_ready` (new missions, or a mission being reworked) and may propose `draft` on the decisions page, never set `ready` themselves. Released missions stay `ready`, so a later unrelease doesn't hide them. State on 2026-12-07: ready m01, m02, sis01, sis02, lab_tesseract_trials, lab_physical_pentest, lab_social_engineering; draft every ca*; not_ready everything else. The validator refuses any other value.
 
 ## Verifying work
 
