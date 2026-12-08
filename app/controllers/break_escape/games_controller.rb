@@ -299,6 +299,10 @@ module BreakEscape
     # atomic per-path writes — see the FUTURE IMPROVEMENT note above. (The new
     # Game record created afterward needs no locking — it doesn't exist yet.)
     def new_session
+      # new_session? asks the host's can_play_game too: a game the player may no longer play (an
+      # unreleased mission whose playtest access ended) is refused here, before anything is
+      # abandoned or created. Past this point the host has said yes, so a slot that
+      # can_continue_in_slot refuses (an event that has ended) still gets an unlinked practice game.
       authorize @game if defined?(Pundit)
 
       preserved_keys = %w[vm_set_id vm_ips flags_by_vm standalone_flags]
@@ -929,7 +933,7 @@ module BreakEscape
       # as notSaved so the client does not mark them confirmed and resends them.
       @not_saved = []
       Game.transaction do
-        @game = Game.lock.select(*SYNC_STATE_COLUMNS).find(params[:id])
+        @game = Game.lock.select(*sync_state_columns).find(params[:id])
         authorize @game if defined?(Pundit)
 
         # Step 7: refuse a game stored above current (or with an unreadable formatVersion) before any
@@ -2185,7 +2189,7 @@ module BreakEscape
       status = :no_content
       format_refusal = nil
       Game.transaction do
-        @game = Game.lock.select(*SYNC_STATE_COLUMNS).find(params[:id])
+        @game = Game.lock.select(*sync_state_columns).find(params[:id])
         authorize @game, :show? if defined?(Pundit)
         format_refusal = sync_format_refusal
         raise ActiveRecord::Rollback if format_refusal
@@ -3039,6 +3043,12 @@ module BreakEscape
 
     def set_game
       @game = Game.find(params[:id])
+      # Refuse a caller who may not see this game (GamePolicy#show?, which asks the host's
+      # can_play_game) before the format upgrade below can write to it. Every predicate an action
+      # under set_game authorises with is show? or show? and more, except new_session?, which is
+      # owner and the hook; an owner the hook allows passes show? too. So this refuses nobody the
+      # action would have let in; the policy (and the hook's answer) is cached for its authorize.
+      authorize @game, :show? if defined?(Pundit)
       # Step 7: bring the stored game up to the current format at load, under its row lock. A game
       # stored above current, or with an unreadable formatVersion, is refused before any other work.
       @game.ensure_current_format!
@@ -3078,13 +3088,22 @@ module BreakEscape
       raise ActiveRecord::RecordNotFound, "Game #{@game.id} is not in event #{event_id}"
     end
 
-    # What sync_state reads or writes. scenario_data is left out (it is fetched
-    # only for the rare paths that need it). Reading an attribute not listed
-    # here raises ActiveModel::MissingAttributeError; reload_persistence_test
-    # saves every section on this load to catch that. player_type / player_id
-    # are for the policy, updated_at for the save. The after_commit completion
-    # checks read saved_changes only, and nothing here changes their columns.
-    SYNC_STATE_COLUMNS = %i[id player_type player_id player_state updated_at].freeze
+    # What sync_state (and doom_tick) reads or writes. scenario_data is left out
+    # (60-150 KB; fetched only for the rare paths that need it). Reading an
+    # attribute not listed here raises ActiveModel::MissingAttributeError;
+    # reload_persistence_test saves every section on this load to catch that.
+    # player_type / player_id are for the policy, updated_at for the save. The
+    # after_commit completion checks read saved_changes only, and nothing here
+    # changes their columns. mission_id, status and the host's game_slot_id
+    # (sync_state_columns adds it when the column exists) are small keys for the
+    # host's can_play_game hook, so it can read game.mission, game.game_slot and
+    # game.status on the narrow row.
+    SYNC_STATE_COLUMNS = %i[id player_type player_id mission_id status player_state updated_at].freeze
+
+    def sync_state_columns
+      @sync_state_columns ||=
+        Game.column_names.include?('game_slot_id') ? SYNC_STATE_COLUMNS + [:game_slot_id] : SYNC_STATE_COLUMNS
+    end
 
     # Off switch for the per-contact phone delta (PHONE_STATE_DELTA_SYNC plan 3.6). While true the
     # bootstrap states a cursor per stored contact (savedPhoneSeq) and sync answers list the

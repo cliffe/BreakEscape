@@ -698,3 +698,68 @@ end
 
 The values reach the page as `breakEscapeConfig.shellMenuUrl`, `shellReturnUrl`,
 `shellReturnLabel` and `walkthroughUrl`. A hook that raises is logged and ignored.
+
+## Who may play an existing game (`can_play_game`)
+
+Every engine game route (the game page, the bootstrap scenario, `sync_state`, `unlock`,
+`inventory`, rooms, objectives, flags, VM panels and the rest) authorises through
+`BreakEscape::GamePolicy`. Its own rule is: the owner, an admin, or an account manager who
+manages the player. A host that withdraws access to a mission after a game has started (an
+unreleased mission whose playtest grant expired, or a mission moved back to not ready) narrows
+that rule with:
+
+```ruby
+# config/initializers/break_escape.rb
+config.can_play_game = lambda do |user, game|
+  # true: carry on; anything falsy (false, nil): refuse
+  open = ->(slot) { slot.available? || GameSlotPolicy.new(user, slot).preview_unreleased? }
+  next open.call(game.game_slot) if game.game_slot
+
+  # No slot: judge the game by its mission's slots
+  slots = GameSlot.where(break_escape_mission_id: game.mission_id).includes(:event).to_a
+  slots.empty? || slots.any?(&open)
+end
+```
+
+A game with no slot is judged by its mission, never let through as it stands. The engine makes
+slot-less games of slotted missions: **New session** creates one when the hook allows the old
+game but `can_continue_in_slot` refuses (an event that has ended), and `games#create` or the
+mission page make one for whoever `create_game?` lets in. Allowing every slot-less game would
+leave such a game playable from a saved URL after the playtest grant that let it be made has
+ended. In the example a slot-less game is allowed when its mission is on a released slot, on an
+unreleased slot this user may preview, or on no slot at all (a mission the host never listed).
+
+- It is asked by `GamePolicy#show?`, which nearly every predicate calls, and by
+  `GamePolicy#new_session?` (owner only). It runs only after the engine's own rule has passed,
+  so it can narrow access but never widen it, and it never sees a signed-out user.
+- It decides for admins and managing account managers too: let them through in the lambda if
+  they should keep access.
+- A refusal is a Pundit refusal: an HTML request is redirected to the host's root with
+  "You are not authorized", a JSON request gets 403.
+- Routes that load the game the ordinary way ask it (through `show?`) before the stored game is
+  upgraded to the current format, so a refused caller causes no write at all. **New session**
+  is one of them: a refused player's game is not abandoned and no new game is created. When it
+  allows and `can_continue_in_slot` refuses, the new game is created without the slot, as
+  before (see above for how the example judges such a game later).
+- Keep it cheap: a couple of indexed queries. It runs on every `sync_state` and doom tick, a few
+  seconds apart per player, inside the game's row lock (`SELECT ... FOR UPDATE`), so a slow
+  hook holds up that player's other writes. It is called at most once per request.
+- What the hook can read on the game: `sync_state` and the doom tick load a narrow row without
+  `scenario_data`. That row carries `id`, `player_type`, `player_id`, `mission_id`, `status`,
+  `game_slot_id` (when the host has the column) and `player_state`, so `game.player`,
+  `game.mission`, `game.game_slot` and `game.status` all work. A hook that reads another column
+  there is asked again with a fully loaded copy of the game (an extra full-row query on every
+  sync). That is logged as a warning once per process for each hook and column, so a hook that
+  does it every sync does not flood the log. Since such a hook runs twice in one request, it
+  must be free of side effects (no counters or cache writes).
+- Some replies come before the hook is asked, so a refused caller can still tell a real game id
+  from a missing one: a game id that does not exist is a 404 on every route, and an oversized
+  body on `inventory`, `clone_card` and `npc_frustration` is refused (413) before the game is
+  loaded. The event check (`require_game_in_host_event`, 404 on `show`) and the format refusal
+  (409, a game stored by newer code) come after the hook, so a refused caller gets the refusal.
+  None of these replies say anything about what is in the game.
+- The character picker opened for a game (`/break_escape/configuration?game_id=`) ignores a
+  game the player may not play.
+- `nil` (the default) keeps the engine's own rule alone. A hook that returns `nil` (a bare
+  `next`) refuses. A hook that raises refuses and is logged at error level: a hook that always
+  raises locks every player out of every game, so watch for those lines.
