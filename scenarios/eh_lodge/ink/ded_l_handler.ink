@@ -105,7 +105,7 @@ VAR call_is_callback = false
 Five members are under suspicion. Once you're inside, the case board on the foyer wall lists the signs of a cultist.
 To name someone, say it to their face, or report them to me. Nothing else counts.
 The tide's coming in slowly on its own. At high water the rite calls up Dagon. Every wrong name brings the tide in fast. #delivery: slow, dry
-Three warnings on your tide gauge. The wave: Dagon wakes stronger. The eye: robes on the stairs. The skull: the rite's begun.
+Three warnings on your tide gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite's begun.
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5
@@ -125,7 +125,7 @@ As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. Once you're inside, the case board on the foyer wall lists the signs of a cultist.
 To name someone, say it to their face, or report them to me. Nothing else counts.
 The tide's coming in slowly on its own. At high water the rite calls up Dagon. Every wrong name brings the tide in fast.
-Three warnings on your tide gauge. The wave: Dagon wakes stronger. The eye: robes on the stairs. The skull: the rite's begun.
+Three warnings on your tide gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite's begun.
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5

@@ -263,7 +263,7 @@ test('suspect parity: the cult penalty\'s shared lines are identical across the 
         .filter((l) => /^\s*Narrator: .*(weighs below|harder than for a wrong name|jumps over a foot|a foot and a half)/.test(l)).map((l) => norm(l.trim(), id));
     const base = lines('quayle');
     assert.equal(base.length, 4);
-    assert.ok(base.includes('Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.'));
+    assert.ok(base.includes('Narrator: Think before you fetch it. A favor for one of the circle weighs below as much as a wrong name.'));
     for (const id of ['menon', 'oduya', 'wrona', 'hargreaves']) assert.deepEqual(lines(id), base, id);
     // the warning now shows at every ask, not only the first
     for (const id of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
