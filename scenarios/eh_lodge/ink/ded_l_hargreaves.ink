@@ -87,7 +87,7 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 + {hargreaves_asked and lodge_got_notebook and not hargreaves_given and not deduction_favour_ded_l_hargreaves and not deduction_closed and deduction_verdict_ded_l_hargreaves != "guilty"} [I've brought your notebook.] -> hargreaves_favour_done
 + {ded_l_hargreaves_questions > 0 and not hargreaves_worry and deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [Are you all right? You seem a bit nervous.] -> hargreaves_worry
 + {hargreaves_worry and deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [About Siobhan.] -> hargreaves_trust_ask
-+ {deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [I know what you are.] -> hargreaves_accuse
++ {deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [I know what you are, Mei Lin. You're one of the circle.] -> hargreaves_accuse
 + [I'll let you get back to it.] -> hargreaves_leave
 
 === hargreaves_talk_thesis ===

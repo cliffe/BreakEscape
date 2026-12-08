@@ -214,11 +214,18 @@ Hold each of them up against the key. That's all my wisdom.
 
 === kit_menu ===
 + [That's enough for now.] -> hub.choices
-+ [Bags.] -> tool_bags_text
-+ [Phones and computers.] -> tool_devices_text
-+ [The raffle cards.] -> tool_raffle_text
-+ [The vestry reader.] -> tool_vestry_text
-+ [The secretary's office.] -> tool_office_text
++ {not tool_bags_text} [Bags.] -> tool_bags_text
++ {not tool_devices_text} [Phones and computers.] -> tool_devices_text
++ {not tool_raffle_text} [The raffle cards.] -> tool_raffle_text
++ {not tool_vestry_text} [The vestry reader.] -> tool_vestry_text
++ {not tool_office_text} [The secretary's office.] -> tool_office_text
+
+=== kit_after ===
+{ tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text:
+    That's the whole kit.
+    -> hub.choices
+}
+-> kit_menu
 
 === tool_bags ===
 { deduction_closed:
@@ -228,9 +235,10 @@ Hold each of them up against the key. That's all my wisdom.
 
 === tool_bags_text ===
 Luggage locks. Your picks will do, but not with the owner sitting right there.
-Leave something of theirs well inside their room, not in a doorway, and step back. They'll put it away, and then it's gone.
+Leave something of theirs well inside their room, not in a doorway, and step back.
+They'll walk off to put it away. While they're gone, the bag is yours.
 Gwen and Kwame keep the lost and found if you need another go. Or put Kwame's fridge food near them for a quick minute.
--> hub.choices
+-> kit_after
 
 === tool_devices ===
 { deduction_closed:
@@ -243,7 +251,7 @@ Phones want a PIN, and people use dates: a birthday, an anniversary, a day that 
 Some members post their dates on Tidings, on the library catalogue PC.
 The print kit shows which keys get pressed.
 For a machine, your keylogger clips behind the keyboard while the owner's away, and catches the password when they come back.
--> hub.choices
+-> kit_after
 
 === tool_raffle ===
 { deduction_closed:
@@ -254,7 +262,7 @@ For a machine, your keylogger clips behind the keyboard while the owner's away, 
 === tool_raffle_text ===
 A raffle card with a code on it. Leave one well inside a member's room, not in a doorway.
 They'll take it to the drum, scan it and sign in. Your capture log does the rest.
--> hub.choices
+-> kit_after
 
 === tool_vestry ===
 { deduction_closed:
@@ -264,7 +272,7 @@ They'll take it to the drum, scan it and sign in. Your capture log does the rest
 
 === tool_vestry_text ===
 The vestry reader wants a print. Your kit lifts one from a glass or a cup. Somebody enrolled has to have touched it.
--> hub.choices
+-> kit_after
 
 === tool_office ===
 { deduction_closed:
@@ -275,7 +283,7 @@ The vestry reader wants a print. Your kit lifts one from a glass or a cup. Someb
 === tool_office_text ===
 The office takes a staff card, and there's a spare in the key safe. Siobhan set its code.
 People do tell callers things. Contractors leave their names on everything. Try the notice board.
--> hub.choices
+-> kit_after
 
 === circle_warned ===
 { deduction_closed:
@@ -515,6 +523,8 @@ Make too many mistakes tonight and there'll be nothing left to stop.
 { eh_sea_door_known:
     Tomasz's sea door will open too, so you can come at them from behind.
 }
+Dagon will be in the circle, and the gate won't shut while he's standing.
+Hit hard, and step out of reach to get your breath back.
 Then go and spoil their party. My debrief has your case file. Read it, and the way down opens. #verdict_close
 -> after_close
 
