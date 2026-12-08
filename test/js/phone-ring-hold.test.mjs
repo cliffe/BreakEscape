@@ -422,3 +422,99 @@ test('R1 M2: the real player-damage-interrupt publishes window.lastPlayerHitAt; 
         assert.equal(w.calls.started.length, 2, 'then it opens');
     } finally { w.restore(); }
 });
+
+// ---- the waiting pill: a ring sent back behind a conversation (rows 23, 24) ----------------
+
+const waitingPill = (w) => pill(w);
+
+async function ringThenConversation(extra = { untilAnswered: true }) {
+    const w = makeWorld({ npcs: [npc] });
+    w.nm._handleEventMapping('caller', 'door_unlock_attempt', ringConfig(extra), {});
+    await w.advance(300);
+    return w;
+}
+
+test('waiting pill: a ring requeued behind a conversation shows "call waiting", keeps ringMs and rings again after', async () => {
+    const w = await ringThenConversation();
+    try {
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        await w.advance(3000);
+        w.fw.startMinigame('person-chat', null, { npcId: 'x' });
+        await w.advance(300);
+        assert.equal(w.ringer.stateOf('caller'), 'queued');
+        const p = waitingPill(w);
+        assert.ok(p, 'the waiting pill shows');
+        assert.match(p.textContent, /Caller One · call waiting/);
+        assert.ok(p.querySelector('button') === null, 'no buttons on the waiting pill');
+        assert.equal(w.win.document.querySelector('#phone-ring-layer .incoming-call-answer'), null, 'no Answer while blocked');
+        await w.advance(5000);
+        assert.ok(waitingPill(w), 'the pill stays for the whole conversation');
+        w.fw.endMinigame(true);
+        await w.advance(900);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        assert.equal(waitingPill(w), null, 'the pill is gone once it rings');
+        assert.ok(w.banner()?.querySelector('.incoming-call-answer'), 'the banner is back with Answer');
+    } finally { w.restore(); }
+});
+
+test('waiting pill: a ring that was never requeued shows no waiting pill', async () => {
+    const w = await ringThenConversation();
+    try {
+        assert.equal(waitingPill(w), null);
+        await w.advance(3000);
+        assert.equal(waitingPill(w), null);
+        assert.ok(w.banner()?.querySelector('.incoming-call-answer'));
+    } finally { w.restore(); }
+});
+
+test('waiting pill: a call queued behind an open conversation before it ever rang shows nothing new', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        w.fw.startMinigame('person-chat', null, { npcId: 'x' });
+        w.nm._handleEventMapping('caller', 'door_unlock_attempt', ringConfig({ untilAnswered: true }), {});
+        await w.advance(1000);
+        assert.equal(waitingPill(w), null);
+        assert.equal(w.banner(), null);
+    } finally { w.restore(); }
+});
+
+test('waiting pill: clears on answer, decline and miss once the ring comes back', async () => {
+    for (const how of ['answer', 'decline', 'miss']) {
+        const w = await ringThenConversation(how === 'miss' ? {} : { untilAnswered: true });
+        try {
+            w.fw.startMinigame('person-chat', null, { npcId: 'x' });
+            await w.advance(300);
+            assert.ok(waitingPill(w), `${how}: pill while blocked`);
+            w.fw.endMinigame(true);
+            await w.advance(900);
+            assert.equal(waitingPill(w), null, `${how}: pill gone when ringing`);
+            if (how === 'answer') w.click('.incoming-call-answer');
+            else if (how === 'decline') w.click('.incoming-call-decline');
+            else await w.advance(25000);
+            await w.advance(300);
+            const left = waitingPill(w);
+            // an answer with nothing open starts the call; none of these leaves a waiting pill
+            assert.ok(!left || !/call waiting/.test(left.textContent), `${how}: no waiting pill after`);
+            assert.notEqual(w.ringer.stateOf('caller'), 'ringing', `${how}: the ring is over`);
+        } finally { w.restore(); }
+    }
+});
+
+test('waiting pill: clears when ringWhile turns false during the block', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        w.win.gameState.globalVariables.pending = true;
+        w.nm._handleEventMapping('caller', 'door_unlock_attempt',
+            ringConfig({ ring: { untilAnswered: true, ringWhile: 'globalVars.pending === true' } }), {});
+        await w.advance(300);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        w.fw.startMinigame('person-chat', null, { npcId: 'x' });
+        await w.advance(300);
+        assert.ok(waitingPill(w), 'pill while blocked');
+        w.win.gameState.globalVariables.pending = false;
+        await w.advance(1500);
+        assert.equal(waitingPill(w), null, 'pill gone when the ring ends');
+        assert.equal(w.ringer.stateOf('caller'), null);
+        assert.equal(w.banner(), null);
+    } finally { w.restore(); }
+});
