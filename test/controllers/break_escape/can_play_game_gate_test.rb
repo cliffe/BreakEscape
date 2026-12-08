@@ -75,6 +75,55 @@ module BreakEscape
       public_send(verb, url, params: params, as: :json)
     end
 
+    # Routes that take a game id, read from the engine's own route table so a new game route is
+    # covered the day it is added. A route that cannot be driven here goes in UNDRIVEN with the
+    # reason; none does today.
+    UNDRIVEN = {}.freeze
+    # Played last: they abandon or rewind the game the other routes use
+    LAST = %w[reset new_session conclude_mission].freeze
+
+    def game_id_routes
+      prefix = game_path(@game).delete_suffix("/games/#{@game.id}")
+      routes = Engine.routes.routes.filter_map do |route|
+        spec = route.path.spec.to_s
+        next unless route.defaults[:controller] == 'break_escape/games' && spec.include?('/games/:id')
+
+        action = route.defaults[:action]
+        next if UNDRIVEN.key?(action)
+
+        path = spec.sub('(.:format)', '').sub(':id', @game.id.to_s).gsub(/[:*]\w+/, 'x')
+        verb = route.verb.to_s.split('|').first.presence || 'GET'
+        [verb.downcase.to_sym, prefix + path, action]
+      end
+      routes.sort_by { |(_, _, action)| LAST.index(action) || -1 }
+    end
+
+    def walk_game_id_routes(json: true)
+      game_id_routes.each do |verb, path, action|
+        @game.reload
+        if action == 'show' && !json
+          public_send(verb, path)
+        else
+          public_send(verb, path, params: {}, as: :json)
+        end
+        yield verb, path, action
+      end
+    end
+
+    # A hook of the kind a host writes: it reads the game's mission, status and player, and its
+    # slot. The dummy app has no game_slot_id column, so the slot is read through the association
+    # when the host defines it and through the attribute otherwise (which raises on a row that
+    # did not load the column, as on the old narrow sync row).
+    def reading_hook(errors)
+      BreakEscape.configuration.can_play_game = lambda do |_user, game|
+        game.respond_to?(:game_slot) ? game.game_slot : game.mission_id
+        game.mission.name.present? && game.status.present? && game.player.present?
+      rescue StandardError => e
+        errors << e.class.name
+        raise
+      end
+    end
+
     # ---- hook refuses -----------------------------------------------------------------------
 
     test 'refusing: the game page redirects with the not-authorised alert' do
@@ -90,6 +139,40 @@ module BreakEscape
         hit(verb, url, params || {})
         assert_response :forbidden, "#{verb.upcase} #{url}"
         assert_equal 'Not authorized', JSON.parse(response.body)['error'], "#{verb.upcase} #{url}"
+      end
+    end
+
+    test 'refusing: every route that takes a game id refuses (403 or redirect), never 2xx or 5xx' do
+      hook(false)
+      routes = game_id_routes
+      assert_operator routes.size, :>=, 60, 'the route walk found too few game routes'
+      walk_game_id_routes(json: false) do |verb, path, action|
+        label = "#{verb.upcase} #{path} (#{action})"
+        if action == 'show'
+          assert_response :redirect, label
+        else
+          assert_equal 403, response.status, label
+        end
+      end
+      assert_equal 'in_progress', @game.reload.status
+    end
+
+    test 'refusing: a refused caller causes no format-upgrade write' do
+      upgrades = 0
+      real_find = Game.method(:find)
+      counting_find = lambda do |*args|
+        real_find.call(*args).tap { |g| g.define_singleton_method(:ensure_current_format!) { upgrades += 1 } }
+      end
+      Game.stub(:find, counting_find) do
+        hook(false)
+        get scenario_game_url(@game), as: :json
+        assert_response :forbidden
+        assert_equal 0, upgrades, 'the format upgrade ran for a refused caller'
+
+        hook(true)
+        get scenario_game_url(@game), as: :json
+        assert_response :success
+        assert_equal 1, upgrades, 'the format upgrade still runs for an allowed caller'
       end
     end
 
@@ -145,6 +228,75 @@ module BreakEscape
       assert_redirected_to game_path(@game.id)
     end
 
+    # ---- a hook that reads the game (R1 B1) ------------------------------------------------
+
+    # sync_state and doom_tick load a narrow row; a hook that reads the game's keys must still be
+    # able to (it once raised MissingAttributeError there and refused every sync)
+    test 'a hook reading mission, status, player and slot allows sync_state, doom_tick and the rest' do
+      errors = []
+      reading_hook(errors)
+      put sync_state_game_url(@game), params: { currentRoom: 'lobby' }, as: :json
+      assert_response :success
+      post doom_tick_game_url(@game), as: :json
+      assert_includes [200, 204], response.status
+      json_routes.each do |verb, url, params|
+        hit(verb, url, params || {})
+        assert_not_equal 403, response.status, "#{verb.upcase} #{url}"
+      end
+      walk_game_id_routes do |verb, path, action|
+        assert_not_equal 403, response.status, "#{verb.upcase} #{path} (#{action})"
+      end
+      assert_empty errors
+    end
+
+    # The R1 probe, kept: a hook reading mission_id on the bootstrap, sync and doom tick
+    test 'probe: a hook reading mission_id answers the bootstrap, sync and doom tick' do
+      errors = []
+      BreakEscape.configuration.can_play_game = lambda do |_u, g|
+        g.mission_id.present?
+      rescue StandardError => e
+        errors << e.class.name
+        raise
+      end
+      get scenario_game_url(@game), as: :json
+      assert_response :success
+      put sync_state_game_url(@game), params: { currentRoom: 'lobby' }, as: :json
+      assert_response :success
+      post doom_tick_game_url(@game), as: :json
+      assert_includes [200, 204], response.status
+      assert_empty errors
+    end
+
+    test 'a hook reading a column outside the narrow sync row is asked again with the full game' do
+      seen = []
+      BreakEscape.configuration.can_play_game = lambda do |_u, g|
+        seen << g.scenario_data['startRoom']
+        true
+      end
+      put sync_state_game_url(@game), params: { currentRoom: 'lobby' }, as: :json
+      assert_response :success
+      assert_equal ['lobby'], seen
+    end
+
+    test 'the narrow sync row carries game_slot_id when the host has the column' do
+      Game.stub(:column_names, Game.column_names + ['game_slot_id']) do
+        assert_includes GamesController.new.send(:sync_state_columns), :game_slot_id
+      end
+      plain = GamesController.new
+      refute_includes plain.send(:sync_state_columns), :game_slot_id
+      %i[mission_id status player_type player_id].each { |c| assert_includes plain.send(:sync_state_columns), c }
+    end
+
+    test 'a hook that raises refuses and is logged at error level' do
+      BreakEscape.configuration.can_play_game = ->(_u, _g) { raise 'host down' }
+      logged = []
+      Rails.logger.stub(:error, ->(msg = nil, &blk) { logged << (msg || blk&.call).to_s }) do
+        put sync_state_game_url(@game), params: { currentRoom: 'lobby' }, as: :json
+      end
+      assert_response :forbidden
+      assert(logged.any? { |m| m.match?(/can_play_game hook failed.*host down/) }, logged.inspect)
+    end
+
     # ---- hook allows, or is unset -------------------------------------------------------------
 
     [[:unset, nil], [:allowing, true]].each do |label, answer|
@@ -164,6 +316,13 @@ module BreakEscape
           hit(verb, url, params || {})
           assert_not_equal 403, response.status, "#{verb.upcase} #{url}"
           assert_operator response.status, :<, 500, "#{verb.upcase} #{url}"
+        end
+      end
+
+      test "#{label}: no route that takes a game id is refused" do
+        answer.nil? ? BreakEscape.configuration.can_play_game = nil : hook(answer)
+        walk_game_id_routes do |verb, path, action|
+          assert_not_equal 403, response.status, "#{verb.upcase} #{path} (#{action})"
         end
       end
 

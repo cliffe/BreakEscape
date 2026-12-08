@@ -268,16 +268,32 @@ module BreakEscape
     private
 
     # The host's can_play_game hook (BreakEscape.configuration.can_play_game). No hook allows; a
-    # hook that raises refuses, since this is an access check. Asked only once the engine's own
-    # rule has passed, so it never sees a signed-out user or a stranger to the game.
+    # hook that raises refuses, since this is an access check, and is logged at error level (a
+    # hook that always raises locks every player out). Asked only once the engine's own rule has
+    # passed, so it never sees a signed-out user or a stranger to the game.
+    #
+    # sync_state and doom_tick pass a narrow row (GamesController::SYNC_STATE_COLUMNS, which
+    # carries the keys a hook needs: player, mission_id, status, game_slot_id). A hook that reads
+    # a column outside it is asked again with a fully loaded copy rather than locking the player
+    # out; that costs a query per sync, so it is logged as a warning.
     def host_allows_play?
       return @host_allows_play if defined?(@host_allows_play)
 
       hook = BreakEscape.configuration&.can_play_game
-      @host_allows_play = hook.nil? || (hook.call(user, record) ? true : false)
+      @host_allows_play = hook.nil? || ask_host(hook)
     rescue StandardError => e
-      Rails.logger.warn "[BreakEscape] can_play_game hook failed for game #{record&.id}: #{e.message}"
+      Rails.logger.error "[BreakEscape] can_play_game hook failed for game #{record&.id}: #{e.class}: #{e.message}"
       @host_allows_play = false
+    end
+
+    def ask_host(hook)
+      hook.call(user, record) ? true : false
+    rescue ActiveModel::MissingAttributeError => e
+      raise unless record.is_a?(ActiveRecord::Base) && record.persisted?
+
+      Rails.logger.warn "[BreakEscape] can_play_game read a column the narrow sync row lacks " \
+                        "(#{e.message}); asking again with the full game #{record.id}"
+      hook.call(user, record.class.find(record.id)) ? true : false
     end
 
     # An account_manager only manages players in their own org. Hosts without orgs

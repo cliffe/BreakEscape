@@ -68,7 +68,7 @@ module BreakEscape
 
     test 'sync_state loads and saves only player_state columns, never scenario_data' do
       cols = GamesController::SYNC_STATE_COLUMNS
-      assert_equal %i[id player_type player_id player_state updated_at], cols
+      assert_equal %i[id player_type player_id mission_id status player_state updated_at], cols
       refute_includes cols, :scenario_data
     end
 
