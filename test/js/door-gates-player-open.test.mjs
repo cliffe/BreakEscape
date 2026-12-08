@@ -162,7 +162,7 @@ test('clickOutcome: a held credential is granted and opens the gate; an open pas
 test('doors.js asks openToPlayer before the gate refusal toast and the door_gate_denied event', () => {
     const d = readFileSync(join(js, 'systems/doors.js'), 'utf8');
     const ask = d.indexOf("if (outcome === 'pass') return;");
-    const refuse = d.indexOf("const denied = 'Access denied: this door only opens for authorised staff.';");
+    const refuse = d.indexOf("const denied = typeof own === 'string'");
     const granted = d.indexOf("'Access granted: cloned staff badge accepted.'");
     assert.ok(ask > 0 && refuse > ask, 'the open-gate check comes before the refusal');
     assert.ok(granted > 0 && granted < ask, 'the clone entry still answers first');
