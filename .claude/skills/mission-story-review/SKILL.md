@@ -289,6 +289,7 @@ The coherence reads judge the story. This stage judges the player's minutes: wha
   - the HLS branch name (the orchestrator merges it after landing);
   - branches and worktrees to clean up after landing.
   Never merge to main yourself.
+- [ ] Leave `mission.json` `"playtest"` as it is. If the mission now plays end to end, propose `draft` (or ask the owner to playtest it for `ready`) on the decision page; only the owner sets `ready` (AGENTS.md, standing rules).
 - [ ] Put the calls you made on the owner's behalf on the decision page as overrulable (`references/decision-form-checklist.md`).
 - [ ] Add a row to the findings log in `docs/agents/STORY_COHERENCE_REVIEW_RULES.md`, and fold new rules or gotchas into it and into `references/gotchas.md`.
 
