@@ -317,6 +317,15 @@ export const minigameBridge = {
      * that viewer returns to the container — see `returnsToContainer`.
      */
     async take(nameOrIndex) {
+        // A blind tester sends {"action":"take","name":"..."}; the session harness passes only
+        // `args`, so the item arrives undefined. Accept {name|item|index} here and answer a
+        // missing item with a reason that says how to call it (eh_lodge blind run, robe).
+        if (nameOrIndex && typeof nameOrIndex === 'object') {
+            nameOrIndex = nameOrIndex.name ?? nameOrIndex.item ?? nameOrIndex.index;
+        }
+        if (nameOrIndex === undefined || nameOrIndex === null || nameOrIndex === '') {
+            return fail('take-needs-item', { hint: 'Pass the item as args: {"cmd":"mg","action":"take","args":["Officer\'s robe"]} (a name substring, or an index from getState().items).' });
+        }
         let mg = current();
         // A viewer just closed and its container is about to reopen (a real 100 ms timer)
         if (!mg && window.pendingContainerReturn) {
