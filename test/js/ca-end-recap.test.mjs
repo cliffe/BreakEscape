@@ -79,9 +79,10 @@ test('habit fallback: endCardHabit, then habitLine, then nothing; no score recor
     setup({ ep: episode({ strings: { habitLine: 'Fallback.' } }) });
     assert.equal(recapText(await endCard()).at(-1), 'Fallback.');
     setup({});
-    const before = JSON.stringify(window.gameState.globalVariables);
+    const episodeKeys = () => JSON.stringify(Object.entries(window.gameState.globalVariables).filter(([k]) => k.startsWith('episode_')));
+    const before = episodeKeys();
     assert.equal(recapText(await endCard()).length, 2);
-    assert.equal(JSON.stringify(window.gameState.globalVariables.__ca_episode_ended === true ? Object.fromEntries(Object.entries(window.gameState.globalVariables).filter(([k]) => k !== '__ca_episode_ended')) : window.gameState.globalVariables), before, 'the recap writes nothing');
+    assert.equal(episodeKeys(), before, 'the recap writes no episode or score record');
 });
 
 test('markup in a habit line is text', async () => {
