@@ -64,6 +64,8 @@ sd['startRoom'] = start_room if start_room
 # only (900, far from any real format); normally it is current.
 stamped_version = format_override.nil? ? BreakEscape::FormatUpgrade.current : format_override
 sd['formatVersion'] = stamped_version
+# The TTS endpoint reads this to find the swapped scenario's clips (TtsService.scenario_folder).
+sd['ttsScenario'] = File.basename(File.expand_path(dir))
 
 g = BreakEscape::Game.new(player: BreakEscape::DemoUser.first || BreakEscape::DemoUser.create!(username: 'playtest'),
                           mission: host)

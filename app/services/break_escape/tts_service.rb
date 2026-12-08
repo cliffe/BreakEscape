@@ -48,6 +48,24 @@ module BreakEscape
     # the host app's Rails.root.
     CACHE_DIR = BreakEscape::Engine.root.join("tts_cache")
 
+    # The scenario folder a game's clips live under. A test game made by
+    # tools/playtest/swap-scenario-game.rb keeps its host mission's name but
+    # records the swapped scenario's folder in scenario_data["ttsScenario"]. That
+    # value is untrusted (it sits in the game's data): only a plain folder name
+    # (letters, digits, _ and -, not starting with a dot) that exists under both
+    # scenarios/ and tts_cache/ is taken; anything else falls back to the mission name.
+    SWAP_FOLDER_FORMAT = /\A[A-Za-z0-9][A-Za-z0-9_-]*\z/
+    def self.scenario_folder(mission_name, scenario_data, scenarios_dir: BreakEscape::Engine.root.join("scenarios"),
+                             cache_dir: CACHE_DIR)
+      swap = scenario_data.is_a?(Hash) ? scenario_data["ttsScenario"] : nil
+      if swap.is_a?(String) && swap.match?(SWAP_FOLDER_FORMAT) &&
+         File.directory?(File.join(scenarios_dir.to_s, swap)) && File.directory?(File.join(cache_dir.to_s, swap))
+        swap
+      else
+        mission_name
+      end
+    end
+
     # The text normalisation behind every cache key: lowercase, punctuation
     # stripped, whitespace collapsed. Shared by the batch processor and the cache
     # pruner so all three compute identical keys.
