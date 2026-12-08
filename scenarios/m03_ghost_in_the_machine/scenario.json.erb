@@ -27,8 +27,7 @@ end
 #              it has no CVE of its own, so none is quoted in this mission
 #   sale     - invoice ZDS-2024-0847 to Ghost (Ransomware Incorporated);
 #              exploit $25,000 within a $55,000 package (incl. 214-hospital recon);
-#              m02's invoice reads "TOTAL: $55,000 (15% ENTROPY discount applied)",
-#              so the line items are the discounted prices (pass 2 blind fixes 2)
+#              (m02's invoice carries no discount line; the figures above are the totals)
 #   attack   - Friday 15 November 2024, 02:47; ransom GBP 150,000 in Bitcoin
 #   deaths   - m02 now ends with 1 to 5 dead: paid 1, Ghost's keys 1, combined 2,
 #              offline keys 3 to 5 (Mr Pryce bagged 3 or 4, not bagged 4 or 5).
@@ -37,8 +36,9 @@ end
 #              exported). Everywhere else m03 states no count, so its lines hold
 #              for one death as well as many.
 #              test/js/m02-carryover-counts.test.mjs pins the recap to m02.
-#   zdlink   - m02's link to Zero Day is the boardroom-safe invoice (or, if the
-#              player never found it, analysts tracing it "after you left").
+#   zdlink   - m02's invoice comes from Ghost's folder on the backup server
+#              (flag 2, exported as lore_zds_invoice_found); a player who never
+#              submitted it hears analysts tracing it "after you left".
 #              m02's Ghost log named an insider badge, NOT the seller, so m03
 #              never says "Ghost's logs named Zero Day"
 # m03 is set in early December 2024, "last month" from St. Catherine's.
@@ -2655,6 +2655,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     { "from": "m02_ransomed_trust", "var": "ghost_keys_used",          "default": false },
     { "from": "m02_ransomed_trust", "var": "ward_recovering",          "default": false },
     { "from": "m02_ransomed_trust", "var": "bed4_manually_stabilised", "default": false },
+    { "from": "m02_ransomed_trust", "var": "lore_zds_invoice_found",   "default": false },
+    { "from": "m02_ransomed_trust", "var": "whitehat_survey_found",    "default": false },
     { "from": "m02_ransomed_trust", "completed": "m02_completed" }
   ],
   "exportGlobals": ["victoria_fate", "danny_fate", "danny_ko", "directive_decoded", "guard_bribed",

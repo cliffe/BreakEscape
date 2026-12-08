@@ -135,15 +135,15 @@
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">8</td></tr>
-      <tr><th>Total tasks</th><td class="val">30</td></tr>
-      <tr><th>Optional tasks</th><td class="val">5 / 30</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">9</td></tr>
+      <tr><th>Total tasks</th><td class="val">31</td></tr>
+      <tr><th>Optional tasks</th><td class="val">5 / 31</td></tr>
       <tr><th>VM flag challenges</th><td class="val">4</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">35</td></tr>
       <tr><th>Rooms</th><td class="val">13</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">111 / 134</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">8 / 7</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">9 / 7</td></tr>
     </table>
   </div>
 
@@ -241,7 +241,7 @@
   cto_workstation_encrypted["CTO Workstation (Encrypted)"]
   dr_kim_s_desk_diary{"Dr. Kim's Desk Diary"}
   lock_dr_kim_safe["Dr. Kim's Safe<br/>PIN lock"]
-  zero_day_syndicate_invoice{"Zero Day Syndicate Invoice"}
+  whitehat_security_letter{"WhiteHat Security Letter"}
   npc_dr_sarah_kim{"Dr. Sarah Kim"}
   dr_kim_s_signed_statement{"Dr. Kim's Signed Statement"}
   action_meet_dr_kim>"Get Kim's countersignature"]
@@ -361,7 +361,7 @@
   dr_kim_s_desk_diary -.-> lock_emergency_storage_safe
   dr_kim_s_desk_diary -.-> door_conference_room
   dr_kim_office --> lock_dr_kim_safe
-  lock_dr_kim_safe --> zero_day_syndicate_invoice
+  lock_dr_kim_safe -.-> whitehat_security_letter
   dr_kim_office --> npc_dr_sarah_kim
   npc_dr_sarah_kim -.-> dr_kim_s_signed_statement
   npc_dr_sarah_kim --> action_meet_dr_kim
@@ -420,14 +420,14 @@
 
   class door_it_department,door_server_room,door_conference_room,door_security_office,lock_it_filing_cabinet,lock_vm_launcher_rooting_for_a_win,lock_flag_station_dropsite,lock_emergency_storage_safe,lock_reception_terminal,reception_workstation_encrypted,lock_reception_kiosk_1,lock_reception_kiosk_2,lock_ehr_terminal_ward,ehr_terminal_offline,lock_infected_terminal,lock_gary_workstation,gary_s_workstation,lock_hospital_recovery_console,lock_entropy_field_case,lock_supervisor_wall_safe,sealed_equipment_case,lock_entropy_staging_cache,entropy_lockbox,lock_server_network_port,pin_locked_safe,lock_kim_office_terminal,cto_workstation_encrypted,lock_dr_kim_safe,lock_press_terminal,supervisor_s_wall_safe,lock_security_desk_terminal,security_desk_terminal_encrypted,lock_proftpd_exploitation_unlocked,lock_database_backup_accessible,lock_ghost_lore_unlocked lock
   class it_department,server_room,conference_room,security_office,reception_lobby,hospital_ward,emergency_equipment_storage,dr_kim_office,office_corridor,staff_room,ward_vestibule,ward_approach,ward_hall room
-  class lock_pick_kit,safetynet_field_kit,reception_desk_visitor_log,hospital_founding_plaque,crisis_protocol_notice,infected_terminal,backup_server_ssh_notes,printouts_on_gary_s_desk,gary_s_password_list,photo_frame_emma_s_birthday,gary_s_email_archive_warning_7_of_7,dr_kim_s_reply_12_november,network_diagram_whiteboard,planted_network_device,cyberchef_workstation,printed_note_taped_inside_the_rack,pin_cracker,entropy_asset_tag,ghost_s_operational_manifesto,affiliate_handling_note,dr_kim_s_desk_diary,zero_day_syndicate_invoice,dr_kim_s_signed_statement,ransomware_incorporated_proposal,night_security_post_log,drill_override_authorisation,key_cabinet_empty,night_rota,ward_board,val_s_pocket_notebook,night_handover_board,estates_audit_snag_list,staff_noticeboard,ward_clerk_s_laptop,appointment_card_on_the_chairs,nurse_s_handwritten_note item
+  class lock_pick_kit,safetynet_field_kit,reception_desk_visitor_log,hospital_founding_plaque,crisis_protocol_notice,infected_terminal,backup_server_ssh_notes,printouts_on_gary_s_desk,gary_s_password_list,photo_frame_emma_s_birthday,gary_s_email_archive_warning_7_of_7,dr_kim_s_reply_12_november,network_diagram_whiteboard,planted_network_device,cyberchef_workstation,printed_note_taped_inside_the_rack,pin_cracker,entropy_asset_tag,ghost_s_operational_manifesto,affiliate_handling_note,dr_kim_s_desk_diary,whitehat_security_letter,dr_kim_s_signed_statement,ransomware_incorporated_proposal,night_security_post_log,drill_override_authorisation,key_cabinet_empty,night_rota,ward_board,val_s_pocket_notebook,night_handover_board,estates_audit_snag_list,staff_noticeboard,ward_clerk_s_laptop,appointment_card_on_the_chairs,nurse_s_handwritten_note item
   class npc_bernie_nwosu,it_department_override_key,npc_sister_doyle,bank_staff_lanyard,npc_gary_whitlock,server_room_keycard,spare_contractor_lanyard,ghost_s_key_drive,offline_keys,npc_dr_sarah_kim,npc_val_okonkwo,security_office_key,wrapped_contractor_lanyard key
   class action_sign_in_at_reception,action_talk_to_ward_nurse,action_social_engineer_gary,action_meet_dr_kim,action_val_opens_office action
   class kali_console,vmch_submit_database_flag,vmch_submit_ssh_flag,vmch_submit_proftpd_flag,vmch_submit_ghost_log_flag vm
   class vmfl_submit_database_flag,vmfl_submit_ssh_flag,vmfl_submit_proftpd_flag,vmfl_submit_ghost_log_flag flag
 
   classDef optional stroke-dasharray:5 2
-  class lock_pick_kit,hospital_founding_plaque,bank_staff_lanyard,gary_s_password_list,spare_contractor_lanyard,pin_cracker,sealed_equipment_case,dr_kim_s_desk_diary,dr_kim_s_signed_statement,supervisor_s_wall_safe,security_office_key,wrapped_contractor_lanyard,nurse_s_handwritten_note optional
+  class lock_pick_kit,hospital_founding_plaque,bank_staff_lanyard,gary_s_password_list,spare_contractor_lanyard,pin_cracker,sealed_equipment_case,dr_kim_s_desk_diary,whitehat_security_letter,dr_kim_s_signed_statement,supervisor_s_wall_safe,security_office_key,wrapped_contractor_lanyard,nurse_s_handwritten_note optional
   class node_start start`,
       story:      `flowchart TD
 
@@ -454,6 +454,7 @@
   aim_identify_inside_asset{{"Put A Name To The Badge"}}
   aim_recover_offline_keys{{"The Emergency Store Safe"}}
   aim_restore_hospital_systems{{"Bring The Wards Back"}}
+  aim_trace_the_sale{{"Who Sold Ghost This Hospital"}}
 
   aim_infiltrate_hospital -.-> aim_access_it_systems
   aim_cover_compromised -.-> aim_exploit_entropy_backdoor
@@ -464,7 +465,7 @@
   aim_exploit_entropy_backdoor -.->|unlockAim| aim_unmask_inside_asset
 
   class aim_infiltrate_hospital,aim_access_it_systems,aim_cover_compromised,aim_exploit_entropy_backdoor,aim_restore_hospital_systems critical
-  class aim_unmask_inside_asset,aim_identify_inside_asset,aim_recover_offline_keys aim`,
+  class aim_unmask_inside_asset,aim_identify_inside_asset,aim_recover_offline_keys,aim_trace_the_sale aim`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -555,7 +556,7 @@
   cto_workstation_encrypted["CTO Workstation (Encrypted)"]
   dr_kim_s_desk_diary{"Dr. Kim's Desk Diary"}
   lock_dr_kim_safe["Dr. Kim's Safe<br/>PIN lock"]
-  zero_day_syndicate_invoice{"Zero Day Syndicate Invoice"}
+  whitehat_security_letter{"WhiteHat Security Letter"}
   npc_dr_sarah_kim{"Dr. Sarah Kim"}
   dr_kim_s_signed_statement{"Dr. Kim's Signed Statement"}
   action_meet_dr_kim>"Get Kim's countersignature"]
@@ -604,6 +605,7 @@
   aim_identify_inside_asset{{"Put A Name To The Badge"}}
   aim_recover_offline_keys{{"The Emergency Store Safe"}}
   aim_restore_hospital_systems{{"Bring The Wards Back"}}
+  aim_trace_the_sale{{"Who Sold Ghost This Hospital"}}
 
   door_it_department --> it_department
   door_server_room --> server_room
@@ -683,7 +685,7 @@
   dr_kim_s_desk_diary -.-> lock_emergency_storage_safe
   dr_kim_s_desk_diary -.-> door_conference_room
   dr_kim_office --> lock_dr_kim_safe
-  lock_dr_kim_safe --> zero_day_syndicate_invoice
+  lock_dr_kim_safe -.-> whitehat_security_letter
   dr_kim_office --> npc_dr_sarah_kim
   npc_dr_sarah_kim -.-> dr_kim_s_signed_statement
   npc_dr_sarah_kim --> action_meet_dr_kim
@@ -781,16 +783,16 @@
 
   class door_it_department,door_server_room,door_conference_room,door_security_office,lock_it_filing_cabinet,lock_vm_launcher_rooting_for_a_win,lock_flag_station_dropsite,lock_emergency_storage_safe,lock_reception_terminal,reception_workstation_encrypted,lock_reception_kiosk_1,lock_reception_kiosk_2,lock_ehr_terminal_ward,ehr_terminal_offline,lock_infected_terminal,lock_gary_workstation,gary_s_workstation,lock_hospital_recovery_console,lock_entropy_field_case,lock_supervisor_wall_safe,sealed_equipment_case,lock_entropy_staging_cache,entropy_lockbox,lock_server_network_port,pin_locked_safe,lock_kim_office_terminal,cto_workstation_encrypted,lock_dr_kim_safe,lock_press_terminal,supervisor_s_wall_safe,lock_security_desk_terminal,security_desk_terminal_encrypted,lock_proftpd_exploitation_unlocked,lock_database_backup_accessible,lock_ghost_lore_unlocked lock
   class it_department,server_room,conference_room,security_office,reception_lobby,hospital_ward,emergency_equipment_storage,dr_kim_office,office_corridor,staff_room,ward_vestibule,ward_approach,ward_hall room
-  class lock_pick_kit,safetynet_field_kit,reception_desk_visitor_log,hospital_founding_plaque,crisis_protocol_notice,infected_terminal,backup_server_ssh_notes,printouts_on_gary_s_desk,gary_s_password_list,photo_frame_emma_s_birthday,gary_s_email_archive_warning_7_of_7,dr_kim_s_reply_12_november,network_diagram_whiteboard,planted_network_device,cyberchef_workstation,printed_note_taped_inside_the_rack,pin_cracker,entropy_asset_tag,ghost_s_operational_manifesto,affiliate_handling_note,dr_kim_s_desk_diary,zero_day_syndicate_invoice,dr_kim_s_signed_statement,ransomware_incorporated_proposal,night_security_post_log,drill_override_authorisation,key_cabinet_empty,night_rota,ward_board,val_s_pocket_notebook,night_handover_board,estates_audit_snag_list,staff_noticeboard,ward_clerk_s_laptop,appointment_card_on_the_chairs,nurse_s_handwritten_note item
+  class lock_pick_kit,safetynet_field_kit,reception_desk_visitor_log,hospital_founding_plaque,crisis_protocol_notice,infected_terminal,backup_server_ssh_notes,printouts_on_gary_s_desk,gary_s_password_list,photo_frame_emma_s_birthday,gary_s_email_archive_warning_7_of_7,dr_kim_s_reply_12_november,network_diagram_whiteboard,planted_network_device,cyberchef_workstation,printed_note_taped_inside_the_rack,pin_cracker,entropy_asset_tag,ghost_s_operational_manifesto,affiliate_handling_note,dr_kim_s_desk_diary,whitehat_security_letter,dr_kim_s_signed_statement,ransomware_incorporated_proposal,night_security_post_log,drill_override_authorisation,key_cabinet_empty,night_rota,ward_board,val_s_pocket_notebook,night_handover_board,estates_audit_snag_list,staff_noticeboard,ward_clerk_s_laptop,appointment_card_on_the_chairs,nurse_s_handwritten_note item
   class npc_bernie_nwosu,it_department_override_key,npc_sister_doyle,bank_staff_lanyard,npc_gary_whitlock,server_room_keycard,spare_contractor_lanyard,ghost_s_key_drive,offline_keys,npc_dr_sarah_kim,npc_val_okonkwo,security_office_key,wrapped_contractor_lanyard key
   class action_sign_in_at_reception,action_talk_to_ward_nurse,action_social_engineer_gary,action_meet_dr_kim,action_val_opens_office action
   class kali_console,vmch_submit_database_flag,vmch_submit_ssh_flag,vmch_submit_proftpd_flag,vmch_submit_ghost_log_flag vm
   class vmfl_submit_database_flag,vmfl_submit_ssh_flag,vmfl_submit_proftpd_flag,vmfl_submit_ghost_log_flag flag
   class aim_infiltrate_hospital,aim_access_it_systems,aim_cover_compromised,aim_exploit_entropy_backdoor,aim_restore_hospital_systems critical
-  class aim_unmask_inside_asset,aim_identify_inside_asset,aim_recover_offline_keys aim
+  class aim_unmask_inside_asset,aim_identify_inside_asset,aim_recover_offline_keys,aim_trace_the_sale aim
 
   classDef optional stroke-dasharray:5 2
-  class lock_pick_kit,hospital_founding_plaque,bank_staff_lanyard,gary_s_password_list,spare_contractor_lanyard,pin_cracker,sealed_equipment_case,dr_kim_s_desk_diary,dr_kim_s_signed_statement,supervisor_s_wall_safe,security_office_key,wrapped_contractor_lanyard,nurse_s_handwritten_note optional
+  class lock_pick_kit,hospital_founding_plaque,bank_staff_lanyard,gary_s_password_list,spare_contractor_lanyard,pin_cracker,sealed_equipment_case,dr_kim_s_desk_diary,whitehat_security_letter,dr_kim_s_signed_statement,supervisor_s_wall_safe,security_office_key,wrapped_contractor_lanyard,nurse_s_handwritten_note optional
   class node_start start`,
       rooms:      `flowchart TD
 
@@ -909,100 +911,102 @@
   rc_bed2_paper_chart_32{"Paper Patient Chart - Bed 2"}
   rc_ward_paper_obs_rack_33{"Paper Obs Charts"}
   rc_ward_manual_bp_cuff_34{"Manual BP Cuff"}
-  rc_npc_sister_doyle_35("Sister Doyle")
-  rc_bank_staff_lanyard_36{"Bank Staff Lanyard"}
-  rc_npc_nurse_raval_37("Nurse Raval")
-  rc_npc_mr_pryce_38("Mr Pryce")
-  rc_npc_mrs_hargreaves_39("Mrs Hargreaves")
-  rc_npc_ms_chen_40("Ms Chen")
-  rc_infected_terminal_41{"Infected Terminal"}
-  rc_gary_workstation_42[["Gary's Workstation"]]
-  rc_obj43_43{"Backup Server SSH Notes"}
-  rc_gary_desk_printouts_44{"Printouts on Gary's Desk"}
-  rc_password_sticky_note_45{"Gary's Password List"}
-  rc_obj46_46{"Photo Frame - Emma's Birthday"}
-  rc_it_filing_cabinet_47[["IT Filing Cabinet"]]
-  rc_gary_vindication_email_48{"Gary's Email Archive -- Warning 7 of 7"}
-  rc_kim_deferral_reply_49{"Dr. Kim's Reply -- 12 November"}
-  rc_obj50_50{"CryptoSecure Recovery Services Document"}
-  rc_obj51_51{"Network Diagram Whiteboard"}
-  rc_it_comms_cabinet_52{"Comms Cabinet"}
-  rc_port17_lead_53{"Port 17 Lead"}
-  rc_ghost_terminal_device_54{"Planted Network Device"}
-  rc_it_department_kettle_55{"Department Kettle"}
-  rc_it_department_wet_floor_sign_56{"Wet Floor Sign"}
-  rc_gary_mug_57{"Gary's Mug"}
-  rc_it_photocopier_58{"Photocopier"}
-  rc_it_copier_page_59{"Downtime Fault Log"}
-  rc_npc_gary_whitlock_60("Gary Whitlock")
-  rc_obj61_61{"Server Room Keycard"}
-  rc_gary_contractor_lanyard_62{"Spare Contractor Lanyard"}
-  rc_vm_launcher_rooting_for_a_win_63{"Kali Console"}
-  rc_flag_station_dropsite_64{"SAFETYNET Drop-Site Terminal"}
-  rc_cyberchef_workstation_65{"CyberChef Workstation"}
-  rc_hospital_recovery_console_66{"Hospital Recovery Console"}
-  rc_obj67_67{"Backup Power Indicator"}
-  rc_operator_site_note_68{"Printed Note, Taped Inside the Rack"}
-  rc_entropy_field_case_69[["Sealed Equipment Case"]]
-  rc_pin_cracker_70{"PIN Cracker"}
-  rc_entropy_asset_tag_71{"ENTROPY Asset Tag"}
-  rc_entropy_staging_cache_72[["ENTROPY Lockbox"]]
-  rc_entropy_key_material_73{"Ghost's Key Drive"}
-  rc_ghost_manifesto_74{"Ghost's Operational Manifesto"}
-  rc_obj75_75{"Affiliate Handling Note"}
-  rc_server_network_port_76{"Spare Network Port"}
-  rc_emergency_storage_safe_77[["PIN-Locked Safe"]]
-  rc_offline_backup_encryption_keys_78{"Offline Keys"}
-  rc_emergency_supply_cabinet_79[["Emergency Supply Cabinet"]]
-  rc_storage_first_aid_kit_80{"Emergency First Aid Kit"}
-  rc_storage_nitrile_gloves_81{"Box of Nitrile Gloves"}
-  rc_storage_stock_check_82{"Paper Stock Check"}
-  rc_kim_office_terminal_83{"CTO Workstation (Encrypted)"}
-  rc_obj84_84{"Dr. Kim's Desk Diary"}
-  rc_obj85_85{"Budget Report"}
-  rc_obj86_86{"Patient Status Report"}
-  rc_obj87_87{"Dr. Kim's Bookshelf"}
-  rc_obj88_88{"Dr. Kim's Coat Stand"}
-  rc_dr_kim_safe_89[["Dr. Kim's Safe"]]
-  rc_obj90_90{"Zero Day Syndicate Invoice"}
-  rc_npc_dr_sarah_kim_91("Dr. Sarah Kim")
-  rc_kim_countersigned_badge_92{"Visitor Badge (Countersigned)"}
-  rc_kim_statement_93{"Dr. Kim's Signed Statement"}
-  rc_obj94_94{"Boardroom Table Budget Papers"}
-  rc_obj95_95{"Boardroom Whiteboard"}
-  rc_obj96_96{"Board Liability Email"}
-  rc_obj97_97{"Ransomware Incorporated Proposal"}
-  rc_obj98_98{"Night Security Post Log"}
-  rc_press_terminal_99{"Emergency Comms Relay"}
-  rc_conference_coat_stand_100{"Coat Stand"}
-  rc_conference_water_cooler_101{"Water Cooler"}
-  rc_npc_emergency_comms_relay_102("Emergency Comms Relay")
-  rc_npc_graham_reeves_103("Graham Reeves")
-  rc_supervisor_wall_safe_104[["Supervisor's Wall Safe"]]
-  rc_drill_override_form_105{"Drill Override Authorisation"}
-  rc_blank_contractor_pass_stack_106{"Stack of Blank Contractor Passes"}
-  rc_security_desk_terminal_107{"Security Desk Terminal (Encrypted)"}
-  rc_obj108_108{"Key Cabinet (Empty)"}
-  rc_obj109_109{"CCTV Monitor Bank"}
-  rc_obj110_110{"Night Rota"}
-  rc_obj111_111{"Val's Chair"}
-  rc_obj112_112{"Spare Desk Monitor"}
-  rc_obj113_113{"Ward Board"}
-  rc_npc_val_okonkwo_114("Val Okonkwo")
-  rc_obj115_115{"Security Office Key"}
-  rc_val_notebook_116{"Val's Pocket Notebook"}
-  rc_handover_whiteboard_117{"Night Handover Board"}
-  rc_estates_audit_snag_list_118{"Estates Audit Snag List"}
-  rc_obj119_119{"Staff Noticeboard"}
-  rc_ward_clerk_laptop_120{"Ward Clerk's Laptop"}
-  rc_contractor_lanyard_121{"Wrapped Contractor Lanyard"}
-  rc_staff_boiler_122{"Hot Water Boiler"}
-  rc_staff_cooler_123{"Water Cooler"}
-  rc_staff_microwave_124{"Microwave"}
-  rc_npc_ernesto_bautista_125("Ernesto Bautista")
-  rc_npc_hodan_warsame_126("Hodan Warsame")
-  rc_vestibule_appointment_card_127{"Appointment Card on the Chairs"}
-  rc_obj128_128{"Nurse's Handwritten Note"}
+  rc_ward_bed2_curtain_35{"Drawn Curtain"}
+  rc_npc_sister_doyle_36("Sister Doyle")
+  rc_bank_staff_lanyard_37{"Bank Staff Lanyard"}
+  rc_npc_nurse_raval_38("Nurse Raval")
+  rc_npc_mr_pryce_39("Mr Pryce")
+  rc_npc_mrs_hargreaves_40("Mrs Hargreaves")
+  rc_npc_ms_chen_41("Ms Chen")
+  rc_npc_hodan_warsame_42("Hodan Warsame")
+  rc_infected_terminal_43{"Infected Terminal"}
+  rc_gary_workstation_44[["Gary's Workstation"]]
+  rc_obj45_45{"Backup Server SSH Notes"}
+  rc_gary_desk_printouts_46{"Printouts on Gary's Desk"}
+  rc_password_sticky_note_47{"Gary's Password List"}
+  rc_obj48_48{"Photo Frame - Emma's Birthday"}
+  rc_it_filing_cabinet_49[["IT Filing Cabinet"]]
+  rc_gary_vindication_email_50{"Gary's Email Archive -- Warning 7 of 7"}
+  rc_kim_deferral_reply_51{"Dr. Kim's Reply -- 12 November"}
+  rc_obj52_52{"CryptoSecure Recovery Services Document"}
+  rc_obj53_53{"Network Diagram Whiteboard"}
+  rc_it_comms_cabinet_54{"Comms Cabinet"}
+  rc_port17_lead_55{"Port 17 Lead"}
+  rc_ghost_terminal_device_56{"Planted Network Device"}
+  rc_it_department_kettle_57{"Department Kettle"}
+  rc_it_department_wet_floor_sign_58{"Wet Floor Sign"}
+  rc_gary_mug_59{"Gary's Mug"}
+  rc_it_photocopier_60{"Photocopier"}
+  rc_it_copier_page_61{"Downtime Fault Log"}
+  rc_npc_gary_whitlock_62("Gary Whitlock")
+  rc_obj63_63{"Server Room Keycard"}
+  rc_gary_contractor_lanyard_64{"Spare Contractor Lanyard"}
+  rc_vm_launcher_rooting_for_a_win_65{"Kali Console"}
+  rc_flag_station_dropsite_66{"SAFETYNET Drop-Site Terminal"}
+  rc_cyberchef_workstation_67{"CyberChef Workstation"}
+  rc_hospital_recovery_console_68{"Hospital Recovery Console"}
+  rc_obj69_69{"Backup Power Indicator"}
+  rc_operator_site_note_70{"Printed Note, Taped Inside the Rack"}
+  rc_entropy_field_case_71[["Sealed Equipment Case"]]
+  rc_pin_cracker_72{"PIN Cracker"}
+  rc_entropy_asset_tag_73{"ENTROPY Asset Tag"}
+  rc_entropy_staging_cache_74[["ENTROPY Lockbox"]]
+  rc_entropy_key_material_75{"Ghost's Key Drive"}
+  rc_ghost_manifesto_76{"Ghost's Operational Manifesto"}
+  rc_obj77_77{"Affiliate Handling Note"}
+  rc_server_network_port_78{"Spare Network Port"}
+  rc_emergency_storage_safe_79[["PIN-Locked Safe"]]
+  rc_offline_backup_encryption_keys_80{"Offline Keys"}
+  rc_emergency_supply_cabinet_81[["Emergency Supply Cabinet"]]
+  rc_storage_first_aid_kit_82{"Emergency First Aid Kit"}
+  rc_storage_nitrile_gloves_83{"Box of Nitrile Gloves"}
+  rc_storage_stock_check_84{"Paper Stock Check"}
+  rc_kim_office_terminal_85{"CTO Workstation (Encrypted)"}
+  rc_obj86_86{"Dr. Kim's Desk Diary"}
+  rc_obj87_87{"Budget Report"}
+  rc_obj88_88{"Patient Status Report"}
+  rc_obj89_89{"Dr. Kim's Bookshelf"}
+  rc_obj90_90{"Dr. Kim's Coat Stand"}
+  rc_dr_kim_safe_91[["Dr. Kim's Safe"]]
+  rc_whitehat_survey_letter_92{"WhiteHat Security Letter"}
+  rc_npc_dr_sarah_kim_93("Dr. Sarah Kim")
+  rc_kim_countersigned_badge_94{"Visitor Badge (Countersigned)"}
+  rc_kim_statement_95{"Dr. Kim's Signed Statement"}
+  rc_obj96_96{"Boardroom Table Budget Papers"}
+  rc_obj97_97{"Boardroom Whiteboard"}
+  rc_obj98_98{"Board Liability Email"}
+  rc_obj99_99{"Ransomware Incorporated Proposal"}
+  rc_obj100_100{"Night Security Post Log"}
+  rc_press_terminal_101{"Emergency Comms Relay"}
+  rc_conference_coat_stand_102{"Coat Stand"}
+  rc_conference_water_cooler_103{"Water Cooler"}
+  rc_npc_emergency_comms_relay_104("Emergency Comms Relay")
+  rc_npc_graham_reeves_105("Graham Reeves")
+  rc_supervisor_wall_safe_106[["Supervisor's Wall Safe"]]
+  rc_drill_override_form_107{"Drill Override Authorisation"}
+  rc_blank_contractor_pass_stack_108{"Stack of Blank Contractor Passes"}
+  rc_security_desk_terminal_109{"Security Desk Terminal (Encrypted)"}
+  rc_obj110_110{"Key Cabinet (Empty)"}
+  rc_obj111_111{"CCTV Monitor Bank"}
+  rc_obj112_112{"Night Rota"}
+  rc_obj113_113{"Val's Chair"}
+  rc_obj114_114{"Spare Desk Monitor"}
+  rc_obj115_115{"Ward Board"}
+  rc_npc_val_okonkwo_116("Val Okonkwo")
+  rc_obj117_117{"Security Office Key"}
+  rc_val_notebook_118{"Val's Pocket Notebook"}
+  rc_handover_whiteboard_119{"Night Handover Board"}
+  rc_estates_audit_snag_list_120{"Estates Audit Snag List"}
+  rc_obj121_121{"Staff Noticeboard"}
+  rc_ward_clerk_laptop_122{"Ward Clerk's Laptop"}
+  rc_contractor_lanyard_123{"Wrapped Contractor Lanyard"}
+  rc_staff_boiler_124{"Hot Water Boiler"}
+  rc_staff_cooler_125{"Water Cooler"}
+  rc_staff_microwave_126{"Microwave"}
+  rc_npc_ernesto_bautista_127("Ernesto Bautista")
+  rc_npc_hodan_warsame_128("Hodan Warsame")
+  rc_vestibule_appointment_card_129{"Appointment Card on the Chairs"}
+  rc_obj130_130{"Nurse's Handwritten Note"}
 
   reception_lobby --> ward_vestibule
   hospital_ward --> ward_approach
@@ -1050,106 +1054,108 @@
   hospital_ward --> rc_bed2_paper_chart_32
   hospital_ward --> rc_ward_paper_obs_rack_33
   hospital_ward --> rc_ward_manual_bp_cuff_34
-  hospital_ward --> rc_npc_sister_doyle_35
-  rc_npc_sister_doyle_35 --> rc_bank_staff_lanyard_36
-  hospital_ward --> rc_npc_nurse_raval_37
-  hospital_ward --> rc_npc_mr_pryce_38
-  hospital_ward --> rc_npc_mrs_hargreaves_39
-  hospital_ward --> rc_npc_ms_chen_40
-  it_department --> rc_infected_terminal_41
-  it_department --> rc_gary_workstation_42
-  rc_gary_workstation_42 --> rc_obj43_43
-  it_department --> rc_gary_desk_printouts_44
-  it_department --> rc_password_sticky_note_45
-  it_department --> rc_obj46_46
-  it_department --> rc_it_filing_cabinet_47
-  rc_it_filing_cabinet_47 --> rc_gary_vindication_email_48
-  rc_it_filing_cabinet_47 --> rc_kim_deferral_reply_49
-  rc_it_filing_cabinet_47 --> rc_obj50_50
-  it_department --> rc_obj51_51
-  it_department --> rc_it_comms_cabinet_52
-  it_department --> rc_port17_lead_53
-  it_department --> rc_ghost_terminal_device_54
-  it_department --> rc_it_department_kettle_55
-  it_department --> rc_it_department_wet_floor_sign_56
-  it_department --> rc_gary_mug_57
-  it_department --> rc_it_photocopier_58
-  it_department --> rc_it_copier_page_59
-  it_department --> rc_npc_gary_whitlock_60
-  rc_npc_gary_whitlock_60 --> rc_obj61_61
-  rc_npc_gary_whitlock_60 --> rc_gary_contractor_lanyard_62
-  server_room --> rc_vm_launcher_rooting_for_a_win_63
-  server_room --> rc_flag_station_dropsite_64
-  server_room --> rc_cyberchef_workstation_65
-  server_room --> rc_hospital_recovery_console_66
-  server_room --> rc_obj67_67
-  server_room --> rc_operator_site_note_68
-  server_room --> rc_entropy_field_case_69
-  rc_entropy_field_case_69 --> rc_pin_cracker_70
-  rc_entropy_field_case_69 --> rc_entropy_asset_tag_71
-  server_room --> rc_entropy_staging_cache_72
-  rc_entropy_staging_cache_72 --> rc_entropy_key_material_73
-  rc_entropy_staging_cache_72 --> rc_ghost_manifesto_74
-  rc_entropy_staging_cache_72 --> rc_obj75_75
-  server_room --> rc_server_network_port_76
-  emergency_equipment_storage --> rc_emergency_storage_safe_77
-  rc_emergency_storage_safe_77 --> rc_offline_backup_encryption_keys_78
-  emergency_equipment_storage --> rc_emergency_supply_cabinet_79
-  rc_emergency_supply_cabinet_79 --> rc_storage_first_aid_kit_80
-  rc_emergency_supply_cabinet_79 --> rc_storage_nitrile_gloves_81
-  rc_emergency_supply_cabinet_79 --> rc_storage_stock_check_82
-  dr_kim_office --> rc_kim_office_terminal_83
-  dr_kim_office --> rc_obj84_84
-  dr_kim_office --> rc_obj85_85
+  hospital_ward --> rc_ward_bed2_curtain_35
+  hospital_ward --> rc_npc_sister_doyle_36
+  rc_npc_sister_doyle_36 --> rc_bank_staff_lanyard_37
+  hospital_ward --> rc_npc_nurse_raval_38
+  hospital_ward --> rc_npc_mr_pryce_39
+  hospital_ward --> rc_npc_mrs_hargreaves_40
+  hospital_ward --> rc_npc_ms_chen_41
+  hospital_ward --> rc_npc_hodan_warsame_42
+  it_department --> rc_infected_terminal_43
+  it_department --> rc_gary_workstation_44
+  rc_gary_workstation_44 --> rc_obj45_45
+  it_department --> rc_gary_desk_printouts_46
+  it_department --> rc_password_sticky_note_47
+  it_department --> rc_obj48_48
+  it_department --> rc_it_filing_cabinet_49
+  rc_it_filing_cabinet_49 --> rc_gary_vindication_email_50
+  rc_it_filing_cabinet_49 --> rc_kim_deferral_reply_51
+  rc_it_filing_cabinet_49 --> rc_obj52_52
+  it_department --> rc_obj53_53
+  it_department --> rc_it_comms_cabinet_54
+  it_department --> rc_port17_lead_55
+  it_department --> rc_ghost_terminal_device_56
+  it_department --> rc_it_department_kettle_57
+  it_department --> rc_it_department_wet_floor_sign_58
+  it_department --> rc_gary_mug_59
+  it_department --> rc_it_photocopier_60
+  it_department --> rc_it_copier_page_61
+  it_department --> rc_npc_gary_whitlock_62
+  rc_npc_gary_whitlock_62 --> rc_obj63_63
+  rc_npc_gary_whitlock_62 --> rc_gary_contractor_lanyard_64
+  server_room --> rc_vm_launcher_rooting_for_a_win_65
+  server_room --> rc_flag_station_dropsite_66
+  server_room --> rc_cyberchef_workstation_67
+  server_room --> rc_hospital_recovery_console_68
+  server_room --> rc_obj69_69
+  server_room --> rc_operator_site_note_70
+  server_room --> rc_entropy_field_case_71
+  rc_entropy_field_case_71 --> rc_pin_cracker_72
+  rc_entropy_field_case_71 --> rc_entropy_asset_tag_73
+  server_room --> rc_entropy_staging_cache_74
+  rc_entropy_staging_cache_74 --> rc_entropy_key_material_75
+  rc_entropy_staging_cache_74 --> rc_ghost_manifesto_76
+  rc_entropy_staging_cache_74 --> rc_obj77_77
+  server_room --> rc_server_network_port_78
+  emergency_equipment_storage --> rc_emergency_storage_safe_79
+  rc_emergency_storage_safe_79 --> rc_offline_backup_encryption_keys_80
+  emergency_equipment_storage --> rc_emergency_supply_cabinet_81
+  rc_emergency_supply_cabinet_81 --> rc_storage_first_aid_kit_82
+  rc_emergency_supply_cabinet_81 --> rc_storage_nitrile_gloves_83
+  rc_emergency_supply_cabinet_81 --> rc_storage_stock_check_84
+  dr_kim_office --> rc_kim_office_terminal_85
   dr_kim_office --> rc_obj86_86
   dr_kim_office --> rc_obj87_87
   dr_kim_office --> rc_obj88_88
-  dr_kim_office --> rc_dr_kim_safe_89
-  rc_dr_kim_safe_89 --> rc_obj90_90
-  dr_kim_office --> rc_npc_dr_sarah_kim_91
-  rc_npc_dr_sarah_kim_91 --> rc_kim_countersigned_badge_92
-  rc_npc_dr_sarah_kim_91 --> rc_kim_statement_93
-  conference_room --> rc_obj94_94
-  conference_room --> rc_obj95_95
+  dr_kim_office --> rc_obj89_89
+  dr_kim_office --> rc_obj90_90
+  dr_kim_office --> rc_dr_kim_safe_91
+  rc_dr_kim_safe_91 --> rc_whitehat_survey_letter_92
+  dr_kim_office --> rc_npc_dr_sarah_kim_93
+  rc_npc_dr_sarah_kim_93 --> rc_kim_countersigned_badge_94
+  rc_npc_dr_sarah_kim_93 --> rc_kim_statement_95
   conference_room --> rc_obj96_96
   conference_room --> rc_obj97_97
   conference_room --> rc_obj98_98
-  conference_room --> rc_press_terminal_99
-  conference_room --> rc_conference_coat_stand_100
-  conference_room --> rc_conference_water_cooler_101
-  conference_room --> rc_npc_emergency_comms_relay_102
-  conference_room --> rc_npc_graham_reeves_103
-  security_office --> rc_supervisor_wall_safe_104
-  rc_supervisor_wall_safe_104 --> rc_drill_override_form_105
-  rc_supervisor_wall_safe_104 --> rc_blank_contractor_pass_stack_106
-  security_office --> rc_security_desk_terminal_107
-  security_office --> rc_obj108_108
-  security_office --> rc_obj109_109
+  conference_room --> rc_obj99_99
+  conference_room --> rc_obj100_100
+  conference_room --> rc_press_terminal_101
+  conference_room --> rc_conference_coat_stand_102
+  conference_room --> rc_conference_water_cooler_103
+  conference_room --> rc_npc_emergency_comms_relay_104
+  conference_room --> rc_npc_graham_reeves_105
+  security_office --> rc_supervisor_wall_safe_106
+  rc_supervisor_wall_safe_106 --> rc_drill_override_form_107
+  rc_supervisor_wall_safe_106 --> rc_blank_contractor_pass_stack_108
+  security_office --> rc_security_desk_terminal_109
   security_office --> rc_obj110_110
   security_office --> rc_obj111_111
   security_office --> rc_obj112_112
-  office_corridor --> rc_obj113_113
-  office_corridor --> rc_npc_val_okonkwo_114
-  rc_npc_val_okonkwo_114 --> rc_obj115_115
-  rc_npc_val_okonkwo_114 --> rc_val_notebook_116
-  staff_room --> rc_handover_whiteboard_117
-  staff_room --> rc_estates_audit_snag_list_118
-  staff_room --> rc_obj119_119
-  staff_room --> rc_ward_clerk_laptop_120
-  staff_room --> rc_contractor_lanyard_121
-  staff_room --> rc_staff_boiler_122
-  staff_room --> rc_staff_cooler_123
-  staff_room --> rc_staff_microwave_124
-  staff_room --> rc_npc_ernesto_bautista_125
-  staff_room --> rc_npc_hodan_warsame_126
-  ward_vestibule --> rc_vestibule_appointment_card_127
-  ward_approach --> rc_obj128_128
+  security_office --> rc_obj113_113
+  security_office --> rc_obj114_114
+  office_corridor --> rc_obj115_115
+  office_corridor --> rc_npc_val_okonkwo_116
+  rc_npc_val_okonkwo_116 --> rc_obj117_117
+  rc_npc_val_okonkwo_116 --> rc_val_notebook_118
+  staff_room --> rc_handover_whiteboard_119
+  staff_room --> rc_estates_audit_snag_list_120
+  staff_room --> rc_obj121_121
+  staff_room --> rc_ward_clerk_laptop_122
+  staff_room --> rc_contractor_lanyard_123
+  staff_room --> rc_staff_boiler_124
+  staff_room --> rc_staff_cooler_125
+  staff_room --> rc_staff_microwave_126
+  staff_room --> rc_npc_ernesto_bautista_127
+  staff_room --> rc_npc_hodan_warsame_128
+  ward_vestibule --> rc_vestibule_appointment_card_129
+  ward_approach --> rc_obj130_130
 
   class reception_lobby,hospital_ward,emergency_equipment_storage,dr_kim_office,office_corridor,staff_room,ward_hall,ward_vestibule,ward_approach room
   class it_department,server_room,conference_room,security_office lock
-  class rc_reception_visitor_log_1,rc_obj2_2,rc_obj3_3,rc_reception_terminal_4,rc_reception_kiosk_1_5,rc_reception_kiosk_2_6,rc_obj11_11,rc_m02_scanning_field_guide_13,rc_m02_vulnerability_field_guide_14,rc_m02_exploitation_field_guide_15,rc_m02_scanning_exploitation_field_guide_16,rc_m02_lockpicking_field_guide_17,rc_m02_ssh_bruteforce_field_guide_18,rc_m02_privilege_escalation_field_guide_19,rc_m02_infoleak_field_note_20,rc_m02_cyberchef_field_guide_21,rc_ehr_terminal_ward_24,rc_obj25_25,rc_bed3_paper_chart_26,rc_obj27_27,rc_ward3_device_register_28,rc_bed2_pump_dock_29,rc_bed3_pump_dock_30,rc_bed2_monitor_31,rc_bed2_paper_chart_32,rc_ward_paper_obs_rack_33,rc_ward_manual_bp_cuff_34,rc_bank_staff_lanyard_36,rc_infected_terminal_41,rc_obj43_43,rc_gary_desk_printouts_44,rc_password_sticky_note_45,rc_obj46_46,rc_gary_vindication_email_48,rc_kim_deferral_reply_49,rc_obj50_50,rc_obj51_51,rc_it_comms_cabinet_52,rc_port17_lead_53,rc_ghost_terminal_device_54,rc_it_department_kettle_55,rc_it_department_wet_floor_sign_56,rc_gary_mug_57,rc_it_photocopier_58,rc_it_copier_page_59,rc_obj61_61,rc_gary_contractor_lanyard_62,rc_vm_launcher_rooting_for_a_win_63,rc_flag_station_dropsite_64,rc_cyberchef_workstation_65,rc_hospital_recovery_console_66,rc_obj67_67,rc_operator_site_note_68,rc_pin_cracker_70,rc_entropy_asset_tag_71,rc_entropy_key_material_73,rc_ghost_manifesto_74,rc_obj75_75,rc_server_network_port_76,rc_offline_backup_encryption_keys_78,rc_storage_first_aid_kit_80,rc_storage_nitrile_gloves_81,rc_storage_stock_check_82,rc_kim_office_terminal_83,rc_obj84_84,rc_obj85_85,rc_obj86_86,rc_obj87_87,rc_obj88_88,rc_obj90_90,rc_kim_countersigned_badge_92,rc_kim_statement_93,rc_obj94_94,rc_obj95_95,rc_obj96_96,rc_obj97_97,rc_obj98_98,rc_press_terminal_99,rc_conference_coat_stand_100,rc_conference_water_cooler_101,rc_drill_override_form_105,rc_blank_contractor_pass_stack_106,rc_security_desk_terminal_107,rc_obj108_108,rc_obj109_109,rc_obj110_110,rc_obj111_111,rc_obj112_112,rc_obj113_113,rc_obj115_115,rc_val_notebook_116,rc_handover_whiteboard_117,rc_estates_audit_snag_list_118,rc_obj119_119,rc_ward_clerk_laptop_120,rc_contractor_lanyard_121,rc_staff_boiler_122,rc_staff_cooler_123,rc_staff_microwave_124,rc_vestibule_appointment_card_127,rc_obj128_128 item
-  class rc_npc_agent_hax_7,rc_npc_director_magnus_netherton_8,rc_npc_agent_0x47_nightshade_9,rc_npc_bernie_nwosu_10,rc_npc_agent_hax_12,rc_npc_ghost_22,rc_npc_agent_hax_23,rc_npc_sister_doyle_35,rc_npc_nurse_raval_37,rc_npc_mr_pryce_38,rc_npc_mrs_hargreaves_39,rc_npc_ms_chen_40,rc_npc_gary_whitlock_60,rc_npc_dr_sarah_kim_91,rc_npc_emergency_comms_relay_102,rc_npc_graham_reeves_103,rc_npc_val_okonkwo_114,rc_npc_ernesto_bautista_125,rc_npc_hodan_warsame_126 npc
-  class rc_gary_workstation_42,rc_it_filing_cabinet_47,rc_entropy_field_case_69,rc_entropy_staging_cache_72,rc_emergency_storage_safe_77,rc_emergency_supply_cabinet_79,rc_dr_kim_safe_89,rc_supervisor_wall_safe_104 container
+  class rc_reception_visitor_log_1,rc_obj2_2,rc_obj3_3,rc_reception_terminal_4,rc_reception_kiosk_1_5,rc_reception_kiosk_2_6,rc_obj11_11,rc_m02_scanning_field_guide_13,rc_m02_vulnerability_field_guide_14,rc_m02_exploitation_field_guide_15,rc_m02_scanning_exploitation_field_guide_16,rc_m02_lockpicking_field_guide_17,rc_m02_ssh_bruteforce_field_guide_18,rc_m02_privilege_escalation_field_guide_19,rc_m02_infoleak_field_note_20,rc_m02_cyberchef_field_guide_21,rc_ehr_terminal_ward_24,rc_obj25_25,rc_bed3_paper_chart_26,rc_obj27_27,rc_ward3_device_register_28,rc_bed2_pump_dock_29,rc_bed3_pump_dock_30,rc_bed2_monitor_31,rc_bed2_paper_chart_32,rc_ward_paper_obs_rack_33,rc_ward_manual_bp_cuff_34,rc_ward_bed2_curtain_35,rc_bank_staff_lanyard_37,rc_infected_terminal_43,rc_obj45_45,rc_gary_desk_printouts_46,rc_password_sticky_note_47,rc_obj48_48,rc_gary_vindication_email_50,rc_kim_deferral_reply_51,rc_obj52_52,rc_obj53_53,rc_it_comms_cabinet_54,rc_port17_lead_55,rc_ghost_terminal_device_56,rc_it_department_kettle_57,rc_it_department_wet_floor_sign_58,rc_gary_mug_59,rc_it_photocopier_60,rc_it_copier_page_61,rc_obj63_63,rc_gary_contractor_lanyard_64,rc_vm_launcher_rooting_for_a_win_65,rc_flag_station_dropsite_66,rc_cyberchef_workstation_67,rc_hospital_recovery_console_68,rc_obj69_69,rc_operator_site_note_70,rc_pin_cracker_72,rc_entropy_asset_tag_73,rc_entropy_key_material_75,rc_ghost_manifesto_76,rc_obj77_77,rc_server_network_port_78,rc_offline_backup_encryption_keys_80,rc_storage_first_aid_kit_82,rc_storage_nitrile_gloves_83,rc_storage_stock_check_84,rc_kim_office_terminal_85,rc_obj86_86,rc_obj87_87,rc_obj88_88,rc_obj89_89,rc_obj90_90,rc_whitehat_survey_letter_92,rc_kim_countersigned_badge_94,rc_kim_statement_95,rc_obj96_96,rc_obj97_97,rc_obj98_98,rc_obj99_99,rc_obj100_100,rc_press_terminal_101,rc_conference_coat_stand_102,rc_conference_water_cooler_103,rc_drill_override_form_107,rc_blank_contractor_pass_stack_108,rc_security_desk_terminal_109,rc_obj110_110,rc_obj111_111,rc_obj112_112,rc_obj113_113,rc_obj114_114,rc_obj115_115,rc_obj117_117,rc_val_notebook_118,rc_handover_whiteboard_119,rc_estates_audit_snag_list_120,rc_obj121_121,rc_ward_clerk_laptop_122,rc_contractor_lanyard_123,rc_staff_boiler_124,rc_staff_cooler_125,rc_staff_microwave_126,rc_vestibule_appointment_card_129,rc_obj130_130 item
+  class rc_npc_agent_hax_7,rc_npc_director_magnus_netherton_8,rc_npc_agent_0x47_nightshade_9,rc_npc_bernie_nwosu_10,rc_npc_agent_hax_12,rc_npc_ghost_22,rc_npc_agent_hax_23,rc_npc_sister_doyle_36,rc_npc_nurse_raval_38,rc_npc_mr_pryce_39,rc_npc_mrs_hargreaves_40,rc_npc_ms_chen_41,rc_npc_hodan_warsame_42,rc_npc_gary_whitlock_62,rc_npc_dr_sarah_kim_93,rc_npc_emergency_comms_relay_104,rc_npc_graham_reeves_105,rc_npc_val_okonkwo_116,rc_npc_ernesto_bautista_127,rc_npc_hodan_warsame_128 npc
+  class rc_gary_workstation_44,rc_it_filing_cabinet_49,rc_entropy_field_case_71,rc_entropy_staging_cache_74,rc_emergency_storage_safe_79,rc_emergency_supply_cabinet_81,rc_dr_kim_safe_91,rc_supervisor_wall_safe_106 container
   class node_start start`
     };
     const rendered = {};

@@ -1,6 +1,6 @@
 {
  "globals": {
-  "backdoor_fully_exploited": true,
+  "backdoor_fully_exploited": true, "flag_proftpd_submitted": true,
   "ransom_decision_made": true,
   "restore_aftermath_shown": true,
   "ghost_deal_accepted": true

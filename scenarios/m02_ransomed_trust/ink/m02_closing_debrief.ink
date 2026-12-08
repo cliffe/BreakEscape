@@ -27,7 +27,6 @@ VAR reeves_stance = ""       // Synced: how the player closed the Reeves scene (
 VAR flag_ghost_log_submitted = false
 VAR lore_ghosts_manifesto_found = false
 VAR lore_cryptosecure_found = false
-VAR lore_zds_invoice_found = false
 
 // Inside-asset investigation outcomes
 VAR insider_identified = false
@@ -919,12 +918,8 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 === mission_3_setup ===
 #speaker:agent_0x99
 
-// Round 2 (CF-E): the invoice is how the player would know this.
-{lore_zds_invoice_found:
-    Agent HaX: Zero Day Syndicate. They scanned 214 hospitals and sold Ghost the list. St. Catherine's was on it, backdoor and all.
-- else:
-    Agent HaX: Zero Day Syndicate. Our analysts traced Ghost's target list back to them. They picked St. Catherine's out of 214 hospitals.
-}
+Agent HaX: Zero Day Syndicate. They scanned 214 hospitals, sold Ghost the list, and sold the backdoor with it.
+Agent HaX: Their invoice bills Ghost for target selection. Zero Day picked St. Catherine's first, then sold Ghost the way in.
 
 Agent HaX: Shut down their marketplace and ENTROPY loses its target lists and its tooling across all cells. Operation Cyber Arsenal.
 

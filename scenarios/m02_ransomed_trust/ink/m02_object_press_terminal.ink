@@ -20,6 +20,7 @@ EXTERNAL player_name()
 // Without these a player can pick into the conference room early, release the
 // evidence, and skip the entire technical mission.
 VAR backdoor_fully_exploited = false
+VAR flag_proftpd_submitted = false // Synced scenario global: Ghost's deployment log (flag 2) is in at the drop-site
 VAR ransom_decision_made = false
 
 // The release decision itself. mission_complete and exposed_hospital are set together by
@@ -101,7 +102,7 @@ VAR pending = ""
 {relay_decision_sent:
     -> sent_awaiting_close
 }
-{not backdoor_fully_exploited:
+{not backdoor_fully_exploited or not flag_proftpd_submitted:
     -> relay_locked_investigation
 }
 {bed2_ward_busy:
@@ -191,7 +192,13 @@ Incident record incomplete. Cause of outage: NOT ESTABLISHED.
 
 Diverts and transfer requests still go out. No statement goes to the trusts or the press until the record says how the attackers got in.
 
-The security consultant's findings from the backup server complete the record.
+{backdoor_fully_exploited and not flag_proftpd_submitted:
+    The lockbox code is in. The deployment log is not filed yet.
+
+    It sits in the same folder on the backup server. Submit it at the drop-site.
+- else:
+    The security consultant's findings from the backup server complete the record.
+}
 
 -> relay_locked_investigation_choices
 
@@ -202,7 +209,7 @@ The security consultant's findings from the backup server complete the record.
 // Pass 4 dialogue: stepping away rests here too, not at start, so the locked screen
 // isn't printed into the thread again on every exit (playtest confirm3, game 1438).
 === relay_locked_investigation_choices ===
-{backdoor_fully_exploited or mission_complete:
+{(backdoor_fully_exploited and flag_proftpd_submitted) or mission_complete:
     -> start
 }
 + [Step away from the relay.]
@@ -277,7 +284,7 @@ No statement goes out until the ward status is logged here. That takes about a m
 {relay_decision_sent:
     -> sent_awaiting_close
 }
-{not backdoor_fully_exploited:
+{not backdoor_fully_exploited or not flag_proftpd_submitted:
     -> relay_locked_investigation
 }
 {bed2_ward_busy:
