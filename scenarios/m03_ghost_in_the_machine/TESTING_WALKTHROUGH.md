@@ -16,7 +16,7 @@
 [Active at start]
 
 1. **Reception (game load)** — Opening briefing cutscene (Agent HaX) plays once → `briefing_played` set (`skipIfGlobal`), `#start_gameplay`. Order (story fixes): Netherton, Nightshade and HaX's two short-version lines play for everyone, then a menu: "What are my objectives?" (objectives straight away, then the hub) or "First, tell me about Zero Day and St. Catherine's." The background (old opening menu, St. Catherine's connection, stakes) is also a hub option, "Tell me about Zero Day and St. Catherine's."; it ends at the objectives if you have not heard them, else back at the hub. There is no "skip the background" option now (objectives-first is the default); `knows_m2_connection` is set at the start. Then ask any/all topics and "let's talk approach" → sets `player_approach` / `handler_trust`. Test routes pick by substring: the menu needs "What are my objectives" or "tell me about Zero Day" first. The briefing no longer says the job is after hours; the night turn is a surprise.
-2. **Reception — Company Founding Plaque** — Read → note **2010** (the root of the computer password the surname-plus-founding-year password; **not** the wall-safe PIN). Building Directory flags conference = RFID access. *Knowledge step; no task.*
+2. **Reception — Company Founding Plaque** — Read → note **2010** (the root of the computer password `Sterling2010`; **not** the wall-safe PIN). Building Directory flags conference = RFID access. *Knowledge step; no task.*
 3. **Reception — Receptionist** — Sign in ("Thank you – sign in" / "Just sign quickly") → `#give_item:id_badge:visitor_badge`, `badge_received`.
 4. **Reception — Receptionist hub** — the clone choice **"[Lean in and let the cloner read her badge.]"** appears only once `conference_reader_tried` (you tapped the conference reader) or `cloner_explained` (you asked HaX about cloning, took the RFID guide, or heard the briefing clone topic) is set (pass 5, P2-16). It runs `clone_badge_opportunity` → `#clone_keycard:receptionist_badge`. **Save** the read: the `card_cloned` mapping (on the receptionist) sets `reception_badge_cloned` and completes **`clone_reception_badge`**. Closing the flipper before Save leaves the option on her hub for another try.
    - (pass 5 blind, B-2) Trying the conference reader before the badge is copied unlocks the optional task "Copy the receptionist's staff badge with your cloner" (toast and panel) as well as HaX's text; it ticks when `clone_reception_badge` completes.
@@ -36,10 +36,10 @@
 
 8. **Main Hallway → Server Room door (north)** — RFID lock (`requires: victoria_keycard_clone`); emulate/loot → open. Agent HaX sets `netexploit_guide_offered` (recon / distcc / CyberChef guides now requestable from the phone hub).
 9. **Server Room — VM Access Terminal** — Launch `ghost_in_machine_vm_network`; submit flags at the **Drop-Site Terminal**:
-   - scan flag → **submit_network_scan_flag**
-   - FTP flag → **submit_ftp_flag**
-   - price-list flag → **submit_http_flag**. HaX's reply is gated on `draft_seen`: with Sterling's draft read (step 12) the text is "Price list's in, unlocked with Sterling's own shift. Worth reading the healthcare line…"; without it a twin mapping (appended last on agent_0x99, `draft_seen !== true`, once only) sends the shorter "Price list's in. Worth reading the healthcare line…" and still sets `flag_http_submitted`, so `night_confrontation_ready` never depends on the draft.
-   - distcc flag → **submit_distcc_flag** → HaX `m2_revelation_call`, completes **find_operational_logs**, sets `flag_distcc_submitted`; the drop-site hands over the **Zero Day Transaction Log** (flag reward). `night_confrontation_ready` is set once all four `flag_*_submitted` globals are true.
+   - `flag{network_scan_complete}` → **submit_network_scan_flag**
+   - `flag{ftp_intel_gathered}` → **submit_ftp_flag**
+   - `flag{pricing_intel_decoded}` → **submit_http_flag**. HaX's reply is gated on `draft_seen`: with Sterling's draft read (step 12) the text is "Price list's in, unlocked with Sterling's own shift. Worth reading the healthcare line…"; without it a twin mapping (appended last on agent_0x99, `draft_seen !== true`, once only) sends the shorter "Price list's in. Worth reading the healthcare line…" and still sets `flag_http_submitted`, so `night_confrontation_ready` never depends on the draft.
+   - `flag{distcc_legacy_compromised}` → **submit_distcc_flag** → HaX `m2_revelation_call`, completes **find_operational_logs**, sets `flag_distcc_submitted`; the drop-site hands over the **Zero Day Transaction Log** (flag reward). `night_confrontation_ready` is set once all four `flag_*_submitted` globals are true.
 10. **Server Room — Whiteboard** — Read the ROT13 whiteboard ("…SHE IS MAILING THE NEW ONE FROM HER OFFICE…"; pass 3b) → `whiteboard_seen` → handler completes **decode_whiteboard** (pass 3: now in `collect_lore`, titled "Read the night team's whiteboard"). Take the **CyberChef Workstation** (real tool) and paste the text to reveal the Phase-2 intel.
 
 On screen: "Map the training network and submit the scan flag", "Pull the FTP intelligence and submit the flag", "Decode the pricing intel and submit the flag", "Exploit the legacy distcc service and submit the flag", "Read the recovered transaction log". The last completes when you **read** the printed Transaction Log item (pass 5, P2-8), not on the flag itself.
@@ -52,7 +52,7 @@ On screen: "Map the training network and submit the scan flag", "Pull the FTP in
 [Unlocks on the first night entry to the executive wing (`exec_wing_night`), or, for a day office-raider, at the night turn (a `closing_debrief` mapping opens it if `exec_office_entered` is already set). On screen: "Crack Victoria's office computer", "Take Sterling's client roster", and optional "Talk to the consultant, Danny Foster".]
 
 11. **Executive Wing Hallway → Executive Office door (north)** — Key lock → lockpick.
-12. **Executive Computer** — Password: surname plus founding year (IT reset slip on the monitor: "Surname + year founded (e.g. Smith1999)" + plaque 2010; case-sensitive) → **access_victoria_computer** (`unlock_object`). Take the hex **Client Roster**.
+12. **Executive Computer** — Password `Sterling2010` (IT reset slip on the monitor: "Surname + year founded (e.g. Smith1999)" + plaque 2010; case-sensitive) → **access_victoria_computer** (`unlock_object`). Take the hex **Client Roster**.
 13. **Client Roster (hex)** — Read → `roster_seen` → handler completes **decode_client_roster**. Paste into CyberChef → From Hex.
 
 ---
@@ -61,7 +61,7 @@ On screen: "Map the training network and submit the scan flag", "Pull the FTP in
 [Unlocks on the first night entry to the server room or the executive wing (`night_explored`). On screen: "Open Sterling's filing cabinet", "Open the server room wall safe", "Read the night team's whiteboard", "Search Sterling's desk". Danny's task is in the office aim, not here.]
 
 14. **Executive Office — Filing Cabinet** (key, lockpick) → **lore_fragment_1** (`unlock_object exec_filing_cabinet`) — Zero Day history.
-15. **Server Room — Wall Safe** (PIN from the unsent draft) → **lore_fragment_2** (`unlock_object wall_safe_server`); Agent `on_exploit_catalog_found`. The code is **not** the founding year: the whiteboard (step 10) says it lives in Sterling's drafts; her unsent draft on the office PC (step 12) carries the draft's PIN. Chain: whiteboard → PC (password the surname-plus-founding-year password, founding year 2010) → draft → safe.
+15. **Server Room — Wall Safe** (PIN `5829`) → **lore_fragment_2** (`unlock_object wall_safe_server`); Agent `on_exploit_catalog_found`. The code is **not** the founding year: the whiteboard (step 10) says it lives in Sterling's drafts; her unsent draft on the office PC (step 12) carries `5829`. Chain: whiteboard → PC (password `Sterling2010`, founding year 2010) → draft → safe.
 16. **Executive Office — Desk Drawer, Hidden USB Drive** — Read → `usb_seen` → handler completes **lore_fragment_3** and unlocks the optional task **decode_directive** ("Decode the drive and tell HaX what it says"). Decode the layered text at CyberChef, then tell HaX. (pass 4/5) HaX asks what it says: three answers. The right one sets `directive_decoded` and **completes decode_directive** (a toast, not a text; pass 5, P1-32). A wrong one sets `directive_guessed`, gets "I'm logging that as a guess", and leaves the choice open; the quiz still completes the task, but a guesser does not get the "decoded by the agent" credit or the "read both layers yourself" debrief line (pass 5, P2-7). Nothing on the critical path is gated on it.
 
 ---
@@ -118,7 +118,7 @@ Source of truth: `scenario.json.erb` (`timers`, `timerHud`, HaX/Terry/Danny mapp
 | `lock_victoria_computer` (password) | Step 12 | ✅ covered |
 | `lock_exec_filing_cabinet` (key) | Step 14 | ✅ covered |
 | `lock_server_filing_cabinet` (pickable) | side loot (not on critical path); holds the **Training Lab Runbook** and the **Night Team Rota** (guard, Danny on evenings, Sable mails the shift number from her office), label "NIGHT TEAM" | ✅ optional |
-| `lock_wall_safe_server` (PIN from the draft) | Step 15 | ✅ covered |
+| `lock_wall_safe_server` (PIN 5829, from the draft) | Step 15 | ✅ covered |
 | `cyberchef_workstation` | Steps 10/13/16 | ✅ covered |
 | `vmch/vmfl_submit_*_flag` (×4) | Step 9 | ✅ covered |
 
@@ -146,9 +146,9 @@ Reconciliation is clean: every Puzzle Graph node maps to a walkthrough step (ser
 - [ ] Opening briefing plays once; objectives come straight after Netherton, the background is a hub option, and the objectives no longer say the job is after hours (the cover answer and the deployment line still do); does not replay on resume
 - [ ] Server filing cabinet (pickable) holds the Training Lab Runbook and the Night Team Rota: guard, Danny on evenings, Sable mails the shift number from her office
 - [ ] Zainab "Does anyone work late here?" (after-hours team, pizza boxes) and Yusuf "Who else works here?" (Danny after everyone's gone home) are new hub options with voiced replies
-- [ ] Flag 3 (price-list flag): with the draft read HaX mentions Sterling's shift; without it the plain text arrives; either way the flag counts and the healthcare premium hint appears
+- [ ] Flag 3 (`flag{pricing_intel_decoded}`): with the draft read HaX mentions Sterling's shift; without it the plain text arrives; either way the flag counts and the healthcare premium hint appears
 - [ ] Night turn: narrator says Sterling has moved her laptop to the conference room (not when she is knocked out)
-- [ ] Founding plaque shows **2010**; root of the surname-plus-founding-year password only; the safe is the draft's PIN
+- [ ] Founding plaque shows **2010**; root of `Sterling2010` only; the safe is `5829`
 - [ ] Receptionist hands over visitor badge; the clone choice "[Lean in and let the cloner read her badge.]" appears only after tapping the conference reader or asking HaX about cloning, and completes `clone_reception_badge`
 - [ ] Conference door opens with the cloned badge **or** the looted physical keycard
 - [ ] Victoria `meet_victoria` completes on first talk; whiteboard route completes `clone_rfid_card`
@@ -156,7 +156,7 @@ Reconciliation is clean: every Puzzle Graph node maps to a walkthrough step (ser
 - [ ] All four flags submit and complete their tasks (targets are the station-qualified display form); distcc fires the revelation call and gives the Transaction Log; the fourth flag in any order sets `night_confrontation_ready`
 - [ ] Reading the whiteboard / roster / USB completes `decode_whiteboard` / `decode_client_roster` / `lore_fragment_3`
 - [ ] CyberChef workstation opens the real embedded tool; pasted text decodes to the intended intel (no hardcoded desync)
-- [ ] Computer opens with the surname-plus-founding-year password; exec cabinet → lore_1; wall safe (the draft's PIN, from the draft) → lore_2
+- [ ] Computer opens with `Sterling2010`; exec cabinet → lore_1; wall safe (**5829**, from the draft) → lore_2
 - [ ] Returning to Victoria after the distcc flag routes to `nighttime_confrontation`; all four fates set `victoria_choice_made` + a distinct credit line
 - [ ] Credits and the bond visualiser appear only **after** the debrief's last line (`hear_debrief`), never over it; reload mid-debrief → next room entry completes `hear_debrief` and the mission concludes
 - [ ] Closing debrief fires on `victoria_choice_made` and reflects the correct Victoria fate + Danny fate
@@ -177,7 +177,7 @@ Reconciliation is clean: every Puzzle Graph node maps to a walkthrough step (ser
 - [ ] Never confront Victoria — `moral_choices` cannot complete (needs `victoria_choice_made`); no false win
 
 ## Pass 3 (puzzle chains) checks
-- [ ] Password: surname plus founding year accepted; the post-it reads "IT reset: Surname + year founded (e.g. Smith1999). Change it!" and fits its block
+- [ ] Password `Sterling2010` accepted; the post-it reads "IT reset: Surname + year founded (e.g. Smith1999). Change it!" and fits its block
 - [ ] Victoria, accuse once ("Sounds like you sell vulnerabilities"): narrator warning plays; "[Play the eager recruit again]" appears. Take it before the whiteboard → clone lands first time
 - [ ] Accuse, ignore the warning, go to the whiteboard → read drops at half way; hub offers eager beat only; after it, "[Drift back to the whiteboard]" → clone completes, `clone_rfid_card` ticks once
 - [ ] Reload mid-clone after passing `clone_check_1` → retry does not fail again
@@ -191,12 +191,12 @@ Reconciliation is clean: every Puzzle Graph node maps to a walkthrough step (ser
 - [ ] (pass 5, R1-20) The guard stands at his post at (6,3) looking at the office door for 2 s, then walks west with his back to it and stands at (3,4) for 5 s before coming back. Start the pick as he turns away: about 7.5 s of a 12 s loop is safe (LOS is checked once, when the pick starts). Picking while he stands at his post is caught
 - [ ] (pass 2 blind fixes 2) There is no retry dialogue after a catch: a pick started in his sight is caught outright and turns him hostile (no "Wrong door" / "I can still see you" lines any more). Pick safely only by starting while his back is turned (the window in R1-20 above)
 - [ ] (3b) Wall safe sits on the back wall (room dressing cycle 1), clearly apart from the filing cabinet; each opens its own minigame
-- [ ] (3b) Safe hunt: whiteboard ("…MAILING THE NEW ONE FROM HER OFFICE…") → Sterling's PC → "Unsent email to the night team" → From Base64 → the draft's PIN
+- [ ] (3b) Safe hunt: whiteboard ("…MAILING THE NEW ONE FROM HER OFFICE…") → Sterling's PC → "Unsent email to the night team" → From Base64 → 5829
 - [ ] (3c) Close the flipper before Save on either clone: no task tick; the clone option comes back (receptionist hub / Victoria "Lean back towards the whiteboard"); saving then completes the task
 - [ ] (pass 5, R1-20 supersedes the earlier 3c/3e loop) Guard no longer stops to face you at the door; his patrol is the three-waypoint loop in the R1-20 check above ((6,3) post → (3,4) → (5,3), about 12 s). Start the pick as he turns away from the door for the safe window
-- [ ] (3e) Enter the surname-plus-founding-year password: the PC's file list stays open; HaX's "You're into her machine" call arrives when you open the email or the roster
+- [ ] (3e) Enter `Sterling2010`: the PC's file list stays open; HaX's "You're into her machine" call arrives when you open the email or the roster
 - [ ] (3e) The CyberChef laptop sits on the west small desk, the drop-site on the east desk; interacting with each opens its own thing
-- [ ] (3c) Enter the draft's PIN: the PIN result is not covered by a phone call; HaX's catalogue call arrives when you read the catalogue
+- [ ] (3c) Enter 5829: the PIN result is not covered by a phone call; HaX's catalogue call arrives when you read the catalogue
 - [ ] (3c) The distcc revelation appears once in HaX's thread, also after closing and reopening the phone mid-call
 - [ ] (3c) Debrief names what you left behind (filing-cabinet history / wall-safe catalogue / desk drive)
 - [ ] (3f) Credits: watch `#bv-credits-overlay` (one line at a time, about 3.5 s each), not the visualiser panel. Exactly one DANNY FOSTER line plays: his fate, or "NEVER FOUND" if you never met him
