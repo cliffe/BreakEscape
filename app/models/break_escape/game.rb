@@ -2814,6 +2814,13 @@ module BreakEscape
       sd
     end
 
+    # Removes the other tooling-only marker, ttsScenario (TtsService.scenario_folder): only
+    # tools/playtest/swap-scenario-game.rb sets it, after rendering. Template output never carries it.
+    def self.strip_tts_scenario!(sd)
+      sd.delete('ttsScenario') if sd.is_a?(Hash)
+      sd
+    end
+
     # Why games#show must send the player to the configuration screen before this game: nil when it
     # need not (a pinned game wears its pin whatever the saved choice is), else :not_selected or
     # :invalid. games#show and tools/playtest/lib/avatar_swap.rb both ask this one method.
@@ -9293,6 +9300,7 @@ module BreakEscape
       # player.pinnedSprite is tooling-only (see pinned_sprite): template output never carries it,
       # whatever was interpolated into the template. tools/playtest stamps it after create.
       self.class.strip_pinned_sprite!(scenario_data)
+      self.class.strip_tts_scenario!(scenario_data)
 
       # Inject player preferences into scenario
       inject_player_preferences(self.scenario_data)

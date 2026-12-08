@@ -52,14 +52,17 @@ module BreakEscape
     # tools/playtest/swap-scenario-game.rb keeps its host mission's name but
     # records the swapped scenario's folder in scenario_data["ttsScenario"]. That
     # value is untrusted (it sits in the game's data): only a plain folder name
-    # (letters, digits, _ and -, not starting with a dot) that exists under both
-    # scenarios/ and tts_cache/ is taken; anything else falls back to the mission name.
+    # (letters, digits, _ and -, not starting with a dot) that exists under
+    # scenarios/ is taken, and only for a game that has a host mission; anything
+    # else falls back to the mission name. tts_cache/<folder> need not exist yet:
+    # a swapped scenario with no clips still counts as swapped (it never borrows
+    # the host's voices), and generate creates the folder on first write.
     SWAP_FOLDER_FORMAT = /\A[A-Za-z0-9][A-Za-z0-9_-]*\z/
-    def self.scenario_folder(mission_name, scenario_data, scenarios_dir: BreakEscape::Engine.root.join("scenarios"),
-                             cache_dir: CACHE_DIR)
+    def self.scenario_folder(mission_name, scenario_data, scenarios_dir: BreakEscape::Engine.root.join("scenarios"))
+      return mission_name if mission_name.blank?
+
       swap = scenario_data.is_a?(Hash) ? scenario_data["ttsScenario"] : nil
-      if swap.is_a?(String) && swap.match?(SWAP_FOLDER_FORMAT) &&
-         File.directory?(File.join(scenarios_dir.to_s, swap)) && File.directory?(File.join(cache_dir.to_s, swap))
+      if swap.is_a?(String) && swap.match?(SWAP_FOLDER_FORMAT) && File.directory?(File.join(scenarios_dir.to_s, swap))
         swap
       else
         mission_name

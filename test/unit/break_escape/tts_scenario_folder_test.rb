@@ -18,7 +18,7 @@ module BreakEscape
     teardown { FileUtils.remove_entry(@root) }
 
     def folder(data)
-      TtsService.scenario_folder('test_seating', data, scenarios_dir: @scen, cache_dir: @cache)
+      TtsService.scenario_folder('test_seating', data, scenarios_dir: @scen)
     end
 
     test 'valid swap value is used' do
@@ -30,9 +30,20 @@ module BreakEscape
       assert_equal 'test_seating', folder(nil)
     end
 
-    test 'unknown or uncached folder falls back' do
+    test 'unknown folder falls back' do
       assert_equal 'test_seating', folder('ttsScenario' => 'nope')
-      assert_equal 'test_seating', folder('ttsScenario' => 'only_scen')
+    end
+
+    test 'a scenario with no cache folder yet still counts as swapped' do
+      assert_equal 'only_scen', folder('ttsScenario' => 'only_scen')
+    end
+
+    test 'no host mission means no swap' do
+      assert_nil TtsService.scenario_folder(nil, { 'ttsScenario' => 'eh_lodge' }, scenarios_dir: @scen)
+    end
+
+    test 'Game.strip_tts_scenario! removes the key' do
+      assert_equal({ 'a' => 1 }, Game.strip_tts_scenario!({ 'a' => 1, 'ttsScenario' => 'eh_lodge' }))
     end
 
     test 'hostile values fall back' do

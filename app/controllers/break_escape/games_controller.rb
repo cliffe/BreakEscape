@@ -4804,8 +4804,11 @@ module BreakEscape
 
     # The folder name clips are cached under: the mission's, or for a swapped test game
     # the swapped scenario's (TtsService.scenario_folder checks the stored value).
+    # Memoised: one answer per request, whatever the filesystem does meanwhile.
     def tts_scenario_name
-      TtsService.scenario_folder(@game.mission&.name, @game.scenario_data)
+      return @tts_scenario_name if defined?(@tts_scenario_name)
+
+      @tts_scenario_name = TtsService.scenario_folder(@game.mission&.name, @game.scenario_data)
     end
 
     def tts_swapped?

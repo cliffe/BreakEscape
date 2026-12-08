@@ -84,6 +84,58 @@ module BreakEscape
       end
     end
 
+    # ─── Swapped test games (tools/playtest/swap-scenario-game.rb) ───────────
+
+    # The cache folder follows scenario_data["ttsScenario"], not the host mission's name.
+    # The folder name must be a real scenarios/ dir; m01_first_contact stands in for it.
+    def clip_for(folder, bytes)
+      cfg = @game.scenario_data["rooms"]["lobby"]["objects"][0]["ttsVoice"]
+      service = TtsService.new
+      key = service.cache_key_for(VOICE_TEXT, cfg["name"], cfg["style"], cfg["language"])
+      path = service.cache_path(key, folder)
+      FileUtils.mkdir_p(path.dirname)
+      File.binwrite(path, bytes)
+    end
+
+    def post_intercom(game)
+      with_env("GEMINI_API_KEY" => nil) { post tts_game_url(game), params: { npc_id: "intercom_1", text: VOICE_TEXT } }
+    end
+
+    def game_with(extra)
+      Game.create!(mission: @mission, player: @player, player_state: @game.player_state,
+                   scenario_data: @game.scenario_data.merge(extra))
+    end
+
+    test "a swapped game is served from the swapped scenario's cache folder" do
+      clip_for("m01_first_contact", "SWAPPED-CLIP")
+      post_intercom(game_with("ttsScenario" => "m01_first_contact"))
+      assert_response :success
+      assert_equal "SWAPPED-CLIP", response.body
+    end
+
+    test "a swapped game does not read the host mission's folder" do
+      clip_for(@mission.name, "HOST-CLIP")
+      post_intercom(game_with("ttsScenario" => "m01_first_contact"))
+      assert_response :service_unavailable
+    end
+
+    test "an ordinary game is served from its mission's folder as before" do
+      clip_for(@mission.name, "HOST-CLIP")
+      clip_for("m01_first_contact", "SWAPPED-CLIP")
+      post_intercom(@game)
+      assert_response :success
+      assert_equal "HOST-CLIP", response.body
+    end
+
+    test "a hostile ttsScenario falls back to the host folder" do
+      clip_for(@mission.name, "HOST-CLIP")
+      ["../x", "/etc", "..", "m01_first_contact/.."].each do |bad|
+        post_intercom(game_with("ttsScenario" => bad))
+        assert_response :success, bad
+        assert_equal "HOST-CLIP", response.body, bad
+      end
+    end
+
     # ─── Parameter validation ────────────────────────────────────────────────
 
     test "tts returns 400 when npc_id is missing" do

@@ -52,6 +52,7 @@ end
 # player.pinnedSprite is tooling-only: a template or scenario file never supplies it (AvatarSwap.apply! stamps it below).
 # Kept as belt and braces: restore_pin_keys never puts a marker back, but the swapped data should not carry one either.
 BreakEscape::Game.strip_pinned_sprite!(sd)
+BreakEscape::Game.strip_tts_scenario!(sd) # then stamped below, after the strip
 rooms = sd['rooms'] || {}
 abort "--start-room: no room '#{start_room}' in #{dir}. Rooms: #{rooms.keys.join(', ')}" if start_room && !rooms.key?(start_room)
 sd['startRoom'] = start_room if start_room
