@@ -1,4 +1,5 @@
 require 'test_helper'
+require 'minitest/mock'
 
 # BreakEscape.configuration.can_play_game at the HTTP boundary: the real routes, filters and Pundit.
 # A refusal is the engine's Pundit refusal (HTML redirect with an alert, JSON 403), never a 500, and
@@ -98,6 +99,12 @@ module BreakEscape
       routes.sort_by { |(_, _, action)| LAST.index(action) || -1 }
     end
 
+    # The engine's Pundit refusal (a JSON 403 with this body), told apart from an action's own 403
+    # (mfa_phone answers 403 "no such phone" to an allowed caller without a held phone)
+    def pundit_refusal?
+      response.status == 403 && (JSON.parse(response.body)['error'] rescue nil) == 'Not authorized'
+    end
+
     def walk_game_id_routes(json: true)
       game_id_routes.each do |verb, path, action|
         @game.reload
@@ -151,7 +158,7 @@ module BreakEscape
         if action == 'show'
           assert_response :redirect, label
         else
-          assert_equal 403, response.status, label
+          assert pundit_refusal?, "#{label}: #{response.status} #{response.body.to_s[0, 120]}"
         end
       end
       assert_equal 'in_progress', @game.reload.status
@@ -237,14 +244,15 @@ module BreakEscape
       reading_hook(errors)
       put sync_state_game_url(@game), params: { currentRoom: 'lobby' }, as: :json
       assert_response :success
-      post doom_tick_game_url(@game), as: :json
-      assert_includes [200, 204], response.status
+      post doom_tick_game_url(@game), as: :json # 404: this game has no doom bar, but it got past the policy
+      assert_includes [200, 204, 404], response.status
+      refute pundit_refusal?
       json_routes.each do |verb, url, params|
         hit(verb, url, params || {})
         assert_not_equal 403, response.status, "#{verb.upcase} #{url}"
       end
       walk_game_id_routes do |verb, path, action|
-        assert_not_equal 403, response.status, "#{verb.upcase} #{path} (#{action})"
+        refute pundit_refusal?, "#{verb.upcase} #{path} (#{action})"
       end
       assert_empty errors
     end
@@ -252,7 +260,9 @@ module BreakEscape
     # The R1 probe, kept: a hook reading mission_id on the bootstrap, sync and doom tick
     test 'probe: a hook reading mission_id answers the bootstrap, sync and doom tick' do
       errors = []
+      full_rows = []
       BreakEscape.configuration.can_play_game = lambda do |_u, g|
+        full_rows << g.has_attribute?(:scenario_data)
         g.mission_id.present?
       rescue StandardError => e
         errors << e.class.name
@@ -262,9 +272,12 @@ module BreakEscape
       assert_response :success
       put sync_state_game_url(@game), params: { currentRoom: 'lobby' }, as: :json
       assert_response :success
-      post doom_tick_game_url(@game), as: :json
-      assert_includes [200, 204], response.status
+      post doom_tick_game_url(@game), as: :json # 404: this game has no doom bar, but it got past the policy
+      assert_includes [200, 204, 404], response.status
+      refute pundit_refusal?
       assert_empty errors
+      # Answered on the narrow row itself, not on the full-row retry
+      assert_equal [true, false, false], full_rows
     end
 
     test 'a hook reading a column outside the narrow sync row is asked again with the full game' do
@@ -322,7 +335,7 @@ module BreakEscape
       test "#{label}: no route that takes a game id is refused" do
         answer.nil? ? BreakEscape.configuration.can_play_game = nil : hook(answer)
         walk_game_id_routes do |verb, path, action|
-          assert_not_equal 403, response.status, "#{verb.upcase} #{path} (#{action})"
+          refute pundit_refusal?, "#{verb.upcase} #{path} (#{action})"
         end
       end
 
