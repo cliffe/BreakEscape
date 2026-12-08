@@ -9713,6 +9713,23 @@ def check_access_model(json_data, repo_root = nil, scenario_dir = nil)
                  'list; gate doors open from requires alone, so use requires (or drop the gate).')
       end
 
+      # gate.deniedText: the gate's own refusal sentence (doors.js refuseAtGate), plain text
+      if door['gate'].key?('deniedText')
+        denied = door['gate']['deniedText']
+        if !denied.is_a?(String)
+          warn.call("'rooms/#{room_id}/doors[#{i}]/gate/deniedText' must be a string (plain text); the engine " \
+                    'ignores any other type and shows the default refusal.')
+        elsif denied.strip.empty?
+          warn.call("'rooms/#{room_id}/doors[#{i}]/gate/deniedText' is empty; the engine shows the default " \
+                    'refusal. Write the sentence or drop the key.')
+        elsif denied.length > 160
+          warn.call("'rooms/#{room_id}/doors[#{i}]/gate/deniedText' is #{denied.length} characters; a refusal " \
+                    'toast should be one short sentence (160 at most).')
+        elsif denied.match?(/[<>]/)
+          warn.call("'rooms/#{room_id}/doors[#{i}]/gate/deniedText' contains < or >; it is plain text, not markup.")
+        end
+      end
+
       # The live window (door-gates.js isInert): an optional condition in the action-condition
       # grammar. The engine treats an unparsable one as always live, so it is an error here.
       if door['gate'].key?('activeIf')
