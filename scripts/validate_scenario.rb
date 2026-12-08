@@ -5248,9 +5248,58 @@ def check_common_issues(json_data, valid_item_types = nil)
   issues
 end
 
+# Room objects the engine treats as inert decor (no observation, text or action, and not named anywhere
+# else in the scenario), as "rooms/<room>/objects[<i>]" paths. The rule is the engine's own: this asks
+# js utils/inert-object.js isInertScenarioObject through node rather than copying its type list, and
+# sets `referenced: true` the way the server does (ReferencedObjects: an object id that appears as a
+# token in a string or key anywhere outside an "id" value; ink text is not read here). Empty when node
+# is not available, so the observations warning then stays on.
+INERT_OBJECT_JS = File.expand_path('../public/break_escape/js/utils/inert-object.js', __dir__)
+
+def inert_scenario_object_paths(json_data, node_finder: method(:dialogue_lint_node))
+  rooms = json_data['rooms']
+  return [] unless rooms.is_a?(Hash) && File.file?(INERT_OBJECT_JS)
+  tokens = Set.new
+  walk = lambda do |v|
+    case v
+    when String then v.scan(/[A-Za-z0-9_-]+/) { |t| tokens << t }
+    when Array then v.each { |x| walk.call(x) }
+    when Hash
+      v.each do |k, x|
+        next if k == 'id'
+        walk.call(k)
+        walk.call(x)
+      end
+    end
+  end
+  walk.call(json_data)
+  paths = []
+  datas = []
+  rooms.each do |room_id, room|
+    next unless room.is_a?(Hash) && room['objects'].is_a?(Array)
+    room['objects'].each_with_index do |obj, idx|
+      next unless obj.is_a?(Hash)
+      paths << "rooms/#{room_id}/objects[#{idx}]"
+      datas << (tokens.include?(obj['id']) ? obj.merge('referenced' => true) : obj)
+    end
+  end
+  return [] if paths.empty?
+  node, = node_finder.call
+  return [] unless node
+  script = "import(process.argv[1]).then(async m => { let b = ''; for await (const c of process.stdin) b += c; " \
+           "console.log(JSON.stringify(JSON.parse(b).map(d => m.isInertScenarioObject(d)))); })"
+  out, status = Open3.capture2(node, '--no-warnings', '-e', script, INERT_OBJECT_JS, stdin_data: JSON.generate(datas))
+  return [] unless status.success?
+  flags = JSON.parse(out)
+  paths.each_index.select { |i| flags[i] == true }.map { |i| paths[i] }
+rescue StandardError
+  []
+end
+
 # Check for recommended fields and return warnings
 def check_recommended_fields(json_data)
   warnings = []
+  inert_paths = inert_scenario_object_paths(json_data)
 
   # Top-level recommended fields
   warnings << "Missing recommended field: 'globalVariables' - useful for Ink dialogue state management" unless json_data.key?('globalVariables')
@@ -5276,6 +5325,8 @@ def check_recommended_fields(json_data)
           # Skip observations warning for readable items that already provide their content via 'text'
           # (the text is the description; observations would be redundant)
           skip_obs = obj['readable'] && obj['text'] && !obj['text'].empty?
+          # ...or for inert decor, which the engine leaves unclickable (no observation is wanted there)
+          skip_obs ||= inert_paths.include?(path)
           unless obj.key?('observations') || skip_obs
             warnings << "Missing recommended field: '#{path}/observations' - helps players understand what items are"
           end
