@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "7b95177d5eec91104c1b6990f455ff5d524e3f8649f4c8b625c5658d3817e3dd",
+      "sourceHash": "3ae0bd8450fe7baa4111ae3def389833044e208a72cb317c3906d7b29f6f2a85",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2139,10 +2139,9 @@
         "",
         "ℹ Office-life sync budget (V8): office-life onceOnly mappings 2/10; small keys 2/64",
         "",
-        "⚠️ Found 2 missing recommended field(s):",
+        "⚠️ Found 1 missing recommended field(s):",
         "",
-        "1. Missing recommended field: 'rooms/cafe/objects[1]/observations' - helps players understand what items are",
-        "2. Missing recommended: No NPCs with 'timedConversation' - consider adding one for immersive starting cut-scenes",
+        "1. Missing recommended: No NPCs with 'timedConversation' - consider adding one for immersive starting cut-scenes",
         "",
         "ℹ Desk boxes: legacy in 3 map(s) (hall_1x2gu, room_aw_tarrowby, room_ca20_cafe); footprint in 0",
         "",
@@ -7330,6 +7329,28 @@
       ],
       "reason": "validator skips the observations recommended-field warning for inert decor (isInertScenarioObject rule); removes the warnings the thin-observations trim (9b56c68992) added",
       "date": "2026-12-07"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working",
+        "ca20_remote_and_mobile_working_defend",
+        "demo_access_tour",
+        "lab_physical_pentest",
+        "lab_social_engineering",
+        "m01_first_contact",
+        "m02_ransomed_trust",
+        "test_access_devices",
+        "test_access_keyring",
+        "test_access_networks",
+        "test_author_notes",
+        "test_dm_social",
+        "test_social_m5_channels",
+        "test_social_slice"
+      ],
+      "reason": "ca20 espresso observation restored (live dispenser, not inert)",
+      "date": "2026-12-08"
     }
   ]
 }
