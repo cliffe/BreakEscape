@@ -1,0 +1,13 @@
+{
+  "key": "c154532a36b4a102933b267a9c098ee1",
+  "npc": "narrator",
+  "text": "Mei Lin Hargreaves was never one of them. The circle heard, and the tide leapt over a foot. She would have nothing more to do with you.",
+  "voice": "Charon",
+  "style": "The handler, recounting it later. A deep, low-octave, deadpan American voice, telling events after the fact: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T20:59:18Z"
+}

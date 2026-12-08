@@ -1,0 +1,13 @@
+{
+  "key": "f17fc80372d880dd5f20c771ba6bed8f",
+  "npc": "ded_l_handler",
+  "text": "Take the quay steps to the chapel door; it shuts behind you. Start at the board inside. Marks are only notes.",
+  "voice": "Charon",
+  "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T20:52:58Z"
+}

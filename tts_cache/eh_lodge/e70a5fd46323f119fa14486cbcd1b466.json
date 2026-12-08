@@ -1,0 +1,13 @@
+{
+  "key": "e70a5fd46323f119fa14486cbcd1b466",
+  "npc": "narrator",
+  "text": "You told her you would back her, in front of anyone.",
+  "voice": "Charon",
+  "style": "The handler, recounting it later. A deep, low-octave, deadpan American voice, telling events after the fact: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T20:57:30Z"
+}
