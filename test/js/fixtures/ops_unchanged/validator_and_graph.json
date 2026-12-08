@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "088b2a627b3bb68eda2dd75b6ee81e45b1dcd8f6a296ec56becac456b458fc4e",
+      "sourceHash": "dc48ea4b0f8aa29c1c3100260da8fbf81d59a5e70f6440a56a1a2de987ccfce6",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2093,7 +2093,7 @@
         "✓ Schema validation passed!",
         "⚠️ Found 42 issue(s) and suggestion(s):",
         "",
-        "1. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 5 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
+        "1. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 6 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
         "2. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
         "3. 💡 SUGGESTION: Consider adding VM launcher terminals (type: 'vm-launcher') for hacking challenges. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
         "4. 💡 SUGGESTION: Consider adding flag station terminals (type: 'flag-station') for VM flag submission. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
@@ -7356,6 +7356,13 @@
         "ca20_remote_and_mobile_working"
       ],
       "reason": "ca20 Kofi laptop chat gated on Lorna call",
+      "date": "2026-12-08"
+    },
+    {
+      "scenarios": [
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "ca20 Kofi laptop beat after call",
       "date": "2026-12-08"
     }
   ]

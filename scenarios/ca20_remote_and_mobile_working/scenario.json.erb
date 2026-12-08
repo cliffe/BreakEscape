@@ -153,6 +153,8 @@
     "ca20_wifi_pick": "",
     "ca20_laptop_pick": "",
     "ca20_laptop_left_lit": false,
+    "ca20_laptop_hold": false,
+    "ca20_laptop_offered": false,
     "ca20_call_pick": "",
     "ca20_cap_hit": false
   },
@@ -908,9 +910,9 @@
             {"eventPattern": "room_entered:cafe_porch", "setGlobal": {"ca20_outside": true, "ca20_in_cafe": false}, "cooldown": 0},
             {"eventPattern": "room_entered:cafe", "setGlobal": {"ca20_outside": false, "ca20_in_cafe": true}, "cooldown": 0},
             {"eventPattern": "room_entered:training_room", "setGlobal": {"ca20_outside": false, "ca20_in_cafe": false}, "cooldown": 0},
-            {"eventPattern": "global_variable_changed:ca20_wifi_pick", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
-            {"eventPattern": "global_variable_changed:ca20_ordered", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
-            {"eventPattern": "global_variable_changed:ca20_call_ended", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
+            {"eventPattern": "global_variable_changed:ca20_wifi_pick", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done && !globalVars.ca20_laptop_hold", "setGlobal": {"ca20_cafe_done": true}},
+            {"eventPattern": "global_variable_changed:ca20_ordered", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done && !globalVars.ca20_laptop_hold", "setGlobal": {"ca20_cafe_done": true}},
+            {"eventPattern": "global_variable_changed:ca20_call_ended", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done && !globalVars.ca20_laptop_hold", "setGlobal": {"ca20_cafe_done": true}},
             {"eventPattern": "global_variable_changed:ca20_cafe_done", "condition": "value === true && globalVars.ca20_cafe_open === true", "bark": "That's your day. Back to the kiosk when you're ready."},
             {"eventPattern": "global_variable_changed:ca20_wifi_nudge", "condition": "value === true && !globalVars.wifi_panel_open && !globalVars.ca20_cafe_done && globalVars.ca20_wifi_pick === '' && !globalVars.ca20_hotspot_used && !globalVars.ca20_venue_accepted && !globalVars.ca20_copy_closed && !globalVars.ca20_copy_signed_in", "bark": "You still haven't got online. Your laptop's on your table."},
             {"eventPattern": "global_variable_changed:ca20_cafe_warn", "condition": "value === true && !globalVars.ca20_cafe_done", "bark": "Time's nearly up. Finish what you're doing and head back."},
@@ -1249,6 +1251,7 @@
             {
               "eventPattern": "workstation_owner_left:player_laptop",
               "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === '' && !globalVars.ca20_call_due",
+              "setGlobal": { "ca20_laptop_offered": true },
               "onceOnly": true,
               "conversationMode": "person-chat",
               "targetKnot": "laptop_open",
@@ -1263,10 +1266,58 @@
             {
               "_comment": "Twin of the laptop_open mapping above for after Lorna's call: the validator's conditions take no || so '!call_due || call_ended' is two mappings. Appended last so eventMappings indexes stay put.",
               "eventPattern": "workstation_owner_left:player_laptop",
-              "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === '' && globalVars.ca20_call_due === true && globalVars.ca20_call_ended === true",
+              "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === '' && globalVars.ca20_call_due === true && globalVars.ca20_call_ended === true && !globalVars.ca20_laptop_offered",
+              "setGlobal": { "ca20_laptop_offered": true },
               "onceOnly": true,
               "conversationMode": "person-chat",
               "targetKnot": "laptop_open",
+              "cooldown": 0
+            },
+            {
+              "_comment": "Left the lit laptop while Lorna's call was pending: the laptop_open mappings above are gated off, so note it here. ca20_laptop_hold keeps ca20_cafe_done from closing the day until Kofi's beat has resolved after the call.",
+              "eventPattern": "workstation_owner_left:player_laptop",
+              "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === '' && !globalVars.ca20_laptop_offered && globalVars.ca20_call_due === true && !globalVars.ca20_call_ended",
+              "setGlobal": { "ca20_laptop_hold": true },
+              "cooldown": 0
+            },
+            {
+              "_comment": "The call has ended and the laptop was left lit during it: Kofi's laptop_open chat opens now, once.",
+              "eventPattern": "global_variable_changed:ca20_call_ended",
+              "condition": "value === true && globalVars.ca20_laptop_hold === true && globalVars.ca20_laptop_pick === '' && !globalVars.player_laptop_screen_locked && !globalVars.ca20_laptop_offered && !globalVars.ca20_cafe_done",
+              "fireOnlyWhenLoaded": true,
+              "setGlobal": { "ca20_laptop_offered": true },
+              "onceOnly": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "laptop_open",
+              "cooldown": 0
+            },
+            {
+              "_comment": "The call ended and the player had already settled the laptop (locked it or took it): nothing left to offer, release the hold. Two mappings (no || in conditions) that exclude the chat mapping above.",
+              "eventPattern": "global_variable_changed:ca20_call_ended",
+              "condition": "value === true && globalVars.ca20_laptop_hold === true && globalVars.ca20_laptop_pick !== '' && !globalVars.ca20_cafe_done",
+              "fireOnlyWhenLoaded": true,
+              "setGlobal": { "ca20_laptop_hold": false },
+              "cooldown": 0
+            },
+            {
+              "eventPattern": "global_variable_changed:ca20_call_ended",
+              "condition": "value === true && globalVars.ca20_laptop_hold === true && globalVars.ca20_laptop_pick === '' && globalVars.player_laptop_screen_locked === true && !globalVars.ca20_cafe_done",
+              "fireOnlyWhenLoaded": true,
+              "setGlobal": { "ca20_laptop_hold": false },
+              "cooldown": 0
+            },
+            {
+              "_comment": "Kofi's laptop_open chat has closed (answered or closed with X): release the hold.",
+              "eventPattern": "conversation_closed:cafe_barista",
+              "condition": "globalVars.ca20_laptop_hold === true && globalVars.ca20_laptop_offered === true && globalVars.ca20_call_ended === true",
+              "setGlobal": { "ca20_laptop_hold": false },
+              "cooldown": 0
+            },
+            {
+              "_comment": "Hold released: close the café day if everything else is already done (the same test as the cafe_done mappings in the training-room block).",
+              "eventPattern": "global_variable_changed:ca20_laptop_hold",
+              "condition": "value === false && globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done",
+              "setGlobal": { "ca20_cafe_done": true },
               "cooldown": 0
             }
           ]
