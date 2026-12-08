@@ -9,8 +9,9 @@
  * Returns the params the runner was started with, or null.
  */
 
-import { stateKey, readState, stepAwayHeld, stagesFor, worldFor, writeKind, callOutcomeKey, resumeBeatFromState, stepAwayBeatLive, stepAwayBeats } from '../minigames/episode-runner/episode-model.js';
+import { stateKey, readState, awarenessSettings, stepAwayHeld, stagesFor, worldFor, writeKind, callOutcomeKey, resumeBeatFromState, stepAwayBeatLive, stepAwayBeats } from '../minigames/episode-runner/episode-model.js';
 import { writeGlobal } from './global-writer.js';
+import { bandFor } from '../minigames/inbox-triage/triage-scoring.js';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 
@@ -111,9 +112,36 @@ export function onEpisodeBeatChange(fn, w = win()) {
     return unsubscribe;
 }
 
+/**
+ * The CA end card's recap for a debrief episode, read from saved state so a reload shows the same
+ * card: { headline, percent, habit }. `headline` is the defend set's band for the saved percent
+ * (the debrief's own rule); `percent` is that figure, or null when the host hides results
+ * (show_result false) or the run is facilitated; `habit` is strings.endCardHabit, else
+ * strings.habitLine, else ''. Null when there is no saved defend record (nothing to recap), so
+ * the card keeps only its heading. Never throws.
+ */
+export function episodeEndRecap(w = win()) {
+    try {
+        const episode = w.gameScenario?.social?.awarenessEpisode;
+        if (!episode || typeof episode !== 'object' || !episode.id) return null;
+        const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : '');
+        const habit = str(episode.strings?.endCardHabit) || str(episode.strings?.habitLine);
+        const defend = readState(episode, w.gameState?.globalVariables?.[stateKey(episode.id)]).defend;
+        if (!defend || !Number.isFinite(defend.percent)) return habit ? { headline: '', percent: null, habit } : null;
+        const social = w.gameScenario?.social;
+        const set = (Array.isArray(social?.triageSets) ? social.triageSets : []).find((s) => s && s.id === episode.defend?.setId);
+        const band = bandFor(defend.percent, Array.isArray(set?.bands) ? set.bands : undefined);
+        const shown = episode.facilitated !== true && awarenessSettings(social, w.breakEscapeConfig).showResult;
+        return { headline: str(band?.headline), percent: shown ? Math.round(defend.percent) : null, habit };
+    } catch (e) {
+        return null;
+    }
+}
+
 if (typeof window !== 'undefined') {
     window.episodeHasDebrief = () => episodeHasDebriefNow(window);
     window.episodeBeatLive = () => episodeBeatLiveNow(window);
+    window.episodeEndRecap = () => episodeEndRecap(window);
     window.onEpisodeBeatChange = (fn) => onEpisodeBeatChange(fn, window);
 }
 
