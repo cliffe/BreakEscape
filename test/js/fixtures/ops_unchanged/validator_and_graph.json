@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "f503343ed8ed37b6d2686cf4b116f5e62fed7d0cc733307a6a5495ecc22bc923",
+      "sourceHash": "dc48ea4b0f8aa29c1c3100260da8fbf81d59a5e70f6440a56a1a2de987ccfce6",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2093,7 +2093,7 @@
         "✓ Schema validation passed!",
         "⚠️ Found 42 issue(s) and suggestion(s):",
         "",
-        "1. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 4 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
+        "1. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 6 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
         "2. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
         "3. 💡 SUGGESTION: Consider adding VM launcher terminals (type: 'vm-launcher') for hacking challenges. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
         "4. 💡 SUGGESTION: Consider adding flag station terminals (type: 'flag-station') for VM flag submission. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
@@ -2136,7 +2136,7 @@
         "41. 💡 SUGGESTION: global 'ca20_outside' is set (/rooms/training_room/npcs[0]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "42. ⚠️ WARNING: 'scenarios/ca20_remote_and_mobile_working/ink/lorna_easton.ink:11': VAR ca20_call_pick is assigned in this ink (line 33, 44, 56) and is also scenario global 'ca20_call_pick', which /rooms/training_room/npcs[3]/eventMappings[1]/setGlobal and /rooms/training_room/npcs[3]/eventMappings[2]/setGlobal also set. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
         "",
-        "ℹ Office-life sync budget (V8): office-life onceOnly mappings 2/10; small keys 2/64",
+        "ℹ Office-life sync budget (V8): office-life onceOnly mappings 3/10; small keys 3/64",
         "",
         "⚠️ Found 1 missing recommended field(s):",
         "",
@@ -7349,6 +7349,20 @@
         "test_social_slice"
       ],
       "reason": "ca20 espresso observation restored (live dispenser, not inert)",
+      "date": "2026-12-08"
+    },
+    {
+      "scenarios": [
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "ca20 Kofi laptop chat gated on Lorna call",
+      "date": "2026-12-08"
+    },
+    {
+      "scenarios": [
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "ca20 Kofi laptop beat after call",
       "date": "2026-12-08"
     }
   ]

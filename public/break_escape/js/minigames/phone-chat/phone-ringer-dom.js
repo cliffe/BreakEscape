@@ -293,7 +293,8 @@ export function installPhoneRinger(win = window) {
         const name = view.withheld ? 'Caller' : (npc?.displayName || view.npcId);
         const box = el('div', 'incoming-call incoming-call-hold');
         box.dataset.npcId = view.npcId;
-        box.appendChild(el('div', 'incoming-call-status', `${name} · on hold · close this to talk`));
+        box.appendChild(el('div', 'incoming-call-status',
+            view.waiting ? `${name} · call waiting` : `${name} · on hold · close this to talk`));
         if (view.canHangUp) {
             const hang = el('button', 'incoming-call-decline', 'Hang up');
             hang.type = 'button';
