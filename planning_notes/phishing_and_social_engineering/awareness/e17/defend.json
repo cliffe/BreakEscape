@@ -612,7 +612,7 @@
       },
       "weakestTells": "The reasons most often missed: {names} ({counts} each).",
       "weakestTell": "The reason most often missed: {names} ({counts}).",
-      "brief": "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.",
+      "brief": "Four short parts at the kiosk: the dispatch desk, your week there, the 'can I?' cards and a short inbox. Each answer has its reason on screen, and reporting when you're unsure is never marked down.",
       "defendOnly": "Every one of these was an everyday call, the kind you make without thinking. When you're not sure, ask first, and an honest mistake reported quickly is fixed, not punished. Any you read the wrong way are picked out below, with the reason on screen. Made a mistake? Report it.",
       "conceptPanel": [
         { "heading": "Three answers, five responsibilities", "text": "The 'can I?' cards you just sorted used the same three answers: Allowed, Not allowed, and Ask first. No policy can list every situation, so when you're not sure, ask first. Five things are yours to do: protect your access, so passwords, codes, logins and badges are never shared; use approved tools, devices and storage; look at and share only the data your job needs; report anything suspicious, including your own mistakes; and ask first when you're unsure." },
@@ -673,7 +673,7 @@
     },
     "_defendOnly": {
       "_use": "Strings for the one defend-only shell (e17_acceptable_use_defend). The shell copies brief over strings.brief and scopeNote over scopeNote. Because E17 is defend-only only, with no attack beat to strip, brief and scopeNote here EQUAL strings.brief and scopeNote above; there is nothing to trim, and this is not an error. There are no flip strings, because E17 has no flip.",
-      "brief": "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.",
+      "brief": "Four short parts at the kiosk: the dispatch desk, your week there, the 'can I?' cards and a short inbox. Each answer has its reason on screen, and reporting when you're unsure is never marked down.",
       "scopeNote": "Tarrowby Logistics. A lunchtime visit to the dispatch desk, then everyday 'can I?' moments answered from our own rules."
     }
   }
