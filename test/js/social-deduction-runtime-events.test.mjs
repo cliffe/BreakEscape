@@ -298,7 +298,7 @@ test('close calms a suspect the behaviour thinks is calm (punched hostile: syste
     assert.equal(hostile.has('ded_x'), false, 'the system no longer has her hostile');
     assert.deepEqual(calls.filter((c) => c[2] === 'sys'), [['ded_x', false, 'sys']]);
     assert.deepEqual(behaviors.ded_x.chasePath, [], 'the chase is dropped');
-    assert.ok(calls.includes('tint'), 'the red tint goes');
+    assert.ok(!calls.includes('tint'), 'no hostile tint exists to clear (the bar marker goes with the hostile bar)');
     t.rt.uninstall();
 });
 
