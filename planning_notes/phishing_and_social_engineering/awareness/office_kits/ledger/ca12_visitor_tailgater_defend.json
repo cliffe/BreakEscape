@@ -2,11 +2,12 @@
  "scenario": "ca12_visitor_tailgater_defend",
  "lists": {
   "host": [
-   {"k": null, "h": "c54d3726"},
+   {"k": null, "h": "f14b78ea"},
    {"k": "quiet_on", "h": "61efb315"},
    {"k": "defend_done", "h": "93914a86"},
    {"k": "caught", "h": "38653c2e"},
-   {"k": "quiet_off_debrief", "h": "313573a2"}
+   {"k": "quiet_off_debrief", "h": "313573a2"},
+   {"k": null, "h": "c54d3726"}
   ]
  }
 }

@@ -1186,13 +1186,18 @@ def defend_only(ekey):
                   tier=office_kit.tier_of(row), kit_row=row)
     if cfg.get('complete_on_debrief'):
         # ca12 persona R1209 m3: the "Objective Complete" toast fired on the defend stage's `_complete`
-        # global and covered the result headline. The host's completeTask mapping keeps its place
-        # (index 0, landed indices never move) but waits for the debrief stage to finish (the state's
-        # `done` list gains 'debrief'; debriefSeen is only written for episodes with a step-away beat,
-        # which ca12 has none of), so the toast comes after the learner has read the result.
-        _m = sc['rooms']['training_room']['npcs'][0]['eventMappings'][0]
-        _m['eventPattern'] = f'global_variable_changed:episode_{ep_id}_state'
-        _m['condition'] = "data.value.done.includes('debrief')"
+        # global and covered the result headline. Landed mapping indices never move or change, so index 0
+        # keeps its eventPattern and is neutralised with a condition that is never true; a new mapping
+        # appended LAST completes the task once the debrief stage is done (the state's `done` list gains
+        # 'debrief'; debriefSeen is only written for episodes with a step-away beat, which ca12 has none
+        # of), so the toast comes after the learner has read the result.
+        _maps = sc['rooms']['training_room']['npcs'][0]['eventMappings']
+        _m = _maps[0]
+        _task = _m['completeTask']
+        _m['condition'] = 'false'
+        _maps.append({'eventPattern': f'global_variable_changed:episode_{ep_id}_state',
+                      'condition': "data.value.done.includes('debrief')",
+                      'onceOnly': True, 'completeTask': _task})
     if cfg.get('host_position'):
         # ca19 persona R1 m6: the host stands where she would block the kiosk approach after her chat.
         # An episode may move her; HOST_POSITION (shared by every episode) stays as it is.

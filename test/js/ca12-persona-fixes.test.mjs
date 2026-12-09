@@ -61,16 +61,20 @@ test('m1: the gate item accepts not_expected in place of tailgating', async () =
   assert.equal(m.factorStrings.not_expected.redFlag, "The visitor is not on today's list.");
 });
 
-test('m3: the defend shell host mapping stays at index 0 and waits for the debrief', () => {
+test('m3: index 0 of the defend shell host keeps its pattern and is neutralised; a new last mapping waits for the debrief', () => {
   const sc = JSON.parse(readFileSync(join(root, 'scenarios/ca12_visitor_tailgater_defend/scenario.json.erb'), 'utf8'));
   const lorna = sc.rooms.training_room.npcs.find((n) => n.id === 'lorna_easton');
-  const m0 = lorna.eventMappings[0];
+  const maps = lorna.eventMappings;
+  const m0 = maps[0];
   assert.equal(m0.completeTask, 'work_reception_desk');
-  assert.equal(m0.eventPattern, 'global_variable_changed:episode_e12_visitor_tailgater_defend_state');
-  assert.equal(m0.condition, "data.value.done.includes('debrief')");
-  assert.equal(m0.onceOnly, true);
-  // exactly one mapping completes the task; no earlier index was inserted
-  assert.equal(lorna.eventMappings.filter((x) => x.completeTask === 'work_reception_desk').length, 1);
+  assert.equal(m0.eventPattern, 'global_variable_changed:episode_e12_visitor_tailgater_defend_defend_complete');
+  assert.equal(m0.condition, 'false');
+  const last = maps[maps.length - 1];
+  assert.equal(last.completeTask, 'work_reception_desk');
+  assert.equal(last.eventPattern, 'global_variable_changed:episode_e12_visitor_tailgater_defend_state');
+  assert.equal(last.condition, "data.value.done.includes('debrief')");
+  assert.equal(last.onceOnly, true);
+  assert.equal(maps.filter((x) => x.completeTask === 'work_reception_desk').length, 2);
 });
 
 test('m4: the ca12 episode and its full twin turn weakestFirst on', () => {
