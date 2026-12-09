@@ -306,7 +306,8 @@
 .ded-root .ded-icons .ded-markcell,
 .ded-root .ded-icons .ded-verdict-row { position: static; }
 .ded-root .ded-icons .ded-popover { min-width: min(280px, 100%); max-width: 100%; z-index: 20; }
-.ded-root .ded-icons .ded-card.ded-card-pop { z-index: 20; }
+.ded-root .ded-icons .ded-card.ded-card-pop { z-index: auto; } /* in the flow now: the open card stays under the sticky bars and the cue */
+.ded-root .ded-icons .ded-card > .ded-popover { position: static; grid-column: 1 / -1; flex: 1 1 100%; margin-top: 4px; max-height: none; } /* in the flow, under the card's own content: the rows below move down */
 .ded-root .ded-popover-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
 .ded-root .ded-markcell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .ded-root .ded-icon-row .ded-radios { margin: 0; gap: 4px; flex-wrap: nowrap; }
