@@ -31,7 +31,7 @@ function say(file, caught, key, saved = true) {
 const LINES = [
   ['thandiwe_moyo_ambient.json', { let_in: 'Someone in hi-vis was in the comms room earlier. Nobody here booked an inspector.',
     caught_gate: 'Sounds like the front desk had a good morning.', missed_gate: 'Long morning on the plan sets. Bet the desk\'s been busy.' }],
-  ['julian_sallow_ambient.json', { let_in: 'Someone was in the comms room earlier. Was that expected?',
+  ['julian_sallow_ambient.json', { let_in: 'Someone was in the comms room earlier. That\'s where the building\'s network lives.',
     caught_gate: 'Glad the gate held.', missed_gate: 'Kettle\'s calling.' }],
 ];
 
