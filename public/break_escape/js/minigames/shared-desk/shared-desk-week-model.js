@@ -15,6 +15,8 @@
 //               (the safe habit). `reply` is the desk's one line shown at Run when that option is set;
 //               only on an option that holds. `result?` is a line for the results' day-by-day list, on any
 //               option (what that pick did, including what a slip cost); the list shows `result` then `reply`.
+//               `short?` is the pick in a word or two for the day chip (up to MAX_SHORT characters), so the
+//               strip reads at a glance; without it the chip says the chipSetLabel text.
 //     visits: [{ id, title, intro?, through, needs: [layer | [layer, ...]],
 //                lines: [{ layer, open, stopped, passed?, still?: [{ layer, text }] }] }]
 //               `needs` is the layers a visit requires slipped, with at most one nested either-or group.
@@ -23,7 +25,8 @@
 //               stopped line (shown for the listed layers that were slipped).
 //     finds:  [{ id, ask, shown, near?, none?, test }]
 //               `near` is the line when the run came close, `none` when it did not reach the find at all; both may
-//               use {held} and {slips} (this run's counts), so a line says plainly what the run showed.
+//               use {held} and {slips} (this run's counts), so a line says plainly what the run showed. Each is a
+//               string, or { zero?, one?, many } to word 0, 1 and several slips differently (many is the fallback).
 //               test: { kind: 'oneSlip' } | { kind: 'bothStopped', held: N }
 //                   | { kind: 'visitThrough', visit: id, slips: N }
 //     minRuns?: 1                            Runs before Carry on shows (default 1: any completed Run)
@@ -35,19 +38,44 @@
 const isStr = (v) => typeof v === 'string' && v.length > 0;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
+/** The longest `short` pick label a day chip can hold at the compact width. */
+export const MAX_SHORT = 6;
+
+/** A find's near / none text: a string, or { zero?, one?, many } worded by the run's slip count. Null when neither. */
+function cleanCountText(raw) {
+    if (isStr(raw)) return raw;
+    if (!isObj(raw) || !isStr(raw.many)) return null;
+    const out = { many: raw.many };
+    if (isStr(raw.zero)) out.zero = raw.zero;
+    if (isStr(raw.one)) out.one = raw.one;
+    return out;
+}
+
+/** Pick the wording for a count (0, 1, several) from a string or { zero?, one?, many }. */
+export function countText(text, n) {
+    if (!text || typeof text === 'string') return text || null;
+    if (n === 0 && text.zero) return text.zero;
+    if (n === 1 && text.one) return text.one;
+    return text.many;
+}
+
 export const DEFAULT_WEEK_TEXT = Object.freeze({
     heading: 'Your week at that desk',
     intro: 'Five calls came up this week. Set each one the way you would have, in any order. Nothing is marked until you run the lunchtimes.',
     unsetLabel: 'Not set',
+    chipSetLabel: 'Set',
+    chipUnsetLabel: '?',
     stripLabel: 'Your week',
     runLabel: 'Run the lunchtimes',
     runHint: 'Set all five calls to run.',
     carryLabel: 'Carry on',
     rerunLabel: 'Change my answers and run again',
-    findShownLabel: 'Shown',
-    findNotShownLabel: 'Not shown',
+    findShownLabel: 'Found',
+    findNotShownLabel: 'Not found yet',
     carryHint: 'Both visitors were stopped. Want to see what one slip changes? Change a call and run again, or carry on.',
     repliesLabel: 'At the desk',
+    replyHeldTag: 'Held',
+    replySlipTag: 'Slip',
     visitsLabel: 'Two lunchtimes',
     findsLabel: 'Three things to find out',
     pointsLabel: 'What this showed',
@@ -95,6 +123,7 @@ export function cleanWeekConfig(raw) {
             const opt = { id: o.id, label: o.label, holds: o.holds };
             if (o.holds && isStr(o.reply)) opt.reply = o.reply;
             if (isStr(o.result)) opt.result = o.result;
+            if (isStr(o.short) && o.short.length <= MAX_SHORT) opt.short = o.short;
             options.push(opt);
         }
         if (options.length < 2) continue;
@@ -127,7 +156,7 @@ export function cleanWeekConfig(raw) {
         const test = cleanTest(f.test);
         if (!test || (test.kind === 'visitThrough' && !vseen.has(test.visit))) continue;
         fseen.add(f.id);
-        finds.push({ id: f.id, ask: f.ask, shown: f.shown, near: isStr(f.near) ? f.near : null, none: isStr(f.none) ? f.none : null, test });
+        finds.push({ id: f.id, ask: f.ask, shown: f.shown, near: cleanCountText(f.near), none: cleanCountText(f.none), test });
     }
     const text = {};
     for (const k of Object.keys(DEFAULT_WEEK_TEXT)) text[k] = isStr(raw[k]) ? raw[k] : DEFAULT_WEEK_TEXT[k];

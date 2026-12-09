@@ -26,9 +26,11 @@ test('.shd-tileday never wraps inside a word', () => {
 test('.shd-tilecell is a short chip: a day abbreviation fits, and the dock stays one low row', () => {
     const minW = decl('.shd-tilecell', 'min-width');
     assert.equal(minW.length, 1);
-    assert.ok(parseInt(minW[0], 10) >= 56, `min-width ${minW[0]}`);
+    assert.ok(parseInt(minW[0], 10) >= 48, `min-width ${minW[0]}`);
     assert.ok(/^1 1 \d+px$/.test(decl('.shd-tilecell', 'flex')[0]));
-    assert.ok(parseInt(decl('.shd-tile', 'min-height')[0], 10) <= 36, 'chips are one line high');
+    assert.ok(parseInt(decl('.shd-tile', 'min-height')[0], 10) <= 48, 'chips are two short lines high: the day over the pick');
+    assert.deepEqual(decl('.shd-tilecall', 'white-space'), ['nowrap'], 'a pick label never wraps or splits');
+    assert.deepEqual(decl('.shd-tilecall', 'overflow-wrap'), ['normal']);
 });
 test('the desk look and summary action rows stick to the bottom of the frame', () => {
     for (const sel of ['.shd-look .shd-actions', '.shd-summary .shd-actions']) assert.deepEqual(decl(sel, 'position'), ['sticky']);

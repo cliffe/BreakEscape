@@ -12,7 +12,7 @@ import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { mountPcMonitor } from '../../utils/pc-monitor.js';
 import { writeGlobal } from '../../systems/global-writer.js';
 import {
-    cleanWeekConfig, createWeekState, setOption, optionOf, allSet, runWeek, canCarryOn, offerComparison, carryHintFor, weekResult, heldKey
+    cleanWeekConfig, countText, createWeekState, setOption, optionOf, allSet, runWeek, canCarryOn, offerComparison, carryHintFor, weekResult, heldKey
 } from './shared-desk-week-model.js';
 
 function el(tag, className, text) {
@@ -214,11 +214,11 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
             b.type = 'button';
             b.dataset.callId = c.id;
             if (c.id === this.selected) b.setAttribute('aria-current', 'true');
-            // a chip: the day and whether it is set; the pick itself is on the call card and in the tooltip
+            // a chip: the day and the pick in a word or two (the option's `short`), so touch screens show the week at a glance
             b.title = `${c.day}: ${opt ? opt.label : this.cfg.text.unsetLabel}`;
             b.setAttribute('aria-label', b.title);
             b.appendChild(el('span', 'shd-tileday', c.day.slice(0, 3)));
-            b.appendChild(el('span', 'shd-tilecall', opt ? 'Set' : '?'));
+            b.appendChild(el('span', 'shd-tilecall', opt ? (opt.short || this.cfg.text.chipSetLabel) : this.cfg.text.chipUnsetLabel));
             this.addEventListener(b, 'click', (e) => { e.preventDefault?.(); this.select(c.id); });
             li.appendChild(b);
             this.stripEl.appendChild(li);
@@ -241,7 +241,8 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
             box.appendChild(el('p', 'shd-sub', t.repliesLabel));
             for (const rep of r.replies) {
                 const line = el('p', `shd-line shd-reply ${rep.held ? 'shd-replyheld' : 'shd-replyslip'}`);
-                line.append(el('span', 'shd-replyday', `${rep.day}: `), document.createTextNode(rep.text));
+                // a text cue as well as the colour: Held / Slipped before the day (R1209 m6)
+                line.append(el('span', 'shd-replytag', `${rep.held ? t.replyHeldTag : t.replySlipTag} `), el('span', 'shd-replyday', `${rep.day}: `), document.createTextNode(rep.text));
                 box.appendChild(line);
             }
             p.appendChild(box);
@@ -277,7 +278,7 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
             // plain words, not [x] / [ ]: each line says whether this was shown and what the run did show (R1209 M2)
             li.appendChild(el('span', 'shd-tick', `${fr?.ticked ? t.findShownLabel : t.findNotShownLabel}:`));
             li.appendChild(el('span', 'shd-ask', ` ${f.ask}`));
-            const fill = (text) => text.replace(/\{held\}/g, String(r.held)).replace(/\{slips\}/g, String(r.slips));
+            const fill = (text) => countText(text, r.slips).replace(/\{held\}/g, String(r.held)).replace(/\{slips\}/g, String(r.slips));
             if (fr?.ticked) li.appendChild(el('p', 'shd-line shd-shown', f.shown));
             else if (fr?.outcome === 'near' && f.near) li.appendChild(el('p', 'shd-line shd-near', fill(f.near)));
             else if (f.none) li.appendChild(el('p', 'shd-line shd-near', fill(f.none)));

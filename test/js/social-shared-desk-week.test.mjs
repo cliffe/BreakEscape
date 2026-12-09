@@ -264,7 +264,7 @@ test('setting a call moves the card on to the next unset call and marks nothing'
     click('.shd-callcard [data-option-id="pause"]');
     assert.equal(q('.shd-day').textContent, 'Tuesday');
     assert.equal(qa('.shd-set').length, 1);
-    assert.equal(q('.shd-tile.shd-set .shd-tilecall').textContent, 'Set');
+    assert.equal(q('.shd-tile.shd-set .shd-tilecall').textContent, 'Paused', 'the chip shows the pick in a word, from the option short label');
     assert.match(q('.shd-tile.shd-set').title, /Pause it, indefinitely/, 'the pick is in the chip tooltip');
     assert.equal(q('.shd-tile.shd-set .shd-tileday').textContent, 'Mon', 'one short chip per day');
     assert.equal(q('.shd-run').disabled, true);
@@ -298,7 +298,7 @@ test('Run unlocks only when all five are set; Run shows replies, two visits and 
     assert.equal(q('.shd-run').disabled, false);
     click('.shd-run');
     assert.equal(q('.shd-results').hidden, false);
-    assert.deepEqual(qa('.shd-reply').map((n) => n.textContent.split(':')[0]), ['Monday', 'Tuesday', 'Wednesday']);
+    assert.deepEqual(qa('.shd-reply').map((n) => n.querySelector('.shd-replyday').textContent.split(':')[0]), ['Monday', 'Tuesday', 'Wednesday']);
     assert.equal(qa('.shd-visit').length, 2);
     assert.equal(qa('.shd-visit.shd-held').length, 2, 'all held: both visits are stopped');
     assert.equal(qa('.shd-find').length, 3);
@@ -324,20 +324,34 @@ test('CA0 R2 17-1: Run scrolls the results into view (every Run, including a re-
     } finally { delete window.HTMLElement.prototype.scrollIntoView; }
     scene.cleanup?.();
 });
-test('m1 (R1209): Run leaves the results at the top; it no longer scrolls on to Carry on', async () => {
+test('m1 (R1209): Run leaves the results at the top even when Carry on is below the frame; it does not scroll on to it', async () => {
+    // A real scroll area: the frame scrolls, its content is taller than it, and Carry on sits below its bottom edge.
+    // The removed _keepCarryInView would have scrolled this frame down by the overhang; nothing may now.
     const { scene } = await open();
-    const calls = [];
-    window.HTMLElement.prototype.scrollIntoView = function (opts) { calls.push([this.className, opts]); };
+    window.HTMLElement.prototype.scrollIntoView = function () {};
+    const protoRect = window.HTMLElement.prototype.getBoundingClientRect;
     try {
         setUi(ALL);
         const sc = q('.shd-root').parentElement;
+        sc.style.overflowY = 'auto';
+        Object.defineProperty(sc, 'scrollHeight', { value: 1100, configurable: true });
+        Object.defineProperty(sc, 'clientHeight', { value: 600, configurable: true });
+        sc.getBoundingClientRect = () => ({ top: 50, bottom: 650 });
+        window.HTMLElement.prototype.getBoundingClientRect = function () {
+            return this.classList.contains('shd-carry') ? { top: 680, bottom: 716 } : { top: 0, bottom: 0 };
+        };
         sc.scrollTop = 0;
         click('.shd-run');
-        const results = calls.filter(([c]) => /shd-results/.test(c));
-        assert.equal(results.length, 1);
-        assert.equal(results[0][1].block, 'start');
-        assert.equal(sc.scrollTop, 0, 'no extra scroll after the results are at the top');
-    } finally { delete window.HTMLElement.prototype.scrollIntoView; }
+        assert.ok(q('.shd-carry'), 'Carry on is in the results');
+        assert.equal(sc.scrollTop, 0, 'the results stay at the top: no scroll on to Carry on');
+        click('.shd-rerun');
+        pick('screen', 'leave');
+        click('.shd-run');
+        assert.equal(sc.scrollTop, 0, 'nor after a re-run');
+    } finally {
+        delete window.HTMLElement.prototype.scrollIntoView;
+        window.HTMLElement.prototype.getBoundingClientRect = protoRect;
+    }
     scene.cleanup?.();
 });
 test('M1 (R1209): the call card is scrolled into view above the dock on load and on each day change', async () => {
@@ -359,8 +373,10 @@ test('M1 (R1209): the call card is scrolled into view above the dock on load and
         scene.cleanup?.();
     } finally { if (orig) window.HTMLElement.prototype.scrollIntoView = orig; else delete window.HTMLElement.prototype.scrollIntoView; }
 });
-test('M2 (R1209): after a Run "Change my answers and run again" returns to Monday with picks kept; a changed pick gives a different result', async () => {
-    const { scene, results } = await open();
+test('M2 (R1209): after a Run "Change my answers and run again" returns to Monday with picks kept; a changed pick gives a different result; nothing is written until Carry on', async () => {
+    window.gameState = { globalVariables: FRESH() };
+    emitted.length = 0;
+    const { scene, results } = await open({ pickGlobals: PICKS });
     setUi(ALL);
     click('.shd-run');
     assert.equal(q('.shd-rerun').textContent, 'Change my answers and run again');
@@ -371,12 +387,93 @@ test('M2 (R1209): after a Run "Change my answers and run again" returns to Monda
     assert.equal(q('.shd-day').textContent, 'Monday', 'back to the first call');
     assert.equal(scene.getTestState().sharedDeskWeek.strip.protection, 'pause', 'picks are kept');
     assert.equal(scene.getTestState().sharedDeskWeek.runs, 1, 'nothing runs until Run');
+    assert.deepEqual(window.gameState.globalVariables, FRESH(), 'Change my answers writes nothing');
     pick('protection', 'keep'); pick('converter', 'portal'); pick('screen', 'leave'); pick('signin', 'hers'); pick('file', 'desktop');
     click('.shd-run');
     assert.equal(scene.getTestState().sharedDeskWeek.runs, 2);
     assert.equal(qa('.shd-visit.shd-got').length, 1, 'the changed picks give a different result: the caller got through');
     assert.match(q('.shd-visit.shd-got').dataset.visitId, /caller/);
     assert.equal(results.length, 0, 'no result leaves until Carry on');
+    assert.deepEqual(window.gameState.globalVariables, FRESH(), 'the second Run writes nothing either');
+    assert.equal(emitted.filter(([n]) => n.startsWith('global_variable_changed:')).length, 0, 'no change event before Carry on');
+    click('.shd-carry');
+    assert.deepEqual(window.gameState.globalVariables, { e17_pick_protection: 'keep', e17_pick_converter: 'portal', e17_pick_signin: 'mine', e17_pick_file: 'drive', e17_pick_screen: 'lock' }, 'Carry on records the FIRST Run picks');
+    assert.equal(results[0][1].finished, true);
+    scene.cleanup?.();
+});
+test('R1209 m1: the day chips show a short form of each pick from the option data; unset and no-short chips use the text defaults', async () => {
+    const { scene } = await open();
+    const chip = (id) => q(`[data-call-id="${id}"] .shd-tilecall`).textContent;
+    assert.deepEqual(ALL.map(chip), ['?', '?', '?', '?', '?'], 'unset chips show the chipUnsetLabel default');
+    setUi(ALL);
+    assert.deepEqual(ALL.map(chip), ['Kept', 'Portal', 'Own', 'Drive', 'Locked']);
+    pick('converter', 'install'); pick('signin', 'hers');
+    assert.deepEqual([chip('converter'), chip('signin')], ['Web', 'Hers'], 'a slip reads differently from a hold on the chip');
+    scene.cleanup?.();
+    const f = fixture();
+    delete f.week[0].options[0].short;
+    f.chipSetLabel = 'Done'; f.chipUnsetLabel = 'Blank';
+    const b = await open(f);
+    assert.equal(q('[data-call-id="protection"] .shd-tilecall').textContent, 'Blank', 'chipUnsetLabel from the text keys');
+    pick('protection', 'pause');
+    assert.equal(q('[data-call-id="protection"] .shd-tilecall').textContent, 'Done', 'an option with no short falls back to chipSetLabel');
+    b.scene.cleanup?.();
+});
+test('R1209 m1: a short label longer than the chip can hold is dropped by cleanWeekConfig', () => {
+    const f = fixture();
+    f.week[0].options[0].short = 'Far too long';
+    f.week[0].options[1].short = 'Fine';
+    const c = M.cleanWeekConfig(f);
+    assert.equal(c.week[0].options[0].short, undefined);
+    assert.equal(c.week[0].options[1].short, 'Fine');
+    assert.equal(M.MAX_SHORT, 6);
+});
+test('R1209 m4: the find count wording for 0, 1 and several slips; a plain string is used for every count', () => {
+    const t = { zero: 'None slipped.', one: 'One slipped.', many: '{slips} slipped.' };
+    assert.equal(M.countText(t, 0), 'None slipped.');
+    assert.equal(M.countText(t, 1), 'One slipped.');
+    assert.equal(M.countText(t, 4), '{slips} slipped.');
+    assert.equal(M.countText({ many: 'Several.' }, 0), 'Several.', 'zero falls back to many');
+    assert.equal(M.countText('Same.', 3), 'Same.');
+    assert.equal(M.countText(null, 3), null);
+    const f = fixture();
+    f.finds[0].none = { one: 'One.', many: 'Many {slips}.', bogus: 'x' };
+    assert.deepEqual(M.cleanWeekConfig(f).finds[0].none, { many: 'Many {slips}.', one: 'One.' });
+    f.finds[0].none = { zero: 'No many.' };
+    assert.equal(M.cleanWeekConfig(f).finds[0].none, null, 'an object without many is dropped');
+});
+test('R1209 m4: "0 slips" is a plain sentence, many slips name the count, and a found item shows one label', async () => {
+    const { scene } = await open();
+    setUi(ALL);
+    click('.shd-run');
+    assert.equal(q('[data-find-id="oneslip"] .shd-near').textContent, 'Nothing slipped in this run. Let one call slip, and only one.');
+    assert.doesNotMatch(q('.shd-finds').textContent, /\b0 slips|\{|Not shown/);
+    setUi([]);
+    click('.shd-run');
+    assert.equal(q('[data-find-id="oneslip"] .shd-near').textContent, '5 calls slipped in this run. Let just one slip.');
+    setUi(['protection', 'converter', 'signin', 'file']);
+    click('.shd-run');
+    const li = q('[data-find-id="oneslip"]');
+    assert.equal(li.querySelector('.shd-tick').textContent, 'Found:');
+    assert.doesNotMatch(li.textContent, /Found:.*Found:|Shown:/, 'one label, not two');
+    assert.doesNotMatch(li.querySelector('.shd-shown').textContent, /^Found/);
+    scene.cleanup?.();
+});
+test('R1209 m6: slip days and held days carry different classes and a text tag, not colour alone', async () => {
+    const f = fixture();
+    for (const c of f.week) for (const o of c.options) o.result = o.holds ? 'Held it.' : 'It slipped.';
+    const { scene } = await open(f);
+    setUi(['protection', 'converter', 'file', 'screen']);   // Wednesday slips
+    click('.shd-run');
+    const slip = q('.shd-replyslip');
+    const held = q('.shd-replyheld');
+    assert.match(slip.querySelector('.shd-replyday').textContent, /^Wednesday/);
+    assert.equal(slip.querySelector('.shd-replytag').textContent.trim(), 'Slip');
+    assert.equal(held.querySelector('.shd-replytag').textContent.trim(), 'Held');
+    const css = readFileSync(join(here, '../../public/break_escape/css/shared-desk-minigame.css'), 'utf8');
+    assert.match(css, /\.shd-replyslip\s*\{[^}]*border-left-color: var\(--shd-bad\)/);
+    assert.match(css, /\.shd-replyheld\s*\{[^}]*border-left-color: var\(--shd-good\)/);
+    assert.doesNotMatch(css, /\.shd-reply[a-z]*[^{]*\{[^}]*border-radius/, 'pixel-art UI: no radius');
     scene.cleanup?.();
 });
 test('M2 (R1209): each find line says plainly what the run showed, no [x] / [ ]', async () => {
@@ -384,14 +481,14 @@ test('M2 (R1209): each find line says plainly what the run showed, no [x] / [ ]'
     setUi(ALL);
     click('.shd-run');
     const f = Object.fromEntries(qa('.shd-find').map((n) => [n.dataset.findId, n.textContent]));
-    assert.ok(qa('.shd-tick').every((n) => /^(Shown|Not shown):$/.test(n.textContent)));
+    assert.ok(qa('.shd-tick').every((n) => /^(Found|Not found yet):$/.test(n.textContent)));
     assert.equal(/\[[x ]\]/.test(q('.shd-finds').textContent), false);
-    assert.match(f.twoheld, /Not shown: Slip three, hold two.*Both visitors were stopped, but you held 5 calls/);
-    assert.match(f.oneslip, /Not shown: Let one call slip.*This run had 0 slips\. Let exactly one slip\./);
+    assert.match(f.twoheld, /Not found yet: Slip three, hold two.*Both visitors were stopped, but you held 5 calls/);
+    assert.match(f.oneslip, /Not found yet: Let one call slip.*Nothing slipped in this run\. Let one call slip, and only one\./);
     assert.match(f.fewslips, /The converter did not get through this time\./);
     setUi(['signin', 'file']);
     click('.shd-run');
-    assert.match(q('[data-find-id="twoheld"]').textContent, /^Shown: Slip three/);
+    assert.match(q('[data-find-id="twoheld"]').textContent, /^Found: Slip three/);
     scene.cleanup?.();
 });
 test('m2 (R1209): the results list one line per day for all five picks, a slip with its cost', async () => {
@@ -403,7 +500,7 @@ test('m2 (R1209): the results list one line per day for all five picks, a slip w
     click('.shd-run');
     const lines = qa('.shd-reply').map((n) => n.textContent);
     assert.equal(lines.length, 5);
-    assert.deepEqual(lines.map((l) => l.split(':')[0]), ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']);
+    assert.deepEqual(qa('.shd-replyday').map((n) => n.textContent.split(':')[0]), ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']);
     assert.match(lines[2], /You signed in as her\./);
     assert.equal(qa('.shd-replyslip').length, 1);
     assert.equal(qa('.shd-replyheld').length, 4);

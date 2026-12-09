@@ -97,19 +97,19 @@
 }
 .shd-opt:hover, .shd-opt:focus-visible { border-color: var(--shd-accent); outline: none; }
 .shd-opt.shd-chosen { border-color: var(--shd-accent); background: var(--shd-surface); }
-.shd-stripwrap { display: flex; flex-direction: column; gap: 4px; padding: 4px 8px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
+.shd-stripwrap { display: flex; flex-direction: column; gap: 4px; padding: 4px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
 /* one short row of day chips (R1209 M1): the dock stays low so the call card's answers are not under it */
 .shd-strip { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.shd-tilecell { flex: 1 1 64px; min-width: 64px; max-width: 100%; }
+.shd-tilecell { flex: 1 1 52px; min-width: 52px; max-width: 100%; }
 .shd-tile {
     display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0;
     width: 100%;
-    min-height: 32px;
-    padding: 0 6px;
+    min-height: 44px;
+    padding: 0 2px;
     border: 2px solid var(--shd-line);
     background: var(--shd-raised);
     color: var(--shd-ink);
@@ -118,9 +118,12 @@
     cursor: pointer;
     overflow-wrap: anywhere;
 }
+/* the day over the pick, so five chips share one row down to a 360px screen; each stays whole, never split mid-word (R1209 m5).
+   The model caps a pick label at MAX_SHORT characters so it fits the narrowest chip. */
+.shd-tileday, .shd-tilecall { white-space: nowrap; overflow-wrap: normal; }
 .shd-tile:hover, .shd-tile:focus-visible, .shd-tile.shd-selected { border-color: var(--shd-accent); outline: none; }
 .shd-tile:not(.shd-set) .shd-tilecall { color: var(--shd-dim); }
-.shd-tileday { color: var(--shd-accent); white-space: nowrap; overflow-wrap: normal; }
+.shd-tileday { color: var(--shd-accent); }
 .shd-dock { position: sticky; bottom: 0; z-index: 1; display: flex; flex-direction: column; gap: 4px; padding: 2px 0; background: var(--shd-surface); }
 /* the desk look's Send / Log off row stays in reach at the bottom of the frame (R1209 M1) */
 .shd-look .shd-actions, .shd-summary .shd-actions { position: sticky; bottom: 0; z-index: 1; padding: 4px 0; background: var(--shd-surface); }
@@ -133,6 +136,13 @@
 .shd-sub { margin: 8px 0 4px; color: var(--shd-accent); }
 .shd-reply { margin-bottom: 2px; }
 .shd-replyday { color: var(--shd-dim); }
+/* slip days and held days look different (R1209 m6): a 2px bar and a text tag, colour plus words */
+.shd-reply { padding: 2px 0 2px 6px; border-left: 2px solid var(--shd-line); }
+.shd-replyslip { border-left-color: var(--shd-bad); background: var(--shd-raised); }
+.shd-replyheld { border-left-color: var(--shd-good); }
+.shd-replytag { display: inline-block; margin-right: 4px; padding: 0 4px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
+.shd-replyslip .shd-replytag { border-color: var(--shd-bad); color: var(--shd-bad); }
+.shd-replyheld .shd-replytag { border-color: var(--shd-good); color: var(--shd-good); }
 .shd-visit { margin: 0 0 6px; padding: 4px 8px; border: 2px solid var(--shd-line); background: var(--shd-raised); }
 .shd-visit.shd-got { border-color: var(--shd-bad); }
 .shd-visit.shd-held { border-color: var(--shd-good); }
