@@ -194,7 +194,7 @@ test('the fed stage and its scene: not hostile, at dagon_post, revealed once on 
     assert.equal(fed.behavior.hostile, undefined);
     assert.equal(fed.globalVarOnKO, undefined, 'no KO global: the gate stays NOT ARMED');
     assert.deepEqual(fed.position, { x: 10, y: 6 }, 'Dagon\'s post in the middle of the 20x10 undercroft (LODGE_REDRESS_PLAN section 5, T0)');
-    assert.deepEqual([fed.spriteSheet, fed.spriteTalk], ['dagon', 'assets/characters/male_hacker_hood_v2_talk.png'], 'the tiers\' stand-in until the Dagon art lands');
+    assert.deepEqual([fed.spriteSheet, fed.spriteTalk], ['male_spy_v2', 'assets/characters/male_hacker_hood_v2_talk.png'], 'the tiers\' stand-in until the Dagon art lands');
     assert.deepEqual(fed.eventMappings, [{ eventPattern: 'global_variable_changed:lodge_fed_speaks', condition: 'value === true', onceOnly: true, fireOnlyWhenLoaded: true, conversationMode: 'person-chat', targetKnot: 'fed', disableClose: true, endingCheck: false }]);
     const scene = sc.triggers.find((t) => t.id === 't_lodge_fed_scene');
     assert.equal(scene.on, 'room_entered:lodge_undercroft');
