@@ -9,14 +9,16 @@ const { scenario, error } = renderScenario('ca20_remote_and_mobile_working');
 const skip = error || false;
 const ep = scenario?.social?.awarenessEpisode;
 
-test('aim is active first, one optional task, says when it starts', { skip }, async () => {
+test('aim is active first, one optional task; the aim says when it starts and that it can be skipped, the task title is plain', { skip }, async () => {
     const aim = scenario.objectives.find((a) => a.aimId === 'attacker_morning_aim');
     assert.equal(aim.status, 'active');
     assert.equal(aim.title, "The attacker's morning");
     assert.ok(aim.order < scenario.objectives.find((a) => a.missionConclusion).order);
     assert.equal(aim.tasks.length, 1);
     assert.equal(aim.tasks[0].optional, true);
-    assert.match(aim.tasks[0].title, /^When the kiosk sends you:/);
+    assert.match(aim.tasks[0].title, /^Plant the box/);
+    assert.match(aim.description, /kiosk sends you in/);
+    assert.match(aim.description, /skip/i);
     const sim = await makeSim(scenario);
     assert.deepEqual(sim.open(), ['plant_the_box']);
 });
