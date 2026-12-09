@@ -449,6 +449,33 @@ test('a mission round with the conclusion task still open re-emits unchanged pas
     assert.equal(env.globals.triage_percent, 72);
 });
 
+test('CA20 R3 M1: the band key is written once beside percent with deferEmit, emits no event, and stays with its percent', async () => {
+    const env = setup();
+    const sync = stubSync();
+    const seen = [];
+    const write = (name, value, opts) => { seen.push({ name, deferEmit: opts?.deferEmit === true }); return starterWriter(name, value, opts); };
+    let p = persistTriageResult({ percent: 90, reportRate: 1, bandKey: '60' }, ctxFor(preSet), { stateSync: sync, write });
+    await tick(); sync.settleAll(true); await p;
+    assert.equal(env.globals.triage_pre_band, '90:60');
+    assert.ok(seen.find(o => o.name === 'triage_pre_band').deferEmit);
+    assert.ok(!names(env.events).some(n => n.includes('triage_pre_band')), 'no event for the band key');
+    assert.equal(starter.readStoredResult(preSet, 'triage_pre_', env.globals).headline, 'Getting there');
+    // A lower later round keeps the best round's percent and its key
+    p = persistTriageResult({ percent: 40, reportRate: 0, bandKey: '0' }, ctxFor(preSet), { stateSync: sync });
+    await tick(); sync.settleAll(true); await p;
+    assert.equal(env.globals.triage_pre_band, '90:60');
+    // A better round with no key leaves the old key, which no longer matches the percent: the band for the percent
+    p = persistTriageResult({ percent: 95, reportRate: 1 }, ctxFor(preSet), { stateSync: sync });
+    await tick(); sync.settleAll(true); await p;
+    assert.equal(env.globals.triage_pre_band, '90:60');
+    assert.equal(starter.readStoredResult(preSet, 'triage_pre_', env.globals).headline, 'Sharp');
+    // A malformed key is never written
+    const env2 = setup();
+    p = persistTriageResult({ percent: 90, reportRate: 1, bandKey: '<b>60</b>' }, ctxFor(preSet), { stateSync: sync });
+    await tick(); sync.settleAll(true); await p;
+    assert.equal(env2.globals.triage_pre_band, undefined);
+});
+
 // ---- with the real StateSync ------------------------------------------------
 
 function realSync(replies) {

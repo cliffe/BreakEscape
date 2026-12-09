@@ -72,7 +72,7 @@ import { writeGlobal } from '../../systems/global-writer.js';
 import { recordTriageResult } from '../../systems/awareness-measure.js';
 import { evaluateActionCondition } from '../../utils/global-condition.js';
 import { resolvePlayerSent, plainSentMessage, buildTriageMessages, withResolvedTruth } from '../inbox-triage/triage-messages.js';
-import { scoreTriage, bandFor } from '../inbox-triage/triage-scoring.js';
+import { scoreTriage, storedHeadline } from '../inbox-triage/triage-scoring.js';
 import { awarenessWeakestLineFor } from '../inbox-triage/triage-kinds.js';
 import { hintLine } from '../pretext-prep/pretext-hint.js';
 import { renderStepStrip, applyBrand } from './step-strip.js';
@@ -1401,7 +1401,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         const folded = foldsResult(this.episode, 'defend') && isObj(this.defendSet);
         const answersList = Array.isArray(raw?.answers) ? raw.answers : [];
         const resolvedSet = withResolvedTruth(this.defendSet, this.globals, answersList);
-        const bandHeadline = folded ? foldedHeadline(raw, resolvedSet) : null;
+        const bandHeadline = folded ? foldedHeadline(raw, resolvedSet, this.globals, defendPrefix(this.episode.id)) : null;
         // A re-read changes nothing: no seen-mark on close, no Finish, no new write.
         this._debriefShown = !reread;
         this.view = this.deps.renderDebrief(this.body, {
@@ -2205,13 +2205,16 @@ export function foldsResult(episode, stage) {
     return episode?.facilitated !== true && episode?.foldResult !== false && debriefAfter(episode, stage);
 }
 
-/** D227 A1: the folded round's band headline: the live result's, else the set's band for its percent. */
-export function foldedHeadline(result, set) {
+/**
+ * D227 A1: the folded round's band headline: the live result's, else the band saved with the round
+ * (`globals[<prefix>band]`, storedHeadline), else the set's band for its percent (an older save).
+ */
+export function foldedHeadline(result, set, globals = null, prefix = null) {
     if (!isObj(result)) return null;
     if (isStr(result.headline)) return result.headline;
     if (!Number.isFinite(result.percent)) return null;
-    const band = bandFor(result.percent, Array.isArray(set?.bands) ? set.bands : undefined);
-    return isStr(band?.headline) ? band.headline : null;
+    const headline = storedHeadline(globals, prefix, result.percent, Array.isArray(set?.bands) ? set.bands : undefined);
+    return isStr(headline) ? headline : null;
 }
 
 /**

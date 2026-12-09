@@ -235,6 +235,45 @@ export function bandFor(percent, bands = DEFAULT_BANDS) {
     return sorted.find((b) => percent >= b.min) || sorted[sorted.length - 1];
 }
 
+// scoreTriage's bandKey: the shown band's min ("60"), or the top band's min plus this suffix when
+// its zeroCapHeadline was shown ("85z").
+const ZERO_CAP_KEY_SUFFIX = 'z';
+
+/**
+ * The headline a bandKey names in `bands` (the set's, else the defaults), or null when the key is
+ * not a string or names no band (or a zeroCapHeadline the band does not have). Read from the
+ * current bands, so a copy edit reaches saved rounds too.
+ */
+export function bandKeyHeadline(key, bands = DEFAULT_BANDS) {
+    if (typeof key !== 'string' || !key || key.length > 16) return null;
+    const zeroCap = key.endsWith(ZERO_CAP_KEY_SUFFIX);
+    const min = zeroCap ? key.slice(0, -ZERO_CAP_KEY_SUFFIX.length) : key;
+    const band = (bands && bands.length ? bands : DEFAULT_BANDS).find((b) => b && String(b.min) === min);
+    const text = zeroCap ? band?.zeroCapHeadline : band?.headline;
+    return typeof text === 'string' && text ? text : null;
+}
+
+/** The band key global beside <prefix>percent (triage-starter.js triageGlobalNames().band). */
+export const bandKeyGlobal = (prefix) => `${prefix}band`;
+
+/**
+ * The saved round's headline: the band key saved at completion (<prefix>band, "<percent>:<key>",
+ * triage-starter.js saveRound) when it was saved with this `percent`, else bandFor(percent), as for
+ * a save from before the key. The key carries the caps scoreTriage applied (a trusted trap, a
+ * critical miss, tells never named) that the percent alone cannot show.
+ */
+export function storedHeadline(globals, prefix, percent, bands = DEFAULT_BANDS) {
+    const saved = prefix && globals && typeof globals === 'object' ? globals[bandKeyGlobal(prefix)] : null;
+    if (typeof saved === 'string' && Number.isFinite(percent)) {
+        const at = saved.indexOf(':');
+        if (at > 0 && saved.slice(0, at) === String(percent)) {
+            const text = bandKeyHeadline(saved.slice(at + 1), bands);
+            if (text) return text;
+        }
+    }
+    return bandFor(percent, bands)?.headline || '';
+}
+
 /**
  * The factor the player missed most, for the Result step's pointer. A tie on misses goes to the
  * one caught least (a skill at zero before one half caught), then to the factor met first in
@@ -459,6 +498,7 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
     if (criticalPenaltyCap !== null) criticalPenalty = Math.min(criticalPenalty, criticalPenaltyCap);
     const percent = Math.max(0, mean - criticalPenalty);
     let band = bandFor(percent, bands);
+    let bandKey = null;
     const zeros = zeroSkills(perFactor);
     const zeroMisses = zeros.reduce((n, id) => n + perFactor[id].missed, 0);
     // P5-3 (E5-E7): a phish trusted of a kind that is not critical (a look-alike page, a
@@ -481,18 +521,22 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
             band = sorted[1];
             // Capped only by skills never named (every phish caught): "a few slipped past" would be
             // untrue (CA R1209, ca20: 96% with 3 of 3 caught). A top band may carry zeroCapHeadline
-            // for that case; without one the lower band's headline stands, as before. The end card and
-            // the reopened result rebuild the headline from the percent alone, so a set should author
-            // zeroCapHeadline equal to the top band's headline (ca20 does) to keep all three the same.
+            // for that case; without one the lower band's headline stands, as before. The capped band
+            // reaches the end card and the reopened result through bandKey (storedHeadline).
             if (allPhishCaught && !criticalMisses.length && !phishTrusted && typeof top.zeroCapHeadline === 'string' && top.zeroCapHeadline) {
                 band = { ...band, headline: top.zeroCapHeadline };
+                bandKey = `${top.min}${ZERO_CAP_KEY_SUFFIX}`;
             }
         }
     }
+    if (bandKey === null) bandKey = String(band.min);
     return {
         profile,
         percent,
         headline: band.headline,
+        // The headline's band as a short key (bandKeyHeadline reads it back): the starter saves it
+        // once beside <prefix>percent, so the end card and a reopen show the capped headline too.
+        bandKey,
         pass: typeof passPercent === 'number' ? percent >= passPercent : null,
         perMessage,
         unanswered,

@@ -1,7 +1,9 @@
-// CA20 R2 M1: the result screen (scoreTriage), the end card (episodeEndRecap) and the reopened result
-// (readStoredResult) must show the same headline, because the last two rebuild it from the saved percent alone.
-// Uses the bands authored in ca20, ca20_defend and e20/defend.json. Cases: 3 of 3 caught at about 80%, and the
-// top band capped by tells never named (86%, every trap caught).
+// CA20 R2 M1 and R3 M1: the result screen (scoreTriage), the end card (episodeEndRecap) and the reopened result
+// (readStoredResult) must show the same headline. The starter saves the scorer's band key once beside the
+// percent (<prefix>band), and the two readers prefer it, so a round capped below the top band (a trusted page
+// trap at 90%, tells never named) reads the same on all three. An older save without the key falls back to the
+// band for the percent.
+// Uses the sets authored in ca20, ca20_defend (rendered from their ERB) and e20/defend.json.
 // Run with: node --test test/js/ca20-headline-consistency.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { copyJs, EPISODE_STARTER_DEPS } from './helpers/ca-s1-harness.mjs';
+import { renderScenario } from './helpers/mapping-sim.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const imp = copyJs([...EPISODE_STARTER_DEPS, 'systems/triage-starter.js'], 'ca20-headline');
@@ -20,61 +23,137 @@ globalThis.document = dom.window.document;
 const { scoreTriage, bandFor } = await imp('minigames/inbox-triage/triage-scoring.js');
 const ST = await imp('systems/episode-starter.js');
 const TS = await imp('systems/triage-starter.js');
+const M = await imp('minigames/episode-runner/episode-model.js');
 
-const bandsOf = (text) => JSON.parse(`[${/"bands": \[([\s\S]*?)\n\s*\],/.exec(text)[1]}]`);
-const SOURCES = {
-    ca20: 'scenarios/ca20_remote_and_mobile_working/scenario.json.erb',
-    ca20_defend: 'scenarios/ca20_remote_and_mobile_working_defend/scenario.json.erb',
-    e20_defend: 'planning_notes/phishing_and_social_engineering/awareness/e20/defend.json',
-};
-
-// 3 of 3 phish reported, no tells ticked: about 80%, middle band.
-const trio = ['p1', 'p2', 'p3', 'g1', 'g2', 'g3'].map((id) => ({
-    id, truth: id[0] === 'p' ? { isPhish: true, flags: ['senderTrust', 'linkCredible'] } : { isPhish: false, flags: [] } }));
-const trioAnswers = trio.map((m) => ({ id: m.id, verdict: m.truth.isPhish ? 'report' : 'trust', flags: m.truth.isPhish ? [] : ['none'] }));
-// The scoring-test worked example: 86% under awareness, two skills never named, every phish caught.
-const capMessages = [
-    { id: 'm1_it', truth: { isPhish: false, flags: [] } },
-    { id: 'm2_payroll', truth: { isPhish: true, flags: ['senderTrust', 'linkCredible', 'urgencyCalibrated'] } },
-    { id: 'm3_parcel', truth: { isPhish: true, flags: ['senderTrust', 'addressedTo', 'attachmentPlausible'] } },
-    { id: 'm4_jed', truth: { isPhish: false, flags: [] } },
-];
-const capAnswers = [
-    { id: 'm1_it', verdict: 'trust', flags: ['none'], ms: 4000 },
-    { id: 'm2_payroll', verdict: 'report', flags: ['senderTrust', 'linkCredible', 'attachmentPlausible'] },
-    { id: 'm3_parcel', verdict: 'delete', flags: ['senderTrust', 'addressedTo'] },
-    { id: 'm4_jed', verdict: 'report', flags: ['senderAuth'] },
-];
-
-function endCardHeadline(bands, percent) {
-    const ep = { id: 'ca_t', variant: 'defendOnly', stages: ['brief', 'defend', 'debrief'], defend: { setId: 'set1' }, strings: {} };
-    const w = {
-        gameScenario: { social: { awarenessEpisode: ep, triageSets: [{ id: 'set1', bands }] } },
-        breakEscapeConfig: {},
-        gameState: { globalVariables: { [ST.stateKeyFor?.(ep.id) ?? `episode_${ep.id}_state`]:
-            { stage: 'debrief', done: ['brief', 'defend'], defend: { percent, reportRate: 100, verifyCount: 0 } } } },
-    };
-    return ST.episodeEndRecap(w).headline;
+// Each source's defend set and episode, as the game loads them.
+function sourceOf(name) {
+    if (name === 'e20_defend') {
+        const d = JSON.parse(readFileSync(join(root, 'planning_notes/phishing_and_social_engineering/awareness/e20/defend.json'), 'utf8'));
+        // The fragment's episode takes its id from ca20, the mission it is applied into (apply_training_room.py)
+        return { sets: d.triageSets, episode: { ...d.awarenessEpisode, id: 'e20_remote_and_mobile_working' } };
+    }
+    const dir = name === 'ca20' ? 'ca20_remote_and_mobile_working' : 'ca20_remote_and_mobile_working_defend';
+    const { scenario, error } = renderScenario(dir);
+    if (error) throw new Error(`${dir}: ${error}`);
+    return { sets: scenario.social.triageSets, episode: scenario.social.awarenessEpisode };
 }
-const reopenHeadline = (bands, percent) =>
-    TS.readStoredResult({ bands }, 'p_', { p_percent: percent, p_reportRate: 100, p_complete: true }).headline;
+const SOURCES = ['ca20', 'ca20_defend', 'e20_defend'].map((name) => {
+    const { sets, episode } = sourceOf(name);
+    const set = sets.find((s) => s.id === episode.defend.setId);
+    return { name, set, episode };
+});
+const TRAPS = ['e20_wifi_eviltwin', 'e20_wifi_page_fake'];
 
-for (const [name, rel] of Object.entries(SOURCES)) {
-    const bands = bandsOf(readFileSync(join(root, rel), 'utf8'));
-    const cases = [
-        ['3 of 3 caught at about 80%', { messages: trio, answers: trioAnswers }, (r) => assert.ok(r.percent >= 60 && r.percent < 85, `percent ${r.percent}`)],
-        ['top band capped by tells never named', { messages: capMessages, answers: capAnswers }, (r) => assert.equal(r.percent, 86)],
-    ];
-    for (const [label, input, check] of cases) {
-        test(`${name}: ${label}: result screen, end card and reopen show one headline`, () => {
-            const r = scoreTriage({ ...input, profile: 'awareness', bands });
-            check(r);
-            assert.equal(r.phishCaught, r.phishTotal);
-            assert.ok(r.headline);
-            assert.equal(endCardHeadline(bands, r.percent), r.headline);
-            assert.equal(reopenHeadline(bands, r.percent), r.headline);
-            assert.equal(bandFor(r.percent, bands).headline, r.headline);
-            assert.doesNotMatch(r.headline, /slipped past/);
+// The real set's answers: every phish reported with its tells, every real item trusted, except `trusted`
+// (trusted with its tells ticked) and the [messageId, tell] pairs in `untold` (left unticked).
+function answersFor(set, { trusted = null, untold = [] } = {}) {
+    return set.messages.map((m) => {
+        if (m.id === trusted) return { id: m.id, verdict: 'trust', flags: [...m.truth.flags] };
+        const ticked = m.truth.flags.filter((f) => !untold.some(([id, tell]) => id === m.id && tell === f));
+        if (m.truth.isPhish) return { id: m.id, verdict: 'report', flags: ticked };
+        return { id: m.id, verdict: 'trust', flags: ['none'] };
+    });
+}
+const score = (set, answers) => scoreTriage({
+    messages: set.messages, answers, profile: set.scoringProfile, bands: set.bands, passPercent: set.outcome?.passPercent,
+    scoring: set.scoring, caughtVerdicts: set.outcome?.messageCaughtVerdicts });
+const sortedBands = (set) => [...set.bands].sort((a, b) => b.min - a.min);
+
+// The live save path: persistTriageResult writes the round's globals through the shared writer.
+async function saveRound(set, episode, result, globals = {}) {
+    window.gameState = { globalVariables: globals };
+    const prefix = TS.resolvePrefix(set, 'defend');
+    assert.equal(prefix, M.defendPrefix(episode.id), 'the defend set saves under the episode defend prefix');
+    const out = await TS.persistTriageResult(result, { set, stage: 'defend', prefix }, {
+        globals, stateSync: { syncConfirmed: async () => true }, objectives: null, emit: () => {}, emitGlobals: () => {} });
+    assert.equal(out.confirmed, true);
+    // The episode runner's record of the round (defendSummary keeps percent, reportRate and verifyCount)
+    globals[M.stateKey(episode.id)] = { stage: 'debrief', done: ['brief', 'defend'],
+        defend: { percent: result.percent, reportRate: result.reportRate, verifyCount: result.verifyCount ?? 0 } };
+    return { globals, prefix };
+}
+function endCard(set, episode, globals) {
+    return ST.episodeEndRecap({
+        gameScenario: { social: { awarenessEpisode: episode, triageSets: [set] } },
+        breakEscapeConfig: {}, gameState: { globalVariables: globals } });
+}
+
+for (const { name, set, episode } of SOURCES) {
+    const [top, middle] = sortedBands(set);
+
+    for (const trap of TRAPS) {
+        test(`${name}: ${trap} trusted with its tell ticked at 90%: result screen, end card and reopen show the capped headline`, async () => {
+            const r = score(set, answersFor(set, { trusted: trap }));
+            assert.equal(r.percent, 90);
+            assert.equal(r.phishCaught, r.phishTotal - 1);
+            assert.equal(r.criticalMisses.length, 0, 'a page trap is not a critical kind');
+            assert.equal(r.headline, middle.headline, 'the trusted trap caps the round below the top band');
+            assert.equal(r.bandKey, String(middle.min));
+            assert.equal(bandFor(90, set.bands).headline, top.headline, 'the percent alone would say the top band');
+            const { globals, prefix } = await saveRound(set, episode, r);
+            assert.equal(globals[`${prefix}band`], `90:${middle.min}`, 'one short string beside the percent');
+            assert.equal(globals[`${prefix}percent`], 90);
+            assert.equal(endCard(set, episode, globals).headline, r.headline, 'end card');
+            assert.equal(TS.readStoredResult(set, prefix, globals).headline, r.headline, 'reopened result');
+            assert.doesNotMatch(endCard(set, episode, globals).headline, /Every trap caught/);
         });
     }
+
+    test(`${name}: top band capped by tells never named (every trap caught): all three readers show zeroCapHeadline`, async () => {
+        // The evil twin's one tell and the lost-device lure's main tell unticked: 91%, two skills never named
+        const r = score(set, answersFor(set, { untold: [['e20_wifi_eviltwin', 'lookalike_network'], ['e20_lost_device_fake', 'found_device_lure']] }));
+        assert.equal(r.percent, 91);
+        assert.equal(r.phishCaught, r.phishTotal);
+        assert.equal(r.headline, top.zeroCapHeadline);
+        assert.equal(r.bandKey, `${top.min}z`);
+        const { globals, prefix } = await saveRound(set, episode, r);
+        assert.equal(endCard(set, episode, globals).headline, r.headline);
+        assert.equal(TS.readStoredResult(set, prefix, globals).headline, r.headline);
+    });
+
+    test(`${name}: an uncapped top band reads the praise line on all three, and the nudge stays the zeroCap line only`, async () => {
+        const r = score(set, answersFor(set));
+        assert.equal(r.percent, 100);
+        assert.equal(r.headline, 'Every trap caught: well done');
+        assert.equal(top.zeroCapHeadline, 'Every trap caught: check you can name what gave each one away');
+        const { globals, prefix } = await saveRound(set, episode, r);
+        assert.equal(globals[`${prefix}band`], `100:${top.min}`);
+        assert.equal(endCard(set, episode, globals).headline, r.headline);
+        assert.equal(TS.readStoredResult(set, prefix, globals).headline, r.headline);
+    });
+
+    test(`${name}: an older save with no band key falls back to the band for the percent`, () => {
+        const prefix = M.defendPrefix(episode.id);
+        for (const percent of [100, 90, 72, 30]) {
+            const globals = { [`${prefix}percent`]: percent, [`${prefix}reportRate`]: 1, [`${prefix}complete`]: true,
+                [M.stateKey(episode.id)]: { stage: 'debrief', done: ['brief', 'defend'], defend: { percent, reportRate: 1, verifyCount: 0 } } };
+            const expected = bandFor(percent, set.bands).headline;
+            assert.equal(endCard(set, episode, globals).headline, expected, `end card at ${percent}`);
+            assert.equal(TS.readStoredResult(set, prefix, globals).headline, expected, `reopen at ${percent}`);
+        }
+    });
+
+    test(`${name}: a band key saved with another percent, or one naming no band, is ignored`, () => {
+        const prefix = M.defendPrefix(episode.id);
+        const base = (band, percent = 90) => ({ [`${prefix}percent`]: percent, [`${prefix}reportRate`]: 1, [`${prefix}complete`]: true,
+            [`${prefix}band`]: band, [M.stateKey(episode.id)]: { stage: 'debrief', done: ['brief', 'defend'], defend: { percent, reportRate: 1, verifyCount: 0 } } });
+        for (const band of [`93:${middle.min}`, '90:77', '90:', ':60', '90', 90, { min: 60 }, `90:${middle.min}z`]) {
+            const globals = base(band);
+            assert.equal(endCard(set, episode, globals).headline, top.headline, `end card, key ${JSON.stringify(band)}`);
+            assert.equal(TS.readStoredResult(set, prefix, globals).headline, top.headline, `reopen, key ${JSON.stringify(band)}`);
+        }
+    });
 }
+
+test('the trio case (3 of 3 caught, no tells, about 80%) agrees on all three readers through the save', async () => {
+    const { set, episode } = SOURCES[0];
+    const trio = ['p1', 'p2', 'p3', 'g1', 'g2', 'g3'].map((id) => ({
+        id, truth: id[0] === 'p' ? { isPhish: true, flags: ['senderTrust', 'linkCredible'] } : { isPhish: false, flags: [] } }));
+    const answers = trio.map((m) => ({ id: m.id, verdict: m.truth.isPhish ? 'report' : 'trust', flags: m.truth.isPhish ? [] : ['none'] }));
+    const r = scoreTriage({ messages: trio, answers, profile: 'awareness', bands: set.bands });
+    assert.ok(r.percent >= 60 && r.percent < 85, `percent ${r.percent}`);
+    const { globals, prefix } = await saveRound(set, episode, r);
+    assert.equal(endCard(set, episode, globals).headline, r.headline);
+    assert.equal(TS.readStoredResult(set, prefix, globals).headline, r.headline);
+    assert.doesNotMatch(r.headline, /slipped past/);
+});

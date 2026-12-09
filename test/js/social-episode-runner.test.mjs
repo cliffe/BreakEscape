@@ -1376,6 +1376,12 @@ test('D227 A1: foldedHeadline prefers the live headline, then the set band for t
     assert.equal(foldedHeadline({ percent: 10 }, set), 'Low band');
     assert.equal(foldedHeadline(null, set), null);
     assert.equal(foldedHeadline({}, set), null);
+    // CA20 R3 M1: with no live headline, the band key saved with the round wins when its percent matches
+    const capped = { bands: [{ min: 0, headline: 'Low band' }, { min: 50, headline: 'Mid band' }, { min: 85, headline: 'Top band' }] };
+    assert.equal(foldedHeadline({ percent: 90 }, capped, { p_percent: 90, p_band: '90:50' }, 'p_'), 'Mid band');
+    assert.equal(foldedHeadline({ percent: 90 }, capped, { p_percent: 90, p_band: '93:50' }, 'p_'), 'Top band', 'another percent: ignored');
+    assert.equal(foldedHeadline({ percent: 90 }, capped, {}, 'p_'), 'Top band', 'an older save: the band for the percent');
+    assert.equal(foldedHeadline({ percent: 90, headline: 'Live one' }, capped, { p_band: '90:50' }, 'p_'), 'Live one');
 });
 
 test('D227 A1: the weakest-skill fallback is the set resultCopy line, else the generic next step for its kinds', () => {

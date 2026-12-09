@@ -1869,6 +1869,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             scoringProfile: this.profile,
             percent: s.percent,
             headline: s.headline,
+            bandKey: s.bandKey,
             pass: s.pass === true,
             passPercent: this.passPercent,
             phishCaught: s.phishCaught,
