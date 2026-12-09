@@ -49,13 +49,12 @@
       "bands": [
         {
           "min": 85,
-          "headline": "Well done: you spotted the traps and knew why",
-          "zeroCapHeadline": "Every trap caught: now name what gave each one away"
+          "headline": "Every trap caught: check you can name what gave each one away",
+          "zeroCapHeadline": "Every trap caught: check you can name what gave each one away"
         },
         {
           "min": 60,
-          "headline": "Getting there: a few traps slipped past",
-          "allCaughtHeadline": "Getting there: every trap caught, now name what gave each one away"
+          "headline": "Getting there: check the traps again and name what gave each one away"
         },
         {
           "min": 0,

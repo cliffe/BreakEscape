@@ -481,19 +481,14 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
             band = sorted[1];
             // Capped only by skills never named (every phish caught): "a few slipped past" would be
             // untrue (CA R1209, ca20: 96% with 3 of 3 caught). A top band may carry zeroCapHeadline
-            // for that case; without one the lower band's headline stands, as before.
+            // for that case; without one the lower band's headline stands, as before. The end card and
+            // the reopened result rebuild the headline from the percent alone, so a set should author
+            // zeroCapHeadline equal to the top band's headline (ca20 does) to keep all three the same.
             if (allPhishCaught && !criticalMisses.length && !phishTrusted && typeof top.zeroCapHeadline === 'string' && top.zeroCapHeadline) {
-                band = { ...band, headline: top.zeroCapHeadline, allCaughtHeadline: undefined };
+                band = { ...band, headline: top.zeroCapHeadline };
             }
         }
     }
-    // The same untruth reaches the middle band by percent alone (every trap reported, few tells
-    // ticked: 3 of 3 caught at 80%). A band may carry allCaughtHeadline for a round that caught every
-    // phish but did not reach the top band; it wins over zeroCapHeadline only when that did not apply.
-    if (allPhishCaught && typeof band.allCaughtHeadline === 'string' && band.allCaughtHeadline) {
-        band = { ...band, headline: band.allCaughtHeadline };
-    }
-
     return {
         profile,
         percent,
