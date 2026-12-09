@@ -137,6 +137,15 @@ test('npcReachDistSq: 80px and legacy sprites (no _reachDy) keep the plain measu
     }
 });
 
+test('npcReachDistSq: an 80px atlas with a small _reachDy (deep_one, 7) measures to the shifted centre and replaces base (build R2 m4)', () => {
+    const npc = { x: 300, y: 300, _reachDy: 7 };
+    const p = { x: 300, y: 327 };   // 27px below the raw centre, 20px below the shifted one
+    assert.equal(npcReachDistSq(p, npc, 1), 400, 'a smaller base is not used');
+    assert.equal(npcReachDistSq(p, npc, 1e6), 400, 'a larger base is not used');
+    const north = { x: 300, y: 280 };   // 20px north of the raw centre, 27px from the shifted one
+    assert.equal(npcReachDistSq(north, npc, 400), 729);
+});
+
 test('npcStandPoint, legacy 64px sprite: 8 sides, ends inside range', () => {
     const legacy = { x: 300, y: 300, isAtlas: false, height: 64 };
     for (const side of SIDES) {
@@ -351,4 +360,13 @@ test('crossesAvoidRect: the stand-inside-the-body case wins over the plain check
         const [sx, sy] = starts[i];
         assert.equal(crossesAvoidRect(sx, sy, ex, ey, [body]), false, `end ${ex},${ey}`);
     });
+});
+
+test('game.js: both stand searches centre their rings on her reach centre (build R2 m3)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { fileURLToPath } = await import('node:url');
+    const src = readFileSync(fileURLToPath(new URL('../../public/break_escape/js/core/game.js', import.meta.url)), 'utf8');
+    const calls = src.split('findClearStandPoint(npc,').slice(1).map((c) => c.slice(0, c.indexOf('})') + 2));
+    assert.equal(calls.length, 2, 'the retry search and the through-a-wall walk');
+    for (const c of calls) assert.match(c, /centre: npcReachCentre\(npc\)/);
 });
