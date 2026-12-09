@@ -1,6 +1,7 @@
 VAR kit_defend_done = false
 VAR kit_ep = ""
 VAR kit_key_caught = false
+VAR kit_ca12_hivis_caught = false
 VAR kit_caught = false
 VAR kit_ca04_vm_caught = false
 
@@ -13,7 +14,12 @@ Julian Sallow: Mind the model on the table.
 -> bye
 
 === ca12 ===
-Julian Sallow: {kit_key_caught: Glad the gate held. Most of what's on my desk is client work.|Kettle's calling. Time for a brew, I think.}
+// The hi-vis "inspector" (kit_ca12_hivis_caught, written when the round is saved): let in, the cost shows here.
+{ kit_ca12_hivis_caught:
+    Julian Sallow: {kit_key_caught: Glad the gate held. Most of what's on my desk is client work.|Kettle's calling. Time for a brew, I think.}
+- else:
+    Julian Sallow: Someone was in the comms room earlier. Was that expected?
+}
 -> bye
 
 === ca04 ===

@@ -93,8 +93,8 @@ AWARENESS_RULE_OF_THUMB_OVERRIDES = {
     'e15_shadow_it_defend': "When you're tempted to use a device, app or account IT hasn't approved, whether it's a free file service, a personal email address or a USB stick nobody has checked, stop and ask IT first. Taking a minute to ask is always a fair thing to do.",
     'e19_malware_and_updates': "Install updates and restart the same day your device or IT asks: a restart put off leaves a known hole open. Don't enable content, allow a blocked app or take an update from a web page. If anything looks off, report it straight away.",
     'e19_malware_and_updates_defend': "Install updates and restart the same day your device or IT asks: a restart put off leaves a known hole open. Don't enable content, allow a blocked app or take an update from a web page. If anything looks off, report it straight away.",
-    'e12_visitor_tailgater': "When someone wants past a door or a check, whether it's a parcel, a familiar name or a bit of hurry, slow down and confirm they're expected before you let them through: a glance at today's list, or walk them to reception. A genuine visitor never minds, and it only takes a minute.",
-    'e12_visitor_tailgater_defend': "When someone wants past a door or a check, whether it's a parcel, a familiar name or a bit of hurry, slow down and confirm they're expected before you let them through: a glance at today's list, or walk them to reception. A genuine visitor never minds, and it only takes a minute.",
+    'e12_visitor_tailgater': "Don't hold a secure door, even for someone you know: let everyone badge in for themselves. A visitor who isn't on the list waits at the desk until their host comes down to confirm they're expected.",
+    'e12_visitor_tailgater_defend': "Don't hold a secure door, even for someone you know: let everyone badge in for themselves. A visitor who isn't on the list waits at the desk until their host comes down to confirm they're expected.",
 }
 
 
