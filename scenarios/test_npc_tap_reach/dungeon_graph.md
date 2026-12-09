@@ -224,10 +224,12 @@ flowchart TD
   rc_obj16_16{"Control front 2"}
   rc_obj17_17{"Control front 3"}
   rc_obj18_18{"Hostile counter"}
-  rc_npc_control_guard_19("Control Guard")
-  rc_npc_hostile_guard_20("Hostile Guard")
-  rc_npc_gareth_fairbairn_21("Gareth Fairbairn")
-  rc_npc_standing_hacker_22("Standing Hacker")
+  rc_obj19_19{"Control back 2"}
+  rc_obj20_20{"Control back 3"}
+  rc_npc_control_guard_21("Control Guard")
+  rc_npc_hostile_guard_22("Hostile Guard")
+  rc_npc_gareth_fairbairn_23("Gareth Fairbairn")
+  rc_npc_standing_hacker_24("Standing Hacker")
 
   reach_floor --> reach_control
   reach_control --> reach_seated
@@ -249,13 +251,15 @@ flowchart TD
   reach_control --> rc_obj16_16
   reach_control --> rc_obj17_17
   reach_control --> rc_obj18_18
-  reach_control --> rc_npc_control_guard_19
-  reach_control --> rc_npc_hostile_guard_20
-  reach_seated --> rc_npc_gareth_fairbairn_21
-  reach_seated --> rc_npc_standing_hacker_22
+  reach_control --> rc_obj19_19
+  reach_control --> rc_obj20_20
+  reach_control --> rc_npc_control_guard_21
+  reach_control --> rc_npc_hostile_guard_22
+  reach_seated --> rc_npc_gareth_fairbairn_23
+  reach_seated --> rc_npc_standing_hacker_24
 
   class reach_floor,reach_control,reach_seated room
-  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj4_4,rc_obj5_5,rc_obj12_12,rc_obj13_13,rc_obj14_14,rc_obj15_15,rc_obj16_16,rc_obj17_17,rc_obj18_18 item
-  class rc_npc_ruth_open_6,rc_npc_tomasz_open_7,rc_npc_office_open_8,rc_npc_dagon_tall_9,rc_npc_nook_woman_10,rc_npc_counter_sarah_11,rc_npc_control_guard_19,rc_npc_hostile_guard_20,rc_npc_gareth_fairbairn_21,rc_npc_standing_hacker_22 npc
+  class rc_obj1_1,rc_obj2_2,rc_obj3_3,rc_obj4_4,rc_obj5_5,rc_obj12_12,rc_obj13_13,rc_obj14_14,rc_obj15_15,rc_obj16_16,rc_obj17_17,rc_obj18_18,rc_obj19_19,rc_obj20_20 item
+  class rc_npc_ruth_open_6,rc_npc_tomasz_open_7,rc_npc_office_open_8,rc_npc_dagon_tall_9,rc_npc_nook_woman_10,rc_npc_counter_sarah_11,rc_npc_control_guard_21,rc_npc_hostile_guard_22,rc_npc_gareth_fairbairn_23,rc_npc_standing_hacker_24 npc
   class node_start start
 ```
