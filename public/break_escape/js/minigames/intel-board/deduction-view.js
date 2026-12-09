@@ -25,13 +25,14 @@ import { applyHeadshotBox, headshotSourceFor, npcRecordFor, SILHOUETTE_URL } fro
 import { displayDashes } from '../../utils/display-dashes.js';
 import { deductionStrings, fillString } from '../../systems/deduction-strings.js';
 import { readout as doomReadout } from '../../systems/doom-model.js';
-import { renderIconBoard, closeIconLayers, newIconState, iconTestState } from './deduction-icon-view.js';
+import { ICON_ART_PX } from './icon-art.js';
+import { renderIconBoard, closeIconLayers, newIconState, iconTestState, stopWatch } from './deduction-icon-view.js';
 
 const ICON = '/break_escape/assets/icons/';
 export const DEDUCTION_VIEWS = ['board', 'retry', 'debrief'];
 export const DEDUCTION_ROOT_CLASS = 'ded-root';
-/** The icon art size in px (one source of truth beside --ded-icon-size in the icon stylesheet). */
-export const ICON_PX = 32; // matches the art; 48 when the 48 px art lands
+/** The icon art size in px: the one source is icon-art.js (the board shows it at 1x, and at 2x when the board's measured width fits). */
+export const ICON_PX = ICON_ART_PX;
 
 export const txt = (s) => displayDashes(s == null ? '' : String(s));
 
@@ -63,7 +64,7 @@ export function outcomeRow(word, good) {
 
 // The Deduced stamp's art (plan 11.8). Until the 48 px deduced.png lands (the A3 art batch) the mark-tick stands in,
 // drawn at 3x (48 px; 6x on a wide debrief) so the stamp already has its final size. Swap the one path to ship the art.
-export const DEDUCED_ART = '/break_escape/assets/icons/mark-tick.png';
+export const DEDUCED_ART = '/break_escape/assets/icons/deduced.png';
 
 /** The Deduced stamp: one element for the board row and the debrief card. `first` flashes it once (the first show). */
 export function deducedStamp(S, profile, label, first) {
@@ -381,6 +382,7 @@ function suspectCard(s, model, social, handlers, pop) {
  * makeCall(), viewDebrief(), retryDue }. Returns { destroy, getState }.
  */
 export function renderDeductionBoard(root, model, handlers) {
+    stopWatch(root); // the text view replaces an icon board: its re-fit observers go
     teardownPop(root);
     root.textContent = '';
     const L = model.labels;
@@ -616,7 +618,7 @@ export class DeductionBoard {
     showView(view) {
         if (!DEDUCTION_VIEWS.includes(view)) return false;
         this._closeConfirm();
-        if (view !== 'board') teardownPop(this.body);
+        if (view !== 'board') { teardownPop(this.body); stopWatch(this.body); }
         if (this._popLayer) { this._popLayer(); this._popLayer = null; }
         this._busy = false;
         this.view = view;
@@ -884,6 +886,7 @@ export class DeductionBoard {
 
     destroy() {
         teardownPop(this.body);
+        stopWatch(this.body); // the icon board's re-fit observers (ResizeObserver, body class, fonts)
         if (this._icon?.offTile) { this._icon.offTile(); this._icon.offTile = null; }
         this._closeConfirm();
         if (this._popLayer) { this._popLayer(); this._popLayer = null; }

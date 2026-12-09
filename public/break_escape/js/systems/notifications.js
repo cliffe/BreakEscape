@@ -17,7 +17,10 @@ export function initializeNotifications() {
 // errors are feedback on what the player just did, so they still show at once.
 const HOLDABLE_TYPES = new Set(['info', 'success']);
 const HOLD_POLL_MS = 300;
-const CLUE_ICON_PX = 32; // clue toast icon: the icon art size (48 when the 48 px art lands)
+// The deduction icon art size. The source is minigames/intel-board/icon-art.js; this is a mirror because this module has no imports
+// beyond three utils (many test harnesses load it as a data: URL). A test keeps it equal. The branch needs the 48 px art.
+const ICON_ART_PX = 48;
+const CLUE_ICON_PX = ICON_ART_PX * 2; // clue toast icon at 2x; body.hud-compact shows it at 1x (css/notifications.css)
 const heldNotifications = [];
 let holdTimer = null;
 
@@ -1236,6 +1239,7 @@ function renderNotification(message, type, title, duration, seen = false, option
             img.width = CLUE_ICON_PX;
             img.height = CLUE_ICON_PX;
             img.style.cssText = 'image-rendering: pixelated; vertical-align: middle; margin-right: 6px;';
+            img.style.setProperty('--clue-art-px', `${ICON_ART_PX}px`); // the compact HUD shows it at 1x (css/notifications.css)
             img.src = options.icon;
             msgEl.insertBefore(img, msgEl.firstChild);
         }
