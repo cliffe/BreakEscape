@@ -151,6 +151,26 @@ test('where mismatch or false condition: nothing runs, nothing marked fired', ()
     assert.equal('trig_fired:c' in s.globals, false);
 });
 
+test('eh_lodge casebook early click: stays open before eh_briefing_done, completes after', () => {
+    // The trigger as shipped in scenarios/eh_lodge/scenario.json.erb, read from the file so drift shows here.
+    const erb = readFileSync(join(js, '../../../scenarios/eh_lodge/scenario.json.erb'), 'utf8');
+    const m = erb.match(/\{\s*"id": "t_lodge_board_read"[\s\S]*?\n    \}/);
+    assert.ok(m, 't_lodge_board_read present');
+    const shipped = JSON.parse(m[0]);
+    assert.equal(shipped.condition, 'globalVars.eh_briefing_done');
+    const s = setup({ triggers: [shipped] });
+    s.dispatcher.emit('game_loaded');
+    s.dispatcher.emit('object_interacted', { objectType: 'case-file' });
+    assert.equal(s.ran.length, 0, 'early click does nothing');
+    assert.equal('trig_fired:t_lodge_board_read' in s.globals, false, 'and is not consumed');
+    s.globals.eh_briefing_done = true;
+    s.dispatcher.emit('object_interacted', { objectType: 'case-file' });
+    assert.equal(s.ran.length, 1);
+    assert.deepEqual(s.ran[0].actions, [{ type: 'complete_task', taskId: 'lodge_read_profiles' }]);
+    s.dispatcher.emit('object_interacted', { objectType: 'case-file' });
+    assert.equal(s.ran.length, 1, 'once');
+});
+
 test('condition uses the strict evaluator: || works, malformed is false', () => {
     const s = setup({
         globals: { a: false, b: true },
