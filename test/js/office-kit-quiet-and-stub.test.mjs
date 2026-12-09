@@ -109,7 +109,7 @@ const STUBS = [
 async function openStub({ person, npcId }, globals, knot = 'start') {
     const sc = loadShell('test_ca_office_kit');
     // R1205: kit_ca09_done is not declared in this test shell; declare it when a ca09 check seeds it, so it syncs into the story.
-    window.gameScenario = { globalVariables: { ...sc.globalVariables, ...('kit_ca09_done' in globals ? { kit_ca09_done: false } : {}) } };
+    window.gameScenario = { globalVariables: { ...sc.globalVariables, ...('kit_ca09_done' in globals ? { kit_ca09_done: false } : {}), ...('kit_ca12_hivis_caught' in globals ? { kit_ca12_hivis_caught: false } : {}) } };
     window.gameState = { globalVariables: { ...sc.globalVariables, ...globals } };
     window.npcConversationStateManager = undefined;   // no observer: keep the run local
     const npcManager = { getNPC: id => ({ id, itemsHeld: [] }), npcs: new Map() };
@@ -238,7 +238,8 @@ for (const person of AMBIENT) {
             if (/kit_key_caught/.test(knotBody(ink, ep) || '')) {
                 // R1205 (ca09 m2): before kit_ca09_done the ca09 knot shows a neutral waiting line on both branches by design;
                 // the key-caught difference only shows once the note beat is done, so seed that for ca09 only.
-                const extra = ep === 'ca09' ? { kit_ca09_done: true } : {};
+                // R1209 (ca12): the key-caught split sits inside the hi-vis-caught branch (the let-in branch is a fixed line).
+                const extra = ep === 'ca09' ? { kit_ca09_done: true } : ep === 'ca12' ? { kit_ca12_hivis_caught: true } : {};
                 const textFor = async (kc) => firstChoices(await openStub(stub, { kit_defend_done: true, kit_ep: ep, kit_key_caught: kc, ...extra }, ep)).text;
                 const [yes, no] = [await textFor(true), await textFor(false)];
                 assert.ok(yes !== no, `${person} ${ep}: the kit_key_caught true and false texts are identical ("${yes}")`);
