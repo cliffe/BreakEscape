@@ -64,7 +64,7 @@ export function outcomeRow(word, good) {
 
 // The Deduced stamp's art (plan 11.8). Until the 48 px deduced.png lands (the A3 art batch) the mark-tick stands in,
 // drawn at 3x (48 px; 6x on a wide debrief) so the stamp already has its final size. Swap the one path to ship the art.
-export const DEDUCED_ART = '/break_escape/assets/icons/mark-tick.png';
+export const DEDUCED_ART = '/break_escape/assets/icons/deduced.png';
 
 /** The Deduced stamp: one element for the board row and the debrief card. `first` flashes it once (the first show). */
 export function deducedStamp(S, profile, label, first) {
