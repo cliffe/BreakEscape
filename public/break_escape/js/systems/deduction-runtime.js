@@ -687,7 +687,7 @@ export function installDeductionRuntime({
                 // A punched suspect is hostile in the system only (the behaviour's own flag can read calm and
                 // skip the call): the system is the truth the chase and the attacks read, so calm it directly
                 if (hostileNow(s)) window.npcHostileSystem?.setNPCHostile?.(s, false);
-                if (behavior) { behavior.chasePath = []; behavior.chasePathIndex = 0; behavior.sprite?.clearTint?.(); }
+                if (behavior) { behavior.chasePath = []; behavior.chasePathIndex = 0; }
                 out.push(s);
             } catch (e) { /* a failed stand-down never blocks the close */ }
         }

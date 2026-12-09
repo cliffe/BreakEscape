@@ -686,13 +686,12 @@ export class NPCBehavior {
             // combat numbers whatever its state (a KO or calm NPC is never announced)
             window.npcHostileSystem?.applyRestoredStats?.(npcId, this.config.hostile);
             // Read the hostile system, not the saved flag: a suspect calmed after the close
-            // (deduction stand-down) has live state calm, so no stale red tint or hostile flag
+            // (deduction stand-down) has live state calm, so no stale hostile flag
             const stillHostile = restored.hostile
                 && window.npcHostileSystem?.isNPCHostile?.(npcId) !== false;
             if (stillHostile) {
                 this.hostile = true;
                 if (!restored.ko) {
-                    this.sprite?.setTint?.(0xff6666);
                     // A hostile a mapping hid can't attack: announce it when it is revealed
                     // (setNPCVisible), not now, or the fight music would start for nobody
                     // (or whose sprite starts hidden, a restored initiallyHidden hostile)
@@ -3999,15 +3998,10 @@ export class NPCBehavior {
             });
         }
 
-        if (hostile) {
-            // Red tint (0xff0000 with 50% strength)
-            this.sprite.setTint(0xff6666);
-            console.log(`🔴 ${this.npcId} is now hostile`);
-        } else {
-            // Clear tint
-            this.sprite.clearTint();
-            console.log(`✅ ${this.npcId} is no longer hostile`);
-        }
+        // No sprite tint for hostility (owner, 9 Dec): the NPC keeps its own colours and the
+        // overhead health bar (ui/npc-health-bars.js) wears the hostile marker instead. That
+        // bar is removed on calm or KO, so there is nothing to clear here.
+        console.log(hostile ? `🔴 ${this.npcId} is now hostile` : `✅ ${this.npcId} is no longer hostile`);
     }
 
     setInfluence(influence) {
