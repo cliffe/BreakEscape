@@ -562,6 +562,35 @@ test('R2-M1: a tell that starts inside a punch flash restores the resting tint, 
     } finally { console.log = quiet; }
 });
 
+test('R2 of hostile bar, M1: a punch flash inside a wind-up, then the wave lands, then the flash ends: no violet left', async () => {
+    const { SpriteEffectsSystem } = await import(join(js, 'systems/sprite-effects.js'));
+    const quiet = console.log; console.log = () => {};
+    try {
+        for (const resting of [null, 0x8844cc]) {
+            const sc = fakeScene();
+            const fx = new SpriteEffectsSystem(sc);
+            globalThis.window.spriteEffects = fx;
+            try {
+                const v = new AreaTellView(sc, () => {});
+                const sp = fakeSprite();
+                if (resting !== null) sp.setTint(resting);
+                v.tell('d', sp, { x: 0, y: 0 }, SPEC_N, false);  // wind-up: violet
+                assert.equal(sp.tintTopLeft, AREA_TELL_COLOUR);
+                fx.flashDamage(sp);                              // punch flash records violet as its resting tint
+                assert.equal(fx.restingTint(sp), AREA_TELL_COLOUR);
+                v.clear('d', sp);                                // the wave lands while the flash runs
+                assert.equal(sp.tintTopLeft, 0xff0000, 'the flash is not cut short');
+                assert.equal(fx.restingTint(sp), resting, 'the flash now restores the pre-tell tint');
+                sc.made_tweens.filter(t => t.cfg.onComplete).at(-1).cfg.onComplete(); // the flash ends
+                if (resting === null) assert.equal(sp.isTinted, false, 'no violet left on the sprite');
+                else assert.equal(sp.tintTopLeft, resting, 'the resting tint is back');
+                assert.notEqual(sp.tintTopLeft, AREA_TELL_COLOUR);
+                assert.equal(fx.setRestingTint(sp, 0x123456), false, 'no flash running: setRestingTint does nothing');
+            } finally { delete globalThis.window.spriteEffects; }
+        }
+    } finally { console.log = quiet; }
+});
+
 test('regression (L4 revert): the area-attack system is built unconditionally; room NPCs arrive only via the lazy room fetch, so the bootstrap scenario never shows hostile.areaAttack', () => {
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.doesNotMatch(game, /scenarioHasAreaAttack/, 'no bootstrap-scenario gate');

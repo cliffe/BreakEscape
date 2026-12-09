@@ -31,20 +31,22 @@ export class SpriteEffectsSystem {
     // Clear any existing tween for this sprite
     existing?.tween?.remove?.();
 
-    // Fade back to the resting tint
-    const tween = this.scene.tweens.add({
+    // Fade back to the resting tint. Read it from the entry when the flash ends, not from this
+    // closure: setRestingTint may have changed it while the flash ran.
+    const entry = { tween: null, restTint };
+    entry.tween = this.scene.tweens.add({
       targets: sprite,
       duration: duration,
       onComplete: () => {
         sprite.clearTint();
-        if (restTint !== null && restTint !== 0xffffff) {
-          sprite.setTint(restTint);
+        if (entry.restTint !== null && entry.restTint !== 0xffffff) {
+          sprite.setTint(entry.restTint);
         }
-        this.activeTints.delete(sprite);
+        if (this.activeTints.get(sprite) === entry) this.activeTints.delete(sprite);
       }
     });
 
-    this.activeTints.set(sprite, { tween, restTint });
+    this.activeTints.set(sprite, entry);
   }
 
   /**
@@ -58,6 +60,22 @@ export class SpriteEffectsSystem {
     const flash = this.activeTints.get(sprite);
     if (flash) return flash.restTint;
     return sprite?.isTinted ? sprite.tintTopLeft : null;
+  }
+
+  /**
+   * Change the tint a running flash puts back when it ends. Something that restores its own
+   * saved tint while a flash is on the sprite (the area-attack tell ending mid-flash) calls
+   * this instead of setTint, or the flash ends by restoring the stale tint it recorded.
+   * Returns false (and does nothing) when no flash is running.
+   * @param {Phaser.GameObjects.Sprite} sprite
+   * @param {number|null} tint - null for untinted
+   * @returns {boolean}
+   */
+  setRestingTint(sprite, tint) {
+    const flash = this.activeTints.get(sprite);
+    if (!flash) return false;
+    flash.restTint = tint ?? null;
+    return true;
   }
 
   /**

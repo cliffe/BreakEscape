@@ -5,7 +5,7 @@
  * - Face Player: Turn to face player when nearby
  * - Patrol: Random movement within area (using EasyStar.js pathfinding)
  * - Personal Space: Back away if player too close
- * - Hostile: Red tint, future chase/flee behaviors
+ * - Hostile: a red-rimmed health bar with a skull marker (npc-health-bars.js), chase/flee behaviours
  *
  * Architecture:
  * - NPCBehaviorManager: Singleton manager for all NPC behaviors
