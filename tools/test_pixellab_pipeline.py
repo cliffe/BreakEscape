@@ -744,8 +744,21 @@ class AnimCropTest(unittest.TestCase):
             im = np.array(Image.open(strip / "frame_000.png"))
             self.assertEqual(im.shape, (128, 128, 4))
             self.assertEqual(tuple(im[70 - 10, 70 - 10]), (200, 10, 10, 255))  # offset (148-128)//2 = 10
-            # idempotent: the second pass finds frames at the cell size
-            self.assertEqual(pixellab_pipeline.crop_oversize_frames(root, {"breathing-idle": {"cell": 128, "shift": {}}}), 0)
+            # the raw frames are kept, and a second pass starts again from them: same result
+            self.assertTrue((root / "_raw_crop" / "breathing-idle" / "west" / "frame_000.png").is_file())
+            self.assertEqual(Image.open(root / "_raw_crop" / "breathing-idle" / "west" / "frame_000.png").size, (148, 148))
+            self.assertEqual(pixellab_pipeline.crop_oversize_frames(root, {"breathing-idle": {"cell": 128, "shift": {}}}), 2)
+            self.assertEqual(np.array(Image.open(strip / "frame_000.png")).shape, (128, 128, 4))
+
+    def test_a_changed_shift_takes_effect_on_a_second_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, strip = self.export(tmp)
+            pixellab_pipeline.crop_oversize_frames(root, {"breathing-idle": {"cell": 128, "shift": {}}})
+            before = np.array(Image.open(strip / "frame_000.png"))
+            pixellab_pipeline.crop_oversize_frames(root, {"breathing-idle": {"cell": 128, "shift": {"west": [6, 0]}}})
+            after = np.array(Image.open(strip / "frame_000.png"))
+            self.assertEqual(tuple(before[60, 60]), (200, 10, 10, 255))
+            self.assertEqual(tuple(after[60, 54]), (200, 10, 10, 255))  # the window moved 6px east
 
     def test_shift_moves_the_window_and_a_cut_pixel_refuses(self):
         with tempfile.TemporaryDirectory() as tmp:

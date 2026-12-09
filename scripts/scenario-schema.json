@@ -5956,6 +5956,10 @@
               "type": "boolean",
               "description": "If true, sets Phaser.Physics.Arcade.Components.Immovable on the NPC body -- the NPC cannot be pushed by player or other collision forces. Use for stationary bed/chair NPCs."
             },
+            "pushable": {
+              "type": "boolean",
+              "description": "false: the player cannot shove this NPC, but its body still collides with walls and furniture (unlike immovable, which lets a moving NPC pass through them). Use for a chasing boss. Do not combine with immovable."
+            },
             "hostile": {
               "description": "Hostile configuration. Set to true (boolean) for default settings, or an object with chaseSpeed/attackDamage/pauseToAttack for custom values.",
               "oneOf": [
@@ -5971,6 +5975,7 @@
                     "fleeSpeed": {"type": "number", "description": "Speed when fleeing (default 180)."},
                     "aggroDistance": {"type": "number", "description": "Pixels at which a hostile NPC starts the chase (default 160)."},
                     "maxHP": {"type": "number", "description": "Hit points (default from combat-config.js)."},
+                    "startHP": {"type": "number", "description": "HP the NPC starts a fight with when below maxHP (hostile-config.js); the bar still fills to maxHP."},
                     "attackCooldown": {"type": "number", "description": "Milliseconds between attacks (default from combat-config.js)."},
                     "attackRange": {"type": "number", "description": "Attack reach in pixels (default from combat-config.js)."},
                     "statsWhen": {
@@ -5989,6 +5994,7 @@
                         }
                       }
                     },
+                    "wakeHoldGlobal": {"type": "string", "description": "Name of a global variable: while it is true the NPC stays dormant even inside aggroDistance (npc-behavior.js)."},
                     "leash": {"type": "boolean", "description": "true limits the chase to chaseRange from the NPC's post (npc-chase-leash.js)."},
                     "chaseRange": {"type": "number", "description": "With leash: how far from its post, in pixels, the NPC chases."},
                     "chaseAcrossRooms": {"type": "boolean", "description": "With leash: the NPC still follows the player out of its room."},
@@ -6203,6 +6209,10 @@
         "taskOnKO": {
           "type": "string",
           "description": "Task ID to complete when this NPC is knocked out. Must exist in objectives."
+        },
+        "unlockableAvatar": {
+          "type": "boolean",
+          "description": "false: this NPC's sprite sheet is never offered as a player avatar (AvatarUnlocks). Atlases with a large frameSize/feetY (dagon, deep_one) are refused regardless, because the player body is built for 80px."
         },
         "koImmune": {
           "type": "boolean",

@@ -2099,7 +2099,9 @@ def parse_anim_crop(crops, shifts, stored=None):
 def crop_oversize_frames(root, crops):
     """Cut the frames of each listed animation (engine name, so after --anim-map) down to a CELL x CELL
     window: centred on the frame, plus the stored per-direction shift. Nothing is scaled or padded, and
-    a frame already at the cell size is left alone, so a cached export can be reconverted offline. A
+    a frame already at the cell size, with no raw copy, is left alone. The first crop keeps the raw
+    frames in <root>/_raw_crop/<name>/<direction>/ and every later run starts again from them, so a changed
+    cell or shift on an offline rebuild takes effect (the crop used to overwrite the cache in place). A
     window that would cut off any drawn pixel of the direction's frames refuses (shift it, or raise the
     cell). A v3 idle arrives on 148-180px canvases, which would otherwise grow the whole atlas cell."""
     import numpy as np
@@ -2111,9 +2113,18 @@ def crop_oversize_frames(root, crops):
             if not strip.is_dir():
                 continue
             frames = sorted(strip.glob("*.png"))
+            raw = Path(root) / "_raw_crop" / name / strip.name
+            if raw.is_dir():
+                for rf in sorted(raw.glob("*.png")):
+                    shutil.copyfile(rf, strip / rf.name)  # back to the raw frame, then crop afresh
             imgs = [Image.open(f).convert("RGBA") for f in frames]
             if all(im.size == (cell, cell) for im in imgs):
                 continue
+            if not raw.is_dir():
+                raw.mkdir(parents=True)
+                for f, im in zip(frames, imgs):
+                    if im.size != (cell, cell):
+                        shutil.copyfile(f, raw / f.name)
             dx, dy = (spec.get("shift") or {}).get(strip.name, [0, 0])
             union = None
             for im in imgs:

@@ -55,7 +55,7 @@ export const SPRITE_SIZE_LEGACY = 64; // Legacy sprites are 64x64px
 export const SPRITE_PADDING_BOTTOM_ATLAS = 6; // Atlas sprites have 16px padding at bottom
 export const SPRITE_PADDING_BOTTOM_LEGACY = 4; // Legacy sprites have minimal bottom padding
 
-// Large atlases (a big non-humanoid character such as dagon: 176x176 cells, native size) say
+// Large atlases (a big character such as dagon: 128x128 cells, native size) say
 // their cell size and feet row in the atlas JSON meta (frameSize, feetY, written by
 // tools/convert_pixellab_to_spritesheet.py with canvas "auto"). 80x80 atlases have no such
 // meta and keep the numbers below: feet on row 69, a 20x10 body at (30, 66), 6px of padding.

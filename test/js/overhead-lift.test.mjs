@@ -31,6 +31,40 @@ test('every overhead call site uses the helper, with no inline copy of the rule 
         assert.match(s, /overheadLift/, p);
         assert.doesNotMatch(s, /displayHeight \|\| 80\) - 80/, `${p} still inlines the rule`);
     }
-    assert.equal((js('ui/npc-health-bars.js').match(/overheadLift\(/g) || []).length, 2);
-    assert.equal((js('ui/npc-influence-pips.js').match(/overheadLift\(/g) || []).length, 1);
+    const count = (p) => (js(p).match(/overheadLift\(/g) || []).length;
+    assert.equal(count('ui/npc-health-bars.js'), 2);
+    assert.equal(count('ui/npc-influence-pips.js'), 1);
+    assert.equal(count('systems/attack-telegraph.js'), 2);
+    assert.equal(count('systems/interactions.js'), 4);
+    assert.equal(count('systems/player-combat.js'), 2);
+});
+
+test('behaviour: a 128px NPC health gauge sits 24px higher than an 80px one, on create and on update', async () => {
+    const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+    const constants = readFileSync(join(root, 'public/break_escape/js/utils/constants.js'), 'utf8');
+    globalThis.window = {};
+    const src = readFileSync(join(root, 'public/break_escape/js/ui/npc-health-bars.js'), 'utf8')
+        .split("'../config/combat-config.js'").join(`'${dataUrl('export const COMBAT_CONFIG = { ui: { healthBarOffsetY: -40, healthBarWidth: 20, healthBarHeight: 3 } };')}'`)
+        .split("'../utils/constants.js'").join(`'${dataUrl(constants)}'`)
+        .split("'../events/combat-events.js'").join(`'${dataUrl('export const CombatEvents = {};')}'`)
+        .split("'./theme-colours.js'").join(`'${dataUrl('export const healthBarColours = () => ({});')}'`);
+    const { NPCHealthBars } = await import(dataUrl(src));
+    const gauge = () => ({ x: 0, y: 0, setDepth() { return this; }, setPosition(x, y) { this.x = x; this.y = y; return this; },
+        setVisible() { return this; }, clear() {}, fillStyle() {}, fillRect() {}, destroy() {} });
+    const sprites = { big: { npcId: 'big', x: 100, y: 200, displayHeight: 128, active: true, visible: true },
+                      small: { npcId: 'small', x: 100, y: 200, displayHeight: 80, active: true, visible: true } };
+    const hb = Object.create(NPCHealthBars.prototype);
+    hb.scene = { time: { now: 0 }, add: { graphics: gauge } };
+    hb.healthBars = new Map(); hb.colours = {};
+    window.rooms = { r: { npcSprites: Object.values(sprites) } };
+    window.npcHostileSystem = { getState: () => ({ currentHP: 10, maxHP: 10 }) };
+    const l = console.log; console.log = () => {};
+    try { hb.createHealthBar('big'); hb.createHealthBar('small'); } finally { console.log = l; }
+    const y = (id) => hb.healthBars.get(id).graphics.y;
+    assert.equal(y('small'), 200 - 40);
+    assert.equal(y('small') - y('big'), 24);
+    sprites.big.y = 260; sprites.small.y = 260;
+    hb.update();
+    assert.equal(y('small'), 260 - 40);
+    assert.equal(y('small') - y('big'), 24);
 });

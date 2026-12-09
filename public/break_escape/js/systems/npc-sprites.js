@@ -107,7 +107,7 @@ export function createNPCSprite(scene, npc, roomData) {
             }
         } else if (isAtlas) {
             // Collision box at the feet. An 80x80 atlas gets 20x10 at (30, 66); a larger one
-            // (atlas meta frameSize/feetY, e.g. dagon at 176x176) a 40x14 body on its feet row.
+            // (atlas meta frameSize/feetY, e.g. dagon at 128x128) a 40x14 body on its feet row.
             const m = atlasMetricsFor(texture, initialFrame);
             sprite.body.setSize(m.bodyW, m.bodyH);
             sprite.body.setOffset(m.offsetX, m.offsetY);
@@ -146,6 +146,14 @@ export function createNPCSprite(scene, npc, roomData) {
         if (npc.behavior?.immovable === true) {
             sprite.body.setImmovable(true);
             console.log(`🪨 NPC ${npc.id} set as immovable`);
+        }
+
+        // behavior.pushable:false: the player cannot shove this NPC, but its body still collides with
+        // walls and furniture (an immovable chaser would walk through them: Phaser never separates two
+        // immovable bodies). Not used with immovable.
+        if (npc.behavior?.pushable === false && npc.behavior?.immovable !== true) {
+            sprite.body.pushable = false;
+            sprite._holdsGround = true;
         }
         
         // Static prop sprites have no animation — skip setup entirely
@@ -705,9 +713,12 @@ export function collisionArrives(behavior, sprite) {
 }
 
 /** Does this NPC keep a route the player must not push it off? Patrol on, not hostile, not KO'd. */
-export function keepsRouteAgainstPlayer(behavior, npcId) {
-    if (!behavior?.config?.patrol?.enabled) return false;
+export function keepsRouteAgainstPlayer(behavior, npcId, holdsGround = false) {
     const hs = window.npcHostileSystem;
+    // An NPC that holds its ground (behavior.pushable:false) is treated like a routed one for the
+    // player pair even when hostile, so a chaser pressing the player into a wall is blocked, not crushed in
+    if (holdsGround && !hs?.isNPCKO?.(npcId)) return true;
+    if (!behavior?.config?.patrol?.enabled) return false;
     if (hs?.isNPCKO?.(npcId) || hs?.isNPCHostile?.(npcId)) return false;
     return true;
 }
@@ -1029,7 +1040,7 @@ export function createNPCCollision(scene, npcSprite, player) {
                 if (behavior?.isPassingPlayer?.()) return false;
                 if (!shouldAllowNPCPush(npc, plyr)) return false;
                 // q53 g: a routed or patrolling NPC is not shoved off its route
-                const routed = keepsRouteAgainstPlayer(behavior, npc.npcId);
+                const routed = keepsRouteAgainstPlayer(behavior, npc.npcId, npc._holdsGround === true);
                 if (!routed) return true;
                 // Walls and closed doors of this room and the rooms a door away (m3), plus statics near the player
                 const ids = withNeighbourRooms([plyr.currentRoom || window.player?.currentRoom, behavior?.roomId]);

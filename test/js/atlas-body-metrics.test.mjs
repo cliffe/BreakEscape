@@ -1,6 +1,6 @@
 // Frame-size-derived NPC body, offset, depth padding and KO drop (utils/constants.js
 // atlasBodyMetrics / spritePaddingBottom, systems/npc-direction.js koOriginShiftFor).
-// An 80x80 atlas must give the old hard-coded numbers; a big atlas (Dagon, 176x176 with the
+// An 80x80 atlas must give the old hard-coded numbers; a big atlas (a large cell such as Dagon's 128x128, or the old 176x176 test numbers, with the
 // feet on row 135 and a koDrop of 0 in its meta) gets a feet-anchored body.
 // Run with: node test/js/atlas-body-metrics.test.mjs
 import test from 'node:test';

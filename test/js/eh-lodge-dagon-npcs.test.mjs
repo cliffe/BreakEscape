@@ -1,6 +1,7 @@
 // eh_lodge: every NPC drawn from a large atlas (frameSize/feetY in the atlas JSON meta: dagon, deep_one)
-// must not be offered as a player avatar (the player body is hard-coded for 80px), and every Dagon tier
-// must be immovable (the player cannot shove the boss).
+// must not be offered as a player avatar (the player body is hard-coded for 80px). The four hostile Dagon
+// tiers are unpushable (behavior.pushable:false) but never immovable: an immovable chaser walks through walls.
+// The stationary fed stage is immovable.
 // Run with: bin/test-js test/js/eh-lodge-dagon-npcs.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,8 +30,16 @@ test('NPCs on a large atlas are withheld from the avatar catalogue', () => {
     for (const n of large) assert.equal(n.unlockableAvatar, false, n.id);
 });
 
-test('every dagon tier is immovable', () => {
+test('hostile dagon tiers: pushable:false, never immovable; the fed stage is immovable', () => {
     const dagons = npcs.filter((n) => n.spriteSheet === 'dagon');
     assert.equal(dagons.length, 5);
-    for (const n of dagons) assert.equal(n.behavior?.immovable, true, n.id);
+    for (const n of dagons) {
+        if (n.id === 'ded_l_manifest_fed') {
+            assert.equal(n.behavior?.immovable, true, n.id);
+        } else {
+            assert.notEqual(n.behavior?.immovable, true, `${n.id} must collide with walls`);
+            assert.equal(n.behavior?.pushable, false, n.id);
+            assert.ok(n.behavior?.hostile, n.id);
+        }
+    }
 });

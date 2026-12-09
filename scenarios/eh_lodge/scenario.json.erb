@@ -3337,7 +3337,7 @@
           "globalVarOnKO": "lodge_dreamer_down",
           "spriteStyle": { "alpha": 0.5, "glow": "#4fbf9a", "glowStrength": 1.5, "flicker": true },
           "behavior": {
-            "immovable": true,
+            "pushable": false,
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": 5, "maxHP": 45, "startHP": 30, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %><% if solved_wave %>,
@@ -3358,7 +3358,7 @@
           "globalVarOnKO": "lodge_dreamer_down",
           "spriteStyle": { "alpha": 0.7, "glow": "#4fbf9a", "glowStrength": 2 },
           "behavior": {
-            "immovable": true,
+            "pushable": false,
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
@@ -3379,7 +3379,7 @@
           "globalVarOnKO": "lodge_dreamer_down",
           "spriteStyle": { "alpha": 0.9, "glow": "#4fbf9a", "glowStrength": 3 },
           "behavior": {
-            "immovable": true,
+            "pushable": false,
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": 140, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
@@ -3400,7 +3400,7 @@
           "globalVarOnKO": "lodge_dreamer_down",
           "spriteStyle": { "glow": "#4fbf9a", "glowStrength": 4 },
           "behavior": {
-            "immovable": true,
+            "pushable": false,
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_stands_damage %>, "maxHP": <%= fb_stands_hp %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
