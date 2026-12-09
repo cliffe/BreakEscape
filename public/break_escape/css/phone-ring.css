@@ -91,9 +91,15 @@
 
 #phone-ring-layer .incoming-call-answer { background: #2e8b3d; }
 #phone-ring-layer .incoming-call-decline { background: #b3302b; }
-#phone-ring-layer .incoming-call-hold { padding: 6px 10px; }
-/* The hold and call-waiting pill is the only line of text in it: the 16px GNF grid size and the card's own text colour. */
-#phone-ring-layer .incoming-call-hold .incoming-call-status { font-size: 16px; color: #e8f0f4; }
+#phone-ring-layer .incoming-call-hold {
+  padding: 10px 14px;
+  border: 2px solid #ffd54a;
+  background: #1a2530;
+  justify-content: center;
+}
+/* The hold and call-waiting pill is the only line of text in it: a 24px GNF line (a whole multiple of
+   the 8px grid) in near-white on the dark card with an amber 2px border, so it reads over a chat. */
+#phone-ring-layer .incoming-call-hold .incoming-call-status { font-size: 24px; color: #ffffff; line-height: 1.2; }
 
 /* A call ringing inside the player's own phone (plan 2.4, row 10): a full-screen panel over the
    phone's content, in the phone's own colours. Not inside #phone-ring-layer. */

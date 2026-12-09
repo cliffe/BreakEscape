@@ -382,7 +382,7 @@ test('R1 M2: what blocks ringing. Voiced, forced and video calls (and a person-c
         const w = await ringOver(type, params);
         try {
             assert.equal(w.ringer.stateOf('caller'), 'queued', `${label} blocks the ring`);
-            assert.equal(w.banner(), null, `${label}: no banner`);
+            assert.equal(w.win.document.querySelector('#phone-ring-layer .incoming-call-answer'), null, `${label}: no banner (only the waiting pill)`);
         } finally { w.restore(); }
     }
     const rings = [
@@ -467,14 +467,20 @@ test('waiting pill: a ring that was never requeued shows no waiting pill', async
     } finally { w.restore(); }
 });
 
-test('waiting pill: a call queued behind an open conversation before it ever rang shows nothing new', async () => {
+test('waiting pill: a call that falls due behind an open conversation shows the pill at once, with no banner', async () => {
     const w = makeWorld({ npcs: [npc] });
     try {
         w.fw.startMinigame('person-chat', null, { npcId: 'x' });
         w.nm._handleEventMapping('caller', 'door_unlock_attempt', ringConfig({ untilAnswered: true }), {});
         await w.advance(1000);
-        assert.equal(waitingPill(w), null);
-        assert.equal(w.banner(), null);
+        const p = waitingPill(w);
+        assert.ok(p, 'the waiting pill shows although the call never rang');
+        assert.match(p.textContent, /Caller One · call waiting/);
+        assert.equal(w.win.document.querySelector('#phone-ring-layer .incoming-call-answer'), null, 'no Answer while blocked');
+        w.fw.endMinigame(true);
+        await w.advance(900);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        assert.equal(waitingPill(w), null, 'the pill is gone once it rings');
     } finally { w.restore(); }
 });
 

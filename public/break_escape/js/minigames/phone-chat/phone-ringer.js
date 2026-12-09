@@ -344,10 +344,14 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         };
     }
 
-    /** The queue head is a ring that was sent back by row 23 or 24 and is still blocked. */
+    /**
+     * The queue head is a ring that is due and still blocked: sent back by row 23 or 24, or one that
+     * fell due while a conversation was already open (it never rang, so `waiting` was never set and
+     * the player saw nothing until the chat closed). A ring still inside its own delay is not owed yet.
+     */
     function waitingBehindBlock() {
         const head = queue[0];
-        return !!head && head.waiting === true && !closed && !suspended
+        return !!head && !closed && !suspended && now() >= head.notBefore
             && !!call('ringBlocked', head.npcId);
     }
 
