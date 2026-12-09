@@ -29,7 +29,7 @@ const plan = {
   e20_wifi_page_fake: { v: 'report', ticks: ['wifi_page_credentials', 'lookalike_domain'] },
   e20_wifi_page_genuine: { v: 'trust', ticks: [] },
   e20_lost_device_genuine: { v: 'trust', ticks: [] },
-  e20_lost_device_fake: { v: 'report', ticks: ['found_device_lure', 'lookalike_domain', 'urgencyCalibrated', 'linkCredible'].filter(t => t !== miss) },
+  e20_lost_device_fake: { v: 'report', ticks: ['found_device_lure', 'lookalike_domain', 'urgencyCalibrated', 'linkCredible'].filter(t => !miss.split(',').includes(t)) },
 };
 const msgs = ((await tstate())?.triage?.messages ?? []);
 for (const m of msgs) {

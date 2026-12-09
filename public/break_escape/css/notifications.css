@@ -196,9 +196,10 @@
 }
 
 /* Phones (UI decision H1 option A): the toast lane shows one toast at a time (notifications.js
-   maxShownToasts), two lines of message at most so it never covers the room. A warning or an
-   error explains a refusal and may take three; a verbatim toast (a password to copy) is never
-   cut. ui/hud-lanes.js sets body.hud-compact. */
+   maxShownToasts), four lines of message at most so it never covers the room (two cut the long
+   ca20 band headline, "Getting there: check the traps again and name what gave each one away",
+   which needs three at 390 px). A verbatim toast (a password to copy) is never cut.
+   ui/hud-lanes.js sets body.hud-compact. */
 body.hud-compact .notification {
     padding: 10px 48px 10px 14px;
     margin-bottom: 8px;
@@ -212,14 +213,15 @@ body.hud-compact .notification-title {
 body.hud-compact .notification:not(.verbatim) .notification-message {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
     overflow: hidden;
 }
+/* A warning or an error explains a refusal: the same four lines (kept as its own rule for the lift rules below) */
 body.hud-compact .notification.warning:not(.verbatim) .notification-message,
 body.hud-compact .notification.error:not(.verbatim) .notification-message {
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
 }
 
 /* A short line with no title: a finished task or aim on a phone (objectives-manager.js). The
