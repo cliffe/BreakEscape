@@ -467,6 +467,7 @@ export function preload() {
     this.load.image('phone', 'objects/phone1.png');
     this.load.image('mail_terminal', 'objects/mail_terminal.png');
     this.load.image('case-file', 'objects/case-file.png');
+    this.load.image('casebook', 'objects/casebook.png');
     this.load.image('osint-workstation', 'objects/osint-workstation.png');
     this.load.image('lodge_gb_raffle_table1', 'objects/lodge_gb_raffle_table1.png');
     this.load.image('lodge_gb_long_table1', 'objects/lodge_gb_long_table1.png');
