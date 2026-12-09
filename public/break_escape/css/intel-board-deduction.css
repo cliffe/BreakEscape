@@ -141,8 +141,9 @@
 }
 
 /* The verdict row anchors the popover that holds the profile picker (with the chosen profile's parts) or
-   the clear reasons. The popover is absolutely positioned over the card's content (under the row, or above
-   it when there is no room below: .ded-popover-up), so it reserves no space and nothing below it moves.
+   the clear reasons. On the text board the popover is absolutely positioned over the card's content (under the
+   row, or above it when there is no room below: .ded-popover-up), so it reserves no space and nothing below it
+   moves. The icon board overrides this: its popover is a row in the card's flow (intel-board-deduction-icons.css).
    It spans the row, which is the card's width, so on a phone it is the full card. Same in both themes. */
 .ded-root .ded-verdict-row {
     position: relative;

@@ -129,26 +129,222 @@ function fakeScroll(body, { scrollHeight, clientHeight, scrollTop }) {
     return { set: (v) => { scrollTop = v; } };
 }
 
-test('(a) opening the profile picker scrolls it into view with block nearest, and so does the picker growing after a pick', async () => {
+// Layout stubs: jsdom has no layout, so the scroll area and the picker get fixed rects and a settable scrollTop.
+function stubLayout({ bodyRect, popRect, popH }) {
+    const proto = window.HTMLElement.prototype;
+    const origRect = proto.getBoundingClientRect;
+    const hDesc = Object.getOwnPropertyDescriptor(proto, 'offsetHeight');
+    const state = { bodyRect, popRect, popH };
+    const rectOf = (r) => ({ top: r.top, bottom: r.bottom, left: 0, right: 100, width: 100, height: r.bottom - r.top });
+    proto.getBoundingClientRect = function () {
+        if (this.classList.contains('ded-body')) return rectOf(state.bodyRect);
+        if (this.classList.contains('ded-popover')) return rectOf(state.popRect);
+        return origRect.call(this);
+    };
+    Object.defineProperty(proto, 'offsetHeight', { configurable: true, get() { return this.classList.contains('ded-popover') ? state.popH : 0; } });
+    return { state, restore() { proto.getBoundingClientRect = origRect; if (hDesc) Object.defineProperty(proto, 'offsetHeight', hDesc); else delete proto.offsetHeight; } };
+}
+function bodyScrollTop(body, start = 0) {
+    let v = start;
+    Object.defineProperty(body, 'scrollTop', { configurable: true, get: () => v, set: (x) => { v = x; } });
+    return { get: () => v };
+}
+const pointerdown = (el) => el.dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true }));
+
+test('(a, m2) opening the profile picker scrolls only .ded-body, with Done in view; element.scrollIntoView is never used', async () => {
     const sc = stubScroll();
+    const lay = stubLayout({ bodyRect: { top: 100, bottom: 500 }, popRect: { top: 300, bottom: 620 }, popH: 320 });
     try {
         const { social, globals } = pub(['a_okafor_pass', 'a_okafor_want']);
         const { scene } = await open({ social, globals });
+        const body = scene.container.querySelector('.ded-body');
+        const shell = body.closest('.minigame-container') || scene.container;
+        const bst = bodyScrollTop(body, 0);
+        const shellTop = bodyScrollTop(shell, 0);
+        const rootTop = bodyScrollTop(scene.container.querySelector('.ded-root'), 0);
         sc.calls.length = 0;
         click(lastCard(scene).querySelector('[data-control="mark-guilty"]'));
         await tick(); await tick();
-        const pop = lastCard(scene).querySelector('.ded-popover');
-        assert.ok(pop, 'the picker is open on the last row');
-        const opened = sc.calls.filter((c) => c.el === pop);
-        assert.equal(opened.length, 1, 'scrollIntoView was called on the picker');
-        assert.deepEqual(opened[0].opts, { block: 'nearest' });
-        // a pick makes the picker grow (the chosen profile's line): it is scrolled into view again
-        sc.calls.length = 0;
+        assert.ok(lastCard(scene).querySelector('.ded-popover'), 'the picker is open on the last row');
+        assert.equal(bst.get(), 120, 'the body scrolled by the picker\'s overhang (620 - 500) so its bottom, Done, is in view');
+        assert.equal(shellTop.get(), 0, 'the minigame shell did not move');
+        assert.equal(rootTop.get(), 0, 'the board root did not move');
+        assert.equal(sc.calls.length, 0, 'element.scrollIntoView is not called at all');
+        // a picker taller than the scroll area: Done (the bottom) has priority over the top edge
+        lay.state.popRect = { top: 150, bottom: 700 }; lay.state.popH = 550;
         click(lastCard(scene).querySelector('.ded-popover [data-control^="profile-"]'));
         await tick(); await tick();
-        const grown = lastCard(scene).querySelector('.ded-popover');
-        assert.ok(grown.querySelector('.ded-keyline-mini'), 'the picker grew a key line');
-        assert.ok(sc.calls.some((c) => c.el === grown && c.opts.block === 'nearest'), 'scrolled into view again after it grew');
+        assert.equal(bst.get(), 120 + 200, 'bottom aligned to the area (700 - 500 more), top allowed to go above');
+    } finally { lay.restore(); sc.restore(); }
+});
+
+test('(a) the picker growing after a pick scrolls the body again', async () => {
+    const lay = stubLayout({ bodyRect: { top: 0, bottom: 400 }, popRect: { top: 100, bottom: 380 }, popH: 280 });
+    try {
+        const { social, globals } = pub(['a_okafor_pass', 'a_okafor_want']);
+        const { scene } = await open({ social, globals });
+        const body = scene.container.querySelector('.ded-body');
+        const bst = bodyScrollTop(body, 0);
+        click(lastCard(scene).querySelector('[data-control="mark-guilty"]'));
+        await tick(); await tick();
+        assert.equal(bst.get(), 0, 'fits: no scroll needed');
+        lay.state.popRect = { top: 100, bottom: 460 }; lay.state.popH = 360;
+        click(lastCard(scene).querySelector('.ded-popover [data-control^="profile-"]'));
+        await tick(); await tick();
+        assert.ok(lastCard(scene).querySelector('.ded-popover .ded-keyline-mini'), 'the picker grew a key line');
+        assert.equal(bst.get(), 60, 'scrolled by the growth (460 - 400)');
+    } finally { lay.restore(); }
+});
+
+test('(m1) an unrelated re-render with the picker open and unchanged does not scroll', async () => {
+    const lay = stubLayout({ bodyRect: { top: 0, bottom: 400 }, popRect: { top: 100, bottom: 460 }, popH: 360 });
+    try {
+        const { social, globals } = pub(['a_okafor_pass', 'a_okafor_want']);
+        const { scene } = await open({ social, globals });
+        const body = scene.container.querySelector('.ded-body');
+        const bst = bodyScrollTop(body, 0);
+        click(lastCard(scene).querySelector('[data-control="mark-guilty"]'));
+        await tick(); await tick();
+        assert.equal(bst.get(), 60, 'scrolled once on open');
+        body.scrollTop = 0; // the player wheels away on purpose
+        scene._deduction.render();
+        await tick();
+        assert.ok(lastCard(scene).querySelector('.ded-popover'), 'the picker is still open');
+        assert.equal(bst.get(), 0, 'a plain re-render left the player where they scrolled');
+    } finally { lay.restore(); }
+});
+
+test('(M1) a tile tap in the same card closes the in-flow picker, and the next profile tap still registers', async () => {
+    const { social, globals } = pub(['a_okafor_pass', 'a_okafor_want']);
+    const { scene, rt } = await open({ social, globals });
+    click(card(scene, 'okafor').querySelector('[data-control="mark-guilty"]'));
+    await tick(); await tick();
+    assert.ok(card(scene, 'okafor').querySelector('.ded-popover'), 'open');
+    // a pointerdown on a clue tile in the same card is outside the picker
+    const tile = tiles(scene, 'okafor')[0];
+    pointerdown(tile);
+    assert.equal(card(scene, 'okafor').querySelector('.ded-popover'), null, 'the picker closed on the tile tap');
+    click(tile);
+    await tick(); await tick();
+    // reopen and pick: the profile button is not replaced under the tap by a stale tile popover
+    pointerdown(card(scene, 'okafor').querySelector('[data-control="mark-guilty"]')); // closes the tile label (its own outside tap)
+    click(card(scene, 'okafor').querySelector('[data-control="mark-guilty"]'));
+    await tick(); await tick();
+    const prof = card(scene, 'okafor').querySelector('.ded-popover [data-control^="profile-"]');
+    assert.ok(prof, 'the picker is open again');
+    rt.calls.length = 0;
+    pointerdown(prof);
+    assert.ok(prof.isConnected, 'the profile button survives its own pointerdown');
+    click(prof);
+    await tick(); await tick();
+    assert.ok(rt.calls.some((x) => x[0] === 'setMark' && x[2] === 'guilty' && x[3].profile), 'the profile pick registered');
+});
+
+test('(M1) taps inside the picker and on the mark cell do not close it; focus moving to a tile in the card does', async () => {
+    const { social, globals } = pub(['a_okafor_pass', 'a_okafor_want']);
+    const { scene } = await open({ social, globals });
+    click(card(scene, 'okafor').querySelector('[data-control="mark-guilty"]'));
+    await tick(); await tick();
+    pointerdown(card(scene, 'okafor').querySelector('.ded-popover'));
+    pointerdown(card(scene, 'okafor').querySelector('.ded-markcell .ded-radio'));
+    assert.ok(card(scene, 'okafor').querySelector('.ded-popover'), 'still open');
+    const pop = card(scene, 'okafor').querySelector('.ded-popover');
+    const t = tiles(scene, 'okafor')[0];
+    pop.dispatchEvent(new window.FocusEvent('focusout', { bubbles: true, relatedTarget: t }));
+    assert.equal(card(scene, 'okafor').querySelector('.ded-popover'), null, 'focus out to a tile in the same card closes it');
+});
+
+test('(m3) the cue hides under the final-call confirm and the open key sheet', async () => {
+    const { social, globals } = pub(['a_okafor_pass']);
+    const { scene } = await open({ social, globals });
+    const body = scene.container.querySelector('.ded-body');
+    fakeScroll(body, { scrollHeight: 1000, clientHeight: 400, scrollTop: 0 });
+    const cue = scene.container.querySelector('.ded-more-cue');
+    body.dispatchEvent(new window.Event('scroll'));
+    assert.equal(cue.hidden, false);
+    const wrap = document.createElement('div');
+    wrap.className = 'ded-confirm-wrap';
+    scene.root.appendChild(wrap);
+    body.dispatchEvent(new window.Event('scroll'));
+    assert.equal(cue.hidden, true, 'hidden while the confirm backdrop is up');
+    wrap.remove();
+    body.dispatchEvent(new window.Event('scroll'));
+    assert.equal(cue.hidden, false);
+    const key = document.createElement('section');
+    key.className = 'ded-key is-open';
+    scene.root.appendChild(key);
+    body.dispatchEvent(new window.Event('scroll'));
+    assert.equal(cue.hidden, true, 'hidden while the phone key sheet is open');
+});
+
+// ResizeObserver stub (jsdom has none): records what each instance watches and lets a test fire it.
+function stubRO() {
+    const all = [];
+    class RO { constructor(cb) { this.cb = cb; this.targets = new Set(); this.disconnected = false; all.push(this); }
+        observe(t) { this.targets.add(t); } unobserve(t) { this.targets.delete(t); } disconnect() { this.disconnected = true; this.targets.clear(); } }
+    const prev = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = RO;
+    return { all, restore() { if (prev) globalThis.ResizeObserver = prev; else delete globalThis.ResizeObserver; } };
+}
+
+test('(m5) the cue watches the board content and follows it when only the content changes size', async () => {
+    const ro = stubRO();
+    try {
+        const { social, globals } = pub(['a_okafor_pass']);
+        const { scene } = await open({ social, globals });
+        const body = scene.container.querySelector('.ded-body');
+        const cue = scene.container.querySelector('.ded-more-cue');
+        const watching = ro.all.find((r) => r.targets.has(body) && r.targets.has(body.firstElementChild));
+        assert.ok(watching, 'one observer watches the body and its content');
+        fakeScroll(body, { scrollHeight: 300, clientHeight: 400, scrollTop: 0 });
+        watching.cb();
+        assert.equal(cue.hidden, true, 'fits');
+        fakeScroll(body, { scrollHeight: 900, clientHeight: 400, scrollTop: 0 }); // the board refit to 2x: taller content, same body box
+        watching.cb();
+        assert.equal(cue.hidden, false, 'content growth shows the cue with no scroll or body resize');
+        // after a re-render the new content element is the one watched, and the old one is released
+        const old = body.firstElementChild;
+        scene._deduction.render();
+        await tick();
+        assert.ok(body.firstElementChild && watching.targets.has(body.firstElementChild), 'the new content is watched');
+        if (body.firstElementChild !== old) assert.ok(!watching.targets.has(old), 'the old one is released');
+    } finally { ro.restore(); }
+});
+
+test('(m7) cleanup disconnects the observer and removes the scroll and resize listeners', async () => {
+    const ro = stubRO();
+    try {
+        const { social, globals } = pub(['a_okafor_pass']);
+        const { scene } = await open({ social, globals });
+        const body = scene.container.querySelector('.ded-body');
+        const cue = scene.container.querySelector('.ded-more-cue');
+        const mine = ro.all.filter((r) => r.targets.has(body));
+        assert.ok(mine.length >= 1);
+        scene.cleanup();
+        current = null;
+        assert.ok(mine.every((r) => r.disconnected), 'the cue observer was disconnected');
+        cue.hidden = true;
+        fakeScroll(body, { scrollHeight: 1000, clientHeight: 400, scrollTop: 0 });
+        body.dispatchEvent(new window.Event('scroll'));
+        window.dispatchEvent(new window.Event('resize'));
+        assert.equal(cue.hidden, true, 'a scroll or resize after cleanup does not touch the cue');
+    } finally { ro.restore(); }
+});
+
+test('(m7) the text board is unchanged: the popover stays in the verdict row and element.scrollIntoView is not used', async () => {
+    const sc = stubScroll();
+    try {
+        const { social, globals } = pub(['a_okafor_pass', 'a_okafor_want'], null, clone(FX.A));
+        const { scene } = await open({ social, globals });
+        assert.ok(!scene.container.querySelector('.ded-icons'), 'the text board');
+        sc.calls.length = 0;
+        const btn = [...scene.container.querySelectorAll('[data-control="mark-guilty"]')].pop();
+        click(btn);
+        await tick(); await tick();
+        const pop = scene.container.querySelector('.ded-popover');
+        assert.ok(pop, 'the popover opened');
+        assert.ok(!pop.parentNode.classList.contains('ded-card'), 'inside the verdict row, not the card flow');
+        assert.equal(sc.calls.length, 0);
     } finally { sc.restore(); }
 });
 
