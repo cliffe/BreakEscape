@@ -53,12 +53,12 @@ for (const [w, hh] of sizes) {
 const chipGeo = () => ev(h, () => {
   const chips = [...document.querySelectorAll('.shd-tile')];
   const tops = chips.map((c) => Math.round(c.closest('.shd-tilecell').getBoundingClientRect().top));
-  const lbl = chips.map((c) => { const e = c.querySelector('.shd-tilecall'); const d = c.querySelector('.shd-tileday'); return { text: e.textContent, day: d.textContent, clipped: e.scrollWidth > e.clientWidth + 1, dayClipped: d.scrollWidth > d.clientWidth + 1, h: Math.round(e.getBoundingClientRect().height), lh: parseFloat(getComputedStyle(e).lineHeight) || 0, chipW: Math.round(c.getBoundingClientRect().width), chipOverflow: c.scrollWidth > c.clientWidth + 1 }; });
+  const lbl = chips.map((c) => { const e = c.querySelector('.shd-tilecall'); const d = c.querySelector('.shd-tileday'); return { text: e.textContent, day: d.textContent, clipped: e.scrollWidth > e.clientWidth + 1, dayClipped: d.scrollWidth > d.clientWidth + 1, h: Math.round(e.getBoundingClientRect().height), lh: parseFloat(getComputedStyle(e).lineHeight) || 0, chipW: Math.round(c.getBoundingClientRect().width), labelW: e.scrollWidth, chipInner: c.clientWidth, chipOverflow: c.scrollWidth > c.clientWidth }; });
   const dock = document.querySelector('.shd-dock').getBoundingClientRect();
   const frame = (document.querySelector('.shd-root')?.parentElement || document.body).getBoundingClientRect();
   return { oneRow: new Set(tops).size === 1, tops, lbl, dockH: Math.round(dock.height), dockInFrame: dock.bottom <= frame.bottom + 1 };
 });
-for (const [w, hh] of [[1400, 1000], [520, 800], [420, 800], [360, 740]]) {
+for (const [w, hh] of (process.env.CHIP_SIZES ? JSON.parse(process.env.CHIP_SIZES) : [[1400, 1000], [520, 800], [420, 800], [375, 740], [360, 740]])) {
   await h.page.setViewportSize({ width: w, height: hh }); await h.t(500);
   await seedStage(h, 'defend', {});
   await openKiosk(h);
@@ -67,7 +67,10 @@ for (const [w, hh] of [[1400, 1000], [520, 800], [420, 800], [360, 740]]) {
   rec(`chips ${w}x${hh} unset`, await chipGeo());
   await setPicksQuick({ protection: 'pause', converter: 'portal', signin: 'hers', file: 'drive', screen: 'lock' });   // the six-letter labels: Paused, Portal, Locked
   await shot(h, out, `chips_${w}x${hh}`);
-  rec(`chips ${w}x${hh} set`, await chipGeo());
+  const setGeo = await chipGeo();
+  setGeo.noChipOverflow = setGeo.lbl.every((l) => !l.chipOverflow && !l.clipped && !l.dayClipped);
+  rec(`chips ${w}x${hh} set`, setGeo);
+  if (!setGeo.noChipOverflow) { console.error(`FAIL: a chip overflows at ${w}px`); process.exitCode = 1; }
   await ev(h, () => window.MinigameFramework.currentMinigame?.requestClose?.()); await h.t(800);
 }
 
