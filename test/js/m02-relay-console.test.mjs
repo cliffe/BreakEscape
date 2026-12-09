@@ -47,7 +47,7 @@ function play(key, knot, globals = {}) {
     return { lines, text: lines.join('\n'), tags, choices: s.currentChoices.map(c => c.text.trim()), s };
 }
 const T = 'm02_object_press_terminal';
-const relay = (g, knot = 'start') => play(T, knot, { backdoor_fully_exploited: true, ransom_decision_made: true, restore_aftermath_shown: true, ...g });
+const relay = (g, knot = 'start') => play(T, knot, { backdoor_fully_exploited: true, flag_proftpd_submitted: true, ransom_decision_made: true, restore_aftermath_shown: true, ...g });
 const ROUTE = {
     ransom: { paid_ransom: true, ward_recovering: true },
     ghost: { ghost_keys_used: true, ward_recovering: true },

@@ -281,6 +281,17 @@
     "anim_map": {
       "v3:idle breathing": "breathing-idle"
     },
+    "anim_crop": {
+      "breathing-idle": {
+        "cell": 128,
+        "shift": {
+          "west": [
+            6,
+            0
+          ]
+        }
+      }
+    },
     "canvas": "auto"
   },
   "dani_okonkwo": {
@@ -851,6 +862,17 @@
       "use": "45751e8e-a4e2-4e53-800a-3fa421f21c52"
     },
     "white_bg": true,
+    "white_threshold": 185
+  },
+  "hodan_warsame_bedpack": {
+    "character_id": "1c8a9acf-c502-44d2-ad89-cdce7e2631d5",
+    "name": "Make portrait for Hodan Warsame\nA British-Somali w...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-07",
+    "idle_from_rotations": true,
     "white_threshold": 185
   },
   "ibrahim_diallo": {

@@ -44,6 +44,14 @@ module BreakEscape
       refute AvatarUnlocks.avatar_sprite?('../nightshade')
     end
 
+    test 'a large atlas with frameSize or feetY meta is not an avatar' do
+      assert File.file?(BreakEscape::Engine.root.join('public/break_escape/assets/characters/dagon.json'))
+      refute AvatarUnlocks.avatar_sprite?('dagon')
+      meta = JSON.parse(File.read(BreakEscape::Engine.root.join('public/break_escape/assets/characters/dagon.json')))['meta']
+      assert meta.key?('frameSize') && meta.key?('feetY')
+      refute AvatarUnlocks.avatar_sprite?('deep_one') if File.file?(BreakEscape::Engine.root.join('public/break_escape/assets/characters/deep_one.json'))
+    end
+
     test 'an in-progress game unlocks nothing' do
       game = create_game(encountered: %w[mole])
       assert_nil game.reload.player_state['unlockedAvatars']

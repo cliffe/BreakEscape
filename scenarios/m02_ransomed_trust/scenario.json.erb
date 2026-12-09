@@ -94,7 +94,7 @@ def rot13(text)
 end
 
 # Narrative Content Variables
-gary_warning_email = "From: Gary Whitlock (IT Systems)\nTo: Dr. Sarah Kim (CTO)\nCC: Board Secretariat\nDate: 8 November\nSubject: URGENT -- backdoor in the backup appliance (ProFTPD 1.3.3c)\n\nDr Kim,\n\nSeventh time of asking. Our backup server is a sealed appliance. Its file-transfer service is ProFTPD 1.3.3c, built from the trojaned 2010 release, which carries a backdoor: remote code execution with no credentials at all.\n\nI cannot patch it. The service is part of the vendor's firmware, the unit restores that firmware every time it boots, and the vendor ended support in 2019. Every clinical system sends its nightly backup to it over that service.\n\nI have done what costs nothing. It is firewalled from the internet and only our own systems can reach it. That stops outsiders. It does nothing against anyone who gets a device onto our internal network.\n\nThis box holds every clinical backup we have. If it goes, the wards go with it.\n\nThe fix is to replace it. Costed at £85,000: new backup server and storage £52,000, licences £14,000, migrating and verifying the backups £19,000. That is the whole ask.\n\nPlease put this in front of the board as CRITICAL and not as an IT wish-list item.\n\nGary"
+gary_warning_email = "From: Gary Whitlock (IT Systems)\nTo: Dr. Sarah Kim (CTO)\nCC: Board Secretariat\nDate: 8 November\nSubject: URGENT -- backdoor in the backup appliance (ProFTPD 1.3.3c)\n\nDr Kim,\n\nSeventh time of asking. Our backup server is a vendor appliance. Its file-transfer service is the vendor's own build of ProFTPD 1.3.3c, made from the trojaned 2010 release, which carries a backdoor: remote code execution with no credentials at all.\n\nI cannot patch it. The vendor ended support in 2019, and every clinical system's backup agent only talks to that build.\n\nI have done what costs nothing. It is firewalled from the internet and only our own systems can reach it. That stops outsiders. It does nothing against anyone who gets a device onto our internal network.\n\nThis box holds every clinical backup we have. If it goes, the wards go with it.\n\nThe fix is to replace it. Costed at £85,000: new backup server and storage £52,000, licences £14,000, migrating and verifying the backups £19,000. That is the whole ask.\n\nPlease put this in front of the board as CRITICAL and not as an IT wish-list item.\n\nGary"
 
 board_reply_email = "From: Dr. Sarah Kim (CTO)\nTo: Gary Whitlock (IT Systems)\nDate: 12 November\nSubject: RE: URGENT -- backdoor in the backup appliance (ProFTPD 1.3.3c)\n\nGary,\n\nNoted, and I do understand. The board reviewed it this morning. The position is that the imaging replacement takes precedence this cycle and the backup appliance replacement is deferred to the 2025/26 financial year. The board notes that the unit is not internet-facing and regards the risk as managed.\n\nI would ask you not to escalate this again outside the department. It does not help either of us.\n\nSarah"
 
@@ -449,13 +449,9 @@ ops_escrow_bed4 = [
       "status": "locked",
       "order": 3,
       "unlockCondition": { "aimCompleted": "cover_compromised" },
-      <%# Objectives follow what the player knows (playtest 1956-1958). On entry the list
-          shows only HaX's own instructions: map the server (flag 3 is the anonymous-FTP
-          notice, readable before any login) and the SSH foothold (flag 1). The ProFTPD
-          task and the Ghost-log task stay hidden until flag 1 (the backup procedures
-          point at /root/.ghost_ops/, and HaX offers the ProFTPD guide) or flag 3 (the
-          banner names ProFTPD 1.3.3c and /root/.ghost_ops/) is in: unlockTask on both
-          flag mappings. A flag submitted while its task is hidden still completes it. %>
+      <%# Flag 3 is the anonymous-FTP notice; flag 1 is Gary's procedures; flags 2 and 4
+          are in /root/.ghost_ops/ behind the ProFTPD backdoor. The Ghost-log task shows
+          on flag 1, 2 or 3. %>
       "tasks": [
         {
           "taskId": "submit_database_flag",
@@ -490,8 +486,8 @@ ops_escrow_bed4 = [
           "status": "locked",
           "puzzle_graph_unlocks": "database_backup_accessible"
         },
-        <%# Hidden until flag 1 or flag 3 points at /root/.ghost_ops/ (see above). The
-            server and handleFlagTasksUpdated ignore 'locked', so an early flag 4 counts. %>
+        <%# Shown on flag 1, 2 or 3. Flag 4 sits beside flag 2 in /root/.ghost_ops/.
+            The server ignores 'locked', so an early flag 4 counts. %>
         {
           "taskId": "submit_ghost_log_flag",
           "title": "Recover Ghost's operational log and use its code on the ENTROPY lockbox",
@@ -645,6 +641,16 @@ ops_escrow_bed4 = [
           "type": "custom",
           "status": "active"
         }
+      ]
+    },
+    {
+      "aimId": "trace_the_sale",
+      "title": "Who Sold Ghost This Hospital",
+      "description": "Somebody sold Ghost this hospital. Find the proof on Ghost's own server.",
+      "status": "locked",
+      "order": 8,
+      "tasks": [
+        { "taskId": "find_zds_invoice", "title": "Find who sold Ghost the way in", "type": "custom", "status": "active" }
       ]
     }
   ],
@@ -1277,10 +1283,12 @@ ops_escrow_bed4 = [
                   not in flag_3's server notice. %>
               "eventPattern": "objective_task_completed:submit_proftpd_flag",
               "onceOnly": true,
-              <%# The deployment log is itself proof of a paid-off insider, so it opens
+              <%# The deployment log is proof of an unpaid insider with a grievance, so it opens
                   "Someone On The Inside" and closes its evidence task too. %>
               "unlockAim": "unmask_inside_asset",
               "completeTask": ["unmask_db_window", "unmask_gather_evidence"],
+              "unlockTask": "submit_ghost_log_flag",
+              "setGlobal": { "lore_zds_invoice_found": true },
               "sendTimedMessage": { "delay": 2000, "message": "Ghost's log: the inside contact is unpaid, with a grievance. Their override badge ran the drill, and held the doors again Friday. No number yet." }
             },
             {
@@ -1406,7 +1414,7 @@ ops_escrow_bed4 = [
     points at the boardroom once Mr Pryce is stabilised or lost. %>
             {
               "eventPattern": "objective_task_completed:make_ransom_decision",
-              "condition": "!globalVars.slow_path_window_open",
+              "condition": "!globalVars.slow_path_window_open && globalVars.flag_proftpd_submitted",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 70000, "skipIfGlobal": "relay_opened", "message": "Restore's running. The boardroom's comms relay is the last thing you do here, so see anyone you need first. What goes out is your call." }
             },
@@ -1452,13 +1460,13 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:bed4_manually_stabilised",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.flag_proftpd_submitted",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 4000, "message": "Ward says he's breathing and a nurse has the bag. That was you. The boardroom comms relay is the last thing you do here." }
             },
             {
               "eventPattern": "global_variable_changed:patient_bed4_deceased",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.flag_proftpd_submitted",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 6000, "message": "The ward's told me about Bed 4. I'm sorry. The boardroom comms relay is the last thing you do here, when you can face it." }
             },
@@ -1805,6 +1813,28 @@ ops_escrow_bed4 = [
               "condition": "value === true && globalVars.in_hospital_ward !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 0, "message": "Ward's radioed. Her pressure's still dropping." }
+            },
+            {
+              "_comment": "ZDVM: the invoice from Ghost's folder (set by the flag-2 mapping). Appended (indexed).",
+              "eventPattern": "global_variable_changed:lore_zds_invoice_found",
+              "condition": "value === true",
+              "onceOnly": true,
+              "completeTask": "find_zds_invoice",
+              "sendTimedMessage": { "delay": 5000, "message": "Ghost kept an invoice in the same folder as that log. Zero Day Syndicate sold Ghost this hospital. Copy's in your kit." }
+            },
+            {
+              "_comment": "ZDVM: Kim's safe holds a WhiteHat Security sales letter. Appended (indexed).",
+              "eventPattern": "global_variable_changed:whitehat_survey_found",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "A survey of 214 hospitals, this one included, two months before the attack. I'm running WhiteHat Security now." }
+            },
+            {
+              "_comment": "ZDVM R1 m3: the boardroom proposal is a Zero Day document; HaX points the player at the receipt on Ghost's server. Once, on first read. Appended (indexed).",
+              "eventPattern": "global_variable_changed:zds_proposal_read",
+              "condition": "value === true && !globalVars.lore_zds_invoice_found",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Zero Day's paperwork, in the boardroom. Ghost's server should hold the matching invoice." }
             }
           ]
         },
@@ -2750,6 +2780,97 @@ ops_escrow_bed4 = [
               "barkDelay": 1500
             }
           ]
+        },
+        {
+          "id": "hodan_bedpack",
+          "displayName": "Hodan Warsame",
+          "npcType": "person",
+<%# D74: the same night domestic as the staff-room Hodan, seen once on the ward after the first Bay B death: she
+    walks in from the ward hall carrying a bed pack, then out the south door to the other bays. A second instance
+    because an atlas is built once per NPC id. No needs, chatter or KO of her own: the staff-room Hodan is hidden when this walk starts. %>
+          "position": { "x": 8.5, "y": 5.4 },
+          "spriteSheet": "hodan_warsame_bedpack",
+          "spriteTalk": "assets/characters/hodan_warsame_talk.png",
+          "spriteVisemes": "assets/characters/hodan_warsame_visemes.png",
+          "storyPath": "scenarios/m02_ransomed_trust/ink/m02_npc_hodan_bedpack.json",
+          "currentKnot": "start",
+          "voice": { "name": "Laomedeia", "style": "Night domestic, early twenties, British-Somali, Birmingham accent. Quick, wry and chatty, tired but sharp; drops her voice for gossip.", "language": "en-GB" },
+          "behavior": { "initiallyHidden": true },
+          "eventMappings": [
+            {
+              "_comment": "Hodan walks in from the ward hall with a bed pack after the first Bay B death. Paid route, on entering the ward.",
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.restore_aftermath_shown === true && globalVars.paid_ransom === true && globalVars.in_hospital_ward === true && !globalVars.hodan_bedpack_walked && !globalVars.hodan_warsame_ko && !globalVars.night_staff_attacked && !globalVars.bed2_ward_busy",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "setGlobal": { "hodan_bedpack_walked": true },
+              "walkIn": { "from": "ward_hall" }
+            },
+            {
+              "_comment": "Same, free-keys route.",
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.restore_aftermath_shown === true && globalVars.ghost_keys_used === true && globalVars.in_hospital_ward === true && !globalVars.hodan_bedpack_walked && !globalVars.hodan_warsame_ko && !globalVars.night_staff_attacked && !globalVars.bed2_ward_busy",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "setGlobal": { "hodan_bedpack_walked": true },
+              "walkIn": { "from": "ward_hall" }
+            },
+            {
+              "_comment": "Same, combined route (first Bay B death).",
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.bay_b_cr_death === true && globalVars.in_hospital_ward === true && !globalVars.hodan_bedpack_walked && !globalVars.hodan_warsame_ko && !globalVars.night_staff_attacked && !globalVars.bed2_ward_busy",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "setGlobal": { "hodan_bedpack_walked": true },
+              "walkIn": { "from": "ward_hall" }
+            },
+            {
+              "_comment": "Live: the player is already on the ward when the aftermath timer fires (paid). Delay lets Doyle speak first.",
+              "eventPattern": "global_variable_changed:restore_aftermath_shown",
+              "condition": "value === true && globalVars.paid_ransom === true && globalVars.in_hospital_ward === true && !globalVars.hodan_bedpack_walked && !globalVars.hodan_warsame_ko && !globalVars.night_staff_attacked && !globalVars.bed2_ward_busy",
+              "onceOnly": true,
+              "delayMs": 7000,
+              "setGlobal": { "hodan_bedpack_walked": true },
+              "walkIn": { "from": "ward_hall" }
+            },
+            {
+              "_comment": "Live, free-keys route.",
+              "eventPattern": "global_variable_changed:restore_aftermath_shown",
+              "condition": "value === true && globalVars.ghost_keys_used === true && globalVars.in_hospital_ward === true && !globalVars.hodan_bedpack_walked && !globalVars.hodan_warsame_ko && !globalVars.night_staff_attacked && !globalVars.bed2_ward_busy",
+              "onceOnly": true,
+              "delayMs": 7000,
+              "setGlobal": { "hodan_bedpack_walked": true },
+              "walkIn": { "from": "ward_hall" }
+            },
+            {
+              "_comment": "Live, combined route.",
+              "eventPattern": "global_variable_changed:bay_b_cr_death",
+              "condition": "value === true && globalVars.in_hospital_ward === true && !globalVars.hodan_bedpack_walked && !globalVars.hodan_warsame_ko && !globalVars.night_staff_attacked && !globalVars.bed2_ward_busy",
+              "onceOnly": true,
+              "delayMs": 7000,
+              "setGlobal": { "hodan_bedpack_walked": true },
+              "walkIn": { "from": "ward_hall" }
+            },
+            {
+              "_comment": "Arrived with the bed pack: a pause, then out through the south door to the other bays. She never returns (hidden and persisted after the walk).",
+              "eventPattern": "npc_arrived:hodan_bedpack",
+              "condition": "globalVars.hodan_bedpack_walked === true",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "bark": "Bed pack for Bay B. Won't be long.",
+              "barkDelay": 0,
+              "walkOut": { "to": "ward_approach" }
+            },
+            {
+              "_comment": "Reload mid-walk: she is visible and standing but the walk is gone; on the next ward entry she finishes leaving (a no-op once hidden).",
+              "eventPattern": "room_entered:hospital_ward",
+              "condition": "globalVars.hodan_bedpack_walked === true",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "walkOut": { "to": "ward_approach" }
+            }
+          ],
+          "observations": "The night domestic, an armful of folded linen and a bed list tucked under it."
         }
       ],
       "objects": [
@@ -3044,7 +3165,11 @@ ops_escrow_bed4 = [
 <%# Room dressing (m02 only): flavour objects claiming conditional sprites on room_hospital_ward,
     so this critical-care ward reads differently from sis01's cardiac ward. No puzzle role. %>
         { "type": "pigeonholes", "id": "ward_paper_obs_rack", "name": "Paper Obs Charts", "takeable": false, "observations": "A wall rack of paper observation charts, one slot per bed. With the central monitoring down, every set of obs on this ward is written by hand." },
-        { "type": "bp_monitor", "id": "ward_manual_bp_cuff", "name": "Manual BP Cuff", "takeable": false, "observations": "An old aneroid blood pressure cuff, dug out of a drawer. It doesn't need the network." }
+        { "type": "bp_monitor", "id": "ward_manual_bp_cuff", "name": "Manual BP Cuff", "takeable": false, "observations": "An old aneroid blood pressure cuff, dug out of a drawer. It doesn't need the network." },
+        { "type": "ward_bed2_curtain", "id": "ward_bed2_curtain", "name": "Drawn Curtain",
+          "sprite": "curtain-drawn-bed2", "position": { "x": 6.3125, "y": 2.5625 },
+          "revealOnGlobal": "patient_bed2_deceased", "takeable": false,
+          "observations": "The curtain's drawn round Mrs Hargreaves. Her family's inside." }
       ]
     },
 
@@ -3204,7 +3329,7 @@ ops_escrow_bed4 = [
               "name": "Backup Server SSH Notes",
               "takeable": true,
               "readable": true,
-              "text": "BACKUP SERVER -- ACCESS NOTES (Gary)\n\nHost: <%= json_text(backup_server_ip) %>  (ProFTPD 1.3.3c)\nSSH login (account: gary) uses the appliance's built-in admin password. The firmware will not let me change it -- I KNOW, it is written down.\n\nReminder to self: the FTP service is the real problem. It's the 1.3.3c backdoor -- the poisoned source release. I flagged this to the board SIX MONTHS ago.\n\nIf you're reading this and you're not me: yes, the password policy here is a disgrace.",
+              "text": "BACKUP SERVER -- ACCESS NOTES (Gary)\n\nHost: <%= json_text(backup_server_ip) %>  (ProFTPD 1.3.3c)\nSSH login (account: gary). Same password since the vendor set the box up -- I KNOW, it is written down.\n\nReminder to self: the FTP service is the real problem. It's the 1.3.3c backdoor -- the poisoned source release. I flagged this to the board SIX MONTHS ago.\n\nIf you're reading this and you're not me: yes, the password policy here is a disgrace.",
               "observations": "Gary's own notes -- confirms the backup server password reuse and the ProFTPD vulnerability",
               "puzzle_graph_role": "clue",
               "puzzle_graph_reveals": "password_reuse_same_weak_credential_across_workstation_and_ssh"
@@ -3451,15 +3576,15 @@ ops_escrow_bed4 = [
             },
             {
               "type": "give_item",
-              "item_name": "Equipment Deployment Log",
-              "label": "ProFTPD backdoor exploited: root on the backup server, with Ghost's deployment log.",
-              "description": "ProFTPD exploitation flag submitted - HaX sends back Ghost's equipment deployment log"
+              "item_name": "Ghost's Deployment Log and Invoice",
+              "label": "ProFTPD backdoor exploited: root on the backup server, with Ghost's deployment log and Zero Day's invoice.",
+              "description": "ProFTPD exploitation flag submitted - HaX sends back Ghost's deployment log and the invoice from the same folder"
             },
             {
               "type": "give_item",
               "item_name": "Verified Restore Manifest",
               "label": "Backup catalogue mapped: HaX sends back a verified restore manifest.",
-              "description": "Database backup flag submitted - HaX sends back a verified restore manifest from the recovered catalogue"
+              "description": "Backup catalogue flag submitted - HaX sends back a verified restore manifest from the recovered catalogue"
             }
           ],
 <%# The recovery console will not run without this. It is the flag-3 payout: the
@@ -3473,18 +3598,18 @@ ops_escrow_bed4 = [
               "name": "Gary's Recovery Crib Sheet",
               "takeable": true,
               "readable": true,
-              "text": "ST. CATHERINE'S IT // BACKUP ADMIN CRIB SHEET (G. Whitlock)\n\n- Admin login is the vendor's built-in account. The firmware will not let me change its password. Four of us use it.\n- Restores: use the Hospital Recovery Console in the server room. It wants a verified restore point first.\n- File-transfer service on this box: known backdoor, no fix from the vendor (support ended 2019). Replacement costed and deferred. See my emails.",
-              "observations": "Lifted from Gary's account the moment the SSH foothold landed: his notes on the admin login nobody can change and the backdoor he could not get replaced. Not root yet -- but you are inside.",
+              "text": "ST. CATHERINE'S IT // BACKUP ADMIN CRIB SHEET (G. Whitlock)\n\n- Admin login is my account, gary, with the password the vendor set at install. Four of us use it.\n- Restores: use the Hospital Recovery Console in the server room. It wants a verified restore point first.\n- File-transfer service on this box: known backdoor, no fix from the vendor (support ended 2019). Replacement costed and deferred. See my emails.",
+              "observations": "Lifted from Gary's account the moment the SSH foothold landed: his notes on the admin login the vendor told him never to change and the backdoor he could not get replaced. Not root yet -- but you are inside.",
               "puzzle_graph_role": "reward"
             },
             {
               "type": "text_file",
               "id": "equipment_deployment_log",
-              "name": "Equipment Deployment Log",
+              "name": "Ghost's Deployment Log and Invoice",
               "takeable": true,
               "readable": true,
-              "text": "RI // DEPLOYMENT LOG -- ST CATHERINE'S\n\nBridge placed in IT during the fire drill, six weeks before go-live.\nInside contact: unpaid. Came to us with a grievance, not for a wage.\nContact's override badge ran that drill, and held the server-room doors again on Friday 15 November.\nBadge number: see ops log.",
-              "observations": "Pulled from root once the ProFTPD backdoor gave way -- Ghost's own deployment log. It describes the insider exactly, but the badge number is in Ghost's operational log, not this one.",
+              "text": "RI // DEPLOYMENT LOG -- ST CATHERINE'S\n\nBridge placed in IT during the fire drill, six weeks before go-live.\nInside contact: unpaid. Came to us with a grievance, not for a wage.\nContact's override badge ran that drill, and held the server-room doors again on Friday 15 November.\nBadge number: see ops log.\n\n---- ALSO IN /root/.ghost_ops/ ----\n\nZERO DAY SYNDICATE - INVOICE #ZDS-2024-0847\n\nCLIENT: Ransomware Incorporated (Ghost)\nPROJECT: Healthcare Sector Exploit Package\nTARGET: St. Catherine's Regional Medical\n\nDELIVERABLES:\n- ProFTPD 1.3.3c Backdoor Exploit: $25,000\n- Reconnaissance (214 hospitals): $15,000\n- Target Selection Consultation: $10,000\n- Deployment Guide: $5,000\n\nTOTAL: $55,000\n\nARCHITECT APPROVAL: CONFIRMED",
+              "observations": "Pulled from Ghost's folder under root once the ProFTPD backdoor gave way. Ghost's deployment log, and beside it the invoice Zero Day Syndicate sent Ghost for this hospital. The badge number is in the operational log, not here.",
               "puzzle_graph_role": "reward"
             },
             {
@@ -3494,7 +3619,7 @@ ops_escrow_bed4 = [
               "takeable": true,
               "readable": true,
               "text": "VERIFIED RESTORE MANIFEST // ST. CATHERINE'S BACKUP CATALOGUE\nBuilt from the backup catalogue on <%= json_text(backup_server_ip) %>.\n\nSNAPSHOT     TYPE           STATUS\nTue 23:00    nightly full   CLEAN     <-- restore point\nWed 23:00    nightly full   TAINTED   (dropper staged Wed 21:12)\nThu 23:00    nightly full   TAINTED\nFri 01:00    incremental    TAINTED\nFri 02:47    --             ENCRYPTION EVENT\n\nEvery system image since Tuesday night carries the attacker's dropper. Rebuild from any of them and the wards go dark again inside the hour.\n\nLoad into the Hospital Recovery Console, server room. The console restores system images from the clean snapshot only. Patient records are decrypted in place with the key set loaded into the console, and the key set decides how long that takes.",
-              "observations": "HaX sent this back for the database backup flag: a verified restore manifest built from the hospital's own backup catalogue. It names the one clean snapshot. The recovery console will not restore anything without it.",
+              "observations": "HaX sent this back for the backup catalogue flag: a verified restore manifest built from the hospital's own backup catalogue. It names the one clean snapshot. The recovery console will not restore anything without it.",
               "puzzle_graph_role": "key",
               "puzzle_graph_unlocks": "hospital_recovery_console"
             }
@@ -4099,15 +4224,17 @@ ops_escrow_bed4 = [
           "contents": [
             {
               "type": "notes",
-              "name": "Zero Day Syndicate Invoice",
+              "id": "whitehat_survey_letter",
+              "name": "WhiteHat Security Letter",
               "takeable": true,
               "readable": true,
-              "text": "ZERO DAY SYNDICATE - INVOICE #ZDS-2024-0847\n\nCLIENT: Ransomware Incorporated (Ghost)\nPROJECT: Healthcare Sector Exploit Package\nTARGET: St. Catherine's Regional Medical\n\nDELIVERABLES:\n- ProFTPD 1.3.3c Backdoor Exploit: $25,000\n- Reconnaissance (214 hospitals): $15,000\n- Target Selection Consultation: $10,000\n- Deployment Guide: $5,000\n\nTOTAL: $55,000\n\nARCHITECT APPROVAL: CONFIRMED",
-              "observations": "An invoice. Somebody sold somebody the way into this hospital, itemised, with a sign-off.",
-              "onPickup": { "setVariable": { "lore_zds_invoice_found": true } },
+              "text": "WHITEHAT SECURITY SERVICES\nCallaghan Square, Cardiff\n\n19 September\n\nDr S. Kim, Chief Technology Officer\nSt. Catherine's Regional Medical Centre\n\nRe: Complimentary external exposure survey\n\nDear Dr Kim,\n\nThis quarter we surveyed 214 hospitals at no charge. St. Catherine's was one of them.\n\nWe found one critical issue on your backup appliance. We release the details to clients on engagement.\n\nWe would be glad to quote.\n\nClient Services\n\n[Across the top, in Kim's pen: \"Sales letter. Not now. -- SK\"]",
+              "observations": "A security firm's sales letter, filed in the safe instead of the bin. Two months before Ghost walked in, they had already found the backup appliance's flaw.",
+              "onPickup": { "setVariable": { "whitehat_survey_found": true } },
               "puzzle_graph_role": "clue",
-              "puzzle_graph_aim": "exploit_entropy_backdoor",
-              "puzzle_graph_reveals": "entropy_cells_coordinating_zero_day_sold_exploit_architect_approved"
+              "puzzle_graph_aim": "trace_the_sale",
+              "puzzle_graph_optional": true,
+              "puzzle_graph_reveals": "a_security_firm_surveyed_214_hospitals_including_this_one_before_the_attack"
             }
           ]
         }
@@ -4212,6 +4339,16 @@ ops_escrow_bed4 = [
               "onceOnly": true,
               "conversationMode": "person-chat",
               "targetKnot": "start"
+            },
+            {
+              "_comment": "Ambush stall guard (appended last, indexed). The first mapping above fires the moment the terminal's ink sets awaiting_ambush, while the relay chat is still closing; if that start is ever dropped or lost (the owner's live runs 18904-18909 saw no cutscene for minutes), this one tries again 3 s later. A delayMs mapping waits for any open minigame to close, then re-checks its condition: the ambush ink sets insider_confronted as it starts, so when the first mapping has played the scene this one stands down and the ambush cannot play twice. The room-entry catch-up above still covers a player who has left.",
+              "eventPattern": "global_variable_changed:awaiting_ambush",
+              "condition": "value === true && globalVars.in_conference_room === true && !globalVars.mission_complete && !globalVars.insider_identified && !globalVars.insider_confronted",
+              "delayMs": 3000,
+              "onceOnly": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "press_terminal_ambush",
+              "disableClose": true
             }
           ]
         }
@@ -4250,9 +4387,9 @@ ops_escrow_bed4 = [
           "name": "Ransomware Incorporated Proposal",
           "takeable": false,
           "readable": true,
-          "text": "ZERO DAY SYNDICATE -- AFFILIATE PROGRAMME\n\nTarget: St. Catherine's Regional Medical Centre\nOperator: Ghost (Ransomware Incorporated)\nAttack vector: ProFTPD 1.3.3c source backdoor (in the appliance firmware since 2010; vendor support ended 2019)\n\nRansom: £150,000 (payable in Bitcoin at the prevailing rate)\nSyndicate cut: 30%\nOperator cut: 70%\n\nNOTE: Hospital has deferred replacing the backup appliance. Backdoor confirmed present. Success probability: 94%.",
+          "text": "ZERO DAY SYNDICATE -- AFFILIATE PROGRAMME\n\nTarget: St. Catherine's Regional Medical Centre\nOperator: Ghost (Ransomware Incorporated)\nAttack vector: ProFTPD 1.3.3c source backdoor (in the vendor's build since 2010; vendor support ended 2019)\n\nRansom: £150,000 (payable in Bitcoin at the prevailing rate)\nSyndicate cut: 30%\nOperator cut: 70%\n\nNOTE: Hospital has deferred replacing the backup appliance. Backdoor confirmed present. Success probability: 94%.",
           "observations": "A printed briefing document -- someone was feeding ENTROPY information about the hospital's vulnerabilities",
-          "onRead": { "setVariable": { "insider_evidence_partial": true } },
+          "onRead": { "setVariable": { "insider_evidence_partial": true, "zds_proposal_read": true } },
           "puzzle_graph_role": "clue",
           "puzzle_graph_aim": "unmask_inside_asset",
           "puzzle_graph_reveals": "an_entropy_affiliate_is_embedded_in_hospital_staff"
@@ -4679,9 +4816,9 @@ ops_escrow_bed4 = [
 <%# Exchanges (office_life/PLAN.md 6): read in order, the first unheard one whose gates hold
     plays when the pair meet with the first line's speaker in earshot (Hodan for burned and cleared, Ernesto for the paper night). The knots are in her ink. %>
           "exchanges": [
-            { "with": "ernesto_bautista", "knot": "night_watch_burned", "requireGlobal": { "cover_burned": true, "night_staff_attacked": false, "gary_ko": false, "dr_kim_ko": false, "patient_bed4_deceased": false } },
-            { "with": "ernesto_bautista", "knot": "night_watch_cleared", "requireGlobal": { "cover_restored": true, "heard_night_watch_burned": true, "attacked_guard": false, "guard_knocked_out": false, "night_staff_attacked": false, "gary_ko": false, "dr_kim_ko": false, "patient_bed4_deceased": false, "insider_asset_arrested": false, "night_security_supervisor_ko": false, "insider_asset_escaped": false, "insider_ambushed": false } },
-            { "with": "ernesto_bautista", "knot": "night_watch_paper", "requireGlobal": { "night_staff_attacked": false, "patient_bed4_deceased": false } }
+            { "with": "ernesto_bautista", "knot": "night_watch_burned", "requireGlobal": { "hodan_bedpack_walked": false, "cover_burned": true, "night_staff_attacked": false, "gary_ko": false, "dr_kim_ko": false, "patient_bed4_deceased": false } },
+            { "with": "ernesto_bautista", "knot": "night_watch_cleared", "requireGlobal": { "hodan_bedpack_walked": false, "cover_restored": true, "heard_night_watch_burned": true, "attacked_guard": false, "guard_knocked_out": false, "night_staff_attacked": false, "gary_ko": false, "dr_kim_ko": false, "patient_bed4_deceased": false, "insider_asset_arrested": false, "night_security_supervisor_ko": false, "insider_asset_escaped": false, "insider_ambushed": false } },
+            { "with": "ernesto_bautista", "knot": "night_watch_paper", "requireGlobal": { "hodan_bedpack_walked": false, "night_staff_attacked": false, "patient_bed4_deceased": false } }
           ],
           "needs": {
             "caffeine": { "initial": 65, "decayPerMin": 5, "urgentAt": 35, "jitterPct": 10 },
@@ -4691,7 +4828,10 @@ ops_escrow_bed4 = [
             { "eventPattern": "npc_use_started:staff_boiler", "condition": "data.npcId === 'ernesto_bautista'", "needs": { "set": { "caffeine": 20 } } },
             { "eventPattern": "npc_use_started:staff_cooler", "condition": "data.npcId === 'ernesto_bautista'", "needs": { "set": { "thirst": 20 } } },
 <%# m8 (REVIEW_STAGE5_R1): the one moment the room's people work against the scene. Hodan sits at the clerk's desk; a one-off line when the laptop is taken. Event name is the item type. 37 characters, under the 40 bubble limit. %>
-            { "eventPattern": "item_picked_up:workstation", "condition": "data.itemId === 'ward_clerk_laptop' && !globalVars.night_staff_attacked && !globalVars.hodan_warsame_ko", "onceOnly": true, "bark": "Clerk'll want that back. Just saying.", "barkDelay": 800 }
+            { "eventPattern": "item_picked_up:workstation", "condition": "data.itemId === 'ward_clerk_laptop' && !globalVars.night_staff_attacked && !globalVars.hodan_warsame_ko", "onceOnly": true, "bark": "Clerk'll want that back. Just saying.", "barkDelay": 800 },
+<%# D74 (appended, indexes 3 and 4): once the bed-pack Hodan has walked onto the ward, this one is the same person off-screen. %>
+            { "_comment": "She is the bed-pack Hodan now: hidden when the walk starts.", "eventPattern": "global_variable_changed:hodan_bedpack_walked", "condition": "value === true", "onceOnly": true, "setVisible": false },
+            { "_comment": "Reload or unloaded staff room: hidden on the next entry once the walk has happened.", "eventPattern": "room_entered:staff_room", "condition": "globalVars.hodan_bedpack_walked === true", "onceOnly": true, "setVisible": false }
           ],
           "observations": "The night domestic. A radio clipped to her tabard and a bed list written on the back of something else."
         }
@@ -5059,13 +5199,14 @@ ops_escrow_bed4 = [
                     "patient_bed4_deceased", "exposed_hospital", "ghost_deal_accepted",
                     "insider_asset_arrested", "insider_asset_escaped",
                     "ghost_deal_refused", "gary_protected", "patient_assaulted", "receptionist_ko",
-                    "ward_nurse_ko", "raval_ko", "gary_ko", "dr_kim_ko", "reeves_fate"],
+                    "ward_nurse_ko", "raval_ko", "gary_ko", "dr_kim_ko", "reeves_fate", "lore_zds_invoice_found", "whitehat_survey_found"],
 
   "globalVariables": {
     "player_name": "Agent 0x00",
 <%# Office life (office_life/PLAN.md 7): the night staff's KO and attack globals. %>
     "ernesto_bautista_ko": false,
     "hodan_warsame_ko": false,
+    "hodan_bedpack_walked": false,
     "night_staff_attacked": false,
     "it_copier_page_shown": false,
     "heard_night_watch_burned": false,
@@ -5168,6 +5309,8 @@ ops_escrow_bed4 = [
     "lore_cryptosecure_found": false,
     "lore_ghosts_manifesto_found": false,
     "lore_zds_invoice_found": false,
+    "whitehat_survey_found": false,
+    "zds_proposal_read": false,
     "board_coverup_email_found": false,
 
     "pin_attempts": 0,

@@ -676,3 +676,119 @@ class BigCharacterImportTest(unittest.TestCase):
         self.assertEqual(args.anim_map, {"idle-long": "breathing-idle"})
         self.assertEqual(args.anim_alias, {"falling-back-death": "taking-punch"})
         self.assertEqual(args.canvas, "auto")
+
+
+# ------------------------------------------------------------ --idle-from-rotations
+class IdleFromRotationsTest(unittest.TestCase):
+    """--idle-from-rotations: the state's own 8 rotations become one-frame breathing-idle."""
+
+    def state(self, tmp, n=8):
+        rot = Path(tmp) / "state" / "rotations"
+        rot.mkdir(parents=True)
+        for i, d in enumerate(COMPASS[:n]):
+            a = figure_frame(CLEAR)
+            a[8, 8] = (i * 20, 10, 10, 255)  # a per-direction marker pixel
+            Image.fromarray(a, "RGBA").save(rot / f"{d}.png")
+        return rot.parent
+
+    def test_idle_frames_are_the_rotations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self.state(tmp)
+            root = Path(tmp) / "export"
+            (root / "animations").mkdir(parents=True)
+            pixellab_pipeline.take_frames_from_state(root, src, {"id": "x" * 36},
+                                                     "breathing-idle", "idle")
+            for d in COMPASS:
+                frame = root / "animations" / "breathing-idle" / d / "frame_000.png"
+                self.assertEqual(frame.read_bytes(), (src / "rotations" / f"{d}.png").read_bytes(), d)
+            self.assertEqual(len(list((root / "animations" / "breathing-idle").rglob("*.png"))), 8)
+
+    def test_missing_direction_exits_and_leaves_no_idle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self.state(tmp, n=5)
+            root = Path(tmp) / "export"
+            with self.assertRaises(SystemExit):
+                pixellab_pipeline.take_frames_from_state(root, src, {"id": "x" * 36},
+                                                         "breathing-idle", "idle")
+            self.assertFalse((root / "animations" / "breathing-idle").exists())
+
+    def test_flag_is_remembered_from_the_manifest(self):
+        manifest = {"bp": {"character_id": "c" * 36, "idle_from_rotations": True}}
+        a = argparse.Namespace(target="bp", key=None, pose_from=None, idle_from=None,
+                               sit_from=None, white_threshold=None)
+        apply_stored_import_settings(a, manifest)
+        self.assertTrue(a.idle_from_rotations)
+        b = argparse.Namespace(target="bp", key=None, pose_from=None, idle_from=None,
+                               sit_from=None, white_threshold=None, idle_from_rotations=False)
+        apply_stored_import_settings(b, {"bp": {"character_id": "c" * 36}})
+        self.assertFalse(b.idle_from_rotations)
+
+
+# ------------------------------------------------------------ --anim-crop and the idle-source clash
+class AnimCropTest(unittest.TestCase):
+    """--anim-crop: oversize frames of a mapped animation are centre-cropped (never scaled) to the cell."""
+
+    def export(self, tmp, size=148, mark=(70, 70)):
+        strip = Path(tmp) / "animations" / "breathing-idle" / "west"
+        strip.mkdir(parents=True)
+        for i in range(2):
+            a = np.zeros((size, size, 4), np.uint8)
+            a[mark[1] + i, mark[0]] = (200, 10, 10, 255)  # one drawn pixel, in the middle
+            Image.fromarray(a, "RGBA").save(strip / f"frame_{i:03d}.png")
+        return Path(tmp), strip
+
+    def test_centre_crop_without_scaling(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, strip = self.export(tmp)
+            self.assertEqual(pixellab_pipeline.crop_oversize_frames(root, {"breathing-idle": {"cell": 128, "shift": {}}}), 2)
+            im = np.array(Image.open(strip / "frame_000.png"))
+            self.assertEqual(im.shape, (128, 128, 4))
+            self.assertEqual(tuple(im[70 - 10, 70 - 10]), (200, 10, 10, 255))  # offset (148-128)//2 = 10
+            # idempotent: the second pass finds frames at the cell size
+            self.assertEqual(pixellab_pipeline.crop_oversize_frames(root, {"breathing-idle": {"cell": 128, "shift": {}}}), 0)
+
+    def test_shift_moves_the_window_and_a_cut_pixel_refuses(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, strip = self.export(tmp)
+            pixellab_pipeline.crop_oversize_frames(root, {"breathing-idle": {"cell": 128, "shift": {"west": [6, 0]}}})
+            im = np.array(Image.open(strip / "frame_000.png"))
+            self.assertEqual(tuple(im[60, 70 - 16]), (200, 10, 10, 255))
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _ = self.export(tmp, mark=(5, 70))  # drawn pixel outside the centred window
+            with self.assertRaises(SystemExit):
+                pixellab_pipeline.crop_oversize_frames(root, {"breathing-idle": {"cell": 128, "shift": {}}})
+
+    def test_parse_and_remember(self):
+        stored = {"breathing-idle": {"cell": 128, "shift": {"west": [6, 0]}}}
+        self.assertEqual(pixellab_pipeline.parse_anim_crop(None, None, stored), stored)
+        out = pixellab_pipeline.parse_anim_crop(["breathing-idle=120"], ["breathing-idle:east=-2,3", "breathing-idle:west=0"], stored)
+        self.assertEqual(out, {"breathing-idle": {"cell": 120, "shift": {"east": [-2, 3]}}})
+        self.assertEqual(stored["breathing-idle"]["cell"], 128)  # input not mutated
+        self.assertEqual(pixellab_pipeline.parse_anim_crop(["breathing-idle="], None, stored), {})
+        with self.assertRaises(SystemExit):
+            pixellab_pipeline.parse_anim_crop(None, ["walk:west=1"], None)
+
+    def test_stored_crop_comes_back_on_a_reimport(self):
+        manifest = {"d": {"character_id": "c" * 36, "anim_crop": {"breathing-idle": {"cell": 128, "shift": {"west": [6, 0]}}}}}
+        a = argparse.Namespace(target="d", key=None, pose_from=None, idle_from=None, sit_from=None, white_threshold=None)
+        apply_stored_import_settings(a, manifest)
+        self.assertEqual(a.anim_crop["breathing-idle"]["shift"], {"west": [6, 0]})
+
+
+class IdleSourceClashTest(unittest.TestCase):
+    def args(self, **kw):
+        base = dict(target="d", key=None, pose_from=None, idle_from=None, sit_from=None, white_threshold=None)
+        return argparse.Namespace(**{**base, **kw})
+
+    def test_idle_source_and_a_map_onto_breathing_idle_refuse(self):
+        for kw in ({"idle_from_rotations": True}, {"idle_from": "x" * 36}):
+            manifest = {"d": {"character_id": "c" * 36, "anim_map": {"v3:idle": "breathing-idle"}}}
+            with self.assertRaises(SystemExit, msg=str(kw)):
+                apply_stored_import_settings(self.args(**kw), manifest)
+        # on the command line too, for a character with no stored entry
+        with self.assertRaises(SystemExit):
+            apply_stored_import_settings(self.args(anim_map=["v3:idle=breathing-idle"], idle_from_rotations=True), {})
+
+    def test_a_map_onto_another_name_is_fine_with_an_idle_source(self):
+        manifest = {"d": {"character_id": "c" * 36, "anim_map": {"attack-left": "cross-punch"}, "idle_from_rotations": True}}
+        apply_stored_import_settings(self.args(), manifest)

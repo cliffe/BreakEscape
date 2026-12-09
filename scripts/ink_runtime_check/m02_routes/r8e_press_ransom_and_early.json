@@ -1,5 +1,5 @@
 {
- "globals": { "backdoor_fully_exploited": true, "ransom_decision_made": true, "paid_ransom": true, "ward_recovering": true, "restore_aftermath_shown": true },
+ "globals": { "backdoor_fully_exploited": true, "flag_proftpd_submitted": true, "ransom_decision_made": true, "paid_ransom": true, "ward_recovering": true, "restore_aftermath_shown": true },
  "steps": [
   { "note": "Ransom paid: Bay B line only." },
   { "talk": "press", "picks": ["step away"] },

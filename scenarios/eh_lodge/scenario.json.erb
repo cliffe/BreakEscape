@@ -3325,6 +3325,7 @@
           "id": "ded_l_manifest_dim",
           "displayName": "The shadow of Dagon",
           "npcType": "person",
+          "unlockableAvatar": false,
           "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
           "spriteSheet": "dagon",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
@@ -3333,6 +3334,7 @@
           "globalVarOnKO": "lodge_dreamer_down",
           "spriteStyle": { "alpha": 0.5, "glow": "#4fbf9a", "glowStrength": 1.5, "flicker": true },
           "behavior": {
+            "immovable": true,
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": 5, "maxHP": 45, "startHP": 30, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %><% if solved_wave %>,
@@ -3344,6 +3346,7 @@
           "id": "ded_l_manifest_waking",
           "displayName": "Dagon",
           "npcType": "person",
+          "unlockableAvatar": false,
           "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
           "spriteSheet": "dagon",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
@@ -3352,6 +3355,7 @@
           "globalVarOnKO": "lodge_dreamer_down",
           "spriteStyle": { "alpha": 0.7, "glow": "#4fbf9a", "glowStrength": 2 },
           "behavior": {
+            "immovable": true,
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
@@ -3363,6 +3367,7 @@
           "id": "ded_l_manifest_risen",
           "displayName": "Dagon of the Deep",
           "npcType": "person",
+          "unlockableAvatar": false,
           "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
           "spriteSheet": "dagon",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
@@ -3371,6 +3376,7 @@
           "globalVarOnKO": "lodge_dreamer_down",
           "spriteStyle": { "alpha": 0.9, "glow": "#4fbf9a", "glowStrength": 3 },
           "behavior": {
+            "immovable": true,
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": 140, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
@@ -3382,6 +3388,7 @@
           "id": "ded_l_manifest_stands",
           "displayName": "Father Dagon",
           "npcType": "person",
+          "unlockableAvatar": false,
           "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
           "spriteSheet": "dagon",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
@@ -3390,6 +3397,7 @@
           "globalVarOnKO": "lodge_dreamer_down",
           "spriteStyle": { "glow": "#4fbf9a", "glowStrength": 4 },
           "behavior": {
+            "immovable": true,
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_stands_damage %>, "maxHP": <%= fb_stands_hp %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
@@ -3404,13 +3412,14 @@
           "id": "ded_l_manifest_fed",
           "displayName": "<%= fed_name %>",
           "npcType": "person",
+          "unlockableAvatar": false,
           "position": { "x": <%= dagon_post['x'] %>, "y": <%= dagon_post['y'] %> },
           "spriteSheet": "dagon",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "fed",
           "spriteStyle": { "glow": "#4fbf9a", "glowStrength": 4, "flicker": true },
-          "behavior": { "initiallyHidden": true },
+          "behavior": { "initiallyHidden": true, "immovable": true },
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:lodge_fed_speaks",
