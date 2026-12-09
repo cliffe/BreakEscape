@@ -17,7 +17,8 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { reachY, reachX } from '../../public/break_escape/js/systems/interaction-reach.js';
+import { reachY, reachX, seatedNpcReachDistSq, npcTalkBlocked } from '../../public/break_escape/js/systems/interaction-reach.js';
+import { npcReachDistSq } from '../../public/break_escape/js/systems/npc-reach.js';
 import { objectStandPoint } from '../../public/break_escape/js/systems/tap-pick.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -183,7 +184,7 @@ test('objectStandPoint: without reachX/reachY deps an object is judged by its po
 test('test bridge: state.js and index.js measure y with reachY wherever they measure x with reachX', () => {
     const state = readFileSync(join(js, 'systems/test-bridge/state.js'), 'utf8');
     const index = readFileSync(join(js, 'systems/test-bridge/index.js'), 'utf8');
-    assert.match(state, /import \{ reachX, reachY, aimX, TALL_PROP_PX \} from '\.\.\/interaction-reach\.js'/);
+    assert.match(state, /import \{ reachX, reachY, aimX, TALL_PROP_PX, seatedNpcReachDistSq, npcTalkBlocked \} from '\.\.\/interaction-reach\.js'/);
     assert.match(index, /import \{ reachX, reachY \} from '\.\.\/interaction-reach\.js'/);
     assert.match(state, /const ry = reachY\(sprite, py\);[\s\S]{0,80}const d = dist\(px, py, rx, ry\);/, 'describeObject');
     assert.match(state, /const ty = target \? reachY\(target, sy\) : targetY;/, 'solveStandingPointWhere');
@@ -213,7 +214,7 @@ test('engine: the range checks and the E key measure y with reachY, the facing a
 // ---------------------------------------------------------------------------
 const stateStubs = {
     './input.js': 'export const isWorldPointOnScreen = () => true; export const getCanvas = () => null;',
-    '../npc-reach.js': 'export const staticNpcBodyDistSq = () => 0;',
+    '../npc-reach.js': readFileSync(join(js, 'systems/npc-reach.js'), 'utf8'),   // import-free: the real measure
     '../interaction-walls.js': 'export const interactionLineClear = () => true; export const wallClearFrom = () => true; export const sameRoomFrom = () => true; export const playerFeet = (p) => p;',
     '../interaction-reach.js': readFileSync(join(js, 'systems/interaction-reach.js'), 'utf8'),
     '../doors.js': 'export const calculateDoorPositionsForRoom = () => [];',
@@ -226,7 +227,7 @@ for (const [spec, body] of Object.entries(stateStubs)) {
     if (stateSrc === before) throw new Error(`import specifier not found to stub: ${spec}`);
 }
 writeFileSync(join(dir, 'bridge-state.mjs'), stateSrc);
-const { solveStandingPoint } = await import(pathToFileURL(join(dir, 'bridge-state.mjs')).href);
+const { solveStandingPoint, describeNPC } = await import(pathToFileURL(join(dir, 'bridge-state.mjs')).href);
 
 // A tall fixture: top-left (200, 20), 32 wide, 96 tall (span y 20..116). Only the cells left of
 // it and level with its lower part are walkable, 70 px or more below its top edge.
@@ -255,4 +256,70 @@ test('solveStandingPoint: the same sprite unmarked is approached from beside its
     const p = solveStandingPoint(t.x, t.y, 170, 200, { x: 0, y: 0 }, t);
     assert.ok(p && p.y >= 90 && p.x < 190, `chose ${p && p.x},${p && p.y}`);
     delete window.pathfindingManager;
+});
+
+// ---------------------------------------------------------------------------
+// describeNPC reports the measure the game talks with (plan: npc-talk-reach, part 1): static NPCs to their
+// body, seated ones from their seat, and a talkable flag for the talk icon. Exported, so no scanNearby stub.
+// ---------------------------------------------------------------------------
+const playerAt = (x, y) => ({ x, y, body: { center: { x, y: y + 31 } } });
+const gameMeasure = (player, sprite) => Math.sqrt(seatedNpcReachDistSq(player, sprite, npcReachDistSq(player, sprite,
+    (sprite.x - player.x) ** 2 + (sprite.y - player.y) ** 2)));
+function describeWith(sprite, player, { hostile = false, ko = false, walkingOut = false } = {}) {
+    window.player = player;
+    window.npcManager = undefined;
+    window.npcHostileSystem = { isNPCHostile: () => hostile, isNPCKO: () => ko };
+    window.npcBehaviorManager = window.npcBehaviorManager || {};
+    window.npcBehaviorManager.isWalkingOut = () => walkingOut;
+    const m = { x: player.x, y: player.y };
+    return describeNPC(sprite, 'r1', player.x, player.y, m.x, m.y);
+}
+const seatedNpc = () => {
+    // she sits at the foot point (300, 350); her sprite centre is (300, 300)
+    const chair = { x: 290, y: 330, width: 20, height: 20, active: true };
+    window.npcBehaviorManager = { getBehavior: () => ({ _seat: { chair, seat: { places: [[10, 0]] }, place: 0 } }) };
+    return { x: 300, y: 300, npcId: 'seated', _isNPC: true };
+};
+
+test('describeNPC: a seated NPC reports the seat measure, the one the talk uses (fails on main)', () => {
+    const sprite = seatedNpc();
+    const player = playerAt(300, 360);   // 60 from her centre, 10 from her seat foot
+    const d = describeWith(sprite, player);
+    assert.ok(Math.abs(d.distance - gameMeasure(player, sprite)) < 0.51, `${d.distance} vs the game's ${gameMeasure(player, sprite)}`);
+    assert.ok(d.distance <= 32 && d.inRange && d.talkable, 'in reach from the seat side, so talkable');
+    window.npcBehaviorManager = {};
+});
+
+test('describeNPC: a static NPC reports the body-edge measure', () => {
+    const sprite = { x: 300, y: 300, npcId: 'bed', _isNPC: true, _staticNpc: true, body: { x: 280, y: 290, width: 40, height: 60 } };
+    const player = playerAt(300, 336);   // feet at y 367: 17 below the body, 67 from her centre
+    const d = describeWith(sprite, player);
+    assert.ok(Math.abs(d.distance - gameMeasure(player, sprite)) < 0.51 && d.distance < 32, `${d.distance}`);
+    assert.equal(d.talkable, true);
+});
+
+test('describeNPC: hostile and walking-out NPCs in range are not talkable; a KO\'d one is not in range', () => {
+    const sprite = { x: 300, y: 300, npcId: 'plain', _isNPC: true };
+    const player = playerAt(300, 325);
+    assert.equal(describeWith(sprite, player).talkable, true);
+    assert.equal(describeWith(sprite, player, { hostile: true }).talkable, false);
+    assert.equal(describeWith(sprite, player, { walkingOut: true }).talkable, false);
+    const ko = describeWith(sprite, player, { hostile: true, ko: true });
+    assert.equal(ko.inRange, false);
+    assert.equal(ko.talkable, false);
+    window.npcHostileSystem = undefined; window.npcBehaviorManager = {};
+    assert.equal(npcTalkBlocked({ npcId: 'x' }), false, 'no system: not blocked');
+});
+
+test('describeNPC: a tall-atlas NPC (_reachDy 25) is measured to her shifted centre, and talkable follows it (R2 m5)', () => {
+    const sprite = { x: 300, y: 300, npcId: 'tall', _isNPC: true, _reachDy: 25 };
+    const below = playerAt(300, 345);   // 45 from the raw centre, 20 from the shifted one
+    const d = describeWith(sprite, below);
+    assert.ok(Math.abs(d.distance - 20) < 0.51 && Math.abs(d.distance - gameMeasure(below, sprite)) < 0.51, `${d.distance}`);
+    assert.equal(d.talkable, true);
+    const above = playerAt(300, 268);   // 32 from the raw centre, 57 from the shifted one
+    const u = describeWith(sprite, above);
+    assert.ok(u.distance > 50, `${u.distance}`);
+    assert.equal(u.talkable, false);
+    assert.equal(describeWith({ ...sprite, _reachDy: 0 }, above).talkable, true, 'an 80px atlas keeps the plain centre');
 });

@@ -325,6 +325,7 @@ export function findClearStandPoint(target, player, pfm, range, opts = {}) {
             if (seen.has(key)) continue;
             seen.add(key);
             if (reachOf(c) > maxReach) continue;
+            if (opts.accept && !opts.accept(c)) continue;   // a caller's own test (the retry wants a clear straight line from the feet)
             if (!wallClearFrom({ x: c.x, y: c.y, half: feet.half }, target, { room, occ: opts.occ })) continue;
             const walk = Math.hypot(c.x - feet.x, c.y - feet.y);
             if (walk < bestWalk) { best = { x: c.x, y: c.y }; bestWalk = walk; }

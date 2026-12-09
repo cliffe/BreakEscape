@@ -206,3 +206,50 @@ test('player.js (R3 m2): the stall watch gets the walk speed from MOVEMENT_SPEED
     assert.equal(Number(consts.match(/export const MOVEMENT_SPEED\s*=\s*(\d+)/)?.[1]), DIRECT_WALK_SPEED,
         'the helper default (used by tests only) matches MOVEMENT_SPEED');
 });
+
+// ── the tight arrival (movePlayerToPoint opts.arrival, R2 m1 and m2) ──
+const { walkNoProgressArrived } = await import(pathToFileURL(join(dir, 'pd.mjs')).href);
+
+/** A straight walk at 150px/s, re-aimed every frame, ending by movePlayerToPoint's rule at `arrival` plus the no-progress stop. */
+function simWalk(fps, arrival, target = 100, withStop = true) {
+    const step = 150 / fps;
+    let x = 0, prev = { target: null, distSq: Infinity };
+    for (let i = 0; i < 400; i++) {
+        const dx = target - x, distSq = dx * dx;
+        const closing = prev.target !== target || distSq < prev.distSq;
+        prev = { target, distSq };
+        let arrived = distSq < arrival * arrival;
+        if (!arrived && withStop && walkNoProgressArrived({ arrival, threshold: 8, closing, moreWaypoints: false, distSq })) arrived = true;
+        if (arrived) return { frames: i, end: Math.abs(dx) };
+        x += Math.sign(dx) * step;      // the physics step, no clamp: it can overshoot
+    }
+    return null;
+}
+
+test('a 2px arrival at 20 fps (7.5px a frame) overshoots for ever on the plain rule and ends with the no-progress stop', () => {
+    assert.equal(simWalk(20, 2, 100, false), null, 'the plain 2px rule jitters');
+    const r = simWalk(20, 2);
+    assert.ok(r && r.end < 8, JSON.stringify(r));
+});
+
+test('the 2px arrival at 60 fps ends by its own radius, the stop never fires early', () => {
+    const r = simWalk(60, 2);
+    assert.ok(r && r.end < 2, JSON.stringify(r));
+});
+
+test('walkNoProgressArrived: only a tight arrival, only the final target, only inside the normal radius', () => {
+    const base = { arrival: 2, threshold: 8, closing: false, moreWaypoints: false, distSq: 25 };
+    assert.equal(walkNoProgressArrived(base), true);
+    assert.equal(walkNoProgressArrived({ ...base, arrival: 8 }), false, 'the normal arrival has its own rule');
+    assert.equal(walkNoProgressArrived({ ...base, closing: true }), false);
+    assert.equal(walkNoProgressArrived({ ...base, moreWaypoints: true }), false);
+    assert.equal(walkNoProgressArrived({ ...base, distSq: 64 }), false, 'at 8px or more it is still walking');
+});
+
+test('movePlayerToPoint: a stall replan keeps the walk\'s arrival, a fresh walk sets it, and the stop is wired into the frame', () => {
+    const src = readFileSync(join(js, 'core/player.js'), 'utf8');
+    assert.match(src, /if \(!replan\) walkArrival = opts\?\.arrival > 0 \? Math\.min\(opts\.arrival, ARRIVAL_THRESHOLD\) : ARRIVAL_THRESHOLD;/);
+    assert.ok(!/^\s*walkArrival = opts/m.test(src), 'no unconditional reset of walkArrival from opts');
+    assert.match(src, /walkNoProgressArrived\(\{ arrival: walkArrival, threshold: ARRIVAL_THRESHOLD, closing,/);
+    assert.match(src, /movePlayerToPoint\(goal\.x, goal\.y, \{ avoidNpcs: !!playerLosOpts\?\.avoidNpcs, replan: true \}\)/);
+});

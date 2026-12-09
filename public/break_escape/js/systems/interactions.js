@@ -27,7 +27,7 @@ import { shouldExamine, startExamine } from './examine.js';
 import { showPastTalkingToast } from './combat-input.js';
 import { shouldConsumeOnInteract, useConsumable } from './consumables.js';
 import { interactionLineClear } from './interaction-walls.js';
-import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachDistSq } from './interaction-reach.js';
+import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachDistSq, npcTalkBlocked } from './interaction-reach.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { escapeHtml } from '../utils/escape-html.js';
 import { hasMinigameStarter, startRegisteredMinigame } from './minigame-registry.js';
@@ -400,8 +400,10 @@ export function checkObjectInteractions() {
                     return;
                 }
 
-                // Check if NPC is hostile - don't show talk icon if so
-                const isNPCHostile = sprite.npcId && window.npcHostileSystem && window.npcHostileSystem.isNPCHostile(sprite.npcId);
+                // No talk icon over a person a talk is refused for: a hostile one (a tap punches) or one walking out
+                // (npcTalkBlocked). The highlight stays; only the icon is held back, so the icon shows exactly when
+                // tryInteractWithNPC would open a talk.
+                const blocked = npcTalkBlocked(sprite);
 
                 // Use simple radial distance from player centre (matches visual highlight zone)
                 // (static-sprite NPCs also measure to their collision body, npc-reach.js)
@@ -416,23 +418,23 @@ export function checkObjectInteractions() {
                         if (!sprite.interactionIndicator) {
                             addInteractionIndicator(sprite);
                         }
-                        // Show talk icon only if NPC is NOT hostile
-                        if (sprite.interactionIndicator && !isNPCHostile) {
+                        // Show the talk icon only if a talk would open (not hostile, not walking out)
+                        if (sprite.interactionIndicator && !blocked) {
                             sprite.interactionIndicator.setVisible(true);
                             sprite.talkIconVisible = true;
-                        } else if (sprite.interactionIndicator && isNPCHostile) {
+                        } else if (sprite.interactionIndicator && blocked) {
                             sprite.interactionIndicator.setVisible(false);
                             sprite.talkIconVisible = false;
                         }
-                    } else if (sprite.interactionIndicator && !sprite.talkIconVisible && !isNPCHostile) {
+                    } else if (sprite.interactionIndicator && !sprite.talkIconVisible && !blocked) {
                         // Update position of talk icon to stay pixel-perfect on NPC
                         const iconX = Math.round(sprite.x + 5);
                         const iconY = Math.round(sprite.y - 38 - overheadLift(sprite)); // taller than 80px: icon rides the head
                         sprite.interactionIndicator.setPosition(iconX, iconY);
                         sprite.interactionIndicator.setVisible(true);
                         sprite.talkIconVisible = true;
-                    } else if (isNPCHostile && sprite.interactionIndicator && sprite.talkIconVisible) {
-                        // Hide icon if NPC became hostile
+                    } else if (blocked && sprite.interactionIndicator && sprite.talkIconVisible) {
+                        // Hide the icon if a talk became refused (hostile or walking out)
                         sprite.interactionIndicator.setVisible(false);
                         sprite.talkIconVisible = false;
                     }
@@ -2496,6 +2498,10 @@ export function tryInteractWithNPC(npcSprite) {
     if (!player) {
         return false;
     }
+
+    // A person walking out (systems/npc-walk.js) is leaving: no talk, and no claim of one (a hostile one still gets the punch below). Every caller is the
+    // player's own tap, pick or E (game.js, this file, the bench wrapper), so no scripted start is affected.
+    if (npcSprite.npcId && !window.npcHostileSystem?.isNPCHostile?.(npcSprite.npcId) && window.npcBehaviorManager?.isWalkingOut?.(npcSprite.npcId)) return false;
 
     // Check if NPC is within interaction range of the player
     const distanceSq = seatedNpcReachDistSq(player, npcSprite, npcReachDistSq(player, npcSprite, getInteractionDistance(player, npcSprite.x, npcSprite.y)));

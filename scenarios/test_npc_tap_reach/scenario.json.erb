@@ -1,0 +1,346 @@
+{
+  "scenario_id": "test_npc_tap_reach",
+  "scenario_name": "Test: NPC tap reach",
+  "scenario_brief": "Engine test for tap-to-talk reach (npcStandPoint, inReachWhileMoving, the one retry step). Not a mission. Floor room: four NPCs on open floor at different cell phases (one a tall 128px atlas), a nook NPC boxed in by desks with the only free cell about 26px south, and a counter NPC with free sides. Control room: a control NPC with desks three deep in front (no walkable cell within 32px, tapping must say it cannot reach) and a hostile NPC behind a counter (no talk). Seated room: two NPCs at a desk footprint. Tap each from the south at any distance: every NPC except the control and the hostile one should open a chat.",
+  "endGoal": "Engine test only.",
+  "startRoom": "reach_floor",
+  "startPosition": {
+    "x": 8,
+    "y": 8
+  },
+  "npcWindupMs": 700,
+  "rooms": {
+    "reach_floor": {
+      "type": "room_lodge_undercroft",
+      "door_sign": "Open floor",
+      "connections": {
+        "east": "reach_control"
+      },
+      "npcs": [
+        {
+          "id": "open_ruth",
+          "displayName": "Ruth Open",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 4
+          },
+          "spriteSheet": "ruth_adeyemi",
+          "storyPath": "scenarios/test_npc_tap_reach/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "_comment": "Open floor, feet on a cell centre"
+        },
+        {
+          "id": "open_tomasz",
+          "displayName": "Tomasz Open",
+          "npcType": "person",
+          "position": {
+            "x": 4.3,
+            "y": 4
+          },
+          "spriteSheet": "tomasz",
+          "storyPath": "scenarios/test_npc_tap_reach/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "_comment": "Open floor, feet off a cell centre"
+        },
+        {
+          "id": "open_office",
+          "displayName": "Office Open",
+          "npcType": "person",
+          "position": {
+            "x": 6.6,
+            "y": 4
+          },
+          "spriteSheet": "male_office_worker_v2",
+          "storyPath": "scenarios/test_npc_tap_reach/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "_comment": "Open floor, third phase"
+        },
+        {
+          "id": "tall_dagon",
+          "displayName": "Dagon Tall",
+          "npcType": "person",
+          "position": {
+            "x": 8.9,
+            "y": 4
+          },
+          "spriteSheet": "dagon",
+          "storyPath": "scenarios/test_npc_tap_reach/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "_comment": "Tall 128px atlas, open floor"
+        },
+        {
+          "id": "nook_woman",
+          "displayName": "Nook Woman",
+          "npcType": "person",
+          "position": {
+            "x": 12.5,
+            "y": 4
+          },
+          "spriteSheet": "female_office_worker_v2",
+          "storyPath": "scenarios/test_npc_tap_reach/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "_comment": "Boxed in by desks on 3 sides plus one in front; the only free cell is about 26px south"
+        },
+        {
+          "id": "counter_sarah",
+          "displayName": "Counter Sarah",
+          "npcType": "person",
+          "position": {
+            "x": 17,
+            "y": 4
+          },
+          "spriteSheet": "ruth_adeyemi",
+          "storyPath": "scenarios/test_npc_tap_reach/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "_comment": "Counter in front, free cells to either side"
+        }
+      ],
+      "objects": [
+        {
+          "type": "table",
+          "name": "Nook back",
+          "position": {
+            "x": 11.28125,
+            "y": 2.5625
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "name": "Nook west",
+          "position": {
+            "x": 10.0,
+            "y": 2.9375
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "name": "Nook east",
+          "position": {
+            "x": 12.5625,
+            "y": 2.9375
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "name": "Nook front 1",
+          "position": {
+            "x": 11.28125,
+            "y": 3.4375
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "name": "Counter",
+          "position": {
+            "x": 15.78125,
+            "y": 3.375
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        }
+      ]
+    },
+    "reach_control": {
+      "type": "room_lodge_undercroft",
+      "door_sign": "Control",
+      "connections": {
+        "west": "reach_floor",
+        "south": "reach_seated"
+      },
+      "npcs": [
+        {
+          "id": "control_guard",
+          "displayName": "Control Guard",
+          "npcType": "person",
+          "position": {
+            "x": 12.5,
+            "y": 4
+          },
+          "spriteSheet": "male_security_guard_v2",
+          "storyPath": "scenarios/test_npc_tap_reach/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "_comment": "Boxed in two or three desks deep in front: no walkable cell within 32px. Must say Cant reach"
+        },
+        {
+          "id": "hostile_guard",
+          "displayName": "Hostile Guard",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "spriteSheet": "ama_owusu",
+          "storyPath": "scenarios/test_npc_tap_reach/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": {
+              "startHostile": true,
+              "leash": true,
+              "chaseRange": 4,
+              "aggroDistance": 8
+            }
+          },
+          "_comment": "Hostile behind a counter: no talk icon, tap punches"
+        }
+      ],
+      "objects": [
+        {
+          "type": "table",
+          "name": "Control back",
+          "position": {
+            "x": 11.28125,
+            "y": 2.5625
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "name": "Control west",
+          "position": {
+            "x": 10.0,
+            "y": 2.9375
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "name": "Control east",
+          "position": {
+            "x": 12.5625,
+            "y": 2.9375
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "name": "Control front 1",
+          "position": {
+            "x": 11.28125,
+            "y": 3.4375
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "name": "Control front 2",
+          "position": {
+            "x": 11.28125,
+            "y": 3.75
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "name": "Control front 3",
+          "position": {
+            "x": 11.28125,
+            "y": 4.03125
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "name": "Hostile counter",
+          "position": {
+            "x": 2.78125,
+            "y": 3.375
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "name": "Control back 2",
+          "position": {
+            "x": 11.28125,
+            "y": 2.25
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        },
+        {
+          "type": "table",
+          "name": "Control back 3",
+          "position": {
+            "x": 11.28125,
+            "y": 1.9375
+          },
+          "takeable": false,
+          "sprite": "desk1",
+          "tableItems": []
+        }
+      ]
+    },
+    "reach_seated": {
+      "type": "room_se_engagement",
+      "door_sign": "Seated",
+      "connections": {
+        "north": "reach_control"
+      },
+      "npcs": [
+        {
+          "id": "seat_fairbairn",
+          "displayName": "Gareth Fairbairn",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 8
+          },
+          "spriteSheet": "gareth_fairbairn",
+          "storyPath": "scenarios/test_npc_tap_reach/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "seated": {
+            "maxDistance": 56,
+            "chair": "exec_chair_back1"
+          },
+          "_comment": "Seated at a desk footprint"
+        },
+        {
+          "id": "seat_hacker",
+          "displayName": "Standing Hacker",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 8
+          },
+          "spriteSheet": "hacker",
+          "storyPath": "scenarios/test_npc_tap_reach/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "seated": {
+            "maxDistance": 56
+          },
+          "_comment": "No seated frames: stays standing at the desk footprint. Also the tap-pick case: her centre lies inside a free chair (exec_chair_black1_10), so the tap must walk to her, not sit"
+        }
+      ],
+      "objects": []
+    }
+  }
+}

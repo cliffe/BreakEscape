@@ -48,6 +48,15 @@ export function staticNpcBodyDistSq(player, npcSprite) {
  * @param {number} baseDistSq - the caller's usual squared distance
  */
 export function npcReachDistSq(player, npcSprite, baseDistSq) {
+    // A tall atlas (128px) has its sprite centre above its body by more than an 80px one's (31px), so the plain
+    // centre-to-centre measure stops the player ~24px short of her feet. Measure to the body-anchored centre
+    // (sprite.y + _reachDy, as the combat reach does); 80px and legacy 64px sprites have no _reachDy and keep base.
+    if (player && npcSprite && Number.isFinite(npcSprite._reachDy) && npcSprite._reachDy !== 0) {
+        const dx = npcSprite.x - player.x, dy = npcSprite.y + npcSprite._reachDy - player.y;
+        const shifted = dx * dx + dy * dy;
+        const e = staticNpcBodyDistSq(player, npcSprite);
+        return e === null ? shifted : Math.min(shifted, e);
+    }
     const edge = staticNpcBodyDistSq(player, npcSprite);
     return edge === null ? baseDistSq : Math.min(baseDistSq, edge);
 }

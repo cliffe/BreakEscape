@@ -1,0 +1,36 @@
+{
+  "scenario": "test_npc_tap_reach",
+  "start_room": "reach_floor",
+  "nodes": [
+    {
+      "id": "reach_floor",
+      "label": "Open floor",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "reach_control",
+      "label": "Control",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "reach_seated",
+      "label": "Seated",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "reach_floor",
+      "to": "reach_control",
+      "soft": false
+    },
+    {
+      "from": "reach_control",
+      "to": "reach_seated",
+      "soft": false
+    }
+  ]
+}

@@ -57,7 +57,7 @@ const stubs = {
     './interaction-walls.js': 'export function interactionLineClear(){return true;}',
     '../utils/locked-hint.js': 'export function hintToastMs(){ return 6000; }',
     './requires-item-hint.js': 'export function requiresItemHint(d){ return "Need: " + d.requiresItem; }',
-    './interaction-reach.js': 'export function reachX(){return 0;} export function reachYSeated(){return 0;} export function directionAngle(){return 0;} export function pickInteractable(){return null;} export function seatedNpcReachDistSq(){return 0;}',
+    './interaction-reach.js': 'export function reachX(){return 0;} export function reachYSeated(){return 0;} export function directionAngle(){return 0;} export function pickInteractable(){return null;} export function seatedNpcReachDistSq(){return 0;} export function npcTalkBlocked(){return false;}',
     './minigame-registry.js': 'export function hasMinigameStarter(){return false;} export function startRegisteredMinigame(){}',
     '../utils/display-dashes.js': 'export function displayDashes(s){ return s; }',
     '../utils/escape-html.js': 'export function escapeHtml(s){ return String(s ?? ""); }',
