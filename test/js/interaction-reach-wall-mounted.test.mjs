@@ -310,3 +310,16 @@ test('describeNPC: hostile and walking-out NPCs in range are not talkable; a KO\
     window.npcHostileSystem = undefined; window.npcBehaviorManager = {};
     assert.equal(npcTalkBlocked({ npcId: 'x' }), false, 'no system: not blocked');
 });
+
+test('describeNPC: a tall-atlas NPC (_reachDy 25) is measured to her shifted centre, and talkable follows it (R2 m5)', () => {
+    const sprite = { x: 300, y: 300, npcId: 'tall', _isNPC: true, _reachDy: 25 };
+    const below = playerAt(300, 345);   // 45 from the raw centre, 20 from the shifted one
+    const d = describeWith(sprite, below);
+    assert.ok(Math.abs(d.distance - 20) < 0.51 && Math.abs(d.distance - gameMeasure(below, sprite)) < 0.51, `${d.distance}`);
+    assert.equal(d.talkable, true);
+    const above = playerAt(300, 268);   // 32 from the raw centre, 57 from the shifted one
+    const u = describeWith(sprite, above);
+    assert.ok(u.distance > 50, `${u.distance}`);
+    assert.equal(u.talkable, false);
+    assert.equal(describeWith({ ...sprite, _reachDy: 0 }, above).talkable, true, 'an 80px atlas keeps the plain centre');
+});

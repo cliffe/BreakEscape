@@ -14,7 +14,7 @@ import {
 } from '../utils/constants.js';
 import { ensureCharacterTexture } from '../systems/character-textures.js';
 import { playerTalkPath, syncScenarioPlayer } from '../utils/player-avatar.js';
-import { insertDoorwayWaypoints, directWalkStall } from '../systems/path-doorways.js';
+import { insertDoorwayWaypoints, directWalkStall, walkNoProgressArrived } from '../systems/path-doorways.js';
 import { openModalCount } from '../ui/modal-stack.js';
 
 export let player = null;
@@ -788,7 +788,8 @@ export function movePlayerToPoint(x, y, opts = null) {
     if (!replan) window.seating?.onMoveIntent(); // a static chair: hop off first
     playerLosOpts = opts?.avoidNpcs ? { avoidNpcs: true } : null;
     directWalk = { armed: false, hist: [], replanned: replan };
-    walkArrival = opts?.arrival > 0 ? Math.min(opts.arrival, ARRIVAL_THRESHOLD) : ARRIVAL_THRESHOLD;
+    // A stall replan keeps the walk's own arrival (R2 m1); a fresh walk sets it.
+    if (!replan) walkArrival = opts?.arrival > 0 ? Math.min(opts.arrival, ARRIVAL_THRESHOLD) : ARRIVAL_THRESHOLD;
     const worldBounds = gameRef.physics.world.bounds;
 
     // Ensure coordinates are within bounds
@@ -1395,6 +1396,9 @@ function updatePlayerMouseMovement() {
     // round a point or push at one it can't reach.
     const closing = waypointApproach.target !== targetPoint || distanceSq < waypointApproach.distSq;
     waypointApproach = { target: targetPoint, distSq: distanceSq };
+    // A tight arrival (opts.arrival) ends once the final target stops getting closer (R2 m2)
+    if (!arrived && walkNoProgressArrived({ arrival: walkArrival, threshold: ARRIVAL_THRESHOLD, closing,
+        moreWaypoints: playerPathIndex < playerPath.length, distSq: distanceSq })) arrived = true;
     if (arrived && playerFollowingPath && playerPathIndex < playerPath.length
         && distanceSq >= WAYPOINT_TIGHT * WAYPOINT_TIGHT && closing && player.body.blocked.none) {
         const next = playerPath[playerPathIndex];

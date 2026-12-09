@@ -669,9 +669,10 @@ export function pickInteractable(player, deps) {
 
 /**
  * Where a tap-walk to a person should aim, as a feet target. Reach to a person is measured from the player's
- * sprite centre to hers (interactions.js), so the stand is built in that frame: the point `maxOffset` from her
- * sprite centre along the line to the player. Her `_reachDy` and a 64px legacy sprite's different feet offset
- * need no term: they are already inside the measure the talk uses. The walk ends up to ARRIVAL_THRESHOLD (8px)
+ * sprite centre to hers (interactions.js), so the stand is built in that frame: the point `maxOffset` from the
+ * `npcCentre` the caller passes along the line to the player. That centre is her reach centre (sprite.y plus her
+ * `_reachDy`, game.js `npcReachCentre`), so a tall atlas's shifted centre is already in it; a 64px legacy
+ * sprite's different feet offset is inside the measure the talk uses. The walk ends up to ARRIVAL_THRESHOLD (8px)
  * short of its target, so callers pass `maxOffset` of INTERACTION_RANGE - ARRIVAL_THRESHOLD - 2 (22px) and the
  * walk can never end past the 32px talk range. The old stop-short point (24px short of a point 3px below her
  * feet) ended 27 to 35px away, so the walk lost the coin toss at the edge of range.
@@ -683,7 +684,7 @@ export function pickInteractable(player, deps) {
  * @param {object} o
  * @param {{x:number,y:number}} o.playerSprite - the player's sprite position (the reach is measured from it)
  * @param {{x:number,y:number}} [o.playerFootD] - the player's body centre minus its sprite position
- * @param {{x:number,y:number}} o.npcCentre - her sprite position
+ * @param {{x:number,y:number}} o.npcCentre - her reach centre (sprite position plus `_reachDy`)
  * @param {?{x:number,y:number,width:number,height:number}} [o.bodyRect] - her body, for a static NPC only
  * @param {number} o.maxOffset
  * @returns {{x:number,y:number}} the feet target

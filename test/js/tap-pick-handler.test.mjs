@@ -1497,6 +1497,29 @@ test('npc talk reach 1c: the only cell in reach is within 8px of the feet: the w
     assert.equal(w.state.moveOpts.arrival, 2);
 });
 
+test('npc talk reach 1b: a tall-atlas NPC (_reachDy 25) is walked to on her shifted centre, 22px out from it (R2 m5)', () => {
+    const player = { x: 100, y: 300 };
+    const dagon = npc('dagon', 100, 100, { depth: 50, _reachDy: 25 });
+    const w = world({ player, npcs: [dagon] });
+    w.tap(100, 100);
+    assert.deepEqual(w.log, ['walk:100,147'], w.log.join());   // 100 + 25 + 22; an 80px atlas would aim at 122
+    const plain = npc('plain', 100, 100, { depth: 50 });
+    const w2 = world({ player: { x: 100, y: 300 }, npcs: [plain] });
+    w2.tap(100, 100);
+    assert.deepEqual(w2.log, ['walk:100,122']);
+});
+
+test('tap pick: a seat under the tap gives way to a far NPC on her figure: the walk goes to her, no sit (seat_hacker)', () => {
+    const player = { x: 100, y: 125 };
+    const chair = sprite('chair', 90, 90, 20, 20, { depth: 10, seat: true });
+    const hacker = npc('hacker', 100, 70, { depth: 50 });
+    const w = world({ player, objects: [chair], npcs: [hacker] });
+    w.ovr.out.add('hacker');                           // she is far; the chair is in reach
+    w.tap(100, 91);                                    // her legs over the chair's top edge
+    assert.ok(!w.log.some(l => l.startsWith('sit:')), 'no sit: ' + w.log.join());
+    assert.ok(w.log.some(l => l.startsWith('walk:')), 'walks to her: ' + w.log.join());
+});
+
 test('npc talk reach 1c: with a desk in the way and no cell with a clear line, no retry step is taken', () => {
     const player = { x: 133, y: 100 };
     const graham = npc('graham', 100, 100, { depth: 50 });
