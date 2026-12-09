@@ -214,7 +214,8 @@
         "bands": [
           {
             "min": 85,
-            "headline": "Well done: you spotted the traps and knew why"
+            "headline": "Well done: you spotted the traps and knew why",
+            "zeroCapHeadline": "Every trap caught: now name what gave each one away"
           },
           {
             "min": 60,
@@ -1255,7 +1256,7 @@
             },
             {
               "eventPattern": "workstation_owner_left:player_laptop",
-              "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === '' && !globalVars.ca20_call_due",
+              "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === '' && !globalVars.ca20_laptop_offered && !globalVars.ca20_call_due",
               "setGlobal": { "ca20_laptop_offered": true },
               "onceOnly": true,
               "conversationMode": "person-chat",
