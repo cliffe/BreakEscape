@@ -1,13 +1,13 @@
 {
-  "key": "b86b0f835d46e49d0f708e41518c367c",
+  "key": "d66a0e756b7d44a47bc3fcd873d7c618",
   "npc": "narrator",
-  "text": "That left the question of whether Harriet got her cane back.",
+  "text": "You were holding Delphine's umbrella. You could give it back now, or keep it a while longer.",
   "voice": "Charon",
   "style": "The handler, recounting it later. A deep, low-octave, deadpan American voice, telling events after the fact: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
   "language": "en-US",
   "model": "gemini-3.8-flash-tts",
   "scenario": "eh_lodge",
   "source": "generate",
-  "generated": "2026-12-08",
-  "recorded_at": "2026-12-08T20:57:10Z"
+  "generated": "2026-12-09",
+  "recorded_at": "2026-12-09T13:14:28Z"
 }
