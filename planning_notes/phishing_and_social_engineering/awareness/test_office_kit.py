@@ -1260,7 +1260,8 @@ class StepAwayDefaults(unittest.TestCase):
     def test_default_window_cue_and_gate(self):
         out = ok.step_away_defaults(self.piece())
         self.assertEqual(out['timers'][0]['delayMs'], 45000)
-        bark, ask, other = out['staff']['p']['eventMappings']
+        bark, ask, other, rem = out['staff']['p']['eventMappings']
+        self.assertTrue(rem['askCue'] and rem['eventPattern'] == 'global_variable_changed:kit_x_asked')
         self.assertTrue(ask['askCue'] and ask['whenPerceivable'])
         self.assertTrue(bark['whenPerceivable'] and 'askCue' not in bark)
         self.assertNotIn('whenPerceivable', other)
@@ -1294,6 +1295,33 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertNotIn('waitUntilIdle', tail)
         self.assertEqual(tail['condition'], "globalVars.kit_z_choice === ''")
         self.assertEqual(by_id['kit_z_t_done']['startOnGlobal'], 'kit_z_asked')
+
+    def test_reminder_is_a_second_ask_cue_at_two_thirds_of_the_window_appended_last(self):
+        out = ok.step_away_defaults(self.piece())
+        maps = out['staff']['p']['eventMappings']
+        rem = maps[-1]
+        self.assertTrue(rem[ok.KEY].endswith('~reminder'))
+        self.assertEqual(rem['eventPattern'], 'global_variable_changed:kit_x_asked')
+        self.assertEqual((rem['delayMs'], rem['askCueMs']), (30000, 15000))
+        self.assertEqual(rem['askCueUntil'], 'kit_x_choice')
+        self.assertIs(rem['onceOnly'], True)
+        self.assertIs(rem['fireDuringMinigame'], True)
+        self.assertEqual(rem['condition'], "value === true && globalVars.kit_x_asked === true && globalVars.kit_x_choice === ''")
+        for k in ('bark', 'message', 'targetKnot', 'setGlobal', 'whenPerceivable'):
+            self.assertNotIn(k, rem)
+        # a longer window scales it; the timers' window is untouched
+        self.assertEqual(ok.step_away_defaults(self.piece(replyMs=90000))['staff']['p']['eventMappings'][-1]['delayMs'], 60000)
+        self.assertEqual(out['timers'][0]['delayMs'], 45000)
+        # the done flag joins the condition when the piece has a done timer
+        p = self.piece()
+        p['timers'] += [{'id': 'kit_x_t_done', 'startOnGlobal': '{out}', 'delayMs': 60000, 'setGlobal': {'kit_x_done': True}}]
+        self.assertIn('!globalVars.kit_x_done', ok.step_away_defaults(p)['staff']['p']['eventMappings'][-1]['condition'])
+
+    def test_no_reminder_for_a_window_that_starts_at_the_question_or_without_a_choice(self):
+        out = ok.step_away_defaults(self._z_piece(tailFromChoice=True))
+        self.assertFalse(any(str(m.get(ok.KEY, '')).endswith('~reminder') for m in out['staff']['p']['eventMappings']))
+        q = {'staff': {'p': {'eventMappings': [{'eventPattern': 'e', 'delayMs': 5, 'setGlobal': {'kit_y_asked': True}}]}}}
+        self.assertEqual(len(ok.step_away_defaults(q)['staff']['p']['eventMappings']), 1)
 
     def test_override_and_no_delay(self):
         out = ok.step_away_defaults(self.piece(replyMs=60000))
@@ -1380,7 +1408,7 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertNotIn('kit_x_done', bark['condition'])
         self.assertIn("globalVars.kit_x_choice === ''", bark['condition'])
         self.assertIn('!globalVars.kit_x_done', ask['condition'])
-        rb, ra, cue = maps[2:]
+        rb, ra, cue = maps[2:5]
         self.assertNotIn('kit_x_done', rb['condition'])
         self.assertIn('!globalVars.kit_x_done', ra['condition'])
         self.assertIn('!globalVars.kit_x_done', cue['condition'])
@@ -1392,13 +1420,14 @@ class StepAwayDefaults(unittest.TestCase):
     def test_rearm_mappings_are_appended_last_and_cover_the_reload_cases(self):
         out = ok.step_away_defaults(self.full_piece())
         maps = out['staff']['p']['eventMappings']
-        self.assertEqual(len(maps), 5)
-        self.assertEqual([m['eventPattern'] for m in maps[2:]], ['game_loaded'] * 3)
-        bark, ask, cue = maps[2:]
+        self.assertEqual(len(maps), 6)
+        self.assertEqual([m['eventPattern'] for m in maps[2:5]], ['game_loaded'] * 3)
+        self.assertEqual(maps[5]['eventPattern'], 'global_variable_changed:kit_x_asked', 'the reminder goes after the re-arms')
+        bark, ask, cue = maps[2:5]
         self.assertTrue(bark.get('bark') and ask['setGlobal'] == {'kit_x_asked': True})
         self.assertIn('globalVars.kit_x_asked !== true', ask['condition'])
         self.assertIn('globalVars.kit_x_asked === true', cue['condition'])
-        for m in maps[2:]:
+        for m in maps[2:5]:
             self.assertIn('globalVars.kit_x_there === true', m['condition'])
             self.assertIn('!globalVars.kit_x_done', m['condition'])
             self.assertTrue(m['onceOnly'] and m['whenPerceivable'] and m['delayMs'] >= 1)
@@ -1420,7 +1449,7 @@ class StepAwayDefaults(unittest.TestCase):
             self.assertEqual(m['condition'].count(guard), 1, m['condition'])
             self.assertNotIn('(', m['condition'])   # the engine's condition evaluator rejects parentheses
         # the first two (bark and ask) keep their own conditions apart from the re-arm ones
-        self.assertEqual(len(maps), 5)
+        self.assertEqual(len(maps), 6)
         # without the key every re-arm is unchanged
         base = ok.step_away_defaults(self.full_piece())['staff']['p']['eventMappings']
         self.assertFalse(any('debriefed' in m['condition'] for m in base))
@@ -2181,7 +2210,7 @@ class Ca15ReplyWindow(unittest.TestCase):
         piece = ok.piece_for(kit, 'ca15_found_stick') if hasattr(ok, 'piece_for') else ok.step_away_defaults(kit['setPieces']['ca15_found_stick'])
         tail = next(t for t in piece['timers'] if t['id'] == 'kit_ca15_t_tail')
         self.assertEqual(tail['delayMs'], 90000)
-        cues = [m for rec in piece['staff'].values() for m in rec.get('eventMappings', []) if m.get('askCue')]
+        cues = [m for rec in piece['staff'].values() for m in rec.get('eventMappings', []) if m.get('askCue') and not str(m.get(ok.KEY, '')).endswith('~reminder')]
         self.assertTrue(cues)
         self.assertTrue(all(m['askCueMs'] == 90000 for m in cues))
         done = next(t for t in piece['timers'] if t['id'] == 'kit_ca15_t_done')

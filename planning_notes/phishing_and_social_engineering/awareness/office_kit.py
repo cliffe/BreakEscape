@@ -233,6 +233,40 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_
     return out
 
 
+def reminder_delay(piece):
+    """When the second ask cue fires, counted from the ask: two thirds of the reply window (30 s of 45 s)."""
+    return piece.get('replyMs', REPLY_MS) * 2 // 3
+
+
+def _reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key):
+    """One mapping per ask global of this colleague: a second ask cue (the same toast and marker, no spoken line)
+    at two thirds of the reply window, so a reader who missed the first (a popup was open) still sees it. It
+    starts on the asked global, so it counts from the moment the ask was made; the engine re-checks the condition
+    when it is due, so it never fires once the choice has left '' (answered, or lapsed to silent), after the beat
+    is done, or if the colleague had already been talked to (the choice is then 'asked'). `fireDuringMinigame`
+    lets the toast show over an open popup, which is the case it is for. `tailFromChoice` pieces (ca06) have no
+    window until the question is put in the chat, so there is nothing to remind. Returns [] without a choice."""
+    if not choice_key or piece.get('tailFromChoice'):
+        return []
+    delay = reminder_delay(piece)
+    out, seen = [], set()
+    for m in maps:
+        hit = sorted(asked & set((m.get('setGlobal') or {}).keys()))
+        if not hit or not m.get('askCue') or m.get('askCueQuiet') or str(m.get('eventPattern')) == 'game_loaded':
+            continue
+        key = hit[0]
+        if key in seen:
+            continue
+        seen.add(key)
+        cond = f"value === true && globalVars.{key} === true && globalVars.{choice_key} === ''"
+        if done_key:
+            cond += f' && !globalVars.{done_key}'
+        out.append({'eventPattern': f'global_variable_changed:{key}', 'condition': cond, 'onceOnly': True,
+                    'delayMs': delay, 'askCue': True, 'fireDuringMinigame': True, 'askCueUntil': choice_key,
+                    'askCueMs': piece.get('replyMs', REPLY_MS) - delay, KEY: f"{m[KEY]}~reminder"})
+    return out
+
+
 def step_away_defaults(piece):
     """The one shared step-away mechanism (ask cue, fair reply window), applied to every set piece
     whose reply timer starts on an `*_asked` global and lapses a `*_choice` to its no-answer value ('silent', or 'leave' in ca15). Returns a
@@ -363,6 +397,8 @@ def step_away_defaults(piece):
             maps[:] = [m for m in maps if m.get(KEY) not in tail_keys]
         maps.extend(rearm)
         maps.extend(tail)
+        # the second ask cue (Option B, ca05 persona B2): appended after everything else, so no landed index moves
+        maps.extend(_reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key))
     if done_key and choice_key:
         # a follow-through spoken by the host (ca02, ca07, ca18: the piece's own `mappings`) gets the same treatment
         for m in piece.get('mappings', []):

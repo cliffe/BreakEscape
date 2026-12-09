@@ -33,7 +33,8 @@
    {"k": "chg_ca05_done_sets_ca05_prompt_choice", "h": "123a4324"},
    {"k": "chg_ca05_there_knot_ca05_prompt~rearm", "h": "93df900d"},
    {"k": "chg_ca05_there_sets_ca05_asked~rearm", "h": "8ee52860"},
-   {"k": "chg_ca05_there_sets_ca05_asked~rearm_cue", "h": "046d5feb"}
+   {"k": "chg_ca05_there_sets_ca05_asked~rearm_cue", "h": "046d5feb"},
+   {"k": "chg_ca05_there_sets_ca05_asked~reminder", "h": "ff9a389d"}
   ]
  }
 }
