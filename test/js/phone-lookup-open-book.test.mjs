@@ -189,12 +189,13 @@ window.MinigameFramework = { currentMinigame: null, endMinigame(success, result)
 const { OsintBrowserMinigame } = await import(pathToFileURL(join(dir, 'minigames/osint-browser/osint-browser-minigame.js')));
 
 let current = null;
-function open(params = {}) {
+function open(params = {}, { held = [], extraFacts = null } = {}) {
     globalThis.window = domWindow;
     current?.cleanup();
     const social = clone(fixture);
     social.pretextNpcs = [{ callId: 'c1', character: 'x', knows: { team: { value: 'finance' } } }];
-    window.gameState = { globalVariables: {} };
+    if (extraFacts) Object.assign(social.intelFacts, extraFacts);
+    window.gameState = { globalVariables: Object.fromEntries(held.map((f) => [`se_intel_${f}`, true])) };
     window.gameScenario = { social };
     ended.length = 0;
     document.body.innerHTML = '';
@@ -312,4 +313,40 @@ test('_emitConversationClosed: a look-up suspension emits nothing; the final clo
     reopened.conversation = null; // closeConversation clears it, so cleanup cannot double-emit
     emit.call(reopened, 'leila');
     assert.deepEqual(emitted, ['conversation_closed:leila']);
+});
+
+// ── notes carry across questions ──────────────────────────────────────
+test('carry notes: exactly one held note that fills the blank is used when the question opens', async () => {
+    const returnTo = ret();
+    const s = open({ answer: { blank: 'team', question: 'Which team?', callId: 'c1' }, returnTo }, { held: ['pierce_role'] });
+    await settle();
+    assert.equal(s._carrying, true);
+    assert.match(document.body.textContent, /Already in your notes: Finance/);
+    await new Promise((r) => setTimeout(r, 1000));
+    assert.deepEqual(returnTo.params.blanks, { team: { value: 'finance', label: 'Finance' } });
+    assert.equal(s._answered, true);
+});
+
+test('carry notes: two different held values for the blank are left to the player', async () => {
+    const returnTo = ret();
+    const extra = { ops_role: { text: 'Sam is in Operations.', subject: 'pierce', provides: [{ type: 'team', value: 'ops', label: 'Operations', kind: 'generic' }], source: 'row_pierce' } };
+    const s = open({ answer: { blank: 'team', question: 'Which team?', callId: 'c1' }, returnTo }, { held: ['pierce_role', 'ops_role'], extraFacts: extra });
+    await settle();
+    await new Promise((r) => setTimeout(r, 1000));
+    assert.notEqual(s._carrying, true);
+    assert.equal(s._answered, undefined);
+    assert.deepEqual(returnTo.params.blanks, {});
+});
+
+test('carry notes: nothing held keeps the existing behaviour (stays open until a fact is picked)', async () => {
+    const returnTo = ret();
+    const s = open({ answer: { blank: 'team', question: 'Which team?', callId: 'c1' }, returnTo });
+    await settle();
+    await new Promise((r) => setTimeout(r, 1000));
+    assert.notEqual(s._carrying, true);
+    assert.equal(s._answered, undefined);
+    assert.deepEqual(returnTo.params.blanks, {});
+    click(s, 'row_pierce');
+    await settle();
+    assert.deepEqual(returnTo.params.blanks, { team: { value: 'finance', label: 'Finance' } });
 });
