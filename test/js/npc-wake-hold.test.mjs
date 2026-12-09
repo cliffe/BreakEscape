@@ -125,9 +125,9 @@ test('the 80px deep_one atlas (feetY 76, padding -1) sits the same 11px under it
     assert.equal(depthBelowFeet(6, 69), 11.5, 'the 80px cast: feetY 69, padding 6');
     assert.equal(depthBelowFeet(-1, 76), 11.5, 'deep_one: feetY 76, padding -1');
     const big = boss({ ...POST });
-    big.sprite = { ...big.sprite, y: 100, displayHeight: 128, _paddingBottom: 36, body: big.sprite.body };
+    big.sprite = { ...big.sprite, y: 100, displayHeight: 128, _paddingBottom: 5, body: big.sprite.body };
     big.updateDepth();
-    assert.equal(big.sprite.depth, 100 + 64 - 30 + 0.5, 'a 128px cell (padding 36) is unchanged by the fix');
+    assert.equal(big.sprite.depth - (100 - 64 + 118), 11.5, 'dagon: 128px, feetY 118, padding 5');
 });
 
 // ---- A punch on a held boss (npc-hostile.js + player-combat.js)
@@ -150,7 +150,7 @@ const combatSrc = readFileSync(join(js, 'systems/player-combat.js'), 'utf8')
     .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {} export function punchKnockbackFor() { return null; }')}'`)
     .split("'./fight-styles.js'").join(`'${rd('systems/fight-styles.js')}'`)
     .split("'./interaction-walls.js'").join(`'${rd('systems/interaction-walls.js')}'`);
-const { PlayerCombat } = await import(dataUrl(combatSrc));
+const { PlayerCombat, landPunch } = await import(dataUrl(combatSrc));
 
 function punch(ids) {
     window.player = { x: 0, y: 0, lastDirection: 'down', isAtlas: true };
@@ -180,4 +180,45 @@ test('a punch on a held boss: no damage, no KO, no globalVarOnKO, no event; rele
     assert.deepEqual(emitted, []);
     hold(false);
     assert.deepEqual(punch(['dagon']), ['dagon'], 'released: it can be fought');
+});
+
+test('a knocked-out NPC is skipped by the hold start: no returningHome or patrol flags', () => {
+    const b = boss({ x: 420, y: 192 });
+    hold(false); b._syncWakeHold();
+    window.npcHostileSystem = { isNPCHostile: () => true, isNPCKO: () => true };
+    hold(true);
+    assert.equal(b._syncWakeHold(), false);
+    assert.equal(b.returningHome, false);
+    assert.equal(b.config.patrol.enabled, false);
+    window.npcHostileSystem = sys;
+});
+
+test('a patrolling NPC given the hold keeps its route and pauseForPlayer', () => {
+    const b = boss({ x: 420, y: 192 });
+    b.config.patrol.enabled = true;
+    b.config.patrol.pauseForPlayer = true;
+    const route = [{ worldX: 1, worldY: 2 }];
+    b.config.patrol.waypoints = route;
+    hold(false); b._syncWakeHold(); hold(true);
+    assert.equal(b._syncWakeHold(), true);
+    assert.equal(b.returningHome, false);
+    assert.equal(b.config.patrol.waypoints, route);
+    assert.equal(b.config.patrol.pauseForPlayer, true);
+});
+
+test('landPunch with wasHostile undefined (deduction fight-confirm) returns early on a held NPC; released it lands', () => {
+    const b = boss({ ...POST });
+    window.npcBehaviorManager = manager(b);
+    window.npcHostileSystem = sys;
+    sys.setNPCHostile('dagon', true);
+    const hp0 = sys.getNPCHostileState?.('dagon')?.currentHP ?? null;
+    emitted.length = 0;
+    hold(true);
+    quiet(() => landPunch({ applyDamage: (id, dmg) => sys.damageNPC(id, dmg) }, 'dagon', 9999, undefined, { npcId: 'dagon' }));
+    assert.equal(sys.isNPCKO('dagon'), false);
+    assert.equal(sys.getNPCHostileState?.('dagon')?.currentHP ?? null, hp0);
+    assert.deepEqual(emitted, []);
+    hold(false);
+    quiet(() => landPunch({ applyDamage: (id, dmg) => sys.damageNPC(id, dmg) }, 'dagon', 9999, undefined, { npcId: 'dagon' }));
+    assert.equal(sys.isNPCKO('dagon'), true, 'released: the same call lands');
 });

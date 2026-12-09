@@ -3024,12 +3024,16 @@ export class NPCBehavior {
         const began = held && !this._wasWakeHeld;
         this._wasWakeHeld = held;
         if (!began) return false;
+        // a KO'd NPC is already down: do not leave returningHome / patrol flags on it
+        if (window.npcHostileSystem?.isNPCKO?.(this.npcId)) return false;
         if (window.npcAreaAttacks?.isWindingUp?.(this.npcId)) window.npcAreaAttacks.cancel(this.npcId, this.sprite);
         this._chaseAnchor = null;
         this._gaveUpChase = false;
         this.chasePath = [];
         this.chasePathIndex = 0;
-        this._beginReturnHome();
+        // wakeHoldGlobal is for stationary NPCs: a patrolling one keeps its route (the hold still
+        // stops the chase) rather than having its waypoints replaced by a walk home
+        if (!(this.config.patrol.enabled && !this.returningHome)) this._beginReturnHome();
         // the walk home does not pause to face a player standing close by (the player is by the font)
         if (this.returningHome) this.config.patrol.pauseForPlayer = false;
         return true;
@@ -3505,8 +3509,9 @@ export class NPCBehavior {
         if (!this.sprite || !this.sprite.body) return;
 
         // Calculate depth based on bottom Y position (same as player)
-        // A large atlas (dagon) has a deeper empty strip under its feet: take that off, so the depth
-        // line sits the same distance below the feet as for an 80px sprite (extra is 0 for those).
+        // An atlas whose padding under the feet differs from the 80px cast's 6 (deep_one: -1, dagon: 5)
+        // shifts by the difference, so the depth line sits the same distance below the feet as for the
+        // 80px sprites (extra is 0 for those, and for sprites with no _paddingBottom).
         const extraPadding = Number.isFinite(this.sprite._paddingBottom) ? this.sprite._paddingBottom - 6 /* 6 = the 80px atlas padding */ : 0; // unclamped: a snug atlas (deep_one, padding -1) sits 7px nearer its feet than the 80px cast
         const spriteBottomY = this.sprite.y + (this.sprite.displayHeight / 2) - extraPadding;
         const depth = spriteBottomY + 0.5; // World Y + sprite layer offset
