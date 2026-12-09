@@ -671,7 +671,7 @@ export function installDeductionRuntime({
 
     /** Closing the case ends the fight: every suspect who is hostile and still standing is calmed (live R1, Part 4
      *  step 1: "Go below" left Hargreaves swinging, and the player was KO'd after the close). A knocked-out suspect
-     *  stays down. The behaviour's own setHostile also clears the red tint and the chase; the bare hostile system is
+     *  stays down. The behaviour's own setHostile also ends the chase and the hostile health-bar marker; the bare hostile system is
      *  the fallback when no behaviour exists (not built yet). Runs when the close lands and on a load of a closed case.
      *  Re-calming on every load is intended for v1 (a closed case is over; a later mission that wants a post-close
      *  boss suspect must not rely on a suspect staying hostile across a reload). A fight-verdict suspect also walks out

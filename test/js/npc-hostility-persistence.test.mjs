@@ -350,3 +350,52 @@ test('wiring: the behavior applies restored stats for every restored NPC, not on
     const hostileBranch = src.indexOf('if (stillHostile)', take);
     assert.ok(take > 0 && apply > take && apply < hostileBranch);
 });
+
+// Owner 9 Dec: hostility draws on the health bar, never on the sprite. These use the real NPCBehavior.
+async function withBehavior(fn) {
+    const { JSDOM } = await import('jsdom');
+    globalThis.document = new JSDOM('<!doctype html><body></body>').window.document;
+    const savedWindow = globalThis.window;
+    Object.assign(globalThis.window, { npcHostileSystem: sys, npcManager: { npcs: new Map() } });
+    const quiet = ['log', 'info', 'warn', 'debug'].map(k => [k, console[k]]);
+    quiet.forEach(([k]) => { console[k] = () => {}; });
+    try {
+        const { NPCBehavior } = await import(pathToFileURL(join(js, 'systems/npc-behavior.js')));
+        const calls = [];
+        const sprite = { x: 0, y: 0, visible: true, displayWidth: 32, displayHeight: 32, originX: 0.5, originY: 0.5,
+            body: { offset: { x: 0, y: 0 }, halfWidth: 8, halfHeight: 8 }, tint: 0xffffff, isTinted: false, tintTopLeft: 0xffffff,
+            setTint(c) { calls.push(['setTint', c]); this.isTinted = true; this.tintTopLeft = c; },
+            clearTint() { calls.push(['clearTint']); this.isTinted = false; this.tintTopLeft = 0xffffff; } };
+        await fn({ NPCBehavior, sprite, calls });
+    } finally {
+        quiet.forEach(([k, f]) => { console[k] = f; });
+        delete globalThis.window.npcHostileSystem;
+        delete globalThis.window.npcManager;
+        globalThis.window = savedWindow;
+    }
+}
+
+test('a restored hostile NPC is announced for its health-bar marker and its sprite is not tinted', async () => {
+    await withBehavior(async ({ NPCBehavior, sprite, calls }) => {
+        sys.restoreHostility({ marker_dreamer: { hostile: true, ko: false } });
+        emitted.length = 0;
+        new NPCBehavior('marker_dreamer', sprite, { hostile: { maxHP: 30 } }, {}, {});
+        assert.ok(emitted.some(e => e.name === 'npc_hostile_state_changed' && e.data.npcId === 'marker_dreamer' && e.data.isHostile === true),
+            'announced hostile, so the bar draws the marker');
+        assert.deepEqual(calls, [], 'no setTint or clearTint on the sprite');
+    });
+});
+
+test('turning hostile and calm leaves a tint another system set on the sprite alone', async () => {
+    await withBehavior(async ({ NPCBehavior, sprite, calls }) => {
+        const b = new NPCBehavior('tinted_npc', sprite, { hostile: { maxHP: 30 } }, {}, {});
+        sprite.setTint(0x8844cc); calls.length = 0;   // lighting or a scenario action
+        b.setHostile(true);
+        assert.equal(sys.isNPCHostile('tinted_npc'), true);
+        b.setHostile(false);
+        assert.equal(sys.isNPCHostile('tinted_npc'), false);
+        assert.deepEqual(calls, [], 'setHostile never touches the tint');
+        assert.equal(sprite.tintTopLeft, 0x8844cc);
+        assert.equal(sprite.isTinted, true);
+    });
+});

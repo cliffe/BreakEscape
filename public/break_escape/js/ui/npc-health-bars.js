@@ -143,6 +143,8 @@ export class NPCHealthBars {
    * The gauge, in the theme's colours (css/ui-themes.css --ui-bar-*): a dark
    * outline with its corners knocked off, a 1px rim in the theme's accent, the
    * track, and the fill (shrinking from the right) with a lighter top row.
+   * When `hostile` is set (the only way a bar is shown in play) the rim is a 2px red,
+   * with a dark line inside it and a pixel skull to the left: the sprite is not tinted.
    * Drawn around (0, 0) in whole game pixels.
    */
   static drawGauge(g, hpPercent, c, hostile = false) {
@@ -184,7 +186,9 @@ export class NPCHealthBars {
   /** The skull glyph with a 1px dark outline, top-left of the bone pixels at (sx, sy). */
   static drawSkull(g, sx, sy, c) {
     g.fillStyle(c.outline ?? 0x000000, 1);
-    g.fillRect(sx - 1, sy - 1, 7, 7);
+    // 7x7 outline with its corners knocked off, like the gauge
+    g.fillRect(sx, sy - 1, 5, 7);
+    g.fillRect(sx - 1, sy, 7, 5);
     g.fillStyle(HOSTILE_SKULL, 1);
     SKULL_BITMAP.forEach((row, y) => {
       for (let x = 0; x < row.length; x++) {

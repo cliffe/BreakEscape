@@ -20,32 +20,44 @@ export class SpriteEffectsSystem {
   flashTint(sprite, color = 0xff0000, duration = 200) {
     if (!sprite || !sprite.active) return;
 
-    // Store original tint
-    const originalTint = sprite.tint;
+    // The tint the sprite wears when no flash is on it. A second flash inside the first's
+    // window keeps the first's resting tint, never the live flash colour.
+    const existing = this.activeTints.get(sprite);
+    const restTint = existing ? existing.restTint : this.restingTint(sprite);
 
     // Apply tint
     sprite.setTint(color);
 
     // Clear any existing tween for this sprite
-    const existingTween = this.activeTints.get(sprite);
-    if (existingTween) {
-      existingTween.remove();
-    }
+    existing?.tween?.remove?.();
 
-    // Fade back to original
+    // Fade back to the resting tint
     const tween = this.scene.tweens.add({
       targets: sprite,
       duration: duration,
       onComplete: () => {
         sprite.clearTint();
-        if (originalTint !== 0xffffff) {
-          sprite.setTint(originalTint);
+        if (restTint !== null && restTint !== 0xffffff) {
+          sprite.setTint(restTint);
         }
         this.activeTints.delete(sprite);
       }
     });
 
-    this.activeTints.set(sprite, tween);
+    this.activeTints.set(sprite, { tween, restTint });
+  }
+
+  /**
+   * The tint a sprite wears once any hit flash ends (null when untinted). Anything that
+   * saves a tint to restore later (the area-attack tell) must save this, not the live
+   * tint, or it stores the flash colour and keeps it for good.
+   * @param {Phaser.GameObjects.Sprite} sprite
+   * @returns {number|null}
+   */
+  restingTint(sprite) {
+    const flash = this.activeTints.get(sprite);
+    if (flash) return flash.restTint;
+    return sprite?.isTinted ? sprite.tintTopLeft : null;
   }
 
   /**
@@ -138,8 +150,8 @@ export class SpriteEffectsSystem {
    */
   destroy() {
     // Stop all active tweens
-    this.activeTints.forEach(tween => {
-      if (tween) tween.remove();
+    this.activeTints.forEach(flash => {
+      if (flash?.tween) flash.tween.remove();
     });
     this.activeTints.clear();
   }
