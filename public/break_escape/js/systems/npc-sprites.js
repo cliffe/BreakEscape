@@ -7,7 +7,7 @@
  * @module npc-sprites
  */
 
-import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, atlasBodyMetrics, spritePaddingBottom } from '../utils/constants.js';
+import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, atlasBodyMetrics } from '../utils/constants.js';
 import { directionFromAnimKey, koPoseAnimKey, koOriginShiftFor } from './npc-direction.js';
 import { applySpriteStyle } from './npc-sprite-style.js';
 
@@ -112,6 +112,10 @@ export function createNPCSprite(scene, npc, roomData) {
             sprite.body.setSize(m.bodyW, m.bodyH);
             sprite.body.setOffset(m.offsetX, m.offsetY);
             sprite._paddingBottom = m.paddingBottom; // depth sorting (spritePaddingBottom)
+            // A tall sprite's centre sits above its feet by more than an 80px one's (31px): the
+            // combat reach checks measure from the centre, so they shift it by this much.
+            const reachDy = (m.offsetY + m.bodyH / 2 - sprite.displayHeight * sprite.originY) - 31;
+            if (reachDy !== 0) sprite._reachDy = reachDy;
             if (m.koDrop !== 40) sprite._koDropPx = m.koDrop;
         } else {
             // 64x64 sprite - legacy collision box
@@ -654,7 +658,7 @@ export function updateNPCDepth(sprite) {
     // Atlas sprites (80x80) have 16px padding at bottom, legacy sprites (64x64) have minimal padding
     // Use actual sprite.y so depth follows visual position (including during death animations)
     const spriteCenterToBottom = sprite.displayHeight / 2;
-    const paddingOffset = spritePaddingBottom(sprite);
+    const paddingOffset = Number.isFinite(sprite._paddingBottom) ? sprite._paddingBottom : (sprite.isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : SPRITE_PADDING_BOTTOM_LEGACY);
     const spriteBottomY = sprite.y + spriteCenterToBottom - paddingOffset;
     
     // Set depth using standard formula

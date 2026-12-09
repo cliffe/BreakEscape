@@ -177,7 +177,7 @@ export class NPCCombat {
     // Check if player is in range
     const distance = Phaser.Math.Distance.Between(
       npcSprite.x,
-      npcSprite.y,
+      npcSprite.y + (npcSprite._reachDy || 0), // 0 for 80px sprites; a tall sprite's centre sits above its feet
       window.player.x,
       window.player.y
     );
@@ -270,7 +270,7 @@ export class NPCCombat {
     // Check if player is still in range
     const distance = Phaser.Math.Distance.Between(
       npcSprite.x,
-      npcSprite.y,
+      npcSprite.y + (npcSprite._reachDy || 0), // 0 for 80px sprites; a tall sprite's centre sits above its feet
       window.player.x,
       window.player.y
     );
@@ -316,7 +316,7 @@ export class NPCCombat {
     // Check if player is still in range (they might have moved during animation)
     const distance = Phaser.Math.Distance.Between(
       npcSprite.x,
-      npcSprite.y,
+      npcSprite.y + (npcSprite._reachDy || 0), // 0 for 80px sprites; a tall sprite's centre sits above its feet
       window.player.x,
       window.player.y
     );

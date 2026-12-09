@@ -227,7 +227,7 @@ export class PlayerCombat {
         if (!sprite?.npcId || !sprite.visible || sprite.destroyed) continue;
         if (!window.npcHostileSystem.isNPCHostile(sprite.npcId)) continue;
         if (window.npcHostileSystem.isNPCKO(sprite.npcId)) continue;
-        const d = Math.hypot(sprite.x - player.x, sprite.y - player.y);
+        const d = Math.hypot(sprite.x - player.x, sprite.y + (sprite._reachDy || 0) - player.y);
         if (d <= bestDist) {
           // Don't turn to face a hostile through a wall, or in another room
           if (!wallClearFrom(playerFeet(player), sprite, { combat: true })) continue;

@@ -46,7 +46,7 @@ import { installFriendfacePhones } from '../systems/friendface-phone.js'; // q35
 import { socialOverlayParams } from '../minigames/framework/social-overlay.js';
 import { installSocialFeed } from '../systems/social-feed.js'; // Access slice 9.2 C (8.3): revealed posts in place before the browser can open
 import { getTutorialManager } from '../systems/tutorial-manager.js';
-import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, spritePaddingBottom, DOOR_INTERACTION_RANGE, INTERACTION_RANGE, ARRIVAL_THRESHOLD } from '../utils/constants.js';
+import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, DOOR_INTERACTION_RANGE, INTERACTION_RANGE, ARRIVAL_THRESHOLD } from '../utils/constants.js';
 import { initScenarioMusicEvents } from '../music/scenario-music-events.js';
 import { ScenarioTimerUI } from '../ui/scenario-timer.js';  // [Phase 5] Countdown timer HUD widget
 import { ScenarioTimerDispatcher } from '../ui/scenario-timer-dispatcher.js';  // [Phase 5] Timer event dispatcher
@@ -3251,7 +3251,7 @@ const pendingNpcTalk = createPendingTapUse({
 function walkTowardNpc(npc, { walkOnly = false } = {}) {
     // NPC is out of range - move toward them, stopping just short.
     const spriteCenterToBottom = npc.height * (1 - (npc.originY || 0.5));
-    const paddingOffset = spritePaddingBottom(npc);
+    const paddingOffset = Number.isFinite(npc._paddingBottom) ? npc._paddingBottom : (npc.isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : SPRITE_PADDING_BOTTOM_LEGACY);
     const npcBottomY = npc.y + spriteCenterToBottom - paddingOffset;
     const dx = npc.x - player.x;
     const dy = npcBottomY - player.y;
