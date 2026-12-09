@@ -17,8 +17,9 @@ const root = join(here, '../..');
 const { Story } = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const load = (f) => readFileSync(join(root, 'scenarios/_office_kit/ink', f), 'utf8').replace(/^﻿/, '');
 
-function say(file, caught, key) {
+function say(file, caught, key, saved = true) {
   const s = new Story(load(file));
+  s.variablesState.kit_defend_done = saved;
   s.variablesState.kit_ca12_hivis_caught = caught;
   s.variablesState.kit_key_caught = key;
   s.ChoosePathString('ca12');
@@ -42,6 +43,13 @@ for (const [file, l] of LINES) {
     assert.match(say(file, true, true), new RegExp(l.caught_gate));
     assert.match(say(file, true, false), new RegExp(l.missed_gate));
     for (const key of [true, false]) assert.doesNotMatch(say(file, true, key), /comms room/);
+  });
+  test(`${file}: before the round is saved (kit_defend_done false) the hi-vis line never plays`, () => {
+    for (const key of [true, false]) {
+      const t = say(file, false, key, false);
+      assert.doesNotMatch(t, /comms room|hi-vis/);
+      assert.equal(t, say(file, true, key, false));
+    }
   });
   test(`${file}: the two branches differ`, () => {
     assert.notEqual(say(file, false, true), say(file, true, true));

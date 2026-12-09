@@ -15,10 +15,11 @@ Julian Sallow: Mind the model on the table.
 
 === ca12 ===
 // The hi-vis "inspector" (kit_ca12_hivis_caught, written when the round is saved): let in, the cost shows here.
-{ kit_ca12_hivis_caught:
-    Julian Sallow: {kit_key_caught: Glad the gate held. Most of what's on my desk is client work.|Kettle's calling. Time for a brew, I think.}
-- else:
+// The let-in lines play only once the round is saved (kit_defend_done); before that the answer is unset, not "let in".
+{ kit_defend_done && not kit_ca12_hivis_caught:
     Julian Sallow: Someone was in the comms room earlier. Was that expected?
+- else:
+    Julian Sallow: {kit_key_caught: Glad the gate held. Most of what's on my desk is client work.|Kettle's calling. Time for a brew, I think.}
 }
 -> bye
 

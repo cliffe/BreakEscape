@@ -21,10 +21,11 @@ Thandiwe Moyo: Head down on a plan set.
 
 === ca12 ===
 // The hi-vis "inspector" (kit_ca12_hivis_caught, written when the round is saved): let in, the cost shows here.
-{ kit_ca12_hivis_caught:
-    Thandiwe Moyo: {kit_key_caught: Sounds like the front desk had a good morning.|Long morning on the plan sets. Bet the desk's been busy.}
-- else:
+// The let-in lines play only once the round is saved (kit_defend_done); before that the answer is unset, not "let in".
+{ kit_defend_done && not kit_ca12_hivis_caught:
     Thandiwe Moyo: Someone in hi-vis was in the comms room earlier. Nobody here booked an inspector.
+- else:
+    Thandiwe Moyo: {kit_key_caught: Sounds like the front desk had a good morning.|Long morning on the plan sets. Bet the desk's been busy.}
 }
 -> bye
 
