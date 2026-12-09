@@ -2212,8 +2212,12 @@ export function foldsResult(episode, stage) {
 export function foldedHeadline(result, set, globals = null, prefix = null) {
     if (!isObj(result)) return null;
     if (isStr(result.headline)) return result.headline;
-    if (!Number.isFinite(result.percent)) return null;
-    const headline = storedHeadline(globals, prefix, result.percent, Array.isArray(set?.bands) ? set.bands : undefined);
+    // The saved band belongs to the kept (best) round, whose percent is <prefix>percent; the result may be a
+    // later, lower round. Match the key against the kept percent, the result's own when none is saved.
+    const kept = prefix && globals && typeof globals === 'object' ? globals[`${prefix}percent`] : null;
+    const percent = Number.isFinite(kept) ? kept : result.percent;
+    if (!Number.isFinite(percent)) return null;
+    const headline = storedHeadline(globals, prefix, percent, Array.isArray(set?.bands) ? set.bands : undefined);
     return isStr(headline) ? headline : null;
 }
 

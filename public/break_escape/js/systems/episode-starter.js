@@ -133,9 +133,14 @@ export function episodeEndRecap(w = win()) {
         const set = (Array.isArray(social?.triageSets) ? social.triageSets : []).find((s) => s && s.id === episode.defend?.setId);
         // The band saved with the round (<defendPrefix>band), so a capped round (a trusted trap at 90%)
         // reads as the result screen did; bandFor(percent) for a save from before the key.
-        const headline = storedHeadline(globals, defendPrefix(episode.id), defend.percent, Array.isArray(set?.bands) ? set.bands : undefined);
+        // The band belongs to the kept (best) round, whose percent is <prefix>percent; the episode state holds
+        // the latest round's, which a lower, capped retry leaves different. Match the key against the kept one.
+        const prefix = defendPrefix(episode.id);
+        const kept = globals?.[`${prefix}percent`];
+        const percent = Number.isFinite(kept) ? kept : defend.percent;
+        const headline = storedHeadline(globals, prefix, percent, Array.isArray(set?.bands) ? set.bands : undefined);
         const shown = episode.facilitated !== true && awarenessSettings(social, w.breakEscapeConfig).showResult;
-        return { headline: str(headline), percent: shown ? Math.round(defend.percent) : null, habit };
+        return { headline: str(headline), percent: shown ? Math.round(percent) : null, habit };
     } catch (e) {
         return null;
     }
