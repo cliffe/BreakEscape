@@ -314,17 +314,14 @@ test('the call choice is written before kit_ca07_done on every outcome, so the c
     const close = graham.eventMappings.find((m) => m.eventPattern === 'conversation_closed:kit_graham_whitfield');
     assert.deepEqual(close.setGlobal, { kit_ca07_call_choice: 'silent' });
     // never answered: t_tail lapses the choice to silent 40 s before the ask-based done timer
-    const tail = timer('kit_ca07_t_tail'), done = timer('kit_ca07_t_done'), out = timer('kit_ca07_t_done_out');
+    const tail = timer('kit_ca07_t_tail'), done = timer('kit_ca07_t_done');
     assert.equal(tail.startOnGlobal, done.startOnGlobal);
     assert.ok(tail.delayMs < done.delayMs);
     assert.deepEqual(tail.setGlobal, { kit_ca07_call_choice: 'silent' });
     // an answer still 'asked' when done lands is turned into silent by the done mapping, and the bark accepts 'asked'
     assert.equal(holds(graham.eventMappings.find((m) => m.setGlobal?.kit_ca07_call_choice === 'silent' && m.eventPattern === 'global_variable_changed:kit_ca07_done'), { kit_ca07_out: true, kit_ca07_call_choice: 'asked' }), true);
-    // the backstop (never asked) writes done with the choice still '' BY DESIGN (ask-cue.test.mjs): no call was heard, so no closing bark.
-    // Known gap: if the ask only lands after the backstop (the ask waits until it is perceivable), the choice is set after done and
-    // neither closing bark plays, because the bark mappings listen on done only. Fixing that needs an owner call (see the handover).
-    assert.deepEqual(Object.keys(out.setGlobal), ['kit_ca07_done']);
-    assert.equal(out.condition.includes("kit_ca07_asked !== true"), true);
+    // no out-based backstop (noBackstop, 2026-12-09): done is only ever set after the ask, so the choice is always written first
+    assert.equal(timer('kit_ca07_t_done_out'), undefined);
     for (const [name, st] of Object.entries({ trust: STATES.trust, caught: STATES.caught, caughtMissedEmail: { ...STATES.caught, kit_key_caught: false } })) {
         for (const outcome of ['silent', 'ringback', 'pay', 'asked']) {
             const g = { kit_ca07_out: true, ...st, kit_ca07_call_choice: outcome };

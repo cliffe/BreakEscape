@@ -240,7 +240,7 @@ def step_away_defaults(piece):
     `whenPerceivable` (it waits until no minigame is open and the colleague is on camera or in the
     player's room, so the clock starts when the ask can be noticed); the colleague's ask bark
     mapping on the same event waits with it. Both need a delayMs to wait on, so at least 1 ms.
-    Optional piece keys: `tailKeys` (keys of mappings kept after the re-arms), `noRearmKeys` (ask mappings that get no game_loaded re-arm: ca07's trust-path copy, whose reload ask is the plain one's), `leadInNoDone`, `tailFromChoice`, and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
+    Optional piece keys: `noBackstop` (no `_t_done_out`: the beat ends only from the ask), `tailKeys` (keys of mappings kept after the re-arms), `noRearmKeys` (ask mappings that get no game_loaded re-arm: ca07's trust-path copy, whose reload ask is the plain one's), `leadInNoDone`, `tailFromChoice`, and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
     stop re-asking after the debrief). It must be one `&&`-safe term: the engine's condition evaluator rejects
     parentheses and `||`, so the guard is appended bare."""
     piece = copy.deepcopy(piece)
@@ -289,7 +289,11 @@ def step_away_defaults(piece):
                 # that was never asked, so it cannot cut a reply window held past BACKSTOP_MS
                 bc = backstop.get('condition') or 'true'
                 backstop['condition'] = f"{bc} && globalVars.{ask} !== true"
-                extra.append(backstop)
+                # `noBackstop` (ca07): an ask held until the player can notice it has not set `asked` yet, so a
+                # backstop counted from `out` would end the beat before Graham ever asks. The beat then waits
+                # for the ask (a reload re-arms it); `_t_done` runs from the ask as usual.
+                if not piece.get('noBackstop'):
+                    extra.append(backstop)
                 done_key = next(iter(t.get('setGlobal') or {}), None)
                 out_key = out_start
         piece['timers'] = [t for t in piece.get('timers', []) if t['id'] not in {e['id'] for e in extra}] + extra

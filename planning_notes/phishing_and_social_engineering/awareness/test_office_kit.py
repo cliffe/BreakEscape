@@ -1440,6 +1440,7 @@ class StepAwayDefaults(unittest.TestCase):
         return have
 
     def test_every_step_away_shell_reaches_done_by_every_route(self):
+        NO_BACKSTOP_SHELLS = {'ca07_voice_ceo'}   # set pieces with `noBackstop`
         """Whatever the player does after Look up, `done` must come: by the follow-through, by the ask-based timer
         or, with the ask never made (dropped, held, reload), by the backstop from `out` alone."""
         import glob
@@ -1452,13 +1453,30 @@ class StepAwayDefaults(unittest.TestCase):
                 n += 1
                 done = next(iter(d['setGlobal']))
                 out = done[:-len('_done')] + '_out'
-                route_no_ask = self.closure(ts, {out})
-                self.assertIn(done, route_no_ask, f'{f}: with no ask, done must still come from out alone')
                 route_asked = self.closure(ts, {out, d['startOnGlobal']})
                 self.assertIn(done, route_asked, f)
+                if os.path.basename(os.path.dirname(f)) in NO_BACKSTOP_SHELLS:
+                    # ca07: the ask is held until Graham can be noticed, and a backstop from `out` would end the
+                    # beat before he asks; the beat ends only from the ask
+                    self.assertFalse([t for t in ts if t['id'] == d['id'] + '_out'], f)
+                    self.assertNotIn(done, self.closure(ts, {out}), f)
+                    continue
+                route_no_ask = self.closure(ts, {out})
+                self.assertIn(done, route_no_ask, f'{f}: with no ask, done must still come from out alone')
                 back = [t for t in ts if t['id'] == d['id'] + '_out'][0]
                 self.assertGreater(back['delayMs'], d['delayMs'], f)
         self.assertGreaterEqual(n, 9)
+
+    def test_no_backstop_piece_keeps_only_the_ask_based_timer(self):
+        """`noBackstop` (ca07): no `_t_done_out`, `_t_done` still counts from the ask; other pieces keep theirs."""
+        p = self.full_piece()
+        base = [t['id'] for t in ok.step_away_defaults(p)['timers']]
+        self.assertTrue(any(i.endswith('_t_done_out') for i in base))
+        p['noBackstop'] = True
+        out = ok.step_away_defaults(p)['timers']
+        self.assertFalse(any(t['id'].endswith('_t_done_out') for t in out))
+        done = [t for t in out if t['id'].endswith('_t_done')][0]
+        self.assertTrue(done['startOnGlobal'].endswith('_asked'))
 
     def test_other_pieces_untouched(self):
         p = {'timers': [{'id': 't', 'startOnGlobal': 'kit_x_done', 'delayMs': 60000, 'setGlobal': {'kit_x_done': True}}]}

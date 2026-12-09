@@ -360,6 +360,8 @@ function noRearmAsks(maps, askGlobal) {
     });
     return out;
 }
+// shells whose set piece has `noBackstop`: an ask held until the colleague can be noticed must not be cut off by a clock from `out`
+const NO_BACKSTOP = new Set(['ca07_voice_ceo']);
 // the condition clauses of an ask that no sibling ask on the same trigger carries
 const distinguishing = (m, sibs) => clauses(m.condition).filter(c => /^globalVars\./.test(c) && sibs.every(x => !clauses(x.condition).includes(c)));
 
@@ -376,6 +378,7 @@ test('every step-away shell: backstop from out, ask free of kit_quiet and gated 
         n++;
         const doneT = ts.find(t => /_t_done$/.test(t.id));
         const outT = ts.find(t => t.id === `${doneT.id}_out`);
+        if (NO_BACKSTOP.has(name)) { assert.equal(outT, undefined, `${name}: no backstop (the ask can be held past it); the beat ends from the ask`); continue; }
         assert.ok(outT, `${name}: _t_done_out exists`);
         assert.match(outT.startOnGlobal, /_out$/);
         assert.deepEqual(outT.setGlobal, doneT.setGlobal);
@@ -469,7 +472,7 @@ test('backstop: an ask held for 100+ s after `out` still gets its whole window a
         if (!tail) continue;
         n++;
         const doneT = ts.find(t => /_t_done$/.test(t.id));
-        const done = Object.keys(doneT.setGlobal)[0], choice = Object.keys(tail.setGlobal)[0], out = ts.find(t => t.id === `${doneT.id}_out`).startOnGlobal;
+        const done = Object.keys(doneT.setGlobal)[0], choice = Object.keys(tail.setGlobal)[0], out = (ts.find(t => t.id === `${doneT.id}_out`) || tail.startOnGlobal === askGlobal && ts.find(t => t.id === `${tail.id.replace(/_t_tail$/, '_t_there')}`) || {}).startOnGlobal;
         // held: out at 0, the ask lands at 100 s (colleague off camera, player in a minigame)
         const startEvents = [[0, out, true], [100, askGlobal, true]];
         if (tail.startOnGlobal !== askGlobal) startEvents.push([100, tail.startOnGlobal, 'asked']);
@@ -480,7 +483,8 @@ test('backstop: an ask held for 100+ s after `out` still gets its whole window a
         assert.ok(doneAt > silentAt, `${name}: done (${doneAt}) lands after silent (${silentAt}), so the follow-through can play`);
         // never asked: done still arrives, from the backstop
         const never = runTimers(sc, [[0, out, true]], 600);
-        assert.ok(at(never.log, done, true) > 0, `${name}: never asked still reaches done`);
+        if (NO_BACKSTOP.has(name)) assert.equal(at(never.log, done, true), undefined, `${name}: no backstop, so a held ask is never cut off`);
+        else assert.ok(at(never.log, done, true) > 0, `${name}: never asked still reaches done`);
         assert.equal(at(never.log, choice, tail.setGlobal[choice]), undefined);
     }
     assert.equal(n, 14);
