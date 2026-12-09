@@ -49,7 +49,8 @@
       "bands": [
         {
           "min": 85,
-          "headline": "Well done: you spotted the traps and knew why"
+          "headline": "Well done: you spotted the traps and knew why",
+          "zeroCapHeadline": "Every trap caught: now name what gave each one away"
         },
         {
           "min": 60,

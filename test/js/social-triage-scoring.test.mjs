@@ -286,3 +286,18 @@ test('scoreTriage: a genuine call scores 70 by default, 100 with a per-item or p
     // Default (no scoring arg) is byte-for-byte unchanged against the worked example.
     assert.deepEqual(scores(scoreTriage({ messages, answers })), scores(scoreTriage({ messages, answers, scoring: null })));
 });
+
+test('a band cap from never-named skills alone uses the top band zeroCapHeadline when the set authors one (CA R1209)', () => {
+    const bands = [
+        { min: 85, headline: 'Well done', zeroCapHeadline: 'Every trap caught: now name what gave each one away' },
+        { min: 60, headline: 'Getting there: a few traps slipped past' },
+        { min: 0, headline: 'Worth practising' },
+    ];
+    const r = scoreTriage({ messages, answers, profile: 'awareness', bands });
+    assert.equal(r.percent, 86);
+    assert.equal(r.zeroSkills.length, 2);
+    assert.equal(r.headline, 'Every trap caught: now name what gave each one away');
+    // no zeroCapHeadline authored: the lower band's headline stands, as before
+    const plain = scoreTriage({ messages, answers, profile: 'awareness', bands: bands.map(({ zeroCapHeadline, ...b }) => b) });
+    assert.match(plain.headline, /^Getting there/);
+});

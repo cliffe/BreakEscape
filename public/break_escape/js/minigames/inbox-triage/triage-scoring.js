@@ -472,7 +472,16 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         // caps the round below the top band, whatever the percent: the top band says "you caught
         // the phish and knew why".
         const sorted = [...(bands && bands.length ? bands : DEFAULT_BANDS)].sort((x, y) => y.min - x.min);
-        if (sorted.length > 1 && band === sorted[0]) band = sorted[1];
+        if (sorted.length > 1 && band === sorted[0]) {
+            const top = band;
+            band = sorted[1];
+            // Capped only by skills never named (every phish handled, none trusted): "a few slipped
+            // past" would be untrue (CA R1209, ca20: 96% with 3 of 3 caught). A top band may carry
+            // zeroCapHeadline for that case; without one the lower band's headline stands, as before.
+            if (!criticalMisses.length && !phishTrusted && typeof top.zeroCapHeadline === 'string' && top.zeroCapHeadline) {
+                band = { ...band, headline: top.zeroCapHeadline };
+            }
+        }
     }
 
     return {

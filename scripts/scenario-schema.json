@@ -4925,7 +4925,7 @@
           "items": {
             "type": "object",
             "required": ["min", "headline"],
-            "properties": {"min": {"type": "integer", "minimum": 0, "maximum": 100}, "headline": {"type": "string"}},
+            "properties": {"min": {"type": "integer", "minimum": 0, "maximum": 100}, "headline": {"type": "string"}, "zeroCapHeadline": {"type": "string"}},
             "patternProperties": {"^_": {}},
             "additionalProperties": false
           }
