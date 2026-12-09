@@ -1,0 +1,12 @@
+{
+ "globals": { "flag_ghost_log_submitted": true, "flag_proftpd_submitted": false, "bed2_crisis_live": true, "ghost_clinical_cut": false },
+ "steps": [
+  { "note": "R29 (ZDVM live gap): flag 4 in, flag 2 not. While the Ward 3 strike is live the urgent line wins; once it ends the unfiled-log line is reachable." },
+  { "talk": "phone", "knot": "general_advice", "picks": [] },
+  { "said": ["Ward 3 first"], "notSaid": ["still unfiled"] },
+  { "set": { "bed2_crisis_live": false } },
+  { "talk": "phone", "knot": "general_advice", "picks": [] },
+  { "said": ["The deployment log in Ghost's folder on that server is still unfiled. Submit it at the drop-site"], "notSaid": ["Ward 3 first"] },
+  { "maxRun": 9 }
+ ]
+}

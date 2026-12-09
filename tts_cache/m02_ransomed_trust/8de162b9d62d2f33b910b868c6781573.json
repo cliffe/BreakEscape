@@ -1,0 +1,13 @@
+{
+  "key": "8de162b9d62d2f33b910b868c6781573",
+  "npc": "hodan_bedpack",
+  "text": "Bed pack for Bay B. Won't be long.",
+  "voice": "Laomedeia",
+  "style": "Night domestic, early twenties, British-Somali, Birmingham accent. Quick, wry and chatty, tired but sharp; drops her voice for gossip.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T23:03:37Z"
+}

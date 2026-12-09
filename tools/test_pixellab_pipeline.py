@@ -608,3 +608,49 @@ class OverridePlacementTest(unittest.TestCase):
                 pixellab_pipeline.apply_overrides("k", root)
             self.assertEqual(dest.with_name(dest.name + ".orig").read_bytes(), orig_bytes)
             self.assertNotEqual(dest.read_bytes(), orig_bytes)
+
+
+# ------------------------------------------------------------ --idle-from-rotations
+class IdleFromRotationsTest(unittest.TestCase):
+    """--idle-from-rotations: the state's own 8 rotations become one-frame breathing-idle."""
+
+    def state(self, tmp, n=8):
+        rot = Path(tmp) / "state" / "rotations"
+        rot.mkdir(parents=True)
+        for i, d in enumerate(COMPASS[:n]):
+            a = figure_frame(CLEAR)
+            a[8, 8] = (i * 20, 10, 10, 255)  # a per-direction marker pixel
+            Image.fromarray(a, "RGBA").save(rot / f"{d}.png")
+        return rot.parent
+
+    def test_idle_frames_are_the_rotations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self.state(tmp)
+            root = Path(tmp) / "export"
+            (root / "animations").mkdir(parents=True)
+            pixellab_pipeline.take_frames_from_state(root, src, {"id": "x" * 36},
+                                                     "breathing-idle", "idle")
+            for d in COMPASS:
+                frame = root / "animations" / "breathing-idle" / d / "frame_000.png"
+                self.assertEqual(frame.read_bytes(), (src / "rotations" / f"{d}.png").read_bytes(), d)
+            self.assertEqual(len(list((root / "animations" / "breathing-idle").rglob("*.png"))), 8)
+
+    def test_missing_direction_exits_and_leaves_no_idle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self.state(tmp, n=5)
+            root = Path(tmp) / "export"
+            with self.assertRaises(SystemExit):
+                pixellab_pipeline.take_frames_from_state(root, src, {"id": "x" * 36},
+                                                         "breathing-idle", "idle")
+            self.assertFalse((root / "animations" / "breathing-idle").exists())
+
+    def test_flag_is_remembered_from_the_manifest(self):
+        manifest = {"bp": {"character_id": "c" * 36, "idle_from_rotations": True}}
+        a = argparse.Namespace(target="bp", key=None, pose_from=None, idle_from=None,
+                               sit_from=None, white_threshold=None)
+        apply_stored_import_settings(a, manifest)
+        self.assertTrue(a.idle_from_rotations)
+        b = argparse.Namespace(target="bp", key=None, pose_from=None, idle_from=None,
+                               sit_from=None, white_threshold=None, idle_from_rotations=False)
+        apply_stored_import_settings(b, {"bp": {"character_id": "c" * 36}})
+        self.assertFalse(b.idle_from_rotations)

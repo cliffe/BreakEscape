@@ -29,7 +29,7 @@
         "optional": false
       },
       {
-        "id": "entropy_staging_cache",
+        "id": "entropy_lockbox",
         "optional": false
       },
       {
@@ -58,6 +58,10 @@
       },
       {
         "id": "lock_entropy_staging_cache",
+        "optional": false
+      },
+      {
+        "id": "lock_flag_station_dropsite",
         "optional": false
       },
       {
@@ -109,6 +113,14 @@
         "optional": false
       },
       {
+        "id": "lock_server_network_port",
+        "optional": false
+      },
+      {
+        "id": "lock_supervisor_wall_safe",
+        "optional": false
+      },
+      {
         "id": "lock_vm_launcher_rooting_for_a_win",
         "optional": false
       },
@@ -127,6 +139,10 @@
       {
         "id": "security_desk_terminal_encrypted",
         "optional": false
+      },
+      {
+        "id": "supervisor_s_wall_safe",
+        "optional": true
       }
     ],
     "keyNodes": [
@@ -135,7 +151,7 @@
         "optional": true
       },
       {
-        "id": "entropy_key_material",
+        "id": "ghost_s_key_drive",
         "optional": false
       },
       {
@@ -163,7 +179,7 @@
         "optional": false
       },
       {
-        "id": "offline_backup_encryption_keys",
+        "id": "offline_keys",
         "optional": false
       },
       {
@@ -199,11 +215,6 @@
       "ward_vestibule"
     ],
     "edges": [
-      [
-        "action_meet_dr_kim",
-        "conference_room",
-        false
-      ],
       [
         "action_meet_dr_kim",
         "it_department",
@@ -300,19 +311,19 @@
         false
       ],
       [
-        "entropy_key_material",
-        "lock_hospital_recovery_console",
-        false
-      ],
-      [
         "estates_audit_snag_list",
         "lock_emergency_storage_safe",
         false
       ],
       [
-        "gary_s_password_sticky_note",
+        "gary_s_password_list",
         "lock_vm_launcher_rooting_for_a_win",
         true
+      ],
+      [
+        "ghost_s_key_drive",
+        "lock_hospital_recovery_console",
+        false
       ],
       [
         "hospital_founding_plaque",
@@ -351,7 +362,7 @@
       ],
       [
         "it_department",
-        "gary_s_password_sticky_note",
+        "gary_s_password_list",
         true
       ],
       [
@@ -410,13 +421,18 @@
         false
       ],
       [
-        "lock_dr_kim_safe",
-        "zero_day_syndicate_invoice",
+        "kali_console",
+        "vmch_submit_database_flag",
         false
       ],
       [
+        "lock_dr_kim_safe",
+        "whitehat_security_letter",
+        true
+      ],
+      [
         "lock_emergency_storage_safe",
-        "offline_backup_encryption_keys",
+        "offline_keys",
         false
       ],
       [
@@ -436,7 +452,7 @@
       ],
       [
         "lock_entropy_staging_cache",
-        "entropy_key_material",
+        "ghost_s_key_drive",
         false
       ],
       [
@@ -480,8 +496,13 @@
         true
       ],
       [
+        "lock_supervisor_wall_safe",
+        "drill_override_authorisation",
+        false
+      ],
+      [
         "lock_vm_launcher_rooting_for_a_win",
-        "safetynet_field_console",
+        "kali_console",
         false
       ],
       [
@@ -575,13 +596,23 @@
         false
       ],
       [
-        "offline_backup_encryption_keys",
+        "offline_keys",
         "lock_hospital_recovery_console",
         false
       ],
       [
         "pin_cracker",
+        "door_conference_room",
+        true
+      ],
+      [
+        "pin_cracker",
         "lock_emergency_storage_safe",
+        true
+      ],
+      [
+        "pin_cracker",
+        "lock_supervisor_wall_safe",
         true
       ],
       [
@@ -631,12 +662,22 @@
       ],
       [
         "reception_lobby",
+        "safetynet_field_kit",
+        false
+      ],
+      [
+        "reception_lobby",
         "ward_vestibule",
         false
       ],
       [
-        "safetynet_field_console",
-        "vmch_submit_database_flag",
+        "safetynet_field_kit",
+        "lock_flag_station_dropsite",
+        false
+      ],
+      [
+        "safetynet_field_kit",
+        "lock_vm_launcher_rooting_for_a_win",
         false
       ],
       [
@@ -651,6 +692,11 @@
       ],
       [
         "security_office",
+        "lock_supervisor_wall_safe",
+        false
+      ],
+      [
+        "security_office",
         "night_rota",
         false
       ],
@@ -658,6 +704,11 @@
         "security_office",
         "security_desk_terminal_encrypted",
         false
+      ],
+      [
+        "security_office",
+        "supervisor_s_wall_safe",
+        true
       ],
       [
         "security_office_key",
@@ -671,12 +722,12 @@
       ],
       [
         "server_room",
-        "entropy_staging_cache",
+        "entropy_lockbox",
         false
       ],
       [
         "server_room",
-        "handwritten_note_taped_inside_the_rack",
+        "kali_console",
         false
       ],
       [
@@ -696,7 +747,12 @@
       ],
       [
         "server_room",
-        "safetynet_field_console",
+        "lock_server_network_port",
+        false
+      ],
+      [
+        "server_room",
+        "printed_note_taped_inside_the_rack",
         false
       ],
       [
@@ -945,6 +1001,14 @@
       "requiresHash": "44136fa355b3678a"
     },
     {
+      "path": "/rooms/security_office/objects[supervisor_wall_safe]",
+      "id": "supervisor_wall_safe",
+      "lockType": "pin",
+      "locked": true,
+      "requirementHash": "298706d7b605793b",
+      "requiresHash": "eddf468f44b5d689"
+    },
+    {
       "path": "/rooms/server_room",
       "id": null,
       "lockType": "rfid",
@@ -965,8 +1029,8 @@
       "id": "entropy_staging_cache",
       "lockType": "flag",
       "locked": true,
-      "requirementHash": "12b7e73d44839ff4",
-      "requiresHash": "44136fa355b3678a"
+      "requirementHash": "9c04f80ddbb30a90",
+      "requiresHash": "aa434c2694a555d9"
     }
   ],
   "gates": [
@@ -992,7 +1056,8 @@
         {
           "taskId": "meet_dr_kim",
           "type": "npc_conversation",
-          "targetNPC": "dr_sarah_kim"
+          "targetNPC": "dr_sarah_kim",
+          "optional": true
         },
         {
           "taskId": "assess_the_ward",
@@ -1065,6 +1130,11 @@
           "taskId": "access_server_room",
           "type": "enter_room",
           "targetRoom": "server_room"
+        },
+        {
+          "taskId": "tell_val_findings",
+          "type": "manual",
+          "optional": true
         }
       ]
     },
@@ -1107,7 +1177,7 @@
           "taskId": "submit_ghost_log_flag",
           "type": "submit_flags",
           "targetFlags": [
-            "flag_station_dropsite:hospital_backup_server-flag4"
+            "hospital_backup_server:flag_4"
           ],
           "targetCount": 1,
           "puzzle_graph_unlocks": [
@@ -1202,6 +1272,18 @@
           "type": "custom"
         }
       ]
+    },
+    {
+      "aimId": "trace_the_sale",
+      "order": 8,
+      "optional": false,
+      "unlockCondition": null,
+      "tasks": [
+        {
+          "taskId": "find_zds_invoice",
+          "type": "custom"
+        }
+      ]
     }
   ],
   "concludeRequires": [
@@ -1221,6 +1303,12 @@
     "agent_0x99": "reception_lobby",
     "agent_nightshade": "reception_lobby",
     "bank_staff_lanyard": "hospital_ward",
+    "bed2_monitor": "hospital_ward",
+    "bed2_paper_chart": "hospital_ward",
+    "bed2_pump_dock": "hospital_ward",
+    "bed3_paper_chart": "hospital_ward",
+    "bed3_pump_dock": "hospital_ward",
+    "blank_contractor_pass_stack": "security_office",
     "closing_debrief_trigger": "reception_lobby",
     "combined_recovery": "server_room",
     "conference_coat_stand": "conference_room",
@@ -1230,6 +1318,7 @@
     "director_netherton": "reception_lobby",
     "dr_kim_safe": "dr_kim_office",
     "dr_sarah_kim": "dr_kim_office",
+    "drill_override_form": "security_office",
     "ehr_terminal_ward": "hospital_ward",
     "emergency_storage_safe": "emergency_equipment_storage",
     "emergency_supply_cabinet": "emergency_equipment_storage",
@@ -1239,11 +1328,13 @@
     "entropy_key_material": "server_room",
     "entropy_staging_cache": "server_room",
     "equipment_deployment_log": "server_room",
+    "ernesto_bautista": "staff_room",
     "escrow": "server_room",
     "estates_audit_snag_list": "staff_room",
     "flag_station_dropsite": "server_room",
     "gary_contractor_lanyard": "it_department",
     "gary_desk_printouts": "it_department",
+    "gary_mug": "it_department",
     "gary_recovery_crib": "server_room",
     "gary_vindication_email": "it_department",
     "gary_whitlock": "it_department",
@@ -1253,11 +1344,16 @@
     "ghost_manifesto": "server_room",
     "ghost_terminal_device": "it_department",
     "handover_whiteboard": "staff_room",
+    "hodan_warsame": "staff_room",
     "hospital_recovery_console": "server_room",
     "infected_terminal": "it_department",
+    "it_comms_cabinet": "it_department",
+    "it_copier_page": "it_department",
     "it_department_kettle": "it_department",
     "it_department_wet_floor_sign": "it_department",
     "it_filing_cabinet": "it_department",
+    "it_photocopier": "it_department",
+    "kim_countersigned_badge": "dr_kim_office",
     "kim_deferral_reply": "it_department",
     "kim_office_terminal": "dr_kim_office",
     "kim_statement": "dr_kim_office",
@@ -1282,6 +1378,7 @@
     "patient_bed4": "hospital_ward",
     "patient_bed5": "hospital_ward",
     "pin_cracker": "server_room",
+    "port17_lead": "it_department",
     "press_terminal": "conference_room",
     "press_terminal_system": "conference_room",
     "ransom_payment": "server_room",
@@ -1293,21 +1390,29 @@
     "roaming_ward_nurse": "hospital_ward",
     "security_desk_terminal": "security_office",
     "security_guard_patrol": "office_corridor",
+    "server_network_port": "server_room",
     "sign_in_at_reception": "reception_lobby",
     "social_engineer_gary": "it_department",
+    "staff_boiler": "staff_room",
+    "staff_cooler": "staff_room",
+    "staff_microwave": "staff_room",
     "storage_first_aid_kit": "emergency_equipment_storage",
     "storage_nitrile_gloves": "emergency_equipment_storage",
     "storage_stock_check": "emergency_equipment_storage",
+    "supervisor_wall_safe": "security_office",
     "talk_to_ward_nurse": "hospital_ward",
     "val_notebook": "office_corridor",
     "val_opens_office": "office_corridor",
     "verified_restore_manifest": "server_room",
     "vestibule_appointment_card": "ward_vestibule",
     "vm_launcher_rooting_for_a_win": "server_room",
+    "ward3_device_register": "hospital_ward",
+    "ward_bed2_curtain": "hospital_ward",
     "ward_clerk_laptop": "staff_room",
     "ward_manual_bp_cuff": "hospital_ward",
     "ward_nurse": "hospital_ward",
-    "ward_paper_obs_rack": "hospital_ward"
+    "ward_paper_obs_rack": "hospital_ward",
+    "whitehat_survey_letter": "dr_kim_office"
   },
   "layout": {
     "start": "reception_lobby",
@@ -1392,23 +1497,8 @@
     ],
     [
       "dr_kim_office",
-      "task gather_pin_clues (mapping 'global_variable_changed:found_safe_pin_clue')",
-      null
-    ],
-    [
-      "dr_kim_office",
       "task hear_debrief (mapping 'room_entered:dr_kim_office')",
       null
-    ],
-    [
-      "dr_kim_office",
-      "task meet_dr_kim",
-      "dr_sarah_kim"
-    ],
-    [
-      "dr_kim_office",
-      "task meet_dr_kim (ink of 'dr_sarah_kim')",
-      "dr_sarah_kim"
     ],
     [
       "dr_kim_office",
@@ -1462,11 +1552,6 @@
     ],
     [
       "it_department",
-      "task obtain_password_hints (ink of 'gary_whitlock')",
-      "gary_whitlock"
-    ],
-    [
-      "it_department",
       "task obtain_password_hints (mapping 'global_variable_changed:password_hints_found')",
       null
     ],
@@ -1508,6 +1593,11 @@
     [
       "reception_lobby",
       "task decode_ransomware_note (mapping 'global_variable_changed:decoded_ransomware_note')",
+      null
+    ],
+    [
+      "reception_lobby",
+      "task find_zds_invoice (mapping 'global_variable_changed:lore_zds_invoice_found')",
       null
     ],
     [
@@ -1632,8 +1722,13 @@
     ],
     [
       "server_room",
+      "task submit_ghost_log_flag (completesTask on 'entropy_staging_cache')",
+      "entropy_staging_cache"
+    ],
+    [
+      "server_room",
       "task submit_ghost_log_flag (flag station)",
-      "flag_station_dropsite"
+      "entropy_staging_cache"
     ],
     [
       "server_room",
