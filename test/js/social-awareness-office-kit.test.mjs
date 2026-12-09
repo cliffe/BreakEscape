@@ -344,6 +344,8 @@ const barkGateOk = (m, sc) => {
   }
   return /globalVars\.kit_quiet === true/.test(c);
 };
+// the second ask cue (the step-away reminder) is appended after the re-arm mappings: no setGlobal, askCue, starts on an *_asked global
+const isReminderMap = (m) => m.askCue === true && !m.setGlobal && /^global_variable_changed:.*_asked$/.test(String(m.eventPattern));
 const globalsRead = (cond) => [...String(cond || '').matchAll(/globalVars\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
 // the gate A fixture (test_ca_office_kit) is a hand-built probe with its own targetKnot chain: not held to the generated-chain rules
 const chainShells = () => kitShellNames().filter((n) => stepAwayOn(readShell(n).social.awarenessEpisode) && !kitRows.find((r) => r.id === n)?.fixture);
@@ -1583,7 +1585,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     // from a mapping that is last in the colleague's list, onceOnly, && only; the knot re-offers while the choice is 'asked'
     // R1205: ca09 timer raised 12000 -> 30000 ms so a slower reader of Chidi's screen is not auto-silenced (upper bound 30000).
     if (ep === 'ca09') {
-      const last = cm.filter((m) => m.eventPattern !== 'game_loaded').slice(-1)[0];   // the three re-arm mappings are appended after it
+      const last = cm.filter((m) => m.eventPattern !== 'game_loaded' && !isReminderMap(m)).slice(-1)[0];   // the re-arm mappings and the reminder cue are appended after it
       assert.ok(last.eventPattern === `conversation_closed:kit_${w.stub}` && last.onceOnly === true && !last.condition.includes('||') && last.condition.split(' && ').includes("globalVars.kit_ca09_note_seen !== true") && last.condition.includes(`${ch} === 'asked'`) && last.setGlobal && last.setGlobal.kit_ca09_closed_unseen === true, `${name}: last mapping marks an unseen close`);
       const tu = (sc.timers || []).find((t) => t.id === 'kit_ca09_t_unseen');
       assert.ok(tu && tu.startOnGlobal === 'kit_ca09_closed_unseen' && tu.delayMs >= 6000 && tu.delayMs <= 30000 && tu.condition === `globalVars.${ch} === 'asked' && globalVars.kit_ca09_note_seen !== true` && tu.setGlobal[ch] === 'silent', `${name}: unseen-close timer settles asked to silent`);
@@ -1616,8 +1618,11 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     // re-arms come after every mapping that existed before the tail keys were added; only the piece's named tailKeys (ca07's Trust
     // bark, added after the re-arms were shipped, so no earlier mapping's index moves) may follow them, and none of those is a re-arm
     const tailN = (readKit(`${w.company}.json`).setPieces[w.setPiece].tailKeys || []).length;
-    assert.ok(cm.slice(cm.length - tailN).every((m) => m.eventPattern !== 'game_loaded'), `${name}: the ${tailN} tail mapping(s) are not re-arms`);
-    assert.deepEqual(cm.slice(0, cm.length - tailN).slice(-3), rearm, `${name}: re-arm mappings are appended last (before only the named tail keys)`);
+    // the second ask cue (the reminder) is the newest mapping, after the tail keys: it comes off first
+    const cmR = cm.filter((m) => !isReminderMap(m));
+    assert.ok(cm.slice(cmR.length).every(isReminderMap), `${name}: only reminder cues follow the tail keys`);
+    assert.ok(cmR.slice(cmR.length - tailN).every((m) => m.eventPattern !== 'game_loaded'), `${name}: the ${tailN} tail mapping(s) are not re-arms`);
+    assert.deepEqual(cmR.slice(0, cmR.length - tailN).slice(-3), rearm, `${name}: re-arm mappings are appended last (before only the named tail keys)`);
     if (!(name in W5 || name in W6)) {
       // every walk has a fallback timer
       const walkTimers = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${ep}_t_`) && !['tail', 'done', 'done_out', 'done_late'].includes(t.id.split('_t_')[1]));
@@ -2162,8 +2167,8 @@ test('wave 5: ca14 seen gate: two object_interacted host mappings, close needs s
   assert.ok(seenMaps.every((m) => m.onceOnly === true && JSON.stringify(m.setGlobal) === '{"kit_ca14_seen":true}'), 'seen mappings are onceOnly and set only seen');
   const lm = w5CM(sc, w);
   // the three game_loaded re-arm mappings are appended after it (the server keys a mapping by index), so it is the last of the rest
-  assert.deepEqual(lm.slice(-3).map((m) => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded'], 'the re-arm mappings are last');
-  const last = lm.filter((m) => m.eventPattern !== 'game_loaded').slice(-1)[0];
+  assert.deepEqual(lm.filter((m) => !isReminderMap(m)).slice(-3).map((m) => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded'], 'the re-arm mappings are last');
+  const last = lm.filter((m) => m.eventPattern !== 'game_loaded' && !isReminderMap(m)).slice(-1)[0];
   assert.deepEqual([last.eventPattern, last.condition, last.onceOnly, last.setGlobal], ['conversation_closed:kit_lorna_easton', `globalVars.${w.choice} === 'asked' && ${c.O} && globalVars.kit_ca14_seen !== true`, true, { kit_ca14_closed_unseen: true }], 'the unseen close is last in Lorna\'s list');
   const tu = (sc.timers || []).find((t) => t.id === 'kit_ca14_t_unseen');
   assert.deepEqual([tu.startOnGlobal, tu.delayMs, tu.condition, tu.setGlobal], ['kit_ca14_closed_unseen', 60000, `globalVars.${w.choice} === 'asked' && globalVars.kit_ca14_seen !== true`, { [w.choice]: 'silent' }], 't_unseen');

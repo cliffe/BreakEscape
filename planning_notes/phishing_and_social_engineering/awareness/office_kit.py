@@ -243,7 +243,7 @@ def _reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key):
     at two thirds of the reply window, so a reader who missed the first (a popup was open) still sees it. It
     starts on the asked global, so it counts from the moment the ask was made; the engine re-checks the condition
     when it is due, so it never fires once the choice has left '' (answered, or lapsed to silent), after the beat
-    is done, or if the colleague had already been talked to (the choice is then 'asked'). `fireDuringMinigame`
+    is done, when the colleague is no longer out (every chain mapping reads the out global), or if the colleague had already been talked to (the choice is then 'asked'). `fireDuringMinigame`
     lets the toast show over an open popup, which is the case it is for. `tailFromChoice` pieces (ca06) have no
     window until the question is put in the chat, so there is nothing to remind. Returns [] without a choice."""
     if not choice_key or piece.get('tailFromChoice'):
@@ -259,6 +259,8 @@ def _reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key):
             continue
         seen.add(key)
         cond = f"value === true && globalVars.{key} === true && globalVars.{choice_key} === ''"
+        if out_key:
+            cond = cond.replace(f" && globalVars.{choice_key}", f" && globalVars.{out_key} === true && globalVars.{choice_key}")   # same out gate as the chain and the re-arms
         if done_key:
             cond += f' && !globalVars.{done_key}'
         out.append({'eventPattern': f'global_variable_changed:{key}', 'condition': cond, 'onceOnly': True,

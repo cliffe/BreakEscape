@@ -1315,7 +1315,9 @@ class StepAwayDefaults(unittest.TestCase):
         # the done flag joins the condition when the piece has a done timer
         p = self.piece()
         p['timers'] += [{'id': 'kit_x_t_done', 'startOnGlobal': '{out}', 'delayMs': 60000, 'setGlobal': {'kit_x_done': True}}]
-        self.assertIn('!globalVars.kit_x_done', ok.step_away_defaults(p)['staff']['p']['eventMappings'][-1]['condition'])
+        cond = ok.step_away_defaults(p)['staff']['p']['eventMappings'][-1]['condition']
+        self.assertIn('!globalVars.kit_x_done', cond)
+        self.assertIn("globalVars.kit_x_asked === true && globalVars.{out} === true && globalVars.kit_x_choice === ''", cond)   # the out gate, as the chain and the re-arms have
 
     def test_no_reminder_for_a_window_that_starts_at_the_question_or_without_a_choice(self):
         out = ok.step_away_defaults(self._z_piece(tailFromChoice=True))
