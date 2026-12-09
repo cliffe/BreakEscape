@@ -85,16 +85,19 @@ Chidi Okeke: Right, sorted. New one's on a sticky note on my screen so I don't f
     #exit_conversation
     -> DONE
 + {kit_ca09_note_seen} [I'd take that note down. Anyone passing can read it.]
+    { kit_ca09_note_choice != "asked": -> ca09_note }
     ~ kit_ca09_note_choice = "mention"
     Chidi Okeke: Fair point, that. I'll have it down and ask Nilesh about a password manager.
     #exit_conversation
     -> DONE
 + [Sounds sorted. At least you won't forget it now.]
+    { kit_ca09_note_choice != "asked": -> ca09_note }
     ~ kit_ca09_note_choice = "fine"
     Chidi Okeke: Grand, that. Back to it, then.
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca09_note_choice != "asked": -> ca09_note }
     ~ kit_ca09_note_choice = "silent"
     #exit_conversation
     -> DONE
@@ -113,16 +116,19 @@ Chidi Okeke: Microsoft's blocked it. The email says how to get round it. Do I?
     ~ kit_ca02_cv_choice = "asked"
 }
 + [Report it and tell Fatima.]
+    { kit_ca02_cv_choice != "asked": -> ca02_cv }
     ~ kit_ca02_cv_choice = "report"
     Chidi Okeke: Right. Reported it, and I'll give Fatima a shout.
     #exit_conversation
     -> DONE
 + [Follow his steps. It's only a CV.]
+    { kit_ca02_cv_choice != "asked": -> ca02_cv }
     ~ kit_ca02_cv_choice = "enable"
     Chidi Okeke: Grand. Clicked it. #delivery: cheerful, unbothered
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca02_cv_choice != "asked": -> ca02_cv }
     ~ kit_ca02_cv_choice = "silent"
     #exit_conversation
     -> DONE

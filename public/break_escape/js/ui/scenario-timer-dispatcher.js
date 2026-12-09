@@ -393,6 +393,8 @@ class ScenarioTimerDispatcher {
     for (const [varName, value] of Object.entries(globalVarUpdates)) {
       const oldValue = globalVars[varName];
       globalVars[varName] = value;
+      // The open chat's story too (same value, so no second event): a lapsed step-away beat must reach a chat left open.
+      window.stateSync?.writeGlobal?.(varName, value, { openChat: true });
       
       console.log(`🌐 Timer setGlobal: ${varName} = ${value} (was ${oldValue})`);
       

@@ -54,16 +54,19 @@ Anjali Rao: There's a caller saying he's from IT. He wants me to read him the nu
     Anjali Rao: If he isn't really from IT, reading him that number lets him straight into the account. #delivery: thinking aloud, wary
     -> menu
 + [Don't read it out. Hang up and report it.]
+    { kit_ca03_choice != "asked": -> ca03_ask }
     ~ kit_ca03_choice = "stop"
     Anjali Rao: Right. Phone down, and I'll report it. #delivery: decisive
     #exit_conversation
     -> DONE
 + [Read it to him so the error clears.]
+    { kit_ca03_choice != "asked": -> ca03_ask }
     ~ kit_ca03_choice = "read"
     Anjali Rao: Reading it out now. #delivery: helpful, unbothered
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca03_choice != "asked": -> ca03_ask }
     ~ kit_ca03_choice = "silent"
     #exit_conversation
     -> DONE

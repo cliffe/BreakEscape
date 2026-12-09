@@ -53,3 +53,10 @@ test('hold text says plainly that leaving ends the call', () => {
     assert.match(t, /ends the call/);
     assert.ok(t.length < 200, 'short');
 });
+
+test('task title is free of the stale "kiosk sends you out" lead-in and does not echo the aim title', () => {
+    const aim = sc.objectives.find((a) => a.aimId === 'hear_the_call_aim');
+    const task = aim.tasks.find((t) => t.taskId === 'hear_ca07_call');
+    assert.ok(!/sends you out/i.test(task.title), task.title);
+    assert.ok(!task.title.toLowerCase().includes(aim.title.toLowerCase()), 'task title repeats the aim title');
+});

@@ -596,6 +596,9 @@ export function installPhoneRinger(win = window) {
                 if (globals[name] !== rec.wrote) continue;
                 globals[name] = rec.prev;
                 win.npcConversationStateManager?.broadcastGlobalVariableChange?.(name, rec.prev, null);
+                // The open chat's story took the latch when the ring was offered (npc-manager writes it there):
+                // put it back too. deferEmit drops the event, so nothing reacts to the undo.
+                win.stateSync?.writeGlobal?.(name, rec.prev, { openChat: true, deferEmit: true });
             }
         },
         // Kept on the NPC; exportPhoneState saves it with the thread (plan 2.7)
