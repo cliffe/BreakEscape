@@ -422,7 +422,7 @@ export function actionToastDuration(duration, options = {}) {
 // options.after = 'held': a warning or error waits behind toasts already held (same hold queue, order kept, still a warning).
 // options.kind: 'feedback' marks a short reaction to the player's action; one held over 15 s is dropped at release.
 // options.immediate: skip the queue behind other toasts (action feedback that must not arrive late).
-// options.whole: lift the phone's two-line limit for this toast and nothing else.
+// options.whole: lift the phone's line limit (two, or three for a warning or error) for this toast and nothing else.
 // options.action = { label, onPress }: one optional button after the message. label is a non-empty
 // string (shown as text), onPress a function; it runs once on a press (errors caught) and the toast goes.
 // options.verbatim: the message exactly as given, with no " -- " dash display,

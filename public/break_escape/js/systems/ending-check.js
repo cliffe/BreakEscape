@@ -513,7 +513,7 @@ export function caPendingLine() {
 }
 
 function raiseCaPendingToast() {
-    try { win()?.gameAlert?.(caPendingLine(), 'info', 'Episode', 7000); } catch (e) { /* a toast fault must never break the end */ }
+    try { win()?.gameAlert?.(caPendingLine(), 'info', 'Episode', 7000, { whole: true }); } catch (e) { /* a toast fault must never break the end */ }
 }
 
 function setCaReleased() {
@@ -727,7 +727,7 @@ export function confirmCaEpisodeEnd(deps = {}) {
                 if (!reask) holdCaEnding();
                 // ca16 R5 (n-8/d-2): say how to get back to the end once the player chooses to look around.
                 // Only the first time (m1: a re-ask must not repeat it) and only on a real choice (nit2: not a vanished overlay).
-                if (!reask && !overlayVanished) try { win()?.gameAlert?.(CA_KEEP_HINT, 'info', CA_HEADING, 7000); } catch (e) { /* a toast fault must never break the choice */ }
+                if (!reask && !overlayVanished) try { win()?.gameAlert?.(CA_KEEP_HINT, 'info', CA_HEADING, 7000, { whole: true }); } catch (e) { /* a toast fault must never break the choice */ }
             }
             console.log(`[ending-check] ca-episode: ${endNow ? 'end the episode' : 'keep looking around'}`);
             resolve(endNow);

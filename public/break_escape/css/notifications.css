@@ -198,7 +198,8 @@
 /* Phones (UI decision H1 option A): the toast lane shows one toast at a time (notifications.js
    maxShownToasts), two lines of message at most so it never covers the room. A warning or an
    error explains a refusal and may take three; a verbatim toast (a password to copy) is never
-   cut. ui/hud-lanes.js sets body.hud-compact. */
+   cut, and a toast raised with options.whole is never cut either (the next step of the episode,
+   a keyring find). ui/hud-lanes.js sets body.hud-compact. */
 body.hud-compact .notification {
     padding: 10px 48px 10px 14px;
     margin-bottom: 8px;
