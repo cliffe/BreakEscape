@@ -248,6 +248,7 @@ test('End before the server concludes: sets the flag, no screen, one toast namin
     assert.equal(alerts.length, 1);
     assert.equal(alerts[0][0], 'The episode ends once this is done: Check the desk terminal.');
     assert.equal(alerts[0][1], 'info');
+    assert.deepEqual(alerts[0][4], { whole: true }, 'the pending-task toast is never clamped on a phone');
     S.showSuccessScreen({ ...SCREEN }, syncDeps()); await tick();
     assert.equal(document.querySelector('#ending-check-title').textContent, SCREEN.title);
     assert.equal(document.getElementById('scenario-success-screen'), null);

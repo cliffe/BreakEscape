@@ -1146,6 +1146,13 @@
   max-height: calc(40px + 2 * var(--ui-frame-px));
 }
 
+/* Desktop: a long task title wraps in the folded pill, so the pill grows past that one-line cap */
+@media (min-width: 900px) and (min-height: 501px) {
+  [data-ui-theme] .objectives-panel.collapsed {
+    max-height: none;
+  }
+}
+
 /* Phones: the one-line pill takes the small square frame, not the 18px panel frame, so the
    aim's text has the room (review R1 M2). Same test as ui/hud-lanes.js isCompactViewport. */
 @media (max-width: 899.98px), (max-height: 500px) {

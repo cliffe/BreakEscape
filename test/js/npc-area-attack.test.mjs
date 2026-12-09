@@ -591,6 +591,31 @@ test('R2 of hostile bar, M1: a punch flash inside a wind-up, then the wave lands
     } finally { console.log = quiet; }
 });
 
+test('R3 of hostile bar: a second flash replaces the first; the first one\'s late end leaves the second\'s entry alone', async () => {
+    const { SpriteEffectsSystem } = await import(join(js, 'systems/sprite-effects.js'));
+    const quiet = console.log; console.log = () => {};
+    try {
+        const sc = fakeScene();
+        const fx = new SpriteEffectsSystem(sc);
+        const sp = fakeSprite();
+        sp.setTint(0x8844cc);                                  // resting tint
+        fx.flashDamage(sp);
+        const first = sc.made_tweens.filter(t => t.cfg.onComplete).at(-1);
+        fx.flashHit(sp);                                       // second flash inside the first's window
+        const second = sc.made_tweens.filter(t => t.cfg.onComplete).at(-1);
+        assert.notEqual(first, second);
+        assert.equal(first.removed, true, 'the first flash tween is removed');
+        assert.equal(fx.restingTint(sp), 0x8844cc, 'the second flash keeps the first\'s resting tint');
+        const entry = fx.activeTints.get(sp);
+        first.cfg.onComplete();                                // a stale first end still fires
+        assert.equal(fx.activeTints.get(sp), entry, 'the guard keeps the second flash\'s entry');
+        assert.equal(fx.setRestingTint(sp, null), true, 'setRestingTint still reaches the live flash');
+        second.cfg.onComplete();
+        assert.equal(sp.isTinted, false, 'the updated resting tint (none) is what the second flash restores');
+        assert.equal(fx.activeTints.has(sp), false);
+    } finally { console.log = quiet; }
+});
+
 test('regression (L4 revert): the area-attack system is built unconditionally; room NPCs arrive only via the lazy room fetch, so the bootstrap scenario never shows hostile.areaAttack', () => {
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.doesNotMatch(game, /scenarioHasAreaAttack/, 'no bootstrap-scenario gate');
