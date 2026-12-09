@@ -278,6 +278,9 @@
       "height": 128
     },
     "imported": "2026-12-09",
+    "anim_map": {
+      "v3:idle breathing": "breathing-idle"
+    },
     "canvas": "auto"
   },
   "dani_okonkwo": {
