@@ -55,7 +55,7 @@ export function world({ locked = false, closed = false, annex = false, dockLoade
         dispatcher: () => ({ emit: (n, d) => emits.push({ name: n, data: d }) }),
         doorGates: () => doorGates,
         hostile: () => hostile,
-        loadRoom: (id) => { loads.push(id); if (id === 'dock' && w.dockLoadsOnRequest) loadDock(); return Promise.resolve(); },
+        loadRoom: (id) => { loads.push(id); if (id === 'dock' && w.dockLoadsOnRequest && !(w.refuseUntilOpened && !w.roomOpened)) loadDock(); return Promise.resolve(); },
         // like doors.js openDoorForNpc: a closed door opens and door_opened_by_npc fires
         openDoorForNpc: (s, id, o) => {
             opened.push(id); w.openedOpts.push(o || null);
@@ -65,6 +65,8 @@ export function world({ locked = false, closed = false, annex = false, dockLoade
                 emits.push({ name: 'door_opened_by_npc', data: { roomId: p.roomId, connectedRoom: p.connectedRoom, direction: p.direction, npcId: id } });
             }
         },
+        // set w.openRoomForNpc to stand in for doors.js openRoomForNpc (absent by default)
+        openRoomForNpc: (s, id) => (w.openRoomForNpc ? w.openRoomForNpc(s, id) : Promise.resolve({ ok: false, why: 'absent' })),
         requestSync: () => { syncs++; },
         now: () => clock,
         wait: (ms) => { clock += ms; return Promise.resolve(); },

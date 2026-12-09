@@ -282,6 +282,7 @@ function makeEnv(manager, env) {
         hostile: () => w.npcHostileSystem || null,
         loadRoom: (id, opts) => w.loadRoom?.(id, opts),
         openDoorForNpc: (sprite, id, o) => w.openDoorForNpc?.(sprite, id, o),
+        openRoomForNpc: (sprite, id) => w.openRoomForNpc?.(sprite, id),
         requestSync: () => w.stateSync?.requestSoon?.(),
         now: () => Date.now(),
         wait: (ms) => new Promise(r => setTimeout(r, ms)),
@@ -534,6 +535,13 @@ export function installNpcWalk(manager, env = {}) {
             const pass = await doorPassable(w, d);
             if (w.done) return null;
             if (!pass) { log(`${w.id}: door to ${d.far} not usable (locked, or a gate without the NPC)`); continue; }
+            // An unlocked room the player has not opened yet is not served by GET /room (403): the
+            // lockless door's ordinary handshake is what lets the server serve it, and an NPC opens
+            // it the way the needs system does (openRoomForNpc), so a customer can come in by the front door.
+            if (pass === true && d.props?.locked === false && !E.rooms()[d.far] && typeof E.openRoomForNpc === 'function') {
+                try { await E.openRoomForNpc(d.sprite, w.id); } catch (e) { log(`${w.id}: opening ${d.far} failed: ${e?.message || e}`); }
+                if (w.done) return null;
+            }
             const ok = await ensureLoaded(d.far);
             if (w.done) return null;
             if (!ok) { log(`${w.id}: ${d.far} did not load (refused, or not there in ${WALK_LOAD_WAIT_MS} ms)`); continue; }

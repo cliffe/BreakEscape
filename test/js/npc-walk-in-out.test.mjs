@@ -58,6 +58,32 @@ test('walk-in loads an unlocked far room that is not loaded', async () => {
     assert.equal(await p, 'walked');
 });
 
+test('walk-in from an unlocked far room the server has not opened yet: the NPC opens it first (handshake), so GET /room is not refused', async () => {
+    const w = world({ dockLoaded: false });
+    w.refuseUntilOpened = true;   // the server answers 403 to a GET until the lockless door's handshake has run
+    w.openRoomForNpc = async () => { w.roomOpened = true; return { ok: true, why: 'opened' }; };
+    const b = w.addNpc('guard');
+    const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+    await flush(); await flush();
+    assert.equal(w.roomOpened, true, 'the handshake ran');
+    assert.deepEqual(w.loads, ['dock'], 'the room was asked for once, after the handshake');
+    assert.equal(b.roomId, 'dock', 'the NPC spawned in the far room');
+    b.arrive();
+    assert.equal(await p, 'walked');
+});
+
+test('walk-in from a far room that is already loaded does not run the handshake', async () => {
+    const w = world();
+    let called = 0;
+    w.openRoomForNpc = async () => { called++; return { ok: true }; };
+    const b = w.addNpc('guard');
+    const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+    await flush(); await flush();
+    assert.equal(called, 0);
+    b.arrive();
+    await p;
+});
+
 test('walk-in through a locked door: doorway fade', async () => {
     const w = world({ locked: true });
     const b = w.addNpc('guard');
