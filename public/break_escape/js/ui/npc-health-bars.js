@@ -148,13 +148,14 @@ export class NPCHealthBars {
   static drawGauge(g, hpPercent, c, hostile = false) {
     const w = COMBAT_CONFIG.ui.healthBarWidth;
     const h = COMBAT_CONFIG.ui.healthBarHeight;
-    // Hostile: the rim is 2px (one more pixel each side), so the gauge is 2px wider and taller
-    const rim = hostile ? 2 : 1;
-    const x0 = -Math.round(w / 2) - 1 - rim;
-    const y0 = -Math.round(h / 2) - 1 - rim;
-    const W = w + 2 + 2 * rim;
-    const H = h + 2 + 2 * rim;
-    const inner = 1 + rim;
+    // Hostile: a 2px red rim, then a 1px dark line before the track so the rim never merges
+    // with a red fill, so the gauge is 4px wider and taller than the calm one
+    const pad = hostile ? 4 : 2; // gauge edge to track
+    const x0 = -Math.round(w / 2) - pad;
+    const y0 = -Math.round(h / 2) - pad;
+    const W = w + 2 * pad;
+    const H = h + 2 * pad;
+    const inner = pad;
 
     g.clear();
     g.fillStyle(c.outline, 1);
@@ -163,7 +164,6 @@ export class NPCHealthBars {
     g.fillStyle(hostile ? HOSTILE_RIM : c.frame, 1);
     g.fillRect(x0 + 1, y0 + 1, W - 2, H - 2);
     if (hostile) {
-      // a dark line inside the red rim keeps the track edge crisp
       g.fillStyle(c.outline, 1);
       g.fillRect(x0 + 3, y0 + 3, W - 6, H - 6);
     }
