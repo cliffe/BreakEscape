@@ -84,7 +84,7 @@ const HELPERS = ['findObjectsAtPosition',
     'findNPCsAtPosition', 'findNPCAtPosition', 'findDoorAtPosition', 'allNpcSprites', 'npcBesidePlayer',
     'standPointDeps', 'isSeatOrSwivel', 'hitStackKey', 'playerAtFeet', 'inReachFrom', 'inReachNow',
     'feetWithin', 'standsInsideNpc', 'stillThere', 'roomHasActiveHostile', 'walkToDoor', 'showTapMenu', 'tapWalkBlocked',
-    'tapWalkStoppedShort', 'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'tappedScreenBox'];
+    'tapWalkStoppedShort', 'npcWalkBlocked', 'npcWalkStoppedShort', 'tapWalkBusy', 'menuEntryState', 'overlapRetryNext', 'clearOverlapWalk', 'walkTowardNpc', 'npcWalkingOut', 'npcRetryNext', 'playerFootD', 'npcReachCentre', 'overlapStoppedShort', 'overlapReachSpan', 'lineClearFromFeet', 'tappedScreenBox'];
 const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pendingGateWalk', 'doorGates',
     'isObjectInInteractionRange', 'sameRoomFrom', 'playerFeet', 'wallClearFrom', 'findClearStandPoint',
     'movePlayerToPoint', 'facePlayerToward', 'startHoldWalk', 'showInteractionMenu', 'isInteractionMenuOpen',
@@ -137,7 +137,7 @@ function npc(id, x, y, extra = {}) {
         shape: (lx, ly) => lx >= 30 && lx < 50 && ly >= 22 && ly < 62, ...extra });
 }
 
-function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko = [], roomOf = () => 'r1', confirmOpen = false, inUse = {} }) {
+function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko = [], roomOf = () => 'r1', confirmOpen = false, inUse = {}, findStand = () => null }) {
     const log = [];
     const sprites = new Map([...objects, ...npcs].map(s => [s.id, s]));
     const state = { menuOpen: false, moving: false };
@@ -173,7 +173,7 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         sameRoomFrom: (from, t) => roomOf(from) === roomOf(t),
         playerFeet: (p) => ({ x: p.x, y: p.y, room: p.room }),
         wallClearFrom: () => true,
-        findClearStandPoint: () => null,
+        findClearStandPoint: (...a) => findStand(...a),
         movePlayerToPoint: (x, y, opts) => { log.push(`walk:${Math.round(x)},${Math.round(y)}`); state.moveOpts = opts; state.moving = true; },
         facePlayerToward: () => {},
         startHoldWalk: () => {},
@@ -1395,6 +1395,7 @@ test('npc talk reach 1a: in reach while the walk moves, she is talked to at once
     const player = { x: 300, y: 100 };
     const graham = npc('graham', 100, 100, { depth: 50 });
     const w = world({ player, npcs: [graham] });
+    let cancelled = 0; w.win.cancelClickToMove = () => { cancelled++; };
     w.tap(100, 100);
     assert.ok(w.pendingNpcTalk.get(), 'armed');
     const t = Date.now();
@@ -1404,6 +1405,7 @@ test('npc talk reach 1a: in reach while the walk moves, she is talked to at once
     w.pendingNpcTalk.update(t + 100);
     assert.deepEqual(w.log.filter(l => l.startsWith('talk:')), ['talk:graham']);
     assert.equal(w.state.stopped, 1, 'the walk was stopped first');
+    assert.equal(cancelled, 1, 'and an in-flight replan cancelled with it (m1)');
     assert.equal(w.win.__npcTalkVia, 'moving');
     assert.equal(w.pendingNpcTalk.get(), null);
 });
@@ -1458,6 +1460,39 @@ test('npc talk reach 1c: a walk that stops 33 px out takes one retry step past t
     w.pendingNpcTalk.update(t + 1200);
     assert.deepEqual(w.log.filter(l => l.startsWith('talk:')), ['talk:graham']);
     assert.equal(w.win.__npcTalkVia, 'retried');
+});
+
+test('npc talk reach 1c: a desk on the line to her: the retry aims at the nearest in-reach cell with a clear line (nook)', () => {
+    const player = { x: 133, y: 100 };
+    const graham = npc('graham', 100, 100, { depth: 50 });
+    const asked = [];
+    const w = world({ player, npcs: [graham], findStand: (target, p, pfm, range, opts) => { asked.push(opts); return { x: 120, y: 80 }; } });
+    w.deps.lineClear = undefined;
+    // A desk: the straight line to the point past the stand is blocked; the cell round it is clear
+    w.win.pathfindingManager = { hasPlayerLineOfSight: (fx, fy, tx, ty) => !(Math.abs(tx - 110) < 1 && Math.abs(ty - 100) < 1) };
+    w.ovr.out.add('graham');
+    w.pendingNpcTalk.arm(graham, Date.now());
+    const t = Date.now();
+    w.state.moving = false;
+    w.pendingNpcTalk.update(t + 400);
+    const walks = w.log.filter(l => l.startsWith('walk:'));
+    assert.deepEqual(walks, ['walk:120,80'], w.log.join());
+    assert.equal(typeof asked[0].accept, 'function', 'candidates are filtered by a clear line from the feet');
+    assert.equal(asked[0].accept({ x: 110, y: 100 }), false);
+    assert.equal(asked[0].accept({ x: 120, y: 80 }), true);
+    assert.ok(w.win.__npcTalkRetried && w.win.__npcTalkRetried.to.x === 120);
+});
+
+test('npc talk reach 1c: with a desk in the way and no cell with a clear line, no retry step is taken', () => {
+    const player = { x: 133, y: 100 };
+    const graham = npc('graham', 100, 100, { depth: 50 });
+    const w = world({ player, npcs: [graham] });
+    w.win.pathfindingManager = { hasPlayerLineOfSight: () => false };
+    w.ovr.out.add('graham');
+    w.pendingNpcTalk.arm(graham, Date.now());
+    w.state.moving = false;
+    w.pendingNpcTalk.update(Date.now() + 400);
+    assert.deepEqual(w.log.filter(l => l.startsWith('walk:')), []);
 });
 
 test('npc talk reach 1c: one retry per tap; the next tap on her retries again; a placement with no step still says so', () => {

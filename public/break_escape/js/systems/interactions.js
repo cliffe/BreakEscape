@@ -418,7 +418,7 @@ export function checkObjectInteractions() {
                         if (!sprite.interactionIndicator) {
                             addInteractionIndicator(sprite);
                         }
-                        // Show talk icon only if NPC is NOT hostile
+                        // Show the talk icon only if a talk would open (not hostile, not walking out)
                         if (sprite.interactionIndicator && !blocked) {
                             sprite.interactionIndicator.setVisible(true);
                             sprite.talkIconVisible = true;
@@ -434,7 +434,7 @@ export function checkObjectInteractions() {
                         sprite.interactionIndicator.setVisible(true);
                         sprite.talkIconVisible = true;
                     } else if (blocked && sprite.interactionIndicator && sprite.talkIconVisible) {
-                        // Hide icon if NPC became hostile
+                        // Hide the icon if a talk became refused (hostile or walking out)
                         sprite.interactionIndicator.setVisible(false);
                         sprite.talkIconVisible = false;
                     }
@@ -2499,9 +2499,9 @@ export function tryInteractWithNPC(npcSprite) {
         return false;
     }
 
-    // A person walking out (systems/npc-walk.js) is leaving: no talk, and no claim of one. Every caller is the
+    // A person walking out (systems/npc-walk.js) is leaving: no talk, and no claim of one (a hostile one still gets the punch below). Every caller is the
     // player's own tap, pick or E (game.js, this file, the bench wrapper), so no scripted start is affected.
-    if (npcSprite.npcId && window.npcBehaviorManager?.isWalkingOut?.(npcSprite.npcId)) return false;
+    if (npcSprite.npcId && !window.npcHostileSystem?.isNPCHostile?.(npcSprite.npcId) && window.npcBehaviorManager?.isWalkingOut?.(npcSprite.npcId)) return false;
 
     // Check if NPC is within interaction range of the player
     const distanceSq = seatedNpcReachDistSq(player, npcSprite, npcReachDistSq(player, npcSprite, getInteractionDistance(player, npcSprite.x, npcSprite.y)));

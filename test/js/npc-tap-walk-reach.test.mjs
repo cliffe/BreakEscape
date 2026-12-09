@@ -102,14 +102,38 @@ test('npcStandPoint, 80px atlas: the walk ends inside 32px of her on all 8 sides
     }
 });
 
-test('npcStandPoint, tall atlas with _reachDy: same stand, the real reach still ends inside range', () => {
-    // A 96px sprite's centre sits above its feet; _reachDy is read by combat only, never by the talk reach
-    const tall = { x: 300, y: 300, isAtlas: true, height: 96, _reachDy: -8 };
-    const plain = { x: 300, y: 300, isAtlas: true, height: 80 };
+test('tall atlas (_reachDy 24): reach measures to the body-anchored centre, and a walkable stand point exists in reach', () => {
+    // A 128px atlas: her sprite centre sits ~24px above her feet more than an 80px one's. The talk reach, the stand
+    // point and combat all use sprite.y + _reachDy (game.js npcReachCentre, npc-reach.js).
+    const DY = 24;
+    const tall = { x: 300, y: 300, isAtlas: true, height: 128, _reachDy: DY, _staticNpc: false };
+    const centre = { x: tall.x, y: tall.y + DY };
     for (const side of SIDES) {
-        const a = newEnd(tall, side), b = newEnd(plain, side);
-        assert.deepEqual(a.stand, b.stand, 'the stand ignores _reachDy');
-        assert.ok(a.endReach <= RANGE, `side ${side.x},${side.y} ended ${a.endReach}`);
+        const playerSprite = { x: centre.x + side.x * 150, y: centre.y + side.y * 150 };
+        const stand = npcStandPoint({ playerSprite, playerFootD: FOOT_D, npcCentre: centre, maxOffset: STAND });
+        const ended = walk({ x: playerSprite.x + FOOT_D.x, y: playerSprite.y + FOOT_D.y }, stand);
+        const endReach = reach(spriteOfFeet(ended), tall);
+        assert.ok(endReach <= RANGE, `side ${side.x},${side.y} ended ${endReach}`);
+        // The stand point itself is in reach (a walkable stand point exists within reach)
+        assert.ok(reach(spriteOfFeet(stand), tall) <= STAND + 1e-6, 'the stand is within 22px by the same measure');
+    }
+    // From directly south, with her body (40x14 at her feet) in the way: the old plain measure put the stand 22px
+    // below the raw sprite centre, which is inside her body; the new one is below it
+    const south = { x: tall.x, y: tall.y + 150 };
+    const stand = npcStandPoint({ playerSprite: south, playerFootD: FOOT_D, npcCentre: centre, maxOffset: STAND });
+    const bodyBottom = tall.y + 31 + DY + 7;
+    assert.ok(stand.y - 5 > bodyBottom - 8, `stand feet y ${stand.y} clear of her body bottom ${bodyBottom}`);
+    // And measuring to the raw centre would call the same spot out of reach
+    const rawFeet = { x: tall.x, y: tall.y + 24 + 22 + 31 };
+    const plainOnly = Math.hypot(rawFeet.x - FOOT_D.x - tall.x, rawFeet.y - FOOT_D.y - tall.y);
+    assert.ok(plainOnly > RANGE - 1 || plainOnly > STAND, 'the plain measure from that spot is beyond 22px');
+    assert.ok(reach({ x: rawFeet.x - FOOT_D.x, y: rawFeet.y - FOOT_D.y }, tall) <= STAND + 1e-6, 'the composed measure is in reach');
+});
+
+test('npcReachDistSq: 80px and legacy sprites (no _reachDy) keep the plain measure unchanged', () => {
+    const p = { x: 300, y: 330, body: { center: { x: 300, y: 361 } } };
+    for (const npc of [{ x: 300, y: 300 }, { x: 300, y: 300, _reachDy: 0 }]) {
+        assert.equal(npcReachDistSq(p, npc, 900), 900);
     }
 });
 
@@ -232,7 +256,12 @@ test('old formula, tall atlas: never in range from the south, the new one is', (
     const npc = { x: 300, y: 300, _reachDy: -8 };
     const tall = { height: 96, originY: 0.5, isAtlas: true };
     assert.ok(oldEnd(npc, SIDES[0], tall) > RANGE);
-    assert.ok(newEnd(npc, SIDES[0]).endReach <= RANGE);
+    // The new stand is aimed at the body-anchored centre the reach measures to (game.js npcReachCentre)
+    const centre = { x: npc.x, y: npc.y + npc._reachDy };
+    const playerSprite = { x: centre.x, y: centre.y + 150 };
+    const stand = npcStandPoint({ playerSprite, playerFootD: FOOT_D, npcCentre: centre, maxOffset: STAND });
+    const ended = walk({ x: playerSprite.x, y: playerSprite.y + FOOT_D.y }, stand);
+    assert.ok(reach(spriteOfFeet(ended), npc) <= RANGE);
 });
 
 test('old formula over 8 sides: at least one side ends out of range for the 80px atlas, none with the new stand', () => {

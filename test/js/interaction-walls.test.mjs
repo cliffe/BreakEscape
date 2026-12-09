@@ -149,6 +149,18 @@ test('clicking Sarah from the main office walks round to her side', () => {
     assert.ok(Math.hypot(stand.x - 0 - sarah.x, stand.y - 31 - sarah.y) <= 28, 'and within reach');
 });
 
+test('findClearStandPoint: an accept filter skips cells the caller rejects (retry round a desk)', () => {
+    const { sarah } = m01();
+    const player = playerAt(128, 80);
+    const pfm = { findNearestWalkableWorldCell: (x, y) => ({ x, y }) };
+    const any = findClearStandPoint(sarah, player, pfm, 32);
+    assert.ok(any);
+    // Reject every cell left of Sarah's x (a desk on that side): the answer must be on the other side
+    const right = findClearStandPoint(sarah, player, pfm, 32, { accept: (c) => c.x >= sarah.x });
+    assert.ok(right && right.x >= sarah.x, 'the accepted side');
+    assert.equal(findClearStandPoint(sarah, player, pfm, 32, { accept: () => false }), null, 'nothing accepted, nothing found');
+});
+
 test('sight grid: the back wall no longer hides someone at the foot of the room to the north', () => {
     const { reception, office, occ } = m01();
     // A guard in the main office looking at the player standing on its south row,

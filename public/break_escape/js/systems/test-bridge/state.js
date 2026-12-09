@@ -491,8 +491,8 @@ export function describeNPC(sprite, roomId, px, py, mx, my) {
         // A KO'd NPC is skipped by tryInteractWithNearest, so it is not
         // interactable even when physically in range.
         inRange: di <= INTERACTION_RANGE && !ko && interactionLineClear(window.player, sprite),
-        // The talk icon shows and a tap talks: in range, and not hostile or walking out (npcTalkBlocked)
-        talkable: di <= INTERACTION_RANGE && !ko && interactionLineClear(window.player, sprite) && !npcTalkBlocked(sprite),
+        // The talk icon shows and a tap talks: the plain composed measure (d, as the icon loop and the tap use), visible, and not hostile or walking out (npcTalkBlocked)
+        talkable: d <= INTERACTION_RANGE && sprite.visible !== false && !ko && interactionLineClear(window.player, sprite) && !npcTalkBlocked(sprite),
         otherRoom: di <= INTERACTION_RANGE && !sameRoomFrom(wallsPlayerFeet(window.player), sprite),
         wallBetween: di <= INTERACTION_RANGE && sameRoomFrom(wallsPlayerFeet(window.player), sprite) && !interactionLineClear(window.player, sprite),
         onScreen: isWorldPointOnScreen(sprite.x, sprite.y),

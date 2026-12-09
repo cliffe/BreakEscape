@@ -112,6 +112,13 @@ test('tryInteractWithNPC: a hostile person in reach still takes the punch branch
     assert.equal(attacks.length, 1);
 });
 
+test('tryInteractWithNPC: a hostile person who is also walking out still takes the punch (m2)', () => {
+    const s = world({ hostile: ['gwen'], out: ['gwen'] });
+    attacks.length = 0;
+    assert.equal(mod.tryInteractWithNPC(s), true);
+    assert.equal(attacks.length, 1);
+});
+
 test('tryInteractWithNPC: out of reach is false, as before', () => {
     const s = world(); window.player.y = 300; window.player.body.center.y = 331;
     assert.equal(mod.tryInteractWithNPC(s), false);
