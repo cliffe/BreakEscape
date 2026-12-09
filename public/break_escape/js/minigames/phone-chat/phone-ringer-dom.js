@@ -291,7 +291,7 @@ export function installPhoneRinger(win = window) {
         clearLayer();
         const npc = nm()?.getNPC?.(view.npcId);
         const name = view.withheld ? 'Caller' : (npc?.displayName || view.npcId);
-        const box = el('div', 'incoming-call incoming-call-hold');
+        const box = el('div', view.waiting ? 'incoming-call incoming-call-hold incoming-call-waiting' : 'incoming-call incoming-call-hold');
         box.dataset.npcId = view.npcId;
         box.appendChild(el('div', 'incoming-call-status',
             view.waiting ? `${name} · call waiting` : `${name} · on hold · close this to talk`));

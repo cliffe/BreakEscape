@@ -351,8 +351,13 @@ export function createPhoneRinger({ adapter, clock } = {}) {
      */
     function waitingBehindBlock() {
         const head = queue[0];
-        return !!head && !closed && !suspended && now() >= head.notBefore
-            && !!call('ringBlocked', head.npcId);
+        if (!head || closed || suspended || now() < head.notBefore || !call('ringBlocked', head.npcId)) return false;
+        // A ring whose ringWhile condition has gone false (or a forced recheckOnStart one) is about to be
+        // dropped quietly: the pill must not promise a call that will not ring. Read-only here.
+        if (ringStale(head)) return false;
+        if (head.disableClose && head.recheckOnStart && head.ringCondition
+            && call('ringConditionHolds', head.ringCondition) === false) return false;
+        return true;
     }
 
     function render() {

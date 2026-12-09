@@ -465,6 +465,10 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
     // voicemail) still means a phish was not caught, so the top band ("you caught the phish")
     // is out of reach too.
     const phishTrusted = perMessage.filter((m) => m.answered && m.isPhish && m.verdict === 'trust' && !choiceIds.has(m.id)).length;
+    // Every phish answered and caught (by the same test as phishCaught): none unanswered, none trusted,
+    // none deleted or verified in a way the set does not count as a catch.
+    const allPhishCaught = phishTotal > 0 && phishCaught === phishTotal
+        && !perMessage.some((m) => !m.answered && m.isPhish && !choiceIds.has(m.id));
     const zeroCap = zeroMisses >= ZERO_SKILL_MISSES_CAP
         || (profile === 'awareness' && zeros.length >= AWARENESS_ZERO_SKILLS_CAP);
     if (criticalMisses.length || phishTrusted || zeroCap) {
@@ -475,13 +479,19 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         if (sorted.length > 1 && band === sorted[0]) {
             const top = band;
             band = sorted[1];
-            // Capped only by skills never named (every phish handled, none trusted): "a few slipped
-            // past" would be untrue (CA R1209, ca20: 96% with 3 of 3 caught). A top band may carry
-            // zeroCapHeadline for that case; without one the lower band's headline stands, as before.
-            if (!criticalMisses.length && !phishTrusted && typeof top.zeroCapHeadline === 'string' && top.zeroCapHeadline) {
-                band = { ...band, headline: top.zeroCapHeadline };
+            // Capped only by skills never named (every phish caught): "a few slipped past" would be
+            // untrue (CA R1209, ca20: 96% with 3 of 3 caught). A top band may carry zeroCapHeadline
+            // for that case; without one the lower band's headline stands, as before.
+            if (allPhishCaught && !criticalMisses.length && !phishTrusted && typeof top.zeroCapHeadline === 'string' && top.zeroCapHeadline) {
+                band = { ...band, headline: top.zeroCapHeadline, allCaughtHeadline: undefined };
             }
         }
+    }
+    // The same untruth reaches the middle band by percent alone (every trap reported, few tells
+    // ticked: 3 of 3 caught at 80%). A band may carry allCaughtHeadline for a round that caught every
+    // phish but did not reach the top band; it wins over zeroCapHeadline only when that did not apply.
+    if (allPhishCaught && typeof band.allCaughtHeadline === 'string' && band.allCaughtHeadline) {
+        band = { ...band, headline: band.allCaughtHeadline };
     }
 
     return {

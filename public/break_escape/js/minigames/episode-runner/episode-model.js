@@ -1127,6 +1127,9 @@ export function montageSituation(situation) {
     let end = sentences.length;
     while (end > 0 && /\?\s*$/.test(sentences[end - 1])) end--;
     if (end === 0 || end === sentences.length) return situation;
+    // The split skips what it cannot match (a stop inside "3.5 GB" or "www.example.com", a quote
+    // after a "?"), so the pieces must rejoin to the whole text or the situation is left as authored.
+    if (sentences.join('') !== situation) return situation;
     return sentences.slice(0, end).join('').trim();
 }
 

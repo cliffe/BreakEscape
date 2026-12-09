@@ -301,3 +301,44 @@ test('a band cap from never-named skills alone uses the top band zeroCapHeadline
     const plain = scoreTriage({ messages, answers, profile: 'awareness', bands: bands.map(({ zeroCapHeadline, ...b }) => b) });
     assert.match(plain.headline, /^Getting there/);
 });
+
+// CA20 R1 M1/m4: the middle band also read "a few traps slipped past" with every trap caught.
+const allBands = [
+    { min: 85, headline: 'Well done', zeroCapHeadline: 'Every trap caught: now name what gave each one away' },
+    { min: 60, headline: 'Getting there: a few traps slipped past', allCaughtHeadline: 'Getting there: every trap caught, now name the tells' },
+    { min: 0, headline: 'Worth practising' },
+];
+const trio = [
+    { id: 'p1', truth: { isPhish: true, flags: ['senderTrust', 'linkCredible'] } },
+    { id: 'p2', truth: { isPhish: true, flags: ['senderTrust', 'linkCredible'] } },
+    { id: 'p3', truth: { isPhish: true, flags: ['senderTrust', 'linkCredible'] } },
+    { id: 'g1', truth: { isPhish: false, flags: [] } },
+    { id: 'g2', truth: { isPhish: false, flags: [] } },
+    { id: 'g3', truth: { isPhish: false, flags: [] } },
+];
+const trioAnswers = (verdictFor) => trio.map((m) => ({ id: m.id, verdict: verdictFor(m), flags: m.truth.isPhish ? [] : ['none'] }));
+
+test('every trap reported with no tells ticked: the 60 band says so, not "a few traps slipped past"', () => {
+    const r = scoreTriage({ messages: trio, answers: trioAnswers((m) => (m.truth.isPhish ? 'report' : 'trust')), profile: 'awareness', bands: allBands });
+    assert.equal(r.phishCaught, 3);
+    assert.equal(r.phishTotal, 3);
+    assert.ok(r.percent >= 60 && r.percent < 85, `percent ${r.percent}`);
+    assert.equal(r.headline, 'Getting there: every trap caught, now name the tells');
+});
+test('a trap missed keeps the "slipped past" headline; so does an unanswered or trusted one', () => {
+    const trusted = scoreTriage({ messages: trio, answers: trioAnswers((m) => (m.id === 'p3' ? 'trust' : m.truth.isPhish ? 'report' : 'trust')), profile: 'awareness', bands: allBands });
+    assert.doesNotMatch(trusted.headline, /every trap caught/i);
+    const unanswered = scoreTriage({ messages: trio, answers: trioAnswers((m) => (m.truth.isPhish ? 'report' : 'trust')).filter((a) => a.id !== 'p3'), profile: 'awareness', bands: allBands });
+    assert.doesNotMatch(unanswered.headline, /every trap caught/i);
+    assert.notEqual(unanswered.headline, allBands[1].allCaughtHeadline);
+});
+test('deleteCountsAsCaught:false: a deleted trap is not "every trap caught" (zeroCap and band overrides both)', () => {
+    const answers3 = trioAnswers((m) => (m.id === 'p3' ? 'delete' : m.truth.isPhish ? 'report' : 'trust'));
+    const r = scoreTriage({ messages: trio, answers: answers3, profile: 'awareness', bands: allBands, scoring: { deleteCountsAsCaught: false } });
+    assert.equal(r.phishCaught, 2);
+    assert.doesNotMatch(r.headline, /every trap caught/i);
+});
+test('zeroCapHeadline still wins over the middle band allCaughtHeadline when the top band was capped', () => {
+    const r = scoreTriage({ messages, answers, profile: 'awareness', bands: allBands.map((b) => (b.min === 60 ? { ...b, allCaughtHeadline: 'WRONG' } : b)) });
+    assert.equal(r.headline, 'Every trap caught: now name what gave each one away');
+});
