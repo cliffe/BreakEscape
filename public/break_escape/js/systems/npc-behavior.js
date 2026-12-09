@@ -1202,7 +1202,7 @@ export class NPCBehavior {
         // its patrol; an unleashed one follows the player anywhere
         // A static NPC (a patient in a bed) never enters chase, so it neither walks nor swings
         // at the player; a punch still damages it, plays its hit reaction and can knock it out.
-        if (isHostile && !this._isStaticSprite() && distanceSq < this.config.hostile.aggroDistanceSq) {
+        if (isHostile && !this._isStaticSprite() && !this._wakeHeld() && distanceSq < this.config.hostile.aggroDistanceSq) {
             if (!this._chaseAnchor) this._chaseAnchor = this._chasePost();
             if (!this.config.hostile.leash || hostileMayChase({
                 playerPos,
@@ -2998,6 +2998,12 @@ export class NPCBehavior {
         this.backingAway = true;
 
         return true; // Personal space behavior active
+    }
+
+    /** True while hostile.wakeHoldGlobal names a global that is true: the NPC stays dormant past its aggroDistance. */
+    _wakeHeld() {
+        const g = this.config?.hostile?.wakeHoldGlobal;
+        return !!g && window.gameState?.globalVariables?.[g] === true;
     }
 
     updateHostileBehavior(playerPos, delta) {

@@ -42,6 +42,7 @@
     within fb_dreamer_aggro, so it is met alone and its ring has room around it. %>
 <% fb_staged = true %>          <%# false: the old shape, every figure revealed at Finish and no stage triggers %>
 <% fb_figures = 2 %>            <%# robed figures for unnamed cultists, 0 to 2 (one per cultist missed): figure_1 at deduction_missed >= 1, figure_2 at >= 2 %>
+<% fb_deep = 3 %>              <%# deep ones that rise from the font before Dagon wakes, 0 to 3: deep_N is there only when eh_lodge_wrong_calls >= N (one per wrong call) %>
 <% fb_doormen = 2 %>            <%# doormen at the stair foot when the robes latch, 0 to 2 %>
 <% fb_crowd_damage = 2 %>       <%# attackDamage of every doorman and robed figure; was 5 before live run 2 %>
 <% fb_backfire_damage = 4 %>    <%# attackDamage of the two backfire figures (was 6; Part 5 run 1; 3 until the cult penalty, CULT_PENALTY_PLAN §2) %>
@@ -3279,6 +3280,7 @@
           "spriteSheet": "male_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "backfire",
+          "globalVarOnKO": "lodge_ko_backfire_a",
           "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_backfire_damage %>, "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
         {
@@ -3289,9 +3291,37 @@
           "spriteSheet": "female_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "backfire",
+          "globalVarOnKO": "lodge_ko_backfire_b",
           "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_backfire_damage %>, "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
-        {
+<% if fb_staged && fb_deep >= 1 %><% if fb_deep >= 1 %>        {
+          "id": "ded_l_deep_1",
+          "displayName": "A deep one",
+          "npcType": "person",
+          "position": { "x": 8.5, "y": 3.0 },
+          "spriteSheet": "deep_one",
+          "globalVarOnKO": "lodge_ko_deep_1",
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+        },
+<% end %><% if fb_deep >= 2 %>        {
+          "id": "ded_l_deep_2",
+          "displayName": "A deep one",
+          "npcType": "person",
+          "position": { "x": 11.5, "y": 3.0 },
+          "spriteSheet": "deep_one",
+          "globalVarOnKO": "lodge_ko_deep_2",
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+        },
+<% end %><% if fb_deep >= 3 %>        {
+          "id": "ded_l_deep_3",
+          "displayName": "A deep one",
+          "npcType": "person",
+          "position": { "x": 14.5, "y": 3.0 },
+          "spriteSheet": "deep_one",
+          "globalVarOnKO": "lodge_ko_deep_3",
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+        },
+<% end %><% end %>        {
           "id": "ded_l_manifest_dim",
           "displayName": "The shadow of Dagon",
           "npcType": "person",
@@ -3305,7 +3335,7 @@
           "behavior": {
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 5, "maxHP": 45, "startHP": 30, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if solved_wave %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 5, "maxHP": 45, "startHP": 30, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %><% if solved_wave %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "maxWaves": 1, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }<% end %>
             }
           }
@@ -3324,7 +3354,7 @@
           "behavior": {
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 9000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
@@ -3343,7 +3373,7 @@
           "behavior": {
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": 140, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": 140, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 7000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
@@ -3362,7 +3392,7 @@
           "behavior": {
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_stands_damage %>, "maxHP": <%= fb_stands_hp %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_stands_damage %>, "maxHP": <%= fb_stands_hp %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if fb_staged && fb_deep >= 1 %>, "wakeHoldGlobal": "lodge_deep_hold"<% end %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 15, "cooldownMs": 7000, "rings": <%= fb_stands_rings %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
@@ -5384,7 +5414,12 @@ CREDITS
     "lodge_ko_doorman_2": false,
     "lodge_ko_figure_1": false,
     "lodge_ko_figure_2": false,
-    "lodge_dreamer_down": false,
+<% if fb_staged && fb_deep >= 1 %>    "lodge_ko_backfire_a": false,
+    "lodge_ko_backfire_b": false,
+    "lodge_sent_clear": false,
+    "lodge_deep_hold": false,
+<% (1..fb_deep).each do |i| %>    "lodge_ko_deep_<%= i %>": false,
+<% end %><% end %>    "lodge_dreamer_down": false,
     "lodge_gate_closed": false,
     "lodge_rite_ended": false,
     "lodge_ending": false,
@@ -6960,7 +6995,56 @@ CREDITS
         { "type": "reveal_hostiles", "npcs": ["ded_l_backfire_b"], "condition": "globalVars.eh_end_b" }
       ]
     },
-<% end %>    {
+<% if fb_deep >= 1 %>    {
+      "id": "t_lodge_stage_sent_none",
+      "on": "global_variable_changed:lodge_circle_clear",
+      "where": { "value": true },
+      "once": true,
+      "condition": "<%= fedgate.call('globalVars.eh_end_a !== true && globalVars.eh_end_b !== true') %>",
+      "_why": "Deep-ones wave, beat 4a: no favour backfired, so no backfire figure stands between the circle and the deep ones.",
+      "actions": [ { "type": "set_global", "key": "lodge_sent_clear", "value": true } ]
+    },
+    {
+      "id": "t_lodge_stage_sent_a",
+      "on": "global_variable_changed:lodge_ko_backfire_a",
+      "where": { "value": true },
+      "once": true,
+      "condition": "<%= fedgate.call('globalVars.eh_end_b !== true || globalVars.lodge_ko_backfire_b === true') %>",
+      "actions": [ { "type": "set_global", "key": "lodge_sent_clear", "value": true } ]
+    },
+    {
+      "id": "t_lodge_stage_sent_b",
+      "on": "global_variable_changed:lodge_ko_backfire_b",
+      "where": { "value": true },
+      "once": true,
+      "condition": "<%= fedgate.call('globalVars.eh_end_a !== true || globalVars.lodge_ko_backfire_a === true') %>",
+      "actions": [ { "type": "set_global", "key": "lodge_sent_clear", "value": true } ]
+    },
+    {
+      "id": "t_lodge_stage_deep",
+      "on": "global_variable_changed:lodge_sent_clear",
+      "where": { "value": true },
+      "once": true<%= fedcond.call(nil) %>,
+      "_why": "Deep-ones wave, beat 4b (owner: deep ones join the fight before Dagon, one per wrong call): after the circle and the backfire figures are down, ded_l_deep_N rises at the font and the tide gate when eh_lodge_wrong_calls >= N. lodge_deep_hold keeps every Dagon tier asleep (hostile.wakeHoldGlobal) until the last of them is knocked out. With no wrong call nothing is held and Dagon is as before.",
+      "actions": [
+        { "type": "set_global", "key": "lodge_deep_hold", "value": true, "condition": "globalVars.eh_lodge_wrong_calls >= 1" },
+        { "type": "lighting_dip", "level": 0.6, "ms": 1200, "condition": "globalVars.eh_lodge_wrong_calls >= 1" },
+        { "type": "hint", "title": "The deep ones", "message": "The font spills over. Fish-faced figures climb out of the water, one for every wrong call you made. Dagon stays asleep until they are down.", "condition": "globalVars.eh_lodge_wrong_calls >= 1" },
+<% (1..fb_deep).each do |i| %>        { "type": "reveal_hostiles", "npcs": ["ded_l_deep_<%= i %>"], "condition": "globalVars.eh_lodge_wrong_calls >= <%= i %>" }<%= i < fb_deep ? ',' : '' %>
+<% end %>      ]
+    },
+<% (1..fb_deep).each do |k| %>    {
+      "id": "t_lodge_stage_deep_<%= k %>",
+      "on": "global_variable_changed:lodge_ko_deep_<%= k %>",
+      "where": { "value": true },
+      "once": true,
+      "condition": "<%= fedgate.call((k..fb_deep).map { |w| (['globalVars.eh_lodge_wrong_calls === ' + w.to_s] + (1..w).map { |j| "globalVars.lodge_ko_deep_#{j} === true" }).join(' && ') }.join(' || ')) %>",
+      "actions": [
+        { "type": "set_global", "key": "lodge_deep_hold", "value": false },
+        { "type": "hint", "title": "The deep ones", "message": "The last deep one goes down. The font heaves: Dagon is waking." }
+      ]
+    },
+<% end %><% end %><% end %>    {
       "id": "t_lodge_gate_found",
       "on": "object_interacted",
       "where": { "objectName": "Tide gate" },
