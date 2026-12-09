@@ -2302,7 +2302,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:sterling_alerted",
               "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet !== true && globalVars.guard_knocked_out !== true && globalVars.victoria_fate === ''",
               "onceOnly": true,
-              "walkIn": {},
+              "walkIn": { "from": "main_hallway" },
               "bark": "Right. Where's our friend with the files got to?"
             },
             {
@@ -2310,7 +2310,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:sterling_alerted",
               "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.guard_told_safetynet === true && globalVars.guard_knocked_out !== true && globalVars.victoria_fate === ''",
               "onceOnly": true,
-              "walkIn": {},
+              "walkIn": { "from": "main_hallway" },
               "bark": "Had to tell her. It's my job."
             },
             {
