@@ -99,5 +99,6 @@ test('other modals: an unflagged delayed mapping elsewhere still waits for any m
     assert.ok(others.length > 0);
     for (const m of others) assert.equal(NPCManager.firesDuringMinigame(m), false);
     // the three kiosk-hold mappings are the only ones in ca07's Graham opted in
-    assert.equal(maps.filter((m) => m.fireDuringMinigame === true).length, 3);
+    // (the second ask cue, appended last, also shows over a popup: it is not one of the three)
+    assert.equal(maps.filter((m) => m.fireDuringMinigame === true && !m.askCue).length, 3);
 });

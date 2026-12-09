@@ -1182,7 +1182,7 @@ test('wave 3: chain barks, the walk, the partner and the timer have the shape th
       assert.deepEqual([pm0.indexOf(twin), pm0.indexOf(ask)], [4, 5], `${name}: ask records appended last, bark twin first`);
       assert.ok(pm0[6].eventPattern === 'conversation_closed:kit_darren_price' && pm0[6].setGlobal.kit_ca19_restart_choice === 'silent', `${name}: closing the chat unanswered lapses to silent`);
       assert.ok(pm0[8].eventPattern === `global_variable_changed:${done}` && pm0[8].setGlobal.kit_ca19_restart_choice === 'silent' && /=== 'asked'/.test(pm0[8].condition), `${name}: done turns asked into silent`);
-      assert.deepEqual(pm0.slice(9).map((m) => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded'], `${name}: the three re-arm records are last`);
+      assert.deepEqual(pm0.slice(9).map((m) => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded', 'global_variable_changed:kit_ca19_asked'], `${name}: the three re-arm records, then the second ask cue, are last`);
       assert.ok(pm0[11].askCue === true && pm0[11].whenPerceivable === true && pm0[9].bark === twin.bark, `${name}: re-arm copies of the twin and the cue`);
       const dn = pm0[7];
       assert.ok(dn.delayMs === 4000 && dn.setGlobal[done] === true && dn.eventPattern === 'global_variable_changed:kit_ca19_restart_choice', `${name}: an answer sets done after four seconds`);
