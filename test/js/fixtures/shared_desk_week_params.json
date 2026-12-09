@@ -215,6 +215,7 @@
       "id": "oneslip",
       "ask": "Let one call slip, and only one. Does anyone get in?",
       "shown": "This time, one slip. The next thing they needed wasn't there.",
+      "none": "This run had {slips} slips. Let exactly one slip.",
       "test": {
         "kind": "oneSlip"
       }
@@ -223,7 +224,8 @@
       "id": "twoheld",
       "ask": "Slip three, hold two, and still stop both visitors.",
       "shown": "Two calls stopped these two. Three different pairs do it, and a third visitor would come a way none of them covers. That's why the sheet has five lines.",
-      "near": "Both stopped. You held more than two.",
+      "near": "Both visitors were stopped, but you held {held} calls. Hold just two to show it.",
+      "none": "At least one visitor got through this time.",
       "test": {
         "kind": "bothStopped",
         "held": 2
@@ -233,7 +235,8 @@
       "id": "fewslips",
       "ask": "What does the converter need? Let it through with as few slips as you can.",
       "shown": "Three things had to line up for the converter. The caller only needed two.",
-      "near": "It got through. It didn't need all of those.",
+      "near": "The converter got through, but with {slips} slips. It needed fewer.",
+      "none": "The converter did not get through this time.",
       "test": {
         "kind": "visitThrough",
         "visit": "converter",

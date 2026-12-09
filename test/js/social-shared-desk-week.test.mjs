@@ -264,7 +264,9 @@ test('setting a call moves the card on to the next unset call and marks nothing'
     click('.shd-callcard [data-option-id="pause"]');
     assert.equal(q('.shd-day').textContent, 'Tuesday');
     assert.equal(qa('.shd-set').length, 1);
-    assert.equal(q('.shd-tile.shd-set .shd-tilecall').textContent, 'Pause it, indefinitely');
+    assert.equal(q('.shd-tile.shd-set .shd-tilecall').textContent, 'Set');
+    assert.match(q('.shd-tile.shd-set').title, /Pause it, indefinitely/, 'the pick is in the chip tooltip');
+    assert.equal(q('.shd-tile.shd-set .shd-tileday').textContent, 'Mon', 'one short chip per day');
     assert.equal(q('.shd-run').disabled, true);
     assert.equal(q('.shd-results').hidden, true);
     pick('screen', 'lock');                                // any order
@@ -301,7 +303,7 @@ test('Run unlocks only when all five are set; Run shows replies, two visits and 
     assert.equal(qa('.shd-visit.shd-held').length, 2, 'all held: both visits are stopped');
     assert.equal(qa('.shd-find').length, 3);
     assert.equal(qa('.shd-ticked').length, 0, 'all held fits no find');
-    assert.equal(q('.shd-near').textContent, 'Both stopped. You held more than two.');
+    assert.equal(q('[data-find-id="twoheld"] .shd-near').textContent, 'Both visitors were stopped, but you held 5 calls. Hold just two to show it.');
     scene.cleanup?.();
 });
 test('CA0 R2 17-1: Run scrolls the results into view (every Run, including a re-run)', async () => {
@@ -309,39 +311,103 @@ test('CA0 R2 17-1: Run scrolls the results into view (every Run, including a re-
     const calls = [];
     window.HTMLElement.prototype.scrollIntoView = function (opts) { calls.push([this.className, opts]); };
     try {
+        calls.length = 0;
         setUi(ALL);
-        assert.equal(calls.length, 0, 'setting calls does not scroll');
+        assert.equal(calls.filter(([c]) => /shd-results/.test(c)).length, 0, 'setting calls does not scroll the results');
+        const nres = () => calls.filter(([c]) => /shd-results/.test(c)).length;
         click('.shd-run');
-        assert.equal(calls.length, 1);
-        assert.match(calls[0][0], /shd-results/);
-        assert.equal(calls[0][1].block, 'start');
+        assert.equal(nres(), 1);
+        assert.equal(calls.find(([c]) => /shd-results/.test(c))[1].block, 'start');
         pick('screen', 'leave');
         click('.shd-run');
-        assert.equal(calls.length, 2);
+        assert.equal(nres(), 2);
     } finally { delete window.HTMLElement.prototype.scrollIntoView; }
     scene.cleanup?.();
 });
-test('CA0 R6 17 minor: Run scrolls on until Carry on is whole in view when the results are taller than the screen', async () => {
+test('m1 (R1209): Run leaves the results at the top; it no longer scrolls on to Carry on', async () => {
     const { scene } = await open();
-    window.HTMLElement.prototype.scrollIntoView = function () {};
+    const calls = [];
+    window.HTMLElement.prototype.scrollIntoView = function (opts) { calls.push([this.className, opts]); };
     try {
         setUi(ALL);
-        const root = q('.shd-root');
-        const sc = root.parentElement;
-        sc.style.overflowY = 'auto';
-        Object.defineProperty(sc, 'scrollHeight', { value: 1100, configurable: true });
-        Object.defineProperty(sc, 'clientHeight', { value: 600, configurable: true });
-        sc.getBoundingClientRect = () => ({ top: 50, bottom: 650 });
-        window.HTMLElement.prototype.getBoundingClientRect = function () {
-            return this.classList.contains('shd-carry') ? { top: 680, bottom: 716 } : { top: 0, bottom: 0 };
-        };
+        const sc = q('.shd-root').parentElement;
         sc.scrollTop = 0;
         click('.shd-run');
-        assert.equal(sc.scrollTop, 716 - 650 + 8, 'scrolled by the overhang plus a margin');
-    } finally {
-        delete window.HTMLElement.prototype.scrollIntoView;
-        delete window.HTMLElement.prototype.getBoundingClientRect;
-    }
+        const results = calls.filter(([c]) => /shd-results/.test(c));
+        assert.equal(results.length, 1);
+        assert.equal(results[0][1].block, 'start');
+        assert.equal(sc.scrollTop, 0, 'no extra scroll after the results are at the top');
+    } finally { delete window.HTMLElement.prototype.scrollIntoView; }
+    scene.cleanup?.();
+});
+test('M1 (R1209): the call card is scrolled into view above the dock on load and on each day change', async () => {
+    const calls = [];
+    const orig = window.HTMLElement.prototype.scrollIntoView;
+    window.HTMLElement.prototype.scrollIntoView = function (opts) { calls.push([this.className, opts, this.style.scrollMarginBottom]); };
+    try {
+        const { scene } = await open();
+        await new Promise((r) => setTimeout(r, 60));          // the load scroll waits one frame
+        assert.ok(calls.some(([c]) => /shd-callcard/.test(c)), 'on load');
+        calls.length = 0;
+        click('[data-call-id="file"]');
+        assert.equal(calls.filter(([c]) => /shd-callcard/.test(c)).length, 1, 'a day chip');
+        click('.shd-callcard [data-option-id="drive"]');
+        assert.equal(calls.filter(([c]) => /shd-callcard/.test(c)).length, 2, 'setting a call moves on to the next');
+        const last = calls.filter(([c]) => /shd-callcard/.test(c)).pop();
+        assert.equal(last[1].block, 'nearest');
+        assert.match(last[2], /px$/, 'a scroll margin keeps the dock clear');
+        scene.cleanup?.();
+    } finally { if (orig) window.HTMLElement.prototype.scrollIntoView = orig; else delete window.HTMLElement.prototype.scrollIntoView; }
+});
+test('M2 (R1209): after a Run "Change my answers and run again" returns to Monday with picks kept; a changed pick gives a different result', async () => {
+    const { scene, results } = await open();
+    setUi(ALL);
+    click('.shd-run');
+    assert.equal(q('.shd-rerun').textContent, 'Change my answers and run again');
+    assert.equal(qa('.shd-visit.shd-held').length, 2);
+    pick('protection', 'pause'); pick('converter', 'install'); pick('screen', 'leave');   // change the card away from Monday
+    click('[data-call-id="file"]');
+    click('.shd-rerun');
+    assert.equal(q('.shd-day').textContent, 'Monday', 'back to the first call');
+    assert.equal(scene.getTestState().sharedDeskWeek.strip.protection, 'pause', 'picks are kept');
+    assert.equal(scene.getTestState().sharedDeskWeek.runs, 1, 'nothing runs until Run');
+    pick('protection', 'keep'); pick('converter', 'portal'); pick('screen', 'leave'); pick('signin', 'hers'); pick('file', 'desktop');
+    click('.shd-run');
+    assert.equal(scene.getTestState().sharedDeskWeek.runs, 2);
+    assert.equal(qa('.shd-visit.shd-got').length, 1, 'the changed picks give a different result: the caller got through');
+    assert.match(q('.shd-visit.shd-got').dataset.visitId, /caller/);
+    assert.equal(results.length, 0, 'no result leaves until Carry on');
+    scene.cleanup?.();
+});
+test('M2 (R1209): each find line says plainly what the run showed, no [x] / [ ]', async () => {
+    const { scene } = await open();
+    setUi(ALL);
+    click('.shd-run');
+    const f = Object.fromEntries(qa('.shd-find').map((n) => [n.dataset.findId, n.textContent]));
+    assert.ok(qa('.shd-tick').every((n) => /^(Shown|Not shown):$/.test(n.textContent)));
+    assert.equal(/\[[x ]\]/.test(q('.shd-finds').textContent), false);
+    assert.match(f.twoheld, /Not shown: Slip three, hold two.*Both visitors were stopped, but you held 5 calls/);
+    assert.match(f.oneslip, /Not shown: Let one call slip.*This run had 0 slips\. Let exactly one slip\./);
+    assert.match(f.fewslips, /The converter did not get through this time\./);
+    setUi(['signin', 'file']);
+    click('.shd-run');
+    assert.match(q('[data-find-id="twoheld"]').textContent, /^Shown: Slip three/);
+    scene.cleanup?.();
+});
+test('m2 (R1209): the results list one line per day for all five picks, a slip with its cost', async () => {
+    const f = fixture();
+    const res = { pause: 'You paused it.', keep: 'You kept it on.', install: 'You installed it.', portal: 'Portal.', deskmsg: 'Desk.', hers: 'You signed in as her.', mine: 'Your own name.', desktop: 'Desktop.', drive: 'Drive.', leave: 'Open.', lock: 'Locked.' };
+    for (const c of f.week) for (const o of c.options) if (res[o.id]) o.result = res[o.id];
+    const { scene } = await open(f);
+    setUi(['protection', 'converter', 'file', 'screen']);   // Wednesday slips
+    click('.shd-run');
+    const lines = qa('.shd-reply').map((n) => n.textContent);
+    assert.equal(lines.length, 5);
+    assert.deepEqual(lines.map((l) => l.split(':')[0]), ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']);
+    assert.match(lines[2], /You signed in as her\./);
+    assert.equal(qa('.shd-replyslip').length, 1);
+    assert.equal(qa('.shd-replyheld').length, 4);
+    assert.match(lines[0], /You kept it on\. Desk: Leave it on/, 'a held call shows its result then the desk reply');
     scene.cleanup?.();
 });
 test('a clean first Run offers Carry on and the plain invitation line; Carry on finishes the week', async () => {
@@ -408,7 +474,7 @@ test('the near line shows for a Run that meets the outcome with the wrong count'
     const { scene } = await open();
     setUi(['converter', 'screen', 'file']);
     click('.shd-run');
-    assert.equal(q('.shd-near').textContent, 'Both stopped. You held more than two.');
+    assert.equal(q('[data-find-id="twoheld"] .shd-near').textContent, 'Both visitors were stopped, but you held 3 calls. Hold just two to show it.');
     scene.cleanup?.();
 });
 test('X part-way returns finished false, and the next open starts from Monday with nothing kept', async () => {
