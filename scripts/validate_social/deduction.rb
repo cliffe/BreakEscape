@@ -5,6 +5,7 @@ require_relative '../../lib/break_escape/deduction_routes' unless defined?(Break
 require_relative '../../lib/break_escape/action_condition' unless defined?(BreakEscape::ActionCondition)
 require_relative '../../lib/break_escape/network_model' unless defined?(BreakEscape::NetworkModel)
 require_relative '../../lib/break_escape/credential_model' unless defined?(BreakEscape::CredentialModel)
+require_relative '../../lib/break_escape/declared_grants' unless defined?(BreakEscape::DeclaredGrants)
 
 # The deduction board lints (deduction plan §8, §5.10). Called as its own hook beside Exercises.check, before
 # ValidateSocial.check's `social` early return, so DL20 fires on a scenario with a deduction board and no `social`
@@ -258,6 +259,14 @@ module ValidateSocial
           end
         end
       end
+      # A held board (start items, an NPC's itemsHeld, a declared give_item grant) is a carried casebook. A board
+      # inside a placed container's `contents` stays :object above (it is a placed object until taken).
+      carried_items(ctx).each do |label, item|
+        md = item['minigameData'].is_a?(Hash) ? item['minigameData'] : {}
+        next unless item['type'] == 'case-file' && [item['mode'], md['mode']].include?('deduction')
+
+        out << { kind: :item, where: label, data: md.merge(item.slice('mode', 'allowSubmit')) }
+      end
       ValidateSocial.npc_records(ctx.json).each do |npc|
         Array(npc['eventMappings']).each do |m|
           raw = m.is_a?(Hash) ? m['openMinigame'] : nil
@@ -269,6 +278,21 @@ module ValidateSocial
       end
       launch_tags(ctx).each do |story, data|
         out << { kind: :tag, where: story, data: data } if data['mode'] == 'deduction'
+      end
+      out
+    end
+
+    # [[label, item]] for every item the player can carry: startItemsInInventory, each NPC's itemsHeld and the
+    # scenario's declared give_item grants.
+    def self.carried_items(ctx)
+      out = []
+      Array(ctx.json['startItemsInInventory']).each { |i| out << [i['id'] || i['name'], i] if i.is_a?(Hash) }
+      ValidateSocial.npc_records(ctx.json).each do |npc|
+        Array(npc['itemsHeld']).each { |i| out << [i['id'] || i['name'], i] if i.is_a?(Hash) }
+      end
+      BreakEscape::DeclaredGrants.for(ctx.json).each do |g|
+        i = g['item']
+        out << [i['id'] || i['name'], i] if i.is_a?(Hash)
       end
       out
     end
@@ -342,6 +366,7 @@ module ValidateSocial
         boards.each do |b|
           issues << case b[:kind]
           when :object then err("DL20: case-file '#{b[:where]}' is a deduction board but the scenario has no social.deduction")
+          when :item then err("DL20: case-file item '#{b[:where]}' is a deduction board but the scenario has no social.deduction")
           when :tag then err("DL20: #trigger_minigame:case-file mode=deduction in '#{b[:where]}' but the scenario has no social.deduction")
           else err("DL20: openMinigame on '#{b[:where]}' opens a deduction board but the scenario has no social.deduction")
           end
@@ -385,6 +410,10 @@ module ValidateSocial
           err("DL24: allowSubmit on #trigger_minigame:case-file in '#{b[:where]}' is ignored: the final call lives only on a placed case-file object")
         when :mapping
           err("DL24: openMinigame on '#{b[:where]}' sets allowSubmit: put the final call on a case-file object")
+        when :item
+          next unless b[:data]['allowSubmit'] == true
+
+          err("DL24: allowSubmit on a carried case-file '#{b[:where]}' is ignored: the final call lives only on a placed case-file object")
         end
       end
     end
