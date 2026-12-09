@@ -702,6 +702,7 @@ EPISODES = {
         'role_label': 'all staff',
         'defend_set': 'e12_reception_desk',
         'defend_host': 'lorna',
+        'complete_on_debrief': True,
         'cybok': [{'ka': 'HF', 'topic': 'Human Factors',
                    'keywords': ['Physical security', 'Social engineering', 'Security awareness', 'Tailgating']}],
         'defend': {
@@ -1183,6 +1184,15 @@ def defend_only(ekey):
     sc = scenario(mission, d['name'], d['brief'], d['endGoal'], d['aim'], d['task'], done, globals_,
                   social, host, ink_name, d['kiosk'], d['conclusion'],
                   tier=office_kit.tier_of(row), kit_row=row)
+    if cfg.get('complete_on_debrief'):
+        # ca12 persona R1209 m3: the "Objective Complete" toast fired on the defend stage's `_complete`
+        # global and covered the result headline. The host's completeTask mapping keeps its place
+        # (index 0, landed indices never move) but waits for the debrief stage to finish (the state's
+        # `done` list gains 'debrief'; debriefSeen is only written for episodes with a step-away beat,
+        # which ca12 has none of), so the toast comes after the learner has read the result.
+        _m = sc['rooms']['training_room']['npcs'][0]['eventMappings'][0]
+        _m['eventPattern'] = f'global_variable_changed:episode_{ep_id}_state'
+        _m['condition'] = "data.value.done.includes('debrief')"
     if cfg.get('host_position'):
         # ca19 persona R1 m6: the host stands where she would block the kiosk approach after her chat.
         # An episode may move her; HOST_POSITION (shared by every episode) stays as it is.
