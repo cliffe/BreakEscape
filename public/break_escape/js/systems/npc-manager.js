@@ -1988,8 +1988,12 @@ export default class NPCManager {
         window.gameState.globalVariables[varName] = value;
         console.log(`🌐 Event setGlobal: ${varName} = ${value}`);
         // The open chat's story too, so a choice still on screen reads the new value (a step-away beat that
-        // lapsed to 'silent' while its chat was open). Same value, so no second event is emitted.
-        window.stateSync?.writeGlobal?.(varName, value, { openChat: true });
+        // lapsed to 'silent' while its chat was open). Same value, so no second event is emitted. Not when the
+        // event came from that same story's own ink: inkjs reports its assignments after Continue(), and a
+        // write back here would beat a later assignment to this name in the same passage (R1 m2).
+        const openMg = window.MinigameFramework?.currentMinigame;
+        const fromOpenChat = !!eventData?.source && eventData.source === (openMg?.npcId ?? openMg?.currentNPCId ?? null);
+        if (!fromOpenChat) window.stateSync?.writeGlobal?.(varName, value, { openChat: true });
         if (window.npcConversationStateManager) {
           window.npcConversationStateManager.broadcastGlobalVariableChange(varName, value, null);
         }

@@ -80,24 +80,24 @@ Fatima Begum: No name on it, nothing. What do you reckon I do with it?
     ~ kit_ca15_stick_choice = "asked"
 }
 + [Give it to Nilesh, as it is.]
-    { kit_ca15_stick_choice != "asked": -> ca15 }
+    { kit_ca15_stick_choice != "asked": -> ca15_stick }
     ~ kit_ca15_stick_choice = "handin"
     Fatima Begum: Good thinking. I'll take it to Nilesh just as it is.
     #exit_conversation
     -> DONE
 + [Put it in lost property.]
-    { kit_ca15_stick_choice != "asked": -> ca15 }
+    { kit_ca15_stick_choice != "asked": -> ca15_stick }
     ~ kit_ca15_stick_choice = "lost"
     Fatima Begum: I'll pop it in the lost property box, then.
     #exit_conversation
     -> DONE
 + [Leave it where it is.]
-    { kit_ca15_stick_choice != "asked": -> ca15 }
+    { kit_ca15_stick_choice != "asked": -> ca15_stick }
     ~ kit_ca15_stick_choice = "leave"
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
-    { kit_ca15_stick_choice != "asked": -> ca15 }
+    { kit_ca15_stick_choice != "asked": -> ca15_stick }
     ~ kit_ca15_stick_choice = "leave"
     #exit_conversation
     -> DONE

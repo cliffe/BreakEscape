@@ -26,5 +26,7 @@ test('_executeSetGlobal writes the value to gameState and the open chat story', 
 
 test('npc-manager mapping setGlobal also calls the writer with openChat', () => {
     const s = readFileSync(join(js, 'systems/npc-manager.js'), 'utf8');
-    assert.match(s, /Event setGlobal: \$\{varName\} = \$\{value\}`\);\s*\/\/[^\n]*\n[^\n]*\n\s*window\.stateSync\?\.writeGlobal\?\.\(varName, value, \{ openChat: true \}\)/);
+    assert.match(s, /Event setGlobal: \$\{varName\} = \$\{value\}`\);[\s\S]*?if \(!fromOpenChat\) window\.stateSync\?\.writeGlobal\?\.\(varName, value, \{ openChat: true \}\)/);
+    // R1 m2: an event raised by the open chat's own ink is not written back into that chat
+    assert.match(s, /fromOpenChat = !!eventData\?\.source && eventData\.source === /);
 });

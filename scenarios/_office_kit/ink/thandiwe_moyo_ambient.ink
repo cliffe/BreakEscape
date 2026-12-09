@@ -34,19 +34,19 @@ Thandiwe Moyo: Right, that's me back. Anything I should know?
     ~ kit_ca12_screen_choice = "asked"
 }
 + {kit_ca12_screen_seen} [Your screen was open while you were away.]
-    { kit_ca12_screen_choice != "asked": -> ca12 }
+    { kit_ca12_screen_choice != "asked" || kit_ca12_done: -> ca12_screen }
     ~ kit_ca12_screen_choice = "mention"
     Thandiwe Moyo: Oh, good shout. Locked. Easy to do when you've only nipped off.
     #exit_conversation
     -> DONE
 + [All quiet.]
-    { kit_ca12_screen_choice != "asked": -> ca12 }
+    { kit_ca12_screen_choice != "asked" || kit_ca12_done: -> ca12_screen }
     ~ kit_ca12_screen_choice = "silent"
     Thandiwe Moyo: Okay. Back to work, then.
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
-    { kit_ca12_screen_choice != "asked": -> ca12 }
+    { kit_ca12_screen_choice != "asked" || kit_ca12_done: -> ca12_screen }
     ~ kit_ca12_screen_choice = "silent"
     Thandiwe Moyo: Okay. Back to work, then.
     #exit_conversation

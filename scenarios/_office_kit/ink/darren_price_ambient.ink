@@ -122,19 +122,19 @@ Darren Price: Password's in, and now my phone wants me to approve it. Fine to sa
     ~ kit_ca05_prompt_choice = "asked"
 }
 + [Deny it. Check voicemail the usual way, and report it now.]
-    { kit_ca05_prompt_choice != "asked": -> ca05 }
+    { kit_ca05_prompt_choice != "asked": -> ca05_prompt }
     ~ kit_ca05_prompt_choice = "stop"
     Darren Price: Right, denied. I'll report it now and change my password.
     #exit_conversation
     -> DONE
 + [Approve it. The prompt's from Quayholt, so it's real.]
-    { kit_ca05_prompt_choice != "asked": -> ca05 }
+    { kit_ca05_prompt_choice != "asked": -> ca05_prompt }
     ~ kit_ca05_prompt_choice = "approve"
     Darren Price: Done. That's me in. #delivery: cheerful, unbothered
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
-    { kit_ca05_prompt_choice != "asked": -> ca05 }
+    { kit_ca05_prompt_choice != "asked": -> ca05_prompt }
     ~ kit_ca05_prompt_choice = "silent"
     Darren Price: No answer? ...I'll say yes, then.
     #exit_conversation
@@ -154,19 +154,19 @@ Darren Price: It says press Windows and R, then paste and press Enter. It's off 
     ~ kit_ca10_check_choice = "asked"
 }
 + [Close that tab and ring security now.]
-    { kit_ca10_check_choice != "asked": -> ca10 }
+    { kit_ca10_check_choice != "asked": -> ca10_check }
     ~ kit_ca10_check_choice = "close"
     Darren Price: Closing it. I'll ring security.
     #exit_conversation
     -> DONE
 + [Go on. Your phone prompt still guards the account.]
-    { kit_ca10_check_choice != "asked": -> ca10 }
+    { kit_ca10_check_choice != "asked": -> ca10_check }
     ~ kit_ca10_check_choice = "paste"
     Darren Price: Pasted. The box has gone. #delivery: cheerful, unbothered
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
-    { kit_ca10_check_choice != "asked": -> ca10 }
+    { kit_ca10_check_choice != "asked": -> ca10_check }
     ~ kit_ca10_check_choice = "silent"
     #exit_conversation
     -> DONE
@@ -222,25 +222,25 @@ Darren Price: Mine wants to restart again, and I've got the quarterly claims ope
     ~ kit_ca19_restart_choice = "asked"
 }
 + [Monday's fine. It's only an update.]
-    { kit_ca19_restart_choice != "asked": -> ca19 }
+    { kit_ca19_restart_choice != "asked": -> ca19_restart }
     ~ kit_ca19_restart_choice = "monday"
     Darren Price: Lovely. Monday it is. #delivery: relieved
     #exit_conversation
     -> DONE
 + [Save the claims and restart it now.]
-    { kit_ca19_restart_choice != "asked": -> ca19 }
+    { kit_ca19_restart_choice != "asked": -> ca19_restart }
     ~ kit_ca19_restart_choice = "now"
     Darren Price: Fair enough. Saving now.
     #exit_conversation
     -> DONE
 + [Set it for tonight and leave it on.]
-    { kit_ca19_restart_choice != "asked": -> ca19 }
+    { kit_ca19_restart_choice != "asked": -> ca19_restart }
     ~ kit_ca19_restart_choice = "tonight"
     Darren Price: Tonight, then. I'll leave it switched on.
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
-    { kit_ca19_restart_choice != "asked": -> ca19 }
+    { kit_ca19_restart_choice != "asked": -> ca19_restart }
     ~ kit_ca19_restart_choice = "silent"
     #exit_conversation
     -> DONE

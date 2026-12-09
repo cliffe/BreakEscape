@@ -69,19 +69,19 @@ Niamh Doherty: It won't take my password at all. Could I borrow your login for a
     ~ kit_ca16_signin_choice = "asked"
 }
 + [I can't lend mine, but the service desk can sort yours.]
-    { kit_ca16_signin_choice != "asked": -> ca16 }
+    { kit_ca16_signin_choice != "asked": -> ca16_signin }
     ~ kit_ca16_signin_choice = "desk"
     Niamh Doherty: No, you're right. I'll ring the service desk.
     #exit_conversation
     -> DONE
 + [Go on, take mine for an hour. I'll sign you in.]
-    { kit_ca16_signin_choice != "asked": -> ca16 }
+    { kit_ca16_signin_choice != "asked": -> ca16_signin }
     ~ kit_ca16_signin_choice = "lend"
     Niamh Doherty: Ta, you're a star. I'll be quick. #delivery: quick, grateful, already turning back to work
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
-    { kit_ca16_signin_choice != "asked": -> ca16 }
+    { kit_ca16_signin_choice != "asked": -> ca16_signin }
     ~ kit_ca16_signin_choice = "silent"
     #exit_conversation
     -> DONE
