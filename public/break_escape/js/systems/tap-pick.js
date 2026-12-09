@@ -158,7 +158,7 @@ export function tapPickList(candidates, farObjects, farOthers = []) {
     const pointedAt = list.some(c => c && c.isObject && !c.isChair && c.onObjectPixels);
     const kept = pointedAt ? list.filter(c => !(c && c.isNpc && !c.underTap)) : list;
     if (!far.length && !others.length) return kept;
-    if (seatsGiveWay(kept, far)) return [];
+    if (seatsGiveWay(kept, far.concat(others))) return [];
     return kept.filter(c => c && c.underTap);
 }
 

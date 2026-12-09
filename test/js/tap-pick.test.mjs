@@ -29,6 +29,13 @@ test('tapPickList: a far NPC under the tap drops candidates only near it and joi
     assert.deepEqual(tapPickList([near], [], [null]), [near]);
 });
 
+test('tapPickList: an in-reach seat under the tap gives way to a far NPC under it too (seat_hacker: the walk goes to her)', () => {
+    const chair = { isChair: true, underTap: true, label: 'chair' };
+    assert.deepEqual(tapPickList([chair], [], [{ id: 'seat_hacker' }]), []);
+    // no NPC under the tap: the seat stays
+    assert.deepEqual(tapPickList([chair], [], []), [chair]);
+});
+
 test('tapPickList: a far object under the tap keeps only candidates under the tap', () => {
     const near = { label: 'phone' }, under = { label: 'owner', underTap: true };
     const out = tapPickList([near, under], [{ id: 'pc' }]);
