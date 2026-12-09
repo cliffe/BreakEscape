@@ -15,7 +15,11 @@ import { copyJs, EPISODE_STARTER_DEPS } from './helpers/ca-s1-harness.mjs';
 import { renderScenario } from './helpers/mapping-sim.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const imp = copyJs([...EPISODE_STARTER_DEPS, 'systems/triage-starter.js'], 'ca20-headline');
+const imp = copyJs([...EPISODE_STARTER_DEPS, 'systems/triage-starter.js', 'minigames/episode-runner/episode-runner-minigame.js',
+    'minigames/pretext-prep/pretext-hint.js', 'minigames/helpers/step-stepper.js', 'minigames/episode-runner/step-strip.js',
+    'minigames/episode-runner/flip-view.js', 'minigames/episode-runner/debrief-view.js', 'ui/influence-bar.js', 'systems/social-influence.js',
+    'minigames/framework/minigame-manager.js', 'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
+    'utils/display-dashes.js', 'ui/modal-stack.js'], 'ca20-headline');
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'https://game.example/break_escape/games/1' });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
@@ -24,6 +28,7 @@ const { scoreTriage, bandFor } = await imp('minigames/inbox-triage/triage-scorin
 const ST = await imp('systems/episode-starter.js');
 const TS = await imp('systems/triage-starter.js');
 const M = await imp('minigames/episode-runner/episode-model.js');
+const { foldedHeadline } = await imp('minigames/episode-runner/episode-runner-minigame.js');
 
 // Each source's defend set and episode, as the game loads them.
 function sourceOf(name) {
@@ -96,6 +101,11 @@ for (const { name, set, episode } of SOURCES) {
             assert.equal(endCard(set, episode, globals).headline, r.headline, 'end card');
             assert.equal(TS.readStoredResult(set, prefix, globals).headline, r.headline, 'reopened result');
             assert.doesNotMatch(endCard(set, episode, globals).headline, /Every trap caught/);
+            // The debrief's folded headline (foldedHeadline, episode-runner-minigame.js), given the stored result
+            // with no live headline, as a reload does: the defend prefix the scenario uses, the saved band key.
+            const stored = TS.readStoredResult(set, prefix, globals);
+            assert.equal(foldedHeadline({ percent: stored.percent }, set, globals, M.defendPrefix(episode.id)), r.headline, 'folded debrief headline');
+            assert.equal(foldedHeadline({ percent: 90 }, set, {}, M.defendPrefix(episode.id)), top.headline, 'no saved key: the band for the percent');
         });
     }
 
@@ -120,6 +130,37 @@ for (const { name, set, episode } of SOURCES) {
         assert.equal(globals[`${prefix}band`], `100:${top.min}`);
         assert.equal(endCard(set, episode, globals).headline, r.headline);
         assert.equal(TS.readStoredResult(set, prefix, globals).headline, r.headline);
+    });
+
+    test(`${name}: best round 100 kept, a lower capped retry (trusted trap, 90%): the end card shows the stored band`, async () => {
+        const best = score(set, answersFor(set));
+        const retry = score(set, answersFor(set, { trusted: TRAPS[0] }));
+        assert.equal(best.percent, 100);
+        assert.equal(retry.percent, 90);
+        const { globals, prefix } = await saveRound(set, episode, best);
+        await saveRound(set, episode, retry, globals);
+        assert.equal(globals[`${prefix}percent`], 100, 'the best round is kept');
+        assert.equal(globals[`${prefix}band`], `100:${top.min}`, 'its band key stays');
+        assert.equal(globals[M.stateKey(episode.id)].defend.percent, 90, 'the episode state holds the latest round');
+        const card = endCard(set, episode, globals);
+        assert.equal(card.headline, best.headline, 'the stored band, not bandFor on the latest percent');
+        assert.notEqual(card.headline, retry.headline);
+        assert.equal(card.percent, 100);
+        assert.equal(TS.readStoredResult(set, prefix, globals).headline, best.headline);
+    });
+
+    test(`${name}: best round 91 capped to the nudge line, a lower retry (90, trusted trap): the end card keeps the nudge line`, async () => {
+        const best = score(set, answersFor(set, { untold: [['e20_wifi_eviltwin', 'lookalike_network'], ['e20_lost_device_fake', 'found_device_lure']] }));
+        const retry = score(set, answersFor(set, { trusted: TRAPS[1] }));
+        assert.equal(best.percent, 91);
+        assert.equal(retry.percent, 90);
+        assert.equal(best.headline, top.zeroCapHeadline);
+        const { globals } = await saveRound(set, episode, best);
+        await saveRound(set, episode, retry, globals);
+        assert.notEqual(bandFor(90, set.bands).headline, best.headline, 'the fallback would give a different headline');
+        const card = endCard(set, episode, globals);
+        assert.equal(card.headline, best.headline);
+        assert.equal(card.percent, 91);
     });
 
     test(`${name}: an older save with no band key falls back to the band for the percent`, () => {
