@@ -63,3 +63,27 @@ test('a held ask is not cut off: no done by 400 s, then Graham asks and the beat
     assert.equal(sim.globals.kit_ca07_call_choice, 'silent', 'no answer: the window lapsed to silent');
     assert.equal(sim.globals.kit_ca07_done, true, 'done follows the ask');
 });
+
+// The other 13 step-away shells (`heldAskAware`): the 145 s backstop also needs the armed global (there, or ca09's note_up)
+// not true, so it cannot end a beat whose ask is armed but held; `_t_done_late` (300 s from out) always sets done.
+const HELD = { ca02_cv_lures: 'there', ca03_helpdesk_reset: 'there', ca05_signin_pages: 'there', ca06_texts_and_qr: 'there', ca09_passwords: 'note_up', ca10_downloads_and_fake_checks: 'there', ca13_ai_assistant: 'there', ca14_social_media: 'there', ca15_shadow_it: 'there', ca16_insider_risk: 'there', ca16_insider_risk_defend: 'there', ca18_credential_attacks_at_scale: 'there', ca19_malware_and_updates: 'there' };
+for (const [name, armed] of Object.entries(HELD)) {
+    test(`${name}: held ask is not cut off at 145 s, and 300 s still ends the beat`, () => {
+        const sc = JSON.parse(readFileSync(join(here, `../../scenarios/${name}/scenario.json.erb`), 'utf8'));
+        const ep = name.slice(0, 4);
+        const back = sc.timers.find((t) => t.id === `kit_${ep}_t_done_out`);
+        const late = sc.timers.find((t) => t.id === `kit_${ep}_t_done_late`);
+        assert.ok(back && late, 'both timers exist');
+        assert.ok(back.delayMs < late.delayMs, 'backstop precedes the fallback');
+        assert.ok(back.condition.endsWith(`globalVars.kit_${ep}_${armed} !== true`), back.condition);
+        assert.equal(late.delayMs, 300000);
+        assert.equal(late.startOnGlobal, back.startOnGlobal);
+        assert.equal(late.condition, `!globalVars.kit_${ep}_done`);
+        for (const t of [back, late]) assert.ok(!/\|\||\(/.test(t.condition), t.condition);
+        // held ask: out, armed, asked false. The backstop's condition is false; the fallback's holds.
+        const g = { [`kit_${ep}_done`]: false, [`kit_${ep}_asked`]: false, [`kit_${ep}_${armed}`]: true };
+        const ev = (c) => new Function('globalVars', `return ${c};`)(g);
+        assert.equal(ev(back.condition), false, 'backstop must not fire for a held ask');
+        assert.equal(ev(late.condition), true, 'fallback fires regardless');
+    });
+}

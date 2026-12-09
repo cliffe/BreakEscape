@@ -222,6 +222,7 @@
       }
     },
     "ca13_summary_says_send": {
+      "heldAskAware": true,
       "_note": "ca13 colleague request (WAVE5_BUILD.md s4). Graham reads a Brightwell Assist summary of a recall notice that is really a hidden instruction: send the customer list. Wrong or no answer: Agnieszka says the 'supplier' has written back for each buyer's direct line (row 8), and the PC shows the new email (moved). Right answer (ring Pennine): done after 4 s. Graham is frozen on needs and never suspended; Agnieszka is suspended and walked to her post (6,3). No mapping reads her arrival.",
       "globals": {
         "kit_ca13_there": false,

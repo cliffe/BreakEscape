@@ -824,6 +824,7 @@
       }
     },
     "ca14_team_photo": {
+      "heldAskAware": true,
       "_note": "ca14 colleague request (WAVE5_BUILD.md s5). Lorna has a team photo for the studio page with the Harbour job's project board in shot. Wrong or no answer: Delphine says the new Catherine Merrin account has liked the photo and asked to connect (row 8), and the PC shows the photo live (moved). Right answer (crop): done after 4 s. The learner has to look at the PC or the board first (seen gate, host mappings): the crop option and the unseen-close timer depend on it. Lorna is frozen on needs and never suspended; Delphine is suspended and walked to her post (7.0, 4.5). No mapping reads her arrival. The board has no position and claims the art canvas's spot. Do not delete Delphine's chg_ca14_seen mapping (index 4, condition value === 'never', so it never fires): it is a deliberate no-op that keeps the later mapping indexes stable, because the server keys eventMappings by index; the photo tick is appended last.",
       "globals": {
         "kit_ca14_there": false,
@@ -1163,6 +1164,7 @@
       }
     },
     "ca18_reset_password": {
+      "heldAskAware": true,
       "_note": "ca18 colleague request (WAVE6_BUILD.md s6, D259 wording). Lorna has reset her password after the morning's spray and typed her old one with the season moved on. The room teaches NCSC-style advice: do not just tweak the old password, make a new one (three random words). Wrong or no answer: Ama (host, row 8) says this morning's attackers have already guessed the new password and to turn down sign-in prompts nobody started, and the PC shows Fenlow's lock notice (moved). Right answer (words): done after 4 s. Lorna is frozen on needs and never suspended; Delphine is moved to (4.5, 4.5), suspended and walked there. No mapping reads her arrival.",
       "globals": {
         "kit_ca18_there": false,

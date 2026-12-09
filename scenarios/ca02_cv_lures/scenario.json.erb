@@ -170,7 +170,16 @@
       "id": "kit_ca02_t_done_out",
       "startOnGlobal": "kit_ca02_out",
       "delayMs": 145000,
-      "condition": "!globalVars.kit_ca02_done && globalVars.kit_ca02_asked !== true",
+      "condition": "!globalVars.kit_ca02_done && globalVars.kit_ca02_asked !== true && globalVars.kit_ca02_there !== true",
+      "setGlobal": {
+        "kit_ca02_done": true
+      }
+    },
+    {
+      "id": "kit_ca02_t_done_late",
+      "startOnGlobal": "kit_ca02_out",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca02_done",
       "setGlobal": {
         "kit_ca02_done": true
       }
