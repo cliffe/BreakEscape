@@ -1129,6 +1129,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       if (doc.documentElement.style.getPropertyValue('--hud-pill-room') !== room) {
         doc.documentElement.style.setProperty('--hud-pill-room', room);
       }
+    } else if (pr && doc.documentElement.style.getPropertyValue('--hud-pill-room')) {
+      // The menu buttons are gone: give the pill its CSS width back (review HUD_LANES_CENTRE m2)
+      doc.documentElement.style.removeProperty('--hud-pill-room');
     }
   }
   const body = doc.body;
