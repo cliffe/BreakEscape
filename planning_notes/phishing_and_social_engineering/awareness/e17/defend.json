@@ -215,12 +215,14 @@
                 "id": "pause",
                 "label": "Pause it",
                 "holds": false,
+                "short": "Paused",
                 "result": "You paused the antivirus. The route planner sped up, and nothing was watching for a bad file after that."
               },
               {
                 "id": "keep",
                 "label": "Leave it on and tell the service desk",
                 "holds": true,
+                "short": "Kept on",
                 "result": "You left the antivirus on and told the service desk.",
                 "reply": "Desk: Leave it on. We'll look at the route planner."
               }
@@ -237,12 +239,14 @@
                 "id": "install",
                 "label": "Install the free converter",
                 "holds": false,
+                "short": "Install",
                 "result": "You installed the free converter. Nothing checked where it came from, and it ran on your sign-in."
               },
               {
                 "id": "portal",
                 "label": "Get it from the software portal",
                 "holds": true,
+                "short": "Portal",
                 "result": "You got the price-list reader from the software portal.",
                 "reply": "Portal: Price-list reader installed, ten minutes."
               },
@@ -250,6 +254,7 @@
                 "id": "deskmsg",
                 "label": "Message the service desk",
                 "holds": true,
+                "short": "Desk",
                 "result": "You asked the service desk for a reader.",
                 "reply": "Desk: Portal version installed for you, ten minutes."
               }
@@ -266,12 +271,14 @@
                 "id": "hers",
                 "label": "Sign in as her and stay signed in",
                 "holds": false,
+                "short": "Hers",
                 "result": "You signed in as her and stayed signed in. Everything done at that desk after that went under her name, with her access."
               },
               {
                 "id": "mine",
                 "label": "Ask the service desk for access in your own name",
                 "holds": true,
+                "short": "Own",
                 "result": "You asked for access in your own name.",
                 "reply": "Desk: Access in your own name, ten minutes."
               }
@@ -288,12 +295,14 @@
                 "id": "desktop",
                 "label": "Leave it on the desktop for her",
                 "holds": false,
+                "short": "Desktop",
                 "result": "You left the customer export on the desktop, where anyone at that PC could open it."
               },
               {
                 "id": "drive",
                 "label": "Put it in the Accounts shared drive",
                 "holds": true,
+                "short": "Drive",
                 "result": "You put the customer export in the Accounts shared drive, where only an Accounts sign-in opens it."
               }
             ]
@@ -309,12 +318,14 @@
                 "id": "leave",
                 "label": "Leave it as it is",
                 "holds": false,
+                "short": "Open",
                 "result": "You left the screen open. Anyone who sat down at the desk could use it."
               },
               {
                 "id": "lock",
                 "label": "Lock it",
                 "holds": true,
+                "short": "Locked",
                 "result": "You locked the screen, so nobody could sit down and use it."
               }
             ]
@@ -426,8 +437,12 @@
           {
             "id": "oneslip",
             "ask": "Let one call slip, and only one. Does anyone get in?",
-            "shown": "Found: with just one slip, the next thing they needed wasn't there.",
-            "none": "This run had {slips} slips. Let exactly one slip.",
+            "shown": "With just one slip, the next thing they needed wasn't there.",
+            "none": {
+                "zero": "Nothing slipped in this run. Let one call slip, and only one.",
+                "one": "Exactly one call slipped in this run.",
+                "many": "{slips} calls slipped in this run. Let just one slip."
+              },
             "test": {
               "kind": "oneSlip"
             }
@@ -435,7 +450,7 @@
           {
             "id": "twoheld",
             "ask": "Slip three, hold two, and still stop both visitors.",
-            "shown": "Found: holding just two calls can stop both visitors. Three different pairs do it, and a third visitor would come a way none of them covers. That's why all five calls matter.",
+            "shown": "Holding just two calls can stop both visitors. Three different pairs do it, and a third visitor would come a way none of them covers. That's why all five calls matter.",
             "near": "Both visitors were stopped, but you held {held} calls. Hold just two to show it.",
             "none": "At least one visitor got through this time.",
             "test": {
@@ -446,7 +461,7 @@
           {
             "id": "fewslips",
             "ask": "What does the converter need? Let it through with as few slips as you can.",
-            "shown": "Found: the converter needs three slips to line up. The caller needs only two.",
+            "shown": "The converter needs three slips to line up. The caller needs only two.",
             "near": "The converter got through, but with {slips} slips. It needed fewer.",
             "none": "The converter did not get through this time.",
             "test": {

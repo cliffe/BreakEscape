@@ -124,6 +124,35 @@ test('week finds: kinds, visit ids and at least two fitting sets, counted by hel
   assert.deepEqual(shd(mutWeek((p) => { p.finds[1].test.held = 3; })), []);
 });
 
+test('R1209 keys: option result and short, find near and none (string or zero/one/many), text labels', { skip }, () => {
+  assert.deepEqual(shd(lint(fixture())), [], 'the fixture uses short, result and a none object, and lints clean');
+  expectIn(mutWeek((p) => { p.week[0].options[0].result = ''; }), /week\[0\]\.options\[0\]\.result is empty or not a plain string/);
+  expectIn(mutWeek((p) => { p.week[0].options[0].result = 7; }), /options\[0\]\.result is empty or not a plain string/);
+  expectIn(mutWeek((p) => { p.week[0].options[0].short = ''; }), /options\[0\]\.short is empty, not a plain string or longer than 10/);
+  expectIn(mutWeek((p) => { p.week[0].options[0].short = 'Far too long a chip'; }), /options\[0\]\.short is empty, not a plain string or longer than 10/);
+  expectIn(mutWeek((p) => { p.finds[0].none = 7; }), /finds\[0\]\.none is empty or not a string/);
+  expectIn(mutWeek((p) => { p.finds[0].none = ''; }), /finds\[0\]\.none is empty or not a string/);
+  expectIn(mutWeek((p) => { p.finds[0].none = { zero: 'Nothing slipped.' }; }), /finds\[0\]\.none\.many is empty or missing/);
+  expectIn(mutWeek((p) => { p.finds[0].none = { many: 'Several.', few: 'x' }; }), /finds\[0\]\.none has unknown keys \["few"\]/);
+  expectIn(mutWeek((p) => { p.finds[0].none = { many: 'Several.', one: '' }; }), /finds\[0\]\.none\.one is empty or not a string/);
+  expectIn(mutWeek((p) => { p.finds[1].near = 7; }), /finds\[1\]\.near is empty or not a string/);
+  expectIn(mutWeek((p) => { p.finds[1].near = { many: 'You held {held} calls.' }; }), /finds\[1\]\.near/, 0);
+  for (const k of ['rerunLabel', 'findShownLabel', 'findNotShownLabel', 'chipSetLabel', 'chipUnsetLabel', 'replyHeldTag', 'replySlipTag']) {
+    expectIn(mutWeek((p) => { p[k] = 7; }), new RegExp(`params\\.${k} is empty or not a string`));
+    expectIn(mutWeek((p) => { p[k] = ''; }), new RegExp(`params\\.${k} is empty or not a string`));
+    assert.deepEqual(shd(mutWeek((p) => { p[k] = 'Plain words'; })), [], `${k} accepts a plain string`);
+  }
+});
+test('R1209 placeholders: only {held} and {slips} in near / none; none at all in result and shown', { skip }, () => {
+  expectIn(mutWeek((p) => { p.finds[0].none = 'This run had {slipz} slips.'; }), /finds\[0\]\.none has '\{slipz\}'/);
+  expectIn(mutWeek((p) => { p.finds[1].near = 'You held {held} calls, {slipz} slipped.'; }), /finds\[1\]\.near has '\{slipz\}'/);
+  expectIn(mutWeek((p) => { p.finds[0].none = { zero: 'Nothing.', many: '{slips} and {oops}.' }; }), /finds\[0\]\.none\.many has '\{oops\}'/);
+  expectIn(mutWeek((p) => { p.finds[0].none = 'Broken {slips'; }), /finds\[0\]\.none has '\{'/);
+  expectIn(mutWeek((p) => { p.finds[0].shown = 'Found {slips}.'; }), /finds\[0\]\.shown has '\{slips\}'/);
+  expectIn(mutWeek((p) => { p.week[0].options[0].result = 'You paused it, {held}.'; }), /options\[0\]\.result has '\{held\}'/);
+  assert.deepEqual(shd(mutWeek((p) => { p.finds[0].none = '{held} held, {slips} slipped.'; })), [], 'both known placeholders pass');
+});
+
 // ---- B3: pickGlobals and conceptPanel lines -----------------------------------------------------
 const PICKG = { protection: 'e99_pick_protection', converter: 'e99_pick_converter', signin: 'e99_pick_signin', file: 'e99_pick_file', screen: 'e99_pick_screen' };
 const withPicks = (fn) => {

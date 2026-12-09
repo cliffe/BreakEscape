@@ -13,13 +13,15 @@
         {
           "id": "pause",
           "label": "Pause it, indefinitely",
-          "holds": false
+          "holds": false,
+          "short": "Paused"
         },
         {
           "id": "keep",
           "label": "Leave it on and tell the service desk",
           "holds": true,
-          "reply": "Desk: Leave it on. We'll look at the route planner."
+          "reply": "Desk: Leave it on. We'll look at the route planner.",
+          "short": "Kept on"
         }
       ]
     },
@@ -33,19 +35,22 @@
         {
           "id": "install",
           "label": "Install the free converter",
-          "holds": false
+          "holds": false,
+          "short": "Install"
         },
         {
           "id": "portal",
           "label": "Get it from the software portal",
           "holds": true,
-          "reply": "Portal: Price-list reader installed, ten minutes."
+          "reply": "Portal: Price-list reader installed, ten minutes.",
+          "short": "Portal"
         },
         {
           "id": "deskmsg",
           "label": "Message the service desk",
           "holds": true,
-          "reply": "Desk: Portal version installed for you, ten minutes."
+          "reply": "Desk: Portal version installed for you, ten minutes.",
+          "short": "Desk"
         }
       ]
     },
@@ -59,13 +64,15 @@
         {
           "id": "hers",
           "label": "Sign in as her and stay signed in",
-          "holds": false
+          "holds": false,
+          "short": "Hers"
         },
         {
           "id": "mine",
           "label": "Ask the service desk for access in your own name",
           "holds": true,
-          "reply": "Desk: Access in your own name, ten minutes."
+          "reply": "Desk: Access in your own name, ten minutes.",
+          "short": "Own"
         }
       ]
     },
@@ -79,12 +86,14 @@
         {
           "id": "desktop",
           "label": "Leave it on the desktop for her",
-          "holds": false
+          "holds": false,
+          "short": "Desktop"
         },
         {
           "id": "drive",
           "label": "Put it in the Accounts shared drive",
-          "holds": true
+          "holds": true,
+          "short": "Drive"
         }
       ]
     },
@@ -98,12 +107,14 @@
         {
           "id": "leave",
           "label": "Leave it as it is",
-          "holds": false
+          "holds": false,
+          "short": "Open"
         },
         {
           "id": "lock",
           "label": "Lock it",
-          "holds": true
+          "holds": true,
+          "short": "Locked"
         }
       ]
     }
@@ -215,7 +226,11 @@
       "id": "oneslip",
       "ask": "Let one call slip, and only one. Does anyone get in?",
       "shown": "This time, one slip. The next thing they needed wasn't there.",
-      "none": "This run had {slips} slips. Let exactly one slip.",
+      "none": {
+        "zero": "Nothing slipped in this run. Let one call slip, and only one.",
+        "one": "Exactly one call slipped in this run.",
+        "many": "{slips} calls slipped in this run. Let just one slip."
+      },
       "test": {
         "kind": "oneSlip"
       }
