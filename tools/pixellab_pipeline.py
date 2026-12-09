@@ -2082,6 +2082,7 @@ def apply_stored_import_settings(args, manifest):
         args.key = args.key or stored
         args.idle_from = getattr(args, "idle_from", None) or entry.get("idle_from")
         args.sit_from = getattr(args, "sit_from", None) or entry.get("sit_from")
+        args.idle_from_rotations = getattr(args, "idle_from_rotations", False) or bool(entry.get("idle_from_rotations"))
         args.poses = parse_pose_from(getattr(args, "pose_from", None), entry.get("poses"))
         args.white_threshold = getattr(args, "white_threshold", None) or entry.get("white_threshold")
         args.white_bg = bool(entry.get("white_bg"))
@@ -2170,6 +2171,9 @@ def cmd_import(args):
     apply_anim_map(root, getattr(args, "anim_map", None))
     if idle_char:
         take_idle_from_state(root, state_folder(export_dir, idle_cid, idle_char, api), idle_char, api)
+    elif getattr(args, "idle_from_rotations", False):
+        # No idle generations: the state's own 8 rotations become one-frame breathing-idle.
+        take_frames_from_state(root, root, character, "breathing-idle", "idle")
     if getattr(args, "sit_from", None):
         sit_cid = resolve_character(args.sit_from, args.workdir)
         sit_char = api.get(f"/characters/{sit_cid}")
@@ -2319,14 +2323,17 @@ def convert_and_record(args, key, cid, character, export_dir):
     manifest = json.loads(IMPORT_MANIFEST.read_text()) if IMPORT_MANIFEST.exists() else {}
     # Fields this function owns are rebuilt from args; anything else recorded by hand or
     # by another tool (e.g. "copied_from") is carried over, not dropped.
-    owned = {"character_id", "name", "size", "imported", "idle_from", "sit_from", "poses",
-             "white_bg", "white_threshold", "anim_map", "anim_alias", "canvas"}
+    owned = {"character_id", "name", "size", "imported", "idle_from", "idle_from_rotations",
+             "sit_from", "poses", "white_bg", "white_threshold", "anim_map", "anim_alias",
+             "canvas"}
     kept = {f: v for f, v in manifest.get(key, {}).items() if f not in owned}
     manifest[key] = {"character_id": cid, "name": character["name"],
                      "size": character.get("size"),
                      "imported": datetime.now(timezone.utc).date().isoformat()}
     if getattr(args, "idle_from", None):
         manifest[key]["idle_from"] = resolve_character(args.idle_from, args.workdir)
+    if getattr(args, "idle_from_rotations", False):
+        manifest[key]["idle_from_rotations"] = True
     if getattr(args, "sit_from", None):
         manifest[key]["sit_from"] = resolve_character(args.sit_from, args.workdir)
     if getattr(args, "poses", None):
@@ -2662,6 +2669,9 @@ def main():
     p.add_argument("--allow-incomplete", action="store_true", help="import even if standard animations are missing")
     p.add_argument("--idle-from", help="another state (id or URL) to take breathing-idle from, e.g. a "
                    "'hands in pockets' state; remembered in the manifest for later re-imports")
+    p.add_argument("--idle-from-rotations", action="store_true",
+                   help="no breathing-idle generated: use the state's 8 rotations as one-frame idles "
+                   "(e.g. a carrying state that only has a walk); remembered in the manifest")
     p.add_argument("--sit-from", help="a seated state (id or URL; 'sitting in an invisible chair') whose 8 "
                    "rotations become the 'sit' frames used on chairs; remembered in the manifest")
     p.add_argument("--pose-from", action="append", metavar="NAME=STATE",

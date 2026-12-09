@@ -29,7 +29,7 @@ const CREDITS = findAll(SC, n => Array.isArray(n.credits))[0].credits;
 // The terminal's text at these globals (start knot, then the first choices).
 function press(globals, knot = 'start') {
     const s = new inkjs.Story(readFileSync(INK + '.json', 'utf8').replace(/^﻿/, ''));
-    const base = { backdoor_fully_exploited: true, ransom_decision_made: true, restore_aftermath_shown: true };
+    const base = { backdoor_fully_exploited: true, flag_proftpd_submitted: true, ransom_decision_made: true, restore_aftermath_shown: true };
     for (const [k, v] of Object.entries({ ...base, ...globals })) if (s.variablesState.GlobalVariableExistsWithName(k)) s.variablesState[k] = v;
     s.ChoosePathString(knot);
     const lines = []; while (s.canContinue) { const t = s.Continue().trim(); if (t) lines.push(t); }

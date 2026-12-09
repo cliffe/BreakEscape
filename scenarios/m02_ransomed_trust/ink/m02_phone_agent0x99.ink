@@ -490,7 +490,7 @@ He does not want sympathy, he wants somebody to acknowledge he was right in writ
 And whatever you do, don't ask how he let this happen. He'll hand you the card and be no further use.
 
 + [What am I actually after from him?]
-    The server room card, and the shared admin login for the backup box. Its password can't be changed. Gary knows where it's written down.
+    The server room card, and the shared admin login for the backup box. Gary knows where its password is written down.
     -> support_hub
 
 + [Understood]
@@ -505,12 +505,13 @@ And whatever you do, don't ask how he let this happen. He'll hand you the card a
 
 The ProFTPD 1.3.3c backdoor. Remote code execution via a backdoor planted in the source code itself.
 
-A clean release shipped days later, in 2010. Their backup appliance was built from the poisoned one, and nobody can patch it. Your target.
+A clean release shipped days later, in 2010. Their backup appliance was built from the poisoned one, and the vendor won't patch it. Your target.
 
 The exploit gets you root on the backup server. Ghost's operational log is in there.
 
 + [How many flags am I after?]
-    Four flags on that box. Gary's login finds the first. The rest come from getting further in and reading what Ghost left there.
+    Four flags on that box. One is in its public files, no login needed. Gary's login gets the next.
+    The last two are Ghost's own logs, and only root can read them.
     The first three flags go in at the drop-site. The fourth is the code for Ghost's lockbox in the rack.
     -> support_hub
 
@@ -1013,6 +1014,11 @@ That's the last decision tonight.
     The first three flags go in at the drop-site. The fourth is the code for Ghost's lockbox in the rack.
     -> support_hub
 }
+{flag_ghost_log_submitted and not flag_proftpd_submitted:
+    The deployment log in Ghost's folder on that server is still unfiled. Submit it at the drop-site.
+    Without it the incident record stays incomplete.
+    -> support_hub
+}
 {not dr_kim_met:
     Gary has the override key, and you need it.
     -> support_hub
@@ -1022,7 +1028,7 @@ That's the last decision tonight.
     -> support_hub
 }
 {flag_ssh_submitted and not restore_manifest_obtained:
-    Two tracks. Keep working the backup server. The database backup on it is the restore point the console needs, and it won't restore without one.
+    Two tracks. Keep working the backup server. The backup catalogue on it names the restore point the console needs, and it won't restore without one.
     And the safe in the emergency store has the offline keys. You want both to recover on your own.
     -> support_hub
 }

@@ -77,7 +77,7 @@ test('debrief: slow route counts four deaths with Pryce bagged, five without, pl
 // S10d: pace. The essentials run short; depth sits behind the optional hub.
 test('debrief: every route stays brisk on the short path (<= 30 HaX lines, <= 5 lines between choices)', async () => {
     const { playDebrief } = await import('./m02-debrief-helper.mjs');
-    const rich = { insider_asset_arrested: true, insider_identified: true, reeves_stance: 'quiet', gary_protected: true, bernie_vouched: true, lore_ghosts_manifesto_found: true, lore_zds_invoice_found: true, advised_board_refuse: true, val_vouched: true };
+    const rich = { insider_asset_arrested: true, insider_identified: true, reeves_stance: 'quiet', gary_protected: true, bernie_vouched: true, lore_ghosts_manifesto_found: true, advised_board_refuse: true, val_vouched: true };
     const settled = { bed2_pump_hijacked: true, bed2_arrested: true, bed2_back: true, bed2_arrest_known_at_decision: true, bed2_warning_seen: true, ghost_clinical_cut: true };
     const routes = {
         escrow: {}, escrow_settled: settled, ransom: { paid_ransom: true, ward_recovering: true },

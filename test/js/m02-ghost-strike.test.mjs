@@ -1562,7 +1562,9 @@ test('135 s fix: the two old delayed 135 s mappings are retired in place and nev
         }
     }
     // the new mappings are appended after every other mapping of their owners
-    for (const [owner, i] of [[HAX, HX.again], [RAVAL, RV.s135]]) assert.equal(i, NORM[owner].length - 1, `${owner} new mapping is last`);
+    // (the three ZDVM mappings, the invoice, the WhiteHat letter and the proposal pointer, were appended after them on HaX's list)
+    const zdvm = (owner) => NORM[owner].filter(m => /lore_zds_invoice_found|whitehat_survey_found|zds_proposal_read/.test(m.eventPattern || '')).length;
+    for (const [owner, i] of [[HAX, HX.again], [RAVAL, RV.s135]]) assert.equal(i, NORM[owner].length - 1 - zdvm(owner), `${owner} new mapping is last bar the ZDVM appends`);
 });
 
 test('R1 M5: a player who made the decision before the arrest hears the cause on the ward (R1 m2)', () => {
