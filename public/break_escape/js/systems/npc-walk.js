@@ -282,7 +282,7 @@ function makeEnv(manager, env) {
         hostile: () => w.npcHostileSystem || null,
         loadRoom: (id, opts) => w.loadRoom?.(id, opts),
         openDoorForNpc: (sprite, id, o) => w.openDoorForNpc?.(sprite, id, o),
-        openRoomForNpc: (sprite, id) => w.openRoomForNpc?.(sprite, id),
+        openRoomForNpc: (sprite, id, o) => w.openRoomForNpc?.(sprite, id, o),
         requestSync: () => w.stateSync?.requestSoon?.(),
         now: () => Date.now(),
         wait: (ms) => new Promise(r => setTimeout(r, ms)),
@@ -536,10 +536,21 @@ export function installNpcWalk(manager, env = {}) {
             if (w.done) return null;
             if (!pass) { log(`${w.id}: door to ${d.far} not usable (locked, or a gate without the NPC)`); continue; }
             // An unlocked room the player has not opened yet is not served by GET /room (403): the
-            // lockless door's ordinary handshake is what lets the server serve it, and an NPC opens
-            // it the way the needs system does (openRoomForNpc), so a customer can come in by the front door.
-            if (pass === true && d.props?.locked === false && !E.rooms()[d.far] && typeof E.openRoomForNpc === 'function') {
-                try { await E.openRoomForNpc(d.sprite, w.id); } catch (e) { log(`${w.id}: opening ${d.far} failed: ${e?.message || e}`); }
+            // lockless door's ordinary handshake is what lets the server serve it, and an NPC does it
+            // the way the needs system does (openRoomForNpc), so a customer can come in by the front door.
+            // Only for a room the walk names (opts.from): a from-less walk-in tries the nearest door, and
+            // must not open a side room the NPC never came from. loadOnly: the door stays shut here and the
+            // walker opens it as it walks through (openWalkerDoor), so a cancelled walk or one with no spawn
+            // cell never swings a door, and it opens with the NPC in sight. The room is granted by the
+            // handshake, as for a click on the same door. A gate defined only in the far room is learned
+            // after the grant (the door is then left shut), as in the needs system.
+            if (pass === true && d.props?.locked === false && typeof from === 'string' && d.far === from
+                && !E.rooms()[d.far] && typeof E.openRoomForNpc === 'function') {
+                if (w.done) return null;
+                try {
+                    const r = await E.openRoomForNpc(d.sprite, w.id, { loadOnly: true });
+                    if (!r?.ok) log(`${w.id}: could not open ${d.far} (${r?.why || 'no answer'})`);
+                } catch (e) { log(`${w.id}: opening ${d.far} failed: ${e?.message || e}`); }
                 if (w.done) return null;
             }
             const ok = await ensureLoaded(d.far);

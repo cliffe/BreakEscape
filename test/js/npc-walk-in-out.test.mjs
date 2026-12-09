@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { world, flush } from './helpers/npc-walk-world.mjs';
+import { setNpcDoorPassHook } from '../../public/break_escape/js/systems/npc-walk.js';
 
 const names = (w, prefix) => w.emits.filter(e => e.name.startsWith(prefix));
 
@@ -61,15 +62,97 @@ test('walk-in loads an unlocked far room that is not loaded', async () => {
 test('walk-in from an unlocked far room the server has not opened yet: the NPC opens it first (handshake), so GET /room is not refused', async () => {
     const w = world({ dockLoaded: false });
     w.refuseUntilOpened = true;   // the server answers 403 to a GET until the lockless door's handshake has run
-    w.openRoomForNpc = async () => { w.roomOpened = true; return { ok: true, why: 'opened' }; };
+    w.openRoomForNpc = async (s, id, o) => { w.roomOpened = true; w.openOpts = o; return { ok: true, why: 'loaded' }; };
     const b = w.addNpc('guard');
     const p = w.manager.walkNPCIn('guard', { from: 'dock' });
     await flush(); await flush();
     assert.equal(w.roomOpened, true, 'the handshake ran');
+    assert.deepEqual(w.openOpts, { loadOnly: true }, 'load only: the door is opened by the walker, not at planning time');
     assert.deepEqual(w.loads, ['dock'], 'the room was asked for once, after the handshake');
     assert.equal(b.roomId, 'dock', 'the NPC spawned in the far room');
     b.arrive();
     assert.equal(await p, 'walked');
+});
+
+test('walk-in: the server refusing the handshake falls back to the doorway fade, with no crash', async () => {
+    const w = world({ dockLoaded: false });
+    w.refuseUntilOpened = true;
+    w.openRoomForNpc = async () => ({ ok: false, why: 'server' });   // never sets roomOpened: GET stays refused
+    const b = w.addNpc('guard');
+    const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+    for (let i = 0; i < 40; i++) await flush();
+    assert.deepEqual(w.loads, ['dock'], 'one load request, which the stub refuses');
+    assert.equal(b.moves.at(-1).opts.arrivalData.how, 'faded');
+    b.arrive();
+    assert.equal(await p, 'faded');
+});
+
+test('walk-in: a throwing handshake does not crash the walk', async () => {
+    const w = world({ dockLoaded: false });
+    w.dockLoadsOnRequest = false;
+    w.openRoomForNpc = async () => { throw new Error('boom'); };
+    const b = w.addNpc('guard');
+    const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+    for (let i = 0; i < 40; i++) await flush();
+    b.arrive();
+    assert.equal(await p, 'faded');
+});
+
+test('walk-in: a locked door never runs the handshake', async () => {
+    const w = world({ locked: true, dockLoaded: false });
+    let called = 0;
+    w.openRoomForNpc = async () => { called++; return { ok: true }; };
+    const b = w.addNpc('guard');
+    const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+    for (let i = 0; i < 10; i++) await flush();
+    assert.equal(called, 0);
+    b.arrive();
+    assert.equal(await p, 'faded');
+});
+
+test('walk-in: a door passed only by the door-pass hook never runs the handshake', async () => {
+    setNpcDoorPassHook(() => true);
+    try {
+        const w = world({ locked: true, dockLoaded: false });
+        let called = 0;
+        w.openRoomForNpc = async () => { called++; return { ok: true }; };
+        const b = w.addNpc('guard');
+        const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+        for (let i = 0; i < 10; i++) await flush();
+        assert.equal(called, 0);
+        b.arrive();
+        await p;
+    } finally { setNpcDoorPassHook(null); }
+});
+
+test('walk-in with no from: an unloaded unlocked neighbour is not opened (no side room granted)', async () => {
+    const w = world({ dockLoaded: false });
+    let called = 0;
+    w.openRoomForNpc = async () => { called++; return { ok: true }; };
+    const b = w.addNpc('guard');
+    const p = w.manager.walkNPCIn('guard', {});
+    for (let i = 0; i < 10; i++) await flush();
+    assert.equal(called, 0);
+    b.arrive();
+    await p;
+});
+
+test('walk-in cancelled during a slow handshake: no spawn, no door opened by the walker', async () => {
+    const w = world({ dockLoaded: false, closed: true });
+    let release;
+    w.openRoomForNpc = () => new Promise(r => { release = () => r({ ok: true, why: 'loaded' }); });
+    const b = w.addNpc('guard');
+    const inn = w.manager.walkNPCIn('guard', { from: 'dock' });
+    await flush(); await flush();
+    const out = w.manager.walkNPCOut('guard', { to: 'dock' });
+    await flush();
+    assert.equal(await inn, 'cancelled');
+    release();
+    await flush(); await flush();
+    assert.deepEqual(w.opened, [], 'the door was never opened');
+    assert.equal(b.roomId === 'dock', false, 'never spawned in the far room');
+    assert.equal(w.manager.walks.has('guard'), false, 'no walk left running');
+    void out;
 });
 
 test('walk-in from a far room that is already loaded does not run the handshake', async () => {

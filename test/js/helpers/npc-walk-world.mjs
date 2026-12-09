@@ -66,7 +66,7 @@ export function world({ locked = false, closed = false, annex = false, dockLoade
             }
         },
         // set w.openRoomForNpc to stand in for doors.js openRoomForNpc (absent by default)
-        openRoomForNpc: (s, id) => (w.openRoomForNpc ? w.openRoomForNpc(s, id) : Promise.resolve({ ok: false, why: 'absent' })),
+        openRoomForNpc: (s, id, o) => (w.openRoomForNpc ? w.openRoomForNpc(s, id, o) : Promise.resolve({ ok: false, why: 'absent' })),
         requestSync: () => { syncs++; },
         now: () => clock,
         wait: (ms) => { clock += ms; return Promise.resolve(); },
