@@ -406,9 +406,9 @@ test('R1209 m1: the day chips show a short form of each pick from the option dat
     const chip = (id) => q(`[data-call-id="${id}"] .shd-tilecall`).textContent;
     assert.deepEqual(ALL.map(chip), ['?', '?', '?', '?', '?'], 'unset chips show the chipUnsetLabel default');
     setUi(ALL);
-    assert.deepEqual(ALL.map(chip), ['Kept on', 'Portal', 'Own', 'Drive', 'Locked']);
+    assert.deepEqual(ALL.map(chip), ['Kept', 'Portal', 'Own', 'Drive', 'Locked']);
     pick('converter', 'install'); pick('signin', 'hers');
-    assert.deepEqual([chip('converter'), chip('signin')], ['Install', 'Hers'], 'a slip reads differently from a hold on the chip');
+    assert.deepEqual([chip('converter'), chip('signin')], ['Web', 'Hers'], 'a slip reads differently from a hold on the chip');
     scene.cleanup?.();
     const f = fixture();
     delete f.week[0].options[0].short;
@@ -421,12 +421,12 @@ test('R1209 m1: the day chips show a short form of each pick from the option dat
 });
 test('R1209 m1: a short label longer than the chip can hold is dropped by cleanWeekConfig', () => {
     const f = fixture();
-    f.week[0].options[0].short = 'Far too long to fit';
+    f.week[0].options[0].short = 'Far too long';
     f.week[0].options[1].short = 'Fine';
     const c = M.cleanWeekConfig(f);
     assert.equal(c.week[0].options[0].short, undefined);
     assert.equal(c.week[0].options[1].short, 'Fine');
-    assert.equal(M.MAX_SHORT, 10);
+    assert.equal(M.MAX_SHORT, 6);
 });
 test('R1209 m4: the find count wording for 0, 1 and several slips; a plain string is used for every count', () => {
     const t = { zero: 'None slipped.', one: 'One slipped.', many: '{slips} slipped.' };

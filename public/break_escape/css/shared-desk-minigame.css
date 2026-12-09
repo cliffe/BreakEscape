@@ -103,13 +103,13 @@
 .shd-tilecell { flex: 1 1 52px; min-width: 52px; max-width: 100%; }
 .shd-tile {
     display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0;
     width: 100%;
-    min-height: 32px;
-    padding: 0 6px;
+    min-height: 44px;
+    padding: 0 3px;
     border: 2px solid var(--shd-line);
     background: var(--shd-raised);
     color: var(--shd-ink);
@@ -118,9 +118,9 @@
     cursor: pointer;
     overflow-wrap: anywhere;
 }
-/* the day and the pick each stay whole: a pick label is short by the model's MAX_SHORT, and never splits mid-word (R1209 m5) */
+/* the day over the pick, so five chips share one row down to a 360px screen; each stays whole, never split mid-word (R1209 m5).
+   The model caps a pick label at MAX_SHORT characters so it fits the narrowest chip. */
 .shd-tileday, .shd-tilecall { white-space: nowrap; overflow-wrap: normal; }
-.shd-tilecall { overflow: hidden; text-overflow: clip; }
 .shd-tile:hover, .shd-tile:focus-visible, .shd-tile.shd-selected { border-color: var(--shd-accent); outline: none; }
 .shd-tile:not(.shd-set) .shd-tilecall { color: var(--shd-dim); }
 .shd-tileday { color: var(--shd-accent); }

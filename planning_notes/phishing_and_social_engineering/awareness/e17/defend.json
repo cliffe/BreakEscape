@@ -222,7 +222,7 @@
                 "id": "keep",
                 "label": "Leave it on and tell the service desk",
                 "holds": true,
-                "short": "Kept on",
+                "short": "Kept",
                 "result": "You left the antivirus on and told the service desk.",
                 "reply": "Desk: Leave it on. We'll look at the route planner."
               }
@@ -239,7 +239,7 @@
                 "id": "install",
                 "label": "Install the free converter",
                 "holds": false,
-                "short": "Install",
+                "short": "Web",
                 "result": "You installed the free converter. Nothing checked where it came from, and it ran on your sign-in."
               },
               {
@@ -295,7 +295,7 @@
                 "id": "desktop",
                 "label": "Leave it on the desktop for her",
                 "holds": false,
-                "short": "Desktop",
+                "short": "Left",
                 "result": "You left the customer export on the desktop, where anyone at that PC could open it."
               },
               {

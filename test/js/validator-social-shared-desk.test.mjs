@@ -128,8 +128,8 @@ test('R1209 keys: option result and short, find near and none (string or zero/on
   assert.deepEqual(shd(lint(fixture())), [], 'the fixture uses short, result and a none object, and lints clean');
   expectIn(mutWeek((p) => { p.week[0].options[0].result = ''; }), /week\[0\]\.options\[0\]\.result is empty or not a plain string/);
   expectIn(mutWeek((p) => { p.week[0].options[0].result = 7; }), /options\[0\]\.result is empty or not a plain string/);
-  expectIn(mutWeek((p) => { p.week[0].options[0].short = ''; }), /options\[0\]\.short is empty, not a plain string or longer than 10/);
-  expectIn(mutWeek((p) => { p.week[0].options[0].short = 'Far too long a chip'; }), /options\[0\]\.short is empty, not a plain string or longer than 10/);
+  expectIn(mutWeek((p) => { p.week[0].options[0].short = ''; }), /options\[0\]\.short is empty, not a plain string or longer than 6/);
+  expectIn(mutWeek((p) => { p.week[0].options[0].short = 'Far too long a chip'; }), /options\[0\]\.short is empty, not a plain string or longer than 6/);
   expectIn(mutWeek((p) => { p.finds[0].none = 7; }), /finds\[0\]\.none is empty or not a string/);
   expectIn(mutWeek((p) => { p.finds[0].none = ''; }), /finds\[0\]\.none is empty or not a string/);
   expectIn(mutWeek((p) => { p.finds[0].none = { zero: 'Nothing slipped.' }; }), /finds\[0\]\.none\.many is empty or missing/);

@@ -39,7 +39,7 @@ const isStr = (v) => typeof v === 'string' && v.length > 0;
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** The longest `short` pick label a day chip can hold at the compact width. */
-export const MAX_SHORT = 10;
+export const MAX_SHORT = 6;
 
 /** A find's near / none text: a string, or { zero?, one?, many } worded by the run's slip count. Null when neither. */
 function cleanCountText(raw) {

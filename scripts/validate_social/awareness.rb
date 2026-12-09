@@ -1331,7 +1331,7 @@ module ValidateSocial
     SD_WEEK_KEYS = (%w[mode week visits finds minRuns points pickGlobals] + SD_TEXT_KEYS).freeze
     SD_MAX_CALLS = 10
 
-    SD_MAX_SHORT = 10
+    SD_MAX_SHORT = 6
     SD_FIND_PLACEHOLDERS = %w[held slips].freeze
 
     # A find's near / none text: a plain string, or { zero?, one?, many } with many present. Any {word} must be

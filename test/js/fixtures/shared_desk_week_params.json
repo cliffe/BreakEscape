@@ -21,7 +21,7 @@
           "label": "Leave it on and tell the service desk",
           "holds": true,
           "reply": "Desk: Leave it on. We'll look at the route planner.",
-          "short": "Kept on"
+          "short": "Kept"
         }
       ]
     },
@@ -36,7 +36,7 @@
           "id": "install",
           "label": "Install the free converter",
           "holds": false,
-          "short": "Install"
+          "short": "Web"
         },
         {
           "id": "portal",
@@ -87,7 +87,7 @@
           "id": "desktop",
           "label": "Leave it on the desktop for her",
           "holds": false,
-          "short": "Desktop"
+          "short": "Left"
         },
         {
           "id": "drive",
