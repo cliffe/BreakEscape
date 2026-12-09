@@ -1648,6 +1648,8 @@ module BreakEscape
           else
             body = { success: false, reason: result[:reason], message: result[:message] }
             body[:hidden] = result[:hidden] if result[:hidden]
+            # Say why in the log: a retired hide is a deliberate 403, and the request line alone does not show it
+            Rails.logger.info "[BreakEscape] inventory hide refused: #{log_safe(result[:reason])} (item #{log_safe(item.respond_to?(:[]) ? item['id'] : nil)})"
             render json: body, status: result[:reason] == 'retired' ? :forbidden : :unprocessable_entity
           end
 

@@ -664,3 +664,17 @@ test('a hideable without retireOnGlobal is untouched by the check', () => {
     w.ph.syncRoom('reception');
     assert.equal(w.scene.made.length, 1);
 });
+
+test('retireOnGlobal: the global flips while the confirm is open, so nothing is sent and the retired text shows', async () => {
+    const w = retireWorld({ held: true });
+    w.ph.syncRoom('reception');
+    const calls = stubFetch(() => jsonResp(403, { success: false, reason: 'retired', message: 'That is not here any more.' }));
+    globalThis.gameConfirm = async () => { globalThis.gameState.globalVariables.ca20_cafe_open = true; return true; };
+    const r = await w.ph.interact(w.p77);
+    assert.deepEqual(r, { action: 'refused', reason: 'retired' });
+    assert.equal(calls.length, 0, 'no POST');
+    assert.equal(inventory.items.length, 1, 'the kit stays in the tray');
+    assert.equal(w.toasts.at(-1)[0], 'That is not here any more.');
+    assert.equal(w.toasts.at(-1)[4]?.plainText, true);
+    assert.equal(w.ph._busy, false);
+});

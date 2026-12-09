@@ -64,6 +64,8 @@ export const DEFAULT_ANCHOR = { x: 50, y: 60 };
 export const MSG_OCCUPIED = 'Something is already hidden in this plant.';
 export const MSG_ALREADY_HIDDEN = 'It is already hidden.';
 export const MSG_RETRY = 'Could not hide it. Try again.';
+/** Same text as the server's retired refusal (CaptureProofs::HIDE_MESSAGES). */
+export const MSG_RETIRED = 'That is not here any more.';
 export const HIDE_LABEL = 'Hide it';
 export const LEAVE_LABEL = 'Leave it';
 export const OVERLAY_DEPTH_STEP = 0.005;
@@ -509,6 +511,12 @@ export class PlantHiding {
         const confirmFn = win().gameConfirm;
         const ok = typeof confirmFn === 'function' ? await confirmFn(text, HIDE_LABEL, LEAVE_LABEL, { plainText: true }) : false;
         if (!ok) return { action: 'cancelled' };
+        // The confirm is awaited, so the global may have flipped while it was open: the server would
+        // answer 403 retired. Say so here and send nothing.
+        if (this._retired(this.hideables.get(itemId))) {
+            this._toast(MSG_RETIRED, 'info', 4000);
+            return { action: 'refused', reason: 'retired' };
+        }
 
         this._busy = true;
         try {
