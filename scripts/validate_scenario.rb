@@ -7603,6 +7603,42 @@ def check_engine_limits(json_data)
   issues.concat(check_or_in_global_conditions(json_data))
   issues.concat(check_action_conditions(json_data))
   issues.concat(check_recovery_console_conditions(json_data))
+  issues.concat(check_wake_hold_globals(json_data))
+  issues
+end
+
+# hostile.wakeHoldGlobal (npc-behavior.js _wakeHeld) holds an NPC dormant while the named global is true.
+# A name that is not a declared global (a typo) never holds, and a declared one that nothing sets true
+# holds nothing: the first is an error, the second a warning (an ink tag may set it).
+def check_wake_hold_globals(json_data)
+  issues = []
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  holds = [] # [path, name]
+  setters = Set.new # keys a set_global action sets to true
+  walk = lambda do |node, path|
+    case node
+    when Hash
+      holds << [path, node['wakeHoldGlobal']] if node.key?('wakeHoldGlobal') && path.end_with?('/hostile')
+      setters << node['key'] if node['type'] == 'set_global' && node['key'].is_a?(String) && node['value'] != false
+      node.each { |k, v| walk.call(v, "#{path}/#{k}") }
+    when Array
+      node.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]") }
+    end
+  end
+  walk.call(json_data, '')
+  holds.each do |path, name|
+    unless name.is_a?(String) && !name.empty?
+      issues << "❌ ERROR: '#{path}/wakeHoldGlobal' must be the name of a global (got #{name.inspect})."
+      next
+    end
+    unless declared.key?(name)
+      issues << "❌ ERROR: '#{path}/wakeHoldGlobal' names '#{name}', which is not declared in globalVariables, so it can never hold the NPC. Declare it (usually false)."
+      next
+    end
+    unless setters.include?(name)
+      issues << "⚠️ WARNING: '#{path}/wakeHoldGlobal' names '#{name}', but no set_global action sets it true, so the NPC is never held (unless an ink tag sets it)."
+    end
+  end
   issues
 end
 

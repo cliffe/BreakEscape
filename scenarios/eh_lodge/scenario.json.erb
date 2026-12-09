@@ -7050,7 +7050,7 @@ CREDITS
       "on": "global_variable_changed:lodge_ko_deep_<%= k %>",
       "where": { "value": true },
       "once": true,
-      "condition": "<%= fedgate.call((k..fb_deep).map { |w| (['globalVars.eh_lodge_wrong_calls === ' + w.to_s] + (1..w).map { |j| "globalVars.lodge_ko_deep_#{j} === true" }).join(' && ') }.join(' || ')) %>",
+      "condition": "<%= fedgate.call((k..fb_deep).map { |w| (['globalVars.eh_lodge_wrong_calls ' + (w == fb_deep ? '>=' : '===') + ' ' + w.to_s] + (1..w).map { |j| "globalVars.lodge_ko_deep_#{j} === true" }).join(' && ') }.join(' || ')) %>",
       "actions": [
         { "type": "set_global", "key": "lodge_deep_hold", "value": false },
         { "type": "hint", "title": "The deep ones", "message": "The last deep one goes down. The font heaves: Dagon is waking." }

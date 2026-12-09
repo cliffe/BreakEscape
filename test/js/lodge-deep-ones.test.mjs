@@ -12,17 +12,20 @@ import { evaluateActionCondition } from '../../public/break_escape/js/utils/glob
 import { parseHostileConfig } from '../../public/break_escape/js/systems/hostile-config.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'puts ERB.new(STDIN.read).result(binding)'],
-    { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8' });
-assert.equal(r.status, 0, r.stderr);
-const sc = JSON.parse(r.stdout);
+const erbSrc = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
+function render(src) {
+    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+}
+const sc = render(erbSrc);
 const npcs = Object.fromEntries(sc.rooms.lodge_undercroft.npcs.map((n) => [n.id, n]));
 const TIERS = ['ded_l_manifest_dim', 'ded_l_manifest_waking', 'ded_l_manifest_risen', 'ded_l_manifest_stands'];
 const holds = (c, g) => c === undefined || evaluateActionCondition(c, g);
 
 // a small trigger runner: set_global fires global_variable_changed triggers (once, where.value, condition), reveal_hostiles records ids
-function world(wrongCalls, extra = {}) {
-    const g = { ...sc.globalVariables, ...extra };
+function world(wrongCalls, extra = {}, S = sc) {
+    const g = { ...S.globalVariables, ...extra };
     const revealed = []; const fired = new Set(); const hints = [];
     function run(actions) {
         for (const a of actions) {
@@ -35,7 +38,7 @@ function world(wrongCalls, extra = {}) {
     function set(key, value) {
         if (g[key] === value) return;
         g[key] = value;
-        for (const t of sc.triggers) {
+        for (const t of S.triggers) {
             if (t.on !== `global_variable_changed:${key}` || fired.has(t.id)) continue;
             if (t.where && t.where.value !== value) continue;
             if (!holds(t.condition, g)) continue;
@@ -45,7 +48,7 @@ function world(wrongCalls, extra = {}) {
     }
     // Finish writes the count the same way the onClose rows do
     g.deduction_wrong_calls = wrongCalls;
-    run(sc.social.deduction.stakes.onClose.filter((a) => a.type === 'set_global' && a.key === 'eh_lodge_wrong_calls'));
+    run(S.social.deduction.stakes.onClose.filter((a) => a.type === 'set_global' && a.key === 'eh_lodge_wrong_calls'));
     return { g, set, revealed, hints, deep: () => revealed.filter((id) => id.startsWith('ded_l_deep_')) };
 }
 
@@ -123,3 +126,21 @@ test('lodge_fed (the cutscene route) raises no deep ones and holds nothing', () 
     assert.deepEqual(wd.deep(), []);
     assert.equal(wd.g.lodge_deep_hold, false);
 });
+
+// R3 m1: the release must still match when the knob is lowered below the 3 wrong calls Finish can write
+for (const knob of [1, 2]) {
+    test(`fb_deep = ${knob}: with 3 wrong calls the hold is released by the last deep one that rises`, () => {
+        const src = erbSrc.replace('<% fb_deep = 3 %>', `<% fb_deep = ${knob} %>`);
+        assert.notEqual(src, erbSrc);
+        const low = render(src);
+        for (const calls of [1, 2, 3]) {
+            const wd = world(calls, {}, low);
+            wd.set('lodge_circle_clear', true);
+            const rising = Math.min(calls, knob);
+            assert.equal(wd.deep().length, rising, `${calls} wrong calls, knob ${knob}`);
+            assert.equal(wd.g.lodge_deep_hold, true);
+            for (let i = 1; i <= rising; i++) wd.set(`lodge_ko_deep_${i}`, true);
+            assert.equal(wd.g.lodge_deep_hold, false, `${calls} wrong calls, knob ${knob}: Dagon is released`);
+        }
+    });
+}

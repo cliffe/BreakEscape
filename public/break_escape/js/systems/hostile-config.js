@@ -37,12 +37,12 @@ export function parseHostileConfig(config, deps) {
     // Optional [{ condition, attackDamage, maxHP, ... }], first match wins
     // (npc-hostile.js configuredHostileStats; doom DB-J)
     statsWhen: Array.isArray(config.hostile?.statsWhen) ? config.hostile.statsWhen : undefined,
+    // Optional wake hold: while this global is true the NPC does not wake or chase on aggroDistance, cannot be
+    // hurt, and is sent back to its post (a boss that waits for its wave to be put down). Absent leaves every NPC as before.
+    wakeHoldGlobal: typeof config.hostile?.wakeHoldGlobal === 'string' && config.hostile.wakeHoldGlobal.trim() ? config.hostile.wakeHoldGlobal.trim() : undefined,
     // Chase leash (7.1a), opt-in with leash: true: px from the
     // NPC's post, and whether it still follows the player out of
     // its room (npc-chase-leash.js). Unleashed NPCs ignore both.
-    // Optional wake hold: while this global is true the NPC does not wake or chase on aggroDistance (a boss that
-    // waits for its wave to be put down). Absent leaves every NPC as before.
-    wakeHoldGlobal: typeof config.hostile?.wakeHoldGlobal === 'string' && config.hostile.wakeHoldGlobal.trim() ? config.hostile.wakeHoldGlobal.trim() : undefined,
     leash: config.hostile?.leash === true,
     chaseRange: resolveChaseRange(config.hostile?.chaseRange, combatConfig.npc.chaseRange),
     chaseAcrossRooms: config.hostile?.chaseAcrossRooms === true,

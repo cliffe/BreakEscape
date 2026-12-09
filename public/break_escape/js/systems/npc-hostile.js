@@ -107,6 +107,7 @@ export function initNPCHostileSystem() {
     damageNPC: (npcId, amount) => damageNPC(npcId, amount),
     isNPCKO: (npcId) => isNPCKO(npcId),
     isNPCKOImmune: (npcId) => isNPCKOImmune(npcId),
+    isNPCWakeHeld: (npcId) => isNPCWakeHeld(npcId),
     getKOFacing: (npcId) => getKOFacing(npcId),
     exportHostility: () => exportHostility(),
     pendingKoSyncs: () => pendingKoSyncPromises(),
@@ -351,7 +352,19 @@ export function isNPCKOImmune(npcId) {
   return window.npcManager?.getNPC?.(npcId)?.koImmune === true;
 }
 
+/**
+ * A boss held by hostile.wakeHoldGlobal (behavior.isWakeHeld) is dormant: it cannot be hurt or
+ * knocked out, so a punch cannot skip the wave that holds it (the deep ones before Dagon).
+ */
+export function isNPCWakeHeld(npcId) {
+  return window.npcBehaviorManager?.isWakeHeld?.(npcId) === true;
+}
+
 function damageNPC(npcId, amount) {
+  if (isNPCWakeHeld(npcId)) {
+    console.log(`💤 NPC ${npcId} is held asleep - no damage`);
+    return false;
+  }
   if (isNPCKOImmune(npcId)) {
     console.log(`🛡️ NPC ${npcId} is koImmune - no damage`);
     return false;

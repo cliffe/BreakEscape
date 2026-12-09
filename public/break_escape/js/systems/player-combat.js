@@ -47,7 +47,7 @@ export function landPunch(combat, npcId, damage, wasHostile, npcSprite) {
   const hostile = window.npcHostileSystem;
   if (!hostile) return;
   if (wasHostile === undefined) {
-    if (hostile.isNPCKO(npcId) || hostile.isNPCKOImmune?.(npcId)) return;
+    if (hostile.isNPCKO(npcId) || hostile.isNPCKOImmune?.(npcId) || hostile.isNPCWakeHeld?.(npcId)) return;
     wasHostile = hostile.isNPCHostile(npcId);
   }
   // If NPC is not hostile, convert them to hostile, unless it is a static prop sprite (a patient
@@ -499,6 +499,11 @@ export class PlayerCombat {
           // "koImmune": true NPCs can't be fought: the punch passes over them
           // without turning them hostile or emitting npc_attacked
           if (window.npcHostileSystem.isNPCKOImmune?.(npcId)) {
+            return;
+          }
+
+          // A boss held asleep (hostile.wakeHoldGlobal) is the same: nothing to hit until the hold ends
+          if (window.npcHostileSystem.isNPCWakeHeld?.(npcId)) {
             return;
           }
 
