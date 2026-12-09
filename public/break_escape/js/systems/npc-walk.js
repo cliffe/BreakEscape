@@ -549,7 +549,7 @@ export function installNpcWalk(manager, env = {}) {
                 if (w.done) return null;
                 try {
                     const r = await E.openRoomForNpc(d.sprite, w.id, { loadOnly: true });
-                    if (!r?.ok) log(`${w.id}: could not open ${d.far} (${r?.why || 'no answer'})`);
+                    if (!r?.ok && r?.why !== 'gate' && r?.why !== 'step') log(`${w.id}: could not open ${d.far} (${r?.why || 'no answer'})`);
                 } catch (e) { log(`${w.id}: opening ${d.far} failed: ${e?.message || e}`); }
                 if (w.done) return null;
             }

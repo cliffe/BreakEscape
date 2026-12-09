@@ -59,6 +59,33 @@ test('walk-in loads an unlocked far room that is not loaded', async () => {
     assert.equal(await p, 'walked');
 });
 
+test('walk-in with a closed door: the load-only handshake leaves it shut, then the walker opens it', async () => {
+    const w = world({ dockLoaded: false, closed: true });
+    w.refuseUntilOpened = true;
+    w.openRoomForNpc = async (s, id, o) => { if (!o?.loadOnly) w.opened.push(id); w.roomOpened = true; w.atHandshake = { opened: [...w.opened], open: w.doorSprite.doorProperties.open }; return { ok: true, why: o?.loadOnly ? 'loaded' : 'opened' }; };
+    const b = w.addNpc('guard');
+    const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+    await flush(); await flush();
+    assert.equal(w.roomOpened, true, 'the handshake ran');
+    assert.deepEqual(w.atHandshake, { opened: [], open: false }, 'door shut at the handshake');
+    assert.deepEqual(w.opened, ['guard'], 'the walker opened the door after the handshake');
+    assert.equal(w.doorSprite.doorProperties.open, true);
+    b.arrive();
+    assert.equal(await p, 'walked');
+});
+
+test('walk-in: a far-side gate the handshake reports still ends in a walked spawn, door shut', async () => {
+    const w = world({ dockLoaded: false });
+    w.openRoomForNpc = async () => { w.roomOpened = true; return { ok: false, why: 'gate' }; };
+    const b = w.addNpc('guard');
+    const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+    await flush(); await flush();
+    assert.equal(b.roomId, 'dock', 'spawned in the far room');
+    assert.deepEqual(w.opened, [], 'no door opened');
+    b.arrive();
+    assert.equal(await p, 'walked');
+});
+
 test('walk-in from an unlocked far room the server has not opened yet: the NPC opens it first (handshake), so GET /room is not refused', async () => {
     const w = world({ dockLoaded: false });
     w.refuseUntilOpened = true;   // the server answers 403 to a GET until the lockless door's handshake has run
@@ -140,7 +167,8 @@ test('walk-in with no from: an unloaded unlocked neighbour is not opened (no sid
 test('walk-in cancelled during a slow handshake: no spawn, no door opened by the walker', async () => {
     const w = world({ dockLoaded: false, closed: true });
     let release;
-    w.openRoomForNpc = () => new Promise(r => { release = () => r({ ok: true, why: 'loaded' }); });
+    // like the real function: without loadOnly it swings the door open
+    w.openRoomForNpc = (s, id, o) => new Promise(r => { release = () => { if (!o?.loadOnly) w.opened.push(id); r({ ok: true, why: o?.loadOnly ? 'loaded' : 'opened' }); }; });
     const b = w.addNpc('guard');
     const inn = w.manager.walkNPCIn('guard', { from: 'dock' });
     await flush(); await flush();
