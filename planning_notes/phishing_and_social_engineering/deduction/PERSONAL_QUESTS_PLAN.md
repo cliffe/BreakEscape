@@ -313,9 +313,15 @@ booking session grants, its text naming no one).
   item 4). A 1 px bob every 600 ms on `offer` and `ready` only; none under `prefers-reduced-motion`.
 - **Where.** Anchored by `npcIconAnchor(sprite)` (`systems/npc-office-visuals.js:241`, the head's first opaque row plus
   `ICON_HEAD_GAP`), the anchor the needs action icon uses (`systems/npc-action-icons.js`), not the talk icon's fixed
-  `ICON_OFFSET` (`systems/npc-talk-icons.js:17`, y -33), so seated and standing NPCs both work.
+  offset, so seated and standing NPCs both work. (`systems/npc-talk-icons.js` is gone: nothing ever instantiated it, and it was
+  removed with the NPC talk-reach build. The live talk icon is `sprite.interactionIndicator`, made by `addInteractionIndicator`
+  in `systems/interactions.js`: image key `talk`, drawn at `x + 5`, `y - 38 - overheadLift(sprite)`, depth
+  `overlayDepth(obj.depth + 1)`, shown by `checkObjectInteractions` only while the player is in reach, and held back for a hostile
+  person or one walking out of the room, `npcTalkBlocked` in `systems/interaction-reach.js`. The reach is 32 px, measured sprite
+  centre to sprite centre, and a tap on her from further out walks to a stand point 22 px from her centre, so the walk always
+  ends in reach and the icon and the talk agree.)
 - **Sharing the head.** One vertical stack, bottom up, 2 px apart: the needs **action icon** (when a job is up), then the
-  **talk icon** (when in range), then the **quest marker** on top. The talk icon keeps its fixed `ICON_OFFSET` whenever the
+  **talk icon** (when in range), then the **quest marker** on top. The talk icon keeps its own position (`x + 5`, `y - 38 - overheadLift`) whenever the
   NPC has neither a marker nor an action icon showing, so every NPC in every other mission draws exactly as today; it
   joins the stack only on an NPC with a visible marker (a regression test pins today's position).
   The **thought bubble** keeps its place to the right (`BUBBLE_GAP_X`, `npc-action-icons.js:319`). While a **bark or chatter
@@ -325,7 +331,7 @@ booking session grants, its text naming no one).
 - **Lighting and depth.** The visibility rule is the shared one: only the player's current room, and not while that room is
   dark (`iconShown`, `roomIsDark`, `npc-office-visuals.js:174-186`); in a lit room it draws at
   `overlayDepth(sprite.depth + 1)` (`utils/constants.js:19`), above the light layer like the talk icon
-  (`npc-talk-icons.js:69`, `:124-126`), so the room's light never tints it. It must not copy the action icon's fixed depth
+  (`addInteractionIndicator`, `systems/interactions.js:594`: the same `overlayDepth(obj.depth + 1)`), so the room's light never tints it. It must not copy the action icon's fixed depth
   5000 (`npc-action-icons.js:400`, `:437`), which sits under the light layer; a test asserts the depth. It is independent of `npcThoughts: false` (it is not a thought); a scenario key
   `questMarkers: false` hides every marker.
 - **Install.** `installQuestMarkers(scene)` beside `installNpcActionIcons` (`npc-action-icons.js:650`), updated in the same
@@ -447,7 +453,7 @@ Wants and Traces columns, "k of n found", row-full unaffected by traces. L-Q6 SC
 |---|---|---|---|
 | PQ-T text | opus55 | `handovers/PQ-T_lines.md`: five wants (two readings each), offers, thanks, the clerk's and technician's gives, ten clue labels and `short`s, the default and lodge `wardedMessage`, `questClosedCalled`, boon line, cause lines, debrief lines, SC3 wants; the §4.3 story-neutral read of every trace in its room | none |
 | PQ-E engine | Sonnet | `game.rb` (E-NP, E-QT), `games_controller.rb` npc branch (E-GH), `dc` (E-NF, E-BD), `unlock-system.js`, `scripts/scenario-schema.json` (all new keys, E-QG's included), Rails tests | E-A1 (`scored: false`) on `E` |
-| PQ-Q quest givers | Sonnet | `systems/quest-givers.js` (and `window.questGivers`), `ui/quest-reminder.js`, `chat-helpers.js` tags (window lookup, no new import), `npc-talk-icons.js` stack hook, marker PNG placeholders, `scripts/validate_social/quests.rb`, `scenarios/test_quest_givers/`, §6.6 tests and live proof | PQ-E schema |
+| PQ-Q quest givers | Sonnet | `systems/quest-givers.js` (and `window.questGivers`), `ui/quest-reminder.js`, `chat-helpers.js` tags (window lookup, no new import), the stack hook in `systems/interactions.js` (`checkObjectInteractions` and `addInteractionIndicator`; `npc-talk-icons.js` no longer exists), marker PNG placeholders, `scripts/validate_social/quests.rb`, `scenarios/test_quest_givers/`, §6.6 tests and live proof | PQ-E schema |
 | PQ-V validator | Sonnet | `val` (DL14, DL-Q1, DL-Q2, `freely_given` for gated gives; V-PK's `pickable: false`, folded into V-PK if it has not landed, else after it), fixtures, known-keys tests | PQ-E schema |
 | PQ-B board | Sonnet (after PQ-Q's `questState`) | intel-board `deduction-model.js`, `deduction-icon-view.js`, `deduction-view.js`, `deduction-strings.js`, placeholder icons, JS tests (it reads `questState` via `window.questGivers`, so no harness copy list changes; any new file a harness must load is added to that harness's list in this packet) | none |
 | PQ-D0 lodge data | Sonnet | `erb` (five `quest` blocks with reminders on; five tasks in the existing aim `lodge_members_night`, `optional: true`, `scored: false`, §1.4; `favourClosesOnVerdict: true`; `favourBackfire: "atClose"` if Q1 is (a)), five suspect inks (offer, accept, decline), `ded_l_foes.ink` cause lines, `.json`, the sim edits | PQ-T, PQ-E, PQ-V, CP-D landed |
