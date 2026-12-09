@@ -875,3 +875,14 @@ test('older bug: on short landscape phones the replies fit inside the phone fram
     assert.ok(thread < parseInt(replies[1], 10), 'the thread gives way first');
     assert.doesNotMatch(block[1], /border-radius|box-shadow:(?!\s*none)|gradient/);
 });
+
+test('measureHud: a three-button menu cluster that starts left of mid-screen still sets menuLeft (casebook button, 390 wide)', async () => {
+    const L = await imp('ui/hud-lanes.js');
+    const d = new JSDOM('<!doctype html><body><div id="music-widget-btn-anchor"></div></body>').window.document;
+    const el = d.querySelector('#music-widget-btn-anchor');
+    const setBox = (left, width) => { el.getBoundingClientRect = () => ({ left, right: left + width, top: 14, bottom: 76, width, height: 62 }); };
+    setBox(174, 202);
+    assert.equal(L.measureHud(d, { innerWidth: 390, innerHeight: 844 }).menuLeft, 174, 'counts although its left edge is under 195');
+    setBox(10, 60);
+    assert.equal(L.measureHud(d, { innerWidth: 390, innerHeight: 844 }).menuLeft, 390, 'a left-side element still does not count');
+});

@@ -217,6 +217,8 @@ export function installDeductionRuntime({
     const intelFacts = () => window.gameScenario?.social?.intelFacts || social.intelFacts || {};
     const heldCells = () => D.cellsOf(deduction, intelFacts()).filter((c) => c.clue && globals()[intelGlobal(c.fact)] === true);
     const heldIds = () => heldCells().map((c) => c.fact);
+    /** Held clues the board has not yet shown (no ded_seen global): the casebook button's "new" count. A pure read. */
+    const unseenCount = () => heldIds().filter((f) => readG(PREFIX.seen + f) !== true).length;
     const decidable = (s, held = heldIds()) => D.isDecidable(s, held, deduction, intelFacts());
     /**
      * EQ13 R1 minor 3: the case view's `earned` (earned cells only) is the server's list. A cell earned
@@ -1476,6 +1478,7 @@ export function installDeductionRuntime({
         grantFact,
         setMark,
         markSeen,
+        unseenCount,
         markTipSeen,
         markDeducedSeen,
         lastVerdict,

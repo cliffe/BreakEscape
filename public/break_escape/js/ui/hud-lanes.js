@@ -567,7 +567,8 @@ export function measureHud(doc = document, win = window) {
   let menuLeft = vw;
   for (const sel of ['#music-widget-btn-anchor', '#toggle-buttons-container']) {
     const r = shownRect(doc.querySelector(sel));
-    if (r && r.top < vh / 2 && r.left > vw / 2) menuLeft = Math.min(menuLeft, r.left);
+    // The cluster is on the right when its middle is: three buttons (VM, music, casebook) can start left of vw / 2 on a phone
+    if (r && r.top < vh / 2 && (r.left + r.right) / 2 > vw / 2) menuLeft = Math.min(menuLeft, r.left);
   }
   // The notify lane starts where it always did on a wide screen (86 px below the top, zoomed),
   // under the music and VM buttons even before they draw

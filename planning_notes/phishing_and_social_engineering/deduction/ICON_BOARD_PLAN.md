@@ -777,3 +777,5 @@ bridges and one live run. Art to A3. Review on opus55.
 **Risks.** Rare enough to miss: SC1 and the lodge have one counted call each, and the debrief carries it. Withheld
 praise: under `reveal: now` a corrected retry, and an ink accusation on an old saved line, earn no stamp; the strip
 and debrief count lines still credit the call. Guesses and KOs earn nothing, and the value is frozen at the call.
+
+> Note (9 Dec 2026): `lodge_board` is now `lodge_casebook`, a carried start item (see the casebook plan); it is no longer a foyer wall object.

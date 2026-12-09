@@ -105,15 +105,15 @@
       "optional": false
     },
     {
-      "id": "lodge_foyer",
-      "label": "Foyer",
-      "kind": "room",
+      "id": "casebook",
+      "label": "Casebook",
+      "kind": "item",
       "optional": false
     },
     {
-      "id": "case_board",
-      "label": "Case board",
-      "kind": "item",
+      "id": "lodge_foyer",
+      "label": "Foyer",
+      "kind": "room",
       "optional": false
     },
     {
@@ -329,12 +329,12 @@
       "soft": false
     },
     {
-      "from": "lodge_foyer",
-      "to": "case_board",
+      "from": "lodge_quay",
+      "to": "casebook",
       "soft": false
     },
     {
-      "from": "case_board",
+      "from": "casebook",
       "to": "door_lodge_undercroft",
       "soft": false
     },

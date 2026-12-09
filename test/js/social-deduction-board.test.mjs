@@ -584,6 +584,23 @@ test('the debrief: every dismissal route runs Finish once (F-093)', async () => 
     assert.equal(finishes(b.rt), 0, 'the plain board never runs Finish on leaving');
 });
 
+test('leaving() in board view marks the clues seen once (Esc, forced close, harness dismiss); not in debrief', async () => {
+    const seen = (rt) => rt.calls.filter((c) => c[0] === 'markSeen').length;
+    const { social, globals } = pub('B', ['b_okoro_access']);
+    const routes = { 'Escape': () => esc(), 'forced close': (scene) => scene.complete(false), 'harness dismiss': (scene) => scene.cleanup() };
+    for (const [name, go] of Object.entries(routes)) {
+        const b = await open({ social, globals });
+        go(b.scene);
+        b.scene.cleanup();
+        assert.equal(seen(b.rt), 1, `${name}: markSeen ran once`);
+    }
+    const r = revealed('B', { ded_b_okoro: 'right_guilty' });
+    const cv = { closed: true, disclosed: true, retry: 'used', verdicts: { ded_b_okoro: { value: 'guilty', kind: 'final' } } };
+    const d = await open({ ...r, caseView: cv });
+    d.scene.cleanup();
+    assert.equal(seen(d.rt), 0, 'the debrief never marks clues seen on leaving');
+});
+
 test('getTestState().board.deduction carries every §6.8 key and no truth before disclosure', async () => {
     const { social, globals } = pub('B', ['b_okoro_access']);
     const { scene } = await open({ social, globals });

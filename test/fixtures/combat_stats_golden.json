@@ -3630,6 +3630,17 @@
     "sofia"
    ]
   },
+  "test_casebook": {
+   "hostile": {},
+   "defaultNpcs": [
+    "ded_b_haddad",
+    "ded_b_lindqvist",
+    "ded_b_morgan",
+    "ded_b_okoro",
+    "ded_b_security_manager",
+    "ded_b_tomas"
+   ]
+  },
   "test_chatter_pool_gate": {
    "hostile": {},
    "defaultNpcs": [

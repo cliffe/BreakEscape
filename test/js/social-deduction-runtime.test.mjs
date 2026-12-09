@@ -746,6 +746,26 @@ test('markSeen writes ded_seen:<fact> once per held clue fact; getState reads th
     t.rt.uninstall();
 });
 
+test('unseenCount: held clues without ded_seen; a pure read that writes nothing', () => {
+    const t = setup();
+    assert.equal(t.rt.unseenCount(), 0, 'nothing held');
+    t.rt.uninstall();
+    const u = setup({ globals: { se_intel_x_badge: true, se_intel_y_badge: true } });
+    window.gameScenario.social.intelFacts.y_badge = { text: 'Second clue.', label: 'Badge log 2', deduction: { suspect: 'ded_y', clue: 'badge' } };
+    window.gameScenario.social.intelFacts.y_debt = { text: 'Third clue.', label: 'Debt letter', deduction: { suspect: 'ded_y', clue: 'debt' } };
+    const before = u.writes.length;
+    const snap = JSON.stringify(window.gameState?.globalVariables ?? null);
+    assert.equal(u.rt.unseenCount(), 2);
+    assert.equal(u.rt.unseenCount(), 2);
+    assert.equal(u.writes.length, before, 'no writes');
+    assert.equal(JSON.stringify(window.gameState?.globalVariables ?? null), snap);
+    u.rt.markSeen();
+    assert.equal(u.rt.unseenCount(), 0);
+    window.gameState.globalVariables.se_intel_y_debt = true;
+    assert.equal(u.rt.unseenCount(), 1, 'a third grant after markSeen counts alone');
+    u.rt.uninstall();
+});
+
 test('T10: no runtime path calls truth, grade, gradeVerdict, settlingFacts or deciders before a reveal is merged', async () => {
     globalThis.__dedSpy = [];
     const t = setup({ globals: { se_intel_x_badge: true }, hostile: { isNPCKO: () => false } });
