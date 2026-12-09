@@ -150,6 +150,20 @@ test('sender: external send keeps the warning line; X before send is finished fa
     assert.equal(result.finished, false);
 });
 
+test('sender: a wrong internal Sam gets the wrong-Sam line naming the right one; the right Sam does not', () => {
+    const line = (root) => qa(`${root} .smk-line`).find((n) => /does not run payroll/.test(n.textContent));
+    open({ mode: 'sender' });
+    click('[data-key="rcpt-wilkes"]');
+    click('.smk-send');
+    const bad = line('.smk-result');
+    assert.ok(bad, 'wrong-Sam line shown');
+    assert.equal(bad.textContent, 'Sam Wilkes is in Stores and does not run payroll. The right Sam is Sam Whitaker.');
+    open({ mode: 'sender' });
+    click('[data-key="rcpt-whitaker"]');
+    click('.smk-send');
+    assert.equal(line('.smk-result'), undefined, 'no wrong-Sam line for the right Sam');
+});
+
 test('sender result: the needed answer column reads as fine, the extras line names the surplus columns', () => {
     open({ mode: 'sender' });
     click('[data-key="rcpt-whitaker"]');
@@ -782,4 +796,63 @@ test('R5 m2: cell jots are ignored for 400ms after the step-3 chip scrolls the s
         click('[data-key="cell-dob"]');
         assert.ok(/smk-on-pad/.test(q('[data-key="cell-dob"]').className), 'jots again after 400ms');
     } finally { Date.now = realNow; }
+});
+
+test('taker: callerGlobals write the row Payroll last heard, on any outcome, and nothing when none was rung', () => {
+    const map = { name: 'kit_victim_name', first: 'kit_victim_first', payrollNumber: 'kit_victim_pay', startDate: 'kit_victim_start' };
+    const m = open({ mode: 'taker', callerGlobals: map });
+    click('[data-key="row-2"]');
+    jot('payrollNumber', 'dob', 'postcode');
+    click('.smk-ring');
+    assert.ok(q('.smk-end[data-landed="true"]'));
+    click('.smk-finish');
+    const got = Object.fromEntries(writes);
+    assert.equal(got.kit_landed, true);
+    assert.equal(got.kit_victim_name, 'Aisha Karim');
+    assert.equal(got.kit_victim_first, 'Aisha');
+    assert.equal(got.kit_victim_pay, 'CL-40391');
+    assert.equal(got.kit_victim_start, '11/01/2021');
+    assert.ok(m);
+});
+
+test('taker: callerGlobals skip a row Payroll refused (Hannah): nothing written when only that was rung', () => {
+    open({ mode: 'taker', callerGlobals: { name: 'kit_victim_name', first: 'kit_victim_first' } });
+    click('[data-key="row-5"]');
+    click('.smk-ring');
+    click('.smk-stop');
+    click('.smk-finish');
+    assert.equal(writes.some(([n]) => n === 'kit_victim_name' || n === 'kit_victim_first'), false, 'the fallback shows');
+});
+
+test('taker: callerGlobals name the call that landed after an earlier refusal', () => {
+    open({ mode: 'taker', callerGlobals: { name: 'kit_victim_name' } });
+    click('[data-key="row-5"]');
+    click('.smk-ring');
+    click('[data-key="row-2"]');
+    jot('payrollNumber', 'dob', 'postcode');
+    click('.smk-ring');
+    assert.ok(q('.smk-end[data-landed="true"]'));
+    click('.smk-finish');
+    assert.equal(Object.fromEntries(writes).kit_victim_name, 'Aisha Karim');
+});
+
+test('taker: callerGlobals use the last call Payroll did not refuse when nothing landed', () => {
+    open({ mode: 'taker', callerGlobals: { name: 'kit_victim_name' } });
+    click('[data-key="row-2"]');
+    click('.smk-ring');           // nothing jotted: Payroll takes the call, the questions stall
+    click('[data-key="row-5"]');
+    click('.smk-ring');           // refused, and it is the last call made
+    click('.smk-stop');
+    click('.smk-finish');
+    assert.equal(Object.fromEntries(writes).kit_victim_name, 'Aisha Karim');
+});
+
+test('taker: callerGlobals are not written when the X closes the scene', () => {
+    const m = open({ mode: 'taker', callerGlobals: { name: 'kit_victim_name' } });
+    click('[data-key="row-2"]');
+    jot('payrollNumber', 'dob', 'postcode');
+    click('.smk-ring');
+    m.requestClose();
+    assert.equal(result.finished, false);
+    assert.equal(writes.some(([n]) => n === 'kit_victim_name'), false);
 });

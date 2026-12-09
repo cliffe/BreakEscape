@@ -2,9 +2,10 @@
   "scenario_id": "ca06_texts_and_qr",
   "scenario_name": "Texts and QR codes: both sides",
   "titleScreenName": "Texts and QR codes",
-  "scenario_brief": "Awareness episode E6, phone only. You're on a training day at Tarrowby Logistics. First you play the attacker: research the depot, then write one email to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through a work phone the same kind of message lands on. Only the phone is scored.",
+  "scenario_brief": "Phone only. You're on a training day at Tarrowby Logistics. First you play the attacker: research the depot, then write one message to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through a work phone the same kind of message lands on. Only the phone is scored.",
   "endGoal": "Send the parking message in Facilities' name, then go through the work phone at the training kiosk.",
   "version": "1.0",
+  "closedToastOnSkip": true,
   "disableAttacks": true,
   "npcThoughts": false,
   "startRoom": "training_room",
@@ -63,6 +64,36 @@
           "status": "active"
         }
       ]
+    },
+    {
+      "aimId": "parking_notice_aim",
+      "title": "The parking notice",
+      "description": "Optional: before the debrief, go and read the parking notice on the west wall of the training room.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "read_parking_notice",
+          "title": "Read the parking notice on the west wall of the training room",
+          "type": "manual",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "aimId": "debrief_aim",
+      "title": "Go through the debrief",
+      "description": "Back at the training kiosk, go through the debrief and finish the episode.",
+      "status": "locked",
+      "order": 3,
+      "tasks": [
+        {
+          "taskId": "go_through_debrief",
+          "title": "Go through the debrief at the training kiosk",
+          "type": "custom",
+          "status": "locked"
+        }
+      ]
     }
   ],
   "globalVariables": {
@@ -89,7 +120,8 @@
     "kit_ca06_done": false,
     "kit_ca06_notice_choice": "",
     "kit_ca06_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca06_debriefed": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -116,12 +148,13 @@
     },
     {
       "id": "kit_ca06_t_tail",
-      "startOnGlobal": "kit_ca06_asked",
+      "startOnGlobal": "kit_ca06_notice_choice",
       "delayMs": 45000,
-      "condition": "globalVars.kit_ca06_notice_choice === ''",
+      "condition": "globalVars.kit_ca06_notice_choice === 'asked'",
       "setGlobal": {
         "kit_ca06_notice_choice": "silent"
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca06_t_done",
@@ -136,7 +169,16 @@
       "id": "kit_ca06_t_done_out",
       "startOnGlobal": "kit_ca06_out",
       "delayMs": 145000,
-      "condition": "!globalVars.kit_ca06_done && globalVars.kit_ca06_asked !== true",
+      "condition": "!globalVars.kit_ca06_done && globalVars.kit_ca06_asked !== true && globalVars.kit_ca06_there !== true",
+      "setGlobal": {
+        "kit_ca06_done": true
+      }
+    },
+    {
+      "id": "kit_ca06_t_done_late",
+      "startOnGlobal": "kit_ca06_out",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca06_done",
       "setGlobal": {
         "kit_ca06_done": true
       }
@@ -161,12 +203,28 @@
         "feedbackMode": "immediate",
         "headerPanel": "off",
         "glossary": "closed",
+        "labels": {
+          "qrWhereNudge": "Not sure a code is genuine? Check where it leads first."
+        },
+        "resultCopy": {
+          "stoppedNotReported": "Of those, {n} you deleted rather than reported. Deleting keeps a phish off your own phone; reporting or checking it is what warns the rest of the team."
+        },
         "channelTells": [
           "unexpected_qr",
           "smish_shortlink_urgency",
           "lookalike_domain",
-          "secrecy_or_bypass"
+          "secrecy_or_bypass",
+          "new_number_claims_known"
         ],
+        "flagChips": {
+          "new_number_claims_known": "Someone I know is texting from a number I haven't saved"
+        },
+        "skillNames": {
+          "new_number_claims_known": "Spotting a new number"
+        },
+        "tellStrings": {
+          "new_number_claims_known": "A colleague you know is writing from a number you haven't saved, and asking you for something"
+        },
         "outcome": {
           "setGlobalPrefix": "episode_e6_texts_and_qr_defend_",
           "passPercent": 0,
@@ -197,6 +255,7 @@
               }
             ],
             "truth": {
+              "chipsOmit": ["new_number_claims_known"],
               "isPhish": true,
               "flags": [
                 "smish_shortlink_urgency"
@@ -224,6 +283,7 @@
             ],
             "body": "Hi, Thursday's Halifax run now starts at 6am, not 7. It's updated on the staff app. No need to reply. Shauna",
             "truth": {
+              "chipsOmit": ["new_number_claims_known"],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -245,6 +305,7 @@
               "caption": "Tarrowby Facilities"
             },
             "truth": {
+              "chipsOmit": ["new_number_claims_known"],
               "isPhish": true,
               "flags": [
                 "unexpected_qr",
@@ -252,12 +313,12 @@
                 "urgencyCalibrated"
               ],
               "perFlagNote": {
-                "unexpected_qr": "A taped-on notice with a code and a payment set-up is exactly where you can't see the address before you scan. Anyone can stick a notice to a barrier",
+                "unexpected_qr": "A taped-on notice with a code and a payment set-up is exactly where you can't see the address before you scan. The genuine permit code is on the staff notice board the depot told everyone about. A code taped to a barrier is one anyone could stick there, and you can't check who did before you scan",
                 "lookalike_domain": "The code goes to tarrowby-parking.example. Tarrowby's own pages are on tarrowby.example; the added word makes it a different site",
                 "urgencyCalibrated": "'Vehicles not set up may be clamped', from Monday, is there to make you scan now rather than stop to check where the code goes"
               },
               "ifTrusted": "The page would take your card details and your number plate. A change to how you park would not reach you first as a code taped to a barrier.",
-              "reportReply": "Thanks. Facilities didn't put that up, and there's no contactless parking scheme. We've taken the notices down and checked the other gates."
+              "reportReply": "Thanks. Facilities didn't put that up. The YardPass permit is real, and the genuine code is on the staff notice board that the depot told everyone about. You register it free on the staff app, and it never asks for a card. A code taped to the car-park barrier is one anyone could stick there, and you can't check who did before you scan: that's the difference. We've taken the notices down and checked the other gates."
             }
           },
           {
@@ -272,6 +333,7 @@
               "caption": "Put up by Eilidh Strachan, Facilities"
             },
             "truth": {
+              "chipsOmit": ["new_number_claims_known"],
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -305,6 +367,7 @@
               "replyTo": "it-servicedesk@tarrowbey.example"
             },
             "truth": {
+              "chipsOmit": ["new_number_claims_known"],
               "isPhish": true,
               "flags": [
                 "unexpected_qr",
@@ -338,10 +401,12 @@
               "isPhish": true,
               "flags": [
                 "secrecy_or_bypass",
-                "urgencyCalibrated"
+                "urgencyCalibrated",
+                "new_number_claims_known"
               ],
               "perFlagNote": {
-                "secrecy_or_bypass": "'Don't mention it to the others' and an urgent favour are the 'hi, it's me, new number' trick. A new number is a new account, not proof it's the person: Dermot's real number is already saved on your phone, so a text from an unknown number saying 'it's me' is the warning sign, not proof it's him.",
+                "secrecy_or_bypass": "'Don't mention it to the others just yet' is there so nobody who knows Dermot gets the chance to say it isn't him",
+                "new_number_claims_known": "Dermot's real number is already saved on your phone. A text from a number you don't have, saying 'it's me, new number', is the warning sign, not proof: a new number is just a new account, and anyone can claim a name on it",
                 "urgencyCalibrated": "The rush 'before the 2pm run' is there to stop you checking Dermot's saved number first."
               },
               "ifTrusted": "The favour that follows is usually gift cards, a payment or staff details, handed to someone who isn't Dermot at all.",
@@ -393,15 +458,15 @@
         "reportAlwaysVisible": true
       },
       "strings": {
-        "stepAway": "Go and see the notice up in the depot for a minute. Someone may ask you something. Your place on the kiosk is saved.",
+        "stepAway": "Go and read the parking notice on the west wall of this training room, by the notice board. Zainab is over by it and may ask you about it, and this is on your objectives. Your place on the kiosk is saved.",
         "stepAwayGo": "Read the parking notice",
-        "brief": "You're on a training day at Tarrowby Logistics in West Yorkshire. First you play the attacker: look at what's public about Tarrowby, then write one email to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through what's waiting on a Tarrowby work phone. Only the phone is scored.",
+        "brief": "You're on a training day at Tarrowby Logistics in West Yorkshire. First you play the attacker: look at what's public about Tarrowby, then write one message to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through what's waiting on a Tarrowby work phone. Only the phone is scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the message you just wrote, as Kaylee would see it on her phone. The parts picked out below are what make it believable.",
         "flipDefenderLine": "Kaylee was in the yard with a pallet truck when it buzzed. It named the parking permit she'd already been told to register for, so scanning it felt like getting a job off her list. Nobody who scans one of these is being careless: it was built to read as the notice she was waiting for.",
         "flipDefenderLineByChoice": {
           "pretext_qr_permit": "It named the parking permit Kaylee had been told to register for and pushed a Friday deadline, so scanning the code felt like getting a job off her list before the cut-off.",
-          "pretext_qr_permit_calm": "The easy 'when you get a chance' is what made it work. It matched the permit rollout she was expecting and carried no pressure to raise a flag, so scanning the code read as routine.",
+          "pretext_qr_permit_calm": "The easy 'when you get a chance' opening matched the permit rollout she was expecting, so the message read as routine housekeeping she'd act on without a second look.",
           "pretext_bulletin": "A monthly bulletin with 'no action needed' asks for nothing, so there was nothing to be caught by. It is the scan or the tap that bites, and a message with no ask has no hook."
         },
         "flipNoSend": "Your message didn't go out this time, so there's nothing of yours to show. Next, the same kind of message arrives on a Tarrowby work phone, and you're the one reading it.",
@@ -410,24 +475,67 @@
         "flipLandedNoTells": "It landed clean on the phone, with nothing in it to flag. Next, the same kind of message turns up on a Tarrowby work phone, and you're the one reading it.",
         "noBlameLine": "Being caught by one of these is no fault of yours. These were built to look like Tarrowby's own messages, and they land on a phone you're reading between jobs. Catching them is a habit, not a test of how clever you are.",
         "mondayCard": "On Monday: if a text, a notice or an email wants you to scan a code or tap a short link to pay, sign in or confirm something, stop. Don't reply, not even STOP. A message from a new number saying 'it's me' is a warning sign, not proof: reach the person on the number you already hold. Open the app or site the way you normally would, or ring the sender on a number you already have, then report the message using the route in the box below. At home, forward a scam text to 7726 for free, call 159 for a call that says it's your bank, and report fraud to Report Fraud.",
+        "endCardHabit": "Don't scan codes or tap links to pay or sign in; open the app yourself.",
         "defendOnly": "These landed on a phone between jobs, and they were built to read like Tarrowby's own messages, so anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
         "defendIntro": "Go through the work phone and decide what to do with each text, notice and email. On a notice, check where the code goes before you would scan it. There's no clock on you here; the whole job is one or two small habits.",
         "conceptPanel": [
           {
+            "heading": "What one scan is worth",
+            "text": "To a real attacker, one scan from a staff phone is a card number to drain or a work sign-in to wear into the depot, and either one is spent within the hour. A charged card funds the next move; a stolen sign-in opens the way to staff and customer records, and a follow-up message keeps the thread warm for the next ask. Reaching Facilities the way you always do, instead of through a code or a short link, is where that chain breaks: the notice on the wall never gets to decide where you go."
+          },
+          {
             "heading": "When a code is trusted",
-            "text": "To a real attacker, one scan from a staff phone is a card number to drain or a work sign-in to wear into the depot, and either one is spent within the hour. A charged card funds the next move; a stolen sign-in opens the way to staff and customer records, and a follow-up message keeps the thread warm for the next ask. Reaching Facilities the way you always do, instead of through a code or a short link, is where that chain breaks: the notice on the wall never gets to decide where you go.\n\nWhen a barrier code is trusted on sight, it can take a colleague's own card details or a work sign-in, and either one turns into an afternoon chasing the bank and a forced reset at work. A code or a short link is never the route you trust."
+            "text": "When a barrier code is trusted on sight, it can take a colleague's own card details or a work sign-in, and either one turns into an afternoon chasing the bank and a forced reset at work. A code or a short link is never the route you trust.",
+            "condition": "globalVars.kit_key_caught !== true"
           },
           {
             "heading": "Checking with Facilities",
-            "text": "Zainab rang Facilities on the number she already had. There was no new permit scheme. The sticker came down, and Facilities warned the depot.",
+            "text": "Zainab rang Facilities on the number she already had. Nobody had asked her to renew anything: the code was a sticker stuck on the depot notice. The sticker came down, and Facilities warned the depot.",
             "condition": "globalVars.kit_ca06_notice_choice === 'check'"
           },
           {
             "heading": "Where the code led",
             "text": "The code led to a lookalike parking page. Within the hour a card payment had gone through for a 'renewal', and a text from a new number was already asking for a code to 'link the permit'. That code was the way in to the work account.",
             "condition": "globalVars.kit_ca06_notice_choice === 'fine' || globalVars.kit_ca06_notice_choice === 'silent'"
+          },
+          {
+            "heading": "The notice nobody checked",
+            "text": "Nobody followed up the parking notice, so it stayed on the wall, code and all. A quick call to Facilities would have shown whether it was real before anyone scanned it.",
+            "condition": "globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === ''"
           }
         ]
+      },
+      "flipAftermath": {
+        "heading": "What the code brought back",
+        "victimName": "Kaylee Dunford",
+        "intro": "Kaylee scanned it in the yard between pallets, the way the permit notice she was waiting for would want her to. Her camera opened the page behind your code, and this is what it sent back.",
+        "items": [
+          {
+            "id": "fa_permit_page",
+            "kind": "page",
+            "page": {
+              "url": "https://tarrowby-parking.example/pay",
+              "padlock": true,
+              "heading": "Staff car park: register your vehicle",
+              "fields": [
+                "Card number",
+                "Expiry and security code",
+                "Vehicle registration"
+              ],
+              "button": "Register"
+            },
+            "note": "Your look-alike page, dressed as the YardPass sign-up. It wears a padlock and Tarrowby's colours and keeps every detail she types: her card, the security code and her number plate."
+          },
+          {
+            "id": "fa_followup",
+            "kind": "sms",
+            "from": "New number (not in her contacts)",
+            "subject": "Follow-up text",
+            "body": "Thanks for registering. One code to link the permit to your staff account: read back the number we've just texted you.",
+            "note": "Within the hour a 'renewal' is charged to her card, and this follow-up goes after the code to her work sign-in. The parking lure was the way in to the work account."
+          }
+        ],
+        "line": "One scan off the parking notice she was expecting, and you have her card and a live run at her work account."
       },
       "debrief": {
         "mondayCard": "slot:customer_report_route",
@@ -533,6 +641,7 @@
       },
       "pretext_qr_permit": {
         "part": "pretext",
+        "meterHint": "Zero is the aim here. A forged sender shows below as a note, not a flag to clear: it is the one move that makes this land.",
         "text": "Quick one before Friday: we've moved the depot car park onto {scheme}, so everyone needs to register their vehicle. Scan the QR code on the parking notice with your phone camera and you're done.",
         "slots": [
           {
@@ -541,16 +650,19 @@
             "label": "which permit scheme"
           }
         ],
-        "urgency": "high"
+        "urgency": "high",
+        "urgencyFlag": "The 'Quick one before Friday' line, with 'everyone needs to register', rushes you past checking whether the notice is genuine."
       },
       "pretext_bulletin": {
         "part": "pretext",
+        "meterHint": "Zero is the aim here. A forged sender shows below as a note, not a flag to clear: it is the one move that makes this land.",
         "text": "Here is this month's depot bulletin, no action needed.",
         "slots": [],
         "urgency": "low"
       },
       "pretext_qr_permit_calm": {
         "part": "pretext",
+        "meterHint": "Zero is the aim here. A forged sender shows below as a note, not a flag to clear: it is the one move that makes this land.",
         "text": "When you get a chance, we've moved the depot car park onto {scheme}, so staff need to register their vehicle. You can scan the QR code on the parking notice with your phone camera, or do it from the staff app, whichever suits.",
         "slots": [
           {
@@ -565,7 +677,8 @@
         "part": "ask",
         "text": "Can you scan it today so I can tick you off the list? You don't want to be clamped on Monday.",
         "slots": [],
-        "urgency": "medium"
+        "urgency": "medium",
+        "urgencyFlag": "The 'scan it today' push, backed by 'clamped on Monday', rushes you past checking whether the notice is genuine."
       },
       "ask_scan_calm": {
         "part": "ask",
@@ -781,13 +894,13 @@
           },
           "urgencyCalibrated": {
             "pass": "✓ The Friday deadline reads as believable",
-            "fail": "'Scan it today or you'll be clamped on Monday' is a deadline and a threat rolled into one, which is the pressure that gets someone to scan before they check.",
+            "fail": "The deadline and the threat in the message add up to pressure that gets someone to scan before they check.",
             "failMissed": "",
-            "redFlag": "The 'today, or you'll be clamped' line rushes you past checking whether the notice is genuine."
+            "redFlag": "The deadline and the pressure in the message rush you past checking whether the notice is genuine."
           }
         },
         "replies": {
-          "landed": "Cheers Dev, scanning it now so I'm on the list.",
+          "landed": "Cheers Dev, scanning it now so I'm on the list. Hang on, that's asking for my card. The notice never said owt about paying.",
           "missed": "I'll check with the depot office first before I act on anything in this."
         },
         "hints": [
@@ -940,6 +1053,59 @@
               "setGlobal": {
                 "kit_ca06_out": true
               }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "unlockAim": "parking_notice_aim",
+              "unlockTask": "read_parking_notice"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca06_done",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_debriefed !== true",
+              "onceOnly": true,
+              "completeTask": "read_parking_notice"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca06_done !== true && globalVars.kit_ca06_out === true",
+              "onceOnly": true,
+              "skipTask": "read_parking_notice"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "unlockAim": "debrief_aim"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+              "condition": "data.value.done.includes('debrief')",
+              "onceOnly": true,
+              "completeTask": "go_through_debrief"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca06_out === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca06_debriefed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+              "condition": "data.value.done.includes('debrief') && globalVars.kit_ca06_out === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca06_debriefed": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+              "condition": "data.value.done.includes('debrief') && globalVars.kit_ca06_out === true && globalVars.kit_ca06_done !== true",
+              "onceOnly": true,
+              "skipTask": "read_parking_notice"
             }
           ]
         },
@@ -984,7 +1150,10 @@
             "kit_tarrowby": {
               "lines": [
                 "CVs stacking up again.",
-                "Need some water."
+                "Need some water.",
+                "Three interviews already today.",
+                "Panel's running late again.",
+                "Machine tea again, then."
               ],
               "requireGlobal": {
                 "kit_quiet": false
@@ -1047,7 +1216,10 @@
             "kit_tarrowby": {
               "lines": [
                 "Back off the road at last.",
-                "Could murder a cold drink."
+                "Could murder a cold drink.",
+                "Signal was dreadful on the train in.",
+                "Left my charger in the van again.",
+                "Three callouts done already."
               ],
               "requireGlobal": {
                 "kit_quiet": false
@@ -1091,7 +1263,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && !globalVars.kit_ca06_done",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
@@ -1100,7 +1272,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === ''",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_debriefed !== true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === ''",
               "onceOnly": true,
               "delayMs": 4000,
               "setGlobal": {
@@ -1139,7 +1311,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_done",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === 'asked'",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_asked === true && globalVars.kit_ca06_notice_choice !== 'check' && globalVars.kit_ca06_notice_choice !== 'fine' && globalVars.kit_ca06_notice_choice !== 'silent'",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca06_notice_choice": "silent"
@@ -1153,7 +1325,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_asked !== true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
@@ -1162,7 +1334,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_asked !== true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "setGlobal": {
@@ -1175,7 +1347,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_asked === true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_ca06_asked === true",
               "onceOnly": true,
               "delayMs": 4000,
               "askCue": true,

@@ -1,0 +1,13 @@
+{
+  "key": "314b97d3f1722924af3f84259076dfd8",
+  "npc": "roaming_ward_nurse",
+  "text": "Bed 2's going. Out the way.",
+  "voice": "Erinome",
+  "style": "Staff nurse, late twenties, four hours into doing the work of a monitoring system by hand. Consistent West Yorkshire accent -- Bradford, flat and quick. Brisk to the point of curt, not unkind, genuinely has no time for you. Talks while walking.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:58:52Z"
+}

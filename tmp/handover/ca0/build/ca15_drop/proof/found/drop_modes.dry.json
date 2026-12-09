@@ -1,0 +1,220 @@
+{
+ "take": "drop_modes",
+ "ok": true,
+ "marks": [
+  {
+   "t": 0,
+   "label": "frame:panel"
+  },
+  {
+   "t": 0.01,
+   "label": "text:panel",
+   "data": {
+    "body": "Objectives ◆ Sort the shortcuts ◆ Try the attacker's side: the USB drop ○ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ○ When the kiosk sends you: watch who picks it up Open-Plan Office Security Awareness Close with X × TARROWBY 1 Brief (done) 2 Choices (done) 3 Where it led 4 Defend 5 Debrief Attacker's side Nilesh's USB drop You're the attacker. Nilesh has a USB stick for you to drop where people stop, and you watch who picks it up. Who plugs in a stick they found? About 3 minutes Drop the stickSkip the attacker's side",
+    "glob": {
+     "ca15_drop_done": false,
+     "ca15_drop_used": false,
+     "ca15_drop_found": false,
+     "ca15_drop_given": false,
+     "ca15_drop_nudge": false,
+     "ca15_drop_dropped": false,
+     "ca15_drop_offered": false,
+     "ca15_drop_timeout": false,
+     "kit_ca15_stick_choice": ""
+    }
+   }
+  },
+  {
+   "t": 2.53,
+   "label": "chat:0",
+   "data": {
+    "t": "Objectives ◆ Sort the shortcuts ◆ Try the attacker's side: the USB drop ○ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ○ When the kiosk sends you: watch who picks it up Training kiosk: A touch-screen training kiosk for the Tarrowby shadow-IT training: first the Friday shortcuts to take or not, then where each led, then the USB sticks that turned up and the shortcut messages to sort. × Nilesh Solanki Before we go on, try the attacker's side. One USB stick, no label, no note. Skip [SPACE]"
+   }
+  },
+  {
+   "t": 8.91,
+   "label": "chat:7",
+   "data": {
+    "t": "Objectives ◆ Sort the shortcuts ◆ Try the attacker's side: the USB drop ○ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ○ When the kiosk sends you: watch who picks it up Training kiosk: A touch-screen training kiosk for the Tarrowby shadow-IT training: first the Friday shortcuts to take or not, then where each led, then the USB sticks that turned up and the shortcut messages to sort. × Nilesh Solanki To a work PC it's an unknown device. Ours is harmless, it only tells us when it's plugged in. Skip [SPACE]"
+   }
+  },
+  {
+   "t": 16.23,
+   "label": "chat:15",
+   "data": {
+    "t": "Objectives ◆ Sort the shortcuts ◆ Try the attacker's side: the USB drop ○ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ○ When the kiosk sends you: watch who picks it up Training kiosk: A touch-screen training kiosk for the Tarrowby shadow-IT training: first the Friday shortcuts to take or not, then where each led, then the USB sticks that turned up and the shortcut messages to sort. × Nilesh Solanki Leave it in the open-plan office next door, somewhere people stop for a minute, like the kettle or the water "
+   }
+  },
+  {
+   "t": 23.56,
+   "label": "chat:23",
+   "data": {
+    "t": "Objectives ◆ Sort the shortcuts ◆ Try the attacker's side: the USB drop ○ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ○ When the kiosk sends you: watch who picks it up Training kiosk: A touch-screen training kiosk for the Tarrowby shadow-IT training: first the Friday shortcuts to take or not, then where each led, then the USB sticks that turned up and the shortcut messages to sort. × Nilesh Solanki Open your bag, pick the stick and choose Drop here. Then watch who picks it up. Skip [SPACE]"
+   }
+  },
+  {
+   "t": 30.88,
+   "label": "chat:31",
+   "data": {
+    "t": "Objectives ◆ Sort the shortcuts ◆ Try the attacker's side: the USB drop ○ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ○ When the kiosk sends you: watch who picks it up Training kiosk: A touch-screen training kiosk for the Tarrowby shadow-IT training: first the Friday shortcuts to take or not, then where each led, then the USB sticks that turned up and the shortcut messages to sort. × Nilesh Solanki Open your bag, pick the stick and choose Drop here. Then watch who picks it up. 1. Why would anyone plug in a"
+   }
+  },
+  {
+   "t": 39.31,
+   "label": "chosen_on_it",
+   "data": {
+    "ok": true
+   }
+  },
+  {
+   "t": 41.6,
+   "label": "text:after_on_it",
+   "data": {
+    "body": "Picked up Unlabelled USB stick × Objectives ◆ Sort the shortcuts ◆ Try the attacker's side: the USB drop ○ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ○ When the kiosk sends you: watch who picks it up Training kiosk: A touch-screen training kiosk for the Tarrowby shadow-IT training: first the Friday shortcuts to take or not, then where each led, then the USB sticks that turned up and the shortcut messages to sort. Picked up Unlabelled USB stick",
+    "glob": {
+     "ca15_drop_done": false,
+     "ca15_drop_used": false,
+     "ca15_drop_found": false,
+     "ca15_drop_given": true,
+     "ca15_drop_nudge": false,
+     "ca15_drop_dropped": false,
+     "ca15_drop_offered": true,
+     "ca15_drop_timeout": false,
+     "kit_ca15_stick_choice": ""
+    }
+   }
+  },
+  {
+   "t": 46.63,
+   "label": "frame:menu"
+  },
+  {
+   "t": 46.67,
+   "label": "dropped"
+  },
+  {
+   "t": 46.67,
+   "label": "frame:dropped"
+  },
+  {
+   "t": 47.7,
+   "label": "found",
+   "data": {
+    "s": 1.03
+   }
+  },
+  {
+   "t": 47.7,
+   "label": "frame:found"
+  },
+  {
+   "t": 47.53,
+   "label": "bubble-start:ca15_joanne_pell",
+   "data": {
+    "text": "Someone's dropped a memory\nstick. Whose is this?"
+   }
+  },
+  {
+   "t": 50.46,
+   "label": "bubble-end:ca15_joanne_pell",
+   "data": {
+    "text": "Someone's dropped a memory\nstick. Whose is this?"
+   }
+  },
+  {
+   "t": 50.46,
+   "label": "bubble-start:ca15_joanne_pell",
+   "data": {
+    "text": "I'll just plug it in and see\nwhose it is."
+   }
+  },
+  {
+   "t": 56.73,
+   "label": "used",
+   "data": {
+    "s": 10.06
+   }
+  },
+  {
+   "t": 56.73,
+   "label": "frame:used"
+  },
+  {
+   "t": 56.73,
+   "label": "done",
+   "data": {
+    "s": 10.06,
+    "g": {
+     "f": true,
+     "u": true,
+     "to": false
+    }
+   }
+  },
+  {
+   "t": 56.58,
+   "label": "bubble-end:ca15_joanne_pell",
+   "data": {
+    "text": "I'll just plug it in and see\nwhose it is."
+   }
+  },
+  {
+   "t": 59.23,
+   "label": "frame:end_toast"
+  },
+  {
+   "t": 59.23,
+   "label": "toasts",
+   "data": {
+    "toasts": [
+     "Picked up Unlabelled USB stick ×",
+     "Picked up Unlabelled USB stick×",
+     "Dropped Unlabelled USB stick ×",
+     "Task Complete ✓ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ×",
+     "Dropped Unlabelled USB stick×",
+     "Task Complete✓ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here)×",
+     "Task Complete ✓ When the kiosk sends you: watch who picks it up ×",
+     "Objective Complete! 🏆 Try the attacker's side: the USB drop ×"
+    ]
+   }
+  },
+  {
+   "t": 59.23,
+   "label": "inv",
+   "data": {
+    "inv": [
+     "inventory_notepad_inventory",
+     "ca15_session_note"
+    ]
+   }
+  },
+  {
+   "t": 59.23,
+   "label": "barks",
+   "data": {
+    "b": [
+     "Someone's dropped a memory\nstick. Whose is this?",
+     "I'll just plug it in and see\nwhose it is."
+    ]
+   }
+  },
+  {
+   "t": 65.24,
+   "label": "buttons_after",
+   "data": {
+    "b": [
+     "×",
+     "Continue"
+    ],
+    "body": "0/1 Sort the shortcuts chair: A chair. Security Awareness Close with X × TARROWBY 1 Brief (done) 2 Choices (done) 3 Where it led 4 Defend 5 Debrief Six months later Here is where each of those choices led. Your call The share has crawled to a halt and the client files are due Monday. Colin: \"Just email the files to your personal address and finish them off at home.\" The compose window offers \"Me (personal)\" in the autocomplete. Months on, the personal inbox was broken into. The client files were still in its sent items, and IT had never known the copy was there, so nobody could protect it or take it back. The client got a convincing fake invoice built from them. Your call: the safe route Colin: \"Add the client's night contact to the drivers' group chat on our own phones. It's how we pass round addresses and photos of signed notes anyway.\" IT set up a team channel within a day, and anyone who left lost access with their account. The version where the personal group chat stayed in use had a delivery note photo passed on outside the firm. Your call A visiting surveyor holds out their own USB stick with the site drawings on it: \"Just pop it in your laptop, it's quicker than emailing.\" The surveyor's USB stick had been in three other firms' laptops first. It carried a program that ran on yours and copied the folders it could reach, and Tarrowby had to tell two clients. Your call: the safe route Shauna rings: the delivery rota lives in a free app on a former temp's personal account"
+   }
+  },
+  {
+   "t": 65.24,
+   "label": "frame:after"
+  }
+ ],
+ "errors": [],
+ "setupS": 17.6,
+ "bodyS": 65.2
+}

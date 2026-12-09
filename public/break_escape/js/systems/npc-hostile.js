@@ -18,6 +18,27 @@ const hostilityRecord = new Map();
 // sprite exists (takeRestoredHostility), so its tint and health bar come back.
 const restoredPending = new Map();
 
+// Server trust S8: the KO POST of each NPC still in flight (npcId -> promise, settled either way),
+// cleared when it settles. damageNPC emits npc_ko at once without awaiting the POST, and a relay
+// knot can run `#give_item` on its first line, so a give gated on the KO (giveRequires) can reach
+// the server first. NPCGameBridge.giveItem awaits these before its one retry. In memory only.
+const pendingKoSyncs = new Map();
+
+/** The KO POSTs still in flight (promises that never reject). */
+export function pendingKoSyncPromises() {
+  return [...pendingKoSyncs.values()];
+}
+
+/** Track one NPC's KO POST until it settles (exported for tests). */
+export function trackKoSync(npcId, promise) {
+  if (!promise || typeof promise.then !== 'function') return promise;
+  const settled = Promise.resolve(promise).catch(() => {}).finally(() => {
+    if (pendingKoSyncs.get(npcId) === settled) pendingKoSyncs.delete(npcId);
+  });
+  pendingKoSyncs.set(npcId, settled);
+  return promise;
+}
+
 // A hurt NPC (not KO'd) also records its HP, so a reload doesn't bring it back
 // at full health (7.1g, m08 E12): { hostile, ko, hp, maxHP }.
 function recordHostility(npcId, state) {
@@ -86,15 +107,18 @@ export function initNPCHostileSystem() {
     damageNPC: (npcId, amount) => damageNPC(npcId, amount),
     isNPCKO: (npcId) => isNPCKO(npcId),
     isNPCKOImmune: (npcId) => isNPCKOImmune(npcId),
+    isNPCWakeHeld: (npcId) => isNPCWakeHeld(npcId),
     getKOFacing: (npcId) => getKOFacing(npcId),
     exportHostility: () => exportHostility(),
+    pendingKoSyncs: () => pendingKoSyncPromises(),
     restoreHostility: (saved) => restoreHostility(saved),
     takeRestoredHostility: (npcId) => takeRestoredHostility(npcId),
     announceRestoredHostile: (npcId, config) => announceRestoredHostile(npcId, config),
     applyRestoredStats: (npcId, config) => applyRestoredStats(npcId, config),
     recordCalm: (npcId) => recordCalm(npcId),
     resetHostilesForRespawn: () => resetHostilesForRespawn(),
-    redropPending: (npcId) => redropPending(npcId)
+    redropPending: (npcId) => redropPending(npcId),
+    redropAfterRefusedGive: (npcId, item) => redropAfterRefusedGive(npcId, item)
   };
 }
 
@@ -328,7 +352,19 @@ export function isNPCKOImmune(npcId) {
   return window.npcManager?.getNPC?.(npcId)?.koImmune === true;
 }
 
+/**
+ * A boss held by hostile.wakeHoldGlobal (behavior.isWakeHeld) is dormant: it cannot be hurt or
+ * knocked out, so a punch cannot skip the wave that holds it (the deep ones before Dagon).
+ */
+export function isNPCWakeHeld(npcId) {
+  return window.npcBehaviorManager?.isWakeHeld?.(npcId) === true;
+}
+
 function damageNPC(npcId, amount) {
+  if (isNPCWakeHeld(npcId)) {
+    console.log(`💤 NPC ${npcId} is held asleep - no damage`);
+    return false;
+  }
   if (isNPCKOImmune(npcId)) {
     console.log(`🛡️ NPC ${npcId} is koImmune - no damage`);
     return false;
@@ -399,6 +435,7 @@ function damageNPC(npcId, amount) {
       }, { reportRefusal: true }), 'NPC KO state').catch(err => {
         console.error('Failed to sync NPC KO state to server:', err);
       });
+      trackKoSync(npcId, koSynced);
     }
     
     // Play death animation and disable physics after it completes
@@ -426,6 +463,9 @@ function damageNPC(npcId, amount) {
 
     // Drop any items the NPC was holding
     dropNPCItems(npcId, koSynced);
+    // A gated entry whose gate was already met drops now too: the KO sync answer named it
+    // (koReleased, stored as koDropPending), so no room reload is needed (server trust S8, review R2 m3).
+    if (koSynced) koSynced.then(() => redropPending(npcId)).catch(() => {});
 
     // Note: Item drops are synced to server in dropNPCItems via RoomStateSync
 
@@ -513,7 +553,8 @@ function playNPCDeathAnimation(npcId, sprite) {
         // Shift sprite's visual display downward by adjusting origin
         // This moves the texture down without changing sprite.y (keeps depth constant)
         // Decrease originY by ~0.5 to shift texture down by half sprite height (~40px for 80px sprite)
-        const originOffset = progress * 0.5;
+        const originOffset = progress * (Number.isFinite(sprite._koDropPx) && sprite.displayHeight > 0 ? sprite._koDropPx / sprite.displayHeight : 0.5);
+        // (same rule as koOriginShiftFor in npc-direction.js; inlined to keep this module's imports unchanged)
         sprite.setOrigin(sprite.originX, originalOriginY - originOffset);
       }
     });
@@ -597,8 +638,29 @@ function redropPending(npcId) {
   const npc = window.npcManager?.getNPC(npcId);
   const pending = Array.isArray(npc?.koDropPending) ? npc.koDropPending.filter(id => typeof id === 'string') : [];
   if (!npc || pending.length === 0 || !isNPCKO(npcId)) return 0;
-  npc.koDropPending = [];
+  // An entry whose give is awaiting the server is skipped by the drop; it stays named so that a
+  // refused give (redropAfterRefusedGive) still knows the server freed it.
+  const inFlight = (id) => (npc.itemsHeld || []).some(i => i && i.id === id && window.NPCGameBridge?.isGiveInFlight?.(i));
+  npc.koDropPending = pending.filter(inFlight);
   return dropNPCItems(npcId, null, pending);
+}
+
+/**
+ * Server trust S8 follow-up: a give that was awaiting the server while its NPC was knocked out stayed
+ * out of the KO drop (dropNPCItems skips an in-flight entry). When that give is refused the entry is
+ * still in itemsHeld with nobody to hand it over, so settle it to the state the KO leaves: an entry the
+ * KO frees (no gate, or koDrop) goes to the floor now, and one the server's KO answer already named
+ * (koDropPending) goes too. A gated entry the server has not freed stays with its giver, where a
+ * re-ask can still reach it. Returns the number of items dropped.
+ */
+function redropAfterRefusedGive(npcId, item) {
+  const npc = window.npcManager?.getNPC(npcId);
+  if (!npc || !item || !isNPCKO(npcId) || !Array.isArray(npc.itemsHeld) || !npc.itemsHeld.includes(item)) return 0;
+  const freed = !item.giveRequires || item.koDrop === true;
+  const named = Array.isArray(npc.koDropPending) && npc.koDropPending.includes(item.id);
+  if (!freed && !named) return 0;
+  if (named) npc.koDropPending = npc.koDropPending.filter(id => id !== item.id);
+  return dropNPCItems(npcId, pendingKoSyncs.get(npcId) || null, [item.id]);
 }
 
 /**
@@ -766,7 +828,18 @@ function dropNPCItems(npcId, afterSync = null, onlyIds = null) {
     return 0;
   }
   // A re-drop after a reload drops only the items still owed (review R3 m2)
-  const toDrop = Array.isArray(onlyIds) ? npc.itemsHeld.filter(i => i && onlyIds.includes(i.id)) : npc.itemsHeld;
+  // A gated entry (giveRequires, no koDrop) stays with the NPC on a KO: the server refuses its room
+  // add until the gate is met. When it is met the KO sync answer names it (koReleased, review R2 m3),
+  // and after a reload koDropPending does.
+  // An entry whose give to the player is awaiting the server stays out of the drop: that give
+  // splices it from itemsHeld on success (it lands in the tray, once). If the give fails the NPC
+  // still holds it, so a later drop (a re-drop after reload, or another KO) places it on the floor.
+  // Reached through window so this module needs no import of the bridge.
+  const inFlight = (i) => !!(i && window.NPCGameBridge?.isGiveInFlight?.(i));
+  const toDrop = (Array.isArray(onlyIds)
+    ? npc.itemsHeld.filter(i => i && onlyIds.includes(i.id))
+    : npc.itemsHeld.filter(i => !(i && i.giveRequires && i.koDrop !== true))
+  ).filter(i => !inFlight(i));
   if (toDrop.length === 0) return 0;
 
   // A needs-carried object (NPC_CARRIED_ITEMS_PLAN.md) is not a scenario gift: its live

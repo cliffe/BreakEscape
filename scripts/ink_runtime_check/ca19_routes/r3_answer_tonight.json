@@ -1,0 +1,121 @@
+{
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ca19_out": true,
+    "kit_quiet": true
+  },
+  "steps": [
+    {
+      "note": "ask, answer tonight, Darren after, Anjali first visit after"
+    },
+    {
+      "bark": {
+        "npc": "niamh",
+        "event": "npc_arrived:kit_niamh_doherty",
+        "data": {
+          "owner": "patrol"
+        },
+        "has": "pen and paper"
+      }
+    },
+    {
+      "bark": {
+        "npc": "darren",
+        "event": "global_variable_changed:kit_ca19_there",
+        "data": {
+          "value": true
+        },
+        "has": "quarterly claims"
+      }
+    },
+    {
+      "expect": {
+        "kit_ca19_asked": true,
+        "kit_ca19_there": true
+      }
+    },
+    {
+      "talk": "darren",
+      "picks": [
+        "Set it for tonight"
+      ]
+    },
+    {
+      "said": [
+        "quarterly claims",
+        "Tonight, then."
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca19_restart_choice": "tonight"
+      }
+    },
+    {
+      "noBark": {
+        "npc": "darren",
+        "event": "conversation_closed:kit_darren_price"
+      }
+    },
+    {
+      "expect": {
+        "kit_ca19_restart_choice": "tonight"
+      }
+    },
+    {
+      "noBark": {
+        "npc": "darren",
+        "event": "global_variable_changed:kit_ca19_restart_choice",
+        "data": {
+          "value": "tonight"
+        }
+      }
+    },
+    {
+      "set": {
+        "kit_ca19_done": true
+      }
+    },
+    {
+      "talk": "darren"
+    },
+    {
+      "said": [
+        "set to restart tonight"
+      ],
+      "notSaid": [
+        "quarterly claims"
+      ]
+    },
+    {
+      "talk": "anjali"
+    },
+    {
+      "said": [
+        "Leo's locked screen",
+        "You got Darren's restart sorted today",
+        "Restart when the machine asks"
+      ],
+      "times": {
+        "You got Darren's restart sorted today": 1
+      }
+    },
+    {
+      "expect": {
+        "kit_ca19_restart_said": true
+      }
+    },
+    {
+      "talk": "anjali"
+    },
+    {
+      "notSaid": [
+        "You got Darren's restart sorted today",
+        "Leo's locked screen"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

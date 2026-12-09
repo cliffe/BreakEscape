@@ -1,0 +1,24 @@
+{
+ "globals": {
+  "kit_defend_done": true,
+  "kit_key_caught": false,
+  "kit_caught": false,
+  "ca04_sent_diary": true
+ },
+ "steps": [
+  {
+   "talk": "thandiwe",
+   "picks": [
+    "Thanks, Thandiwe"
+   ]
+  },
+  {
+   "said": [
+    "Your own email only asked Tomás for a diary, so there was nothing in it for him to pay. The emails that work mention her trip and ask for money."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

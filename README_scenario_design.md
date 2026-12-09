@@ -123,6 +123,8 @@ How the engine tells the three kinds apart: a key of a map (a node whose `additi
 
 `mission.json` is **optional** metadata (title, labsheet links and so on); it is not required for the scenario to load, and nothing fails if it is absent.
 
+`mission.json` `"playtest"` says how far playtesters may go with an unreleased Hacktivity listing of the mission: `"not_ready"` hides it from them, `"draft"` shows it with an "Early draft" badge and a warning before the start, `"ready"` shows a "Ready for playtest" badge. A missing field means `not_ready`, and the validator refuses any other value. Only the owner sets `ready` (AGENTS.md, standing rules). A new mission starts at `not_ready`.
+
 - Each scenario must have a `scenario_brief` that explains the mission
 - Each scenario must define a top-level `startRoom` field (not nested under `player`) naming the room where the player begins
 - Optionally set a top-level `startPosition` (tile coordinates) to spawn the player at a specific location within `startRoom`. If omitted the player is placed at the room centre:
@@ -2005,7 +2007,7 @@ Common event patterns:
 - `"door_unlock_attempt"` — fires on any door unlock attempt (`condition: "data.connectedRoom === 'room_id'"`)
 - `"door_unlocked"` — fires when the player unlocks a locked door (any lock type) or a flag reward's `unlock_door` action opens one. `data.connectedRoom` is the room unlocked (`condition: "data.connectedRoom === 'vault'"`); for a player unlock `data.roomId` is the room the player unlocked it from, and `data.lockType` and `data.direction` are set. No `:room_id` suffix form: filter with the condition
 - `"door_unlocked_by_npc"` — fires when an NPC's ink `#unlock_door:<room_id>` or an eventMapping's `unlockDoor` opens a door. `data.roomId` is the room unlocked, `data.npcId` who did it. It does not also fire `door_unlocked`
-- `"door_unlock_failed"` / `"door_unlock_failed:room_id"` — fires when a door refuses the player: no key (`reason: "no_key"`), a fingerprint reader refusal, an RFID reader refusing a card or clone (`"wrong_card"`, `"uid_only"`), or a card reader with nothing to present (no keycard, and no cloner or one with no saved cards: `"no_card"`), a wrong password at a password door (`"wrong_password"`, or `"wrong_password_case"` when the entry was right apart from letter case). `data.lockType` says which kind of lock
+- `"door_unlock_failed"` / `"door_unlock_failed:room_id"` — fires when a door refuses the player: no key (`reason: "no_key"`), no way to pick a warded lock (`pickable: false`, `reason: "not_pickable"`), a fingerprint reader refusal, an RFID reader refusing a card or clone (`"wrong_card"`, `"uid_only"`), or a card reader with nothing to present (no keycard, and no cloner or one with no saved cards: `"no_card"`), a wrong password at a password door (`"wrong_password"`, or `"wrong_password_case"` when the entry was right apart from letter case). `data.lockType` says which kind of lock
 - `"password_failed"` / `"password_failed:target_id"` — fires on every wrong password at a password keypad, door or object (`target_id` is the door's room id or the object's id). `data.caseMismatch` is true when the entry matched apart from letter case (the keypad then says passwords are case-sensitive); `data.attemptsRemaining`, `data.targetType`, `data.name`
 - `"object_interacted"` — fires when object interacted with (`condition: "data.objectType === 'vm-launcher'"`)
 - `"conversation_closed:npc_id"` — fires when a conversation closes
@@ -2039,6 +2041,7 @@ Event mapping actions (can be combined):
 | `setVisible: true/false` | Show or hide the NPC sprite in the world |
 | `sendTimedMessage: { "delay": ms, "message": "..." }` | Send a timed message from this NPC (phone NPCs) |
 | `completeTask: "task_id"` or `["id1","id2"]` | Mark a task complete |
+| `toast: false` | With `completeTask`: no task toast, no aim toast and no chime for that completion (default: toast). For a task that closes on a failure the player should not be congratulated for. |
 | `unlockTask: "task_id"` | Unlock a locked task |
 | `unlockAim: "aim_id"` | Unlock a locked objective aim |
 | `unlockDoor: "room_id"` or `["id1","id2"]` | Unlock the door to that room on the server, as this NPC, so it survives a reload (like ink `#unlock_door`, but the NPC needn't have been met or list the room in `unlockable`: the mapping is the permission). Fires `door_unlocked_by_npc`. The validator errors on a room that doesn't exist |
@@ -2387,7 +2390,7 @@ Only a call that goes through the ringer (`ring`, `call`, a callback) does this.
 
 ##### Endings and calls
 
-**`#ending_check` in a call.** Put it in the brackets of the choice that starts the ending (`+ [On my way. #ending_check]`). "Keep going" then leaves the call on the same choices. Don't use the line form in a call. On a line or after the brackets, "Keep going" drops every NPC line and every tag of that reply, `#exit_conversation` included, and the call ends 2 s after its story runs out, back on its home knot. A bring-in completes its call-in task on the "[Bring me in.]" reply, before the confirm choice: the ending check lists every optional objective still open, so a task that waited for the confirm would always be listed. The ink shape is in `README_ink_best_practices.md` "A bring-in hand-off".
+**`#ending_check` in a call.** Put it in the brackets of the choice that starts the ending (`+ [On my way. #ending_check]`). "Keep going" takes nothing: the call hangs up, the phone closes so the player is back in the room and can walk at once, the call resets to its home knot, and the hub's sticky choice rings it again next time. Don't use the line form in a call. On a line or after the brackets, "Keep going" drops every NPC line and every tag of that reply, `#exit_conversation` included, and the call ends 2 s after its story runs out, back on its home knot. A bring-in completes its call-in task on the "[Bring me in.]" reply, before the confirm choice: the ending check lists every optional objective still open, so a task that waited for the confirm would always be listed. The ink shape is in `README_ink_best_practices.md` "A bring-in hand-off".
 
 When a mission ends, the ringer closes: calls that are queued, ringing or held are removed with no row and no event, and new offers are refused. A call already connected finishes. This happens only when the server has agreed to conclude the mission (the credits, or the aim conclusion screen). "End the mission now" closes nothing on its own, because the conclude can still be refused (`concludeRequires`) and a refusal must leave calls ringing. So warn before a debrief or ending call and let the player finish up first.
 
@@ -2661,7 +2664,7 @@ The engine adds a second warning on top of the story's own. Before an ending fir
 
 | Trigger | Where it asks | "Keep going" does |
 |---|---|---|
-| ink tag `#ending_check` inside a choice's brackets, `+ [Walk me through it. #ending_check]` | When the player clicks the choice, before it is taken | Takes nothing: ink does not move and the same choices stay on screen. |
+| ink tag `#ending_check` inside a choice's brackets, `+ [Walk me through it. #ending_check]` | When the player clicks the choice, before it is taken | Takes nothing: ink does not move. A text thread keeps the same choices on screen. On a phone ringer call it hangs up and closes the phone, and the hub's choice rings it again. |
 | ink tag `#ending_check` after the brackets, or on a line | When the tag is read | Skips the rest of that line's tags, so a `#set_global` after it never starts the debrief. The story carries on. |
 | eventMapping option `"endingCheck": true` | Before that mapping runs (so before it opens the debrief) | Does not run the mapping; holds the ending the way the credits trigger does, so the objectives panel shows an **End the mission** button and the ending runs by itself once nothing optional is open. Works whatever the trigger, with no soft-lock. |
 | the credits music event (`credits` or `closingCard`) | Before the ending track and the conclude request | Holds the ending; the objectives panel shows an **End the mission** button, and the ending runs by itself once nothing optional is open. |
@@ -3033,6 +3036,9 @@ These are the mistakes that most often leave a mission unfinishable or silently 
 - **Timers need conditions.** The HUD clock ignores `cancelOnGlobal`, and on reload a timer whose start global is true resumes from its saved running time rather than restarting (`ui/scenario-timer-dispatcher.js:86-96`). Put `!globalVars.done && ...` as a `condition` on every timer and on its expiry action, and guard the arming mapping so it cannot re-arm after the win.
 - **Start finale clocks once the VM work is done.** Timers run on wall-clock time, VM time included.
 - **To show a toast from an event, use a timer with a `hint` action.** An event mapping has no toast action. Have the mapping set a global (`setGlobal`), start a timer on it (`startOnGlobal`, a short `delayMs`, no `showCountdown`) and give the timer a `hint` action. `lab_physical_pentest` does this for its pointers after each beat.
+
+- **`waitUntilIdle: true` holds a due timer while the player is busy.** Busy is the VM context (flag station, VM launcher, a popped-out console or blurred window), a `person-chat`, `phone-chat` or `notes` screen (the mission brief is `notes`), and a child minigame opened from one of those chats. The timer fires on the first idle frame, reading its `condition` then, and a reload resumes the hold. The `backup-recovery` console does not hold it. A visible timer held for about half a second reads `WAITING` in the HUD. Reader: `ui/scenario-timer-dispatcher.js` (`_playerBusy`).
+- **`"timerHud": { "maxClocks": 2 }` (top level) shows two clocks.** The default, 1, shows the first pending visible timer in list order, as it always did. With 2 the HUD shows the two soonest pending visible timers (soonest first), and timers with the same `label` collapse to one clock. Reader: `ui/scenario-timer.js`.
 - **Gate HaX timed messages near scripted conversations.** A timed message can open a phone chat over a conversation in progress.
 
 ### Ink
@@ -3608,6 +3614,8 @@ An opt-in line that tells the player how to get past a locked door, whatever its
 - biometric lock: the hint appears as its own "Locked" toast after each refused lift;
 - gate door (`door-gates.js`): "Access denied: this door only opens for authorised staff. <hint>", at the same moment `door_gate_denied` fires;
 - any other lock type that falls through to the generic "requires ... to unlock" line.
+
+`wrongPinHint` (PIN keypad objects only, opt-in) is separate from `lockedHint`: when set, it is shown on its own line under each "Incorrect PIN. N attempts remaining." message. `lockedHint` never appears there.
 
 A refusal that carries a hint stays up by the length of the whole line shown (the refusal sentence plus the hint): 300 ms per word, at least 6 s and at most 12 s. Keep the hint to about 30 words, so the line fits inside 12 s. A refusal with no hint keeps its usual short duration.
 

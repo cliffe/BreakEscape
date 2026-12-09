@@ -130,6 +130,7 @@ function mitreLabelMode(measure, tactics, cx, cy, R, panelX, panelW) {
 }
 
 // ── Module-level DOM/canvas refs ──────────────────────────────────────────
+let _panelHiddenHere = false;   // this overlay hid the objectives panel, so a close restores it
 let _overlay  = null;
 let _matrixCv = null;
 let _visCv    = null;
@@ -340,6 +341,7 @@ function _buildOverlay() {
     <button class="bv-btn gold" id="bv-skip-btn">⏭ SKIP</button>
     <button class="bv-btn" id="bv-pause-btn">⏸ PAUSE</button>
     <button class="bv-btn gold active" id="bv-auto-btn">⏱ AUTO</button>
+    <button class="bv-btn gold bv-replay-btn" id="bv-replay-btn" hidden title="Roll the credits again">REPLAY</button>
   </div>
 
   <footer class="bv-footer">
@@ -1644,9 +1646,47 @@ function _unwatchCreditsBand() {
     if (_creditsResizeRaf) { cancelAnimationFrame(_creditsResizeRaf); _creditsResizeRaf = 0; }
 }
 
-function _startCredits(lines) {
+/** The REPLAY control in the bottom controls bar (the header never changes height):
+ *  shown only while the finished credits are held. The band is re-measured because the
+ *  bar may wrap when the button appears. */
+function _showReplay(on) {
+    const btn = document.getElementById('bv-replay-btn');
+    if (!btn || btn.hidden === !on) return;
+    btn.hidden = !on;
+    _fitCreditsBand(document.getElementById('bv-credits-overlay'));
+}
+
+/**
+ * The roll has shown its last line: keep that frame up until the player closes the screen
+ * (EXIT MISSION or the close button) or presses REPLAY. Nothing fades.
+ */
+function _holdCreditsEnd() {
+    _creditsActive = false;
+    clearTimeout(_creditsTimerId);
+    _creditsTimerId = null;
+    _showReplay(true);
+}
+
+function _replayCredits() {
+    if (_creditsActive || !_lastCredits?.length) return;
+    // The ending track may have finished while the last frame was held (autoStop): start
+    // it again so the replay is not silent. Still playing: leave it alone. A follower tab
+    // never restarts it: startEndingReplayMusic requests leadership and would take the
+    // music from the tab that has it.
+    const music = MusicController.getState?.();
+    if (!music?.playing && music?.isLeader !== false) {
+        const opts = window.startEndingReplayMusic?.(window.gameScenario);
+        if (opts?.autoStop) MusicController.stopAfterCurrentTrack();
+    }
+    _startCredits(_lastCredits, true);
+    // The button just hid itself: keep keyboard focus on a live control
+    document.getElementById('bv-close-btn')?.focus?.();
+}
+
+function _startCredits(lines, isReplay = false) {
     const overlay = document.getElementById('bv-credits-overlay');
     if (!overlay) return;
+    _showReplay(false);
 
     clearTimeout(_creditsTimerId);
     clearTimeout(_creditsHideTimer); // cancel any pending display:none from a prior _stopCredits
@@ -1687,7 +1727,7 @@ function _startCredits(lines) {
     function showNext() {
         if (!_creditsActive || idx >= items.length) {
             const finished = _creditsActive && idx >= items.length;
-            _stopCredits();
+            if (finished) _holdCreditsEnd(); else _stopCredits();
             // A forced (disableClose) credits screen waits for the track to end, which
             // a muted or headless browser may never report: the close control stayed
             // hidden for 12 minutes (m07 blind M1). Once the last line has shown, let
@@ -1697,7 +1737,7 @@ function _startCredits(lines) {
                 const closeBtn = document.getElementById('bv-close-btn');
                 if (closeBtn) closeBtn.style.display = '';
             }
-            // The credits fade away with the score line: leave the result in the STATUS row.
+            // The last frame stays up; the result also goes in the STATUS row.
             if (finished && _missionOver && _endNote) _writeEndNote();
             return;
         }
@@ -1724,7 +1764,7 @@ function _startCredits(lines) {
                     // Rows are blocks, so this space never shows, but textContent (screen
                     // readers, tests) would otherwise run the lines together: "could get.A".
                     label.appendChild(document.createTextNode(' '));
-                    if (_themeDef.logCredits) addLog('> ' + displayDashes(line));
+                    if (_themeDef.logCredits && !isReplay) addLog('> ' + displayDashes(line));
                 }
                 holdMs = cardHoldMs(item.lines.length);
             } else {
@@ -1739,7 +1779,7 @@ function _startCredits(lines) {
                 } else {
                     label.textContent = displayDashes(item.text);
                 }
-                if (_themeDef.logCredits) addLog(displayDashes(creditsLogLine(item)));
+                if (_themeDef.logCredits && !isReplay) addLog(displayDashes(creditsLogLine(item)));
             }
             label.style.opacity = '1';
             _syncCreditsScroll(label);
@@ -1776,6 +1816,7 @@ function _showCreditsHold(text) {
 
 function _stopCredits() {
     _creditsActive = false;
+    _showReplay(false);
     _unwatchCreditsBand();
     clearTimeout(_creditsTimerId);
     _creditsTimerId = null;
@@ -2091,6 +2132,18 @@ function _open_overlay(opts = {}) {
         }
     }
 
+    // The objectives panel must not show through the credits (including the credits hold) or the
+    // mission-over screen; a non-final close brings it back (_close_overlay)
+    if (opts.credits?.length || opts.missionOver) {
+        // A reload builds the panel by a dynamic import that may resolve after this: the note is applied by
+        // game.js when it builds the panel.
+        try {
+            if (window.objectivesPanel?.hide) window.objectivesPanel.hide();
+            else window.__objectivesPanelHideWanted = true;
+            _panelHiddenHere = true;
+        } catch (e) { /* panel not up */ }
+    }
+
     // Credits — can be set on initial open or injected into an already-open visualiser
     if (opts.credits?.length) {
         // Credits mean the ending: only its music plays under them (ending-audio.js).
@@ -2151,6 +2204,10 @@ function _close_overlay() {
     const skipBtn = document.getElementById('bv-skip-btn');
     if (skipBtn) skipBtn.style.display = '';
     _overlay?.classList.remove('bv-open');
+    if (_panelHiddenHere) {
+        _panelHiddenHere = false;
+        try { window.__objectivesPanelHideWanted = false; window.objectivesPanel?.show?.(); } catch (e) { /* panel not up */ }
+    }
 
     cancelAnimationFrame(_animId);
     clearInterval(_matrixIv);
@@ -2167,6 +2224,7 @@ function _close_overlay() {
     clearTimeout(_creditsHideTimer); _creditsHideTimer = null;
     const creditsOverlay = document.getElementById('bv-credits-overlay');
     if (creditsOverlay) creditsOverlay.style.display = 'none';
+    _showReplay(false);
 
     // Resume Phaser
     if (window.game?.scene?.scenes?.[0]) {
@@ -2220,6 +2278,8 @@ function _init() {
         if (_missionOver) returnToMissions();
         else BondVisualiser.close();
     });
+
+    document.getElementById('bv-replay-btn').addEventListener('click', _replayCredits);
 
     // Skip / Pause
     document.getElementById('bv-skip-btn').addEventListener('click', () => MusicController.skip());

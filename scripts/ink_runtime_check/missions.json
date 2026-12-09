@@ -213,6 +213,7 @@
       "lockpicking_guide_offered": false,
       "ssh_guide_offered": false,
       "privesc_guide_offered": false,
+      "field_kit_connected": false,
       "scanning_guide_offered": false,
       "vulnerability_guide_offered": false,
       "exploitation_guide_offered": false,
@@ -2890,6 +2891,13 @@
         "id": "anjali_rao",
         "npcType": "person",
         "storyPath": "scenarios/ca19_malware_and_updates/ink/anjali_rao.json",
+        "currentKnot": "start",
+        "room": "training_room"
+      },
+      {
+        "id": "darren_price",
+        "npcType": "person",
+        "storyPath": "scenarios/_office_kit/ink/darren_price_ambient.json",
         "currentKnot": "start",
         "room": "training_room"
       }

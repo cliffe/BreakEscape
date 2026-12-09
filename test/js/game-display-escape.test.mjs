@@ -55,6 +55,7 @@ writeFileSync(join(sysBridge, 'wifi-panel.js'), 'export const wifiPanelBridge = 
 writeFileSync(join(sysBridge, 'combat.js'), 'export const combatBridge = {};\n');
 writeFileSync(join(sysBridge, 'lock-step.js'), 'export const lockStepBridge = {};\n');
 writeFileSync(join(sysBridge, 'pick-lock.js'), 'export const pickLock = async () => ({});\n');
+writeFileSync(join(sysBridge, 'door-reason.js'), readFileSync(join(js, 'systems/test-bridge/door-reason.js'), 'utf8'));
 writeFileSync(join(sysBridge, 'throttle.js'), 'export const throttleFps = async () => ({}); export const unthrottleFps = async () => ({});\n');
 writeFileSync(join(sysBridge, 'aim.js'), 'export const chooseAimPoint = () => null;\nexport const rivalsAt = () => [];\n');
 writeFileSync(join(dir, 'systems/tap-pick.js'), 'export const opaqueAt = () => true;\n');
@@ -145,7 +146,7 @@ test('an active minigame keeps its refusal even with a note up', async () => {
 const dom = new JSDOM('<!doctype html><html><body><button id="prev">prev</button></body></html>', { pretendToBeVisual: true });
 const eng = mkdtempSync(join(tmpdir(), 'gd-escape-eng-'));
 writeFileSync(join(eng, 'package.json'), '{"type":"module"}\n');
-for (const f of ['systems/notifications.js', 'ui/modal-stack.js', 'utils/display-dashes.js', 'utils/overlay-open.js', 'ui/objectives-panel.js', 'ui/hud-lanes.js']) {
+for (const f of ['systems/notifications.js', 'ui/modal-stack.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js', 'utils/overlay-open.js', 'ui/objectives-panel.js', 'ui/hud-lanes.js']) {
     mkdirSync(dirname(join(eng, f)), { recursive: true });
     writeFileSync(join(eng, f), readFileSync(join(js, f), 'utf8'));
 }

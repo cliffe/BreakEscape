@@ -58,7 +58,6 @@ Ernesto Bautista: You with IT? Somebody ought to be.
     -> hub
 * {not night_staff_attacked} [How do the wards reach you with everything down?]
     Ernesto Bautista: Radio. A ward calls, I go. Then I come back here and wait for the next one.
-    Ernesto Bautista: Best seat in the house for waiting, this.
     ~ hub_quiet = true
     -> hub
 * {not night_staff_attacked} [Shouldn't you be up on the wards, with all this going on?]

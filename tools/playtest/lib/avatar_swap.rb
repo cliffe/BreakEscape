@@ -43,6 +43,13 @@ module AvatarSwap
     File.join(root, 'tmp', 'avatar.lock')
   end
 
+  # Where the old-style sprite-restore-<game>.txt files live: the script folder, unless
+  # BE_RESTORE_DIR points elsewhere (the tests use a private folder so parallel workers and live
+  # proofs sharing tools/playtest cannot see or delete each other's files).
+  def restore_dir(default)
+    ENV['BE_RESTORE_DIR'].to_s.empty? ? default : ENV['BE_RESTORE_DIR']
+  end
+
   # Runs the block under the exclusive lock unless the outer script already holds it.
   def with_lock(&block)
     return yield if ENV['BE_AVATAR_LOCK_HELD'] == '1'

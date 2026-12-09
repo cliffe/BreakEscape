@@ -1,0 +1,21 @@
+{
+  "key": "f587a86bec71a5b385da61559faa9078",
+  "npc": "ghost",
+  "text": "Take it. I've waited fourteen months.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:55:28Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/f587a86bec71a5b385da61559faa9078.mp3",
+    "clean_md5": "bfa5a4a71b62aa3f47c1b4c87f302b95",
+    "baked_md5": "c14096669dbb5fbc7200f05b19907862",
+    "baked": "2026-12-06"
+  }
+}

@@ -8,9 +8,14 @@
 // Marks: c1_shown, frame:c1-unpicked, c1_pick, frame:c1-picked, c2_shown, c3_shown, frame:c3-unpicked, c4_shown, frame:c4-unpicked, c4_pick, frame:c4-picked, reveal, beat-boxes, trim-log, end.
 import { sleep, prepare, openKiosk, pressButton, pressEl, buttons, hideText, narrow, tabs, sprite } from './_ca19.mjs';
 
+// Reveal mode: a pick is locked with Check (the mark chip and reason show), then Next. `check` presses Check and marks it.
+async function check(page, mark, tag) { await pressButton(page, /^Check$/); await sleep(900); mark(tag + '_checked', { chip: await page.evaluate(() => (document.querySelector('.epr-sbx-chip') || {}).textContent || null) }); await sleep(1200); }
+// An off-camera safe pick: select, Check, Next.
+async function pass(page, re) { await pressEl(page, re); await sleep(600); await pressButton(page, /^Check$/); await sleep(700); await pressButton(page, /^Next|^See where they led/); await sleep(1000); }
+
 export async function setup(page, bridge) { await prepare(page, bridge); await sleep(500); }
 
-const RESTART_1 = 'At a quarter to four, ransomware swept the floor, and the machines that had never restarted were the ones it locked.';
+const RESTART_1 = 'Friday morning came before your restart did.';
 const CAP = 520;
 
 const chain = (page) => page.evaluate(() => {
@@ -48,10 +53,11 @@ export async function run(page, bridge, mark) {
   mark('modal-chain-after', await chain(page));
   mark('intro-proof', await page.evaluate(() => ({ notScoredVisible: [...document.querySelectorAll('body *')].some(e => e.offsetParent && /not scored/i.test(e.innerText || '') && ![...e.children].some(c => /not scored/i.test(c.innerText || ''))) })));
   mark('c1_shown', { tabs: await tabs(page), box: await modalBox(page) }); await sleep(700); mark('frame:c1-unpicked', { box: await modalBox(page) }); await sleep(800);
-  await pressEl(page, /^Remind me tomorrow/); mark('c1_pick'); await sleep(1500); mark('frame:c1-picked', { box: await modalBox(page) }); await sleep(1900);
-  await pressButton(page, /^Next/); await sleep(1100);
+  await pressEl(page, /^Remind me tomorrow/); mark('c1_pick'); await sleep(1500); mark('frame:c1-picked', { box: await modalBox(page) }); await sleep(300);
+  await check(page, mark, 'c1'); await pressButton(page, /^Next/); await sleep(1100);
   mark('c2_shown', { box: await modalBox(page) });
-  await pressEl(page, /^Leave it, and report it/); await sleep(900); await pressButton(page, /^Next/); await sleep(100);
+  await pass(page, /^Close the banner and check/);
+  await pass(page, /^Close it without enabling/);
   // beat 3: options, Next choice and hint hidden for the topic frame only
   await page.addStyleTag({ content: '.epr-sbx-options > :not(.epr-sbx-legend), .epr-sbx-confirm, .epr-sbx-hint { visibility: hidden !important; }' });
   mark('c3_shown', { box: await modalBox(page) }); await sleep(700);
@@ -63,14 +69,14 @@ export async function run(page, bridge, mark) {
   await page.evaluate(() => { const st = [...document.querySelectorAll('style')].filter(s => /epr-sbx-legend\), \.epr-sbx-confirm, \.epr-sbx-hint \{ visibility: hidden/.test(s.textContent)); st.forEach(s => s.remove()); });
   await sleep(300);
   mark('options-restored', { optionsVisible: await optionsVisible(page) });
-  await pressEl(page, /^Leave protection on and tell the service desk/); await sleep(900); await pressButton(page, /^Next/); await sleep(1100);
+  await pressEl(page, /^Leave it blocked and tell the service desk/); await sleep(900); await check(page, mark, 'c4a'); await pressButton(page, /^Next/); await sleep(1100);
   mark('c4_shown', { box: await modalBox(page) }); await sleep(700); mark('frame:c4-unpicked', { box: await modalBox(page) }); await sleep(800);
-  await pressEl(page, /^Leave it on the desktop/); mark('c4_pick'); await sleep(1500); mark('frame:c4-picked', { box: await modalBox(page) }); await sleep(1900);
+  await pressEl(page, /^Leave it on the desktop/); mark('c4_pick'); await sleep(1500); mark('frame:c4-picked', { box: await modalBox(page) }); await sleep(300); await check(page, mark, 'c5');
   await hideText(page, /^Your call/i);
   await page.evaluate(() => { window.__hideTimers = window.__hideTimers || []; window.__hideTimers.push(setInterval(() => {
     for (const e of document.querySelectorAll('body *')) { const cs = getComputedStyle(e); if (parseFloat(cs.borderLeftWidth) >= 3 && cs.borderLeftStyle !== 'none' && e.closest('.minigame-container, [class*=epr], [class*=reveal]')) { e.style.setProperty('border-left-color', '#1c2f5a', 'important'); e.style.setProperty('background-color', '#ffffff', 'important'); } }
   }, 100)); });
-  await page.addStyleTag({ content: 'li.aw-montage-beat[data-beat="enable_content"],li.aw-montage-beat[data-beat="security_alert"]{display:none !important}' });
+  await page.addStyleTag({ content: 'li.aw-montage-beat[data-beat="fake_update"],li.aw-montage-beat[data-beat="enable_content"],li.aw-montage-beat[data-beat="security_alert"]{display:none !important}' });
   await pressButton(page, /See where they led|See where they lead/); await sleep(700);
   mark('reveal', { tabs: await tabs(page), b: await buttons(page) });
   const beats = await page.evaluate(() => [...document.querySelectorAll('li.aw-montage-beat')].map(e => { const r = e.getBoundingClientRect(); return { beat: e.dataset.beat, shown: e.offsetParent !== null, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), txt: (e.innerText || '').replace(/\s+/g, ' ').slice(0, 220) }; }));

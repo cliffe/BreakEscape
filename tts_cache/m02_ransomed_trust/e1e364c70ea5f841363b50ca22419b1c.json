@@ -1,0 +1,13 @@
+{
+  "key": "e1e364c70ea5f841363b50ca22419b1c",
+  "npc": "receptionist",
+  "text": "Switchboard's lit up. The wards are ringing down to say their screens are back.",
+  "voice": "Despina",
+  "style": "Night reception coordinator, eleven years on this desk. South London / Multicultural London English accent throughout -- warm, quick, dry. Unflappable on the surface, running on fumes underneath.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T06:21:19Z"
+}

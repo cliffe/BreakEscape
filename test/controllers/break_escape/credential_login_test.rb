@@ -108,9 +108,13 @@ module BreakEscape
     test 'step 4: a foothold not held or not reaching is 403, and an assist invite with a foothold is the generic refusal' do
       build
       hold('lena_rdp_file', 'jake_assist_code')
-      body = cred_login('lena_pc', 'lena_rdp', foothold: 'jack_nowhere')
+      body = cred_login('lena_pc', 'lena_rdp', foothold: OFFICE)
       assert_response :forbidden
       assert_equal 'PC not reachable', body['message']
+      # S4b R5 M1: an undeclared foothold at a PC the player cannot reach answers as an invented id
+      body = cred_login('lena_pc', 'lena_rdp', foothold: 'jack_nowhere')
+      assert_response :not_found
+      assert_equal 'Sign-in PC not found', body['message']
 
       with_foothold
       assert_equal Game::LOGIN_INCORRECT, cred_login('jake_pc', 'jake_assist', foothold: OFFICE)['message']

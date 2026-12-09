@@ -52,9 +52,9 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
 
 === ca19 ===
 { kit_key_caught:
-    Niamh Doherty: Good catch. Spotting it early let IT shut it down before it got anywhere.
+    Niamh Doherty: You flagged Leo's locked screen fast, so IT pulled his laptop off the network before it reached mine.
 - else:
-    Niamh Doherty: One of the desks got isolated by IT today. Something slipped through, I heard.
+    Niamh Doherty: Nobody flagged Leo's locked screen in time, so it spread to my laptop too. IT are rebuilding it now, and I've lost this morning's work.
 }
 -> bye
 
@@ -69,16 +69,19 @@ Niamh Doherty: It won't take my password at all. Could I borrow your login for a
     ~ kit_ca16_signin_choice = "asked"
 }
 + [I can't lend mine, but the service desk can sort yours.]
+    { kit_ca16_signin_choice != "asked": -> ca16_signin }
     ~ kit_ca16_signin_choice = "desk"
     Niamh Doherty: No, you're right. I'll ring the service desk.
     #exit_conversation
     -> DONE
 + [Go on, take mine for an hour. I'll sign you in.]
+    { kit_ca16_signin_choice != "asked": -> ca16_signin }
     ~ kit_ca16_signin_choice = "lend"
     Niamh Doherty: Ta, you're a star. I'll be quick. #delivery: quick, grateful, already turning back to work
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca16_signin_choice != "asked": -> ca16_signin }
     ~ kit_ca16_signin_choice = "silent"
     #exit_conversation
     -> DONE

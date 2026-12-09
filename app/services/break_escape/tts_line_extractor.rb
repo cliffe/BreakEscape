@@ -32,6 +32,20 @@ module BreakEscape
   # or the scenario's `"ttsPregenerateChatter": true`). `keys` (what the client
   # can request, read by tts:wasted) always includes them, so their clips are
   # never reported as unrequested.
+  #
+  # Narration in unvoiced conversations: person-chat voices a `Narrator:` line
+  # in any conversation, the NPC's own voice or none, and the endpoint accepts
+  # it from any scenario story (TtsLineResolver#narrator_line_in_stories). The
+  # batch walks only voiced hosts unless the scenario sets
+  # `"ttsNarrateUnvoicedStories": true`: then the stories of person NPCs and
+  # start-room objects with no voice are walked too, for their narrator lines
+  # only (eh_lodge, where the narrator tells every suspect conversation and the
+  # suspects are silent). The endpoint's index (spoken_lines, delivered_lines)
+  # gains the same lines, so with the flag on it voices a narrator line's
+  # `#delivery:` note from such a story, as it does for voiced hosts (the
+  # scenario's own text; without the flag the line is accepted untagged). A
+  # bare `#speaker:narrator` tag is not read as the narrator here, flag or not.
+  # Top-level `npcs` are not walked, as for voiced hosts.
   class TtsLineExtractor
     # delivery: the line's `#delivery:` note (person-chat lines only), or nil.
     Entry = Struct.new(:npc_id, :text, :voice, :source, :path, :key, :delivery, keyword_init: true)
@@ -148,7 +162,7 @@ module BreakEscape
     # call lines with no delivery note, as NpcChatterVoice requests them).
     def each_host_story_line
       each_host_line do |host_id, _ink_path, line, npc_id, text|
-        story = hosts.find { |h| h['id'] == host_id }&.dig('storyPath')
+        story = (hosts + narration_hosts).find { |h| h['id'] == host_id }&.dig('storyPath')
         yield host_id, story, line.path, npc_id, text
       end
     end
@@ -169,15 +183,54 @@ module BreakEscape
       end
     end
 
+    # Person NPCs and start-room objects with a story and no voice, walked for
+    # narrator lines only, when the scenario opts in (`ttsNarrateUnvoicedStories`).
+    # A story a voiced person-chat host already loads is left out: its lines are
+    # walked there. A voiced phone host walks only its call knots, so a story it
+    # shares is still walked here.
+    def narration_hosts
+      @narration_hosts ||= begin
+        list = []
+        if scenario_data['ttsNarrateUnvoicedStories'] == true
+          walked = hosts.reject { |h| h['npcType'] == 'phone' }.map { |h| h['storyPath'] }
+          add = lambda do |npc|
+            next unless npc.is_a?(Hash) && npc['storyPath'] && !npc['voice'].is_a?(Hash) && npc['npcType'] != 'phone'
+            next if walked.include?(npc['storyPath']) || list.any? { |h| h['storyPath'] == npc['storyPath'] }
+
+            list << npc
+          end
+          each_room_npc(&add)
+          Array(scenario_data['startRoomObjects']).each(&add)
+        end
+        list
+      end
+    end
+
     # A phone contact whose lines are voiced: a voiced phone call
     # (voiced_phone_call?) or a video call (video_call_mapping? /
     # video_call_timed?). Person-chat voices a video call's lines whatever
     # its `voiced` flag (npc-manager.js opens it with videoCall: true).
     def self.voiced_call?(npc)
+      return true if terminal_voiced?(npc)
       return true if voiced_phone_call?(npc)
       return true if video_call_timed?(npc['timedConversation'])
 
       Array(npc['eventMappings']).any? { |m| video_call_mapping?(m) }
+    end
+
+    # A terminal-look phone contact (`phoneTheme: "terminal"`) with a `voice` config speaks every
+    # line it types, with its voice fx, whether or not a call is `voiced`
+    # (phone-call-voice.js threadSpeaks). Its `>` system lines (`> DEVICE ACTIVE`) are never
+    # spoken (terminal_system_line?). Narration and the player's lines are skipped as in a
+    # voiced call.
+    def self.terminal_voiced?(npc)
+      npc.is_a?(Hash) && npc['npcType'] == 'phone' && npc['phoneTheme'] == 'terminal' && npc['voice'].is_a?(Hash)
+    end
+
+    # A terminal's own system line: starts with the `>` prompt. phone-call-voice.js
+    # isTerminalSystemLine is the same rule.
+    def self.terminal_system_line?(raw)
+      raw.to_s.match?(/\A\s*>/)
     end
 
     # A phone contact whose phone-chat calls are voiced: a phone-chat
@@ -229,6 +282,8 @@ module BreakEscape
     # and texts outside the set are not voiced. phone-call-voice.js
     # voicedCallKnots applies the same rule in the client.
     def self.call_knots(npc, ink)
+      return all_knots(ink) if terminal_voiced?(npc)
+
       reachable_knots(ink, call_start_knots(npc), knot_name(npc['currentKnot'] || 'start'))
     end
 
@@ -236,6 +291,15 @@ module BreakEscape
     # call's target knot. Person-chat has no home-knot stop, so neither does this.
     def self.video_call_knots(npc, ink)
       reachable_knots(ink, video_call_start_knots(npc), nil)
+    end
+
+    # Every named knot of a compiled story (a terminal contact voices them all).
+    def self.all_knots(ink)
+      root = ink.is_a?(Hash) ? ink['root'] : nil
+      named = root.is_a?(Array) ? root.last : nil
+      return Set.new unless named.is_a?(Hash)
+
+      Set.new(named.keys.select { |k| k != 'global decl' && named[k].is_a?(Array) })
     end
 
     def self.reachable_knots(ink, starts, home)
@@ -532,7 +596,7 @@ module BreakEscape
         path = resolve_ink_path(story)
         [story, path && File.exist?(path) ? [File.mtime(path).to_f, File.size(path)] : nil]
       end
-      hosts_ids = hosts.map { |h| [h['id'], h['storyPath']] }
+      hosts_ids = (hosts + narration_hosts).map { |h| [h['id'], h['storyPath']] }
       outcomes = []
       each_pretext_outcome_line { |npc_id, text, _path| outcomes << [npc_id, text] }
       Digest::MD5.hexdigest(Marshal.dump([people, stories, hosts_ids, outcomes, @variables.to_a.sort_by { |k, _| k.to_s }]))
@@ -628,7 +692,10 @@ module BreakEscape
           end
         end
 
+        terminal = self.class.terminal_voiced?(npc)
         lines.each do |line|
+          next if terminal && self.class.terminal_system_line?(line.raw)
+
           # A voiced phone call's own lines: an id prefix names its record outright
           phone_call = phone && !video.include?(self.class.line_knot(line.path))
           npc_id, text = resolve(line, host_id, id_names: phone_call)
@@ -644,6 +711,20 @@ module BreakEscape
           # Both kinds of line send their #delivery: note (A1): person-chat and a video call
           # always did, a voiced phone call's spoken lines now do too.
           yield host_id, ink_path, line, npc_id, text
+        end
+      end
+
+      narration_hosts.each do |npc|
+        ink_path = resolve_ink_path(npc['storyPath'])
+        unless ink_path
+          @notes << Note.new(source: npc['id'], path: npc['storyPath'], reason: 'story file not found')
+          next
+        end
+
+        walker = InkLineWalker.from_file(ink_path, variables: @variables, dynamic: dynamic_variables)
+        walker.lines.each do |line|
+          npc_id, text = resolve(line, npc['id'], notes: false)
+          yield npc['id'], ink_path, line, npc_id, text if npc_id == 'narrator'
         end
       end
     end

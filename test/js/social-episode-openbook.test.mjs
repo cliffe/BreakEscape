@@ -16,7 +16,7 @@ const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'social-episode-openbook-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
-    'minigames/episode-runner/episode-runner-minigame.js', 'minigames/episode-runner/episode-model.js',
+    'minigames/episode-runner/episode-runner-minigame.js', 'minigames/pretext-prep/pretext-hint.js', 'minigames/episode-runner/episode-model.js',
     'minigames/helpers/step-stepper.js',
     'minigames/episode-runner/step-strip.js', 'minigames/episode-runner/flip-view.js',
     'utils/global-condition.js', 'minigames/episode-runner/debrief-view.js', 'minigames/episode-runner/role-swap.js', 'systems/episode-starter.js',
@@ -345,4 +345,81 @@ test('watchCall: reportsBefore only matters for an open-book watch', async () =>
     G()[reportsKey] = 1;
     runTimers();
     assert.equal(saves.length, 0, 'a default watch ignores the counter');
+});
+
+// The authored hint ladder reaches the player on the open-book panel (no prep card shows it there).
+const withHints = (ep, hints) => { window.gameScenario.social.pretextNpcs[0].hints = hints; };
+const hintText = () => cur().container.querySelector('.epr-panel .pretext-hint')?.textContent ?? null;
+const failCall = async (outcome = 'reported') => { await endCall(outcome); };
+
+test('open book: the call-ended panel shows hint 1, 2, 3 by failure count, then holds the last', async () => {
+    const ep = episode('openBook');
+    setup(ep);
+    withHints(ep, ['first nudge', 'second nudge', 'third nudge']);
+    open(ep);
+    click('.epr-launch');
+    await failCall();
+    assert.equal(G()[reportsKey], 1);
+    assert.equal(hintText(), 'first nudge');
+    assert.ok(has('.epr-ring-again'), 'Ring again stays on the panel');
+    click('.epr-ring-again');
+    await failCall('walked_away');
+    assert.equal(hintText(), 'second nudge');
+    click('.epr-ring-again');
+    await failCall('reported');
+    assert.equal(hintText(), 'third nudge');
+    click('.epr-ring-again');
+    await failCall('reported');
+    assert.equal(G()[reportsKey], 4);
+    assert.equal(hintText(), 'third nudge', 'further failures stay on the last line');
+    assert.equal(cur().container.querySelectorAll('.pretext-hint').length, 1);
+    // The hint sits inside the panel that takes focus, before the buttons, and the heading is still the focus target.
+    const panel = cur().container.querySelector('.epr-panel');
+    assert.ok(panel.querySelector('.pretext-hint'), 'inside the focused panel');
+    assert.ok(panel.querySelector('.epr-heading').tabIndex === -1);
+    assert.equal(errors.length, 0, errors.join('\n'));
+});
+
+test('open book: no hint at count 0, and none when the call authors no hints', async () => {
+    const ep = episode('openBook');
+    setup(ep);
+    withHints(ep, ['first nudge']);
+    // A closed call with a zero counter (a state left by an older save): the panel shows, no hint.
+    G()[outcomeKey] = 'walked_away';
+    G()[stateKey] = { open: false, blanks: {}, log: [] };
+    open(ep);
+    assert.ok(has('.epr-ring-again'), 'the panel is up');
+    assert.equal(hintText(), null, 'counter 0, no hint');
+    // No hints authored: a failed call shows the panel without one.
+    const ep2 = episode('openBook');
+    setup(ep2);
+    delete window.gameScenario.social.pretextNpcs[0].hints;
+    open(ep2);
+    click('.epr-launch');
+    await failCall();
+    assert.ok(has('.epr-ring-again'));
+    assert.equal(hintText(), null);
+    assert.equal(errors.length, 0, errors.join('\n'));
+});
+
+test('open book: hostile hint text is rendered as text', async () => {
+    const ep = episode('openBook');
+    setup(ep);
+    const evil = '<img src=x onerror="window.__pwned=1"><b>bold</b>';
+    withHints(ep, [evil]);
+    open(ep);
+    click('.epr-launch');
+    await failCall();
+    assert.equal(hintText(), evil);
+    assert.equal(cur().container.querySelectorAll('.epr-panel .pretext-hint img, .epr-panel .pretext-hint b').length, 0);
+    assert.equal(window.__pwned, undefined);
+});
+
+test('open book: a call that is not openBook keeps its behaviour (no Ring again panel, no hint on the runner)', async () => {
+    const ep = episode();
+    setup(ep);
+    withHints(ep, ['first nudge']);
+    open(ep);
+    assert.equal(has('.epr-ring-again'), false);
+    assert.equal(hintText(), null);
 });

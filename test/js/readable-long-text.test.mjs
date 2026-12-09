@@ -22,7 +22,7 @@ function dataUrl(src) { return 'data:text/javascript,' + encodeURIComponent(src)
 // can see onProceed/onDecline and the re-entrant normal interaction (triggerOnInteract).
 // ---------------------------------------------------------------------------
 const stubs = {
-  '../utils/constants.js': 'export const INTERACTION_RANGE=0, INTERACTION_RANGE_SQ=0, INTERACTION_CHECK_INTERVAL=0, DOOR_INTERACTION_RANGE_SQ=0; export function overlayDepth(){return 0;}',
+  '../utils/constants.js': 'export const INTERACTION_RANGE=0, INTERACTION_RANGE_SQ=0, INTERACTION_CHECK_INTERVAL=0, DOOR_INTERACTION_RANGE_SQ=0; export function overlayDepth(){return 0;} export function overheadLift(){return 0;}',
   '../core/rooms.js': 'export const rooms={};',
   '../core/player.js': 'export function facePlayerToward(){}',
   './unlock-system.js': 'export function handleUnlock(){}',
@@ -159,9 +159,10 @@ test('the readable toast carries whole: true, a non-readable observation toast d
   assert.ok(o.toasts.length === 1 && o.toasts[0][4] === undefined, 'plain observation toast has no options');
 });
 
-test('long text on a non-readable object stays a toast (needs data.readable)', () => {
+test('long text on a non-readable object never opens the readable modal (needs data.readable)', () => {
+  // The text is not shown by this path, and the name alone is no longer a toast (card 20).
   const { shown, toasts } = run({ id: 'x', type: 'generic', name: 'Lamp', readable: false, text: chars(300) });
-  assert.ok(shown.length === 0 && toasts.length === 1, 'toast, no modal');
+  assert.ok(shown.length === 0 && toasts.length === 0, 'no modal, no name-only toast');
 });
 
 test('observationDisplay gameDisplay plus long readable text gives exactly one modal', () => {
@@ -228,11 +229,11 @@ test('long text with observations null still opens the modal', () => {
   assert.ok(shown[0].body === chars(300), 'body is the text alone');
 });
 
-test('toast body: nothing to show falls back to the name, then to the sprite name', () => {
+test('toast body: nothing authored to show means no toast, not the name (card 20)', () => {
   const named = run({ id: 'box', type: 'generic', name: 'Grey Box' });
-  assert.ok(named.toasts[0][0] === 'Grey Box', 'name: ' + named.toasts[0][0]);
+  assert.ok(named.toasts.length === 0, 'name only: nothing shown');
   const unnamed = run({ id: 'box', type: 'generic' });
-  assert.ok(unnamed.toasts[0][0] === 'box', 'sprite name: ' + unnamed.toasts[0][0]);
+  assert.ok(unnamed.toasts.length === 0, 'no name either: nothing shown');
 });
 
 test('onInteract.confirmationText toast body is the plain observation', async () => {
@@ -254,7 +255,7 @@ test('onInteract.confirmationText toast body is the plain observation', async ()
   assert.ok(alerts[0][2] === 'Lamp', 'title is the name');
 });
 
-test('onInteract toast with nothing to show falls back to the name and sprite name', async () => {
+test('onInteract toast with nothing to show shows nothing (card 20)', async () => {
   const alerts = [];
   globalThis.window = {
     player: { x: 0, y: 0 },
@@ -269,9 +270,7 @@ test('onInteract toast with nothing to show falls back to the name and sprite na
   const d2 = { id: 'b', type: 'generic', onInteract: { confirmationText: 'Open?' } };
   handleObjectInteraction({ name: 'b', objectId: 'b', scenarioData: d2 });
   await new Promise(r => setTimeout(r, 0));
-  assert.ok(alerts.length === 2, 'two toasts');
-  assert.ok(alerts[0][0] === 'Plain Box', 'name: ' + alerts[0][0]);
-  assert.ok(alerts[1][0] === 'b', 'sprite name: ' + alerts[1][0]);
+  assert.ok(alerts.length === 0, 'no toasts: ' + JSON.stringify(alerts));
 });
 
 test('gameDisplay modal: an observation identical to the text shows once', () => {

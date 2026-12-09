@@ -39,7 +39,7 @@
       "needsSpeed": 90,
       "chatterCooldownMin": 5,
       "needs": { "caffeine": { "decayPerMin": 30, "urgentAt": 50, "initial": 65 } },
-      "chatterLines": ["Anyone for a brew?", "Kettle's just boiled."]
+      "chatterLines": ["Kettle's on if anyone wants one.", "Adaeze's stuck in meetings all day.", "Graham lives on that coffee machine."]
     },
     "agnieszka_duda": {
       "displayName": "Agnieszka Duda",
@@ -61,7 +61,7 @@
       "needsSpeed": 90,
       "chatterCooldownMin": 5,
       "needs": { "caffeine": { "decayPerMin": 30, "urgentAt": 50, "initial": 65 } },
-      "chatterLines": ["Year-end's creeping up.", "Ledgers won't balance themselves.", "That's my second cup."]
+      "chatterLines": ["Year-end's creeping up fast.", "Second cup and it's not even lunch.", "Gwen wants me on decaf. Not a chance."]
     }
   },
   "setPieces": {
@@ -84,7 +84,25 @@
       }
     },
     "ca07_defend_react": {
-      "_note": "D280: the ca07 defend twin's after-sort colleague beat (pattern of ca05_defend_react). The speaker says one line aloud when the defend set finishes (kit_defend_done -> true); delayMs lets the delayed-mapping runner wait for the kiosk to close. targetKnot (no literal bark) makes the engine speak ca07_react's first line via TTS; the knot branches on kit_key_caught and is true on every path. The twin has no host bark, so nothing overlaps. Twin only; the full shell is untouched.",
+      "_note": "D280: the ca07 defend twin's after-sort colleague beat (pattern of ca05_defend_react). The speaker says one line aloud when the defend set finishes (kit_defend_done -> true); delayMs lets the delayed-mapping runner wait for the kiosk to close. targetKnot (no literal bark) makes the engine speak ca07_react's first line via TTS; the knot branches on kit_key_caught and is true on every path. The twin has no host bark, so nothing overlaps. Twin only; the full shell is untouched. The twin's vm_trusted_set mapping has no kit_ca07_out guard on purpose, because the twin has no step-away, so kit_ca07_out never turns true there.",
+      "globals": { "kit_ca07_vm_caught": false, "kit_ca07_vm_trusted": false },
+      "messageGlobals": { "e7_vm_ravinder_cloned": "kit_ca07_vm_caught" },
+      "mappings": [
+        {
+          "_kitKey": "vm_trusted_set",
+          "eventPattern": "global_variable_changed:episode_e7_voice_ceo_defend_defend_complete",
+          "condition": "value === true && globalVars.kit_ca07_vm_caught !== true",
+          "onceOnly": true,
+          "setGlobal": { "kit_ca07_vm_trusted": true }
+        },
+        {
+          "_kitKey": "vm_trusted_clear",
+          "eventPattern": "global_variable_changed:kit_ca07_vm_caught",
+          "condition": "value === true",
+          "onceOnly": true,
+          "setGlobal": { "kit_ca07_vm_trusted": false }
+        }
+      ],
       "staff": {
         "graham_whitfield": {
           "eventMappings": [
@@ -118,7 +136,22 @@
       }
     },
     "ca01_recall_fallback": {
+      "_note": "CA R5 C1b F4 (option A, full shell only; the defend twin stays bark-free, D280). Agnieszka says aloud that she has sent the genuine Harlow carton invoice to payments, so the player has an in-person cue before opening the kiosk that one message in the payments inbox is expected. It fires 3 s after the player enters the training room (room_entered:training_room, the start room, so it follows the first tick after load), while no minigame is open. Condition: kit_attack_done and kit_defend_done are not yet true; onceOnly. Why not kit_attack_done: the host sets that when the runner enters the defend stage, inside the open kiosk, and a delayed mapping reschedules itself every 500 ms while a minigame is open (npc-manager.js _scheduleDelayedMapping) and re-checks its condition when the kiosk closes, by which time a one-sitting player has set kit_defend_done, so the bark was never heard. If the player opens the kiosk within the 3 s the line waits for the close and is dropped once attack_done is set. The mapping sets nothing, so stillValid cannot cancel it. It names only the genuine invoice and nothing about bank details.",
       "globals": {},
+      "staff": {
+        "agnieszka_duda": {
+          "eventMappings": [
+            {
+              "_kitKey": "enter_room_agnieszka_ca01_cue",
+              "eventPattern": "room_entered:training_room",
+              "condition": "globalVars.kit_attack_done !== true && globalVars.kit_defend_done !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "I've just sent Harlow's September carton invoice through to payments."
+            }
+          ]
+        }
+      },
       "objects": [
         {
           "type": "notice_board1",
@@ -189,6 +222,7 @@
       }
     },
     "ca13_summary_says_send": {
+      "heldAskAware": true,
       "_note": "ca13 colleague request (WAVE5_BUILD.md s4). Graham reads a Brightwell Assist summary of a recall notice that is really a hidden instruction: send the customer list. Wrong or no answer: Agnieszka says the 'supplier' has written back for each buyer's direct line (row 8), and the PC shows the new email (moved). Right answer (ring Pennine): done after 4 s. Graham is frozen on needs and never suspended; Agnieszka is suspended and walked to her post (6,3). No mapping reads her arrival.",
       "globals": {
         "kit_ca13_there": false,
@@ -321,7 +355,7 @@
             {
               "_kitKey": "chg_ca13_send_choice",
               "eventPattern": "global_variable_changed:kit_ca13_send_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca13_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && globalVars.kit_quiet === true && globalVars.kit_ca13_send_choice !== 'ring'",
               "onceOnly": true,
               "delayMs": 8000,
               "bark": "Graham, that supplier's replied already, thanking you for the list. Now they want each buyer's direct line."
@@ -398,7 +432,7 @@
             {
               "_kitKey": "chg_ca13_send_choice_sets_ca13_moved",
               "eventPattern": "global_variable_changed:kit_ca13_send_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && !globalVars.kit_ca13_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && globalVars.kit_ca13_send_choice !== 'ring'",
               "onceOnly": true,
               "delayMs": 8000,
               "setGlobal": {
@@ -439,14 +473,21 @@
       }
     },
     "ca07_call_on_hold": {
-      "_note": "ca07 colleague request (WAVE6_BUILD.md s5). Graham has Ravinder on hold: the phone app shows Ravinder's saved mobile, and Ashcarr Haulage have changed bank and must be paid today. The room teaches that the number on an incoming call can be faked. Wrong or no answer: Agnieszka (host, row 8) says Ravinder has rung her too, knew about Ashcarr and wants his salary paid somewhere new, and the PC shows the payment sent (moved). Right answer (ringback): done after 4 s. Graham is frozen on needs and never suspended; Gwen is suspended and walked to her post (3, 3). No mapping reads her arrival.",
+      "noBackstop": true,
+      "noRearmKeys": ["chg_ca07_there_sets_ca07_asked_trusted"],
+      "tailKeys": ["chg_out_trusted", "chg_ca07_there_knot_ca07_call_trusted", "chg_ca07_there_sets_ca07_asked_trusted"],
+      "_note": "ca07 colleague request (WAVE6_BUILD.md s5). Graham has Ravinder on hold: the phone app shows Ravinder's saved mobile, and Ashcarr Haulage have changed bank and must be paid today. The room teaches that the number on an incoming call can be faked. Wrong or no answer: Agnieszka (host, row 8) says Ravinder has rung her too, knew about Ashcarr and wants his salary paid somewhere new, and the PC shows the payment sent (moved). Right answer (ringback): done after 4 s; ringback saves only the Ashcarr call money, so the Leeds payment screen still shows when the voicemail was trusted or the email let through. Graham is frozen on needs and never suspended; Gwen is suspended and walked to her post (3, 3). No mapping reads her arrival. Payment screen: when the call is decided and the learner has let the £18,400 go (trusted the voicemail, or caught it but let the email through: the cases of done_trusted_bark and done_missed_email_bark), the last two host mappings (chg_ca07_out_wire_sent, chg_ca07_out_wire_sent_email, one per case because the safe condition evaluator has no ||) fire on kit_ca07_done, so the screen lands with the closing bark, and set kit_ca07_wire_sent, which reveals kit_ca07_payment_screen, a printed text_file (existing text-file reader and sprite) with a payment confirmation from the invented Calderpay Business (PayMate is a real payments firm, BrightPay a real payroll firm, so neither is used). Appended last: the server keys the host list by index.",
       "globals": {
         "kit_ca07_there": false,
         "kit_ca07_asked": false,
         "kit_ca07_moved": false,
         "kit_ca07_done": false,
-        "kit_ca07_call_choice": ""
+        "kit_ca07_call_choice": "",
+        "kit_ca07_vm_caught": false,
+        "kit_ca07_vm_trusted": false,
+        "kit_ca07_wire_sent": false
       },
+      "messageGlobals": { "e7_vm_ravinder_cloned": "kit_ca07_vm_caught" },
       "objects": [
         {
           "type": "pc",
@@ -513,6 +554,23 @@
             "x": 1.21875,
             "y": 7.125
           }
+        },
+        {
+          "type": "text_file",
+          "id": "kit_ca07_payment_screen",
+          "name": "Calderpay: payment confirmation",
+          "sprite": "text_file",
+          "takeable": false,
+          "interactable": true,
+          "readable": true,
+          "revealOnGlobal": "kit_ca07_wire_sent",
+          "position": {
+            "x": 4.5,
+            "y": 7.125,
+            "elevation": 26.6
+          },
+          "observations": "A printed payment confirmation from the finance inbox.",
+          "text": "CALDERPAY BUSINESS\nPayment sent\n\nTo: Leeds site agent (new payee, added today)\nAmount: £18,400.00\nReference: Leeds site deposit\nSent: 15:47 today\nSent by: Finance inbox\nApproved by: no second approver\n\nThis payment has left the account. It can't be cancelled from here."
         }
       ],
       "timers": [
@@ -548,10 +606,95 @@
         {
           "_kitKey": "chg_ca07_call_choice",
           "eventPattern": "global_variable_changed:kit_ca07_call_choice",
-          "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca07_done",
+          "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_call_choice !== 'ringback'",
           "onceOnly": true,
           "delayMs": 8000,
+          "whenPerceivable": true,
           "bark": "Ravinder's rung me too, Graham. He knew about Ashcarr, and wants his salary paid somewhere new."
+        },
+        {
+          "_kitKey": "step_away_unlock_hear_ca07_call",
+          "eventPattern": "episode_step_away",
+          "condition": "globalVars.kit_defend_done === true",
+          "onceOnly": true,
+          "unlockAim": "hear_the_call_aim",
+          "unlockTask": "hear_ca07_call"
+        },
+        {
+          "_kitKey": "chg_ca07_done_complete_hear_ca07_call",
+          "eventPattern": "global_variable_changed:kit_ca07_done",
+          "condition": "value === true && globalVars.{out} === true && globalVars.kit_ca07_call_choice !== ''",
+          "onceOnly": true,
+          "completeTask": "hear_ca07_call"
+        },
+        {
+          "_kitKey": "state_debrief_skip_hear_ca07_call",
+          "eventPattern": "global_variable_changed:episode_e7_voice_ceo_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca07_done !== true",
+          "onceOnly": true,
+          "skipTask": "hear_ca07_call"
+        },
+        {
+          "_kitKey": "state_debrief_skip_hear_ca07_call_unheard",
+          "eventPattern": "global_variable_changed:episode_e7_voice_ceo_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca07_done === true && globalVars.kit_ca07_call_choice === ''",
+          "onceOnly": true,
+          "skipTask": "hear_ca07_call"
+        },
+        {
+          "_kitKey": "vm_trusted_set",
+          "eventPattern": "global_variable_changed:episode_e7_voice_ceo_defend_complete",
+          "condition": "value === true && globalVars.kit_ca07_vm_caught !== true && globalVars.kit_ca07_out !== true",
+          "onceOnly": true,
+          "setGlobal": { "kit_ca07_vm_trusted": true }
+        },
+        {
+          "_kitKey": "vm_trusted_clear",
+          "eventPattern": "global_variable_changed:kit_ca07_vm_caught",
+          "condition": "value === true",
+          "onceOnly": true,
+          "setGlobal": { "kit_ca07_vm_trusted": false }
+        },
+        {
+          "_kitKey": "done_trusted_bark",
+          "eventPattern": "global_variable_changed:kit_ca07_done",
+          "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== '' && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
+          "onceOnly": true,
+          "delayMs": 2500,
+          "whenPerceivable": true,
+          "bark": "That was the bank. They can't get the Leeds deposit back. Eighteen thousand four hundred, moved on within the hour."
+        },
+        {
+          "_kitKey": "done_caught_bark",
+          "eventPattern": "global_variable_changed:kit_ca07_done",
+          "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== '' && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true",
+          "onceOnly": true,
+          "delayMs": 2500,
+          "whenPerceivable": true,
+          "bark": "IT reached Ravinder on the train. He never left that voicemail, so the Leeds deposit didn't go."
+        },
+        {
+          "_kitKey": "done_missed_email_bark",
+          "eventPattern": "global_variable_changed:kit_ca07_done",
+          "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== '' && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught !== true",
+          "onceOnly": true,
+          "delayMs": 2500,
+          "whenPerceivable": true,
+          "bark": "IT reached Ravinder on the train. He never left that voicemail. The email asking for the same money got through, though, so the £18,400 went out and the bank is trying to pull it back."
+        },
+        {
+          "_kitKey": "chg_ca07_out_wire_sent",
+          "eventPattern": "global_variable_changed:kit_ca07_done",
+          "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
+          "onceOnly": true,
+          "setGlobal": { "kit_ca07_wire_sent": true }
+        },
+        {
+          "_kitKey": "chg_ca07_out_wire_sent_email",
+          "eventPattern": "global_variable_changed:kit_ca07_done",
+          "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught !== true",
+          "onceOnly": true,
+          "setGlobal": { "kit_ca07_wire_sent": true }
         }
       ],
       "staff": {
@@ -614,7 +757,7 @@
             {
               "_kitKey": "chg_out",
               "eventPattern": "global_variable_changed:{out}",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted !== true && globalVars.kit_ca07_call_choice === ''",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Ravinder's on the line, from his mobile."
@@ -622,7 +765,7 @@
             {
               "_kitKey": "chg_ca07_there_knot_ca07_call",
               "eventPattern": "global_variable_changed:kit_ca07_there",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_call_choice === ''",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
@@ -631,7 +774,7 @@
             {
               "_kitKey": "chg_ca07_there_sets_ca07_asked",
               "eventPattern": "global_variable_changed:kit_ca07_there",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "setGlobal": {
@@ -650,9 +793,10 @@
             {
               "_kitKey": "chg_ca07_call_choice_sets_ca07_moved",
               "eventPattern": "global_variable_changed:kit_ca07_call_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && !globalVars.kit_ca07_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== 'ringback'",
               "onceOnly": true,
               "delayMs": 8000,
+              "fireDuringMinigame": true,
               "setGlobal": {
                 "kit_ca07_moved": true
               }
@@ -663,6 +807,7 @@
               "condition": "value === 'ringback' && globalVars.kit_ca07_out === true && !globalVars.kit_ca07_done",
               "onceOnly": true,
               "delayMs": 4000,
+              "fireDuringMinigame": true,
               "setGlobal": {
                 "kit_ca07_done": true
               }
@@ -673,6 +818,7 @@
               "condition": "value === true && globalVars.kit_ca07_out === true",
               "onceOnly": true,
               "delayMs": 5000,
+              "fireDuringMinigame": true,
               "setGlobal": {
                 "kit_ca07_done": true
               }
@@ -684,6 +830,33 @@
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca07_call_choice": "silent"
+              }
+            },
+            {
+              "_kitKey": "chg_out_trusted",
+              "eventPattern": "global_variable_changed:{out}",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true && globalVars.kit_ca07_call_choice === ''",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Ravinder's on the line, from his mobile. He says the Leeds deposit came through, and now he wants another payment made."
+            },
+            {
+              "_kitKey": "chg_ca07_there_knot_ca07_call_trusted",
+              "eventPattern": "global_variable_changed:kit_ca07_there",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted === true",
+              "onceOnly": true,
+              "delayMs": 9000,
+              "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
+              "targetKnot": "ca07_call"
+            },
+            {
+              "_kitKey": "chg_ca07_there_sets_ca07_asked_trusted",
+              "eventPattern": "global_variable_changed:kit_ca07_there",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted === true",
+              "onceOnly": true,
+              "delayMs": 9000,
+              "setGlobal": {
+                "kit_ca07_asked": true
               }
             }
           ]

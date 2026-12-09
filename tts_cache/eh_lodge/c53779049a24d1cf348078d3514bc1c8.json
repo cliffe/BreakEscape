@@ -1,0 +1,13 @@
+{
+  "key": "c53779049a24d1cf348078d3514bc1c8",
+  "npc": "narrator",
+  "text": "He tilted the laptop toward you: the forum's admin page, signed in as DeepOne.",
+  "voice": "Charon",
+  "style": "The handler, recounting it later. A deep, low-octave, deadpan American voice, telling events after the fact: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T20:53:02Z"
+}

@@ -186,9 +186,18 @@ test('alignToEnvelope: an "a" opens wide only on a loud peak', () => {
 test('alignToEnvelope on a real TTS line: pauses land on silences', async () => {
     const fx = JSON.parse(readFileSync(join(here, 'fixtures/bernie_line_envelope.json'), 'utf8'));
     const env = fx.envelope;
-    const t0 = performance.now();
-    const tl = alignToEnvelope(fx.text, env, fx.frameMs);
-    assert.ok(performance.now() - t0 < 500, 'fast enough to run per line');
+    // Perf guard that tolerates a loaded host: best of 5 runs against a 500 ms budget scaled by
+    // how slow a fixed CPU spin is right now (same approach as fingerprint-generator.test.mjs).
+    const spin = () => { const s = performance.now(); let x = 1; for (let i = 0; i < 3e6; i++) x = (x * 1664525 + 1013904223) >>> 0; return performance.now() - s; };
+    let tl, best = Infinity, calib = Infinity;
+    for (let r = 0; r < 5; r++) {
+        calib = Math.min(calib, spin());
+        const t0 = performance.now();
+        tl = alignToEnvelope(fx.text, env, fx.frameMs);
+        best = Math.min(best, performance.now() - t0);
+    }
+    const budget = 500 * Math.max(1, calib / 10);
+    assert.ok(best < budget, `fast enough to run per line: best ${best.toFixed(1)} ms, budget ${budget.toFixed(0)} ms`);
     const peak = Math.max(...env);
     // Silences of 100 ms or more are pauses; shorter dips are consonant closures inside words
     const quiet = env.map(v => v < 0.02 * peak);

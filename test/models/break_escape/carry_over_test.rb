@@ -90,6 +90,7 @@ module BreakEscape
       assert_equal concluded_at.to_i, game.mission_concluded_at.to_i
       assert_equal completed_at.to_i, game.completed_at.to_i
       assert_equal score, game.score
+      assert_equal false, game.player_state[Game::RUN_RESTARTED_KEY], 'the credits close the restart'
     end
 
     test 'the refresh is skipped when the story globals the ending needs are not set, and the credits still roll' do
@@ -337,7 +338,7 @@ module BreakEscape
     test 'a task onComplete.setGlobal does not write an imported name' do
       finish(source_game, 'assets_seized' => true)
       game = reader_game
-      game.send(:apply_task_set_globals!, game.scenario_data['objectives'].first['tasks'].first)
+      game.send(:apply_task_set_globals!, game.scenario_data['objectives'].first['tasks'].first, trusted: false)
       assert_equal true, game.player_state['globalVariables']['m91_assets_seized']
       assert_equal true, game.player_state['globalVariables']['local_flag']
     end

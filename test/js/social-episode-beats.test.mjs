@@ -20,7 +20,7 @@ const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'social-episode-beats-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
-    'minigames/episode-runner/episode-runner-minigame.js', 'minigames/episode-runner/episode-model.js',
+    'minigames/episode-runner/episode-runner-minigame.js', 'minigames/pretext-prep/pretext-hint.js', 'minigames/episode-runner/episode-model.js',
     'minigames/helpers/step-stepper.js',
     'minigames/episode-runner/step-strip.js', 'minigames/episode-runner/flip-view.js',
     'utils/global-condition.js', 'minigames/episode-runner/debrief-view.js', 'minigames/episode-runner/role-swap.js', 'systems/episode-starter.js',
@@ -212,7 +212,8 @@ test('E3 model: stepAway true normalises to the single post-defend beat', () => 
     const beats = M.stepAwayBeats(legacyEpisode());
     assert.deepEqual(beats, [{
         id: 'found_stick', after: 'defend', event: 'episode_step_away', readyGlobal: 'kit_defend_done', doneGlobal: null,
-        pickedKey: 'stepAwayPicked', strings: 'stepAway', facilitated: true, resumeOnDone: false, role: 'practice'
+        pickedKey: 'stepAwayPicked', strings: 'stepAway', facilitated: true, resumeOnDone: false, role: 'practice',
+        resumeGraceMs: null, resumeAfterGlobal: null, outcomeGlobal: null, holdDebrief: false
     }]);
     assert.equal(M.stepAwayOn(legacyEpisode()), true);
     assert.equal(M.postDefendBeat(legacyEpisode()).id, 'found_stick');
@@ -536,6 +537,91 @@ test('E3 watcher: a chat that opens during the grace restarts it', async () => {
     tick(1000);
     await new Promise((r) => setTimeout(r, 0));
     assert.equal(calls.returns, 1);
+});
+
+// ── E1b: per-beat resumeGraceMs / resumeAfterGlobal ─────────────────────────
+
+const midWith = (extra) => listEpisode({ stepAways: [{ ...MID, ...extra }, { ...POST }] });
+
+test('E1b model: resumeGraceMs is clamped to 2000..20000, a non-number is ignored, absent fields are null', () => {
+    const get = (extra) => M.stepAwayBeats(midWith(extra)).find((b) => b.id === 'red_stick');
+    assert.equal(get({}).resumeGraceMs, null);
+    assert.equal(get({}).resumeAfterGlobal, null);
+    assert.equal(get({ resumeGraceMs: 9000 }).resumeGraceMs, 9000);
+    assert.equal(get({ resumeGraceMs: 100 }).resumeGraceMs, 2000);
+    assert.equal(get({ resumeGraceMs: 99999 }).resumeGraceMs, 20000);
+    assert.equal(get({ resumeGraceMs: '9000' }).resumeGraceMs, null);
+    assert.equal(get({ resumeAfterGlobal: 'note_read' }).resumeAfterGlobal, 'note_read');
+    assert.equal(get({ resumeAfterGlobal: 7 }).resumeAfterGlobal, null);
+});
+
+test('E1b watcher: a beat with resumeGraceMs 9000 holds the kiosk for 9 s, not 4', async () => {
+    const ep = midWith({ resumeGraceMs: 9000 });
+    finishMistake(ep, { drop_done: false });
+    click('.epr-look-up');
+    window.gameState.globalVariables.drop_done = true;
+    tick();                       // starts the grace
+    tick(4000); tick(4000);       // 8 s: the old 4 s grace would have fired
+    assert.equal(calls.returns, 0, 'still waiting at 8 s');
+    assert.equal(cur(), null, 'the kiosk has not returned');
+    tick(1000);                   // 9 s
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(calls.returns, 1);
+    assert.equal(scene(), 'episode-runner');
+});
+
+test('E1b watcher: resumeAfterGlobal holds the return until it is true, then the grace runs from there', async () => {
+    const ep = midWith({ resumeAfterGlobal: 'note_read' });
+    finishMistake(ep, { drop_done: false, note_read: false });
+    click('.epr-look-up');
+    window.gameState.globalVariables.drop_done = true;
+    tick(); tick(6000); tick(6000);
+    assert.equal(calls.returns, 0, 'done is true but the note is unread');
+    window.gameState.globalVariables.note_read = true;
+    tick();                       // grace starts now
+    tick(3000);
+    assert.equal(calls.returns, 0);
+    tick(1000);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(calls.returns, 1);
+});
+
+test('E1b watcher: resumeAfterGlobal flipping back to false during the grace resets the grace', async () => {
+    const ep = midWith({ resumeGraceMs: 5000, resumeAfterGlobal: 'note_read' });
+    finishMistake(ep, { drop_done: false, note_read: false });
+    click('.epr-look-up');
+    window.gameState.globalVariables.drop_done = true;
+    window.gameState.globalVariables.note_read = true;
+    tick();                       // grace starts
+    tick(4000);                   // 4 s of 5 s
+    window.gameState.globalVariables.note_read = false;
+    tick();                       // held again: the grace is dropped
+    tick(4000); tick(4000);       // 8 s more: well past the old deadline
+    assert.equal(calls.returns, 0, 'held while the after-global is false');
+    window.gameState.globalVariables.note_read = true;
+    tick();                       // a fresh grace starts here
+    tick(4000);
+    assert.equal(calls.returns, 0, 'the earlier 4 s do not count');
+    tick(1000);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(calls.returns, 1);
+});
+
+test('E1b reload: the watcher restarted from saved state keeps the beat\'s grace and hold', async () => {
+    const ep = midWith({ resumeGraceMs: 7000, resumeAfterGlobal: 'note_read' });
+    setup(ep, { drop_done: true, note_read: false },
+        { v: 1, done: ['brief', 'osint'], stage: 'mistake', worldBeatPicked: true, worldBeatPickedVia: 'lookup' });
+    const { watchStepAway } = await load('minigames/episode-runner/episode-runner-minigame.js');
+    const beat = await startStepAwayWatchFromState(window, (opts) => watchStepAway({ ...opts, schedule: deps.schedule, clearScheduled: deps.clearScheduled, now: deps.now }));
+    assert.equal(beat.resumeGraceMs, 7000);
+    tick(); tick(8000);
+    assert.equal(cur(), null, 'held by resumeAfterGlobal');
+    window.gameState.globalVariables.note_read = true;
+    tick(); tick(6000);
+    assert.equal(cur(), null, 'still inside 7 s');
+    tick(1000);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(scene(), 'episode-runner');
 });
 
 test('E3 watcher: another open of the runner stops it and clears the spot with no move', () => {
@@ -1017,4 +1103,181 @@ test('slice 1: Ring again / Carry on is a different panel and keeps its words', 
 
 test('E3: no console errors across the cases', () => {
     assert.deepEqual(errors, []);
+});
+
+// ── the debrief hold (ca07 R1205): a manual reopen never skips the post-defend scene ────
+
+// The hold is opt-in per beat (holdDebrief: true; ca07 sets it, ca16 does not).
+const holdEpisode = () => {
+    const ep = twinResumeEpisode();
+    ep.stepAways = [{ ...ep.stepAways[0], holdDebrief: true }];
+    return ep;
+};
+
+const HELD_STATE = (via) => ({ v: 1, done: ['brief', 'defend'], stage: 'debrief', stepAwayPicked: true, stepAwayPickedVia: via });
+
+test('debrief hold: a reopen after Look up shows the waiting card, not the debrief, until the done global lands', () => {
+    const ep = holdEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('lookup'));
+    open(ep);
+    assert.equal(scene(), 'episode-runner');
+    assert.equal(epState().stage, 'debrief');
+    assert.ok(q('.epr-debrief-hold'), 'the waiting card is up');
+    assert.equal(q('.stub-finish'), null, 'no debrief controls');
+    assert.equal(calls.debrief.length, 0, 'the debrief did not render');
+});
+
+test('debrief hold: once the done global is set, a reopen renders the debrief', () => {
+    const ep = holdEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: true }, HELD_STATE('lookup'));
+    open(ep);
+    assert.equal(q('.epr-debrief-hold'), null, 'no waiting card');
+    assert.equal(calls.debrief.length, 1, 'the debrief rendered');
+    assert.ok(q('.stub-finish'));
+});
+
+test('debrief hold: the open waiting card turns into the debrief when the done global lands', () => {
+    const ep = holdEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('lookup'));
+    open(ep);
+    assert.ok(q('.epr-debrief-hold'));
+    window.gameState.globalVariables.kit_ca16_done = true;
+    window.eventDispatcher.emit('global_variable_changed:kit_ca16_done', { name: 'kit_ca16_done', value: true });
+    assert.equal(q('.epr-debrief-hold'), null);
+    assert.equal(calls.debrief.length, 1, 'the debrief rendered');
+});
+
+test('debrief hold opt-in: a ca16-shaped beat (no holdDebrief) is never held; a reopen after Look up shows the debrief', () => {
+    assert.equal(M.stepAwayBeats(twinResumeEpisode())[0].holdDebrief, false);
+    assert.equal(M.stepAwayBeats(holdEpisode())[0].holdDebrief, true);
+    assert.equal(M.stepAwayBeats({ ...twinResumeEpisode(), stepAways: [{ ...POST_RESUME, holdDebrief: 'yes' }] })[0].holdDebrief, false, 'only true opts in');
+    const ep = twinResumeEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('lookup'));
+    open(ep);
+    assert.equal(q('.epr-debrief-hold'), null, 'no waiting card');
+    assert.equal(calls.debrief.length, 1, 'the debrief rendered, as before the hold existed');
+});
+
+test('debrief hold opt-in: the ca16-shaped step-away card (before Look up) is the normal card with Look up and Carry on', () => {
+    const ep = twinResumeEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false }, structuredClone(TWIN_AT_DEFEND));
+    open(ep);
+    click('.epr-launch');
+    cur().gameResult = { setId: 'fixture_inbox', percent: 50, reportRate: 0.5, verifyCount: 0, answers: ANSWERS.map((a) => ({ ...a })) };
+    cur().complete(true);
+    assert.ok(q('.epr-look-up'), 'Look up is offered');
+    assert.ok(q('.epr-carry-on'), 'the skip button is offered');
+    assert.equal(q('.epr-debrief-hold'), null);
+});
+
+test('debrief hold way out: the card has an "I\'m done out there" button; it lifts the hold, writes the done global and shows the debrief', () => {
+    const ep = holdEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('lookup'));
+    open(ep);
+    assert.ok(q('.epr-debrief-hold'));
+    const btn = q('.epr-debrief-hold .epr-carry-on') || q('.epr-carry-on');
+    assert.ok(btn, 'the way-out button is on the card');
+    assert.equal(btn.textContent, "I'm done out there");
+    assert.equal(calls.debrief.length, 0);
+    btn.click();
+    assert.equal(q('.epr-debrief-hold'), null, 'the hold is lifted');
+    assert.equal(calls.debrief.length, 1, 'the debrief rendered');
+    assert.deepEqual(calls.writes.filter(([n]) => n === 'kit_ca16_done'), [['kit_ca16_done', true]]);
+    assert.equal(stored('e1_fixture_defend').stepAwayPickedVia, 'carry');
+});
+
+test('debrief hold way out: stepAwayBack renames the button; the default text names a button that exists', () => {
+    const ep = holdEpisode();
+    ep.strings = { ...ep.strings, stepAwayBack: 'Back to the kiosk' };
+    delete ep.strings.stepAwayWaiting;
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('lookup'));
+    open(ep);
+    assert.equal(q('.epr-carry-on').textContent, 'Back to the kiosk');
+    const plain = holdEpisode();
+    setup(plain, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('lookup'));
+    open(plain);
+    const text = q('.epr-debrief-hold .epr-text')?.textContent || q('.epr-text').textContent;
+    assert.match(text, /I'm done out there/);
+    assert.doesNotMatch(text, /Still out there/, 'the hold card has its own default, not the generic waiting line');
+    assert.ok(q('.epr-carry-on'), 'so the button it names is there');
+});
+
+test('debrief hold control: "Straight to the debrief" (Carry on) is not held', () => {
+    const ep = holdEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('carry'));
+    open(ep);
+    assert.equal(q('.epr-debrief-hold'), null, 'a carry never holds');
+    assert.equal(calls.debrief.length, 1, 'the debrief rendered with the done global still false');
+});
+
+// ── the outcome-aware waiting card (ca07 R1205 item 4): opt-in beat.outcomeGlobal ────
+
+const OUTCOME_COPY = 'The payment has gone through. The kiosk will bring you back for the debrief.';
+const outcomeEpisode = (withOutcome = true) => {
+    const ep = holdEpisode();
+    ep.strings = { ...ep.strings, stepAwayWaiting: 'The call is still playing out.', stepAwayWaitingOutcome: OUTCOME_COPY };
+    if (withOutcome) ep.stepAways = [{ ...ep.stepAways[0], outcomeGlobal: 'kit_ca16_moved' }];
+    return ep;
+};
+const setGlobal = (name, value) => {
+    window.gameState.globalVariables[name] = value;
+    window.eventDispatcher.emit(`global_variable_changed:${name}`, { name, value });
+};
+
+test('outcome hold: the model carries outcomeGlobal (null when absent)', () => {
+    assert.equal(M.stepAwayBeats(outcomeEpisode())[0].outcomeGlobal, 'kit_ca16_moved');
+    assert.equal(M.stepAwayBeats(holdEpisode())[0].outcomeGlobal, null);
+});
+
+test('outcome hold: the open waiting card swaps to the outcome line, then releases to the debrief on done', () => {
+    const ep = outcomeEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false, kit_ca16_moved: false }, HELD_STATE('lookup'));
+    open(ep);
+    assert.equal(q('.epr-text').textContent, 'The call is still playing out.', 'generic line before the outcome');
+    setGlobal('kit_ca16_moved', true);
+    assert.ok(q('.epr-debrief-hold'), 'still the waiting card');
+    assert.equal(q('.epr-text').textContent, OUTCOME_COPY, 'now the outcome line');
+    assert.equal(calls.debrief.length, 0, 'no debrief yet');
+    setGlobal('kit_ca16_done', true);
+    assert.equal(q('.epr-debrief-hold'), null);
+    assert.equal(calls.debrief.length, 1, 'released to the debrief');
+});
+
+test('outcome hold: a reopen after the outcome shows the outcome line straight away; done without an outcome still releases', () => {
+    const ep = outcomeEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false, kit_ca16_moved: true }, HELD_STATE('lookup'));
+    open(ep);
+    assert.equal(q('.epr-text').textContent, OUTCOME_COPY);
+    const ep2 = outcomeEpisode();
+    setup(ep2, { kit_defend_done: true, kit_ca16_done: false, kit_ca16_moved: false }, HELD_STATE('lookup'));
+    open(ep2);
+    setGlobal('kit_ca16_done', true);
+    assert.equal(calls.debrief.length, 1, 'the ringback path (done with no outcome) releases');
+});
+
+test('outcome hold control: a beat without outcomeGlobal keeps the generic line and ignores the outcome string', () => {
+    const ep = outcomeEpisode(false);
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false, kit_ca16_moved: false }, HELD_STATE('lookup'));
+    open(ep);
+    setGlobal('kit_ca16_moved', true);
+    assert.equal(q('.epr-text').textContent, 'The call is still playing out.');
+    setGlobal('kit_ca16_done', true);
+    assert.equal(calls.debrief.length, 1);
+});
+
+// R1205 ca16 persona: "reopening the kiosk mid-desk then closing it ended the beat" (game 16838) could not be
+// reproduced. Only the player's I'm done or the scenario's own timers write the done global; a reopen and a
+// close from the waiting panel must not, and a second reopen must show the same waiting panel again.
+test('R1205 mid-beat reopen: opening and closing the waiting panel (twice) writes no done global and keeps the beat live', () => {
+    lookUp();
+    calls.writes.length = 0;
+    open(listEpisode());
+    assert.deepEqual(epState().beatPanel, { id: 'red_stick', mode: 'waiting' });
+    FW.forceCloseMinigame();
+    open(listEpisode());
+    assert.deepEqual(epState().beatPanel, { id: 'red_stick', mode: 'waiting' }, 'still waiting on the second reopen');
+    FW.forceCloseMinigame();
+    assert.equal(calls.writes.filter(([n]) => n === 'drop_done').length, 0, 'no done global written by a reopen and close');
+    assert.notEqual(window.gameState.globalVariables.drop_done, true);
+    assert.equal(stored().worldBeatPickedVia, 'lookup', 'still marked as looked up, not resumed');
 });

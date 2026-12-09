@@ -701,7 +701,7 @@ Forensics are ten minutes out. Anything you want, take it now.
 ```
 
 - **The call-in task completes on the "[Bring me in.]" reply**, before the confirm choice. The ending check lists every optional objective still open, so a task that waited for the confirm would always be listed as unfinished.
-- **`#ending_check` goes inside the confirm choice's brackets.** The engine asks before the choice is taken. "End the mission now" takes it. "Keep going" leaves the call on the same choices, so the player can hang up and carry on, and the debrief global is never set. Never put `#ending_check` on a line or after the brackets in a call. "Keep going" would then drop every line and tag of the reply, and the call would hang up 2 s later with nothing said.
+- **`#ending_check` goes inside the confirm choice's brackets.** The engine asks before the choice is taken. "End the mission now" takes it. "Keep going" takes nothing: the call hangs up and the phone closes, so the player is back in the room, and the debrief global is never set. The hub's sticky choice rings the call again next time. Never put `#ending_check` on a line or after the brackets in a call. "Keep going" would then drop every line and tag of the reply, and the call would hang up 2 s later with nothing said.
 
 Put the hand-off line after the choice, so the player hears it before the scene opens. A bring-in is two to four NPC lines, then the hand-off. It never reviews the mission ("Let's go over what happened" belongs to the debrief). Each mission's bring-in has its own opening, its own reply to "[Bring me in.]", its own "Not yet" reply and its own last line, tied to that mission's story.
 
@@ -942,15 +942,28 @@ VAR quest_complete = false
 -> hub
 ```
 
+## Story goals
+
+Every mission's dialogue is judged against these:
+
+- **Agency.** The player makes real choices that change what happens, not just how a line is worded (see "Making Choices Matter").
+- **Each interaction tells the next part of the story.** After every conversation the player knows something new, has a new lead or lever, or sees the situation get worse. They should want to keep going and feel the story moving.
+- **Stakes are high and felt.** Characters act as if the clock is running. Remind the player of the stakes through what people say and do, not by restating figures.
+- **Natural people.** Urgency, briskness, and casual or formal speech come from who the character is and what is happening to them right now. A night nurse in a crisis talks differently from a director in a briefing room.
+- **Good pace.** No conversation stalls the story. Background characters get to the point.
+- **Short or deep, the player's choice.** The player can leave any conversation after a few lines and still have what they need to move on, or stay and dig deeper. Put the essential lines first and the optional depth in the hub.
+- **Every NPC has a purpose the player can see.** An NPC who is not on the plot path gives a task, a lever, a clue or colour that pays off, and makes that clear quickly. A player who has talked to everyone in a room should know what they are meant to be doing.
+
 ## Concision
 
-Conversations should be quick, entertain, immerse and tell the story, then get out of the way. Most lines are fine; the failure is a line that speaks a lot and says little. Write each line tight the first time, so review has little to cut (the `npc-dialog-review` skill, check 2l, applies these as P1 to P13).
+Conversations should be quick, entertain, immerse and tell the story, then get out of the way. Most lines are fine; the failure is a line that speaks a lot and says little. Write each line tight the first time, so review has little to cut (the `npc-dialog-review` skill, check 2l, applies these as P1 to P14).
 
 - **One thought, one sentence.** Three short sentences saying one thing become one. Not "So. Here we are. You've heard my reasoning. You've seen the evidence." but "You've heard my reasoning. Your call."
 - **One well-made sentence, not stubs.** Don't break one instruction or list into fragments with full stops ("A different password for every account. Kept in a manager. And deny anything you didn't start."). Write it as one sentence a person would say. Short sentences are fine when each makes a different point. Read it aloud: if you wouldn't pause at a full stop, join the sentences.
 - **Don't announce.** Skip "It comes down to three habits." and "do the same thing every time:". Say the habits.
 - **No tails.** Don't end on a softener, a sum-up or directions the screen already gives ("so have a read before you go").
 - **Speech punctuation.** No semicolons, dashes or list colons in spoken lines; use a full stop, a comma or "and".
+- **Say it plainly, no riddles.** People don't talk in teasers. Each line carries its own meaning: no line whose point only arrives later ("That's the easy half, and it's the half everyone plans for"), no metaphor in place of an instruction ("it's a confession if anyone sees you do it" means "if staff see you pick a lock, your cover's gone"), and no quotable button on the end of every line. Voice comes from word choice and attitude, not withheld meaning.
 - **Start at the point.** No "Look, here's the thing", "Wait. I want to be sure I've read this right." before a plain statement.
 - **Do not retell.** Before writing a fact, check whether the player already has it (briefing, objective, item, another NPC, an earlier knot). If so, give a nod ("the projections") or say nothing. Tell each fact once, in the best place.
 - **Stop when it lands.** Do not explain a joke, a clue or a feeling, and do not close with a moral ("Not every agent would have cared").

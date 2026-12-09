@@ -29,6 +29,7 @@ VAR observed_stranger = false
 VAR asked_about_reeves_hours = false
 VAR gave_key = false
 VAR was_honest = false
+VAR reeves_told_all = false
 // Pass 4 dialogue: a re-talk re-navigates to hub, so the hub carries the return
 // greeting and the cover-burn phone call. hub_quiet skips it once after a reply or
 // a goodbye; met_after_burn stops the phone call replaying for a player who first
@@ -46,6 +47,11 @@ VAR bernie_key_withheld = false // Synced: set at the refusal in offer_key
 VAR bernie_gave_key = false // Synced: set when the key changes hands
 VAR has_countersigned_badge = false // Synced: the player has picked up Kim's countersigned badge
 VAR it_door_open = false // Synced: the IT door has been opened (any route)
+VAR ransom_decision_made = false // Synced scenario global
+VAR ward_recovering = false // Synced scenario global
+VAR paid_ransom = false // Synced scenario global
+VAR ghost_keys_used = false // Synced scenario global
+VAR bernie_said_decision = false
 
 // ===========================================
 // ENTRY
@@ -100,11 +106,11 @@ Bernie Nwosu: I've had the police, two journalists, and a man from head office a
 
 Bernie Nwosu: Which is encrypted. Along with the incident.
 
-Bernie Nwosu: The cardiac ward's monitoring is down. Nobody's watching those hearts but us.
+Bernie Nwosu: Ward 3's monitoring is down. The nurses are watching those patients by hand.
 
 Bernie Nwosu: So. Security consultant. Convince me.
 
-* [Dr. Kim called for emergency incident response at one this morning. Check your log.]
+* [Dr Kim asked for an emergency security consultant just after three. Check your log.]
     ~ was_honest = true
     ~ bernie_influence += 2
     # influence_increased
@@ -133,11 +139,11 @@ Bernie Nwosu: So. Security consultant. Convince me.
 === route_demand ===
 Bernie Nwosu: And you are?
 
-Bernie Nwosu: Forty-seven people upstairs on generators, and I've no way of checking who anybody is tonight.
+Bernie Nwosu: People upstairs on generators, and I've no way of checking who anybody is tonight.
 
 Bernie Nwosu: So "I need Dr. Kim" isn't a sentence. It's the start of one.
 
-* [Emergency security consultant. She called me in at one this morning.]
+* [Emergency security consultant. She called me in just after three.]
     ~ was_honest = true
     ~ bernie_influence += 2
     # influence_increased
@@ -224,8 +230,6 @@ Narrator: She writes you into the log by hand, pressing hard.
 
 Bernie Nwosu: You're in the book. And no, I can't give you a badge that does anything.
 
-Bernie Nwosu: So Estates dumped every mechanical override on my hook and made it my problem.
-
 {bernie_influence <= 0 and not met_after_burn:
     ~ bernie_key_withheld = true
     #set_global:bernie_key_withheld:true
@@ -241,10 +245,16 @@ Bernie Nwosu: IT's off the handover room. Through Ward Three, along the link and
 Bernie Nwosu: Gary's in there. He's not come out since half ten, so knock properly.
 
 {bernie_key_withheld:
+    Bernie Nwosu: Offline keys are in the Ward Three store. Ask Sister Doyle.
+    #set_global:escrow_safe_known:true
     Bernie Nwosu: That's all you get from me.
     Bernie Nwosu: The keys stay on my hook. You can knock all you like.
     Narrator: She goes back to her clipboard as if you've already left.
 - else:
+    Bernie Nwosu: On your way through Ward Three, look in the ward store. The hospital's offline decryption keys are in the safe there.
+    Bernie Nwosu: Gary's been on at Estates about it for years.
+    Bernie Nwosu: Sister Doyle runs that ward and knows the store. She's been on her feet since midnight, so ask how her ward's doing before you ask her for anything.
+    #set_global:escrow_safe_known:true
     {was_honest:
         ~ bernie_influence += 2
         ~ bernie_trusts_player = true
@@ -304,7 +314,7 @@ Bernie Nwosu: That was security control. Somebody's rung them from an internal l
 ~ asked_about_reeves_hours = true
 Bernie Nwosu: Control wouldn't say. They never do.
 
-Bernie Nwosu: But there's four internal phones on this side of the building that aren't behind a locked door tonight. Three of them are on my desk.
+Bernie Nwosu: But there's four internal phones on this side of the building still working tonight. Three of them are on my desk.
 
 Bernie Nwosu: The fourth one's in the boardroom.
 
@@ -324,7 +334,7 @@ Narrator: She doesn't hesitate. She dials, and her voice goes flat and official,
 
 ~ bernie_influence += 3
 # influence_increased
-Bernie Nwosu: Night reception, Nwosu. Logging a correction. The external consultant was booked at 01:02 on Dr Kim's authority and signed in by me personally.
+Bernie Nwosu: Night reception, Nwosu. Logging a correction. The external consultant was booked at five past three on Dr Kim's authority and signed in by me personally.
 
 Bernie Nwosu: I'm naming myself as the vouching officer. Yes. Put it against my name. All of it.
 
@@ -360,7 +370,7 @@ Bernie Nwosu: I signed you in. That's on the page. That's what I've got.
     -> hub
 
 + [Eleven years, and you'd rather be right on paper than right.]
-    Narrator: Her face closes.
+    Narrator: Her expression hardens.
     ~ bernie_influence -= 2
     # influence_decreased
     Bernie Nwosu: Off you go.
@@ -379,7 +389,20 @@ Bernie Nwosu: I signed you in. That's on the page. That's what I've got.
     {cover_burned and not cover_restored and not cover_burned_entry and not met_after_burn:
         -> cover_burned_entry
     }
-    Bernie Nwosu: {&Back already. What's broken now?|Go on, then.|What do you need?}
+    {
+    - ransom_decision_made and not bernie_said_decision:
+        ~ bernie_said_decision = true
+        {
+        - paid_ransom or ghost_keys_used:
+            Bernie Nwosu: Switchboard's lit up. The wards are ringing down to say their screens are back.
+        - ward_recovering:
+            Bernie Nwosu: Four more hours on paper, they're saying. I'll keep the phones going.
+        - else:
+            Bernie Nwosu: Eight more hours on paper, they're saying. I'll keep the phones going.
+        }
+    - else:
+        Bernie Nwosu: {&Back already. What's broken now?|Go on, then.|What do you need?}
+    }
 }
 + {cover_burned and not cover_restored and bernie_trusts_player} [Say that to security control. On the record, under your own name.]
     -> bernie_vouches
@@ -387,19 +410,19 @@ Bernie Nwosu: I signed you in. That's on the page. That's what I've got.
 + {cover_burned and not cover_restored and not bernie_trusts_player} [You know I'm meant to be here. Back me up.]
     -> bernie_hesitates
 
-+ {cover_burned and not asked_about_reeves_hours} [That call came off an internal line. Which phones can reach control?]
++ {cover_burned and not asked_about_reeves_hours and not insider_identified} [That call came off an internal line. Which phones can reach control?]
     -> which_extension
 
 + {not asked_situation} [How bad is it upstairs, honestly?]
     -> ask_situation
 
-+ {cover_burned and not observed_stranger} [Has anyone come through tonight who doesn't belong?]
++ {cover_burned and not observed_stranger and not insider_identified} [Has anyone come through tonight who doesn't belong?]
     -> observe_stranger
 
-+ {observed_stranger and not asked_about_reeves_hours} [This man in the plain suit. How long has he been around?]
++ {observed_stranger and not asked_about_reeves_hours and not insider_identified} [This man in the plain suit. How long has he been around?]
     -> reeves_hours
 
-+ {insider_identified} [Graham Reeves. Tell me everything you've noticed about him.]
++ {insider_identified and not reeves_told_all} [Graham Reeves. Tell me everything you've noticed about him.]
     -> reeves_confirmed
 
 + {bernie_key_withheld and not bernie_gave_key and has_countersigned_badge and not it_door_open} [Dr. Kim's signed my badge. Her extension's on it.]
@@ -414,13 +437,9 @@ Bernie Nwosu: I signed you in. That's on the page. That's what I've got.
 === ask_situation ===
 ~ asked_situation = true
 
-Bernie Nwosu: Honestly? Nobody knows anything about anybody.
-
 Bernie Nwosu: We can't tell you what you're allergic to, or what you were given at eight, or whether your mum's been moved.
 
 Bernie Nwosu: A man came in at four looking for his wife. I walked him round three wards reading names off the ends of beds.
-
-Bernie Nwosu: Forget the money. This place has forgotten everybody in it.
 
 + [How are you still standing?]
     ~ bernie_influence += 2
@@ -430,7 +449,7 @@ Bernie Nwosu: Forget the money. This place has forgotten everybody in it.
     ~ hub_quiet = true
     -> hub
 
-+ [Then let's give it its memory back.]
++ [Then let's get your systems back.]
     ~ bernie_influence += 1
     # influence_increased
     Bernie Nwosu: You say that like it's a thing a person can do.
@@ -477,21 +496,22 @@ Bernie Nwosu: Since the summer, he says.
 
 Bernie Nwosu: Eleven years I've sat at this desk. Every face through those doors, twice a night.
 
-Bernie Nwosu: I'd never once clapped eyes on that man before this started.
+Bernie Nwosu: I'd never once clapped eyes on that man before July.
+
+Bernie Nwosu: Ask Val. She's had him in her notebook for weeks.
 
 ~ hub_quiet = true
 -> hub
 
 === reeves_confirmed ===
+~ reeves_told_all = true
 Bernie Nwosu: Reeves. #delivery: very still
-
-Bernie Nwosu: Six weeks ago there was a fire drill. Half two in the morning, nothing on the board.
 
 Bernie Nwosu: He walked two men in high-vis through this lobby and said they were with facilities. I asked for names for the book.
 
-Bernie Nwosu: He said, "That's alright, Bernie, I'll sign for them." And I let him.
+Bernie Nwosu: He said, "That's alright, Bernie, they're with me." And I let him.
 
-Bernie Nwosu: He was security, I was on my own, and it was half two in the morning.
+Bernie Nwosu: He was security, and I was on my own.
 
 Bernie Nwosu: ...I let him.
 

@@ -1,0 +1,14 @@
+{
+  "key": "5a92554c5242525798a79533311b53f2",
+  "npc": "cafe_barista",
+  "text": "That your laptop over on your table, love? The screen's still lit.",
+  "delivery": "friendly, a quick heads-up across the counter",
+  "voice": "Sadachbia",
+  "style": "BeanBarrow's owner and barista, in his 50s, warm and unhurried. Speak with a consistent West Yorkshire accent with a light Ghanaian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T01:04:37Z"
+}

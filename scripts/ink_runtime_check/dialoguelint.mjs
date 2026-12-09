@@ -97,6 +97,9 @@ export function tellHits(text) {
     const before = text.slice(0, m.index).trimEnd();
     const sentenceStart = before === '' || /[.!?:"“(—-]$/.test(before);
     if (/^[A-Z]/.test(m[0]) && !sentenceStart) continue;
+    // The surname "Foster" (Danny Foster) is a name, also at the start of a sentence ("Foster's nine hospitals").
+    // Only the capitalised form passes; lowercase "foster" stays banned.
+    if (m[0] === 'Foster') continue;
     hits.push({ rule: 'banned-word', match: m[0] });
   }
   hits.push(...sentenceHits(text, PATTERN_RULES));
@@ -519,6 +522,12 @@ function choiceBody(lines, i) {
 }
 
 
+// Per-line silencer for a deliberate fixture: a trailing `// lint: ignore <rule>[, <rule>]` comment on the line.
+function lintIgnores(rawLine, rule) {
+  const m = /\/\/\s*lint:\s*ignore\s+([\w-]+(?:\s*,\s*[\w-]+)*)/i.exec(rawLine || '');
+  return !!m && m[1].split(',').map(x => x.trim().toLowerCase()).includes(rule);
+}
+
 export function structureFindings(text, { channel = 'person', names = [], home = 'start' } = {}) {
   const lines = parseInkLines(text);
   const idx = knotIndex(lines);
@@ -677,6 +686,25 @@ export function structureFindings(text, { channel = 'person', names = [], home =
     if (!onward) continue;
     F.push({ level: 'check', rule: 'ending-check-after-bracket', line: L.n, text: cleanInkText(L.t),
       note: 'Keep going cannot stop this debrief; put the tag inside the choice\'s brackets.' });
+  }
+
+  // ending-check-line-in-call: a line-level `#ending_check` (its own line, or beside a spoken line) in a
+  // knot marked `// lint: call-knot`. Keep going cannot hang up cleanly from there: the tag has run after the
+  // line printed, so the batch's text is dropped and the call stays up, and when the call later ends it
+  // reopens the thread it was placed from (M01_ENDING_R2 m4). Put the tag inside the brackets of the choice
+  // that starts the debrief: `+ [On my way. #ending_check]`, which hangs the call up and closes the phone.
+  // A text thread (no marker) is fine, so only marked knots, and only phone inks, are checked.
+  if (channel === 'phone') {
+    const callKnots = callKnotSet(lines, home);
+    for (const L of lines) {
+      if (!L.knot || !callKnots.has(L.knot)) continue;
+      if (L.kind === 'choice' || L.kind === 'comment' || L.kind === 'blank' || L.kind === 'knot') continue;
+      const code = L.t.replace(/(^|\s)\/\/.*$/, '');
+      if (!/#\s*ending_check\b/.test(code)) continue;
+      if (lintIgnores(L.t, 'ending-check-line-in-call')) continue;                // `// lint: ignore <rule>` on the line
+      F.push({ level: 'warn', rule: 'ending-check-line-in-call', line: L.n, text: cleanInkText(L.t) || L.t,
+        note: 'a line-level #ending_check in a call knot leaves the call up on Keep going and reopens the thread when it ends; put the tag inside the choice\'s brackets (`+ [On my way. #ending_check]`)' });
+    }
   }
 
   // emote-as-choice: a line starting "*word" is parsed by ink as a choice, not an emote

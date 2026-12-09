@@ -17,8 +17,9 @@ const icons = read('intel-board-deduction-icons.css');
 // the classes the text view draws, read from deduction-view.js itself so the list cannot drift (the icon-only classes live
 // in deduction-icon-view.js). The icon sheet must only touch these inside .ded-icons; .ded-root is the board's own root,
 // whose custom properties are harmless, and .ded-body is scoped with :has(> .ded-icons).
+// .ded-sr is the generic screen-reader-only utility (defined only in the icon sheet); the Deduced stamp's debrief card in deduction-view.js now uses it too, and hiding that text in both views is the intent.
 const viewSrc = readFileSync(join(root, 'public/break_escape/js/minigames/intel-board/deduction-view.js'), 'utf8');
-const SHARED = [...new Set([...viewSrc.matchAll(/\bded-[a-z][\w-]*/g)].map((m) => m[0]))].filter((n) => n !== 'ded-root' && n !== 'ded-icons' && n !== 'ded-words-on');
+const SHARED = [...new Set([...viewSrc.matchAll(/\bded-[a-z][\w-]*/g)].map((m) => m[0]))].filter((n) => n !== 'ded-root' && n !== 'ded-icons' && n !== 'ded-words-on' && n !== 'ded-sr');
 const selectors = (css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)]
   .map((m) => m[1].trim()).filter((x) => x && !x.startsWith('@') && !/^\d+%$/.test(x)).flatMap((x) => x.split(',').map((y) => y.trim()));
 
@@ -29,6 +30,10 @@ test('every icon-sheet selector that names a class the text view also draws is s
     // scoped when it also names a class only the icon view draws (any class absent from deduction-view.js, such as
     // .ded-icons, .ded-stamp or .ded-tip), or the body that holds .ded-icons
     if (sel.includes(':has(> .ded-icons)')) continue;
+    // the Deduced stamp on the debrief card is drawn by deduction-view.js in both views, so its debrief rules are meant to apply to both
+    if (/^\.ded-root \.ded-debrief \.ded-deduced/.test(sel)) continue;
+    // the clear-reasons popover's Done bar is drawn by deduction-view.js in both views, so its layout rule is meant to apply to both
+    if (/^\.ded-root \.ded-popover-actions$/.test(sel)) continue;
     assert.ok(names.some((n) => !SHARED.includes(n.slice(1))), `unscoped: ${sel}`);
   }
 });
@@ -92,3 +97,26 @@ test('the phone .ded-body padding applies only to a body that holds the icon boa
 });
 
 test.after(async () => { if (browser) await browser.close(); });
+
+test('in a real engine the icon-board popover is as wide as the card (at least 280px), not the mark cell, and sits above the next row', { skip: why || false }, async () => {
+  const html = `<!doctype html><html><head><style>${text}\n${icons}</style></head><body><div class="ded-root"><div class="ded-icons"><ul class="ded-cards ded-cards-icons" style="list-style:none;margin:0;padding:0">
+    <li class="ded-card ded-icon-row ded-card-pop" id="c1"><div class="ded-card-head">A</div><div class="ded-markcell" id="cell"><div class="ded-verdict-row"><div class="ded-radios"><button class="ded-radio">x</button></div>
+      <div class="ded-extra ded-popover" id="pop"><fieldset class="ded-reasons"><legend>Which clues clear them?</legend><label>one</label><label>two</label></fieldset><div class="ded-popover-actions"><button class="ded-btn">Done</button></div></div></div></div></li>
+    <li class="ded-card ded-icon-row" id="c2"><div class="ded-card-head">B</div><div class="ded-markcell"><button id="next">next</button></div></li></ul></div></div></body></html>`;
+  for (const [w, h] of [[1366, 768], [390, 700]]) {
+    const p = await browser.newPage({ viewport: { width: w, height: h } });
+    try {
+      await p.setContent(html);
+      const r = await p.evaluate(() => {
+        const q = (id) => document.getElementById(id).getBoundingClientRect();
+        const pop = q('pop'); const cell = q('cell'); const card = q('c1');
+        const mid = document.elementFromPoint(pop.left + pop.width / 2, pop.bottom - 3);
+        return { pop: pop.width, cell: cell.width, card: card.width, topmost: !!(mid && mid.closest('#pop')) };
+      });
+      assert.ok(r.pop > r.cell, `${w}: wider than the mark cell (${r.pop} vs ${r.cell})`);
+      assert.ok(r.pop >= Math.min(280, r.card) - 1, `${w}: at least 280px or the card (${r.pop})`);
+      assert.ok(r.pop <= r.card + 1, `${w}: not wider than the card`);
+      assert.ok(r.topmost, `${w}: sits above the following row`);
+    } finally { await p.close(); }
+  }
+});

@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -19,7 +20,7 @@ globalThis.window = { gameState: { globalVariables: {} } };
 const alerts = [];
 window.gameAlert = (msg, kind, title) => alerts.push(`${title}: ${msg}`);
 
-const { ObjectivesManager } = await import(dataUrl(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8')));
+const { ObjectivesManager } = await import(dataUrl(shimAim(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8'))));
 
 // A minimal on/off/emit dispatcher, like NPCEventDispatcher for exact names
 function dispatcher() {

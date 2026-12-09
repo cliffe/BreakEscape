@@ -1,0 +1,13 @@
+{
+  "key": "ddb3d61c5a0501e1aad6246b29c6608f",
+  "npc": "victoria_sterling",
+  "text": "Someone was always going to sell it. I keep better records.",
+  "voice": "Despina",
+  "style": "CEO and former conference speaker, late forties. Speak with a consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, low-to-mid pitch; unhurried, polished pace. Cool, precise and amused; never raises her voice, because she has never needed to.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T23:31:32Z"
+}

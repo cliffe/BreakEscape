@@ -23,6 +23,7 @@ VAR kit_ca02_done = false
     { kit_ep == "ca02": -> ca02 }
     { kit_ep == "ca09": -> ca09 }
     { kit_ep == "ca15": -> ca15 }
+    { kit_ep == "ca17": -> ca17 }
     { kit_ep == "ca20": -> ca20 }
 }
 Chidi Okeke: Now then. Drinks machine's over there if you fancy one.
@@ -37,10 +38,14 @@ Chidi Okeke: Now then. Drinks machine's over there if you fancy one.
 -> bye
 
 === ca09 ===
-{ kit_key_caught:
-    Chidi Okeke: Nice. Get everyone on a manager and a passkey and each sign-in's one person's, no more shared logins on sticky notes.
+{ kit_ca09_done:
+    { kit_key_caught:
+        Chidi Okeke: Nice. Get everyone on a manager and a passkey and each sign-in's one person's, no more shared logins on sticky notes.
+    - else:
+        Chidi Okeke: We still share a login or two on the fleet desk. Nobody could say who did what, mind.
+    }
 - else:
-    Chidi Okeke: We still share a login or two on the fleet desk. Nobody could say who did what, mind.
+    Chidi Okeke: Head's down a minute, just sorting my sign-in out. I'll give you a shout.
 }
 -> bye
 
@@ -60,6 +65,11 @@ Chidi Okeke: Now then. Drinks machine's over there if you fancy one.
 }
 -> bye
 
+=== ca17 ===
+Chidi Okeke: Cheers for getting through that lot. And I shouldn't have asked you to log in as me earlier.
+Chidi Okeke: The service desk can give you proper access to my inbox, so there's no need to pass passwords about.
+-> bye
+
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.
 === ca09_note ===
@@ -70,17 +80,24 @@ Chidi Okeke: Right, sorted. New one's on a sticky note on my screen so I don't f
 { kit_ca09_note_choice == "":
     ~ kit_ca09_note_choice = "asked"
 }
++ {not kit_ca09_note_seen} [Give me a sec, let me look at your screen first.]
+    Chidi Okeke: Aye, go on. It's there on the sign-in.
+    #exit_conversation
+    -> DONE
 + {kit_ca09_note_seen} [I'd take that note down. Anyone passing can read it.]
+    { kit_ca09_note_choice != "asked": -> ca09_note }
     ~ kit_ca09_note_choice = "mention"
     Chidi Okeke: Fair point, that. I'll have it down and ask Nilesh about a password manager.
     #exit_conversation
     -> DONE
 + [Sounds sorted. At least you won't forget it now.]
+    { kit_ca09_note_choice != "asked": -> ca09_note }
     ~ kit_ca09_note_choice = "fine"
     Chidi Okeke: Grand, that. Back to it, then.
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca09_note_choice != "asked": -> ca09_note }
     ~ kit_ca09_note_choice = "silent"
     #exit_conversation
     -> DONE
@@ -94,21 +111,24 @@ Chidi Okeke: Right, sorted. New one's on a sticky note on my screen so I don't f
 { kit_ca02_cv_choice == "report" || kit_ca02_cv_choice == "enable" || kit_ca02_cv_choice == "silent" || kit_ca02_done:
     -> ca02
 }
-Chidi Okeke: Microsoft's blocked it. He's sent steps to get round it. Do I?
+Chidi Okeke: Microsoft's blocked it. The email says how to get round it. Do I?
 { kit_ca02_cv_choice == "":
     ~ kit_ca02_cv_choice = "asked"
 }
-+ [Report it and tell Fatima. A real CV opens without that.]
++ [Report it and tell Fatima.]
+    { kit_ca02_cv_choice != "asked": -> ca02_cv }
     ~ kit_ca02_cv_choice = "report"
     Chidi Okeke: Right. Reported it, and I'll give Fatima a shout.
     #exit_conversation
     -> DONE
 + [Follow his steps. It's only a CV.]
+    { kit_ca02_cv_choice != "asked": -> ca02_cv }
     ~ kit_ca02_cv_choice = "enable"
     Chidi Okeke: Grand. Clicked it. #delivery: cheerful, unbothered
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca02_cv_choice != "asked": -> ca02_cv }
     ~ kit_ca02_cv_choice = "silent"
     #exit_conversation
     -> DONE

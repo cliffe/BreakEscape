@@ -50,14 +50,14 @@ Father Dagon: ...I am here. #exit_conversation
 
 === fed ===
 Father Dagon in full flood: ...every one of you... mine... #set_global:lodge_fed_chat_open:true
-Narrator: Dagon has fed on every mistake tonight:
+Narrator: By then Dagon had fed on every mistake of the night:
 {
 - deduction_outcome_ded_l_quayle == "wrong_guilty":
-    Narrator: Prof. Harriet Quayle, named for nothing.
+    Narrator: Professor Harriet Quayle, named for nothing.
 - deduction_outcome_ded_l_quayle == "missed_guilty" and deduction_verdict_ded_l_quayle == "clear":
-    Narrator: Prof. Harriet Quayle, vouched for.
+    Narrator: Professor Harriet Quayle, vouched for.
 - deduction_outcome_ded_l_quayle == "missed_guilty":
-    Narrator: Prof. Harriet Quayle, never named.
+    Narrator: Professor Harriet Quayle, never named.
 }
 {
 - deduction_outcome_ded_l_menon == "wrong_guilty":
@@ -92,12 +92,12 @@ Narrator: Dagon has fed on every mistake tonight:
     Narrator: Mei Lin Hargreaves, never named.
 }
 { eh_end_a:
-    Narrator: Prof. Harriet Quayle's cane, fetched.
+    Narrator: Professor Harriet Quayle's cane, fetched.
 }
 { eh_end_b:
     Narrator: Delphine Oduya's umbrella, fetched.
 }
-Handler: It's done. Get out of there.
+Handler: It's fed. That's it, then. Get out before the sea comes up those stairs.
 #set_global:lodge_lost:true
 #exit_conversation
 -> DONE

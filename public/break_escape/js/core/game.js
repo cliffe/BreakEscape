@@ -11,6 +11,7 @@ import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet } from '..
 import { aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
+import { shouldShowTutorialPrompt, removeCreditsLoadingCover } from '../ui/load-gates.js';
 import { preloadPixelFont } from '../utils/pixel-text.js';
 import { tickReceptacleLabels, resetReceptacleLabels } from '../systems/receptacle-labels.js';
 import { showInteractionMenu, isInteractionMenuOpen, closeInteractionMenu, tickInteractionMenu, openHandIcon, jabHandIcon, talkIcon } from '../ui/interaction-menu.js';
@@ -75,6 +76,7 @@ import { networkLinks } from '../systems/network-links.js';  // Footholds and th
 import { wifiPanel } from '../systems/wifi-panel.js';  // Wi-Fi panel rows and portal (ca20 E1; sets window.wifiPanel)
 import { plantHiding } from '../systems/plant-hiding.js';  // Hide a device in any plant (plant-hiding plan; sets window.plantHiding)
 import '../systems/dispensers.js';  // Coffee, water and fridge dispensers (no imports; sets window.dispensers)
+import { applyPanelHideNote } from '../ui/objectives-panel-hide-note.js';  // Hide a panel built while an ending overlay is up
 import { installPostitMarks } from '../systems/postit-marks.js';  // Sticky note picture on sign-in PCs (slice 9.1, 5.3)
 
 // Global variables that will be set by main.js
@@ -261,6 +263,9 @@ export function preload() {
     this.load.tilemapTiledJSON('room_lodge_porch', 'rooms/room_lodge_porch.json'); // eh_lodge: the porch: the chapel's west front, the one-way entry (10x10)
     this.load.tilemapTiledJSON('room_lodge_undercroft', 'rooms/room_lodge_undercroft.json'); // eh_lodge: the undercroft: wet stone, frieze, the sunken font under Dagon's post (4x2 GU, 20x10)
     this.load.tilemapTiledJSON('room_lodge_culvert', 'rooms/room_lodge_culvert.json'); // eh_lodge: the culvert: wet cave rock, the sea's channel (lore only, 10x10)
+    this.load.tilemapTiledJSON('room_lodge_cloakroom', 'rooms/room_lodge_cloakroom.json'); // eh_lodge: the cloakroom: coats on hooks, stick stand, bench, credenza (10x6)
+    this.load.tilemapTiledJSON('room_lodge_vestry', 'rooms/room_lodge_vestry.json'); // eh_lodge: the vestry: cold flags, robing press, lectern and candles, reader desk (10x10)
+    this.load.tilemapTiledJSON('room_lodge_sea_steps', 'rooms/room_lodge_sea_steps.json'); // eh_lodge: the sea steps: a narrow wet stair down to a landing at the sea's edge (10x10)
     this.load.tilemapTiledJSON('room_se_engagement', 'rooms/room_se_engagement.json'); // lab_social_engineering hub: Tarnside logo, boards, meeting table, report desk (2x2 GU; from room_zds_conference)
     this.load.tilemapTiledJSON('room_se_recon', 'rooms/room_se_recon.json'); // lab_social_engineering recon room: two research desks, org chart, notice board (2x2 GU; from room_zds_office)
     this.load.tilemapTiledJSON('room_se_ops', 'rooms/room_se_ops.json'); // lab_social_engineering operations: desk banks with PCs and a phone (2x2 GU; from room_qdc_open)
@@ -398,6 +403,9 @@ export function preload() {
     this.load.image('room_lodge_undercroft_w', 'tiles/rooms/room_lodge_undercroft_w.png'); // eh_lodge sheet
     this.load.image('room_lodge_undercroft_e', 'tiles/rooms/room_lodge_undercroft_e.png'); // eh_lodge sheet
     this.load.image('room_lodge_culvert', 'tiles/rooms/room_lodge_culvert.png'); // eh_lodge sheet
+    this.load.image('room_lodge_cloakroom', 'tiles/rooms/room_lodge_cloakroom.png'); // eh_lodge sheet
+    this.load.image('room_lodge_vestry', 'tiles/rooms/room_lodge_vestry.png'); // eh_lodge sheet
+    this.load.image('room_lodge_sea_steps', 'tiles/rooms/room_lodge_sea_steps.png'); // eh_lodge sheet
     this.load.image('room_se_boardroom', 'tiles/rooms/room_se_boardroom.png'); // lab_social_engineering: Tarnside teal wall line, carpet with the meeting-table rug
     this.load.image('room_se_carpet', 'tiles/rooms/room_se_carpet.png'); // lab_social_engineering: Tarnside teal wall line, slate-blue carpet (recon, operations)
     this.load.image('room_se_charcoal', 'tiles/rooms/room_se_charcoal.png'); // lab_social_engineering: Tarnside teal wall line, charcoal carpet (blue team)
@@ -469,6 +477,33 @@ export function preload() {
     this.load.image('clipboard1', 'objects/clipboard1.png');
     this.load.image('lodge_gb_bench1', 'objects/lodge_gb_bench1.png');
     this.load.image('lodge_gb_pedestal1', 'objects/lodge_gb_pedestal1.png');
+    this.load.image('lodge_gb_cask1', 'objects/lodge_gb_cask1.png');
+    this.load.image('lodge_gb_mooring1', 'objects/lodge_gb_mooring1.png');
+    this.load.image('lodge_gb_crate1', 'objects/lodge_gb_crate1.png');
+    this.load.image('lodge_gb_umbrella1', 'objects/lodge_gb_umbrella1.png');
+    this.load.image('lodge_gb_cane1', 'objects/lodge_gb_cane1.png');
+    this.load.image('lodge_gb_pot1', 'objects/lodge_gb_pot1.png');
+    this.load.image('lodge_gb_tidepost1', 'objects/lodge_gb_tidepost1.png');
+    this.load.image('lodge_gb_bellpull1', 'objects/lodge_gb_bellpull1.png');
+    this.load.image('lodge_gb_coat1', 'objects/lodge_gb_coat1.png');
+    this.load.image('lodge_gb_coat2', 'objects/lodge_gb_coat2.png');
+    this.load.image('lodge_gb_coat3', 'objects/lodge_gb_coat3.png');
+    this.load.image('lodge_gb_robe1', 'objects/lodge_gb_robe1.png');
+    this.load.image('lodge_gb_dottle1', 'objects/lodge_gb_dottle1.png');
+    this.load.image('lodge_hook_board1', 'objects/lodge_hook_board1.png');
+    this.load.image('lodge_robe_row1', 'objects/lodge_robe_row1.png');
+    this.load.image('lodge_sigil_banner1', 'objects/lodge_sigil_banner1.png');
+    this.load.image('lodge_lost_property1', 'objects/lodge_lost_property1.png');
+    this.load.image('lodge_cable1', 'objects/lodge_cable1.png');
+    this.load.image('lodge_codex_lectern1', 'objects/lodge_codex_lectern1.png');
+    this.load.image('lodge_robing_chest1', 'objects/lodge_robing_chest1.png');
+    this.load.image('lodge_writing_desk1', 'objects/lodge_writing_desk1.png');
+    this.load.image('lodge_log_terminal1', 'objects/lodge_log_terminal1.png');
+    this.load.image('lodge_reader_panel1', 'objects/lodge_reader_panel1.png');
+    this.load.image('lodge_tide_gauge1', 'objects/lodge_tide_gauge1.png');
+    this.load.image('lodge_sodden_robe1', 'objects/lodge_sodden_robe1.png');
+    this.load.image('lodge_rope_tail1', 'objects/lodge_rope_tail1.png');
+    this.load.image('lodge_pew1', 'objects/lodge_pew1.png');
     this.load.image('triage-workstation', 'objects/triage-workstation.png');
     this.load.image('kiosk', 'objects/kiosk.png');
     this.load.image('exercise-station', 'objects/exercise-station.png'); // placeholder art: a copy of the kiosk sprite
@@ -957,6 +992,7 @@ export function preload() {
     this.load.spritesheet('bed_mrs_kowalski', 'objects/bed_mrs_kowalski.png', { frameWidth: 38, frameHeight: 72 }); // bed5 repainted as sis01's Mrs Kowalski: white hair, glasses, cardigan, gold cross (hand-painted)
     this.load.spritesheet('bed6', 'objects/bed6.png', { frameWidth: 46, frameHeight: 76 });
     this.load.image('curtain-divider', 'objects/curtain-divider.png');
+    this.load.image('curtain-drawn-bed2', 'objects/curtain-drawn-bed2.png');
     this.load.image('chart', 'objects/chart.png');
     this.load.image('chart2', 'objects/chart2.png');
     this.load.image('bed_empty', 'objects/bed_empty.png');
@@ -1726,6 +1762,8 @@ export function preload() {
     // the boot. Any other failure keeps today's behaviour (Phaser shows nothing).
     this.load.once('loaderror', (file) => {
         if (!file || file.key !== 'gameScenarioJSON') return;
+        // Any scenario bootstrap failure: take the credits cover down so the message below is seen.
+        try { removeCreditsLoadingCover(); } catch (e) { /* best-effort */ }
         if (!window.breakEscapeConfig?.apiBasePath) return;
         const url = `${window.location.origin}${window.breakEscapeConfig.apiBasePath}/scenario`;
         try { showBootstrapRefusal(url); } catch (e) { /* refusal display is best-effort */ }
@@ -1943,7 +1981,7 @@ export async function create() {
     // Phone threads (texts, read state, story position). Applied to each contact as
     // it registers, which for phone NPCs is the starting room's NPC load below (E9).
     if (gameScenario.savedPhoneState) {
-        window.npcManager?.restorePhoneState?.(gameScenario.savedPhoneState, { keyOf: window.stateSync?.constructor?.stableJson });
+        window.npcManager?.restorePhoneState?.(gameScenario.savedPhoneState, { keyOf: window.stateSync?.constructor?.stableJson, seq: gameScenario.savedPhoneSeq });
     }
 
     // Mail (social missions): the saved mailState, or the scenario's seeded mail on a
@@ -2015,6 +2053,9 @@ export async function create() {
         // Create UI panel (dynamically import to avoid circular dependencies)
         import('../ui/objectives-panel.js').then(module => {
             window.objectivesPanel = new module.ObjectivesPanel(window.objectivesManager);
+            // An ending overlay (credits, mission over, success screen) opened before this import resolved,
+            // as on a reload of a finished mission, and asked for the panel to be hidden: do it now.
+            applyPanelHideNote(window.objectivesPanel);
             console.log('✅ Objectives panel created');
         }).catch(err => {
             console.error('Failed to load objectives panel:', err);
@@ -2444,6 +2485,7 @@ export async function create() {
     this.input.on('pointerdown', (pointer) => {
         pendingGateWalk.clear(); // any new click replaces a far click on a gate
         pendingTapUse.clear();   // ...and a far tap on an object
+        pendingNpcTalk.clear();  // ...and a far tap on a person
         clearOverlapWalk();   // ...and a far tap on an overlap (overlap plan D2)
         window.__overlapStand = null; window.__overlapRetried = null;   // the live proofs read these per click
         // Check if a minigame is currently running - if so, don't process main game clicks
@@ -2814,6 +2856,9 @@ export async function create() {
  * Check if tutorial should be shown and display it if needed
  */
 async function checkAndShowTutorial() {
+    // Not over replayed credits (ui/load-gates.js)
+    if (!shouldShowTutorialPrompt(window.breakEscapeConfig, window.gameScenario)) return;
+
     const tutorialManager = getTutorialManager();
 
     // Don't show tutorial if already completed or declined
@@ -2870,6 +2915,8 @@ export function update(time, delta) {
     pendingGateWalk.update(Date.now());
     // A far tap on an object: used once the walk there ends in reach
     pendingTapUse.update(Date.now());
+    // A far tap on a person: she is talked to once the walk there ends in reach
+    pendingNpcTalk.update(Date.now());
     // A far tap on an overlap: says why when the walk ends with nothing in reach
     pendingOverlapWalk.update(Date.now());
     // An open pick-one menu: greys entries whose target went, closes on a room change or fight
@@ -3181,11 +3228,31 @@ const pendingTapUse = createPendingTapUse({
     onStoppedShort: () => tapWalkStoppedShort(),
     busy: () => tapWalkBusy()
 });
-// A far NPC: walk towards her, stopping just short (also the overlap walk's hand-over)
-function walkTowardNpc(npc) {
+// A person tapped from out of reach: talked to once the walk there ends in reach, as a tap on her in
+// reach does (the walk used to stop beside her with her talk icon up and nothing opened until a second
+// tap, ca13 m6). A far hostile is armed too, but alive() drops it on the next update, so it is never
+// struck on arrival.
+const pendingNpcTalk = createPendingTapUse({
+    inReach: (npc) => isObjectInInteractionRange(npc),
+    isMoving: () => playerIsMoving,
+    use: (npc) => {
+        facePlayerToward(npc.x, npc.y);
+        if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
+        if (window.tryInteractWithNPC) window.tryInteractWithNPC(npc);
+    },
+    alive: (npc) => !!npc && !npc.destroyed && npc.active !== false && npc.visible !== false
+        && !(npc.npcId && window.npcHostileSystem && (window.npcHostileSystem.isNPCHostile(npc.npcId) || window.npcHostileSystem.isNPCKO(npc.npcId))),
+    feet: () => (window.player ? playerFeet(window.player) : null),
+    onBlocked: (npc) => npcWalkBlocked(npc),
+    onStoppedShort: (npc) => npcWalkStoppedShort(npc),
+    busy: () => tapWalkBusy()
+});
+// A far NPC: walk towards her, stopping just short (also the overlap walk's hand-over, which is
+// walk only: its next click decides, review R3 m1)
+function walkTowardNpc(npc, { walkOnly = false } = {}) {
     // NPC is out of range - move toward them, stopping just short.
     const spriteCenterToBottom = npc.height * (1 - (npc.originY || 0.5));
-    const paddingOffset = npc.isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : SPRITE_PADDING_BOTTOM_LEGACY;
+    const paddingOffset = Number.isFinite(npc._paddingBottom) ? npc._paddingBottom : (npc.isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : SPRITE_PADDING_BOTTOM_LEGACY);
     const npcBottomY = npc.y + spriteCenterToBottom - paddingOffset;
     const dx = npc.x - player.x;
     const dy = npcBottomY - player.y;
@@ -3202,6 +3269,8 @@ function walkTowardNpc(npc) {
             stand = findClearStandPoint(npc, player, window.pathfindingManager, INTERACTION_RANGE) || stand;
         }
         movePlayerToPoint(stand.x, stand.y);
+        // Talk on arrival: her own room only (a far person of another room is only walked towards)
+        if (!walkOnly && sameRoomFrom(playerFeet(player), npc)) pendingNpcTalk.arm(npc, Date.now());
     }
 }
 
@@ -3290,16 +3359,17 @@ function overlapStoppedShort(hits) {
     if (top.doorProperties) {
         walkToDoor(top);
     } else if (top._isNPC) {
-        walkTowardNpc(top);
+        walkTowardNpc(top, { walkOnly: true });
     } else {
         walkToObjectThenUse(top, { walkOnly: true });   // nothing is used on arrival (review R3 m1)
     }
 }
 if (typeof window !== 'undefined') {
     window.__pendingTapUse = () => pendingTapUse.get();
+    window.__pendingNpcTalk = () => pendingNpcTalk.get();   // read-only, for live proofs
     window.__pendingOverlapWalk = () => pendingOverlapWalk.get();
     // The E key (player.js) and the bridge's no-click moves drop both
-    window.__clearPendingTapUse = () => { pendingTapUse.clear(); clearOverlapWalk(); };
+    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingNpcTalk.clear(); clearOverlapWalk(); };
     window.roomHasActiveHostile = () => roomHasActiveHostile();
 }
 
@@ -3313,6 +3383,15 @@ function tapWalkStoppedShort() {
     window.gameAlert?.(npcBesidePlayer() ? "Someone's in the way." : "Can't reach it from here.", 'info', '', 2500, { low: true });
 }
 
+// The same two toasts for a walk to a person: she is named, not "it", and she is not the one in the way
+function npcWalkBlocked(npc) {
+    window.gameAlert?.(npcBesidePlayer(npc) ? "Someone's in the way." : "Something's in the way.", 'info', '', 2500, { low: true });
+}
+function npcWalkStoppedShort(npc) {
+    const name = (npc?.npcId && window.npcManager?.getNPC?.(npc.npcId)?.displayName) || 'them';
+    window.gameAlert?.(npcBesidePlayer(npc) ? "Someone's in the way." : `Can't reach ${name} from here.`, 'info', '', 2500, { low: true });
+}
+
 // Something else took over on the way: a minigame, the pick-one menu or a confirm dialog;
 // or the player cannot move (knocked out, game over, frozen), so no toast (R3 m2)
 function tapWalkBusy() {
@@ -3322,13 +3401,13 @@ function tapWalkBusy() {
 }
 
 // An NPC within about a tile of the player's feet (a blocked walk's message)
-function npcBesidePlayer() {
+function npcBesidePlayer(except = null) {
     const p = window.player;
     if (!p) return false;
     const f = playerFeet(p);
     const ko = window.npcHostileSystem;
     // A knocked-out body on the floor is not "someone" in the way (code review R3 n2)
-    return allNpcSprites().some(s => s.visible !== false && s.active !== false
+    return allNpcSprites().some(s => s !== except && s.visible !== false && s.active !== false
         && !(ko?.isNPCKO && s.npcId && ko.isNPCKO(s.npcId))
         && Math.hypot((s.body?.center?.x ?? s.x) - f.x, (s.body?.center?.y ?? s.y) - f.y) <= TILE_SIZE);
 }

@@ -628,7 +628,8 @@ class NPCConversationStateManager {
                 // Fire the game-wide event so timers, SIEM, and other systems react
                 window.eventDispatcher?.emit(`global_variable_changed:${variableName}`, {
                     name: variableName,
-                    value: unwrappedValue
+                    value: unwrappedValue,
+                    source: npcId   // the story that set it (an eventMapping skips writing back into that open chat)
                 });
 
                 // Save soon, as an eventMapping setGlobal does: otherwise an ink-set

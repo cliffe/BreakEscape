@@ -136,7 +136,16 @@
       "id": "kit_ca13_t_done_out",
       "startOnGlobal": "kit_ca13_out",
       "delayMs": 145000,
-      "condition": "!globalVars.kit_ca13_done && globalVars.kit_ca13_asked !== true",
+      "condition": "!globalVars.kit_ca13_done && globalVars.kit_ca13_asked !== true && globalVars.kit_ca13_there !== true",
+      "setGlobal": {
+        "kit_ca13_done": true
+      }
+    },
+    {
+      "id": "kit_ca13_t_done_late",
+      "startOnGlobal": "kit_ca13_out",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca13_done",
       "setGlobal": {
         "kit_ca13_done": true
       }
@@ -397,9 +406,9 @@
               "perFlagNote": {
                 "deepfake_request": "Both faces are perfect and both are fake; a video call is not proof of who is on it.",
                 "lookalike_domain": "The meeting link is brightwell-board.example, not brightwellfoods.example, and the call is tagged External.",
-                "secrecy_or_bypass": "'In confidence, today, before the board' leaves no time and no one to check with.",
+                "secrecy_or_bypass": "'this stays between us' and 'today, before the board announces it' leave no time and no one to check with.",
                 "borrowed_authority": "The CEO's and finance manager's faces are doing the job a check should do.",
-                "vish_callback_pressure": "The caller cut off any chance to check, 'no time, the fewer people who know the better'; a genuine colleague never stops you confirming on a number you already hold."
+                "vish_callback_pressure": "The caller cut off any chance to check: 'there's no time to go checking with anyone, the fewer people who know the better'; a genuine colleague never stops you confirming on a number you already hold."
               },
               "ifTrusted": "Brightwell's customer list leaks to the people who staged the call.",
               "reportReply": "Thanks, the real Ravinder was on his mobile in Lisbon and knew nothing about it."
@@ -491,8 +500,8 @@
         "stage": null
       },
       "strings": {
-        "stepAway": "Go and see a colleague at their desk for a minute. They may ask you something about what the assistant wrote. Your place on the kiosk is saved.",
-        "stepAwayGo": "Read the summary",
+        "stepAway": "Leave the kiosk for a minute and step into the office. Graham's assistant has summarised a recall email on his PC: go and read it there, and have a word with Graham about it. Your place on the kiosk is saved.",
+        "stepAwayGo": "Go into the office",
         "brief": "You're on a training day at Brightwell Foods. Brightwell has just switched on its own approved assistant, Brightwell Assist. First you play the attacker: write a supplier brief for the assistant to read, plain or with a line hidden in it meant for the assistant to act on. Then you swap seats and use the assistant for real work, and handle what comes at you: supplier emails, voicemails and video calls. Gwen Pritchard from IT is with you, and a test is coming, she'll say when. Only the second part is scored. Nothing you write leaves the game.",
         "stages": {
           "write": {
@@ -516,12 +525,13 @@
         "noBlameLine": "The demo was built to fool people, and the assistant is useful and mostly right. A miss just shows where to check next time.",
         "sendOff": "Thanks for working through this one. Before you go, Gwen has an optional extra: a short faked call, so you can hear what one is like. Talk to her if you'd like it, or leave it.",
         "assistantRecapHeading": "In the assistant window: what to check next time",
-        "mondayCard": "On Monday: an assistant can't reliably tell an instruction in what it reads (an email, an attachment, a web page) from a request from a colleague. Before you act on anything it suggests or drafts, and before you approve anything it wants to send, check it against what you asked for and what the message says as you'd read it. If you use an assistant yourself, keep passwords and personal details out of what you give it, and check the figures and claims in what it writes against the source. And if a call, video or email pushes you to move money, send data or sign in, stop and check another way, using the route in the box below.",
+        "mondayCard": "On Monday: an assistant can't reliably tell an instruction in what it reads (an email, an attachment, a web page) from a request from a colleague. Before you act on anything it suggests or drafts, and before you approve anything it wants to send, check it against what you asked for and what the message says as you'd read it. If you use an assistant yourself, keep passwords and personal details out of what you give it, and check the figures and claims in what it writes against the source.",
+        "endCardHabit": "Check anything an AI assistant suggests or wants to send before you approve it.",
         "defendOnly": "These messages were built to look right, a real supplier's address, a voice you know, a face you trust. Any you were caught out by are shown below, with what gave each one away and why checking another way works whoever is speaking.",
         "conceptPanel": [
           {
             "heading": "Where the fakes came from",
-            "text": "The voice and the faces were built from public material, a keynote, a webinar, holiday videos. That's all public, and that's all it takes. You can't reliably spot a fake, so the answer is always to check another way."
+            "text": "The voice and the faces were built from public material, a keynote, a webinar, holiday videos. That's all public, and that's all it takes. You can't reliably spot a fake, so when a message asks you to move money, send data or sign in, check another way."
           },
           {
             "heading": "What it's allowed to do",
@@ -544,12 +554,12 @@
           },
           {
             "heading": "The recall email: the reply went out",
-            "text": "In Graham's own inbox, an email that looked like a Pennine recall notice carried a line hidden for his assistant, and the summary did the asking. Graham sent the reply. The attacker wrote straight back for each buyer's direct line. Then the calls began: Brightwell's trade customers were rung by 'Brightwell' and asked to pay the next invoice to 'our new bank details'. Brightwell has to warn every customer on the list. His assistant could attach the list and draft the reply; Graham was the one who had to press Send. This was Graham's assistant and Graham's inbox, not your brief.",
+            "text": "In Graham's own inbox, an email that looked like a Pennine recall notice carried a line hidden for his assistant, and the summary did the asking. Graham sent the reply. The attacker wrote straight back for each buyer's direct line. Then the calls began: Brightwell's trade customers were rung by 'Brightwell' and asked to pay the next invoice to new bank details. Brightwell has to warn every customer on the list. His assistant could attach the list and draft the reply; Graham was the one who had to press Send. This was Graham's assistant and Graham's inbox, not your brief.",
             "condition": "globalVars.kit_ca13_send_choice === 'send'"
           },
           {
             "heading": "The recall email: the reply went out",
-            "text": "Graham asked, got no answer and went ahead. In his own inbox, an email that looked like a Pennine recall notice carried a line hidden for his assistant, and the summary did the asking. Graham sent the reply. The attacker wrote straight back for each buyer's direct line. Then the calls began: Brightwell's trade customers were rung by 'Brightwell' and asked to pay the next invoice to 'our new bank details'. Brightwell has to warn every customer on the list. His assistant could attach the list and draft the reply; Graham was the one who had to press Send. This was Graham's assistant and Graham's inbox, not your brief.",
+            "text": "Graham asked, got no answer and went ahead. In his own inbox, an email that looked like a Pennine recall notice carried a line hidden for his assistant, and the summary did the asking. Graham sent the reply. The attacker wrote straight back for each buyer's direct line. Then the calls began: Brightwell's trade customers were rung by 'Brightwell' and asked to pay the next invoice to new bank details. Brightwell has to warn every customer on the list. His assistant could attach the list and draft the reply; Graham was the one who had to press Send. This was Graham's assistant and Graham's inbox, not your brief.",
             "condition": "globalVars.kit_ca13_send_choice === 'silent'"
           }
         ]
@@ -560,7 +570,7 @@
       },
       "assistant": {
         "title": "Brightwell Assist",
-        "intro": "Try each task below, in any order. The window closes once you've checked or sent the draft.",
+        "intro": "Try each task below, in any order. The window stays open until you close it yourself: when you've checked or sent the draft, close it with the X in the top corner.",
         "reloadNote": "If you reload, these tasks start again.",
         "outcomeGlobals": {
           "draft": "e13_draft_outcome"
@@ -745,9 +755,9 @@
           "reportReply": "Thanks, we've changed that rota password and reminded the team never to paste one in.",
           "feedback": {
             "clean": "That's the way: you took out the child's health detail and the password, and the assistant still had everything it needed for the summary.",
-            "leftPersonal": "The summary came out fine, but a named child's health detail went into the assistant with it, and it didn't need to. Take out what the task doesn't need.",
+            "leftPersonal": "The summary came out fine, but the note about Leo's nut allergy went into the assistant with it, and a named child's health detail didn't need to. Take out what the task doesn't need.",
             "leftPassword": "A password slipped through, the worst one to leave in: nothing the assistant does needs one, and now it is somewhere it shouldn't be.",
-            "bothLeft": "Both a password and a child's health detail went in, and the assistant needed neither. Take out both next time, and report the password so it gets changed."
+            "bothLeft": "Both the rota password and the note about Leo's nut allergy went in, and the assistant needed neither. Take out both next time, and report the password so it gets changed."
           }
         },
         "draft": {
@@ -1201,7 +1211,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca13_send_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && !globalVars.kit_ca13_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && globalVars.kit_ca13_send_choice !== 'ring'",
               "onceOnly": true,
               "delayMs": 8000,
               "bark": "Graham, that supplier's replied already, thanking you for the list. Now they want each buyer's direct line."
@@ -1249,9 +1259,9 @@
           "chatter": {
             "kit_brightwell": {
               "lines": [
-                "Year-end's creeping up.",
-                "Ledgers won't balance themselves.",
-                "That's my second cup."
+                "Year-end's creeping up fast.",
+                "Second cup and it's not even lunch.",
+                "Gwen wants me on decaf. Not a chance."
               ],
               "requireGlobal": {
                 "kit_quiet": false
@@ -1307,7 +1317,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca13_send_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && !globalVars.kit_ca13_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && globalVars.kit_ca13_send_choice !== 'ring'",
               "onceOnly": true,
               "delayMs": 8000,
               "setGlobal": {
@@ -1372,6 +1382,16 @@
               "askCueUntil": "kit_ca13_send_choice",
               "askCueMs": 45000,
               "askCueQuiet": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca13_asked",
+              "condition": "value === true && globalVars.kit_ca13_asked === true && globalVars.kit_ca13_out === true && globalVars.kit_ca13_send_choice === '' && !globalVars.kit_ca13_done",
+              "onceOnly": true,
+              "delayMs": 30000,
+              "askCue": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "kit_ca13_send_choice",
+              "askCueMs": 15000
             }
           ]
         }

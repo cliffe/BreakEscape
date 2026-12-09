@@ -278,7 +278,7 @@ def scenario(mission, name, brief, end_goal, aim, task, done, globals_, social, 
         sc.update(extra)
     sc['social'] = social
     # aw4: the deployment-wide rule of thumb, identical in every awareness shell.
-    sc['social']['awareness'] = awareness_deploy.awareness_block()
+    sc['social']['awareness'] = awareness_deploy.awareness_block(social['awarenessEpisode'].get('id'))
     company = social['awarenessEpisode']['company']
     sc['music'] = awareness_deploy.music_block()
     sc['lighting'] = training_room.scenario_lighting(company)
@@ -608,7 +608,7 @@ LINES = {
         "That's the lot, thanks. When you're not sure, ask first, the service desk usually answers the same day. And if you make a mistake, report it.",
         'Thanks, Nilesh.', 'Any time.'),
     ('e19', 'defend'): (
-        "You're covering this desk inbox. Some of it is ordinary, some of it tries to open a door. If you didn't expect it or start it, report it.",
+        "Anjali Rao, information security. I'm the one who gets the call when something looks wrong, and I'd rather hear about nothing than miss something.\n        Anjali Rao: You're covering this desk inbox at the kiosk. Some of it is ordinary, some tries to open a door. If you didn't expect it, report it.",
         {'catch': ('You caught Leo\'s locked screen straight away, so his machine came off the network before it spread.',
                    'A locked screen with a countdown is ransomware. Report it at once, and don\'t pay or try to fix it.'),
          'miss': ('Leo\'s locked screen, with the countdown and the demand to pay, was the one to report at once.',
@@ -802,11 +802,11 @@ EPISODES = {
             'keep_stages': ['play'],
             'drop_strings': ['defendOnly'],
             'episode_keys': ['play', 'stepLabels'],
-            'globals': {'e17_landed': False},
+            'globals': {'episode_e17_acceptable_use_defend_defend_drill_done': False, 'e17_landed': False, 'e17_pick_protection': '', 'e17_pick_converter': '', 'e17_pick_signin': '', 'e17_pick_file': '', 'e17_pick_screen': ''},
         },
         'defend': {
             'name': 'Acceptable use: can I?',
-            'brief': "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first against the firm's own rules, and handle a short inbox.",
+            'brief': "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week and make five everyday calls: pause the antivirus or not, install the free converter or not, sign in as a colleague or not, where to keep the customer export, and whether to lock the screen. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.",
             'endGoal': "Look round the dispatch desk, set your week there, then sort the 'can I?' cards and handle the inbox at the training kiosk.",
             'aim': ('acceptable_use_aim', 'Sort the everyday moments', 'Sort the "can I?" cards and handle the inbox at the training kiosk.'),
             'task': ('sort_can_i', 'Sort the everyday moments'),
@@ -815,8 +815,8 @@ EPISODES = {
             'display': 'Acceptable use',
             'desc': "An awareness episode of about 16 minutes for all staff. Start as an outsider with a free file converter on a shared dispatch PC and one file to take, then sit at that desk: sort everyday 'can I?' moments against Tarrowby Logistics' own rules, and handle a short inbox. Each answer has its reason on screen, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 16,
-            'defendIntro': "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen, then handle the short inbox. Ask first is for when the rules really leave it open. There's no clock on you here.",
-            'conclusion': ('Acceptable use done', "That's the dispatch desk, the 'can I?' moments and the inbox finished. If you haven't asked yet, Nilesh has time for one question: close this and talk to him."),
+            'defendIntro': [{'condition': 'globalVars.episode_e17_acceptable_use_defend_defend_drill_done === true', 'text': "The cards are sorted. Now handle the short inbox, one message at a time, and report anything that breaks the firm's rules. There's no clock on you here."}, {'text': "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen, then handle the short inbox. Ask first is for when the rules really leave it open. There's no clock on you here."}],
+            'conclusion': ('Acceptable use done', "That's the dispatch desk, the 'can I?' moments and the inbox finished. If you still have a question, Nilesh has time for one: close this and talk to him."),
         },
     },
     'e19': {
@@ -824,11 +824,12 @@ EPISODES = {
         'full_id': 'e19_malware_and_updates',
         'defend_set': 'e19_lock_the_doors',
         'defend_host': 'anjali',
+        'host_position': {'x': 4.0, 'y': 3.8},
         'cybok': [{'ka': 'HF', 'topic': 'Human Factors',
                    'keywords': ['Malware', 'Ransomware', 'Software updates', 'Security awareness', 'Incident reporting']}],
         'defend': {
             'name': 'Malware and updates: the desk inbox',
-            'brief': "You're on a training day at Quayholt Insurance. You're covering a desk inbox this afternoon. Some of what turns up is ordinary, and some is trying to catch you out. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down. No real malware runs here.",
+            'brief': "You're on a training day at Quayholt Insurance. Sort the desk inbox this afternoon: report or check anything that doesn't sit right. No real malware runs here.",
             'endGoal': 'Sort the desk inbox at the training kiosk.',
             'aim': ('lock_the_doors_aim', 'Sort the desk inbox', 'Sort the items waiting at the desk at the training kiosk.'),
             'task': ('lock_the_doors', 'Sort the desk inbox'),
@@ -837,7 +838,7 @@ EPISODES = {
             'display': 'Malware, ransomware and updates: spot it',
             'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Cover a desk inbox at Quayholt Insurance: a document that wants you to switch something on, an app that wants to read your mail, a warning from the security software, a colleague whose screen has locked, and the genuine ones mixed in. Each answer is explained, and reporting when you're unsure is always fine and never marked down. No real malware runs.",
             'minutes': 8,
-            'defendIntro': "Take the desk inbox one item at a time and decide what to do with each. A program, a file or an app that wants to run or wants your access can do whatever you can do, so if you didn't expect it, don't open the door: report it. There's no clock on you here.",
+            'defendIntro': "Take the desk inbox one item at a time and decide what to do with each. Some of it is ordinary and some of it isn't. There's no clock on you here.",
             'conclusion': ('Desk inbox done', "That's the desk inbox finished. The debrief goes through each one."),
         },
     },
@@ -881,7 +882,7 @@ EPISODES = {
             'display': 'Misdirected data: spot it',
             'desc': "An awareness episode of about 10 minutes for all staff, on the defending side only. At Carrholme Services, send Monday's overtime figures again, properly, then cover the Care Laundry desk inbox: some items are routine, some are requests or complaints that belong with the DPO, and one was made to trick you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 10,
-            'defendIntro': "Take the Care Laundry desk inbox one item at a time. If personal data has gone to someone who shouldn't have it, tell the data protection officer (the DPO, who handles personal data mistakes) the same day, even if the other person says they have deleted it. Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, such as a new contact number, is ordinary work: do it. Report or check anything else that doesn't sit right.",
+            'defendIntro': "Take the Care Laundry desk inbox one item at a time. If personal data has gone to someone who shouldn't have it, tell the data protection officer (the DPO, who handles personal data mistakes) the same day. Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, such as a new contact number, is ordinary work: do it. Report or check anything else that doesn't sit right.",
             'conclusion': ('Desk inbox done', "That's the Care Laundry desk inbox finished. The debrief goes through each one."),
         },
     },
@@ -951,7 +952,7 @@ EPISODES = {
             'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Insider risk is harm that comes from people who already have access, mostly by accident, sometimes on purpose. Sort a short set of messages from a leaver's last week at Quayholt Insurance, and learn to raise a concern as facts, not a verdict. Each answer is explained, reporting when you're unsure is always fine, though a real message does take a colleague's time to check, and you are never asked to investigate anyone.",
             'minutes': 8,
             'defendIntro': "Raise a concern as facts, not a verdict on anyone, then go through the messages and decide what to do with each one. Keep your login to yourself, report what gets offered to you, and deny any sign-in prompt you didn't start. There's no clock on you here, and you are not being asked to investigate anyone.",
-            'conclusion': ('Leaver week done', "You've worked through the concern step and the messages. That's this episode finished. The debrief goes through each one."),
+            'conclusion': ('Leaver week done', "You've worked through the concern step, the messages and the debrief. That's this episode finished."),
         },
     },
     'e14': {
@@ -984,7 +985,7 @@ EPISODES = {
             },
             'df_leave': {
                 'text': "A leave countdown says you're away all next week.",
-                'reduceNote': "Keep leave private: 'away all week' tells an attacker when to strike and who's covering.",
+                'reduceNote': "Keep leave private: saying you are away all next week tells an attacker when to strike and who's covering.",
             },
             'df_pet': {
                 'text': "A dog photo, captioned as a 'name a pet' answer, gives your pet's name, a common security-question answer.",
@@ -1004,7 +1005,7 @@ EPISODES = {
             'display': 'Social media and oversharing: spot it',
             'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Sort a feed and an inbox at Merrin & Sallow Architects: some posts give too much away, and some messages were built to pull work details out of you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 8,
-            'defendIntro': "Go through the inbox and decide what to do with each message, mark the feed drafts Post, Tweak or Hold, and tighten your own settings. A friendly opener that steers to your firm's systems or who runs IT is still scouting; report it. There's no clock on you here.",
+            'defendIntro': "Go through the inbox and decide what to do with each message, mark the feed drafts Post, Tweak or Hold, and tighten your own settings. Look at what a message asks you to do; a friendly tone tells you nothing either way. There's no clock on you here.",
             'conclusion': ('Feed and inbox done', "You've worked through the feed, the inbox and the settings. The debrief goes through each one."),
         },
     },
@@ -1078,6 +1079,7 @@ def defend_half_keys(cfg, ep=None):
 def meta_for(display, desc, minutes, cybok):
     return {
         'display_name': display,
+        'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
         'description': desc,
         'difficulty_level': 1,
         'scoring': 'completion',
@@ -1181,6 +1183,10 @@ def defend_only(ekey):
     sc = scenario(mission, d['name'], d['brief'], d['endGoal'], d['aim'], d['task'], done, globals_,
                   social, host, ink_name, d['kiosk'], d['conclusion'],
                   tier=office_kit.tier_of(row), kit_row=row)
+    if cfg.get('host_position'):
+        # ca19 persona R1 m6: the host stands where she would block the kiosk approach after her chat.
+        # An episode may move her; HOST_POSITION (shared by every episode) stays as it is.
+        sc['rooms']['training_room']['npcs'][0]['position'] = copy.deepcopy(cfg['host_position'])
     # titleScreenName sits right after scenario_name.
     sc = {k2: v2 for k, v in sc.items() for k2, v2 in
           (((k, v), ('titleScreenName', TITLE_NAMES[ekey])) if k == 'scenario_name' else ((k, v),))}

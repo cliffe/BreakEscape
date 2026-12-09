@@ -14,6 +14,15 @@ module BreakEscape
   module NetworkAccess
     extend ActiveSupport::Concern
 
+    # A client or scenario value echoed in an answer is cut to this many characters,
+    # ellipsis included.
+    ECHO_MAX_CHARS = 40
+
+    def self.echo_cut(value)
+      text = value.to_s
+      text.length > ECHO_MAX_CHARS ? "#{text[0, ECHO_MAX_CHARS - 1]}…" : text
+    end
+
     # Top-level scenario keys the bootstrap never ships (section 6).
     WITHHELD_SCENARIO_KEYS = %w[networks networkLinks resources logSources hosts techniques helpdesks].freeze
     # Fields deleted from every object the server sends: membership, and the jack's
@@ -275,6 +284,7 @@ module BreakEscape
 
       definition = device[:definition]
       copy = device[:entry].deep_dup
+      record_collected_item!(device[:entry], create_state: true)
       player_state['inventory'] = Array(player_state['inventory']).reject do |item|
         item.is_a?(Hash) && ItemIdentity.held_in?(definition, [item])
       end
@@ -320,6 +330,7 @@ module BreakEscape
       player_state['footholds'] = network_footholds
       foothold = player_state['footholds'].delete(foothold_id)
       link_id = link_item_id(foothold_id)
+      Array(player_state['inventory']).each { |item| record_collected_item!(item, create_state: true) if item.is_a?(Hash) && item['id'] == link_id }
       player_state['inventory'] = Array(player_state['inventory']).reject { |item| item.is_a?(Hash) && item['id'] == link_id }
       device = foothold.is_a?(Hash) ? foothold['device'] : nil
       if device.is_a?(Hash) && device.any? && !ItemIdentity.held_in?(device, player_state['inventory'])
@@ -557,6 +568,7 @@ module BreakEscape
         end
 
         device_copy = entry.deep_dup
+        record_collected_item!(entry, create_state: true)
         player_state['inventory'] = Array(player_state['inventory']).reject { |item| item.equal?(entry) }
       else # dropped
         return implant_not_ready unless dropped_items.include?(action[:needs_dropped].to_s)
@@ -1541,6 +1553,39 @@ module BreakEscape
       ended
     end
 
+    # S4b R4 m1: could the route a request names ever be honest? A foothold id the scenario never
+    # declares (not held now, and not a jack, wifi network or sign-in PC implant it defines) and a
+    # `from` naming something that is not a sign-in PC cannot, so a request that names one is
+    # judged as if it named no route (an unreached PC then answers as an invented id). A declared
+    # foothold that was held and lost, a relay and a conflict stay "could be honest": the client
+    # reads their 403 no_session to drop a dead session. route is desktop_route_params' shape.
+    def route_could_be_honest?(route)
+      return true unless route.is_a?(Hash)
+      if route[:foothold].present?
+        # an over-long id keeps its own 400 (remote_login_accounts step 1), judged elsewhere
+        return route[:foothold].to_s.length > 64 || declared_foothold_id?(route[:foothold].to_s)
+      end
+      if route.key?(:from)
+        # a malformed from= keeps its own refusal (400 or the generic one), judged elsewhere
+        return true unless valid_from_param?(route[:from])
+
+        return !find_login_pc(route[:from]).nil?
+      end
+
+      true
+    end
+
+    def declared_foothold_id?(foothold_id)
+      return true if network_footholds.key?(foothold_id)
+
+      case foothold_id
+      when /\Ajack_(.+)\z/m then !find_jack(Regexp.last_match(1)).nil?
+      when /\Awifi_(.+)\z/m then NetworkModel.networks(scenario_data).key?(Regexp.last_match(1))
+      when /\Aimplant_(.+)\z/m then !find_login_pc(Regexp.last_match(1)).nil?
+      else false
+      end
+    end
+
     # "Host reachable through a foothold" (section 5.1): the foothold is held, the target is
     # a sign-in object on a network, and that network is in the foothold's player_reach (its
     # own network, or a linked network reached through a held, up pivot session).
@@ -1808,7 +1853,7 @@ module BreakEscape
     # share; 3. every folder above it is unlocked; 4. it is takeable; 5. its transfer
     # allows the choice. { error: } or { item:, location:, transfer: }.
     def resource_item_for_add(resource_id, item_type, item_id, item_name, transfer)
-      unknown = { error: "Item not found in scenario: #{item_type}" }
+      unknown = { error: "Item not found in scenario: #{NetworkAccess.echo_cut(item_type)}" }
       resource = NetworkModel.resources(scenario_data)[resource_id.to_s]
       return unknown unless resource && resource_admits_player?(resource)
 
@@ -1817,13 +1862,13 @@ module BreakEscape
       return unknown unless found
 
       locked = found[:path].find { |container| container['locked'] && !object_unlocked?(container['id']) }
-      return { error: "Container not unlocked: #{locked['id']}" } if locked
+      return { error: "Container not unlocked: #{NetworkAccess.echo_cut(locked['id'])}" } if locked
 
       file = found[:object]
-      return { error: "Item is not takeable: #{file['name']}" } unless file['takeable']
+      return { error: "Item is not takeable: #{NetworkAccess.echo_cut(file['name'])}" } unless file['takeable']
 
       choice = transfer.presence || 'move'
-      return { error: "Invalid transfer: #{choice}" } unless %w[copy move].include?(choice)
+      return { error: "Invalid transfer: #{NetworkAccess.echo_cut(choice)}" } unless %w[copy move].include?(choice)
 
       allowed = file['transfer'].presence || 'both'
       return { error: "This file can only be #{allowed == 'copy' ? 'copied' : 'moved'}" } unless allowed == 'both' || allowed == choice

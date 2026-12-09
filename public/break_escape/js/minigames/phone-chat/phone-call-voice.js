@@ -15,16 +15,48 @@
  * and text sent mirror TtsLineExtractor#resolve on the server, which lists a voiced call's
  * lines for the batch and lets the endpoint accept a co-speaker's line.
  *
- * Only phone-chat-speaker.js is imported (it has no imports), so node tests can load this.
+ * Only phone-chat-speaker.js and dialogue-pacing.js are imported (neither has imports), so node tests can load this.
  */
 
 import { otherSpeaker, callStartKnots } from './phone-chat-speaker.js';
+import { spokenEstimateMs } from '../person-chat/dialogue-pacing.js';
+
+// A clip whose length is unknown (NaN or Infinity) while it plays: pace to a text estimate and release
+// on its ended or error event; the estimate plus this margin only guards a lost event
+const UNKNOWN_LENGTH_MARGIN_MS = 10000;
 
 export { callStartKnots };
 
 /** True when the phone was opened as a voiced call. Off unless the scenario says so. */
 export function isVoicedCall(params) {
     return !!params && params.voiced === true;
+}
+
+/** True for a terminal-look contact thread (phoneTheme "terminal"). */
+export function isTerminalThread(params) {
+    return !!params && params.theme === 'terminal';
+}
+
+/**
+ * Whether a thread speaks its NPC's lines: a voiced call, or a terminal-theme contact that has a
+ * `voice` config (it speaks every line it types, with its voice fx, whether or not the thread
+ * was opened as a voiced call). Reduced motion changes only the typeout (the lines appear
+ * whole, nothing paces against a clip); the voice still plays, as it does on a voiced call.
+ * A contact with no voice never speaks (phoneLineVoice also refuses it).
+ * @param {Object} params - the minigame's params (voiced, theme)
+ * @param {{voice?: Object}|null} contact - the thread's contact
+ */
+export function threadSpeaks(params, contact) {
+    if (isVoicedCall(params)) return true;
+    return isTerminalThread(params) && !!contact?.voice && typeof contact.voice === 'object';
+}
+
+/**
+ * A terminal system line: it starts with the terminal's own prompt (`> DEVICE ACTIVE`). Never
+ * spoken. TtsLineExtractor skips the same lines for a terminal contact.
+ */
+export function isTerminalSystemLine(text) {
+    return typeof text === 'string' && /^\s*>/.test(text);
 }
 
 /*
@@ -95,10 +127,12 @@ const STRIP_SPEAKER_PREFIX = /^(?:[A-Z][a-z]+ ){1,2}[A-Z][a-z]+:\s/;
  * @param {{type: string, text: string}} line - the line after displayPhoneLine (the contact's own prefix dropped)
  * @param {{id: string, displayName?: string, voice?: Object}} contact - the thread's contact
  * @param {Map|Object} characters - registered NPCs (npcManager.npcs), id → { id, displayName, voice }
+ * @param {{terminal?: boolean}} [options] - terminal: the thread is a terminal look, so its `>` system lines are not voiced
  * @returns {{speakerId: string, text: string}|null} null when the line isn't voiced
  */
-export function phoneLineVoice(line, contact, characters) {
+export function phoneLineVoice(line, contact, characters, { terminal = false } = {}) {
     if (!line || line.type !== 'npc' || typeof line.text !== 'string' || !contact?.id) return null;
+    if (terminal && isTerminalSystemLine(line.text)) return null;
     const list = !characters ? []
         : (typeof characters.values === 'function' ? Array.from(characters.values()) : Object.values(characters));
     const names = list.map(c => c?.displayName).filter(Boolean);
@@ -157,7 +191,7 @@ export function stepDeliveries(lineCount, note) {
  */
 export class PhoneCallVoice {
     /**
-     * @param {Object} tts - a TTSManager (play, stop, onEnded, isPlaying, setVoiceFX, destroy)
+     * @param {Object} tts - a TTSManager (play, stop, onEnded, onError, isPlaying, setVoiceFX, destroy)
      * @param {Object} [options]
      * @param {number} [options.graceMs=1500] - extra wait past the clip's length if 'ended' never fires
      */
@@ -168,43 +202,56 @@ export class PhoneCallVoice {
         this._resolve = null;
         this._timer = null;
         this.tts.onEnded(() => this._release());
+        this.tts.onError?.(() => this._release());
     }
 
     /**
      * @param {string} speakerId
      * @param {string} text
      * @param {string|Object|null} [fx] - the speaker's voice.fx, if any
-     * @param {{delivery?: string|null}} [options] - the line's #delivery: note (tts-delivery.js);
-     *   with none the request is exactly play(speakerId, text), so an untagged line keeps its clip
+     * @param {{delivery?: string|null, onStart?: Function}} [options] - delivery: the line's #delivery: note
+     *   (tts-delivery.js); with none the request is exactly play(speakerId, text), so an untagged line keeps
+     *   its clip. onStart(durationMs) runs once the clip is audible (the terminal paces its typeout to it).
      * @returns {Promise<'played'|'silent'|'skipped'>}
      */
-    async speak(speakerId, text, fx = null, { delivery = null } = {}) {
+    async speak(speakerId, text, fx = null, { delivery = null, onStart = null } = {}) {
         this._release();
         const token = {};
         this._token = token;
         if (fx) this.tts.setVoiceFX(speakerId, fx);
         let duration = null;
-        try {
-            duration = await this.tts.play(speakerId, text, delivery ? { delivery } : undefined);
-        } catch (_) {
-            duration = null;
-        }
+        // The clip's fetch (up to the /tts timeout) must not hold the line: a skip or stop ends speak()
+        // at once, and a clip that arrives afterwards is stopped, never heard (terminal voice R2 major 1).
+        const skipSignal = new Promise(resolve => { this._abortFetch = () => resolve(null); });
+        // cancelled: TtsManager asks once the clip has loaded, so a late clip never sounds after skip()/stop()
+        const cancelled = () => this._token !== token;
+        const played = (async () => {
+            try { return await this.tts.play(speakerId, text, delivery ? { delivery, cancelled } : { cancelled }); } catch (_) { return null; }
+        })();
+        duration = await Promise.race([played, skipSignal]);
+        this._abortFetch = null;
         if (this._token !== token) {
             // Skipped or stopped while the clip was being fetched: don't let it start late
             if (duration) this.tts.stop();
+            else played.then(d => { if (d && this._token === null) this.tts.stop(); });
             return 'skipped';
         }
-        if (!duration) {
+        // A length that reads NaN or Infinity while the clip plays is "unknown", not silent: the clip's
+        // ended or error event releases the line, the estimate plus a margin only guards a lost event
+        const lengthUnknown = typeof duration === 'number' && !Number.isFinite(duration) && this.tts.isPlaying();
+        if (!duration && !lengthUnknown) {
             this._token = null;
             return 'silent';
         }
+        if (lengthUnknown) duration = spokenEstimateMs(text);
         if (!this.tts.isPlaying()) {
             this._token = null;
             return 'played';
         }
+        try { onStart?.(duration); } catch (_) { /* a pacing hook must never break the call */ }
         await new Promise(resolve => {
             this._resolve = resolve;
-            this._timer = setTimeout(() => this._release(), duration + this.graceMs);
+            this._timer = setTimeout(() => this._release(), lengthUnknown ? duration + UNKNOWN_LENGTH_MARGIN_MS : duration + this.graceMs);
         });
         const skipped = this._token !== token;
         if (!skipped) this._token = null;
@@ -222,6 +269,7 @@ export class PhoneCallVoice {
         if (!this._token) return;
         this._token = null;
         this.tts.stop();
+        this._abortFetch?.();
         this._release();
     }
 

@@ -14,4 +14,14 @@ class PlaytestSeedFactsTest < ActiveSupport::TestCase
     assert_includes SRC, 'g.stamp_earned_facts!([r[\'fact\']])'
     assert_includes SRC, 'applied << "grant_fact'
   end
+
+  test '--set seeds npcVisibility for setVisible mappings on the global' do
+    assert_includes SRC, "next unless pat.start_with?('global_variable_changed:')"
+    assert_includes SRC, "vis[n['id']] = (m['setVisible'] == true || m['setVisible'] == 'true')"
+  end
+
+  test '--keep-gated-unlocked marks the route-room migration done' do
+    assert_includes SRC, "elsif name == '--keep-gated-unlocked'"
+    assert_includes SRC, "ps['routeRoomsMigrated'] = true"
+  end
 end

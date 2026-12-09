@@ -232,6 +232,8 @@ export class SightChallengeWatcher {
             state.inSight = true;
             if (state.firedThisSighting) continue;
             if (inCombat) continue;
+            // The ending is committed: no new challenge between the debrief and the credits
+            if (window.endingStoodDown?.()) continue;
             if (cfg.rooms && !cfg.rooms.includes(playerRoom)) continue;
             if (!requiredGlobalsHold(cfg.requireGlobal, globals)) continue;
             if (skippedByGlobal(cfg.skipIfGlobal, globals)) continue;

@@ -26,7 +26,7 @@ const night = { night_confrontation_ready: true, victoria_night_opened: true, us
 test('resume after the decision was reached lands on the choices, not the confession', () => {
     const r = open({ ...night, victoria_decision_reached: true });
     assert.ok(!r.lines.join(' ').includes('You want the confession'), 'confession replayed');
-    assert.ok(r.choices.some((c) => c.includes('Phase 2 directive')), 'decision choices missing');
+    assert.ok(r.choices.some((c) => c.includes('Work for us from inside')), 'decision choices missing');
 });
 
 test('resume before the decision still starts at the reckoning', () => {
@@ -53,13 +53,15 @@ test('Danny alone, or an unvisited wing, drives the gate', () => {
     const done = { ...night, night_explored: true, exec_wing_night: true, victoria_decision_reached: true,
         whiteboard_decoded: true, roster_decoded: true, directive_decoded: true };
     assert.ok(open({ ...done, danny_fate: '' }).choices.some((c) => c.startsWith(NOT_YET)), 'Danny open: show');
-    assert.ok(!open({ ...done, exec_wing_night: false, roster_decoded: false, danny_fate: '' }).choices.some((c) => c.startsWith(NOT_YET)), 'wing locked: hide');
+    // A10: Danny is checked on his own, so an unvisited wing no longer hides the gate while he is unsettled.
+    assert.ok(open({ ...done, exec_wing_night: false, roster_decoded: false, danny_fate: '' }).choices.some((c) => c.startsWith(NOT_YET)), 'Danny open, wing unvisited: show');
+    assert.ok(!open({ ...done, exec_wing_night: false, roster_decoded: false, danny_fate: 'protected' }).choices.some((c) => c.startsWith(NOT_YET)), 'wing locked, Danny settled: hide');
     assert.ok(open({ ...done, roster_decoded: false }).choices.some((c) => c.startsWith(NOT_YET)), 'roster open: show');
 });
 
 test('a settled fate wins over the saved decision flag', () => {
     const r = open({ ...night, victoria_decision_reached: true, victoria_fate: 'ko' });
-    assert.ok(!r.choices.some((c) => c.includes('Phase 2 directive')), 'ko must not reopen the decision');
+    assert.ok(!r.choices.some((c) => c.includes('Work for us from inside')), 'ko must not reopen the decision');
 });
 
 test('the new global is declared so it syncs', () => {

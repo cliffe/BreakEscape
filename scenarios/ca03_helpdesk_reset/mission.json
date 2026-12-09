@@ -1,6 +1,7 @@
 {
   "display_name": "Help desk password resets",
-  "description": "An awareness episode of about 13 minutes for anyone who answers a phone at work. At Quayholt Insurance, you first play the attacker: ring the service desk as a locked-out manager, look up what's public while the desk holds you, then pick the hour to send sign-in prompts. Then you swap seats and work the service desk queue the same kind of call lands in. Only the queue is scored, and ringing back when you're unsure is always fine and never marked down.",
+  "playtest": "draft",
+  "description": "An awareness episode of about 13 minutes for anyone who answers a phone at work. At Quayholt Insurance, you first play the attacker: ring the service desk as a locked-out manager, look up what's public while the desk holds you, then pick the hour to send sign-in prompts. Then you swap seats and work the service desk queue, where the same kind of call comes in. Only the queue is scored, and ringing back when you're unsure is always fine and never marked down.",
   "difficulty_level": 1,
   "scoring": "completion",
   "resultGlobal": "episode_e3_helpdesk_reset_defend_percent",

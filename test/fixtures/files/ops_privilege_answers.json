@@ -1677,7 +1677,8 @@
                 "type": "text_file",
                 "readable": true,
                 "takeable": true,
-                "observations": "A shared-screen code Uma left for the front desk."
+                "observations": "A shared-screen code Uma left for the front desk.",
+                "referenced": true
               },
               {
                 "id": "adel_assist_code",
@@ -1686,7 +1687,8 @@
                 "type": "text_file",
                 "readable": true,
                 "takeable": true,
-                "observations": "A shared-screen code Adel left for the front desk."
+                "observations": "A shared-screen code Adel left for the front desk.",
+                "referenced": true
               }
             ],
             "position": {
@@ -1775,7 +1777,8 @@
                 "portrait": "assets/characters/male_nerd_talk.png",
                 "avatar": null
               }
-            ]
+            ],
+            "referenced": true
           },
           {
             "id": "sam_pc",
@@ -1837,7 +1840,8 @@
                 "portrait": "assets/characters/male_nerd_talk.png",
                 "avatar": null
               }
-            ]
+            ],
+            "referenced": true
           },
           {
             "id": "sam_breaker",
@@ -1980,7 +1984,8 @@
                 "portrait": "assets/characters/male_nerd_talk.png",
                 "avatar": null
               }
-            ]
+            ],
+            "referenced": true
           },
           {
             "id": "bay_dock",
@@ -2105,7 +2110,8 @@
             },
             "takeable": true,
             "usbClass": "hid",
-            "observations": "A USB device that types on its own once plugged into a PC. It needs a desk you are signed in at."
+            "observations": "A USB device that types on its own once plugged into a PC. It needs a desk you are signed in at.",
+            "referenced": true
           },
           {
             "id": "kit_stick_a",
@@ -2231,7 +2237,8 @@
                 "portrait": "assets/characters/male_nerd_talk.png",
                 "avatar": null
               }
-            ]
+            ],
+            "referenced": true
           },
           {
             "id": "desk_b",
@@ -2261,7 +2268,8 @@
                 "portrait": "assets/characters/male_nerd_talk.png",
                 "avatar": null
               }
-            ]
+            ],
+            "referenced": true
           },
           {
             "id": "lab_pc",
@@ -2291,7 +2299,8 @@
                 "portrait": "assets/characters/male_nerd_talk.png",
                 "avatar": null
               }
-            ]
+            ],
+            "referenced": true
           }
         ],
         "door_sign": "IT room",

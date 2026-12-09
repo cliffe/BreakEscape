@@ -1,0 +1,52 @@
+{
+  "scenario_brief": "A terminal device left on the desk speaks in a voice of its own.",
+  "endGoal": "Test the terminal phone voice",
+  "startRoom": "start_room",
+  "globalVariables": {},
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "hacker",
+    "spriteTalk": "assets/characters/hacker-talk.png",
+    "spriteConfig": {
+      "idleFrameStart": 20,
+      "idleFrameEnd": 23
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Ghost Terminal",
+      "takeable": true,
+      "phoneId": "ghost_terminal",
+      "npcIds": [
+        "ghost"
+      ],
+      "observations": "A plain black device. Someone left it for you."
+    }
+  ],
+  "rooms": {
+    "start_room": {
+      "type": "room_reception",
+      "connections": {},
+      "objects": [],
+      "npcs": [
+        {
+          "id": "ghost",
+          "displayName": "Ghost",
+          "npcType": "phone",
+          "phoneTheme": "terminal",
+          "storyPath": "scenarios/test-terminal-voice/ghost.json",
+          "phoneId": "ghost_terminal",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Iapetus",
+            "style": "Unhurried, precise, never raises the pitch.",
+            "language": "en-GB",
+            "fx": "voice-distortion"
+          }
+        }
+      ]
+    }
+  }
+}

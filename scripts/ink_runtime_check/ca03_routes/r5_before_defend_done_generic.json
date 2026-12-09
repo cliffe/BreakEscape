@@ -1,0 +1,9 @@
+{
+  "mission": "ca03_helpdesk_reset",
+  "globals": { "kit_ep": "ca03", "kit_defend_done": false },
+  "steps": [
+    { "talk": "anjali", "knot": "start" },
+    { "said": ["Grab a drink"] },
+    { "maxRun": 9 }
+  ]
+}

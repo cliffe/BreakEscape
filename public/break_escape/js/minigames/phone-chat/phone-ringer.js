@@ -78,7 +78,8 @@
  *
  * The end hook (A2b): minigame-manager passes the ending minigame to onMinigameEnded; the
  * adapter reads params.ringerCall.id, _endedByCall and _callFinished off it and calls
- * callEnded(npcId, { id, endedByCall, callFinished }). The ringer ignores a report whose id
+ * callEnded(npcId, { id, endedByCall, callFinished, noReopen }). noReopen (ending "Keep going", either
+ * direction) drops the popup the call put aside instead of reopening it. The ringer ignores a report whose id
  * is not the call it opened. callEnded does its bookkeeping at once and defers its re-check
  * (and any reopen) through clock.defer, because the end hook runs mid-swap (row 32).
  * minigame-manager must call the hook from a `finally`, so a throwing onComplete cannot skip
@@ -343,6 +344,22 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         };
     }
 
+    /**
+     * The queue head is a ring that is due and still blocked: sent back by row 23 or 24, or one that
+     * fell due while a conversation was already open (it never rang, so `waiting` was never set and
+     * the player saw nothing until the chat closed). A ring still inside its own delay is not owed yet.
+     */
+    function waitingBehindBlock() {
+        const head = queue[0];
+        if (!head || closed || suspended || now() < head.notBefore || !call('ringBlocked', head.npcId)) return false;
+        // A ring whose ringWhile condition has gone false (or a forced recheckOnStart one) is about to be
+        // dropped quietly: the pill must not promise a call that will not ring. Read-only here.
+        if (ringStale(head)) return false;
+        if (head.disableClose && head.recheckOnStart && head.ringCondition
+            && call('ringConditionHolds', head.ringCondition) === false) return false;
+        return true;
+    }
+
     function render() {
         const o = active;
         let want = null;
@@ -356,6 +373,11 @@ export function createPhoneRinger({ adapter, clock } = {}) {
                 v: view(o, { overMinigame: false, inPhone: true, connecting: true, canHangUp: o.state === 'held' && !o.disableClose }) };
         } else if (o && pillShowing(o)) {
             want = { kind: 'pill', key: `p:${o.npcId}:${o.knot}`, v: view(o, { canHangUp: !o.disableClose }) };
+        } else if (!o && waitingBehindBlock()) {
+            // A ring sent back behind a conversation, a fight or a knock-out (rows 23, 24) is still owed:
+            // the same pill look says so, with no buttons, until it rings again or goes.
+            const head = queue[0];
+            want = { kind: 'pill', key: `w:${head.npcId}:${head.knot}`, v: view(head, { waiting: true, canHangUp: false }) };
         }
         // ui is updated before the adapter is called, so a re-entrant render sees the new state.
         const prev = ui;
@@ -379,6 +401,7 @@ export function createPhoneRinger({ adapter, clock } = {}) {
 
     function startRinging(o) {
         o.state = 'ringing';
+        o.waiting = false;
         active = o;
         if (o.rering) {
             // Row 26: a forced call rings again after a hit; answerSeconds is kept.
@@ -710,7 +733,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
     /**
      * The call's minigame has ended. The adapter's end hook reports which path it took:
      * endedByCall (End, back arrow, #exit_conversation, the story's end) and callFinished
-     * (a ringer call's story had ended before the close). Rows 25, 26, 32.
+     * (a ringer call's story had ended before the close). noReopen: the call closed the phone on purpose
+     * (ending "Keep going"), so the displaced popup is dropped, not reopened. Rows 25, 26, 32.
      */
     function callEnded(npcId, info) {
         advance();
@@ -720,14 +744,14 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         // report, or one for another phone-chat of the contact, is ignored.
         if (!info || !connecting || info.id !== connecting.id) return false;
         if (o.direction === 'outgoing') o.noAnswer = !!info.noAnswer;
-        return finishCall(o, !!(info.endedByCall || info.callFinished));
+        return finishCall(o, !!(info.endedByCall || info.callFinished), info.noReopen === true);
     }
 
     /**
      * The connected call is over (an end report, or the M2 backstop with own = false).
      * Own-path: row 25. Not own: row 26 for a forced call, row 32 otherwise.
      */
-    function finishCall(o, own) {
+    function finishCall(o, own, noReopen = false) {
         connecting = null;
         o.goneSince = 0;
         let reopenWhat = null;
@@ -735,7 +759,10 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         if (o.direction === 'outgoing') {
             // The player's own call (rows 25, 32 and A5): its row says how it went; no event, no callback
             const connectedFor = o.connectedAt ? Math.max(0, Math.floor((now() - o.connectedAt) / 1000)) : 0;
-            if (own) { reopenWhat = o.displaced; } else { dropWhat = o.displaced; }
+            // noReopen: the call closed the phone on purpose ("Keep going" on an ending question), so the
+            // thread it was placed from does not come back and the player can walk at once. The hub's
+            // choice is still there the next time they open the phone.
+            if (own && !noReopen) { reopenWhat = o.displaced; } else { dropWhat = o.displaced; }
             o.displaced = null;
             finishOffer(o);
             // A callback that connected and was then cut off by something else is left again (A6)
@@ -743,8 +770,9 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             if (o.noAnswer) call('onOutcome', 'no_answer', o);
             else if (o.connectedAt) call('onOutcome', 'ended', o, { displaced: !!reopenWhat, seconds: connectedFor });
         } else if (own) {
-            // Row 25: the story position was reset inside the call already.
-            reopenWhat = o.displaced;
+            // Row 25: the story position was reset inside the call already. noReopen (ending "Keep going")
+            // drops the displaced popup instead, as for an outgoing call.
+            if (noReopen) { dropWhat = o.displaced; } else { reopenWhat = o.displaced; }
             o.displaced = null;
             finishOffer(o);
             // Seconds on the line, from the call opening to its end (the thread row, A4)
@@ -832,6 +860,8 @@ export function createPhoneRinger({ adapter, clock } = {}) {
             } else if (call('ringBlocked', o.npcId) || tutorialHold(o)) {
                 // Rows 23 and 24: a conversation opened, or the player was knocked out. Sweep item 9:
                 // a tutorial step that came up while it rang holds it too (it rings again within 20 s).
+                // `waiting` (memory only) lets render() show the waiting pill while the block lasts.
+                o.waiting = !!call('ringBlocked', o.npcId);
                 requeueHead(o);
             } else if (!o.disableClose && o.untilAnswered && queue.some((x) => x.disableClose)) {
                 // R3 m2: a forced offer waiting in the queue pre-empts an unforced call that rings until

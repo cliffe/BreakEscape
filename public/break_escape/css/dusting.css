@@ -116,7 +116,8 @@
 .dusting-tool { min-height: 136px; }   /* icons now 2x (64x128), so the button is as tall as they are */
 .dusting-btn [data-slot] { vertical-align: middle; flex: 0 0 auto; }
 .dusting-btn:has([data-slot]) { display: inline-flex; align-items: center; gap: 6px; }
-[data-slot] { display: inline-block; line-height: 0; }
+/* Scoped to the kit's own root: data-slot is also used by the mail composer, reply board and intel boards */
+.dusting-root [data-slot] { display: inline-block; line-height: 0; }
 
 .dusting-jars { display: grid; gap: 8px; }
 .dusting-jar { display: flex; align-items: center; gap: 12px; width: 100%; }

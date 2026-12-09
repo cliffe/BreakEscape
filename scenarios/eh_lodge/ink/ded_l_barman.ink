@@ -9,10 +9,14 @@
 // room, never a grant. Bands (social.characters, scenario data): wary at -20, refuses at -40, reports at
 // -60 (the third push), whose trigger runs the T1 tamper (and, from L6, doom_add word_out). Before that
 // push he warns plainly (influence <= -40); after it his greeting owns the report. The kind word
-// gives +20 once (the recovery). Resting point: hub.topics.
+// gives +20 once (the recovery). Once he has reported, the press choice leaves the hub (dialog R1 E2). Resting point: hub.topics.
 EXTERNAL se_influence(delta, reason)
 VAR ded_l_barman_influence = 0
 VAR ded_l_barman_questions = 0
+VAR kwame_stirs_noted = false
+VAR kwame_robes_noted = false
+VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
+VAR doom_threshold_robes = false // Synced scenario global (c3r1 J1)
 VAR ded_l_barman_wary = false
 VAR ded_l_barman_reported = false
 VAR ded_l_barman_kind_given = false
@@ -42,9 +46,15 @@ Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. 
 - ded_l_barman_reported:
     Kwame Mensah: I told them. You pushed. #delivery: flat, not sorry
 - ded_l_barman_wary:
-    Kwame Mensah: Still here? I've glasses to polish, and they don't ask questions. #delivery: flat, cooler than before
+    Kwame Mensah: Back? I've glasses to polish, and they don't ask questions. #delivery: flat, cooler than before
+- doom_threshold_robes and not kwame_robes_noted:
+    ~ kwame_robes_noted = true
+    Kwame Mensah: They've had the undercroft open all evening. I don't go down there. Nobody asks me to.
+- doom_threshold_stirs and not doom_threshold_robes and not kwame_stirs_noted:
+    ~ kwame_stirs_noted = true
+    Kwame Mensah: Glasses keep creeping along the bar on their own. Tide's in the foundations. Drink up.
 - else:
-    Kwame Mensah: {&Back again. What can I get you?|Another tea? The pot's still warm.|You again. The rum's still not for you.}
+    Kwame Mensah: {&Back again. What can I get you?|Another tea? The pot's still warm.|You again. Tea's still the safe bet.}
 }
 -> topics
 
@@ -55,18 +65,18 @@ Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. 
 + [Anything here worth a closer look?] -> kwame_glasses
 + [Has anything been handed in?] -> kwame_lost_property
 + {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
-+ [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
++ {not ded_l_barman_reported} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
 + [I'll leave you to it.] -> kwame_leave
 
 === kwame_talk_bar ===
-Kwame Mensah: As for tonight, they are drinking like the sea is coming for them. The way the speaker talks, it might be.
-Kwame Mensah: The fridge is full, too. Gwen's orders. Cake or pizza, help yourself.
+Kwame Mensah: They're drinking like the sea is coming for them. The way the speaker talks, it might be.
+Kwame Mensah: The fridge is full, too. Gwen's orders.
 -> hub.topics
 
 === kwame_tattoo ===
 Kwame Mensah: Tomasz's arms you can see for yourself. The professor's is the surprise: a little blue wave, on her wrist. #grant_fact:lodge_quayle_have_1
 ~ se_intel_lodge_quayle_have_1 = true
-Kwame Mensah: Saw it when she reached for her sherry. Didn't say a word. Neither did she.
+Kwame Mensah: Saw it when she reached for her sherry.
 -> hub.topics
 
 === kwame_terrace ===
@@ -83,13 +93,15 @@ Kwame Mensah: Whatever's on them is from tonight. I polish the lot at closing, n
 === kwame_kind ===
 ~ ded_l_barman_kind_given = true
 ~ se_influence(20, "kind_word")
-Kwame Mensah: Kind of you. Nobody thanks the barman. Have this one on the house. It's only tea.
+{ ded_l_barman_reported:
+    Kwame Mensah: Bit late for thanks. Still. Tea's on the house.
+- else:
+    Kwame Mensah: Kind of you. Nobody thanks the barman. Have this one on the house. It's only tea.
+}
 -> hub.topics
 
 === kwame_press_ask ===
 {
-- ded_l_barman_reported:
-    Kwame Mensah: You've had your answer. The committee knows who's asking now.
 - ded_l_barman_influence <= -40:
     Kwame Mensah: One more and I tell the committee who's asking questions. Then everyone knows, and things go missing. #delivery: low, deadly serious
 - ded_l_barman_wary:
@@ -114,7 +126,7 @@ Kwame Mensah: Forgotten already.
 }
 { stopping:
 - Kwame Mensah: Everyone here is a bit odd. That's why they joined. The sea gets into people.
-- Kwame Mensah: The members whisper about the undercroft. I don't go down there. Nobody asks me to.
+- Kwame Mensah: The members whisper about the undercroft. Ask what's kept down there, and the whole bar goes quiet. I stopped asking.
 - Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it
 }
 -> hub.topics
@@ -125,7 +137,7 @@ Kwame Mensah: Forgotten already.
     Kwame Mensah: That's everything from under the bar. You've cleaned me out.
     -> hub.topics
 }
-Kwame Mensah: Lost property lives under the bar. Leave things well inside the owner's room, not in a doorway. Whose?
+Kwame Mensah: Lost property lives under the bar. Whose?
 -> kwame_lp_menu
 
 === kwame_lp_menu ===
@@ -141,38 +153,44 @@ Kwame Mensah: Lost property lives under the bar. Leave things well inside the ow
 ~ kwame_lp_quayle = true
 #give_item:clipboard:lodge_lv_quayle_3
 Kwame Mensah: The vote of thanks card, hers.
+Kwame Mensah: Take it through to her in the library, would you? She'll want it.
 -> kwame_lp_menu
 
 === kwame_lp_menon_give ===
 ~ kwame_lp_menon = true
 #give_item:pnw_batteries:lodge_lv_menon_3
 Kwame Mensah: Microphone batteries, Ravi's.
+Kwame Mensah: Run it back to him in the hall, would you? He'll want it.
 -> kwame_lp_menu
 
 === kwame_lp_oduya_give ===
 ~ kwame_lp_oduya = true
 #give_item:gloves_box:lodge_lv_oduya_3
 Kwame Mensah: The display case gloves, Delphine's.
+Kwame Mensah: Take it over to her, would you? She'll want it.
 -> kwame_lp_menu
 
 === kwame_lp_wrona_give ===
 ~ kwame_lp_wrona = true
 #give_item:checklist:lodge_lv_wrona_3
 Kwame Mensah: The pilots' night rota, Tomasz's.
+Kwame Mensah: Take it over to him, would you? He'll want it.
 -> kwame_lp_menu
 
 === kwame_lp_hargreaves_give ===
 ~ kwame_lp_hargreaves = true
 #give_item:office-misc-pens:lodge_lv_hargreaves_3
 Kwame Mensah: The signing pen, Mei Lin had it last.
+Kwame Mensah: Take it through to her in the library, would you? She'll want it.
 -> kwame_lp_menu
 
 === kwame_lp_siobhan_give ===
 ~ kwame_lp_siobhan = true
 #give_item:book:lodge_lv_siobhan_3
 Kwame Mensah: The raffle book, Siobhan's.
+Kwame Mensah: Leave it out by her office, would you? She'll want it.
 -> kwame_lp_menu
 
 === kwame_leave ===
-Kwame Mensah: Mind how you go. And don't try the rum. #exit_conversation
+Kwame Mensah: Go easy. #exit_conversation
 -> hub.topics

@@ -152,6 +152,18 @@ test('item 1: caughtBreakdown names a deleted catch; handledRightLabel overrides
     assert.ok($$(s, '.tri-numbers dt').some((d) => d.textContent === 'Genuine ones you kept'));
 });
 
+test('CA fix: caughtBreakdown with deleteCountsAsCaught false: bracket sums to the headline and names the deletes', () => {
+    const s = open(awareSet([phish('p1'), phish('p2'), phish('p3'), real('r1')],
+        { resultCopy: { caughtBreakdown: true }, scoring: { deleteCountsAsCaught: false } }));
+    click($(s, '.tri-start'));
+    act(s, 'p1', 'report');
+    act(s, 'p2', 'delete');
+    act(s, 'p3', 'delete');
+    act(s, 'r1', 'trust');
+    toResult(s);
+    assert.equal(nums(s).phishCaught, '1 of 3 (1 reported; 2 deleted without reporting)');
+});
+
 // ── item 8: per-verdict save and restore ─────────────────────────────────────────
 test('item 8: onProgress fires on each lock; restoreAnswers resumes mid-round', () => {
     const saved = [];

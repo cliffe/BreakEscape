@@ -35,6 +35,10 @@ VAR ca20_trap_given = false
 VAR ca20_trap_done = false
 VAR ca20_cafe_open = false
 VAR ca20_cafe_done = false
+VAR ca20_wifi_pick = "" // Synced scenario global
+VAR ca20_call_pick = "" // Synced scenario global
+VAR ca20_laptop_pick = "" // Synced scenario global
+VAR kit_hotel_caught = false // Synced: the hotel look-alike network was reported, deleted or checked in the sort
 
 === start ===
 // First talk, or a restart after a reload: the same routing as the hub's
@@ -63,12 +67,29 @@ VAR ca20_cafe_done = false
             { kit_caught:
                 Zainab Hussain: You treated the lookalike network as the trap it was, so no work password ever reached their page.
             - else:
-                Zainab Hussain: You stopped the one that counted, the page after your work password, before it opened the account.
+                { ca20_wifi_pick == "sign_in_fake" || ca20_wifi_pick == "sign_in_planted":
+                    Zainab Hussain: You picked out the page that wanted your work password in the sort. In the café you'd already signed in to one, so that's the one to remember.
+                - else:
+                    Zainab Hussain: You stopped the one that counted, the page after your work password, before it opened the account.
+                }
             }
         - else:
             Zainab Hussain: Working on the move is the job, but a password typed on a lookalike network is an account someone can use from another town.
         }
-        Zainab Hussain: Treat a network named like the venue's as a trap, and ring in the moment a device goes missing. Reported fast, it's locked in minutes.
+        { not kit_hotel_caught:
+            Zainab Hussain: At the hotel, the strong one shouting FREE wasn't the name on your key-card sleeve. Anyone can call a hotspot that. Check at the desk, or use your own.
+        }
+        { ca20_call_pick == "read_it_out" || ca20_laptop_pick == "leave_it":
+            Zainab Hussain: In the café, a code read out loud or a screen left lit is as good as handed over. Lock up, and say you'll ring back.
+        - else:
+            { ca20_call_pick == "call_back" && ca20_laptop_pick == "take_it":
+                Zainab Hussain: And in the café you locked up and kept the code to yourself. That's the habit.
+            }
+        }
+        Zainab Hussain: Join the exact name the venue's posted, from the board or the staff. A stronger signal, or a "FREE" in the name, proves nothing on its own.
+        Zainab Hussain: A copy can carry that exact name too, so the name can't tell you who runs it. The payoff is a sign-in page asking for your work password.
+        Zainab Hussain: So let the VPN connect before you work, or use your phone's hotspot, and never give a Wi-Fi page your work password.
+        Zainab Hussain: And ring the service desk the moment a device goes missing. Reported fast, it's locked in minutes.
         ~ kit_ca20_host_said = true
     - else:
     { episode_e20_remote_and_mobile_working_defend_complete:
@@ -93,13 +114,13 @@ VAR ca20_cafe_done = false
 === set_trap ===
 Zainab Hussain: Before we're you, we're them. Half the depot buys its coffee here. #delivery: stepping into the attacker host role, conspiratorial but light
 #give_item:rogue_ap:ca20_kit_rogue_ap
-Zainab Hussain: This box copies a Wi-Fi name. Tuck it in the big plant by the window, then open its console. #delivery: stepping into the attacker host role, conspiratorial but light
+Zainab Hussain: This box copies a Wi-Fi name. Tuck it in the big leafy plant in the corner, past the tables, then open its console. #delivery: stepping into the attacker host role, conspiratorial but light
 ~ ca20_trap_given = true
 Zainab Hussain: Scan first. Then copy the one the regulars already trust. #delivery: stepping into the attacker host role, conspiratorial but light
 -> trap_choices
 
 === trap_again ===
-Zainab Hussain: The plant by the window. Nobody looks at it till lunch. #delivery: a quick reminder, amused
+Zainab Hussain: The big leafy plant in the corner, past the tables. Nobody looks at it till lunch. #delivery: a quick reminder, amused
 -> trap_choices
 
 === trap_choices ===
@@ -111,6 +132,7 @@ Zainab Hussain: The plant by the window. Nobody looks at it till lunch. #deliver
     -> hub
 
 === trap_reasoning ===
+Zainab Hussain: His laptop joined your copy, not the café's own. Why do you reckon it picked yours? #delivery: stepping back into the attacker host role, curious
 // Her reply starts from the player's own answer
 + [The stronger signal.]
     Zainab Hussain: Stronger signal, and the same name he already knew. Nobody checks who runs a network. #delivery: explaining the attacker's thinking, plain and unhurried

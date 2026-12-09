@@ -1,7 +1,8 @@
 // ===========================================
 // Night domestic: Hodan Warsame
 // Mission 2: Ransomed Trust
-// Office life (office_life/PLAN.md 2.2, 6): ambient. No clue, no task, nothing given.
+// Office life (office_life/PLAN.md 2.2, 6): ambient. One clue after the burn (the man in the suit on the
+// boardroom wall phone, PLAN_R5 5.8): no task, no setter, nothing given.
 // She takes the player for whoever they say they are, and knows nothing of the operation.
 // The exchange knots are played by the needs system when she and Ernesto meet with the player
 // in earshot; they are never reached from her conversation.
@@ -9,6 +10,10 @@
 
 // Set by HaX's npc_attacked mappings when either of the night staff is struck.
 VAR night_staff_attacked = false
+// Synced scenario global: the player's booking has been pulled (the burn). Gates her one sighting.
+VAR cover_burned = false
+// Synced scenario global: Graham Reeves has been named as the insider.
+VAR insider_identified = false
 // Set by the engine once a line of the night_watch_burned exchange was heard.
 VAR heard_night_watch_burned = false
 // Set by the engine once a line of the night_watch_cleared exchange was heard.
@@ -71,6 +76,12 @@ Hodan Warsame: You lost? Everyone's lost tonight.
 * {not night_staff_attacked && heard_night_watch_cleared} [Did security find their visitor?]
     Hodan Warsame: Called off. A mix-up with a list, they reckon.
     Hodan Warsame: Lists. Never once been on the right one myself.
+    ~ hub_quiet = true
+    -> hub
+* {not night_staff_attacked && cover_burned && not insider_identified} [Seen anyone on a phone tonight?]
+    Hodan Warsame: A man in a suit. I was doing the boardroom bins earlier on.
+    Hodan Warsame: He was on the wall phone in there, keeping his voice down.
+    Hodan Warsame: Then the radio started about a visitor.
     ~ hub_quiet = true
     -> hub
 + [I'll let you get on.]

@@ -7,8 +7,8 @@
  * @module npc-sprites
  */
 
-import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY } from '../utils/constants.js';
-import { directionFromAnimKey, koPoseAnimKey, KO_ORIGIN_SHIFT } from './npc-direction.js';
+import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, atlasBodyMetrics } from '../utils/constants.js';
+import { directionFromAnimKey, koPoseAnimKey, koOriginShiftFor } from './npc-direction.js';
 import { applySpriteStyle } from './npc-sprite-style.js';
 
 /**
@@ -106,9 +106,17 @@ export function createNPCSprite(scene, npc, roomData) {
                 sprite.body.setOffset(0, 0);
             }
         } else if (isAtlas) {
-            // 80x80 sprite - collision box at feet
-            sprite.body.setSize(20, 10); // Slightly wider for better collision
-            sprite.body.setOffset(30, 66); // Center horizontally (80-20)/2=30, feet at bottom 80-14=66
+            // Collision box at the feet. An 80x80 atlas gets 20x10 at (30, 66); a larger one
+            // (atlas meta frameSize/feetY, e.g. dagon at 128x128) a 40x14 body on its feet row.
+            const m = atlasMetricsFor(texture, initialFrame);
+            sprite.body.setSize(m.bodyW, m.bodyH);
+            sprite.body.setOffset(m.offsetX, m.offsetY);
+            sprite._paddingBottom = m.paddingBottom; // depth sorting (spritePaddingBottom)
+            // A tall sprite's centre sits above its feet by more than an 80px one's (31px): the
+            // combat reach checks measure from the centre, so they shift it by this much.
+            const reachDy = (m.offsetY + m.bodyH / 2 - sprite.displayHeight * sprite.originY) - 31;
+            if (reachDy !== 0) sprite._reachDy = reachDy;
+            if (m.koDrop !== 40) sprite._koDropPx = m.koDrop;
         } else {
             // 64x64 sprite - legacy collision box
             sprite.body.setSize(18, 10);
@@ -138,6 +146,14 @@ export function createNPCSprite(scene, npc, roomData) {
         if (npc.behavior?.immovable === true) {
             sprite.body.setImmovable(true);
             console.log(`🪨 NPC ${npc.id} set as immovable`);
+        }
+
+        // behavior.pushable:false: the player cannot shove this NPC, but its body still collides with
+        // walls and furniture (an immovable chaser would walk through them: Phaser never separates two
+        // immovable bodies). Not used with immovable.
+        if (npc.behavior?.pushable === false && npc.behavior?.immovable !== true) {
+            sprite.body.pushable = false;
+            sprite._holdsGround = true;
         }
         
         // Static prop sprites have no animation — skip setup entirely
@@ -217,7 +233,7 @@ export function createNPCSprite(scene, npc, roomData) {
                     sprite.anims.setProgress(1); // Jump to final frame
                 }
                 // Lie where the live animation leaves the body (npc-hostile.js lowers it)
-                sprite.setOrigin(sprite.originX, sprite.originY - KO_ORIGIN_SHIFT);
+                sprite.setOrigin(sprite.originX, sprite.originY - koOriginShiftFor(sprite));
                 console.log(`💀 NPC ${npc.id} rendered with death animation final frame`);
             } else {
                 // No death animation - just hide the sprite
@@ -623,6 +639,19 @@ export function setupNPCAnimations(scene, sprite, spriteSheet, config, npcId) {
 }
 
 /**
+ * Body, offset, depth padding and KO drop for an atlas texture, from its frame size and the
+ * atlas JSON meta (feetY, koDrop; Phaser keeps the JSON's meta on texture.customData.meta).
+ * An atlas with no such meta (every 80x80 one) gets the stock numbers.
+ */
+export function atlasMetricsFor(texture, frameName) {
+    const frame = texture?.get?.(frameName);
+    const w = frame?.realWidth ?? frame?.width, h = frame?.realHeight ?? frame?.height;
+    const meta = texture?.customData?.meta || {};
+    const size = meta.frameSize || {};
+    return atlasBodyMetrics(size.w || w, size.h || h, meta.feetY, meta.koDrop);
+}
+
+/**
  * Update NPC sprite depth based on Y position
  * 
  * Uses same system as player (feetY + 0.5) to ensure correct
@@ -637,7 +666,7 @@ export function updateNPCDepth(sprite) {
     // Atlas sprites (80x80) have 16px padding at bottom, legacy sprites (64x64) have minimal padding
     // Use actual sprite.y so depth follows visual position (including during death animations)
     const spriteCenterToBottom = sprite.displayHeight / 2;
-    const paddingOffset = sprite.isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : SPRITE_PADDING_BOTTOM_LEGACY;
+    const paddingOffset = Number.isFinite(sprite._paddingBottom) ? sprite._paddingBottom : (sprite.isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : SPRITE_PADDING_BOTTOM_LEGACY);
     const spriteBottomY = sprite.y + spriteCenterToBottom - paddingOffset;
     
     // Set depth using standard formula
@@ -684,9 +713,12 @@ export function collisionArrives(behavior, sprite) {
 }
 
 /** Does this NPC keep a route the player must not push it off? Patrol on, not hostile, not KO'd. */
-export function keepsRouteAgainstPlayer(behavior, npcId) {
-    if (!behavior?.config?.patrol?.enabled) return false;
+export function keepsRouteAgainstPlayer(behavior, npcId, holdsGround = false) {
     const hs = window.npcHostileSystem;
+    // An NPC that holds its ground (behavior.pushable:false) is treated like a routed one for the
+    // player pair even when hostile, so a chaser pressing the player into a wall is blocked, not crushed in
+    if (holdsGround && !hs?.isNPCKO?.(npcId)) return true;
+    if (!behavior?.config?.patrol?.enabled) return false;
     if (hs?.isNPCKO?.(npcId) || hs?.isNPCHostile?.(npcId)) return false;
     return true;
 }
@@ -1008,7 +1040,7 @@ export function createNPCCollision(scene, npcSprite, player) {
                 if (behavior?.isPassingPlayer?.()) return false;
                 if (!shouldAllowNPCPush(npc, plyr)) return false;
                 // q53 g: a routed or patrolling NPC is not shoved off its route
-                const routed = keepsRouteAgainstPlayer(behavior, npc.npcId);
+                const routed = keepsRouteAgainstPlayer(behavior, npc.npcId, npc._holdsGround === true);
                 if (!routed) return true;
                 // Walls and closed doors of this room and the rooms a door away (m3), plus statics near the player
                 const ids = withNeighbourRooms([plyr.currentRoom || window.player?.currentRoom, behavior?.roomId]);

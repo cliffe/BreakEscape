@@ -1,0 +1,21 @@
+{
+  "key": "89e521aa51c7bff58aac1cf65731b7b9",
+  "npc": "ghost",
+  "text": "Then you'll be eight hours at it. The wards won't wait that long.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:52:58Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/89e521aa51c7bff58aac1cf65731b7b9.mp3",
+    "clean_md5": "eeb3bde5e6fb34f57d3acb108a424ff0",
+    "baked_md5": "5aee329a9e568b6c86f811c33d941afb",
+    "baked": "2026-12-06"
+  }
+}

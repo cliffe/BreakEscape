@@ -22,7 +22,7 @@ The full variant opens with four two-option beats (`S:412-485`). One option in e
 
 Everything in the episode happens in a single week and a single version of events.
 
-- **Monday, late afternoon.** Yusuf Demir on the Care Laundry desk at Carrholme means to send Sam Whitaker in Payroll the overtime figures. The address book lists three "Sam W" entries, with Whitaker and Whitlow one line apart, and he picks "Sam Whitlow", and attaches the HR staff export instead of the overtime file. The Sam Whitlow entry is the front-office mailbox at Hollinsbrook House, a customer: `office@hollinsbrook.example`. Whoever is on the front desk there reads it.
+- **Monday, late afternoon.** Yusuf Demir on the Care Laundry desk at Carrholme means to send Sam Whitaker in Payroll the overtime figures. The address book lists three "Sam W" entries, with Whitaker and Whitlow one line apart, and he picks "Sam Whitlow", and attaches the HR staff export instead of the overtime file. The Sam Whitlow entry is the front-office mailbox at Hollinsbrook House, a customer: `office@hollinsbrook.example`. Whoever is on the front desk there reads it. (Stale: the shipped address is `office@hollinsbrookhouse.example`, in sheet-marker-defaults.js. The forged resend note at the copier points at a look-alike Payroll address, `payroll@carrholme-services.example`.)
 - **Tuesday morning.** Someone on that front desk opens it before Sam does. The player is that person. (Section 4.)
 - **Tuesday afternoon.** Sam Whitlow sees the email, deletes it and replies to say so. He is honest throughout and is never anything else.
 - **Wednesday morning.** The player is on the Care Laundry desk at Carrholme. (Section 5.)

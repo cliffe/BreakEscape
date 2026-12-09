@@ -5,6 +5,7 @@
   "scenario_brief": "You're on a training day at Tarrowby Logistics. This one is about shadow IT: staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut. Client files are due by Monday and the file share has slowed to a crawl. First you make the calls anyone would under a deadline, then see, six months on, where each shortcut led. In between you can try the attacker's side, leaving an unlabelled USB stick where staff will find it. Then you sort an inbox of USB sticks that turned up and 'quicker way' messages, and match each shortcut to the approved way. Only the inbox is scored.",
   "endGoal": "Play out the Friday, then sort the inbox and match the swaps at the training kiosk.",
   "version": "1.0",
+  "closedToastOnSkip": true,
   "disableAttacks": true,
   "npcThoughts": false,
   "startRoom": "training_room",
@@ -38,7 +39,7 @@
       "conclusionScreen": {
         "type": "success",
         "title": "Shadow IT: finished",
-        "body": "You've seen where an ordinary Friday shortcut leads and worked through the inbox yourself. That's this episode finished. The debrief goes through each one."
+        "body": "You've seen where an ordinary Friday shortcut leads and worked through the inbox yourself. That's this episode finished."
       },
       "tasks": [
         {
@@ -58,17 +59,32 @@
       "tasks": [
         {
           "taskId": "drop_the_stick",
-          "title": "When the kiosk sends you: leave the unlabelled USB stick where someone will find it",
+          "title": "Leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here)",
           "type": "custom",
           "status": "active",
           "optional": true
         },
         {
           "taskId": "watch_who_finds_it",
-          "title": "When the kiosk sends you: watch who picks it up",
+          "title": "Watch who picks it up",
           "type": "custom",
           "status": "active",
           "optional": true
+        }
+      ]
+    },
+    {
+      "aimId": "debrief_aim",
+      "title": "Go through the debrief",
+      "description": "Back at the training kiosk, go through the debrief and finish the episode.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "go_through_debrief",
+          "title": "Go through the debrief at the training kiosk",
+          "type": "custom",
+          "status": "locked"
         }
       ]
     }
@@ -85,6 +101,7 @@
     "kit_caught": false,
     "kit_ep": "ca15",
     "kit_ca15_out": false,
+    "ca15_stick_episode": true,
     "kit_ca15_there": false,
     "kit_ca15_asked": false,
     "kit_ca15_stick_taken": false,
@@ -134,7 +151,7 @@
     {
       "id": "kit_ca15_t_tail",
       "startOnGlobal": "kit_ca15_asked",
-      "delayMs": 45000,
+      "delayMs": 90000,
       "condition": "globalVars.kit_ca15_stick_choice === ''",
       "setGlobal": {
         "kit_ca15_stick_choice": "leave"
@@ -161,7 +178,7 @@
     {
       "id": "kit_ca15_t_done",
       "startOnGlobal": "kit_ca15_asked",
-      "delayMs": 115000,
+      "delayMs": 160000,
       "condition": "!globalVars.kit_ca15_done",
       "setGlobal": {
         "kit_ca15_done": true
@@ -170,8 +187,8 @@
     {
       "id": "kit_ca15_t_done_out",
       "startOnGlobal": "kit_ca15_out",
-      "delayMs": 175000,
-      "condition": "!globalVars.kit_ca15_done && globalVars.kit_ca15_asked !== true",
+      "delayMs": 220000,
+      "condition": "!globalVars.kit_ca15_done && globalVars.kit_ca15_asked !== true && globalVars.kit_ca15_there !== true",
       "setGlobal": {
         "kit_ca15_done": true
       }
@@ -179,7 +196,7 @@
     {
       "id": "ca15_drop_t_found",
       "startOnGlobal": "ca15_drop_dropped",
-      "delayMs": 90000,
+      "delayMs": 60000,
       "condition": "!globalVars.ca15_drop_found && !globalVars.ca15_drop_done",
       "setGlobal": {
         "ca15_drop_timeout": true,
@@ -202,7 +219,75 @@
       "condition": "!globalVars.ca15_drop_dropped && !globalVars.ca15_drop_done",
       "setGlobal": {
         "ca15_drop_nudge": true
-      }
+      },
+      "actions": [
+        {
+          "type": "hint",
+          "title": "The USB drop",
+          "message": "Nilesh's stick is still in your bag. Leave it in the open-plan office next door, near the kettle or the water cooler: open your bag, pick the stick and choose Drop here."
+        }
+      ]
+    },
+    {
+      "id": "ca15_drop_t_end_quiet",
+      "startOnGlobal": "ca15_drop_done",
+      "delayMs": 500,
+      "condition": "globalVars.ca15_drop_given && globalVars.ca15_drop_dropped && !globalVars.ca15_drop_found && !globalVars.ca15_drop_used",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "The USB drop: nobody found it",
+          "message": "Nobody picked the stick up while you watched. In a real office that proves little: an attacker would try busier spots, or leave several."
+        },
+        {
+          "type": "give_item",
+          "item": {
+            "type": "text_file",
+            "id": "ca15_session_note_quiet",
+            "name": "Session note: TL-OPS-04, no pickup",
+            "takeable": true,
+            "readable": true,
+            "text": "Session note: TL-OPS-04, no pickup. The stick sat in the open-plan office and nobody picked it up while you watched. No plug-in, nothing reported. A real attacker would leave several, in busier spots."
+          }
+        }
+      ]
+    },
+    {
+      "id": "ca15_drop_t_end_found",
+      "startOnGlobal": "ca15_drop_done",
+      "delayMs": 500,
+      "condition": "globalVars.ca15_drop_given && globalVars.ca15_drop_found && !globalVars.ca15_drop_used",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "The USB drop: picked up, not plugged in",
+          "message": "Someone picked the stick up but never plugged it in. A real attacker only needs the next person to be a little less careful."
+        },
+        {
+          "type": "give_item",
+          "item": {
+            "type": "text_file",
+            "id": "ca15_session_note_found",
+            "name": "Session note: TL-OPS-04, picked up",
+            "takeable": true,
+            "readable": true,
+            "text": "Session note: TL-OPS-04, picked up. Someone picked the stick up but never plugged it in. Our tracker stayed quiet. A real attacker only needs the next person to be a little less careful."
+          }
+        }
+      ]
+    },
+    {
+      "id": "ca15_drop_t_end_kept",
+      "startOnGlobal": "ca15_drop_done",
+      "delayMs": 500,
+      "condition": "globalVars.ca15_drop_given && !globalVars.ca15_drop_dropped",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "The USB drop: not left out",
+          "message": "The stick never left your bag, so nobody had the chance to find it. A stick only works for an attacker once it is out where people walk past."
+        }
+      ]
     },
     {
       "id": "ca15_drop_t_note",
@@ -221,6 +306,15 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit_ca15_t_done_late",
+      "startOnGlobal": "kit_ca15_out",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca15_done",
+      "setGlobal": {
+        "kit_ca15_done": true
+      }
     }
   ],
   "social": {
@@ -232,7 +326,7 @@
         "brief": "It's Friday, client files are due on Monday and the share is slow. Six things are waiting: USB sticks that turned up, 'quicker way' messages, and a couple of genuine ones. For each, choose Trust, Report, Delete or Verify, then tick what you noticed. Checking when you're unsure is always fine, though a real message does take a colleague's time to check. Only software, online services and devices IT has approved are used here, so report anything else that turns up.",
         "realLabel": "Real notices and replies",
         "scoringProfile": "awareness",
-        "scoring": { "criticalPenalty": 10 },
+        "scoring": { "criticalPenalty": 10, "deleteCountsAsCaught": false },
         "verifyVerdict": true,
         "confirmPrompt": true,
         "feedbackMode": "immediate",
@@ -242,7 +336,7 @@
           "verdict": {
             "trust": { "hint": "This one's safe. I'd act on it." },
             "report": { "hint": "This looks wrong. Tell IT." },
-            "delete": { "hint": "This is junk. I'd just delete it." },
+            "delete": { "hint": "This is junk. I'd just bin it." },
             "verify": { "hint": "I'd check first: ring the sender, or ask IT on a number I already hold." }
           },
           "verdictFeedback": {
@@ -252,7 +346,7 @@
           },
           "teamBadge": "Risky shortcuts stopped for the team: {n}",
           "teamBadgeTitle": "Unknown USB sticks and unsafe shortcuts you reported or checked this round rather than acting on them",
-          "phishCaughtLabel": "Caught in time",
+          "phishCaughtLabel": "Stopped safely",
           "scoreLine": "Right call is most of the score; naming what's wrong is the rest."
         },
         "channelTells": [
@@ -272,7 +366,7 @@
           },
           {
             "min": 60,
-            "headline": "Getting there: a few risks slipped past"
+            "headline": "Getting there: a few reasons slipped past"
           },
           {
             "min": 0,
@@ -344,6 +438,11 @@
               "perFlagNote": {
                 "found_media": "A stick that came in the post is a found stick: don't plug it in, not even to see what's on it or who it's from. Hand it to IT, who can check it safely."
               },
+              "chips": [
+                "found_media",
+                "unapproved_tool",
+                "pretextRelevant"
+              ],
               "ifTrusted": "Plugging it in could run malware the moment a file is opened, on your machine and then the share.",
               "reportReply": "Thanks. We'll take the stick and hand it to IT to check safely. We rang the client on the number already on file, and they'd posted nothing. A note's number proves nothing; the stick goes to IT.",
               "kindLine": "The email was genuinely from reception, but the posted stick is a found stick, and plugging it in could run malware.",
@@ -391,6 +490,11 @@
               "whyFine": {
                 "pretextRelevant": "Nobody asked for this, but an unprompted offer is common to real and fake mail alike. What gives this away is the unapproved tool, not that it turned up uninvited."
               },
+              "chips": [
+                "found_media",
+                "unapproved_tool",
+                "pretextRelevant"
+              ],
               "ifTrusted": "The client files would sit on a service nobody at Tarrowby has checked, behind a link anyone could pass on.",
               "reportReply": "Thanks. For big files there's an approved way: a file-sharing link to named people that expires. The service desk sets it up in a couple of minutes.",
               "kindLine": "This was an unapproved free site, not the approved way to send a big file.",
@@ -429,6 +533,11 @@
               "perFlagNote": {
                 "found_media": "A giveaway stick from a stand is still a stick you didn't buy and can't vouch for. A real supplier is happy to email a catalogue or send a link; the stick goes to IT."
               },
+              "chips": [
+                "found_media",
+                "unapproved_tool",
+                "pretextRelevant"
+              ],
               "ifTrusted": "A stick handed out to a crowd is an easy way to get malware onto a firm's machines, whoever printed the logo on it.",
               "reportReply": "Thanks. We'll pass the stick to IT. Kindness and curiosity are why people plug these in, so the kind move is to hand it in rather than plug it in.",
               "kindLine": "A giveaway stick from a stand is still a found stick; it goes to IT, unplugged.",
@@ -471,14 +580,19 @@
                 "unapproved_tool"
               ],
               "perFlagNote": {
-                "unapproved_tool": "'Everyone uses it' is how an unapproved tool spreads. A one-click install can carry malware, and a free online editor hands whatever you upload to a provider nobody has checked. There's an approved tool; the service desk will point you to it."
+                "unapproved_tool": "Saying it is free and everyone is using it is how an unapproved tool spreads. A one-click install can carry malware, and a free online editor hands whatever you upload to a provider nobody has checked. There's an approved tool; the service desk will point you to it."
               },
               "whyFine": {
                 "pretextRelevant": "Nobody asked for this, but an unprompted offer is common to real and fake mail alike. What gives this away is the unapproved tool, not that it turned up uninvited."
               },
+              "chips": [
+                "found_media",
+                "unapproved_tool",
+                "pretextRelevant"
+              ],
               "ifTrusted": "Either the install puts something on your machine, or the file you upload lands with a provider Tarrowby has no agreement with.",
               "reportReply": "Thanks. There's an approved PDF tool already, so there's no need for this one. Report or delete it, and ask the service desk if you're not sure which tool to use.",
-              "kindLine": "'Everyone uses it' is how an unapproved tool spreads; there's an approved one.",
+              "kindLine": "Saying it is free and everyone is using it is how an unapproved tool spreads; there's an approved one.",
               "reportLine": "Right to flag it. The service desk can point you to the approved PDF tool, and nobody is in trouble.",
               "missLabel": "installing an unapproved tool"
             }
@@ -514,6 +628,11 @@
                 "unapproved_tool": "This is the approved file-sharing service, not a free site: it's on tarrowby.example, shared to a named person, and the link expires. That's exactly the safe way to send a big file.",
                 "default": "A share-link email is just what a phish copies, so it's fair to look twice. But this one is Tarrowby's own service on tarrowby.example, from a colleague you know, to you, with an end date. Open it."
               },
+              "chips": [
+                "found_media",
+                "unapproved_tool",
+                "pretextRelevant"
+              ],
               "falseAlarmCost": "If a genuine share goes unopened, Monday's client files sit unread and the deadline slips while Shauna waits or someone checks it."
             }
           },
@@ -540,6 +659,11 @@
               "whyFine": {
                 "default": "This is IT's own announcement, from Nilesh's real address on tarrowby.example, pointing to the firm's software portal rather than a link or an installer. It is the approved version of what the free PDF tool offer pretends to be. Safe to act on."
               },
+              "chips": [
+                "found_media",
+                "unapproved_tool",
+                "pretextRelevant"
+              ],
               "falseAlarmCost": "Reported or deleted, a genuine note from IT goes unread, and the approved tool stays unused while the free one stays tempting."
             }
           }
@@ -665,7 +789,8 @@
         "allPhishRight": "Every risky shortcut was stopped, with every reason named.",
         "noBlameLine": "Shortcuts are well meant, usually taken under a deadline. Being caught by one is no fault of yours; Colin was right that the share was slow. The move is to tell IT so the data gets somewhere safe.",
         "noBlameLineCritical": "These shortcuts are tempting when a deadline bites, so a miss here says more about the pressure than about you. The points only show where to look next time.",
-        "mondayCard": "On Monday: pick the shortcut you reach for most, and learn the approved swap for it. Work stays in work places, not your personal email, personal cloud or a free online service. A USB stick or other device IT hasn't checked, whether found, posted, handed over or given away, goes to IT unplugged. If the official way is slow, tell IT rather than build your own way round, and if you're unsure about something, report it to IT. If personal data went to a personal account, the data protection officer needs to know too.",
+        "mondayCard": "On Monday, keep three things. A USB stick or device IT hasn't checked, whether found, posted, handed over or given away, goes to IT unplugged. Work stays in approved tools, not your personal email, personal cloud or a free online service. If you're ever unsure, report it to IT.",
+        "endCardHabit": "When the approved way is too slow, ask IT rather than work around it.",
         "habitLine": "When the official way is too slow, tell IT rather than build your own way round it.",
         "defendIntro": "Now go through the USB sticks that turned up and the 'quicker way' messages and decide what to do with each. Some are safe to act on and some aren't. There's no clock on you here.",
         "defendOnly": "Every shortcut here is the kind a busy person takes with good intentions, and every one has a quiet cost. The ones you were caught out by are shown below, with the approved way.",
@@ -673,7 +798,27 @@
         "conceptPanel": [
           {
             "heading": "Shadow IT, and those USB sticks",
-            "text": "Shadow IT is staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut under a deadline. Emailing client files to a personal address, running the rota in a free app, passing addresses round a personal group chat and plugging a visitor's USB stick into a work laptop are all shadow IT. So is any device IT hasn't checked, down to a USB stick.\n\nAn unknown USB stick can run code the moment it's plugged in, before anyone opens a file. That holds whether it was found on the floor, posted in, handed over by a visitor or given away at a stand. The unlabelled one in Nilesh's drop test was ours: a harmless tracker IT knew about, which only reports that it was plugged in, and we name nobody. Most people who plug a found stick in are being kind, trying to find the owner, or just curious, so the kind move is to hand it to IT unplugged.\n\nTo a real attacker, the shortcut and the kindness are both openings. Whoever leaves a stick to be found gets a way onto a work machine. Whoever breaks into a personal inbox, or runs the free service the client files went to, gets a copy of a whole logistics client's consignment file: names, addresses and delivery schedules that nobody can account for. Handing unknown devices to IT and keeping files in approved tools closes both gaps.\n\nSix months on it surfaces: a service nobody can reach still holds the client files with no contract behind it, or a machine has to be wiped and rebuilt, and the clean-up means finding every copy, proving deletion and answering the client."
+            "text": "Shadow IT is any device, app, account or service IT hasn't approved, usually a shortcut under a deadline: a personal inbox, a free app, or a USB stick nobody has checked. An unknown stick can run code the moment it's plugged in, so the kind move is to hand one to IT unplugged rather than plug it in to find the owner. To a real attacker both the shortcut and the kindness are openings: a dropped stick is a way onto a work machine, and files sent to a personal inbox or free service are a copy they can steal."
+          },
+          {
+            "heading": "Nilesh's USB drop: it was plugged in",
+            "text": "The stick you left in the open-plan office was ours, a harmless tracker IT knew about. Someone picked it up and plugged it into a work PC to find its owner, and the tracker reported home. We name nobody. A real attacker's stick would have run its code the moment it went in.",
+            "condition": "globalVars.ca15_drop_given === true && globalVars.ca15_drop_used === true"
+          },
+          {
+            "heading": "Nilesh's USB drop: picked up, not plugged in",
+            "text": "The stick you left was ours, a harmless tracker. Someone picked it up but never plugged it in, so it stayed quiet. That is the good outcome, and a real attacker only needs the next person to be a little less careful.",
+            "condition": "globalVars.ca15_drop_given === true && globalVars.ca15_drop_found === true && globalVars.ca15_drop_used !== true"
+          },
+          {
+            "heading": "Nilesh's USB drop: nobody found it",
+            "text": "The stick you left in the open-plan office was ours, a harmless tracker, and nobody picked it up while you watched. That proves little. A real attacker would leave several, in busier places, and wait.",
+            "condition": "globalVars.ca15_drop_given === true && globalVars.ca15_drop_dropped === true && globalVars.ca15_drop_found !== true && globalVars.ca15_drop_used !== true"
+          },
+          {
+            "heading": "Nilesh's USB drop: never left out",
+            "text": "You kept the stick in your bag, so nobody had the chance to find it. A stick only works for an attacker once it is out where people walk past.",
+            "condition": "globalVars.ca15_drop_given === true && globalVars.ca15_drop_dropped !== true"
           },
           {
             "heading": "The found USB stick: handed to IT",
@@ -767,15 +912,16 @@
         "strings": {
           "title": "Swap Shop",
           "heading": "Match each shortcut to the approved way",
-          "intro": "Each card is a shortcut someone might reach for under a deadline. Pick the approved way that does the same job safely, and the reason shows straight after. Nothing here is marked.",
+          "intro": "Each card is a shortcut someone might reach for under a deadline. Pick the approved way that does the same job safely, and the reason shows straight after. This part isn't scored.",
           "pickLabel": "Which approved way?",
           "teach": "Approved way: {bin}.",
           "teachFits": "That's the one.",
           "summaryHeading": "The approved swaps",
           "doneLine": "You matched all {total} shortcuts to their approved way.",
           "launchHeading": "Swap Shop",
-          "launchText": "First, match each shortcut someone might reach for under a deadline to the approved way that does the same job safely. Nothing here is marked.",
-          "launchButton": "Open the Swap Shop"
+          "launchText": "First, match each shortcut someone might reach for under a deadline to the approved way that does the same job safely. This part isn't scored.",
+          "launchButton": "Open the Swap Shop",
+          "doneMissLine": "You went through {total} cards and {fit} matched the approved way. This part isn't scored."
         }
       },
       "stepAways": [
@@ -789,14 +935,15 @@
           "strings": "worldBeat",
           "role": "attack",
           "facilitated": false,
-          "resumeOnDone": true
+          "resumeOnDone": true,
+          "resumeGraceMs": 14000
         },
         {
           "id": "found_stick",
           "after": "defend",
           "event": "episode_step_away",
           "readyGlobal": "kit_defend_done",
-          "doneGlobal": null,
+          "doneGlobal": "kit_ca15_done",
           "pickedKey": "stepAwayPicked",
           "strings": "stepAway"
         }
@@ -805,7 +952,7 @@
     "awareness": {
       "ruleOfThumb": {
         "heading": "The habit to keep",
-        "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
+        "text": "When you're tempted to use a device, app or account IT hasn't approved, whether it's a free file service, a personal email address or a USB stick nobody has checked, stop and ask IT first. Taking a minute to ask is always a fair thing to do."
       }
     }
   },
@@ -892,7 +1039,7 @@
               "active": true,
               "droppable": true,
               "needsTag": "tag_ca15_stick",
-              "observations": "Nilesh's test stick: no label, no note. To a work PC it is an unknown device. Leave it where staff stop for a minute."
+              "observations": "Nilesh's test stick: no label, no note. To a work PC it is an unknown device. To leave it where staff stop for a minute, in the open-plan office next door, open your bag, pick the stick and choose Drop here."
             }
           ],
           "eventMappings": [
@@ -959,7 +1106,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca15_at_host",
-              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca15_done",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && globalVars.kit_ca15_stick_choice === 'handin'",
               "onceOnly": true,
               "delayMs": 1000,
               "bark": "Thanks, Fatima. I'll check it on a spare machine that isn't connected to anything."
@@ -993,7 +1140,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca15_chidi_at_host",
-              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca15_done",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && globalVars.kit_ca15_stick_choice === 'leave'",
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "Ta, Chidi. That's sat on the floor all afternoon. Anyone could've pocketed it first."
@@ -1074,10 +1221,7 @@
               "condition": "value === true && !globalVars.ca15_drop_done",
               "onceOnly": true,
               "unlockAim": "red_team_drop_aim",
-              "unlockTask": [
-                "drop_the_stick",
-                "watch_who_finds_it"
-              ]
+              "unlockTask": "watch_who_finds_it"
             },
             {
               "eventPattern": "global_variable_changed:ca15_drop_done",
@@ -1091,6 +1235,36 @@
             {
               "eventPattern": "global_variable_changed:ca15_drop_done",
               "condition": "value === true && !globalVars.ca15_drop_given",
+              "onceOnly": true,
+              "skipTask": [
+                "drop_the_stick",
+                "watch_who_finds_it"
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e15_shadow_it_defend_complete",
+              "condition": "value === true",
+              "onceOnly": true,
+              "unlockAim": "debrief_aim"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e15_shadow_it_state",
+              "condition": "data.value.done.includes('debrief')",
+              "onceOnly": true,
+              "completeTask": "go_through_debrief"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e15_shadow_it_state",
+              "condition": "data.value.stage === 'debrief'",
+              "onceOnly": true,
+              "skipTask": [
+                "drop_the_stick",
+                "watch_who_finds_it"
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e15_shadow_it_state",
+              "condition": "data.value.done.includes('debrief')",
               "onceOnly": true,
               "skipTask": [
                 "drop_the_stick",
@@ -1140,7 +1314,10 @@
             "kit_tarrowby": {
               "lines": [
                 "CVs stacking up again.",
-                "Need some water."
+                "Need some water.",
+                "Three interviews already today.",
+                "Panel's running late again.",
+                "Machine tea again, then."
               ],
               "requireGlobal": {
                 "kit_quiet": false
@@ -1184,7 +1361,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca15_there",
-              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && !globalVars.kit_ca15_done",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === ''",
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "No name on it, nothing. What do you reckon I do with it?",
@@ -1202,7 +1379,7 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca15_stick_choice",
-              "askCueMs": 45000
+              "askCueMs": 90000
             },
             {
               "eventPattern": "conversation_closed:kit_fatima_begum",
@@ -1292,7 +1469,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca15_there === true && globalVars.kit_ca15_out === true && !globalVars.kit_ca15_done && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_ca15_asked !== true",
+              "condition": "globalVars.kit_ca15_there === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_ca15_asked !== true",
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "No name on it, nothing. What do you reckon I do with it?",
@@ -1310,7 +1487,7 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca15_stick_choice",
-              "askCueMs": 45000
+              "askCueMs": 90000
             },
             {
               "eventPattern": "game_loaded",
@@ -1320,8 +1497,18 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca15_stick_choice",
-              "askCueMs": 45000,
+              "askCueMs": 90000,
               "askCueQuiet": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca15_asked",
+              "condition": "value === true && globalVars.kit_ca15_asked === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && !globalVars.kit_ca15_done",
+              "onceOnly": true,
+              "delayMs": 60000,
+              "askCue": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "kit_ca15_stick_choice",
+              "askCueMs": 30000
             }
           ]
         },
@@ -1366,7 +1553,10 @@
             "kit_tarrowby": {
               "lines": [
                 "Fleet's all out today.",
-                "Parched after that yard run."
+                "Parched after that yard run.",
+                "Two drivers short on the Leeds run.",
+                "Rota's a nightmare this week.",
+                "Every van's accounted for, near enough."
               ],
               "requireGlobal": {
                 "kit_quiet": false
@@ -1530,6 +1720,10 @@
             {
               "condition": "globalVars.kit_ca15_at_tray === true",
               "value": "Lost property. A USB stick has gone in with the rest, waiting for its owner."
+            },
+            {
+              "condition": "globalVars.ca15_drop_given === true && globalVars.ca15_drop_done !== true",
+              "value": "A box for lost property. Nilesh's stick doesn't go in here. Take it next door to the open-plan office, near the kettle or the water cooler: open your bag, pick the stick and choose Drop here."
             }
           ]
         }
@@ -1666,7 +1860,16 @@
                 "Is the Shipley run late again?"
               ]
             }
-          }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:ca15_drop_found",
+              "condition": "value === true && !globalVars.ca15_drop_done",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "Not mine, Joanne."
+            }
+          ]
         }
       ],
       "objects": [

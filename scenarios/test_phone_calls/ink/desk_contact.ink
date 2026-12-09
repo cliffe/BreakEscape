@@ -59,7 +59,7 @@ You placed this one from the thread. Shall I close the file?
 // lint: call-knot
 You placed this one from the thread. Ready to walk out?
 + [On my way]
-    #ending_check
+    #ending_check // lint: ignore ending-check-line-in-call
     #set_global:end_go:true
     Walk out the way you came in. Nobody knows you were here.
     #exit_conversation

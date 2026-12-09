@@ -42,6 +42,10 @@ const NETWORK_SCENARIOS = ['test_access_networks', 'test_access_devices', 'test_
     'demo_access_tour', 'lab_physical_pentest', 'ca20_remote_and_mobile_working', 'ca20_remote_and_mobile_working_defend'];
 const PRETEXT_SCENARIOS = ['ca03_helpdesk_reset', 'ca12_visitor_tailgater', 'lab_social_engineering', 'test_dm_social',
     'test_social_m5_channels', 'test_social_slice'];
+// Add a campaign mission here only when it is a control: it has none of the ops-core fields (no
+// networks, no pretext block) and is stable enough that its validator and graph output should never
+// move unless ops-core code changes. Keep it to a few. A mission under active editing would fail
+// on every unrelated change; a scenario that declares networks or a pretext belongs in the lists above.
 const CAMPAIGN_CONTROLS = ['m01_first_contact', 'm02_ransomed_trust'];
 const SCENARIOS = [...NETWORK_SCENARIOS, ...PRETEXT_SCENARIOS, ...CAMPAIGN_CONTROLS];
 

@@ -266,7 +266,7 @@ test('F-E10-2: the debrief summary keeps the score but does not repeat the band 
         phishTotal: 1, phishCaught: 1, reportCount: 1, answers: [{ id: 'm1', verdict: 'report', flags: [], score: 100, isPhish: true }] },
         set: set(), strings: {}, onFinish() {} });
     const t = h.querySelector('.aw-summary').textContent;
-    assert.match(t, /Round score: 72%/);
+    assert.match(t, /How much you read right: 72%/);
     assert.doesNotMatch(t, /Getting there/, 'the band headline is the result card title, not repeated in the summary');
 });
 
@@ -274,7 +274,7 @@ test('round-1 fix E1: showScore false drops the score figures (round score, repo
     const hidden = host();
     renderDebrief(hidden, { result: result(), set: set(), strings: {}, variant: 'full', onFinish() {}, showScore: false });
     const hs = hidden.querySelector('.aw-summary')?.textContent ?? '';
-    assert.doesNotMatch(hs, /Round score/);
+    assert.doesNotMatch(hs, /How much you read right/);
     assert.doesNotMatch(hs, /Reported/);
     assert.doesNotMatch(hs, /%/, 'no percentage left in the summary');
     assert.ok(hidden.querySelector('.aw-card-score') === null, 'no per-message score line');
@@ -285,7 +285,7 @@ test('round-1 fix E1: showScore false drops the score figures (round score, repo
     const shown = host();
     renderDebrief(shown, { result: result(), set: set(), strings: {}, variant: 'full', onFinish() {} });
     const ss = shown.querySelector('.aw-summary').textContent;
-    assert.match(ss, /Round score: 72%/);
+    assert.match(ss, /How much you read right: 72%/);
     assert.match(ss, /Reported 50% of the phish/);
     assert.ok(shown.querySelector('.aw-card-score'), 'per-message score shows by default');
 });
@@ -304,7 +304,53 @@ test('debrief (Cut A): a weakest-skill line appears when a tell was missed and p
     assert.equal(h.querySelectorAll('.aw-card').length, 1);
     const weak = h.querySelector('.aw-weakest');
     assert.ok(weak, 'the weakest-skill line is shown');
-    assert.match(weak.textContent, /caught 0 of 2/);
+    assert.match(weak.textContent, /spotted 0 of 2/);
+    assert.doesNotMatch(weak.textContent, /caught/, 'the tally says what it counts (tells spotted), not "caught"');
+});
+
+test('M1 (ca02 persona R): the weakest line never claims "call(s) were right" when a verdict was wrong', () => {
+    // Mixed round: Ana trusted (phish, wrong), Colin reported (phish, right) but with Attachments
+    // unticked. The weakest skill (Attachments) was missed only on the right call, so the old code
+    // printed "Your call was right, but you did not name this tell", which reads as "so Ana was fine".
+    const wrongSet = { id: 'ca02_mixed', messages: [
+        { id: 'ana', kind: 'email', subject: 'Credentials for the portal', from: { name: 'Ana Moraru', address: 'a@x.example' },
+          truth: { isPhish: true, flags: ['senderTrust'] } },
+        { id: 'colin', kind: 'email', subject: 'My CV', from: { name: 'Colin', address: 'c@y.example' },
+          truth: { isPhish: true, flags: ['attachmentPlausible', 'senderTrust'] } }
+    ] };
+    const r = {
+        percent: 65, headline: 'Getting there',
+        perFactor: { attachmentPlausible: { caught: 0, missed: 1 }, senderTrust: { caught: 1, missed: 0 } },
+        flagRecall: { caught: 1, total: 2 },
+        answers: [
+            { id: 'ana', verdict: 'trust', flags: [], score: 0 },
+            { id: 'colin', verdict: 'report', flags: ['senderTrust'], score: 100 }
+        ]
+    };
+    const h = host();
+    renderDebrief(h, { result: r, set: wrongSet, strings: {}, variant: 'full', onFinish() {} });
+    const weak = h.querySelector('.aw-weakest');
+    assert.ok(weak, 'the weakest-skill line is shown');
+    assert.doesNotMatch(weak.textContent, /call was right|calls were right/, 'no "calls were right" claim after a wrong verdict');
+    assert.match(weak.textContent, /slipped past on a call you did get right/);
+    assert.match(weak.textContent, /named 0 of 1/);
+
+    // Control: a clean round (no wrong verdict) still uses the "Your call was right, but ..." wording.
+    const cleanSet = { id: 'ca02_clean', messages: [
+        { id: 'colin', kind: 'email', subject: 'My CV', from: { name: 'Colin', address: 'c@y.example' },
+          truth: { isPhish: true, flags: ['attachmentPlausible', 'senderTrust'] } }
+    ] };
+    const r2 = {
+        percent: 90, headline: 'Sharp',
+        perFactor: { attachmentPlausible: { caught: 0, missed: 1 }, senderTrust: { caught: 1, missed: 0 } },
+        flagRecall: { caught: 1, total: 2 },
+        answers: [{ id: 'colin', verdict: 'report', flags: ['senderTrust'], score: 100 }]
+    };
+    const h2 = host();
+    renderDebrief(h2, { result: r2, set: cleanSet, strings: {}, variant: 'full', folded: true, onFinish() {} });
+    const weak2 = h2.querySelector('.aw-weakest');
+    assert.ok(weak2);
+    assert.match(weak2.textContent, /Your call was right, but you did not name this tell/);
 });
 
 test('debrief: call and prompt cards use their own action words and lines (D3), never a raw id heading (D2)', () => {
@@ -635,9 +681,13 @@ test('D286 debrief: debriefHostLineByHost draws the line for the chosen host; no
     const body = t.match(/"debriefHostLineByHost": \{([^}]*)\}/)[1];
     const byHost = JSON.parse('{' + body + '}');
     assert.deepEqual(Object.keys(byHost).sort(), ['genuine', 'lookalike', 'unrelated']);
-    assert.match(byHost.lookalike, /look-alike address.*quick glance.*right-hand end/);
+    assert.match(byHost.lookalike, /look-alike address.*no link.*own bookmark.*real site.*right-hand end/);
     assert.match(byHost.genuine, /broken into.*gave nothing away.*paste and run/);
-    assert.match(byHost.unrelated, /nothing to do with Fernside.*easiest sign/);
+    // R1205 delta (2026-12-05, M-A): the unrelated debrief line now tells the same never-reached-him
+    // story as the look-alike (no link, so Leo's bookmark goes to the real site), keeping the teaching
+    // point that an unrelated address is the weakest attacker choice; it no longer claims the address
+    // alone would have stopped him, which presumed he reached the page.
+    assert.match(byHost.unrelated, /nothing to do with Fernside.*no link.*own bookmark.*real site.*weakest choice/);
     const strings = { mondayCard: 'On Monday.', debriefHostLineByHost: byHost };
     for (const id of ['genuine', 'lookalike', 'unrelated']) {
         const h = host();
@@ -780,4 +830,20 @@ test('episode-runner.css: the Continue row is sticky at the bottom of .epr-body,
     assert.doesNotMatch(rule, /box-shadow/);
     assert.doesNotMatch(rule, /border-radius: [1-9]/);
     assert.doesNotMatch(er.slice(i, er.indexOf('padding-bottom: 0; }', i) + 20), /border-radius: [1-9]|box-shadow/);
+});
+
+test('score label: the debrief percentage reads as how much was read right, never as a score', () => {
+    // Unfolded: the summary line.
+    const plain = host();
+    renderDebrief(plain, { result: result(), set: set(), strings: {}, variant: 'full', onFinish() {} });
+    assert.match(plain.querySelector('.aw-summary').textContent, /^How much you read right: 72%/);
+    assert.doesNotMatch(plain.textContent, /Round score/);
+    // Folded: the big figure carries a plain-words label and an aria-label without "Score".
+    const folded = host();
+    renderDebrief(folded, { result: result(), set: set(), strings: {}, variant: 'full', onFinish() {}, folded: true });
+    assert.equal(folded.querySelector('.aw-band-score').textContent, '72%');
+    assert.equal(folded.querySelector('.aw-band-score-label').textContent, 'How much you read right');
+    assert.equal(folded.querySelector('.aw-band-score').getAttribute('aria-label'), 'How much you read right: 72 percent');
+    assert.doesNotMatch(folded.querySelector('.aw-band').textContent, /score/i);
+    assert.doesNotMatch(folded.querySelector('.aw-summary')?.textContent ?? '', /score/i);
 });

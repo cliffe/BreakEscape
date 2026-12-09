@@ -24,6 +24,7 @@ const configUrl = dataUrl(readFileSync(join(js, 'config/combat-config.js'), 'utf
 const eventsUrl = dataUrl(readFileSync(join(js, 'events/combat-events.js'), 'utf8'));
 const hostileSrc = readFileSync(join(js, 'systems/npc-hostile.js'), 'utf8')
     .split("'../config/combat-config.js'").join(`'${configUrl}'`)
+    .split("'../utils/constants.js'").join(`'${dataUrl('export const overheadLift = () => 0;')}'`)
     .split("'../events/combat-events.js'").join(`'${eventsUrl}'`)
     .split("'../utils/global-condition.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/utils/global-condition.js', import.meta.url), 'utf8')).toString('base64')}'`)
     .split("'./hostile-config.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/hostile-config.js', import.meta.url), 'utf8')).toString('base64')}'`)
@@ -35,6 +36,7 @@ window.npcHostileSystem = sys;
 
 const combatSrc = readFileSync(join(js, 'systems/player-combat.js'), 'utf8')
     .split("'../config/combat-config.js'").join(`'${configUrl}'`)
+    .split("'../utils/constants.js'").join(`'${dataUrl('export const overheadLift = () => 0;')}'`)
     .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {} export function punchKnockbackFor() { return null; }')}'`)
     .split("'./fight-styles.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/fight-styles.js'), 'utf8'))}'`)
     .split("'./interaction-walls.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/interaction-walls.js'), 'utf8'))}'`);

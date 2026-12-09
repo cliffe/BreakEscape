@@ -245,6 +245,14 @@
   text-decoration: line-through;
 }
 
+/* Closed by a skip, nothing done: same grey and strike as a skipped task, a dash not a tick */
+.aim-skipped .aim-header {
+  color: #888;
+}
+.aim-skipped .aim-title {
+  text-decoration: line-through;
+}
+
 .aim-icon {
   font-size: 12px;
   flex-shrink: 0;
@@ -291,6 +299,16 @@
 
 .task-completed .task-icon {
   color: #4ade80;
+}
+
+/* Waiting: done, not yet delivered to its listener. Ticked-pending with the scenario's line */
+.task-waiting .task-icon {
+  color: #facc15;
+}
+.task-waiting-line {
+  display: block;
+  font-size: 12px;
+  color: #facc15;
 }
 
 /* Skipped: closed off by the story, not done. Grey, struck, labelled */

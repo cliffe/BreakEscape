@@ -270,6 +270,14 @@ Dagon 96 px = 3 tiles; doormen 112 px = 3.5; figures and backfire 192 px = 6.
 | robed figures 1, 2 | (6.5, 3.0), (13.5, 3.0) | >= 4 from both arrivals; 4.6 from Dagon (>= 3.5); >= 3 from the doormen |
 | backfire a, b | (5.8, 7.0), (14.0, 7.0) | 4.3 and 4.1 from Dagon; 4.1 and 4.0 from the figures; >= 3 from every player spot, including the fight spot (3.2) |
 
+**Rule: `chaseRange` 700 on every undercroft hostile.** The default chase range is 400 px, which no longer covers the 20-wide floor
+(doorman 2 at (2.5, 7.0) to the far corner (19.5, 2.5) is about 563 px). The 10 hostiles (doormen, figures, backfire) carry
+`chaseRange: 700`, so the "10x10 intent" holds: a hostile chases anywhere on its floor and gives up at the door. The leash test
+pins it. Any hostile added to the undercroft takes the same value.
+
+**The culvert is a second refuge.** It is unlocked and next to the undercroft's east door, so a player who never learned the sea
+door can step out of a leashed fight 5 tiles from the gate, as the vestry already allows. Accepted: the leash rule permits it.
+
 `dreamerStand` becomes (8.8, 6.0). The doormen's deferred patrol waypoints (`erb:3114`, `:3125`; today (2.4, 3.4) and
 (2.2, 4.4)) are rebased on the new posts with the same offsets, about (3.6, 2.8) and (3.1, 3.6), and the sim's walk-past and
 patrol cases re-run on them. Dressing: stone sheet, vaults painted in the wall face, the wave-and-fish-scale frieze, a
@@ -281,7 +289,7 @@ on `lodge_fed_speaks` (CULT_PENALTY §3). Dagon is 9 tiles from either arrival. 
 14x8 tiles visible (half-width about 7), so he is **off screen from the door** (`main.js:300-328`). So `lodge_fed_speaks` gets
 two writers, whichever comes first:
 1. **the zone:** the player about 3 tiles into the room. No zone or proximity event exists in data (checked), so this is a small
-   engine key, a trigger zone firing `zone_entered:<id>`, with a JS test, in the CP engine packet. Its trigger is **fed-only and
+   engine key, a trigger zone firing `zone_entered:<id>`, with a JS test, in the **CP engine packet** (that packet owns it, not S0e). Its trigger is **fed-only and
    once only**: condition `globalVars.lodge_fed_below === true && globalVars.lodge_fed_speaks !== true`. A JS test runs a
    non-fed finale through the zone and asserts no fed chat opens;
 2. **a 6 s timer** from `lodge_fed_below` (`lodge_fed_rise_t`). The chat's talk portrait is Dagon, so a player still at the door
@@ -467,7 +475,7 @@ outdoor act is the quay and porch alone (the chapel yard and boathouse are T3).
 
 ## 10. Phase 0 progress (grey box, paused at the coordinator's request; history, kept from rev 2)
 
-Built (commit d2ba71560 plus the terrace/office commit after it): kit (`make_lodge_tileset.py` ten sheets, `make_lodge_props.py` recolours and hand-drawn `lodge_gb_*` stand-ins, `lodge_rooms.py` builders registered in `generate_rooms.py`), and the maps `room_lodge_foyer`, `_hall`, `_bar`, `_library`, `_terrace`, `_office`, each wired into the scenario (room type, positions, sprites, as-type) and into `game.js`. Not built: cloakroom, vestry, undercroft U1, sea steps (sheets exist, no builders).
+Built (commit d2ba71560 plus the terrace/office commit after it): kit (`make_lodge_tileset.py` ten sheets, `make_lodge_props.py` recolours and hand-drawn `lodge_gb_*` stand-ins, `lodge_rooms.py` builders registered in `generate_rooms.py`), and the maps `room_lodge_foyer`, `_hall`, `_bar`, `_library`, `_terrace`, `_office`, each wired into the scenario (room type, positions, sprites, as-type) and into `game.js`. All thirteen lodge rooms now have builders (the cloakroom, vestry and sea steps were built in T0, see 10.T0). Not built: undercroft U1 (the 20x10 T0 undercroft stands in for it).
 Findings for the next plan:
 - rooms.js matches a slot by the BASE TYPE of the object's `type`; a `sprite` key with trailing digits never matches. So each object needs a slot whose base equals its type (size within 4 px of the `sprite`), or `"position": "as-type:X"` (then the slot's own position is used). Missing bases (usb, clipboard) got alias sprites `usb1`, `clipboard1`.
 - A scenario `position` is the sprite TOP-LEFT in tiles (origin 0,0); the builder `_slot()` lines are the positions to write.
@@ -477,3 +485,26 @@ Findings for the next plan:
 - Carry timings (unlock-all game, port 3116): Menon hall->foyer away 38.5 s, Quayle library->hall 39 s: inside 20-40 but at the top, because hall/foyer accepts keep useSeconds 10 (drift in 2.2).
 - Validator: 0 errors, exactly 11 accepts warnings, JS lodge tests and tile-bounds test green after each room. Dark/lit renders in /data/tmp/scratch/lodge-greybox/r (foyer, hall, bar, library).
 - Terrace and office have static proof only (no renders, no carry yet).
+
+### 10.T0 T0 progress (quay start, porch, one-way foyer door, 20x10 undercroft, all rooms built; closed at 'final')
+
+Built: quay (20x10, start), porch and undercroft (20x10, Dagon post (10,6), `tier_post` = `dagon_post`, plan posts, patrol waypoints (3.6,2.8) and (3.1,3.6), `chaseRange` 700 on the 10 hostiles so the leash test holds at 20 wide); culvert grey box (lore only); sea route terrace E -> sea steps N -> culvert W -> undercroft E. **The three remaining rooms are built** (`lodge_rooms.py`: `room_lodge_cloakroom` 10x6 with a boot mat, four coats on hooks, stick stand, credenza, bench and coat tree; `room_lodge_vestry` with cold flags, robing press, lectern, plain candle stand, bell rope, reader desk and two short pews; `room_lodge_sea_steps` a wet stair to a flagged landing, dark water east, two torches, a mooring post and a crate; no rugs, ring or ritual art), each with its own sheet and map, registered in `game.js`. One-way foyer S door (`playerMayPassIf lodge_porch_never`); `t_lodge_26` sets `lodge_inside` (syncSoon); `resumeSpawn` and `combat.respawnCheckpoint` lists (foyer when `lodge_inside`, vestry when `lodge_gone_below`). Handler, desk line and net-mender (`ded_l_netmender`) on the quay, order unchanged. CP-D: fallback cancels on `lodge_fed_chat_open`; backstop starts on it (120 s placeholder, `cancelOnGlobal lodge_lost`).
+
+Layout moves made in T0:
+- **Foyer respawn.** The foyer resume point and KO respawn moved from (2.0, 6.0) to the brass medallion at **(5.0, 4.8)** (erb `resumeSpawn` and `respawnCheckpoint`, both `whenGlobal lodge_inside`). The old point sat on the raffle drum. (5.0, 4.8) is open floor in the 58 px gap between the raffle and long tables, above the portal desk. The vestry entry (8.0, 2.5) is unchanged.
+- **Foyer south row** raised one tile (the porch overdraws y >= 256), `useFrom` dy compensated. **AV cupboard x shift**: slot x 7.2 -> 7.5 (done with the foyer south-row raise).
+
+Owed items now done in T0 (review r1 and r2): the harbour **tide post** (`lodge_quay_tidepost`, striped timber, red high-water mark), the quay **pots** (the lobster pots read as handbags, and bags are puzzle containers here, so they were swapped for plain crates and rope; the `lodge_gb_pot1` sprite stays loaded but unused), the porch **bell-pull**, the quay and porch **prop swap** (no hazard barrels, "ALPHA" crate or bollards: tarred casks, plain crates, iron mooring posts, rope), the stale sea steps and Dreamer comments, and the **robe hooks** drawn as hooded sea-green robes (`lodge_gb_robe1`) and the foyer coat hooks as coats. R2 minors: the vestry candle stand is the plain `spooky-candles` (no crossed ring); the sea steps' invisible sea strip now ends at the drawn landing edge (x 207; two rectangles, so the mooring post is reachable); the dead candle emitter is out of the sea steps lighting; the pipe dottle has its own ash-heap sprite (`lodge_gb_dottle1`; no existing catalog sprite fits); the cloakroom umbrella is recoloured claret so it reads on the skirting; "Coat rail" renamed "Coat tree".
+
+Placeholder art: every `lodge_gb_*` sprite (cask, mooring, crate, umbrella, cane, pot, dottle, tide post, bell-pull, coats, robe, stand, rope, bench, pew row, and the earlier grey-box set) is a hand-drawn or recoloured stand-in. **Real art is owed** (T1/art batches replace them sprite for sprite). Also for the art pass: the vestry lectern reads as a lecture podium (gooseneck mic and screen), the plan chest as an office flat-file, and the cloakroom stick stand is drawn holding sticks beside the real Cane.
+
+Proof (all on :3126, fresh games, `tools/playtest/lodge-t0-proof.mjs`, 27 checks, and `lodge-t0-sea-proof.mjs`, 5 checks):
+- Final run: **main 27/27** (game 2199) and **sea 5/5** (game 2200), logs `/data/tmp/t0final/main2.txt` and `sea2.txt`. The first R2 run was main 23/27 (game 2195) and sea 5/5 (game 2193). The four failures were all proof faults, none a game bug: 3a and 4a still expected the old foyer point (2.0, 6.0) and now expect (5.0, 4.8); 3e measured the new reply as a text-length offset, which shifted when the thread re-rendered (the reply "Start by talking..." was on screen in the shot), so it now counts occurrences; 6e read `isDone('lodge_fed_backstop_t')`, which is also true for a *cancelled* timer, and the 120 s backstop is cancelled by `lodge_lost` by design, so it now reads `firedTimers` (LOST fired 12.3 s after the chat opened, backstop cancelled and never fired, fallback cancelled).
+- The sea proof walks terrace -> sea steps -> culvert -> undercroft through `enterRoom` with real pathing on an `--unlock-all` game; it does not exercise the RFID seal or the Finish `unlock_door` (static only). The gated run both ways stays on L10 step 9's list.
+- Renders (dark and lit): `/data/tmp/t0rooms/renders1/` (quay, porch, undercroft, sea steps, culvert, terrace, foyer, cloakroom, vestry; `-a` as loaded, `-b` lit for motion rooms; the earlier set is kept in `renders1-before-step2/`). The quay, porch and undercroft are always on and read well; the cloakroom reads as a cloakroom, the sea steps as wet steps to a landing, the quay as a harbour. Dagon is hidden until fed (not in the arrival frame, by design).
+- Carry check (Menon hall -> foyer, unlock-all game, :3126): away 39.0 s, inside 20-40 and unchanged from 38.5 before the foyer row moved. Not re-run for Quayle library -> hall (no change there). The carry crossing the respawn gap in the foyer is to be checked once in S0e.
+- slot_audit (`python3 scripts/room_gen/slot_audit.py scenarios/eh_lodge/scenario.json.erb`): **0 problems**. The cloakroom, vestry and sea steps claim their own slots (the earlier workaround slots, filing cabinet, office cup and lamp, `safe4`, a candle stand for the lectern, are gone). Validator 0 errors, 79 warnings (unchanged set). Lodge JS tests pass (150/150 with door-gates-one-way, validator-room-types and resume-spawn-room).
+
+Left: the zone trigger waits on the **CP engine packet** (no zone engine key exists; TODO, with its fed-only once-only condition), and the backstop length waits on S0e (120 s is a placeholder). The old `room_lodge_undercroft.png` (320 px) is orphaned. The camera zoom in headless is 1; S0e re-checks zoom +1 for Dagon in view. dungeon_graph files are untracked validator output, not committed. The tests added dev DB rows: games 2176-2183 and, in later runs, 2188 to 2200 (swap-scenario-game, test_seating host); no Mission rows.
+
+Still owed: the net-mender (`ded_l_netmender`) was built as a **full dialogue hub** (4 topics, no facts, warns about the door), not the "chatter only" of 2.2, so its `npc-dialog-review` pass and TTS top-up (6.4) are owed. `chaseRange` 700 is a 5 rule. The tide post's text is static; an `observationVariants` keyed on the doom level would make it a real warning (T1).

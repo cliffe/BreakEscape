@@ -23,6 +23,13 @@ module BreakEscape
                    TtsService.spoken_text("authenticate with 802.1X.")
     end
 
+    test "the m03 survey job id is spoken letter by letter" do
+      assert_equal "Zero Day job Z D S two one four.",
+                   TtsService.spoken_text("Zero Day job ZD-S-214.")
+      assert_equal "Whoever drew Z D S two one four knows.",
+                   TtsService.spoken_text("Whoever drew ZD-S-214 knows.")
+    end
+
     test "the cache key is unchanged by the spoken form" do
       line = "Notices come from payroll-notices at our domain."
       assert_equal TtsService.cache_key(line, *VOICE),

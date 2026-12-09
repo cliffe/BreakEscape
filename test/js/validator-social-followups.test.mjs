@@ -172,7 +172,7 @@ test('README "Reserved keys" lists the pretext keys only the validator reads', (
 
 test('the runtime reads none of the validator-only pretext keys', () => {
   const files = ['systems/pretext-judge.js', 'ui/pretext-chrome.js', 'minigames/person-chat/person-chat-pretext.js',
-    'minigames/pretext-prep/pretext-card.js'];
+    'minigames/pretext-prep/pretext-card.js', 'minigames/pretext-prep/pretext-hint.js'];
   for (const f of files) {
     const src = readFileSync(join(root, 'public/break_escape/js', f), 'utf8');
     assert.doesNotMatch(src, /feedbackMode|showTechniqueNames|tells\??\.bands/, f);

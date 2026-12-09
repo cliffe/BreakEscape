@@ -1,0 +1,13 @@
+{
+  "key": "79f734ed374c631dea36352d327b978b",
+  "npc": "patient_bed5",
+  "text": "I watched Mrs Hargreaves's screen come back. It had been dark since quarter to three, and I had been watching it for her.",
+  "voice": "Autonoe",
+  "style": "Retired schoolteacher, seventy-one, post-operative and fully alert. British-Chinese, raised in Edinburgh -- a clear, precise Scottish accent. Calm, observant, quietly furious on behalf of the sicker patients around her. Speaks in complete sentences because she has always spoken in complete sentences.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T09:00:04Z"
+}

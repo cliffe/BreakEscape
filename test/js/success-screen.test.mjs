@@ -18,7 +18,7 @@ const js = join(here, '../../public/break_escape/js');
 
 const dir = mkdtempSync(join(tmpdir(), 'success-screen-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['ui/success-screen.js', 'utils/display-dashes.js', 'utils/desktop-app.js', 'systems/objectives-manager.js']) {
+for (const rel of ['ui/success-screen.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js', 'utils/desktop-app.js', 'systems/objectives-manager.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }
@@ -63,8 +63,12 @@ test('handleMissionConcluded: success calls showSuccessScreen; the other types a
         const om = new ObjectivesManager({ on() {}, emit() {} });
         const success = { type: 'success', title: 'Inbox sorted', body: 'Done.' };
         om.handleMissionConcluded({ aimId: 'a', conclusionScreen: success });
+        // One manager stands in for several pages here: a real page handles one conclusion (R1 m2).
+        om._conclusionHandled = false;
         om.handleMissionConcluded({ aimId: 'b', conclusionScreen: { type: 'bond_visualiser' } });
+        om._conclusionHandled = false;
         om.handleMissionConcluded({ aimId: 'c', conclusionScreen: { type: 'end_screen', title: 'X' } });
+        om._conclusionHandled = false;
         om.handleMissionConcluded({ aimId: 'd' });
         assert.deepEqual(calls.map((c) => c[0]), ['success', 'bond_visualiser', 'end_screen']);
         assert.equal(calls[0][1], success);
@@ -99,6 +103,19 @@ test('defaults: a title with no body, and buttonText renames Return', () => {
     assert.equal(document.getElementById('success-screen-return').textContent, 'Back to the course');
 });
 
+test('00-2: a Cyber Aware episode says Return to episodes; other missions and an explicit buttonText are unchanged', () => {
+    window.breakEscapeConfig = { missionTitleStyle: 'ca' };
+    S.showSuccessScreen({}, syncDeps());
+    assert.equal(document.getElementById('success-screen-return').textContent, 'Return to episodes');
+    S._resetSuccessScreen();
+    S.showSuccessScreen({ buttonText: 'Back to the course' }, syncDeps());
+    assert.equal(document.getElementById('success-screen-return').textContent, 'Back to the course');
+    S._resetSuccessScreen();
+    window.breakEscapeConfig = {};
+    S.showSuccessScreen({}, syncDeps());
+    assert.equal(document.getElementById('success-screen-return').textContent, 'Return to missions');
+});
+
 test('waits while a minigame is open, then opens after a second idle', () => {
     window.MinigameFramework.currentMinigame = { id: 'episode-runner' };
     const m = manualDeps();
@@ -124,6 +141,23 @@ test('Close gives the game back: overlay gone, movement restored', () => {
     document.getElementById('success-screen-close').click();
     assert.equal(overlay(), null);
     assert.equal(window.player.disableMovement, false);
+});
+
+test('closing the screen resumes the objectives retry clock once; a close with no screen open does not', () => {
+    let resumed = 0;
+    window.objectivesManager = { resumeRetryClock: () => { resumed += 1; } };
+    try {
+        S.showSuccessScreen({ title: 'Done' }, syncDeps());
+        assert.ok(overlay(), 'open');
+        assert.equal(resumed, 0, 'not while it is up');
+        S.closeSuccessScreen();
+        assert.equal(overlay(), null);
+        assert.equal(resumed, 1, 'one resume when the player gets the game back');
+        S.closeSuccessScreen();
+        assert.equal(resumed, 1, 'closing again with nothing open does not resume');
+    } finally {
+        delete window.objectivesManager;
+    }
 });
 
 test('Close keeps movement disabled when it already was', () => {

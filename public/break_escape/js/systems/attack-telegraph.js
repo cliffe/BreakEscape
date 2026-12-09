@@ -3,6 +3,7 @@
  * Visual indicators for incoming attacks to give players fair warning
  */
 
+import { overheadLift } from '../utils/constants.js';
 import { pixelText, placePixelText, setPixelColour } from '../utils/pixel-text.js';
 
 // GNF '!' at x3 (21 px tall, like the 24 px bold Arial) on its black outline tag (q105). The tag
@@ -38,7 +39,7 @@ export class AttackTelegraphSystem {
     this.hide(npcId);
 
     // Create visual indicator - exclamation mark above NPC
-    const indicator = pixelText(this.scene, npcSprite.x, npcSprite.y - 50, '!', {
+    const indicator = pixelText(this.scene, npcSprite.x, npcSprite.y - 50 - overheadLift(npcSprite), '!', {
       scale: MARK_SCALE, outline: true, color: PULSE_COLOURS[0], origin: [0.5, 0.5], depth: 900
     });
 
@@ -115,7 +116,7 @@ export class AttackTelegraphSystem {
       if (telegraph.indicator) {
         // Stepped colour pulse, same size and place
         setPixelColour(telegraph.indicator, telegraphColour(Date.now() - telegraph.startTime));
-        placePixelText(telegraph.indicator, telegraph.npcSprite.x, telegraph.npcSprite.y - 50);
+        placePixelText(telegraph.indicator, telegraph.npcSprite.x, telegraph.npcSprite.y - 50 - overheadLift(telegraph.npcSprite));
       }
       if (telegraph.dangerCircle) {
         telegraph.dangerCircle.setPosition(

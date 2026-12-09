@@ -8,18 +8,19 @@
    "talk": "lorna",
    "knot": "incoming",
    "picks": [
-    "call you back"
+    "ring you back"
    ]
   },
   {
    "said": [
-    "Ring me when you're somewhere quiet"
+    "Step out to the porch and ring me back"
    ]
   },
   {
    "expect": {
     "ca20_call_owed": true,
-    "ca20_call_ended": false
+    "ca20_call_ended": false,
+    "ca20_call_pick": "unfinished"
    }
   },
   {
@@ -59,7 +60,7 @@
    "talk": "lorna",
    "knot": "callback",
    "picks": [
-    "Read out"
+    "Go on then"
    ]
   },
   {

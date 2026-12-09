@@ -477,7 +477,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
         },
         {
           "taskId": "read_transaction_server_files",
-          "title": "Read the files on the transaction server",
+          "title": "Take the files from the transaction server",
           "type": "collect_items",
           "targetGroup": "transaction_server_files",
           "targetCount": 3,
@@ -1022,6 +1022,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "_comment": "PASS 3 P9: backstop, given only when the player asks HaX (hub option while irina_ko and not found_password_lists). A KO drops Irina's own copy, but a loose text_file can't be taken (engine E20), so this is the working route after a KO. obtain_access_tools lists this id.",
               "type": "text_file",
               "id": "relayed_password_dictionary",
+              "giveRequires": { "npcMet": "irina_volkova" },
               "name": "Password Dictionary List (relayed copy)",
               "takeable": true,
               "text": "HASHCHAIN INTERNAL: CREDENTIAL AUDIT WORDLIST\n(copy pulled from Dr. Volkova's workstation by SAFETYNET)\n\nhodl\nbitcoin\nethereum\nsatoshi\nblockchain\nledger\nmonero\nmoonshot\nprivatekey\ncoldstorage\n\n(Most-picked first.)\n\nDoor passphrases: a word above plus 2023 / 2024 / 2025 / 123 / !\nService accounts on the backend: the bare words above, no suffix.",
@@ -1030,6 +1031,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             {
               "type": "keycard",
               "id": "relayed_cto_badge",
+              "giveRequires": { "npcMet": "irina_volkova" },
               "name": "CTO Badge (relayed copy)",
               "card_id": "cto_badge",
               "takeable": true,
@@ -1039,6 +1041,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "_comment": "PASS 3 P9: backstop for a KO'd Irina, offered from the hub only after the fund is found and while irina_exec_badge_given is false.",
               "type": "keycard",
               "id": "relayed_executive_badge",
+              "giveRequires": { "npcMet": "irina_volkova" },
               "name": "Executive Badge (relayed copy)",
               "card_id": "executive_badge",
               "takeable": true,
@@ -2128,8 +2131,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "id": "floor_pc_decor_<%= n + 1 %>",
           "name": "pc",
           "decor": true,
-          "takeable": false,
-          "observations": "A pc."
+          "takeable": false
         },
 <% end %>
         {
@@ -2899,6 +2901,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "locked": true,
           "lockType": "biometric",
           "requires": "Satoshi Nakamoto II",
+          "requiresSample": true,
           "observations": "A slim aluminium case on the desk with a thumb reader in the lid. It holds the hardware device he signs releases with. Only one thumb opens it.",
           "puzzle_graph_role": "container",
           "puzzle_graph_optional": true,

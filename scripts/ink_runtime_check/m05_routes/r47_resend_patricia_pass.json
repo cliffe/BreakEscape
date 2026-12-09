@@ -1,0 +1,10 @@
+{"steps":[
+{"note":"S9: Patricia is KO'd and HaX still holds the contractor pass (id_badge): the hub offers a resend only then."},
+{"set":{"briefing_played":true,"patricia_ko":true,"has_id_badge":false}},
+{"talk":"phone","picks":["I'll get to work","Nothing right now"]},
+{"notSaid":["Patricia's pass never reached my kit"]},
+{"set":{"has_id_badge":true}},
+{"talk":"phone","picks":["Patricia's pass never reached my kit"]},
+{"said":["Patricia's pass never reached my kit","Sending the contractor pass again"]},
+{"maxRun":9}
+]}

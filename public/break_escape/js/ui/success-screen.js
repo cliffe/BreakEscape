@@ -33,12 +33,15 @@ import { isAppWindow, appHomeUrl, safeShellUrl } from '../utils/desktop-app.js';
 export const SUCCESS_SCREEN_ID = 'scenario-success-screen';
 export const DEFAULT_TITLE = 'Exercise complete';
 export const DEFAULT_BUTTON = 'Return to missions';
+// Cyber Aware episodes (mission.json "title_style": "ca") are episodes, not missions (00-2).
+export const CA_BUTTON = 'Return to episodes';
 export const MISSIONS_URL = '/break_escape/missions';
 const IDLE_MS = 1000;   // a child overlay can close and the parent reopen in between
 const POLL_MS = 250;
 
 let shownThisLoad = false;
 let pending = false;    // true while waiting for the game to go idle
+let panelHiddenHere = false;   // this screen hid the objectives panel, so its close restores it
 let keyHandler = null;
 let movementBefore = null;
 
@@ -91,6 +94,8 @@ function busy() {
  * @param {Object} [deps]  test seams: { idleMs, pollMs, schedule, clear, navigate, closeTab }
  */
 export function showSuccessScreen(opts = {}, deps = {}) {
+    // A CA episode keeps the conclusion for its own end screen (systems/ending-check.js); noted before the guards.
+    try { win()?.endingCheck?.noteConcluded?.(opts); } catch (e) { /* never block the screen */ }
     if (shownThisLoad || pending) return false;
     const doc = typeof document !== 'undefined' ? document : null;
     if (!doc || doc.getElementById(SUCCESS_SCREEN_ID)) return false;
@@ -120,6 +125,8 @@ export function closeSuccessScreen() {
     const el = doc?.getElementById(SUCCESS_SCREEN_ID);
     if (el) el.remove();
     const w = win();
+    if (el) { try { w?.objectivesManager?.resumeRetryClock?.(); } catch (e) { /* manager not up */ } } // the player has the game back: queued completions may retry
+    if (el && panelHiddenHere) { panelHiddenHere = false; try { if (w) w.__objectivesPanelHideWanted = false; w?.objectivesPanel?.show?.(); } catch (e) { /* panel not up */ } }
     if (keyHandler && w) {
         w.removeEventListener('keydown', keyHandler, true);
         keyHandler = null;
@@ -175,17 +182,35 @@ export function returnToMissions(deps = {}) {
     navigate(MISSIONS_URL);
 }
 
+/**
+ * The label of the button that leaves the game: the shell's own label when the host supplies a safe
+ * return link, else the conclusion screen's buttonText, else "Return to episodes" (CA) or
+ * "Return to missions". One rule for the success screen and the CA conclusion screen.
+ */
+export function returnLabel(opts = {}) {
+    const w = win();
+    const shell = safeShellUrl(w?.breakEscapeConfig?.shellReturnUrl, w?.location?.href)
+        ? w.breakEscapeConfig.shellReturnLabel : null;
+    if (typeof shell === 'string' && shell.trim()) return shell;
+    if (typeof opts?.buttonText === 'string' && opts.buttonText.trim()) return opts.buttonText;
+    return w?.breakEscapeConfig?.missionTitleStyle === 'ca' ? CA_BUTTON : DEFAULT_BUTTON;
+}
+
 function openNow(opts, deps) {
     const doc = document;
     if (doc.getElementById(SUCCESS_SCREEN_ID)) return;
     shownThisLoad = true;
+    // A CA episode ends on the shared conclusion screen, never on this one. That screen does NOT hide the
+    // objectives panel on purpose: its X hands the way out to the panel's "End the episode" button, and a
+    // failed leave falls back to it, so the panel must stay up (ending-check.js showCaConclusion).
+    if (win()?.breakEscapeConfig?.missionTitleStyle === 'ca' && typeof win()?.endingCheck?.showCaEnd === 'function') {
+        win().endingCheck.showCaEnd(opts, deps);
+        return;
+    }
 
     const title = typeof opts.title === 'string' && opts.title.trim() ? opts.title : DEFAULT_TITLE;
     const body = typeof opts.body === 'string' ? opts.body.trim() : '';
-    const shellLabel = safeShellUrl(win()?.breakEscapeConfig?.shellReturnUrl, win()?.location?.href)
-        ? win().breakEscapeConfig.shellReturnLabel : null;
-    const buttonText = shellLabel ||
-        (typeof opts.buttonText === 'string' && opts.buttonText.trim() ? opts.buttonText : DEFAULT_BUTTON);
+    const buttonText = returnLabel(opts);
 
     const overlay = doc.createElement('div');
     overlay.id = SUCCESS_SCREEN_ID;
@@ -243,6 +268,15 @@ function openNow(opts, deps) {
     button('success-screen-close', 'Close', false, () => closeSuccessScreen());
     overlay.appendChild(row);
     doc.body.appendChild(overlay);
+    // The objectives panel (a HUD layer under this overlay) would show through the dim: hide it while open
+    // On a reload the panel is built by a dynamic import that may not have resolved yet: leave a note that
+    // game.js applies when it builds the panel, or the panel would show over the replayed screen.
+    try {
+        const hw = win();
+        if (hw?.objectivesPanel?.hide) hw.objectivesPanel.hide();
+        else if (hw) hw.__objectivesPanelHideWanted = true;
+        panelHiddenHere = true;
+    } catch (e) { /* panel not up */ }
 
     const w = win();
     if (w?.player) {
@@ -267,4 +301,6 @@ if (typeof window !== 'undefined') {
     window.showSuccessScreen = showSuccessScreen;
     window.closeSuccessScreen = closeSuccessScreen;
     window.setSuccessScreenHold = setSuccessScreenHold;
+    window.successReturnLabel = returnLabel;
+    window.returnToMissions = returnToMissions;
 }

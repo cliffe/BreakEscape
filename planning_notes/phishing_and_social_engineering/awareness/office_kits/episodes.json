@@ -200,7 +200,7 @@
         "lorna_easton",
         "julian_sallow"
       ],
-      "setPiece": null,
+      "setPiece": "ca04_full",
       "attack": true,
       "stepAway": false,
       "keyMessage": "e4_boarding_payment",
@@ -431,7 +431,7 @@
         "fatima_begum",
         "chidi_okeke"
       ],
-      "setPiece": null,
+      "setPiece": "ca20_host_hotel",
       "attack": true,
       "stepAway": false,
       "keyMessage": "e20_wifi_page_fake",

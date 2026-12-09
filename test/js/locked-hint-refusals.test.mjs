@@ -89,8 +89,9 @@ test('the door opening shows no hint: the hint is only on refusal paths', () => 
     }
     const m = src('systems/minigame-starters.js');
     assert.doesNotMatch(m.match(/PIN Accepted[^\n]*/)[0], /Hint/);
-    // a PIN pad closed without an attempt says nothing, hint included
-    assert.match(m, /if \(!result\?\.cancelled && !window\.minigameClosedByDamage\?\.\(\)\) \{\s*window\.gameAlert\(appendLockedHint\("Failed to enter correct PIN\."/);
+    // a PIN pad closed without an attempt says nothing; a refusal does not repeat the hint
+    // (the pad showed it once on open)
+    assert.match(m, /if \(!result\?\.cancelled && !window\.minigameClosedByDamage\?\.\(\)\) \{\s*(?:\/\/[^\n]*\n\s*)?window\.gameAlert\("Failed to enter correct PIN\.", 'error', 'PIN Rejected', 3000\)/);
 });
 
 test('key locks: wrong-key text keeps going through withLockedHint', () => {
@@ -106,7 +107,9 @@ test('gate door refusal emits door_gate_denied, then shows the notification with
     const emitAt = body.indexOf("window.eventDispatcher?.emit?.('door_gate_denied', data);");
     const alertAt = body.indexOf("window.gameAlert?.(appendLockedHint(denied, hintSource), 'error', title, lockedHintDuration(hintSource, 3000, denied));");
     assert.ok(emitAt > 0 && alertAt > emitAt, 'door_gate_denied before the notification');
-    assert.match(body, /const denied = 'Access denied: this door only opens for authorised staff\.';/);
+    // The default sentence stays; a gate's own deniedText replaces it (door-gates-denied-text.test.mjs)
+    assert.match(body, /: 'Access denied: this door only opens for authorised staff\.';/);
+    assert.match(body, /gateGroup\?\.cfg\?\.deniedText/);
     assert.match(body, /const title = doorRefusalTitle\(hintSource, 'Door'\);/);
     // either sprite of the doorway may take the click: the hint falls back to the gate group's
     assert.match(d, /props\.lockedHint \|\| gateGroup\?\.lockedHint/);
@@ -153,7 +156,7 @@ test('every lockedHintDuration call passes its base line; no fixed duration is l
             assert.ok(args.length >= 3 && args.slice(2).join(',').trim(), `${f}: lockedHintDuration(${m[1]}) has no base line`);
         }
     }
-    assert.equal(calls, 15, 'the callers this test knows: 8 in unlock-system (the two card-reader refusals use rfidReaderCueDuration; 3 server refusals, the pre-load handshake refusal, feedback plan 7), 4 in minigame-starters, 3 in doors (the gate refusal, the clone refusal and the inert-gate room refusal; with an NPC in view answering, the hint goes in her bubble: slice 5 R2 m3)');
+    assert.equal(calls, 15, 'the callers this test knows: 10 in unlock-system (the warded-lock refusal and the not_pickable 403, E-NP; the two card-reader refusals use rfidReaderCueDuration; 3 server refusals, the pre-load handshake refusal, feedback plan 7), 2 in minigame-starters (the two key refusals; the PIN and password refusals no longer carry the hint, the pad shows it once on open), 3 in doors (the gate refusal, the clone refusal and the inert-gate room refusal; with an NPC in view answering, the hint goes in her bubble: slice 5 R2 m3)');
     assert.doesNotMatch(src('systems/unlock-system.js'), /\b5500\b/);
     // every line that shows a hint takes its duration from the helper
     for (const f of files) {

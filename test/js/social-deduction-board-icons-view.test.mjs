@@ -40,6 +40,7 @@ window.MinigameFramework = { currentMinigame: null, endMinigame() {} };
 
 const { IntelBoardMinigame } = await import(pathToFileURL(join(dir, 'minigames/intel-board/intel-board-minigame.js')));
 const { deductionStrings } = await import(pathToFileURL(join(dir, 'systems/deduction-strings.js')));
+const D = await import(pathToFileURL(join(dir, 'systems/social-deduction.js')));
 const S0 = deductionStrings({});
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -76,6 +77,7 @@ function stubRuntime(globals, caseView = {}) {
             globals[`ded_mark:${s}`] = mark === 'undecided' ? null : { mark, profile: opts.profile || null, because: opts.because || [] };
             return { ok: true };
         },
+        markDeducedSeen(sid) { rt.calls.push(['markDeducedSeen', sid]); if (globals[`ded_dseen:${sid}`] === true) return false; globals[`ded_dseen:${sid}`] = true; return true; },
         markSeen() {}, async submitFinal() { return { ok: true }; }, async retryCall() { return { ok: true }; }, async declineRetry() { return { ok: true }; },
         finishDebrief() { return Promise.resolve(); },
         lastVerdict(s) { return rt.verdicts[s] || null; },
@@ -822,4 +824,173 @@ test('the "no" chip: its background PNG carries no baked word (the DOM word is d
     assert.doesNotMatch(block, /text\(d/);
     const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
     assert.match(css, /\.ded-no-word \{[^}]*white-space: nowrap/);
+});
+
+// ---------------------------------------------------------------- the Deduced stamp (ICON_BOARD_PLAN 11.8)
+
+// A held set where a guilty call is decided by counting alone (a seeded search; the evaluator proves it).
+function countCall() {
+    const facts = Object.keys(FX.A.intelFacts);
+    let seed = 99;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
+    for (let i = 0; i < 4000; i += 1) {
+        const h = facts.filter(() => rnd() < 0.15 + 0.7 * rnd());
+        const ev = D.evaluateAll(h, FX.A.deduction, FX.A.intelFacts);
+        for (const sid of FX.A.deduction.suspects) {
+            if (ev[sid].status === 'guilty' && ev[sid].decidedBy === 'count' && ev[sid].matched && D.countLines(ev[sid]).length) return { held: h, sid, s: sid.slice(A.length), ev: ev[sid] };
+        }
+    }
+    return null;
+}
+const CC = countCall();
+const stampCase = (extra) => ({ closed: true, retry: 'none', verdicts: { [CC.sid]: { value: 'guilty', kind: 'final' } }, outcomes: { [CC.sid]: 'right_guilty' }, deduced: { [CC.sid]: CC.ev.matched }, ...(extra || {}) });
+const stamps = (scene) => [...scene.container.querySelectorAll('[data-control="deduced-stamp"]')];
+
+test('Deduced view: the board row draws one stamp after the outcome stamp: 48 px art, the word, sr text, never the Fits class; first show flashes, announces and marks it seen once', async () => {
+    const { social, globals } = pub(CC.held);
+    const { scene, rt } = await open({ social, globals, caseView: stampCase() });
+    const all = stamps(scene);
+    assert.equal(all.length, 1);
+    const st = all[0];
+    assert.equal(st.dataset.profile, CC.ev.matched);
+    assert.ok(!st.classList.contains('ded-fits'));
+    assert.ok(st.closest('.ded-markcell'));
+    assert.equal(st.closest('.ded-card').dataset.suspect, CC.sid);
+    const mc = st.closest('.ded-markcell');
+    assert.ok([...mc.children].indexOf(st) > [...mc.children].indexOf(mc.querySelector('.ded-outcome')), 'after the outcome stamp');
+    const img = st.querySelector('img.ded-deduced-img');
+    assert.deepEqual([img.getAttribute('width'), img.getAttribute('height')], ['48', '48']);
+    assert.equal(img.getAttribute('alt'), '');
+    assert.equal(st.querySelector('.ded-deduced-word').textContent, 'Deduced');
+    const label = FX.A.deduction.profiles.find((p) => p.id === CC.ev.matched).label;
+    assert.equal(st.querySelector('.ded-sr').textContent, `Deduced by counting: ${label}`);
+    assert.ok(st.classList.contains('just-deduced'), 'first show flashes');
+    assert.match(live(scene), /Deduced: you settled it by counting\./);
+    assert.deepEqual(rt.calls.filter((c) => c[0] === 'markDeducedSeen'), [['markDeducedSeen', CC.sid]]);
+    assert.equal(globals[`ded_dseen:${CC.sid}`], true);
+    // a second render does not flash, does not announce again, and does not mark again
+    scene._deduction.announce('');
+    scene._deduction.render();
+    const again = stamps(scene)[0];
+    assert.ok(!again.classList.contains('just-deduced'));
+    assert.ok(!/settled it by counting/.test(live(scene)));
+    assert.equal(rt.calls.filter((c) => c[0] === 'markDeducedSeen').length, 1);
+    assert.equal(scene.getTestState().board.deduction.result[CC.sid].deduced, CC.ev.matched);
+});
+
+test('Deduced view: Words mode leaves the stamp as it is (one stamp, the same word and sr text, never Fits)', async () => {
+    window.localStorage.clear();
+    const { social, globals } = pub(CC.held);
+    const { scene } = await open({ social, globals, caseView: stampCase() });
+    const before = stamps(scene);
+    assert.equal(before.length, 1);
+    const html = before[0].innerHTML;
+    click(scene.container.querySelector('[data-control="words"]'));
+    assert.ok(scene.container.querySelector('.ded-icons').classList.contains('ded-words-on'));
+    const after = stamps(scene);
+    assert.equal(after.length, 1);
+    assert.equal(after[0].innerHTML, html);
+    assert.equal(after[0].querySelector('.ded-deduced-word').textContent, 'Deduced');
+    assert.match(after[0].querySelector('.ded-sr').textContent, /^Deduced by counting: /);
+    assert.ok(!after[0].classList.contains('ded-fits'));
+    window.localStorage.clear();
+});
+
+test('Deduced view: no stamp without cv.deduced and none for a row with another outcome', async () => {
+    const { social, globals } = pub(CC.held);
+    const { scene } = await open({ social, globals, caseView: stampCase({ deduced: {} }) });
+    assert.equal(stamps(scene).length, 0);
+    assert.equal(scene.getTestState().board.deduction.result[CC.sid].deduced, null);
+    const { social: s2, globals: g2 } = pub(CC.held);
+    const { scene: wrong } = await open({ social: s2, globals: g2, caseView: stampCase({ outcomes: { [CC.sid]: 'wrong_guilty' } }) });
+    assert.equal(stamps(wrong).length, 0);
+});
+
+test('Deduced view: a stamp already marked seen draws without a flash or an announcement', async () => {
+    const { social, globals } = pub(CC.held);
+    globals[`ded_dseen:${CC.sid}`] = true;
+    const { scene, rt } = await open({ social, globals, caseView: stampCase() });
+    const st = stamps(scene)[0];
+    assert.ok(st);
+    assert.ok(!st.classList.contains('just-deduced'));
+    assert.ok(!/settled it by counting/.test(live(scene)));
+    assert.equal(rt.calls.filter((c) => c[0] === 'markDeducedSeen').length, 0);
+});
+
+test('Deduced view: the debrief card draws one stamp from the reveal slice, 48 px art, sr text, no Fits class; shown once, marked seen, not flashed on a reopened debrief', async () => {
+    const { social, globals } = pub(CC.held);
+    social.deduction.reveal = { suspects: { [CC.sid]: { outcome: 'right_guilty', byCount: CC.ev.byCount, profiles: D.countLines(CC.ev), deduced: { profile: CC.ev.matched, pick: null, profiles: D.countLines(CC.ev) } } }, notes: [], favours: {} };
+    const { scene, rt } = await open({ social, globals, caseView: stampCase({ disclosed: true }), params: { view: 'debrief' } });
+    assert.equal(scene.getTestState().board.deduction.view, 'debrief');
+    const all = stamps(scene);
+    assert.equal(all.length, 1);
+    const st = all[0];
+    assert.equal(st.closest('.ded-dcard').dataset.suspect, CC.sid);
+    assert.ok(!st.classList.contains('ded-fits'));
+    assert.equal(st.querySelector('img.ded-deduced-img').getAttribute('width'), '48');
+    assert.match(st.querySelector('.ded-sr').textContent, /^Deduced by counting: /);
+    assert.ok(st.classList.contains('just-deduced'));
+    assert.match(live(scene), /Deduced: you settled it by counting\./);
+    assert.deepEqual(rt.calls.filter((c) => c[0] === 'markDeducedSeen'), [['markDeducedSeen', CC.sid]]);
+    assert.equal(scene.getTestState().board.deduction.debrief.cards.find((c) => c.id === CC.sid).deduced.profile, CC.ev.matched);
+    // the debrief reopened: the same single stamp, no flash
+    scene._deduction.showView('debrief');
+    const second = stamps(scene);
+    assert.equal(second.length, 1);
+    assert.ok(!second[0].classList.contains('just-deduced'));
+    // after the debrief, the board (view-debrief's other side) draws the row stamp without a flash either
+    scene._deduction.showView('board');
+    assert.equal(stamps(scene).length, 1);
+    assert.ok(!stamps(scene)[0].classList.contains('just-deduced'));
+});
+
+test('Deduced view: the stylesheet scopes the stamp under .ded-root, pixelates, honours reduced motion, and splits 48 px / 96 px at 699/700', () => {
+    const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
+    assert.match(css, /\.ded-root \.ded-icons \.ded-deduced,\s*\.ded-root \.ded-debrief \.ded-deduced \{/);
+    assert.match(css, /\.ded-root \.ded-debrief \.ded-deduced img \{ image-rendering: pixelated; \}/);
+    assert.match(css, /--ded-gold: #[0-9a-f]{6}/i);
+    const reduced = css.slice(css.indexOf('prefers-reduced-motion: reduce'));
+    assert.match(reduced, /\.ded-root \.ded-icons \.ded-deduced\.just-deduced/);
+    assert.match(reduced, /\.ded-root \.ded-debrief \.ded-deduced\.just-deduced/);
+    assert.match(css, /\.ded-deduced-img,\s*\.ded-root \.ded-debrief \.ded-deduced-img \{ width: var\(--ded-art-px\); height: var\(--ded-art-px\);/);
+    assert.match(css, /@media \(min-width: 700px\) \{\s*\.ded-root \.ded-debrief \.ded-deduced-img \{ width: calc\(var\(--ded-art-px\) \* 2\); height: calc\(var\(--ded-art-px\) \* 2\); \}/);
+    // (the phone rules key on .ded-narrow, not a 699 px media query: the stylesheet test above asserts that)
+    // every rule for the stamp is under .ded-root
+    for (const m of css.matchAll(/^([^\n{}@]*ded-deduced[^\n{]*)\{/gm)) assert.ok(m[1].split(',').every((sel) => sel.trim().startsWith('.ded-root')), m[1]);
+    // gold on paper is at least 3:1
+    const lum = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    const gold = css.match(/--ded-gold:\s*(#[0-9a-f]{6})/i)[1];
+    const paper = css.match(/--ded-paper:\s*(#[0-9a-f]{6})/i)[1];
+    const [hi, lo] = [lum(paper), lum(gold)].sort((x, y) => y - x);
+    assert.ok((hi + 0.05) / (lo + 0.05) >= 3, 'the gold border reads at 3:1 on the paper');
+});
+
+test('clear-reasons popover (icon board): a visible Done closes it, Esc and a click outside still do, and the sheet anchors it to the card, not the narrow mark cell', async () => {
+    const { social, globals } = pub(['a_okafor_pass', 'a_okafor_want']);
+    const { scene } = await open({ social, globals });
+    const popover = () => card(scene, 'okafor').querySelector('.ded-popover');
+    click(card(scene, 'okafor').querySelector('[data-control="mark-clear"]'));
+    await tick();
+    assert.ok(popover(), 'the clear popover is open');
+    const done = popover().querySelector('[data-control="popover-done"]');
+    assert.ok(done, 'it has a Done button');
+    assert.equal(done.textContent, S0.popoverDone);
+    click(done);
+    assert.equal(popover(), null, 'Done closes it');
+    assert.ok(!card(scene, 'okafor').classList.contains('ded-card-pop'));
+    // Esc and a click outside still close it
+    click(card(scene, 'okafor').querySelector('[data-control="mark-clear"]'));
+    await tick();
+    assert.ok(popover());
+    esc();
+    assert.equal(popover(), null, 'Esc closes it');
+    click(card(scene, 'okafor').querySelector('[data-control="mark-clear"]'));
+    await tick();
+    assert.ok(popover());
+    document.body.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    assert.equal(popover(), null, 'a click outside closes it');
+    // the CSS anchors it to the card with a real minimum width
+    const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
+    assert.match(css, /\.ded-icons \.ded-markcell,\s*\.ded-root \.ded-icons \.ded-verdict-row \{ position: static; \}/);
+    assert.match(css, /\.ded-icons \.ded-popover \{ min-width: min\(280px, 100%\);/);
 });

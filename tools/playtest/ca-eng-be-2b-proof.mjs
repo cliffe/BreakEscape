@@ -1,0 +1,41 @@
+// CA engine 2b live proof: empty Compose offers Back to research. Usage: BE_SPRITE=female_office_worker_v2 node tools/playtest/ca-eng-be-2b-proof.mjs <ca06 gameId> <port> <outDir>
+import { start, openKiosk, shot, clickText } from './ca-r5-l1c-lib.mjs';
+import { ev } from './m01-ol-lib.mjs';
+const [gid, port, out] = process.argv.slice(2);
+const h = await start(gid, port);
+const log = (...a) => console.log(...a);
+const scene = () => ev(h, () => window.MinigameFramework.currentMinigame?._sceneType);
+const compose = () => ev(h, () => { const c = window.MinigameFramework.currentMinigame?.composer; return c ? { contacts: c.contacts.map((x) => x.id), back: !!document.querySelector('.mail-compose-back-research'), gate: c.gate.line, toDisabled: document.querySelector('select.mail-compose-to')?.disabled ?? null } : null; });
+await openKiosk(h);
+await clickText(h, /^Start$/);
+await clickText(h, /Open the browser/);
+await h.t(800);
+log('scene', await scene());
+await ev(h, () => window.MinigameFramework.currentMinigame?.complete?.(true)); // leave research with nobody noted
+await h.t(900);
+await clickText(h, /Open the mail client/);
+await h.t(900);
+log('scene', await scene());
+await h.page.click('button.mail-compose-btn');
+await h.t(800);
+log('empty compose', JSON.stringify(await compose()));
+await shot(h, out, '2b_01_empty_compose');
+await h.page.click('.mail-compose-back-research');
+await h.t(1500);
+log('after button scene', await scene(), 'start', await ev(h, () => window.MinigameFramework.currentMinigame?.params?.start));
+await shot(h, out, '2b_02_research_home');
+await ev(h, () => document.querySelector('.ob-block[data-id="blk_staff"]')?.click());
+await h.t(700);
+await shot(h, out, '2b_03_kaylee_noted');
+log('noted', await ev(h, () => window.gameState.globalVariables.se_intel_kaylee_role ?? Object.keys(window.gameState.globalVariables).filter((k) => k.startsWith('se_intel')).slice(0, 6)));
+await h.page.click('.se-overlay-close'); // real X
+await h.t(1500);
+log('after X scene', await scene());
+await clickText(h, /Open the mail client/);
+await h.t(900);
+await h.page.click('button.mail-compose-btn');
+await h.t(800);
+log('compose again', JSON.stringify(await compose()));
+await shot(h, out, '2b_04_compose_with_kaylee');
+log('errs', h.errs.slice(0, 4));
+await h.browser.close();

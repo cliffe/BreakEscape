@@ -1,0 +1,75 @@
+// ca16 R5 C16 fixes pinned in the scenario source: the desk-beat timers arm only once the player has
+// found the open-plan desk (so time in the training room cannot steal the beat), the last-chance toast
+// is cancelled the moment the desk is cleared, the pointers name the right rooms, the export wording
+// agrees across both variants, and concernForm stays byte-identical in both erbs and the e16 JSON.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const load = (p) => JSON.parse(readFileSync(join(root, p), 'utf8').replace(/<%[\s\S]*?%>/g, ''));
+const full = load('scenarios/ca16_insider_risk/scenario.json.erb');
+const twin = load('scenarios/ca16_insider_risk_defend/scenario.json.erb');
+const fullOnly = JSON.parse(readFileSync(join(root, 'planning_notes/phishing_and_social_engineering/awareness/e16/full_only.json'), 'utf8'));
+const timers = full.timedMessages || full.scenarioTimers || full.timers || [];
+const timer = (id) => timers.find((t) => t.id === id);
+
+test('the three desk-beat timers start on ca16_w1_seen, not ca16_w1_on', () => {
+    for (const id of ['ca16_w1_t_cap', 'ca16_w1_t_warn1', 'ca16_w1_t_warn2']) {
+        assert.ok(timer(id), id);
+        assert.equal(timer(id).startOnGlobal, 'ca16_w1_seen', id);
+    }
+});
+
+test('the last-chance toast is cancelled when every item is placed', () => {
+    assert.equal(timer('ca16_w1_t_warn2').cancelOnGlobal, 'ca16_w1_placed');
+    assert.match(timer('ca16_w1_t_warn2').condition, /!globalVars\.ca16_w1_done/);
+});
+
+test('nothing marks the desk beat done before open_plan entry just because time passed', () => {
+    const cap = timer('ca16_w1_t_cap');
+    assert.equal(cap.startOnGlobal, 'ca16_w1_seen');
+    assert.ok(full.globalVariables.ca16_w1_seen === false);
+});
+
+test('Niamh pointers name the training room in both variants', () => {
+    const f = JSON.stringify(full), t = JSON.stringify(twin);
+    assert.match(f, /Niamh Doherty's desk in the training room/);
+    assert.doesNotMatch(f, /Niamh Doherty[^"]{0,40}open-plan/);
+    assert.doesNotMatch(t, /Niamh Doherty[^"]{0,40}open-plan/);
+    assert.match(t, /Niamh Doherty at her desk in the training room/);
+});
+
+test('the Ross desk kiosk text names the open-plan office', () => {
+    const s = full.social.awarenessEpisode.strings;
+    assert.match(s.worldBeat, /open-plan office/);
+    assert.match(s.worldBeatWaiting, /open-plan office/);
+});
+
+test('the export is called his accounts in both variants (the client list stays the rumour)', () => {
+    for (const sc of [full, twin]) {
+        const j = JSON.stringify(sc);
+        assert.doesNotMatch(j, /Sending the client list/);
+        assert.doesNotMatch(j, /the client list stays inside the firm/);
+        assert.match(j, /Ross is stealing the client list/);
+    }
+});
+
+test('concernForm is byte-identical in both variants and the e16 source', () => {
+    const a = JSON.stringify(full.social.awarenessEpisode.concernForm);
+    assert.equal(a, JSON.stringify(twin.social.awarenessEpisode.concernForm));
+    const src = JSON.parse(JSON.stringify(fullOnly.concernForm)); delete src.strings._launch;   // authoring note, stripped from the erbs
+    assert.equal(a, JSON.stringify(src));
+    assert.doesNotMatch(full.social.awarenessEpisode.concernForm.strings.feedbackFacts, /^Good\./);
+});
+
+test('tasks carry a completion line and the wrong pick has its own label', () => {
+    const tasks = full.objectives.flatMap((a) => a.tasks || []);
+    for (const id of ['clear_ross_desk', 'answer_craig', 'deal_with_printout', 'see_colleague']) {
+        const t = tasks.find((x) => x.taskId === id);
+        assert.ok(t && t.completionText && t.completionText !== t.title, id);
+    }
+    assert.equal(full.social.awarenessEpisode.strings.flipMontageTagUnsafe, 'Your call: the risky route');
+});

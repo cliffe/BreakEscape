@@ -1,0 +1,22 @@
+{
+  "key": "914e006f15b1e4f3db2b338b038023b1",
+  "npc": "ghost",
+  "text": "Somebody agreed with me. That's not the same thing, and I'd thank you to keep the distinction.",
+  "delivery": "unhurried",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:10:28Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/914e006f15b1e4f3db2b338b038023b1.mp3",
+    "clean_md5": "1bd71b11f440b41beffaa3a1bccb0503",
+    "baked_md5": "40379d0e5a1fb19e78f8e7c59d4217a7",
+    "baked": "2026-12-05"
+  }
+}

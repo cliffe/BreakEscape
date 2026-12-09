@@ -1,0 +1,13 @@
+{
+  "key": "9413c173aace84ff6d1ec94a6046a28e",
+  "npc": "roaming_ward_nurse",
+  "text": "Off the network it's a tenth of her dose. I'll reset it.",
+  "voice": "Erinome",
+  "style": "Staff nurse, late twenties, four hours into doing the work of a monitoring system by hand. Consistent West Yorkshire accent -- Bradford, flat and quick. Brisk to the point of curt, not unkind, genuinely has no time for you. Talks while walking.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:27:21Z"
+}

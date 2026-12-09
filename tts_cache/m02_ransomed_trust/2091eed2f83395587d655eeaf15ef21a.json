@@ -1,0 +1,21 @@
+{
+  "key": "2091eed2f83395587d655eeaf15ef21a",
+  "npc": "ghost",
+  "text": "Four hours is still four hours on paper for Bay B.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T06:21:44Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/2091eed2f83395587d655eeaf15ef21a.mp3",
+    "clean_md5": "b8e0ec4d291f832e2b1c61f0ac48b290",
+    "baked_md5": "8de7abd862669e37989dfb6c3a26edc1",
+    "baked": "2026-12-07"
+  }
+}

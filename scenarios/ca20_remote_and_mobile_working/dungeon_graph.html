@@ -127,23 +127,23 @@
   </div>
 
   <div class="stats">
-    <h2>Critical Path — 0 hops</h2>
-    <div class="crit-path"></div>
+    <h2>Critical Path — 1 hops</h2>
+    <div class="crit-path">episode world beat → The café day</div>
     <div class="note-oos">
       ⚠️&nbsp; Dashed aim arrows = narrative unlock only. A player with physical access to a room may complete an
       objective before the system unlocks that aim. Solid arrows indicate hard dependencies (AND gates, physical
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">2</td></tr>
-      <tr><th>Total tasks</th><td class="val">2</td></tr>
-      <tr><th>Optional tasks</th><td class="val">1 / 2</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">3</td></tr>
+      <tr><th>Total tasks</th><td class="val">3</td></tr>
+      <tr><th>Optional tasks</th><td class="val">1 / 3</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">2</td></tr>
       <tr><th>Rooms</th><td class="val">5</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">7 / 6</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">2 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">4 / 1</td></tr>
     </table>
   </div>
 
@@ -208,9 +208,13 @@
 
   aim_attacker_morning_aim{{"The attacker's morning"}}
   aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
+  aim_cafe_day_aim{{"The café day"}}
+  story_episode_world_beat>"episode world beat"]
 
+  story_episode_world_beat -.->|unlockAim| aim_cafe_day_aim
 
-  class aim_attacker_morning_aim,aim_tell_them_apart_aim aim`,
+  class aim_attacker_morning_aim,aim_tell_them_apart_aim aim
+  class aim_cafe_day_aim,story_episode_world_beat critical`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -240,6 +244,8 @@
   cafe_porch("BeanBarrow porch")
   aim_attacker_morning_aim{{"The attacker's morning"}}
   aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
+  aim_cafe_day_aim{{"The café day"}}
+  story_episode_world_beat>"episode world beat"]
 
   cafe --> wifiap_cafe_guest_ap
   wifiap_cafe_guest_ap --> net_beanbarrow_guest
@@ -247,10 +253,12 @@
   wifiap_cafe_copy_ap --> net_beanbarrow_copy
   training_room --> cafe
   cafe --> cafe_porch
+  story_episode_world_beat -.->|unlockAim| aim_cafe_day_aim
 
   class wifiap_cafe_guest_ap,wifiap_cafe_copy_ap lock
   class cafe,net_beanbarrow_guest,net_beanbarrow_copy,training_room,cafe_porch room
   class aim_attacker_morning_aim,aim_tell_them_apart_aim aim
+  class aim_cafe_day_aim,story_episode_world_beat critical
   class node_start start`,
       rooms:      `flowchart TD
 
@@ -307,7 +315,7 @@
   rc_training_kiosk_1{"Training kiosk"}
   rc_kit_vending_2{"Drinks machine"}
   rc_npc_zainab_hussain_3("Zainab Hussain")
-  rc_ca20_kit_rogue_ap_4{"Pocket rogue AP"}
+  rc_ca20_kit_rogue_ap_4{"Wi-Fi copy box"}
   rc_npc_fatima_begum_5("Fatima Begum")
   rc_npc_chidi_okeke_6("Chidi Okeke")
   rc_npc_lorna_easton_7("Lorna Easton")
@@ -316,10 +324,10 @@
   rc_cafe_cups_10{"Cups"}
   rc_cafe_chalkboard_11{"Menu board"}
   rc_cafe_guest_ap_12{"BeanBarrow Guest access point"}
-  rc_cafe_window_plant_13{"Plant by the window"}
+  rc_cafe_window_plant_13{"Leafy plant in the corner"}
   rc_cafe_copy_ap_14{"BeanBarrow Guest access point (second)"}
-  rc_ca20_planted_ap_15{"Planted rogue AP"}
-  rc_cafe_plant_dressing_16{"Tall plant by the foosball"}
+  rc_ca20_planted_ap_15{"Planted copy box"}
+  rc_cafe_plant_dressing_16{"Tall plant"}
   rc_cafe_planter_17{"Planter"}
   rc_player_laptop_18{"Your laptop"}
   rc_npc_kofi_mensah_19("Kofi Mensah")

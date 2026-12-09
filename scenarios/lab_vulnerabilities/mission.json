@@ -1,5 +1,6 @@
 {
   "display_name": "Vulnerabilities, Exploits, and Remote Access Payloads",
+  "playtest": "not_ready",
   "description": "Explore software vulnerabilities, learn about exploits and payloads, and gain hands-on experience with the Metasploit framework. Practice both local and remote exploits in a controlled lab environment.",
   "difficulty_level": 2,
   "secgen_scenario": "labs/introducing_attacks/3_vulnerabilities.xml",

@@ -451,6 +451,11 @@ export class NPCBehaviorManager {
         }
     }
 
+    /** True while the NPC's hostile.wakeHoldGlobal is on: it is dormant and cannot be hurt (player-combat, npc-hostile). */
+    isWakeHeld(npcId) {
+        return this.behaviors.get(npcId)?._wakeHeld?.() === true;
+    }
+
     /** Stop an in-flight goToAndStay without an arrival (npc-needs.js aborts). */
     cancelMove(npcId) {
         this.behaviors.get(npcId)?.cancelMove();
@@ -716,6 +721,9 @@ export class NPCBehavior {
     parseConfig(config) {
         // Parse and apply defaults to config
         const merged = {
+            // cannot be shoved by knockback or pushes; it says nothing about walking or
+            // chasing (a static sprite does that: see _isStaticSprite)
+            immovable: config.immovable === true,
             facePlayer: config.facePlayer !== undefined ? config.facePlayer : true,
             facePlayerDistance: config.facePlayerDistance || 96,
             // false: this NPC never squeezes past the player's body (_mayPassPlayer)
@@ -1031,7 +1039,7 @@ export class NPCBehavior {
                         continue;
                     }
                     // Pre-load the room if not already loaded
-                    window.loadRoom(roomId).catch(err => {
+                    window.loadRoom(roomId, { speculative: true }).catch(err => {
                         console.warn(`⚠️ Failed to pre-load room ${roomId}:`, err);
                     });
                 }
@@ -1105,6 +1113,9 @@ export class NPCBehavior {
             this.checkAndHandleHomePush();
 
             // Main behavior update logic
+            // The wake hold turning on: drop any wind-up and walk home (M1)
+            this._syncWakeHold();
+
             // 1. Determine highest priority state
             const state = this.determineState(playerPos);
 
@@ -1159,6 +1170,16 @@ export class NPCBehavior {
         }
     }
 
+    /**
+     * A static prop sprite (staticSprite: ward patients in beds) has no walk frames, so it never
+     * walks, chases, swings or goes home. `config.immovable` alone does not count: an immovable
+     * NPC that walks is an ordinary NPC that only ignores knockback and pushes, and it fights
+     * back like any other.
+     */
+    _isStaticSprite() {
+        return this.sprite?._staticNpc === true;
+    }
+
     determineState(playerPos) {
         if (!playerPos) {
             return 'idle';
@@ -1171,7 +1192,11 @@ export class NPCBehavior {
         const distanceSq = dx * dx + dy * dy;
 
         // Check hostile state from hostile system (overrides config)
-        const isHostile = window.npcHostileSystem && window.npcHostileSystem.isNPCHostile(this.npcId);
+        // Once the ending is committed a hostile NPC stops chasing (npc-attack-guard.js
+        // endingStoodDown): it falls through to its post, patrol or idle. It stays hostile in
+        // the hostile system, so nothing else about it changes.
+        const isHostile = window.npcHostileSystem && window.npcHostileSystem.isNPCHostile(this.npcId)
+            && !window.endingStoodDown?.();
         const isKO = window.npcHostileSystem && window.npcHostileSystem.isNPCKO(this.npcId);
 
         // If KO, always idle
@@ -1183,7 +1208,9 @@ export class NPCBehavior {
         // behavior.hostile.leash) gives up past chaseRange from its post, or
         // once the player leaves its room, and falls through to going home or
         // its patrol; an unleashed one follows the player anywhere
-        if (isHostile && distanceSq < this.config.hostile.aggroDistanceSq) {
+        // A static NPC (a patient in a bed) never enters chase, so it neither walks nor swings
+        // at the player; a punch still damages it, plays its hit reaction and can knock it out.
+        if (isHostile && !this._isStaticSprite() && !this._wakeHeld() && distanceSq < this.config.hostile.aggroDistanceSq) {
             if (!this._chaseAnchor) this._chaseAnchor = this._chasePost();
             if (!this.config.hostile.leash || hostileMayChase({
                 playerPos,
@@ -1214,7 +1241,7 @@ export class NPCBehavior {
 
         // Priority 3: Maintain Personal Space
         // (none of the turn-to-player states fire through a wall: canSeePlayerToFace)
-        if (this.config.personalSpace.enabled && distanceSq < this.config.personalSpace.distanceSq && this.canSeePlayerToFace(playerPos)) {
+        if (this.config.personalSpace.enabled && !this._isStaticSprite() && distanceSq < this.config.personalSpace.distanceSq && this.canSeePlayerToFace(playerPos)) {
             return 'maintain_space';
         }
 
@@ -2981,6 +3008,37 @@ export class NPCBehavior {
         return true; // Personal space behavior active
     }
 
+    /** True while hostile.wakeHoldGlobal names a global that is true: the NPC stays dormant past its aggroDistance. */
+    _wakeHeld() {
+        const g = this.config?.hostile?.wakeHoldGlobal;
+        return !!g && window.gameState?.globalVariables?.[g] === true;
+    }
+
+    /**
+     * The frame wakeHoldGlobal turns on: a held NPC is dormant, so call off a ring wind-up that has
+     * started (it would still land on its own timer) and send it back to its post, rather than
+     * freezing wherever the chase left it. Returns true on that frame.
+     */
+    _syncWakeHold() {
+        const held = this._wakeHeld();
+        const began = held && !this._wasWakeHeld;
+        this._wasWakeHeld = held;
+        if (!began) return false;
+        // a KO'd NPC is already down: do not leave returningHome / patrol flags on it
+        if (window.npcHostileSystem?.isNPCKO?.(this.npcId)) return false;
+        if (window.npcAreaAttacks?.isWindingUp?.(this.npcId)) window.npcAreaAttacks.cancel(this.npcId, this.sprite);
+        this._chaseAnchor = null;
+        this._gaveUpChase = false;
+        this.chasePath = [];
+        this.chasePathIndex = 0;
+        // wakeHoldGlobal is for stationary NPCs: a patrolling one keeps its route (the hold still
+        // stops the chase) rather than having its waypoints replaced by a walk home
+        if (!(this.config.patrol.enabled && !this.returningHome)) this._beginReturnHome();
+        // the walk home does not pause to face a player standing close by (the player is by the font)
+        if (this.returningHome) this.config.patrol.pauseForPlayer = false;
+        return true;
+    }
+
     updateHostileBehavior(playerPos, delta) {
         if (!playerPos) return false;
 
@@ -3451,7 +3509,11 @@ export class NPCBehavior {
         if (!this.sprite || !this.sprite.body) return;
 
         // Calculate depth based on bottom Y position (same as player)
-        const spriteBottomY = this.sprite.y + (this.sprite.displayHeight / 2);
+        // An atlas whose padding under the feet differs from the 80px cast's 6 (deep_one: -1, dagon: 5)
+        // shifts by the difference, so the depth line sits the same distance below the feet as for the
+        // 80px sprites (extra is 0 for those, and for sprites with no _paddingBottom).
+        const extraPadding = Number.isFinite(this.sprite._paddingBottom) ? this.sprite._paddingBottom - 6 /* 6 = the 80px atlas padding */ : 0; // unclamped: a snug atlas (deep_one, padding -1) sits 7px nearer its feet than the 80px cast
+        const spriteBottomY = this.sprite.y + (this.sprite.displayHeight / 2) - extraPadding;
         const depth = spriteBottomY + 0.5; // World Y + sprite layer offset
 
         // Always update depth - no caching
@@ -3465,6 +3527,7 @@ export class NPCBehavior {
      * and gradually pushes the NPC back out to freedom
      */
     checkAndEscapeWall(time) {
+        if (this._isStaticSprite()) return; // a bed is never walked out of a wall
         // Only check periodically to avoid performance issues
         if (time - this.lastUnstuckCheck < this.unstuckCheckInterval) {
             if (!this.stuckInWall) {
@@ -3570,12 +3633,40 @@ export class NPCBehavior {
         }
     }
 
+    /** Walk back to the home spot as a one-waypoint patrol (checkAndHandleHomePush ends it on arrival). */
+    _beginReturnHome() {
+        if (this._isStaticSprite() || !this.homePosition || this.returningHome) return;
+        const { x: hx, y: hy } = this.npcBodyPos();
+        if (Math.hypot(hx - this.homePosition.x, hy - this.homePosition.y) < 12) return;
+        this.returningHome = true;
+        this.config.patrol.enabled = true;
+
+        // Set home as a single waypoint
+        this.config.patrol.waypoints = [{
+            tileX: Math.floor(this.homePosition.x / TILE_SIZE),
+            tileY: Math.floor(this.homePosition.y / TILE_SIZE),
+            worldX: this.homePosition.x,
+            worldY: this.homePosition.y,
+            dwellTime: 0
+        }];
+        this.config.patrol.waypointMode = 'sequential';
+        this.config.patrol.waypointIndex = 0;
+
+        // Clear any existing patrol state to force re-pathing
+        this.patrolTarget = null;
+        this.currentPath = [];
+        this.pathIndex = 0;
+        this.lastPatrolChange = 0;
+    }
+
     /**
      * Check if NPC has been pushed away from home and trigger return if needed
      * For stationary NPCs (no patrol configured), automatically return home if pushed
      * Returns true if NPC should be in return-home mode
      */
     checkAndHandleHomePush() {
+        // A static NPC is never walked anywhere, home included
+        if (this._isStaticSprite()) return false;
         // Only apply to stationary NPCs (no patrol configured originally)
         if (this.config.patrol.enabled && !this.returningHome) {
             return false; // Already has patrol behavior
@@ -3608,26 +3699,8 @@ export class NPCBehavior {
         if (distanceFromHome > this.homeReturnThreshold) {
             // NPC has been pushed away! Enable temporary patrol mode to return home
             console.log(`🔄 [${this.npcId}] Pushed ${distanceFromHome.toFixed(0)}px from home, returning...`);
-            this.returningHome = true;
-            this.config.patrol.enabled = true;
-            
-            // Set home as a single waypoint
-            this.config.patrol.waypoints = [{
-                tileX: Math.floor(this.homePosition.x / TILE_SIZE),
-                tileY: Math.floor(this.homePosition.y / TILE_SIZE),
-                worldX: this.homePosition.x,
-                worldY: this.homePosition.y,
-                dwellTime: 0
-            }];
-            this.config.patrol.waypointMode = 'sequential';
-            this.config.patrol.waypointIndex = 0;
-            
-            // Clear any existing patrol state to force re-pathing
-            this.patrolTarget = null;
-            this.currentPath = [];
-            this.pathIndex = 0;
-            this.lastPatrolChange = 0;
-            
+            this._beginReturnHome();
+
             return true;
         }
 
@@ -3660,6 +3733,10 @@ export class NPCBehavior {
      * @param {number} [speed] - Override patrol speed for this move (optional)
      */
     goToAndStay(worldX, worldY, speed, opts = {}) {
+        if (this._isStaticSprite()) {
+            console.warn(`goToAndStay ignored: ${this.npcId} is a static sprite and cannot walk`);
+            return;
+        }
         window.seating?.unseatNPC?.(this); // a seated NPC gets up first
         if (!opts?.fromSeating) window.seating?.cancelFetch?.(this, `move:${opts?.owner || 'script'}`); // and drops a chair it was fetching
         // Who asked for the move (npc-needs.js passes owner 'needs'); a move by

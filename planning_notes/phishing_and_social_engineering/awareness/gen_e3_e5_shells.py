@@ -65,10 +65,10 @@ HOSTS = {
 LINES = {
     ('e3', 'defend'): (
         "You're in Leila's seat this morning. Three calls are queued on the kiosk, and there's a sign-in prompt from overnight on her phone. Take your time with each one.",
-        {'catch': ("You turned down that overnight sign-in prompt Leila hadn't started, so no stranger got into her account or her service desk access.",
-                   'A prompt you didn\'t start means someone has your password. Deny it and report it, whatever the hour.'),
+        {'catch': ("You turned down that overnight sign-in prompt Leila hadn't started, so no stranger got into her account.",
+                   'A prompt you didn\'t start is one to deny and report, whatever the hour.'),
          'miss': ("That sign-in prompt at two in the morning, the one Leila hadn't started, was the one to turn down.",
-                  "One tap on Approve and a stranger is in Leila's account, with her service desk access, from a computer she's never used.")},
+                  "One tap on Approve and a stranger could be in Leila's account, from a PC outside the UK.")},
         'Thanks, Darren.', 'Shout if you need me.'),
     ('e5', 'defend'): (
         "Hiya. There are five pages open on the kiosk, each one from a link somebody got this morning. Have a look at each before you'd sign in.",
@@ -138,7 +138,7 @@ EPISODES = {
                    'keywords': ['Social engineering', 'Vishing', 'MFA fatigue', 'Security awareness']}],
         'defend': {
             'name': 'Helpdesk reset: the service desk queue',
-            'brief': "Awareness episode E3, service desk only. You're in Leila Nassar's seat on the IT service desk at Quayholt Insurance. Three calls are waiting and a sign-in prompt from overnight is still on your phone: help the real callers, and ring back or escalate anything that doesn't sit right.",
+            'brief': "Service desk only. You're in Leila Nassar's seat on the IT service desk at Quayholt Insurance. Three calls are waiting and a sign-in prompt from overnight is still on your phone: help the real callers, and ring back or escalate anything that doesn't sit right.",
             'endGoal': 'Take the three calls and the sign-in prompt at the training kiosk.',
             'aim': ('service_desk_aim', 'Cover the service desk', 'Work through the service desk queue at the training kiosk.'),
             'task': ('work_service_desk_queue', 'Work through the service desk queue'),
@@ -189,7 +189,7 @@ EPISODES = {
                    'keywords': ['Phishing', 'Credential harvesting', 'Security awareness', 'Usable security']}],
         'defend': {
             'name': 'Sign-in pages: check before you type',
-            'brief': "Awareness episode E5, pages only. Five web pages are open, each one reached from a link in an inbox at Quayholt Insurance. Some are real and some were built to collect your password: decide whether you'd sign in, and report anything that doesn't sit right.",
+            'brief': "Pages only. Five web pages are open, each one reached from a link in an inbox at Quayholt Insurance. Some are real and some were built to collect your password: decide whether you'd sign in, and report anything that doesn't sit right.",
             'endGoal': 'Check the five pages at the training kiosk.',
             'aim': ('signin_pages_aim', 'Check the sign-in pages', 'Check the five pages at the training kiosk.'),
             'task': ('check_signin_pages', 'Check the sign-in pages'),
@@ -622,6 +622,7 @@ def defend_only(ekey):
     sc['globalVariables'].update(d.get('extra_globals', {}))
     meta = {
         'display_name': d['display'],
+        'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
         'description': d['desc'],
         'difficulty_level': 1,
         'scoring': 'completion',
@@ -710,6 +711,7 @@ def check(ekey, pair, stage):
                   tier='none')   # checks never carry the kit (plan 4.4)
     meta = {
         'display_name': display,
+        'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
         'description': desc,
         'organiser_note': awareness_deploy.CHECK_ORGANISER_NOTE,
         'difficulty_level': 1,

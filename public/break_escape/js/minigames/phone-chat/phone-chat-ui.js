@@ -1043,6 +1043,7 @@ export default class PhoneChatUI {
         // Clear messages and choices
         this.elements.messagesContainer.innerHTML = '';
         this.elements.choicesContainer.innerHTML = '';
+        this._addPrunedNotice(npc.id);
         this._bottomPin?.pin(false);
         if (this.isCallMode) {
             this.elements.conversationView.classList.remove('call-has-choices', 'call-speaking-now');
@@ -1056,6 +1057,18 @@ export default class PhoneChatUI {
         console.log(`💬 Showing conversation with ${npc.displayName || npcId}`);
     }
     
+    /**
+     * One line at the top of a thread that has lost its oldest rows to the 150-row cap
+     * (round-2 pick 13). Plain text, no call-mode subtitle view.
+     */
+    _addPrunedNotice(npcId) {
+        if (this.isCallMode || !this.npcManager?.isPhoneThreadPruned?.(npcId)) return;
+        const note = document.createElement('div');
+        note.className = 'message-pruned-note';
+        note.textContent = 'Earlier messages not kept';
+        this.elements.messagesContainer.appendChild(note);
+    }
+
     /**
      * Update the conversation header
      * @param {string} npcName - NPC display name
@@ -1374,6 +1387,16 @@ export default class PhoneChatUI {
         if (cue) cue.hidden = !on;
     }
 
+    /**
+     * A clip for the line now typing has started and runs `clipMs`: type the rest of the line to
+     * end about when the clip does, so the words land as they are spoken. Never faster than 10 ms
+     * a character or slower than 120 (a long clip with a short line ends its typing early rather
+     * than crawl). Does nothing when no line is typing (reduced motion, already finished).
+     */
+    paceTypeout(clipMs) {
+        if (typeof this._typewriterRepace === 'function') this._typewriterRepace(Number(clipMs) || 0);
+    }
+
     /** While on, terminal lines appear whole (the remaining queued lines after a second skip). */
     setInstantType(on) {
         this._instantType = !!on;
@@ -1401,16 +1424,29 @@ export default class PhoneChatUI {
         const chars = [...text];
         let i = 0;
         let cancelled = false;
+        let charDelay = CHAR_DELAY;
+        let anchorAt = 0;     // typing runs i = anchorI + elapsed / charDelay from here
+        let anchorI = 0;
 
         return new Promise(resolve => {
             const cancel = () => {
                 cancelled = true;
                 if (this._typewriterFinish === finish) this._typewriterFinish = null;
                 if (this._typewriterCancel === cancel) this._typewriterCancel = null;
+                if (this._typewriterRepace === repace) this._typewriterRepace = null;
                 this.syncSkipHint();
-                resolve();
+                // false when the close cut the line off before its last character; true once it
+                // was all on screen (the closing blink), which counts as read
+                resolve(i >= chars.length);
             };
             this._typewriterCancel = cancel;
+            const repace = (clipMs) => {
+                if (cancelled || !(clipMs > 0) || i >= chars.length) return;
+                charDelay = Math.max(10, Math.min(120, Math.floor(clipMs * 0.92 / (chars.length - i))));
+                anchorAt = Date.now();
+                anchorI = i;
+            };
+            this._typewriterRepace = repace;
             // Skip: the rest of the line appears at once, the cursor goes, and the line
             // resolves now. Text only: a voiced line's audio is a separate step that
             // starts after this promise resolves, so a skip never touches it.
@@ -1418,6 +1454,7 @@ export default class PhoneChatUI {
                 if (cancelled) return;
                 cancelled = true;
                 if (this._typewriterFinish === finish) this._typewriterFinish = null;
+                if (this._typewriterRepace === repace) this._typewriterRepace = null;
                 this.syncSkipHint();
                 messageText.textContent = text;
                 messageText.classList.remove('terminal-typing');
@@ -1432,17 +1469,18 @@ export default class PhoneChatUI {
 
             // Timers run late (nested timeouts, a busy frame), so type by elapsed time: the line
             // takes chars x CHAR_DELAY however late each tick is, and the batch keeps its budget
-            const startedAt = Date.now();
+            anchorAt = Date.now();
             const tick = () => {
                 if (cancelled) return;
                 if (i < chars.length) {
-                    const due = Math.max(i + 1, Math.floor((Date.now() - startedAt) / CHAR_DELAY));
+                    const due = Math.max(i + 1, anchorI + Math.floor((Date.now() - anchorAt) / charDelay));
                     const upTo = Math.min(chars.length, due);
                     messageText.textContent += chars.slice(i, upTo).join('');
                     i = upTo;
                     if (scrollToBottom) this.scrollToBottom(false);
-                    setTimeout(tick, CHAR_DELAY);
+                    setTimeout(tick, charDelay);
                 } else {
+                    if (this._typewriterRepace === repace) this._typewriterRepace = null;
                     messageText.classList.remove('terminal-typing');
                     cursor.classList.add('blink');
                     setTimeout(() => {
@@ -1481,6 +1519,34 @@ export default class PhoneChatUI {
         return Promise.resolve();
     }
 
+    /** Resolves when the first-open terminal typeout (addMessages) has ended; at once when none runs. */
+    openingDone() {
+        return this._openingRun || Promise.resolve();
+    }
+
+    /**
+     * The thread was left (Back) while the first-open typeout runs: cut the line off where it is
+     * (a cut-off line is not counted as typed) and let go of the run, so the next contact's lines
+     * never wait for this one. The run itself ends on its caller's shouldStop().
+     */
+    cancelOpening() {
+        if (typeof this._typewriterCancel === 'function') this._typewriterCancel();
+        this._openingRun = null;
+    }
+
+    /**
+     * A choice was made while the first-open typeout still runs: the rest of the opening appears
+     * at once instead of typing, and the line now typing is finished. The caller stops the clip.
+     * Nothing is dropped, and the reply types only after openingDone().
+     * @returns {boolean} true when an opening was running
+     */
+    fastForwardOpening() {
+        if (!this._openingRun) return false;
+        this._openingFast = true;
+        if (typeof this._typewriterFinish === 'function') this._typewriterFinish();
+        return true;
+    }
+
     /**
      * Add multiple messages at once (for loading history)
      * @param {Array} messages - Array of message objects
@@ -1495,15 +1561,43 @@ export default class PhoneChatUI {
         // A terminal contact's preloaded first open types its lines out in order, like
         // live terminal output, instead of the instant history dump. Only on first open
         // (opts.typeTerminalOpening) and only for a terminal theme; everything else keeps
-        // the instant draw below. Fire-and-forget: the caller does not await it, so the
-        // choices and the rest of openConversation appear as usual while it types.
+        // the instant draw below. The caller does not await it, so the choices and the rest of
+        // openConversation appear as usual while it types; whatever types or speaks next in the
+        // thread waits on openingDone() (one typewriter and one voice at a time), and a choice
+        // taken meanwhile calls fastForwardOpening(): the rest appears at once, unspoken.
+        //   opts.speakLine(msg)   voices the line beside its typeout; never rejects
+        //   opts.onLineTyped(msg) the row is on screen (the caller marks it read)
+        //   opts.shouldStop()     the thread was closed or swapped: stop, leaving the rest untyped
         if (opts.typeTerminalOpening && savedTheme) {
-            (async () => {
+            const shouldStop = typeof opts.shouldStop === 'function' ? opts.shouldStop : () => false;
+            this._openingFast = false;
+            const run = (async () => {
                 for (const msg of messages) {
-                    await this.addMessage(msg.type, msg.text, true, msg);
+                    if (shouldStop()) return;
+                    let clip = null, typed;
+                    if (this._openingFast) {
+                        // A choice was made: finish the opening at once, no typeout and no clip
+                        this.isTerminalTheme = false;
+                        try { this.addMessage(msg.type, msg.text, true, msg); } finally { this.isTerminalTheme = savedTheme; }
+                    } else {
+                        // A speaking terminal voices the line as it types; the next line waits for both
+                        typed = this.addMessage(msg.type, msg.text, true, msg);
+                        clip = opts.speakLine ? opts.speakLine(msg) : null;
+                        typed = await typed;
+                    }
+                    // A close that lands after the line was all on screen still counts it heard; one that
+                    // cut the typeout off (typed === false) leaves it unread to replay on reopen
+                    if (shouldStop()) {
+                        if (typed !== false) opts.onLineTyped?.(msg);
+                        return;
+                    }
+                    opts.onLineTyped?.(msg);
+                    await clip;
                 }
                 this.scrollToBottom();
-            })();
+            })().catch(e => console.warn('⚠️ terminal opening failed:', e?.message));
+            const tracked = run.finally(() => { if (this._openingRun === tracked) this._openingRun = null; });
+            this._openingRun = tracked;
             console.log(`💬 Typing out ${messages.length} preloaded terminal opening line(s)`);
             return;
         }

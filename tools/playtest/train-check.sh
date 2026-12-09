@@ -398,4 +398,19 @@ else
   [ "$rc" -ne 0 ] && RED+=("ink-routes exit $rc (see ink_routes.txt)")
 fi
 
+# ---- 4d. awareness office-kit tests (ledgers, kit apply, twin byte-compare) ----
+# A kit content edit that skips the ledger refresh or hand-edits a generated twin fails here.
+if [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
+  echo "kit-tests SKIPPED" >> "$SUM"; SKIPPED+=(kit-tests)
+else
+  KIT_DIR=planning_notes/phishing_and_social_engineering/awareness
+  : > "$OUT/kit_tests.txt"; kit_fail=()
+  for t in test_kit_ledger test_office_kit test_proof5; do
+    echo "== $t" >> "$OUT/kit_tests.txt"
+    (cd "$WT" && python3 "$KIT_DIR/$t.py") >> "$OUT/kit_tests.txt" 2>&1 || kit_fail+=("$t")
+  done
+  echo "kit-tests failed: ${#kit_fail[@]} of 3 ${kit_fail[*]}" >> "$SUM"
+  [ "${#kit_fail[@]}" -ne 0 ] && RED+=("kit-tests ${kit_fail[*]} (see kit_tests.txt; rebuild ledgers with apply_training_room.py --rebuild-ledger <scenario>)")
+fi
+
 finish

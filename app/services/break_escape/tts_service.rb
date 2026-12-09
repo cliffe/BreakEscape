@@ -48,6 +48,27 @@ module BreakEscape
     # the host app's Rails.root.
     CACHE_DIR = BreakEscape::Engine.root.join("tts_cache")
 
+    # The scenario folder a game's clips live under. A test game made by
+    # tools/playtest/swap-scenario-game.rb keeps its host mission's name but
+    # records the swapped scenario's folder in scenario_data["ttsScenario"]. That
+    # value is untrusted (it sits in the game's data): only a plain folder name
+    # (letters, digits, _ and -, not starting with a dot) that exists under
+    # scenarios/ is taken, and only for a game that has a host mission; anything
+    # else falls back to the mission name. tts_cache/<folder> need not exist yet:
+    # a swapped scenario with no clips still counts as swapped (it never borrows
+    # the host's voices), and generate creates the folder on first write.
+    SWAP_FOLDER_FORMAT = /\A[A-Za-z0-9][A-Za-z0-9_-]*\z/
+    def self.scenario_folder(mission_name, scenario_data, scenarios_dir: BreakEscape::Engine.root.join("scenarios"))
+      return mission_name if mission_name.blank?
+
+      swap = scenario_data.is_a?(Hash) ? scenario_data["ttsScenario"] : nil
+      if swap.is_a?(String) && swap.match?(SWAP_FOLDER_FORMAT) && File.directory?(File.join(scenarios_dir.to_s, swap))
+        swap
+      else
+        mission_name
+      end
+    end
+
     # The text normalisation behind every cache key: lowercase, punctuation
     # stripped, whitespace collapsed. Shared by the batch processor and the cache
     # pruner so all three compute identical keys.
@@ -100,8 +121,10 @@ module BreakEscape
     # space; the key is still made from the line as written, which normalising
     # already strips the hyphen from. Digits keep theirs (dates, ranges).
     # "802.1X" is respelt because the voice says "eight oh two point one X".
+    # m03's survey job id "ZD-S-214" is read letter by letter, then digit by digit.
     def self.spoken_text(text)
-      text.to_s.gsub(/(?<=\p{L})-(?=\p{L})/, " ")
+      text.to_s.gsub(/\bZD-S-214\b/, "Z D S two one four")
+          .gsub(/(?<=\p{L})-(?=\p{L})/, " ")
           .gsub(/\b802\.1X\b/i, "eight oh two dot one X")
     end
 

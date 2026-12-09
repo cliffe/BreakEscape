@@ -90,6 +90,9 @@ function harness({ slowDelay = 0 } = {}) {
     };
     mg._applyLineTags = method('_applyLineTags', deps, false);
     mg._pushSetGlobalsToStory = method('_pushSetGlobalsToStory', deps, false);
+    mg._isGatedGiveTag = method('_isGatedGiveTag', deps, false);
+    mg._withholdIfUndelivered = method('_withholdIfUndelivered', deps, false);
+    mg.npcManager = { getNPC: () => ({ itemsHeld: [] }) };   // no gated entries: gives stay fire-and-forget
     mg.continueStory = method('continueStory', deps);
     mg.handleChoice = method('handleChoice', deps);
     return { mg, globals, applied };

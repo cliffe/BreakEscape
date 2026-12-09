@@ -82,6 +82,13 @@ function makeComposer(globals = {}, over = {}) {
 const entriesFor = (fx, globals) => heldProvides(heldFactIds(fx.intelFacts, globals), fx.intelFacts);
 const optionValues = (host) => [...host.querySelectorAll('.mail-picker-option')].map((li) => li.dataset.value);
 
+test('the composer root carries pixel-scroll, so a form taller than the phone frame shows the scroll cue (ca06 m1)', () => {
+    const { composer } = makeComposer();
+    assert.ok(composer.root.classList.contains('mail-composer'));
+    assert.ok(composer.root.classList.contains('pixel-scroll'),
+        'the shared pixel-art scrollbar is the "more below" cue when the Ask picker / flags toggle sit below the fold');
+});
+
 test('held facts come only from the true se_intel_* globals', () => {
     const fx = fixture();
     assert.deepEqual(heldFactIds(fx.intelFacts, grant('pierce_role')), ['pierce_role']);
@@ -449,6 +456,21 @@ test('red-flag meter: a forged trusted sender shows as advice, not a counted fau
         'a trusted forged From raises no senderTrust fault');
 });
 
+test('red-flag meter: advice sits under its own "not counted" label so the badge matches the listed flags (ca05 B3)', () => {
+    const { composer, host } = composerFor('pierce', 'Mel Pierce', forgeable(), { meterDefault: true, accounts: [GUEST] });
+    composer.setSlot('sender_name', 'baker_full');
+    composer.setSlot('sender_address', 'baker_address');
+    const m = composer.getState().redFlagMeter;
+    assert.ok(m.flags.length >= 1 && m.advice.length === 1, 'fixture has a counted flag and an advice line');
+    const panel = host.querySelector('.mail-redflag-meter');
+    const head = panel.querySelector('.mail-redflag-advice-head');
+    assert.ok(head, 'the advice block has a label');
+    assert.match(head.textContent, /not counted/i);
+    const kids = [...panel.children];
+    assert.ok(kids.indexOf(head) < kids.indexOf(panel.querySelector('.mail-redflag-advice')), 'label comes before the note');
+    assert.equal(panel.querySelectorAll('.mail-redflag-item').length, Number(panel.dataset.count), 'listed flags match the badge');
+});
+
 test('a defaulted part takes the calmest wording, never a pre-selected urgent line (E6 F3)', () => {
     const fx = fixture();
     // Put the urgent ask first in the set; the calm one second.
@@ -530,4 +552,24 @@ test('isAddressValue is true only for a value that is wholly an address', () => 
     assert.equal(mod.isAddressValue('From operations@quayholt.example'), false);
     assert.equal(mod.isAddressValue(''), false);
     assert.equal(mod.isAddressValue(null), false);
+});
+
+// ── CA engine 2b: the empty-Compose dead end ─────────────────────────────────
+test('2b: with no contacts and a callback, the composer shows Back to research and the gate says why', () => {
+    let called = 0;
+    const { composer, host } = makeComposer({}, { contacts: [], onBackToResearch: () => { called++; } });
+    const btn = host.querySelector('.mail-compose-back-research');
+    assert.ok(btn, 'the button is drawn');
+    assert.equal(btn.textContent, 'Back to research');
+    btn.click();
+    assert.equal(called, 1);
+    assert.match(composer.evaluateGate().line, /research/);
+});
+
+test('2b: no button with contacts, or without the callback', () => {
+    const { host } = makeComposer({}, { onBackToResearch: () => {} });
+    assert.ok(host.querySelector('.mail-compose-to'));
+    assert.equal(host.querySelector('.mail-compose-back-research'), null);
+    const none = makeComposer({}, { contacts: [] });
+    assert.equal(none.host.querySelector('.mail-compose-back-research'), null);
 });

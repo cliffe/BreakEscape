@@ -1,0 +1,13 @@
+{
+  "key": "b71e7943906a7209cdd1ad087749de38",
+  "npc": "patient_bed5",
+  "text": "They have drawn Mr Pryce's curtain. I heard his alarm from start to finish.",
+  "voice": "Autonoe",
+  "style": "Retired schoolteacher, seventy-one, post-operative and fully alert. British-Chinese, raised in Edinburgh -- a clear, precise Scottish accent. Calm, observant, quietly furious on behalf of the sicker patients around her. Speaks in complete sentences because she has always spoken in complete sentences.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T09:00:27Z"
+}

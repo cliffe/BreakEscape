@@ -9,7 +9,10 @@
  *
  * A round's result is saved like this (persistTriageResult):
  *   1. write <prefix>percent, <prefix>reportRate, <prefix>complete (and
- *      <prefix>pass when the set's outcome.passPercent is above 0)
+ *      <prefix>pass when the set's outcome.passPercent is above 0, and
+ *      <prefix>band, "<percent>:<scoreTriage bandKey>", when this round's percent
+ *      is the one kept: readStoredResult and the CA end card read the headline
+ *      from it, with no event of its own)
  *      through the shared writer with deferEmit, so nothing is emitted yet;
  *   2. await stateSync.syncConfirmed() (back-off, capped attempts, a 403 is
  *      final; a section the server refused counts as unconfirmed);
@@ -52,7 +55,7 @@
  */
 
 import { writeGlobal, emitGlobalEvents } from './global-writer.js';
-import { bandFor, isCaughtVerdict } from '../minigames/inbox-triage/triage-scoring.js';
+import { bandKeyGlobal, storedHeadline, isCaughtVerdict, caughtVerdictsFor } from '../minigames/inbox-triage/triage-scoring.js';
 
 export const TRIAGE_DONE_EVENT = 'inbox_triage_completed';
 export const SAVING_NOTICE = 'Saving your result...';
@@ -136,6 +139,7 @@ export function triageGlobalNames(prefix) {
         reportRate: `${prefix}reportRate`,
         complete: `${prefix}complete`,
         pass: `${prefix}pass`,
+        band: bandKeyGlobal(prefix),
         legacyDone: `${prefix}done`
     };
 }
@@ -163,12 +167,7 @@ export function messageGlobalPairs(set) {
  * ['report', 'verify'], so a Delete does not read as caught to the host (build review W2 M1).
  */
 export function messageCaughtVerdicts(set, messageId) {
-    const m = set?.outcome?.messageCaughtVerdicts;
-    if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
-    const list = m[messageId];
-    if (!Array.isArray(list)) return null;
-    const kept = list.filter(v => v === 'report' || v === 'delete' || v === 'verify');
-    return kept.length ? kept : null;
+    return caughtVerdictsFor(set?.outcome?.messageCaughtVerdicts, messageId);
 }
 
 /**
@@ -180,7 +179,7 @@ export function messageCaught(result, messageId, set = null) {
     const a = Array.isArray(result?.answers) ? result.answers.find(x => x && x.id === messageId) : null;
     if (!a) return false;
     const only = messageCaughtVerdicts(set, messageId);
-    return only ? only.includes(a.verdict) : isCaughtVerdict(a.verdict);
+    return isCaughtVerdict(a.verdict, only);
 }
 
 /** The set with this id from scenario.social.triageSets, or null. */
@@ -201,11 +200,11 @@ export function readStoredResult(set, prefix, globals = win().gameState?.globalV
     const n = triageGlobalNames(prefix);
     if (!isRoundComplete(globals, n)) return null;
     const percent = typeof globals[n.percent] === 'number' ? globals[n.percent] : 0;
-    const band = bandFor(percent, set?.bands);
     return {
         percent,
         reportRate: typeof globals[n.reportRate] === 'number' ? globals[n.reportRate] : 0,
-        headline: band?.headline || '',
+        // The band key saved with the round (a trusted trap caps a high percent), else the band for the percent
+        headline: storedHeadline(globals, prefix, percent, set?.bands),
         readOnly: true
     };
 }
@@ -282,15 +281,24 @@ async function saveRound(result, ctx, d) {
     const passPercent = effectivePassPercent(ctx.set);
     let percent = typeof result.percent === 'number' ? result.percent : 0;
     let reportRate = typeof result.reportRate === 'number' ? result.reportRate : 0;
+    // The scorer's band key (scoreTriage bandKey): this round's headline band, caps included.
+    const bandKey = typeof result.bandKey === 'string' && /^[0-9.-]{1,8}z?$/.test(result.bandKey) ? result.bandKey : null;
+    let roundKept = true;
     // A later round that scores lower keeps the best round's percent and reportRate
     // (a tie keeps the earlier round), as <prefix>pass is never cleared.
     if (isRoundComplete(globals, n) && typeof globals[n.percent] === 'number' && globals[n.percent] >= percent) {
         percent = globals[n.percent];
         if (typeof globals[n.reportRate] === 'number') reportRate = globals[n.reportRate];
+        roundKept = false; // the kept round's key (or none, for an older save) stays with its percent
     }
 
     const names = heldFor(prefix);
     const writes = [[n.percent, percent], [n.reportRate, reportRate]];
+    // <prefix>band: one short string ("90:60", the percent it was scored with and the band key),
+    // written beside percent only by the round whose percent is kept, so it goes up once as a
+    // one-key delta and never grows. The percent in it lets a reader skip a key that does not
+    // belong to the saved percent. No event: nothing maps it.
+    if (roundKept && bandKey !== null) d.write(n.band, `${percent}:${bandKey}`, { deferEmit: true });
     // <prefix>pass only when a pass mark applies (above 0): the host's after-check mark
     // when set, else the set's own. With no mark a check has no pass/fail. Never cleared.
     if (passPercent > 0) writes.push([n.pass, globals[n.pass] === true || percent >= passPercent]);

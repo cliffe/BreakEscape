@@ -22,8 +22,10 @@ const read = (p) => readFileSync(join(js, p), 'utf8');
 
 const dir = mkdtempSync(join(tmpdir(), 'voiced-call-test-'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), read('minigames/phone-chat/phone-chat-speaker.js'));
+writeFileSync(join(dir, 'dialogue-pacing.mjs'), read('minigames/person-chat/dialogue-pacing.js'));
 writeFileSync(join(dir, 'phone-call-voice.mjs'), read('minigames/phone-chat/phone-call-voice.js')
-    .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
+    .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'")
+    .replace("'../person-chat/dialogue-pacing.js'", "'./dialogue-pacing.mjs'"));
 const speaker = await import(pathToFileURL(join(dir, 'phone-chat-speaker.mjs')).href);
 const voice = await import(pathToFileURL(join(dir, 'phone-call-voice.mjs')).href);
 const { isVoicedCall, phoneLineVoice, PhoneCallVoice, voicedCallKnots, callStartKnots, callHomeKnot } = voice;
@@ -250,16 +252,16 @@ test('an ordinary phone conversation is not voiced', async () => {
 
 test('wiring: lines redrawn on a reopen are not voiced; close stops and teardown destroys the voice', () => {
     // Only _showStoryLine voices; the history redraw (addMessages) does not go through it
-    assert.match(mgSrc, /this\.history\.addMessage\(line\.type, line\.text, \{ read: true \}\);\n[\s\S]{0,200}if \(line\.type === 'npc' && isVoicedCall\(this\.params\)\) await this\._speakCallLine\(line, raw, \{ delivery \}\);\n\s+return true;/);
+    assert.match(mgSrc, /const speaks = line\.type === 'npc' && \(isVoicedCall\(this\.params\)[\s\S]{0,1400}this\.history\.addMessage\(line\.type, line\.text, \{ read: true \}\);[\s\S]{0,1200}await this\._speakCallLine\(line, raw, \{ delivery \}\);\n\s+\}\n\s+return true;/);
     assert.match(mgSrc, /closeConversation\(\) \{[\s\S]{0,200}this\._flushPendingMessages\(\);\n\s+this\._callVoice\?\.stop\(\);/);
     assert.match(mgSrc, /cleanup\(\) \{[\s\S]{0,400}this\._callVoice\?\.destroy\(\);\n\s+this\._callVoice = null;/);
-    assert.equal((mgSrc.match(/_speakCallLine\(/g) || []).length, 3, 'one definition, the typeout call and the preloaded opening');
+    assert.equal((mgSrc.match(/_speakCallLine\(/g) || []).length, 5, 'one definition, the two typeout calls (beside the typeout in a terminal, after it elsewhere), the preloaded opening and the terminal first-open line');
     // The one redraw that is voiced: a voiced contact's first call, whose opening the phone preloaded
     assert.match(mgSrc, /if \(onlyPreloaded && npc\.voiced === true && isVoicedCall\(this\.params\) && !this\._pretext\?\.resuming\) \{\n\s+this\._speakPreloadedOpening\(conversationHistory\);/);
     // Same request as person-chat: TTSManager.play → ApiClient.getTTS(npc_id, text) → POST /tts.
-    // A call line sends its #delivery: note only when it has one (A1); with none the request is play(speakerId, text).
+    // A call line sends its #delivery: note only when it has one (A1); with none the options are just { cancelled } (a late clip never sounds after a skip).
     assert.match(read('systems/tts-manager.js'), /blob = await ApiClient\.getTTS\(npcId, text, delivery\);/);
-    assert.match(read('minigames/phone-chat/phone-call-voice.js'), /duration = await this\.tts\.play\(speakerId, text, delivery \? \{ delivery \} : undefined\);/);
+    assert.match(read('minigames/phone-chat/phone-call-voice.js'), /return await this\.tts\.play\(speakerId, text, delivery \? \{ delivery, cancelled \} : \{ cancelled \}\);/);
 });
 
 // ---- F20: a voiced call voices only its own knots, up to the contact's home knot ----

@@ -55,6 +55,58 @@ export const SPRITE_SIZE_LEGACY = 64; // Legacy sprites are 64x64px
 export const SPRITE_PADDING_BOTTOM_ATLAS = 6; // Atlas sprites have 16px padding at bottom
 export const SPRITE_PADDING_BOTTOM_LEGACY = 4; // Legacy sprites have minimal bottom padding
 
+// Large atlases (a big character such as dagon: 128x128 cells, native size) say
+// their cell size and feet row in the atlas JSON meta (frameSize, feetY, written by
+// tools/convert_pixellab_to_spritesheet.py with canvas "auto"). 80x80 atlases have no such
+// meta and keep the numbers below: feet on row 69, a 20x10 body at (30, 66), 6px of padding.
+export const ATLAS_FEET_Y_DEFAULT = 69;
+export const ATLAS_BODY_SMALL = { w: 20, h: 10 };   // 80px atlases
+export const ATLAS_BODY_LARGE = { w: 40, h: 14 };   // atlases with a cell over 80px
+
+/**
+ * The feet-anchored collision body, the bottom padding used for depth sorting, and the KO
+ * drop for an atlas whose frames are frameW x frameH with the feet on row feetY.
+ * An 80x80 atlas gives exactly the old hard-coded values (20x10 at 30,66; padding 6).
+ *   body.bottom sits 7px (small) or 9px (large) under the feet row; the padding puts the
+ *   depth line 5px under the feet row.
+ * @param {number} frameW
+ * @param {number} frameH
+ * @param {number} [feetY] - feet row in the cell; default ATLAS_FEET_Y_DEFAULT for 80px, else frameH - 11
+ * @param {number} [koDrop=40] - px a knocked-out body is lowered (40 = the stock death fall)
+ * @returns {{bodyW:number, bodyH:number, offsetX:number, offsetY:number, paddingBottom:number, feetY:number, koDrop:number}}
+ */
+export function atlasBodyMetrics(frameW = SPRITE_SIZE_ATLAS, frameH = SPRITE_SIZE_ATLAS, feetY, koDrop = 40) {
+    const large = Math.max(frameW, frameH) > SPRITE_SIZE_ATLAS;
+    const feet = Number.isFinite(feetY) ? feetY : (large ? frameH - 11 : ATLAS_FEET_Y_DEFAULT);
+    const { w: bodyW, h: bodyH } = large ? ATLAS_BODY_LARGE : ATLAS_BODY_SMALL;
+    // Small: feet - 3 (66 for feet 69); large: feet - 5, so the body straddles the feet row.
+    const offsetY = feet - (large ? 5 : 3);
+    return {
+        bodyW, bodyH,
+        offsetX: Math.round((frameW - bodyW) / 2),
+        offsetY,
+        paddingBottom: frameH - feet - 5,
+        feetY: feet,
+        koDrop
+    };
+}
+
+/**
+ * How far an overhead marker (talk icon, health bar, influence pips, damage number, "!") sits
+ * higher for a sprite taller than the stock 80px cell: half the extra height, because the
+ * sprite's origin is its centre. 0 for every 80px (and legacy 64px) sprite, so the stock
+ * offsets (-40 bars, -38 icons, -30 numbers) are unchanged for the existing cast.
+ */
+export function overheadLift(sprite) {
+    return Math.max(0, (sprite?.displayHeight || SPRITE_SIZE_ATLAS) - SPRITE_SIZE_ATLAS) / 2;
+}
+
+/** Bottom padding of a sprite's frame for depth sorting: its atlas metrics, else the stock value. */
+export function spritePaddingBottom(sprite) {
+    if (Number.isFinite(sprite?._paddingBottom)) return sprite._paddingBottom;
+    return sprite?.isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : SPRITE_PADDING_BOTTOM_LEGACY;
+}
+
 // Room visibility settings
 export const HIDE_ROOMS_INITIALLY = true;
 export const HIDE_ROOMS_ON_EXIT = false;

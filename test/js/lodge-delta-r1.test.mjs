@@ -31,7 +31,7 @@ test('favour warning: shown in each favour ask, every time (cult penalty §5), i
     const favours = Object.keys(sc.social.deduction.favours);
     assert.equal(favours.length, 5);
     assert.equal(sc.globalVariables.lodge_favour_warned, false, 'lodge_favour_warned declared false in the scenario');
-    const warning = 'Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.';
+    const warning = 'Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.';
     const bodies = [];
     for (const s of favours) {
         assert.equal(sc.globalVariables[`deduction_favour_${s}`], false, `${s} declared in the scenario`);

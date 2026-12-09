@@ -37,7 +37,7 @@
 // `mfa` may also sit straight after `flip`. `build` and `mfa` are attack stages.
 
 import { fieldLabel, checkHostFor } from '../landing-page-builder/landing-page-model.js';
-import { evaluateActionCondition } from '../../utils/global-condition.js';
+import { evaluateActionCondition, pickCopyEntry } from '../../utils/global-condition.js';
 
 export const STAGE_IDS = Object.freeze(['brief', 'osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'play', 'flip', 'defend', 'debrief', 'check']);
 export const ATTACK_STAGES = Object.freeze(['osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'play', 'flip']);
@@ -75,6 +75,9 @@ export const STEP_AWAY_EVENT = 'episode_step_away';
 export const WORLD_BEAT_EVENT = 'episode_world_beat';
 /** E3: how long after a beat's done global lands (and no overlay is open) the watcher returns the learner. */
 export const RESUME_GRACE_MS = 4000;
+/** E1b: the clamp for a beat's own `resumeGraceMs` (a number outside it is pulled in; a non-number is ignored). */
+export const RESUME_GRACE_MIN_MS = 2000;
+export const RESUME_GRACE_MAX_MS = 20000;
 const BEAT_VIA = Object.freeze(['lookup', 'carry', 'resumed']);
 // Episode-state keys a beat's pickedKey must not shadow.
 const RESERVED_STATE_KEYS = Object.freeze(['v', 'variant', 'stage', 'done', 'sent', 'defend', 'mistakeChoices', 'drill', 'practice', 'concern',
@@ -98,7 +101,10 @@ const LEGACY_BEAT = Object.freeze({
  * `pickedKey` are each unseen so far; the beat after defend must be followed by the debrief and
  * is the only one that may emit episode_step_away. `resumeOnDone` needs a `doneGlobal`. `role` is kept when it is
  * one of BEAT_ROLES; otherwise it takes the position default (`practice` after defend, `scene` elsewhere).
- * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone, role }.
+ * E1b: `resumeGraceMs` (clamped to RESUME_GRACE_MIN_MS..MAX) replaces the 4 s grace for this beat, and
+ * `resumeAfterGlobal` holds the return until that global is true (for example once the outcome note is read).
+ * Both are null when absent, which keeps the old behaviour.
+ * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone, role, resumeGraceMs|null, resumeAfterGlobal|null, outcomeGlobal|null, holdDebrief }.
  */
 export function stepAwayBeats(episode) {
     if (isCheck(episode) || variantOf(episode) === 'brief') return [];
@@ -131,7 +137,12 @@ export function stepAwayBeats(episode) {
             strings: isStr(b.strings) ? b.strings : (isDefend ? 'stepAway' : 'worldBeat'),
             facilitated: b.facilitated !== false,
             resumeOnDone: b.resumeOnDone === true,
-            role: BEAT_ROLES.includes(b.role) ? b.role : (isDefend ? 'practice' : 'scene')
+            role: BEAT_ROLES.includes(b.role) ? b.role : (isDefend ? 'practice' : 'scene'),
+            resumeGraceMs: Number.isFinite(b.resumeGraceMs)
+                ? Math.min(RESUME_GRACE_MAX_MS, Math.max(RESUME_GRACE_MIN_MS, Math.round(b.resumeGraceMs))) : null,
+            resumeAfterGlobal: isStr(b.resumeAfterGlobal) ? b.resumeAfterGlobal : null,
+            outcomeGlobal: isStr(b.outcomeGlobal) ? b.outcomeGlobal : null,
+            holdDebrief: b.holdDebrief === true
         });
     }
     return out.sort((a, c) => stages.indexOf(a.after) - stages.indexOf(c.after));
@@ -293,7 +304,9 @@ export function cleanMistake(raw) {
 // sort drill, the concern form, the privacy panel and the inbox. It is not an attack stage, so a defendOnly
 // twin runs it too. The scene reports `{ finished: true }` when the learner is through; the runner keeps
 // only `practice: { done: true }`, so a reopen or reload skips it. Closing with X keeps nothing and the
-// slot restarts. Nothing else about the practice is stored (no scores, no picks): synced state does not grow.
+// slot restarts. The state record holds nothing else about the practice (no scores, no picks), so it does not
+// grow. ca17 B3: the week scene writes the five picks of the first Run of the sitting in which Carry on is pressed, once, on Carry on, to five declared string
+// globals named by params.pickGlobals; they sync as a fixed set of keys, never as a growing record.
 
 const PRACTICE_LAUNCH = Object.freeze({
     heading: 'Now put it into practice',
@@ -374,6 +387,18 @@ export function drillLaunchCopy(episode) {
 /** The params the 'sort-drill' scene starts with. */
 export function drillLaunchParams(episode, overrides = null, extra = {}) {
     return { config: episode.sortDrill, ...(isObj(overrides) ? { overrides } : {}), skin: 'awareness', ...extra };
+}
+
+/**
+ * The globals a finished sort drill writes: `<prefix>drill_done` true and, for a scored drill,
+ * `<prefix>drill_wrong` (cards placed in a wrong bin: placed minus correct). Empty for a missing record.
+ */
+export function drillGlobals(episodeId, record) {
+    if (!isObj(record) || record.done !== true) return {};
+    const p = defendPrefix(episodeId);
+    const out = { [`${p}drill_done`]: true };
+    if (record.scored === true) out[`${p}drill_wrong`] = Math.max(0, (record.placed || 0) - (record.correct || 0));
+    return out;
 }
 
 /** The record to keep from the drill's result: counts, and a recap of any wrong placements. */
@@ -469,7 +494,7 @@ export function sandboxRecap(episode, choices) {
     for (const beat of mistakeBeats(episode)) {
         const chosen = beat.options.find((o) => o.id === picked[beat.id]);
         if (!chosen || chosen.safe) continue;
-        const safe = beat.options.find((o) => o.safe) || null;
+        const safe = beat.options.find((o) => o.approvedRoute && o.safe) || beat.options.find((o) => o.safe) || null;
         const lines = isObj(byChoice[beat.id]) ? byChoice[beat.id] : {};
         out.push({
             beat: beat.id,
@@ -513,14 +538,7 @@ export function concernPending(episode, state) {
  * holds. No match, or a malformed entry, gives null so the caller falls back to its default.
  */
 export function pickCopyText(value, globals) {
-    if (isStr(value)) return value;
-    if (!Array.isArray(value)) return null;
-    for (const entry of value) {
-        if (!isObj(entry) || !isStr(entry.text)) continue;
-        if (entry.condition === undefined) return entry.text;
-        if (isStr(entry.condition) && isObj(globals) && evaluateActionCondition(entry.condition, globals) === true) return entry.text;
-    }
-    return null;
+    return pickCopyEntry(value, globals)?.text ?? null;
 }
 
 /** The launch panel before the form; `concernForm.strings.launchHeading|launchText|launchButton` replace each line. */
@@ -618,6 +636,17 @@ export function privacyLaunchParams(episode, extra = {}) {
     return { config: episode.privacyPanel, skin: 'awareness', ...extra };
 }
 
+/**
+ * The globals a finished privacy panel writes (ink and mappings read them): `<prefix>privacy_done`
+ * true and `<prefix>privacy_tightened` (settings changed). Fixed names, no scenario declaration.
+ * Empty for a missing record, so a part-way close writes nothing.
+ */
+export function privacyGlobals(episodeId, record) {
+    if (!isObj(record) || record.done !== true) return {};
+    const p = defendPrefix(episodeId);
+    return { [`${p}privacy_done`]: true, [`${p}privacy_tightened`]: Number.isFinite(record.tightened) ? record.tightened : 0 };
+}
+
 /** The record to keep from the panel's result: counts only. */
 export function privacyRecord(result) {
     return isObj(result) ? cleanPrivacy({ ...result, done: true }) : null;
@@ -700,6 +729,10 @@ export function readState(episode, raw) {
     if (defendProgress) state.defendProgress = defendProgress;
     // EC1 (d): a step-away episode's debrief was closed (any route), so the success screen may open.
     if (src.debriefSeen === true && stepAwayOn(episode)) state.debriefSeen = true;
+    // r1205 m1: the furthest brief card reached, and whether the last one was seen. Kept so a reopen
+    // resumes at that card rather than card 1, and so closing on the last card still counts as read.
+    if (Number.isInteger(src.briefAt) && src.briefAt >= 0) state.briefAt = src.briefAt;
+    if (src.briefRead === true) state.briefRead = true;
     // The step-away prompt (Look up / Carry on) was answered; one boolean, written once.
     // E3: each beat's own picked flag (one boolean) and, for a resumeOnDone beat, its Via (one short string).
     for (const beat of stepAwayBeats(episode)) {
@@ -747,6 +780,9 @@ export function completeStage(episode, state, stageId, patch = {}) {
         next.sent = null;
         delete next.mistakeChoices;
     }
+    // Finishing a step-away episode's debrief counts as seeing it: debriefSeen rides in the same save, so
+    // scenario mappings keyed on debriefSeen (the optional step-away objectives) also fire after Finish.
+    if (stageId === 'debrief' && stepAwayOn(episode)) next.debriefSeen = true;
     next.stage = nextStage(episode, next);
     return next;
 }
@@ -931,7 +967,9 @@ export function childLaunch(episode, stage) {
         const params = {
             accountIds: Array.isArray(attack.accountIds) ? [...attack.accountIds] : [],
             defaultAccount: attack.defaultAccount ?? null,
-            maxSends: 1
+            maxSends: 1,
+            // E3: the awareness skin shows a one-option To/From/blank as fixed text, not a control.
+            fixSingleOptions: true
         };
         if (isStr(attack.layout)) params.layout = attack.layout;
         return { kind: 'mail', sceneType: 'mail-client', params };
@@ -980,9 +1018,49 @@ export function mistakeBeats(episode) {
         ...(isObj(b.world) && isStr(b.world.optionGlobal) ? { optionGlobal: b.world.optionGlobal } : {}),
         situation: isStr(b.situation) ? b.situation : '',
         options: (Array.isArray(b.options) ? b.options : []).filter((o) => isObj(o) && isStr(o.id)).map((o) => ({
-            id: o.id, label: isStr(o.label) ? o.label : o.id, safe: o.safe === true, approvedRoute: o.approvedRoute === true
+            id: o.id, label: isStr(o.label) ? o.label : o.id, safe: o.safe === true, approvedRoute: o.approvedRoute === true,
+            // per-beat reveal (ca19): how shut the door is, and why. Default mark follows `safe`.
+            mark: MARKS.includes(o.mark) ? o.mark : (o.safe === true ? 'shut' : 'open'),
+            why: isStr(o.why) ? o.why : ''
         }))
     }));
+}
+
+const MARKS = Object.freeze(['shut', 'partly', 'open']);
+
+/** Whether the episode's sandbox shows a mark and a reason after each beat (mistake.reveal "perBeat"). */
+export function revealOn(episode) {
+    return isObj(episode?.mistake) && episode.mistake.reveal === 'perBeat';
+}
+
+/**
+ * Marks of the unsafe sandbox picks, read only from the saved recap (state.sandbox, which survives the
+ * flip): { <beatId>: 'open' | 'partly' }. Null when an entry has no beat id or no option label matches;
+ * {} when no sandbox key. Nothing new is written to state.
+ */
+export function sandboxMarksOf(episode, state) {
+    const list = Array.isArray(state?.sandbox) ? state.sandbox : [];
+    const beats = mistakeBeats(episode);
+    const out = {};
+    for (const r of list) {
+        if (!isObj(r) || !isStr(r.beat)) return null;
+        const beat = beats.find((b) => b.id === r.beat);
+        const opt = beat ? beat.options.find((o) => o.label === r.chosen) : null;
+        if (!opt) return null;
+        if (opt.mark !== 'shut') out[beat.id] = opt.mark;
+    }
+    return out;
+}
+
+/** { shut, partly, open, total } from the saved recap, or null (marks unreadable, or no reveal). */
+export function sandboxTallyOf(episode, state) {
+    if (!revealOn(episode)) return null;
+    const marks = sandboxMarksOf(episode, state);
+    if (!marks) return null;
+    const beats = mistakeBeats(episode).filter((b) => !b.optionGlobal);
+    const t = { shut: 0, partly: 0, open: 0, total: beats.length };
+    for (const b of beats) t[marks[b.id] || 'shut']++;
+    return t;
 }
 
 /**
@@ -1039,6 +1117,23 @@ function worldMontageBeats(episode, globals, evaluate, takenIds = []) {
 }
 
 /**
+ * A montage card shows what happened, not the question the learner already answered: the beat's
+ * situation without its closing question sentence(s) ("... Where do you work on it?" -> "..."). A
+ * situation that is only a question, or has no question, stays as authored.
+ */
+export function montageSituation(situation) {
+    if (!isStr(situation)) return '';
+    const sentences = situation.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g) || [situation];
+    let end = sentences.length;
+    while (end > 0 && /\?\s*$/.test(sentences[end - 1])) end--;
+    if (end === 0 || end === sentences.length) return situation;
+    // The split skips what it cannot match (a stop inside "3.5 GB" or "www.example.com", a quote
+    // after a "?"), so the pieces must rejoin to the whole text or the situation is left as authored.
+    if (sentences.join('') !== situation) return situation;
+    return sentences.slice(0, end).join('').trim();
+}
+
+/**
  * What the montage flip shows (ENG-04). One entry per beat, in the authored order, with the line
  * from strings.flipMontageByChoice[beatId][optionId] for the option the learner took; when that
  * option has no line (or the beat was not taken) the beat's unsafe option's line stands in, so a
@@ -1067,7 +1162,7 @@ export function montageProps(episode, choices = null, third = null) {
             return { id: beat.id, situation: '', optionId: shown?.id ?? null, taken: false, safe: false, unplayed: true, line: unplayedLine };
         }
         return {
-            id: beat.id, situation: beat.situation,
+            id: beat.id, situation: montageSituation(beat.situation),
             optionId: shown?.id ?? null, taken: !!own && shown?.id === own.id, safe: shown?.safe === true,
             line: shown && isStr(lines[shown.id]) ? lines[shown.id] : ''
         };

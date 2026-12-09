@@ -657,6 +657,30 @@
   50% { filter: drop-shadow(0 0 4px var(--ui-danger)); }
 }
 
+/* Using a consumable: each heart grows by 1/16 about its own centre (32 to 34 px, so it fills
+   the 2 px gap and never overlaps a neighbour), or the bar grows 1/8 taller (28 to 31.5 px), and back. Hard steps (no blur, no glow; the pixel art stays crisp):
+   steps(2, end) over each half gives two sizes per half. Nothing grows sideways out of the group, so it never overlaps the
+   inventory slots. Played by HealthUI.pulseGain(). It scales the children, so it never fights
+   the container's low-health glow. */
+[data-ui-theme] #health-ui-container.health-gain .health-heart {
+  animation: health-gain-pulse 0.4s steps(2, end);
+  transform-origin: center;
+}
+[data-ui-theme] #health-ui-container.health-gain .health-bar {
+  animation: health-gain-pulse-bar 0.4s steps(2, end);
+  transform-origin: left center;
+}
+
+@keyframes health-gain-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.0625); }
+}
+
+@keyframes health-gain-pulse-bar {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.125); }
+}
+
 /* Phone width (UX slice 4 R1 M3): the group shrinks to the avatar ring, so
    four slots fit beside it, and health sits above the ring. Fixed, because the
    strip scrolls and would clip anything drawn above it. */
@@ -1180,6 +1204,7 @@
 [data-ui-theme] .aim-completed .aim-header,
 [data-ui-theme] .task-completed,
 [data-ui-theme] .task-completed .task-icon { color: var(--ui-success); }
+[data-ui-theme] .aim-skipped .aim-header { color: var(--ui-text-dim); text-shadow: none; }
 
 /* Timer: urgency shows as a glow, since the frame replaces the border colour */
 [data-ui-theme] .scenario-timer-label { color: var(--ui-text-dim); }

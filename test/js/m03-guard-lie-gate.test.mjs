@@ -14,7 +14,7 @@ const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/ass
 const json = readFileSync(join(root, 'scenarios/m03_ghost_in_the_machine/ink/m03_closing_debrief.json'), 'utf8');
 const erb = readFileSync(join(root, 'scenarios/m03_ghost_in_the_machine/scenario.json.erb'), 'utf8');
 
-const HAX = "The guard believed you. That's one more reason to stop trusting a torch and a good story.";
+const HAX = "The guard believed you. Good work, and a gap in their security.";
 const CREDIT = 'THE GUARD: LIED TO, AND BELIEVED';
 
 function debriefText(vars) {
@@ -124,10 +124,19 @@ test('Sterling-files story that he believes sets guard_lie_believed', () => {
     assert.ok(g.guard_lie_believed === true, 'expected guard_lie_believed true, got ' + JSON.stringify(g));
 });
 
-test('"Notebook, files. Make your mind up" does not set guard_lie_believed', () => {
+// Slice 3 (7 Dec, plan B2.1; R1 fix m2): the notebook branch sends him to ask Sterling himself (terry_to_sterling,
+// guard_waved_on), but he has caught the inconsistency ("Ffion said notebook"), so it does not set
+// guard_lie_believed: the debrief and credits must not say the guard believed a lie he caught. With Sterling
+// knocked out there is nobody to ask, so the old line and no walk stay.
+test('"Notebook, files. I\'ll ask her myself" sends him to Sterling, waves the player on, and is not believed', () => {
     const g = runTerry('excuse_menu', { ...NIGHT, ffion_night_story: 'notebook' }, [/Sterling asked me/]);
-    assert.ok(g.guard_lie_believed !== true, 'he does not believe that one: ' + JSON.stringify(g));
-    assert.ok(g.guard_waved_on === true, 'he still lets the player carry on (sighting skip)');
+    assert.ok(g.terry_to_sterling === true && g.guard_waved_on === true, JSON.stringify(g));
+    assert.ok(g.guard_lie_believed !== true, 'he caught that one: ' + JSON.stringify(g));
+});
+
+test('"Notebook, files. Make your mind up" (Sterling knocked out) sets no lie credit and no walk', () => {
+    const g = runTerry('excuse_menu', { ...NIGHT, ffion_night_story: 'notebook', victoria_fate: 'ko' }, [/Sterling asked me/]);
+    assert.ok(g.guard_lie_believed !== true && g.terry_to_sterling !== true, JSON.stringify(g));
 });
 
 test('Restart after a turn-away gives no credit', () => {

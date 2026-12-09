@@ -31,6 +31,12 @@ echo "clean-logs $([ "$CLEAN_APPLY" = 1 ] && echo APPLY || echo 'DRY RUN (nothin
 case "$CLEAN_LOG_TMP_DIR" in /*) ;; *) echo "clean-logs: CLEAN_LOG_TMP_DIR must be an absolute folder (got '$CLEAN_LOG_TMP_DIR')" >&2; exit 2;; esac
 [ -d "$CLEAN_LOG_TMP_DIR" ] && [ ! -L "$CLEAN_LOG_TMP_DIR" ] || { echo "clean-logs: CLEAN_LOG_TMP_DIR $CLEAN_LOG_TMP_DIR is not a folder (or is a symlink)" >&2; exit 2; }
 [ "$(realpath -e -- "$CLEAN_LOG_TMP_DIR")" = "$CLEAN_LOG_TMP_DIR" ] || { echo "clean-logs: CLEAN_LOG_TMP_DIR must be a real path" >&2; exit 2; }
+# The staging folder must not sit inside a worktree or checkout (a trimmed log's tail is staged there and removed).
+while IFS= read -r _w; do
+  [ -n "$_w" ] || continue
+  case "$CLEAN_LOG_TMP_DIR/" in "${_w%/}"/*) echo "clean-logs: CLEAN_LOG_TMP_DIR $CLEAN_LOG_TMP_DIR is inside worktree $_w" >&2; exit 2;; esac
+done <<<"$CLEAN_WORKTREES_ALL"
+case "$CLEAN_LOG_TMP_DIR" in /|"$CLEAN_HOME"|"${HOME:-/nonexistent}") echo "clean-logs: CLEAN_LOG_TMP_DIR may not be / or a home folder" >&2; exit 2;; esac
 keep=$CLEAN_LOG_KEEP_MB; over=$CLEAN_LOG_TRIM_OVER_MB
 [ "$keep" -ge 1 ] || { echo "clean-logs: CLEAN_LOG_KEEP_MB must be at least 1" >&2; exit 2; }
 [ "$over" -gt "$keep" ] || { echo "clean-logs: CLEAN_LOG_TRIM_OVER_MB ($over) must be larger than CLEAN_LOG_KEEP_MB ($keep)" >&2; exit 2; }
@@ -41,14 +47,17 @@ bytes_h() { numfmt --to=iec --suffix=B -- "$1" 2>/dev/null || echo "$1 bytes"; }
 echo "df -h / before:"; df -h / | sed 's/^/  /'
 
 # Build the candidate list from the allowlist only: exact paths, then glob matches.
+# Each candidate is "FILE<TAB>ROOT": ROOT is the allowlist entry's own folder (a glob's static prefix, before its first
+# wildcard component), never a folder derived from the file, so the guard really checks the file stays under it.
 cands=()
 read -r -a _exact <<<"$CLEAN_LOG_FILES"
-cands+=("${_exact[@]}")
+for f in "${_exact[@]}"; do cands+=("$f"$'\t'"${f%/*}"); done
 read -r -a _globs <<<"$CLEAN_LOG_GLOBS"
 shopt -s nullglob
 for g in "${_globs[@]}"; do
   case "$g" in /*) ;; *) echo "REFUSED   $g (glob is not absolute)"; continue;; esac
-  for f in $g; do cands+=("$f"); done
+  _root=${g%%[*?[]*}; _root=${_root%/*}
+  for f in $g; do cands+=("$f"$'\t'"$_root"); done
 done
 shopt -u nullglob
 
@@ -73,7 +82,7 @@ clean_log_trim() {
   return 1
 }
 
-while IFS= read -r f; do
+while IFS=$'\t' read -r f entry_root; do
   [ -n "$f" ] || continue
   case "$f" in /*) ;; *) echo "REFUSED   $f (not absolute)"; continue;; esac
   case "/$f" in */./*|*/../*) echo "REFUSED   $f (has a . or .. component)"; continue;; esac
@@ -86,13 +95,13 @@ while IFS= read -r f; do
   if [ "$size" -le "$over_bytes" ]; then echo "OK        $(bytes_h "$size")  $f  (not over $over MB)"; continue; fi
   age=$(( $(date +%s) - $(stat -c %Y -- "$f") ))
   if [ "$age" -lt $(( CLEAN_LOG_IDLE_MIN * 60 )) ]; then echo "SKIP      $f (written $((age / 60)) min ago; idle is $CLEAN_LOG_IDLE_MIN min)"; continue; fi
-  # The guard needs a root: the innermost worktree holding the file, else its folder.
+  # The guard needs a root: the innermost worktree holding the file, else the allowlist entry's folder.
   wt=
   while IFS= read -r w; do
     [ -n "$w" ] || continue
     case "$f" in "$w"/?*) [ "${#w}" -gt "${#wt}" ] && wt=$w;; esac
   done <<<"$CLEAN_WORKTREES_ALL"
-  clean_guard "$f" "${wt:-${f%/*}}" || { n_fail=$((n_fail + 1)); continue; }
+  clean_guard "$f" "${wt:-$entry_root}" || { n_fail=$((n_fail + 1)); continue; }
   rp=$CLEAN_RP
   if [ "$CLEAN_APPLY" = 1 ] && [ "$(stat -c %s -- "$rp")" -ne "$size" ]; then echo "SKIP      $rp (changed while checked)"; continue; fi
   if clean_log_trim "$rp" "$size"; then n_trim=$((n_trim + 1))

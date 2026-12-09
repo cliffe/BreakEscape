@@ -84,9 +84,24 @@ def mission_name(ep_id):
     raise ValueError(f'no folder name rule for episode id {ep_id!r}')
 
 
-def awareness_block():
-    """The social.awareness block every shell carries."""
-    return {'ruleOfThumb': {'heading': AWARENESS_RULE_OF_THUMB_HEADING, 'text': AWARENESS_RULE_OF_THUMB_TEXT}}
+# Named exceptions to the shared rule (aw4): an episode whose lesson is not an incoming message
+# carries its own wording. test/js/social-awareness-rule-of-thumb.test.mjs lists the same ids.
+AWARENESS_RULE_OF_THUMB_OVERRIDES = {
+    'e10_downloads_and_fake_checks': "No honest web page ever needs you to paste, run, install or call. Start software and sites from a place you trust (Quayholt Apps, a bookmark, an address you typed), and if a page tells you to act on your own computer, close it and report it.",
+    'e10_downloads_and_fake_checks_defend': "No honest web page ever needs you to paste, run, install or call. Start software and sites from a place you trust (Quayholt Apps, a bookmark, an address you typed), and if a page tells you to act on your own computer, close it and report it.",
+    'e15_shadow_it': "When you're tempted to use a device, app or account IT hasn't approved, whether it's a free file service, a personal email address or a USB stick nobody has checked, stop and ask IT first. Taking a minute to ask is always a fair thing to do.",
+    'e15_shadow_it_defend': "When you're tempted to use a device, app or account IT hasn't approved, whether it's a free file service, a personal email address or a USB stick nobody has checked, stop and ask IT first. Taking a minute to ask is always a fair thing to do.",
+    'e19_malware_and_updates': "Install updates and restart the same day your device or IT asks: a restart put off leaves a known hole open. Don't enable content, allow a blocked app or take an update from a web page. If anything looks off, report it straight away.",
+    'e19_malware_and_updates_defend': "Install updates and restart the same day your device or IT asks: a restart put off leaves a known hole open. Don't enable content, allow a blocked app or take an update from a web page. If anything looks off, report it straight away.",
+    'e12_visitor_tailgater': "When someone wants past a door or a check, whether it's a parcel, a familiar name or a bit of hurry, slow down and confirm they're expected before you let them through: a glance at today's list, or walk them to reception. A genuine visitor never minds, and it only takes a minute.",
+    'e12_visitor_tailgater_defend': "When someone wants past a door or a check, whether it's a parcel, a familiar name or a bit of hurry, slow down and confirm they're expected before you let them through: a glance at today's list, or walk them to reception. A genuine visitor never minds, and it only takes a minute.",
+}
+
+
+def awareness_block(episode_id=None):
+    """The social.awareness block every shell carries (episode_id picks a named override, if any)."""
+    text = AWARENESS_RULE_OF_THUMB_OVERRIDES.get(episode_id, AWARENESS_RULE_OF_THUMB_TEXT)
+    return {'ruleOfThumb': {'heading': AWARENESS_RULE_OF_THUMB_HEADING, 'text': text}}
 
 
 def music_block():

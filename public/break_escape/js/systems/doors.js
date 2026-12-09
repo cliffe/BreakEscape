@@ -530,6 +530,9 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
             access: lockProps.access ?? connectedRoomData?.access ?? null,
             acceptsUIDOnly: lockProps.acceptsUIDOnly ?? connectedRoomData?.acceptsUIDOnly ?? null,
             keyPins: keyPinsArray,  // Include keyPins from scenario (supports both cases)
+            // E-NP: a warded key lock (pickable: false) is offered no pick; wardedMessage is the line shown
+            pickable: lockProps.pickable ?? connectedRoomData?.pickable ?? null,
+            wardedMessage: lockProps.wardedMessage ?? connectedRoomData?.wardedMessage ?? null,
             difficulty: lockProps.difficulty || connectedRoomData?.difficulty,  // Include difficulty from scenario
             isSideDoor: isSideDoor,  // Track if this is a side (E/W) door for animation purposes
             door_sign: connectedRoomData?.door_sign || null,
@@ -537,6 +540,7 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
             // Doors/rooms without the field get null, so unlock-system.js keeps the plain
             // "Requires key" line and shipped missions behave exactly as before.
             lockedHint: lockProps.lockedHint ?? connectedRoomData?.lockedHint ?? null,
+            requiresSample: lockProps.requiresSample ?? connectedRoomData?.requiresSample ?? null,
             biometricMatchThreshold: lockProps.biometricMatchThreshold ?? connectedRoomData?.biometricMatchThreshold ?? null,
             // Password/PIN pad options (the answer in `requires` is never sent to the client)
             maxAttempts: lockProps.maxAttempts ?? connectedRoomData?.maxAttempts ?? null,
@@ -637,6 +641,7 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
 async function handleDoorInteraction(doorSprite) {
     const player = window.player;
     if (!player) return;
+    window.noteInteractionSource?.(doorSprite); // the info label latches off what a minigame opens from
 
     const distance = Phaser.Math.Distance.Between(
         player.x, player.y,
@@ -911,7 +916,12 @@ function gateHintSource(props, gateGroup) {
  */
 function refuseAtGate(props, gateGroup) {
     const hintSource = gateHintSource(props, gateGroup);
-    const denied = 'Access denied: this door only opens for authorised staff.';
+    // The gate's own line (gate.deniedText) in place of the staff-only default; the lockedHint
+    // still follows either one
+    const own = gateGroup?.cfg?.deniedText ?? props?.gate?.deniedText;
+    const denied = typeof own === 'string' && own.trim()
+        ? own.trim()
+        : 'Access denied: this door only opens for authorised staff.';
     const data = { roomId: props.roomId, connectedRoom: props.connectedRoom, direction: props.direction };
     const hint = hintSource.doorProperties.lockedHint;
     if (typeof hint === 'string' && hint.trim()) data.answerFollowUp = hint.trim();
@@ -957,6 +967,10 @@ function unlockDoor(doorSprite, roomData) {
         console.log(`📦 Caching room data for ${props.connectedRoom} from unlock response`);
         window.roomDataCache.set(props.connectedRoom, roomData);
     }
+
+    // The door's room is open: a speculative load refused earlier may ask again. Covers sprites
+    // opened with no unlock answer (a propped door restored after a reload). Cold path, one call.
+    try { window.ApiClient?.clearRoomRefusal?.(props.connectedRoom); } catch (e) { /* never block the open */ }
 
     // TODO: Implement unlock animation/effect
 
@@ -1303,8 +1317,10 @@ const doorIsOpen = (s) => s.doorProperties?.open === true || s.active === false;
  * An NPC opens a closed, unlocked, ungated, single-step room's door so the room loads, then
  * opens the door. Resolves { ok, why }: ok with 'opened', 'already_open'; not ok with 'locked',
  * 'step', 'gate', 'server', 'load', 'no_door'. Reuses loadRoomBehindDoor and openDoorForNpc.
+ * opts.loadOnly: stop after the handshake and load (ok, why 'loaded'); the door stays shut, for a
+ * walker that opens it itself as it walks through (npc-walk.js walk-in).
  */
-export async function openRoomForNpc(doorSprite, npcId) {
+export async function openRoomForNpc(doorSprite, npcId, { loadOnly = false } = {}) {
     const props = doorSprite?.doorProperties;
     if (!props) return { ok: false, why: 'no_door' };
     // 1. already open
@@ -1354,6 +1370,7 @@ export async function openRoomForNpc(doorSprite, npcId) {
             console.log(`[open-hold] NPC open parked at after_handshake for ${room}`);
             await hold.promise;
         }
+        if (loadOnly) return { ok: true, why: 'loaded' };
         // 8. open
         if (!openDoorForNpc(doorSprite, npcId)) {
             return doorIsOpen(doorSprite) ? { ok: true, why: 'already_open' } : { ok: false, why: 'no_door' };

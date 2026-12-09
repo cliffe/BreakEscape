@@ -1,0 +1,21 @@
+{
+  "key": "c17597bc300d236f7d6970adfafff6ed",
+  "npc": "ghost",
+  "text": "Through the budget meetings. Through the board saying no. Through a man in IT sending his seventh email.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:51:55Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/c17597bc300d236f7d6970adfafff6ed.mp3",
+    "clean_md5": "a7a29b29b74ecd83a4ba7803c3559afd",
+    "baked_md5": "84b4e108791a561cda194be62f062c03",
+    "baked": "2026-12-06"
+  }
+}

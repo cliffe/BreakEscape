@@ -11,6 +11,10 @@ VAR kit_ca10_asked = false
 VAR kit_ca10_check_choice = ""  // Synced scenario global
 VAR kit_ca10_moved = false
 VAR kit_ca10_done = false
+VAR kit_ca19_out = false  // Synced scenario global
+VAR kit_ca19_asked = false
+VAR kit_ca19_restart_choice = ""  // Synced scenario global
+VAR kit_ca19_done = false
 
 === start ===
 // A click before the request bark lands (or the ask flag is set) still opens the request, so an early click never strands it.
@@ -19,6 +23,9 @@ VAR kit_ca10_done = false
 }
 { kit_ca10_asked || (kit_ca10_out && not kit_ca10_done):
     -> ca10_check
+}
+{ kit_ca19_asked || (kit_ca19_out && not kit_ca19_done):
+    -> ca19_restart
 }
 { kit_defend_done:
     { kit_ep == "ca00": -> ca00 }
@@ -59,15 +66,15 @@ Darren Price: Welcome aboard. Good to have you on the floor with us.
 
 === ca08 ===
 { kit_key_caught:
-    Darren Price: Good call flagging that one fast. A quick shout saves us a lot of grief later.
+    Darren Price: My account was being used against me, and you flagged it fast. Once someone's signed in as you, a quick shout boxes them in.
 - else:
-    Darren Price: One of the machines went down earlier. Always a scramble when a shared system drops.
+    Darren Price: My account had someone else in it after a click. The first odd sign is the one to report, because the sooner you do, the less they can reach.
 }
 -> bye
 
 === ca10 ===
 { kit_key_caught:
-    Darren Price: Well spotted. Those fake device-check prompts catch people out all the time.
+    Darren Price: Those fake device-check prompts catch people out all the time, careful people included.
 - else:
     Darren Price: Had a laptop out of action this week. Dodgy download, by the looks of it.
 }
@@ -82,6 +89,18 @@ Darren Price: Welcome aboard. Good to have you on the floor with us.
 -> bye
 
 === ca19 ===
+{ kit_ca19_restart_choice == "now":
+    Darren Price: Restarted, and the updates are in. I'm back at the sign-in screen.
+    -> bye
+}
+{ kit_ca19_restart_choice == "tonight":
+    Darren Price: It's set to restart tonight, and I'm leaving it on.
+    -> bye
+}
+{ kit_ca19_restart_choice == "monday" || kit_ca19_restart_choice == "silent":
+    Darren Price: Still says restart pending. Monday, unless it does it itself first.
+    -> bye
+}
 { kit_key_caught:
     Darren Price: Nice one. Catching it early means IT can box it off before it spreads.
 - else:
@@ -103,17 +122,21 @@ Darren Price: Password's in, and now my phone wants me to approve it. Fine to sa
     ~ kit_ca05_prompt_choice = "asked"
 }
 + [Deny it. Check voicemail the usual way, and report it now.]
+    { kit_ca05_prompt_choice != "asked": -> ca05_prompt }
     ~ kit_ca05_prompt_choice = "stop"
     Darren Price: Right, denied. I'll report it now and change my password.
     #exit_conversation
     -> DONE
 + [Approve it. The prompt's from Quayholt, so it's real.]
+    { kit_ca05_prompt_choice != "asked": -> ca05_prompt }
     ~ kit_ca05_prompt_choice = "approve"
     Darren Price: Done. That's me in. #delivery: cheerful, unbothered
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca05_prompt_choice != "asked": -> ca05_prompt }
     ~ kit_ca05_prompt_choice = "silent"
+    Darren Price: No answer? ...I'll say yes, then.
     #exit_conversation
     -> DONE
 
@@ -131,16 +154,19 @@ Darren Price: It says press Windows and R, then paste and press Enter. It's off 
     ~ kit_ca10_check_choice = "asked"
 }
 + [Close that tab and ring security now.]
+    { kit_ca10_check_choice != "asked": -> ca10_check }
     ~ kit_ca10_check_choice = "close"
     Darren Price: Closing it. I'll ring security.
     #exit_conversation
     -> DONE
 + [Go on. Your phone prompt still guards the account.]
+    { kit_ca10_check_choice != "asked": -> ca10_check }
     ~ kit_ca10_check_choice = "paste"
     Darren Price: Pasted. The box has gone. #delivery: cheerful, unbothered
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca10_check_choice != "asked": -> ca10_check }
     ~ kit_ca10_check_choice = "silent"
     #exit_conversation
     -> DONE
@@ -183,3 +209,38 @@ Darren Price: It says press Windows and R, then paste and press Enter. It's off 
     Darren Price: A locked screen with a countdown and a demand to pay is ransomware. Get security on it fast, from another phone, before it spreads further. #delivery: dry, matter-of-fact
 }
 -> bye
+
+// ca19: Darren asks whether his restart can wait. Reached from the ask bark, or from an early click
+// before the bark lands. A bark's knot sticks, so a second entry never re-answers. Once an answer is in
+// or the beat is over, a click goes to the after-lines in ca19.
+=== ca19_restart ===
+{ kit_ca19_done || (kit_ca19_restart_choice != "" && kit_ca19_restart_choice != "asked"):
+    -> ca19
+}
+Darren Price: Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Monday?
+{ kit_ca19_restart_choice == "":
+    ~ kit_ca19_restart_choice = "asked"
+}
++ [Monday's fine. It's only an update.]
+    { kit_ca19_restart_choice != "asked": -> ca19_restart }
+    ~ kit_ca19_restart_choice = "monday"
+    Darren Price: Lovely. Monday it is. #delivery: relieved
+    #exit_conversation
+    -> DONE
++ [Save the claims and restart it now.]
+    { kit_ca19_restart_choice != "asked": -> ca19_restart }
+    ~ kit_ca19_restart_choice = "now"
+    Darren Price: Fair enough. Saving now.
+    #exit_conversation
+    -> DONE
++ [Set it for tonight and leave it on.]
+    { kit_ca19_restart_choice != "asked": -> ca19_restart }
+    ~ kit_ca19_restart_choice = "tonight"
+    Darren Price: Tonight, then. I'll leave it switched on.
+    #exit_conversation
+    -> DONE
++ [\[Say nothing\]]
+    { kit_ca19_restart_choice != "asked": -> ca19_restart }
+    ~ kit_ca19_restart_choice = "silent"
+    #exit_conversation
+    -> DONE

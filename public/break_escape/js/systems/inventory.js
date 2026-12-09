@@ -630,7 +630,7 @@ export function noteAlreadyText() {
  */
 export function announceNoteAdded(name) {
     if (!window.gameAlert) return false;
-    window.gameAlert(noteAddedText(name), 'info', 'Note Added', 3000);
+    window.gameAlert(noteAddedText(name), 'info', 'Note Added', 3000, { kind: 'feedback' });
     return true;
 }
 
@@ -732,8 +732,54 @@ export function announcePickup(sprite, result) {
     if (!toast || !window.gameAlert) return false;
     const held = (window.inventory?.items || []).find(item => item?.scenarioData === data);
     if (held && trayStateOf(held).holderId) return false;
-    window.gameAlert(toast.message, toast.type, toast.title, toast.duration);
+    // Feedback on the player's own click: it skips the waiting line behind aim and task toasts
+    window.gameAlert(toast.message, toast.type, toast.title, toast.duration, { immediate: true });
     return true;
+}
+
+// Notes whose item_picked_up has been sent. Keyed on the scenarioData object, which a
+// container note shares between its two adds (the reader's and the return on close), so
+// nothing is added to the item or to the add's request body.
+const announcedNotes = new WeakSet();
+
+/**
+ * Take a note: store it on the server first, announce it after.
+ * The pickup sound and item_picked_up:<type> go out only once the add has answered ok, and
+ * once per item. A failed add that has not been announced puts takeable back to previousTakeable (the value the
+ * caller read before it cleared the flag; defaults to the value at entry), so the note
+ * stays clickable and the next click retries (the add has already raised its error toast).
+ * Returns the add's result. Offline play (no gameId) skips the POST and still counts.
+ */
+export async function takeNoteAndAnnounce(sprite, previousTakeable = sprite?.scenarioData?.takeable) {
+    const data = sprite?.scenarioData;
+    const roomId = window.currentPlayerRoom;
+    let result;
+    try {
+        result = await addToInventory(sprite);
+    } catch (error) {
+        console.error('Note add threw:', error);
+        result = { ok: false, reason: 'error', message: error?.message };
+    }
+    if (!data || typeof data !== 'object') return result;
+    if (result && result.ok) {
+        data.takeable = false; // held now: a failed first add may have put it back
+        if (!announcedNotes.has(data)) {
+            announcedNotes.add(data);
+            window.playUISound?.('item');
+            if (window.eventDispatcher) {
+                window.eventDispatcher.emit(`item_picked_up:${data.type}`, {
+                    itemType: data.type,
+                    itemName: data.name,
+                    itemId: data.id,
+                    collectionGroup: data.collection_group || null,
+                    roomId
+                });
+            }
+        }
+    } else if (!announcedNotes.has(data)) {
+        data.takeable = previousTakeable; // what the item had before the take began, not forced true
+    }
+    return result;
 }
 
 /**
@@ -835,7 +881,7 @@ export async function addToInventory(sprite) {
             
             // Show notification to player
             if (window.gameAlert) {
-                window.gameAlert('Already in inventory', 'info', itemData.name || 'Item', 2000);
+                window.gameAlert('Already in inventory', 'info', itemData.name || 'Item', 2000, { kind: 'feedback' });
             }
 
             // The player holds it, so a caller that owns the source is safe to
@@ -896,7 +942,8 @@ export async function addToInventory(sprite) {
                 if (!result.success) {
                     // Server rejected - show error to player
                     console.warn('Server rejected inventory add:', result.message);
-                    if (window.gameAlert) {
+                    // _quietRefusal: the caller retries once and reports itself (NPCGameBridge.giveItem, server trust S8)
+                    if (window.gameAlert && !sprite._quietRefusal) {
                         window.gameAlert(result.message || 'Cannot collect this item', 'error', 'Invalid Action', 3000);
                     }
                     return { ok: false, reason: 'rejected', message: result.message };
@@ -905,6 +952,13 @@ export async function addToInventory(sprite) {
                 // The entries of the facts this add earned (R1-S1): in before the facts are granted
                 mergeEarnedFactEntries(result.facts);
                 addAnswer = result;
+                // Server trust S8: a gated NPC item shipped without its text; the server returns the
+                // content fields once its gate is met. Merged into the item the caller holds (for a give,
+                // the NPC's own entry), so the note, tray file and pickpocket all read the text.
+                if (result.released && typeof result.released === 'object') {
+                    Object.assign(sprite.scenarioData, result.released);
+                    delete sprite.scenarioData.textWithheld;
+                }
                 if (inCase && (result.serverGlobals || result.serverCompletedTasks || result.serverMissionConcluded)) {
                     window.stateSync?.applyServerWrites?.(result, clientTs);
                 }
@@ -947,7 +1001,11 @@ export async function addToInventory(sprite) {
                 // in case the player moved rooms after picking up the item.
                 if (window.RoomStateSync && !isDecor) {
                     const roomId = sprite.roomId || window.currentPlayerRoom;
-                    window.RoomStateSync.removeItemFromRoom(roomId, sprite.objectId).catch(err => {
+                    // A just-dropped copy: let its add_object land first so the remove follows it
+                    const afterDrop = typeof sprite._dropSync?.then === 'function'
+                        ? Promise.resolve(sprite._dropSync).catch(() => {})
+                        : Promise.resolve();
+                    afterDrop.then(() => window.RoomStateSync.removeItemFromRoom(roomId, sprite.objectId)).catch(err => {
                         console.error('Failed to sync object removal to server:', err);
                         // Don't fail the pickup - local state is already updated
                     });
@@ -1284,16 +1342,19 @@ function updateKeyRingDisplay() {
         return;
     }
     
-    // Remove existing key ring slot if it exists
-    if (keyRing.slot) {
-        if (keyRing.slot.matches(':hover')) clearHudLabel();
-        keyRing.slot.remove();
-    }
-    
-    // Create new slot for key ring
+    // Rebuild the ring's slot where the old one sat, so the ring keeps its place in
+    // the bar as keys are added (a reload replays the keys and lands it there too)
+    const oldSlot = keyRing.slot;
+    if (oldSlot && oldSlot.matches(':hover')) clearHudLabel();
+
     const slot = document.createElement('div');
     slot.className = 'inventory-slot';
-    inventoryContainer.appendChild(slot);
+    if (oldSlot && oldSlot.parentNode === inventoryContainer) {
+        inventoryContainer.insertBefore(slot, oldSlot);
+    } else {
+        inventoryContainer.appendChild(slot);
+    }
+    if (oldSlot) oldSlot.remove();
     
     // Create key ring item
     const itemImg = document.createElement('img');
@@ -1389,6 +1450,34 @@ export function notepadItemData() {
     };
 }
 
+// The server's own copy of the notepad: sent once, not awaited, and only when the
+// inventory the server sent lacks it (a new game). A failure leaves the slot as it is;
+// the next load sends it again. This hash only asks for the notepad: the server stores its own
+// fixed copy (GamesController::NOTEPAD_ITEM), once per game, and ignores every field sent here.
+function sendNotepadAddIfMissing(notepadData) {
+    const gameId = window.breakEscapeConfig?.gameId;
+    if (!gameId || typeof fetch !== 'function') return;
+    const held = window.gameScenario?.playerInventory;
+    if (Array.isArray(held) && held.some(i => i?.type === 'notepad')) return;
+    try {
+        Promise.resolve(fetch(`/break_escape/games/${gameId}/inventory`, {
+            method: 'POST',
+            credentials: 'same-origin',
+            keepalive: true,
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-Token': CSRF_TOKEN
+            },
+            body: JSON.stringify({ action_type: 'add', item: notepadData })
+        })).then(r => r?.json?.()).then(result => {
+            if (result && result.success === false) console.warn('Server did not record the notepad:', result.message);
+        }).catch(error => console.warn('Notepad server add failed:', error));
+    } catch (error) {
+        console.warn('Notepad server add failed:', error);
+    }
+}
+
 // Add notepad to inventory
 function addNotepadToInventory() {
     // Check if notepad is already in inventory
@@ -1415,8 +1504,12 @@ function addNotepadToInventory() {
         }
     };
     
-    // Add to inventory
+    // The slot is made at once, before any restored item, so the Notepad is first in
+    // a fresh game and after a reload. _restoredFromSave skips addToInventory's
+    // awaited server add (the cause of the Notepad landing after items on reload).
+    notepadSprite._restoredFromSave = true;
     addToInventory(notepadSprite);
+    sendNotepadAddIfMissing(notepadData);
     
     // Also add the notepad as a note at the beginning of the notes collection
     if (window.addNote) {
@@ -1629,6 +1722,7 @@ export function updatePhoneBadge(phoneId) {
 window.initializeInventory = initializeInventory;
 window.processInitialInventoryItems = processInitialInventoryItems;
 window.addToInventory = addToInventory;
+window.takeNoteAndAnnounce = takeNoteAndAnnounce;
 window.announcePickup = announcePickup;
 window.announceNoteAdded = announceNoteAdded;
 window.noteAddedText = noteAddedText;

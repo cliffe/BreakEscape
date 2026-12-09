@@ -2,9 +2,10 @@
   "scenario_id": "ca05_signin_pages",
   "scenario_name": "Sign-in pages: both sides",
   "titleScreenName": "Fake sign-in pages",
-  "scenario_brief": "Awareness episode E5. You're on a training day at Quayholt Insurance. First you play the attacker: research the company, build a look-alike sign-in page from ready-made parts, and send one email carrying its link. Then you swap seats and check the pages that land behind links in a Quayholt inbox. Only the inbox check is scored.",
+  "scenario_brief": "You're on a training day at Quayholt Insurance. First you play the attacker: research the company, build a look-alike sign-in page from ready-made parts, and send one email carrying its link. Then you swap seats and check the pages that land behind links in a Quayholt inbox. Only the inbox check is scored.",
   "endGoal": "Build the page and send the link, then check the sign-in pages at the training kiosk.",
   "version": "1.0",
+  "closedToastOnSkip": true,
   "disableAttacks": true,
   "npcThoughts": false,
   "startRoom": "training_room",
@@ -61,6 +62,21 @@
           "title": "Check the sign-in pages",
           "type": "custom",
           "status": "active"
+        }
+      ]
+    },
+    {
+      "aimId": "see_darren_desk_aim",
+      "title": "See Darren at his desk",
+      "description": "Optional: before the debrief, go and see Darren Price at his workstation. He may ask you something.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "see_darren_desk",
+          "title": "See Darren at his workstation",
+          "type": "manual",
+          "status": "locked"
         }
       ]
     }
@@ -140,7 +156,16 @@
       "id": "kit_ca05_t_done_out",
       "startOnGlobal": "kit_ca05_out",
       "delayMs": 145000,
-      "condition": "!globalVars.kit_ca05_done && globalVars.kit_ca05_asked !== true",
+      "condition": "!globalVars.kit_ca05_done && globalVars.kit_ca05_asked !== true && globalVars.kit_ca05_there !== true",
+      "setGlobal": {
+        "kit_ca05_done": true
+      }
+    },
+    {
+      "id": "kit_ca05_t_done_late",
+      "startOnGlobal": "kit_ca05_out",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca05_done",
       "setGlobal": {
         "kit_ca05_done": true
       }
@@ -157,7 +182,7 @@
       {
         "id": "e5_links_inbox",
         "title": "Quayholt sign-in pages",
-        "brief": "Five pages are open in your browser, each one reached from a link in your Quayholt inbox this morning. For each one, choose Trust (you'd sign in), Report or Delete (you'd close it), then tick what you noticed. Press the address bar, the padlock and the certificate to look closer. Quayholt's own sites all end in .quayholt.example, such as sso.quayholt.example. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Five pages are open in your browser, each one reached from a link in your Quayholt inbox this morning. For each one, choose Trust (you'd sign in), Report or Delete (you'd close it), then tick what you noticed. Press the address bar, the padlock and the certificate to look closer. Read the site name in the address bar, up to the first single /: the name it ends in is what tells you whether a page is Quayholt's own, so check it before you decide. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
         "scoringProfile": "awareness",
         "verifyVerdict": false,
         "feedbackMode": "immediate",
@@ -366,6 +391,7 @@
         "accent": "#6b4c9a"
       },
       "variant": "full",
+      "foldResult": false,
       "durationTargetMin": 15,
       "scopeNote": "Training day at Quayholt Insurance. In scope: one practice sign-in page put together from ready-made parts, and five pages opened from a Quayholt inbox. The practice page is never published and collects nothing.",
       "stages": [
@@ -399,8 +425,8 @@
         "stage": null
       },
       "strings": {
-        "stepAway": "Go and see a colleague at their workstation for a minute. They may ask you something. Your place on the kiosk is saved.",
-        "stepAwayGo": "Check the sign-in page",
+        "stepAway": "Go and see Darren at his workstation for a minute. He may ask you something. Your place on the kiosk is saved.",
+        "stepAwayGo": "See Darren at his desk",
         "brief": "You're on a training day at Quayholt Insurance. First you play the attacker: put together a fake Quayholt sign-in page from ready-made parts, choose the web address it would sit at, and send one email carrying its link. Nothing is built for real and nothing is collected. Then you swap seats and check five pages that Quayholt staff reached from links in their inbox. Only the pages are scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the page you put together, as Hana Novak, the claims handler you sent it to, would meet it after following the link. The parts picked out below are what make it believable.",
@@ -410,14 +436,15 @@
         "flipMissedHeading": "Nothing to replay this time",
         "flipLandedNoTells": "The page passed without a slip this time, nothing in it to pull apart. Next, the same kind of page turns up behind a link in a Quayholt inbox, and you're the one deciding whether to sign in.",
         "noBlameLine": "A miss here is no reflection on you. Every one of these pages was built to pass for the real thing, and signing in to one says nothing about how careful a person is.",
-        "mondayCard": "On Monday: before you type a password, read the address bar. Your organisation's real sign-in page sits on its own domain, and your password manager knows it. If a page asks you to sign in and the address is new to you, close it, go to the site the way you normally would, and report the link using the route in the box below.",
+        "mondayCard": "On Monday: before you type a password, read the address bar. Your real sign-in page sits on its own domain, and your password manager knows it. If a page asks you to sign in and the address is new to you, close it, reach the site the way you normally would, and report the link using the route below.",
+        "endCardHabit": "Read the address bar before typing a password; close any page whose address is new.",
         "defendOnly": "These pages were built to pass for the real sign-in, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
         "flipPageIntro": "This is the sign-in page you built, as Hana Novak, the claims handler you sent it to, would meet it after following the link. Anything that would give it away is picked out below.",
         "defendIntro": "Now you're the one reading your inbox. Five pages are open, each from a link. For each one, decide whether you'd sign in, then tick what you noticed.",
         "conceptPanel": [
           {
             "heading": "What the address bar settles",
-            "text": "To a real attacker, the password you captured on the lookalike page is the member of staff's real account, one that reaches claimant data and makes a base for mailbox rules and phishing sent from the inside. Reading the address bar, the check you just practised, is what breaks that chain, because the password is never typed into the copy.\n\nWhen a password is typed into a lookalike page, the real account is taken, and IT spend the day on a forced reset, a mailbox-rule review and a check of which claimant records were reached. A claims account holds health and other special-category data, so under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; claimants are told where the risk to them is high."
+            "text": "When a password is typed into a lookalike page, the real account is taken. IT spend the day on a forced reset, a mailbox-rule review and a check of which claimant records were reached. A claims account holds health and other special-category data, so under UK GDPR the breach is assessed without undue delay and, where it has to be reported, the ICO is told within 72 hours.\n\nTo a real attacker, that password is a working account that reaches claimant data and gives a base for mailbox rules and phishing sent from the inside. Reading the address bar, the check you just practised, breaks that chain: the password is never typed into the copy."
           },
           {
             "heading": "Saying no to the prompt",
@@ -426,12 +453,12 @@
           },
           {
             "heading": "What the approval let in",
-            "text": "You chose Approve, and Darren approved the prompt. The page had passed his password straight on to the real Quayholt sign-in, so the prompt was genuine. The page would have shown a number to match, copied from the real sign-in, so it matched too: a prompt that is real says nothing about whether the page that caused it was. Approving let the attacker in within seconds. They added a phone of their own as a way to sign in, set a mailbox rule to hide the replies, and sent a sign-in link from his account to Anjali and the claims team, who trust mail from the service desk lead. A forced reset on its own would leave them in: the session they opened and the phone they added both outlast it. To shut them out, IT sign Darren out of every session, reset his password, remove their phone and the mailbox rule, and check his other sign-in methods and rules. They block the page's address, pull the email that sent him there and the link from everyone they reached and warn them, and anyone who signed in on either gets the same clean-up.",
+            "text": "You chose Approve, and Darren approved the prompt. The page had passed his password straight on to the real Quayholt sign-in, so the prompt was genuine, and it showed a matching number copied from that sign-in. A prompt that is real says nothing about whether the page that caused it was. Approving let the attacker in within seconds: they added a phone of their own as a way to sign in, set a mailbox rule to hide the replies, and sent a sign-in link from his account to Anjali and the claims team, who trust mail from the service desk lead. A forced reset alone would leave them in, because the session and the added phone outlast it. To shut them out, IT sign Darren out everywhere, reset his password, remove their phone and the rule, block the page's address, and pull the email and link from everyone they reached.",
             "condition": "globalVars.kit_ca05_prompt_choice === 'approve'"
           },
           {
             "heading": "What the approval let in",
-            "text": "Darren asked, got no answer and went ahead: he approved the prompt himself. The page had passed his password straight on to the real Quayholt sign-in, so the prompt was genuine. The page would have shown a number to match, copied from the real sign-in, so it matched too: a prompt that is real says nothing about whether the page that caused it was. Approving let the attacker in within seconds. They added a phone of their own as a way to sign in, set a mailbox rule to hide the replies, and sent a sign-in link from his account to Anjali and the claims team, who trust mail from the service desk lead. A forced reset on its own would leave them in: the session they opened and the phone they added both outlast it. To shut them out, IT sign Darren out of every session, reset his password, remove their phone and the mailbox rule, and check his other sign-in methods and rules. They block the page's address, pull the email that sent him there and the link from everyone they reached and warn them, and anyone who signed in on either gets the same clean-up.",
+            "text": "Darren asked, got no answer and went ahead: he approved the prompt himself. The page had passed his password straight on to the real Quayholt sign-in, so the prompt was genuine, and it showed a matching number copied from that sign-in. A prompt that is real says nothing about whether the page that caused it was. Approving let the attacker in within seconds: they added a phone of their own as a way to sign in, set a mailbox rule to hide the replies, and sent a sign-in link from his account to Anjali and the claims team, who trust mail from the service desk lead. A forced reset alone would leave them in, because the session and the added phone outlast it. To shut them out, IT sign Darren out everywhere, reset his password, remove their phone and the rule, block the page's address, and pull the email and link from everyone they reached.",
             "condition": "globalVars.kit_ca05_prompt_choice === 'silent'"
           }
         ]
@@ -465,7 +492,7 @@
     ],
     "intelFacts": {
       "quayholt_sso_portal": {
-        "text": "Quayholt staff sign in to every system once, through a single sign-on page at quayholt.example. Staff call it the Quayholt SSO.",
+        "text": "Quayholt staff sign in to every system once, through a single sign-on page at sso.quayholt.example. Staff call it the Quayholt SSO.",
         "subject": "hana",
         "source": "blk_sso",
         "provides": [
@@ -531,12 +558,14 @@
             "id": "sender_name",
             "type": "name",
             "about": "sender",
-            "label": "sender's name"
+            "label": "sender's name",
+            "stuck": "Look again at the Quayholt site's \"Signing in\" page: it says where the company's IT notices come from."
           },
           {
             "id": "sender_address",
             "type": "address",
-            "label": "sender's address"
+            "label": "sender's address",
+            "stuck": "Look again at the Quayholt site's \"Signing in\" page: it says where the company's IT notices come from."
           }
         ]
       },
@@ -681,7 +710,7 @@
                 {
                   "id": "blk_sso",
                   "kind": "p",
-                  "text": "All Quayholt systems use single sign-on. Staff sign in once at the Quayholt SSO on quayholt.example.",
+                  "text": "All Quayholt systems use single sign-on. Staff sign in once at the Quayholt SSO on sso.quayholt.example.",
                   "fact": "quayholt_sso_portal"
                 },
                 {
@@ -1159,6 +1188,24 @@
               "setGlobal": {
                 "kit_ca05_out": true
               }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "unlockTask": "see_darren_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca05_done",
+              "condition": "value === true && globalVars.kit_ca05_out === true",
+              "onceOnly": true,
+              "completeTask": "see_darren_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e5_signin_pages_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca05_done !== true && globalVars.kit_ca05_out === true",
+              "onceOnly": true,
+              "skipTask": "see_darren_desk"
             }
           ]
         },
@@ -1232,10 +1279,10 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_prompt_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice !== 'stop'",
               "onceOnly": true,
               "delayMs": 8000,
-              "bark": "Darren, have you just sent me a sign-in link? It's gone to the whole claims team."
+              "bark": "Darren, that sign-in you just approved? A link's gone out from your account to the whole claims team."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_done",
@@ -1337,7 +1384,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_prompt_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice !== 'stop'",
               "onceOnly": true,
               "delayMs": 8000,
               "setGlobal": {
@@ -1402,6 +1449,16 @@
               "askCueUntil": "kit_ca05_prompt_choice",
               "askCueMs": 45000,
               "askCueQuiet": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca05_asked",
+              "condition": "value === true && globalVars.kit_ca05_asked === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+              "onceOnly": true,
+              "delayMs": 30000,
+              "askCue": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "kit_ca05_prompt_choice",
+              "askCueMs": 15000
             }
           ]
         }
@@ -1514,8 +1571,7 @@
           "position": {
             "x": 1.125,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         }
       ]
     }

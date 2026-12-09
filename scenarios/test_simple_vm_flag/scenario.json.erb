@@ -6,6 +6,7 @@
   "scenario_brief": "TEST: Simple VM Flag\n\nThis is a minimal 1-room scenario for testing the VM launcher, flag station, and submit_flags task type.\n\nLaunch the Desktop VM, capture the flag, then submit it at the Flag Submission Terminal.",
   "endGoal": "Submit the flag captured from the desktop VM at the Flag Submission Terminal.",
   "startRoom": "test_room",
+  "globalVariables": { "field_kit_connected": false, "kit_gated_flag_submitted": false },
 
   "objectives": [
     {
@@ -41,7 +42,7 @@
           "position": { "x": 2, "y": 2 },
           "takeable": false,
           "readable": true,
-          "text": "TEST: Simple VM Flag\n\n1. Interact with the DESKTOP VM TERMINAL to launch the VM\n2. Inside the VM, find and capture the flag\n3. Submit the flag at the FLAG SUBMISSION TERMINAL\n\nExpected result: submit_flags task completes, aim completes.\n\nIn offline/dev mode the flag is: flag{test_flag_captured}",
+          "text": "TEST: Simple VM Flag\n\n1. Interact with the DESKTOP VM TERMINAL to launch the VM\n2. Inside the VM, find and capture the flag\n3. Submit the flag at the FLAG SUBMISSION TERMINAL\n\nExpected result: submit_flags task completes, aim completes.\n\nIn offline/dev mode the flag is: flag{test_flag_captured}\n\nField kit: pick up the kit, then click the Spare Network Port. The Kit-Gated VM Terminal and Kit-Gated Flag Terminal stay hidden until the kit is connected. The kit stays in your inventory.",
           "observations": "A note with test instructions."
         },
         {
@@ -74,6 +75,66 @@
               "event_name": "desktop_flag_submitted",
               "description": "Desktop flag submitted — submit_flags task will auto-complete"
             }
+          ]
+        },
+        {
+          "type": "briefcase13",
+          "id": "safetynet_field_kit",
+          "name": "SAFETYNET Field Kit",
+          "position": { "x": 2, "y": 5 },
+          "takeable": true,
+          "observations": "The case for your Kali console and SAFETYNET drop-site uplink. They need a live port on the hospital's server network."
+        },
+        {
+          "type": "pc",
+          "id": "server_network_port",
+          "name": "Spare Network Port",
+          "sprite": "network_port_cabinet",
+          "position": { "x": 5, "y": 6 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A free port on the backup segment's patch panel. This is the only network in the building that still reaches the backup server.",
+          "observationVariants": [
+            { "condition": "globalVars.field_kit_connected", "value": "Your field kit is connected here." }
+          ],
+          "affordance": false,
+          "requiresItem": "safetynet_field_kit",
+          "requiresItemHint": "Nothing to plug in. Your field kit connects here.",
+          "triggerOnInteract": [
+            { "type": "hint", "condition": "globalVars.field_kit_connected", "title": "Spare Network Port", "message": "Your field kit is already connected here." },
+            { "type": "hint", "condition": "!globalVars.field_kit_connected", "title": "Field kit connected", "message": "The Kali console and the drop-site are set up and live." },
+            { "type": "set_global", "condition": "!globalVars.field_kit_connected", "key": "field_kit_connected", "value": true, "syncSoon": true }
+          ]
+        },
+        {
+          "type": "vm-launcher",
+          "id": "vm_launcher_kit_gated",
+          "name": "Kit-Gated VM Terminal",
+          "position": { "x": 8, "y": 6 },
+          "takeable": false,
+          "revealOnGlobal": "field_kit_connected",
+          "observations": "Hidden until the field kit is connected.",
+          "hacktivityMode": <%= vm_context && vm_context['hacktivity_mode'] ? 'true' : 'false' %>,
+          "vm": <%= vm_object('test_simple_vm_flag', {
+            "id": 1,
+            "title": "desktop",
+            "ip": "192.168.1.100",
+            "enable_console": true
+          }) %>
+        },
+        {
+          "type": "flag-station",
+          "id": "flag_station_kit_gated",
+          "name": "Kit-Gated Flag Terminal",
+          "position": { "x": 10, "y": 6 },
+          "takeable": false,
+          "revealOnGlobal": "field_kit_connected",
+          "observations": "Hidden until the field kit is connected.",
+          "acceptsVms": ["desktop"],
+          "flags": <%= flags_for_vm_slice('desktop', 1, 1, ['flag{test_kit_gated}']) %>,
+          "flagRewards": [
+            { "type": "set_global", "key": "kit_gated_flag_submitted", "value": true, "description": "Kit-gated flag submitted" }
           ]
         }
       ]

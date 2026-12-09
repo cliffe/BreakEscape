@@ -2,14 +2,16 @@
 
 # sis01_healthcare — Scenario Graph Reference
 
-Tuesday, 07:30. You have been called in to help manage a Major Incident at Northgate General Hospital NHS Trust. Ransomware deployed at 22:15 on Monday night has encrypted workstations across the enterprise network and reached part of the clinical zone. Your job is to manage the incident: keep patients safe, find out how the attackers got in, contain it, and make sure the Trust meets its reporting duties.
+Tuesday, 07:30. Major Incident at Northgate General Hospital.
+Ransomware hit at 22:15 last night. It has encrypted workstations and reached part of the clinical zone.
+Your job: keep patients safe, find how the attackers got in, contain it, and meet the Trust's reporting duties.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 5 |
-| Total tasks | 19 (6 optional) |
+| Total tasks | 20 (6 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 7 |
 | AND-gate convergences | 2 |

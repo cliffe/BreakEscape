@@ -17,7 +17,7 @@
   "npc:kit_agnieszka_duda": [
    {"k": "chg_out", "h": "a8e578bc"},
    {"k": "chg_out_2", "h": "0cc62861"},
-   {"k": "chg_ca13_send_choice", "h": "d81a2c05"},
+   {"k": "chg_ca13_send_choice", "h": "d7591e3b"},
    {"k": "chg_ca13_done", "h": "84bae6cb"}
   ],
   "npc:kit_graham_whitfield": [
@@ -26,13 +26,14 @@
    {"k": "chg_ca13_there_knot_ca13_send", "h": "45d67f7a"},
    {"k": "chg_ca13_there_sets_ca13_asked", "h": "7febacc6"},
    {"k": "conversation_closed_graham_whitfield_sets_ca13_send_choice", "h": "2ae56e9e"},
-   {"k": "chg_ca13_send_choice_sets_ca13_moved", "h": "3b304253"},
+   {"k": "chg_ca13_send_choice_sets_ca13_moved", "h": "e2a6a1b3"},
    {"k": "chg_ca13_send_choice_sets_ca13_done", "h": "eb7f8b36"},
    {"k": "chg_ca13_moved_sets_ca13_done", "h": "010d194d"},
    {"k": "chg_ca13_done_sets_ca13_send_choice", "h": "e8eaf902"},
    {"k": "chg_ca13_there_knot_ca13_send~rearm", "h": "fed747c8"},
    {"k": "chg_ca13_there_sets_ca13_asked~rearm", "h": "24bc1fb5"},
-   {"k": "chg_ca13_there_sets_ca13_asked~rearm_cue", "h": "badfbb02"}
+   {"k": "chg_ca13_there_sets_ca13_asked~rearm_cue", "h": "badfbb02"},
+   {"k": "chg_ca13_there_sets_ca13_asked~reminder", "h": "a9b3497a"}
   ]
  }
 }

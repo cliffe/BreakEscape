@@ -42,14 +42,14 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
-    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, caughtHow } from './triage-scoring.js';
+    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, caughtHow, notCaughtText } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import {
     FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, redFlagString, skillName, messageScoreLine
 } from './triage-flags.js';
 import {
-    awarenessWeakestLineFor, feedbackScrollTop, kindOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
+    awarenessWeakestLineFor, feedbackScrollTop, revealScrollTop, kindOf, isNonEmail, actionsFor, actionById, kindVerdictLine, renderKindSurface, clearKindTimers, leaveKindSurface, kindLabel, kindLabelFor, verdictAction, emailHiddenReveal,
     shortTitle, realNounFor, choiceOptions, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride,
     hintPolicy, verdictHintShown, defaultHintSchedule
 } from './triage-kinds.js';
@@ -59,7 +59,7 @@ import { buildStepItems, applyStepStates } from '../helpers/step-stepper.js';
 
 const ICON = '/break_escape/assets/icons/';
 const NARROW_QUERY = '(max-width: 767px)';
-const STEPS = [['brief', '1 Brief'], ['sort', '2 Sort'], ['review', '3 Review'], ['result', '4 Result']];
+const STEPS = [['brief', 'Brief'], ['sort', 'Sort'], ['review', 'Review'], ['result', 'Result']];
 const STAGE_LABEL = { pre: 'Pre-assessment', post: 'Follow-up assessment', training: 'Training round', mission: 'Inbox check' };
 const REPORT_THANKS = 'Thanks for reporting. That warns everyone else.';
 // P5-6: a report on a real item warns nobody of a phish, so it gets a neutral thank-you.
@@ -466,8 +466,15 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     }
 
     _renderSteps() {
-        const steps = STEPS.map(([id, label]) => ({ id, label }));
-        const here = steps.findIndex((s) => s.id === this.step);
+        // A folded round ends on the last item's inline review card in Sort, then "See result" opens the debrief.
+        // So it never opens Result, and (being an immediate-feedback round) never opens the end-mode Review step either.
+        const folded = this.foldResult;
+        const steps = STEPS
+            .filter(([id]) => !(folded && (id === 'result' || (id === 'review' && this.feedbackMode !== 'end'))))
+            .map(([id, label], i) => ({ id, label: `${i + 1} ${label}` }));
+        const found = steps.findIndex((s) => s.id === this.step);
+        // A step the strip does not list (a folded round left on Sort is listed, but be safe) ends on the last shown one.
+        const here = found >= 0 ? found : steps.length - 1;
         const items = buildStepItems(this.stepsEl, steps, { stepClass: 'tri-step', dataKey: 'step', label: { as: 'text' } });
         applyStepStates(items, steps, { currentClass: 'current', doneClass: 'done', srClass: 'tri-step-sr', srDone: ' (done)' },
             (step, i) => ({ current: i === here, done: i < here }));
@@ -734,7 +741,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const own = this.labels;
         const badge = typeof own?.teamBadge === 'string' && own.teamBadge.trim()
             ? own.teamBadge.replace(/\{n\}/g, String(n)) : `Phish stopped for the team: ${n}`;
-        this.teamEl.append(icon('mark-tick'), el('span', 'aw-team-tally-text', badge));
+        // 04-3: no green tick beside a zero, which read as praise after a miss.
+        if (n > 0) this.teamEl.append(icon('mark-tick'));
+        this.teamEl.append(el('span', 'aw-team-tally-text', badge));
         this.teamEl.title = typeof own?.teamBadgeTitle === 'string' && own.teamBadgeTitle.trim()
             ? own.teamBadgeTitle : 'Phish you reported or checked by another route this round';
         this.teamEl.classList.remove('aw-team-pop');
@@ -1131,8 +1140,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // for the just-answered item is on screen to read.
         if (this.teamEl) this._renderTeamTally(this.teamProtectedCount() > teamBefore);
         const focus = this.reader.readPane.querySelector?.('.tri-card-title') || this.reader.readPane.querySelector?.('.tri-next');
-        if (focus) { focus.tabIndex = focus.tabIndex < 0 ? -1 : focus.tabIndex; focus.focus?.(); }
-        else this.reader.readPane.querySelector?.('.tri-next')?.focus?.();
+        if (focus) { focus.tabIndex = focus.tabIndex < 0 ? -1 : focus.tabIndex; focus.focus?.({ preventScroll: true }); }
+        else this.reader.readPane.querySelector?.('.tri-next')?.focus?.({ preventScroll: true });
         this._scrollToFeedback();
     }
 
@@ -1147,8 +1156,6 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // verdict line, which is now the single confirmation.
         const target = pane?.querySelector?.('.tri-locked') || pane?.querySelector?.('.tri-card-verdict');
         if (!target || typeof target.getBoundingClientRect !== 'function') return;
-        let reduce = false;
-        try { reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* default */ }
         // CA-4: scroll the least that shows the whole card and Next; only a card taller than the
         // pane puts its verdict line at the top.
         const card = pane.querySelector('.tri-review-card') || target;
@@ -1157,11 +1164,54 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const top = feedbackScrollTop({
             scrollTop: pane.scrollTop, paneTop: pr.top, paneHeight: pane.clientHeight,
             startTop: card.getBoundingClientRect().top, endBottom: end.getBoundingClientRect().bottom,
-            verdictTop: target.getBoundingClientRect().top
+            verdictTop: target.getBoundingClientRect().top,
+            // an open ring-back question (call callback block) stays in reach, but only when the
+            // verdict was verify: for any other verdict the block is an optional look, and the verdict
+            // line is worth more than it
+            ...this._openQuestionRect(pane)
         });
+        this._scrollPaneTo(pane, top);
+    }
+
+    /** Scroll the reading pane to `top`; instant when the player prefers reduced motion. */
+    _scrollPaneTo(pane, top) {
         if (top === pane.scrollTop) return;
+        let reduce = false;
+        try { reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* default */ }
         if (typeof pane.scrollTo === 'function') pane.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
         else pane.scrollTop = top;
+    }
+
+    /** Rect numbers of the callback block when its answer is a "verify" verdict, else {}. */
+    _openQuestionRect(pane) {
+        const cb = pane?.querySelector?.('.tri-callback');
+        if (!cb || typeof cb.getBoundingClientRect !== 'function') return {};
+        if (this.answers.get(cb.dataset?.callback)?.verdict !== 'verify') return {};
+        const r = cb.getBoundingClientRect();
+        return { actionTop: r.top, actionBottom: r.bottom };
+    }
+
+    /**
+     * After a ring ends the callback block has grown downward (ring-out line, answer, note, summary,
+     * maybe a second button). Scroll the least that shows its bottom, or Next when no options remain,
+     * without passing the top of the row just rung (`optId`), else the block's own top, so the new
+     * answer is read from its first line. Instant under reduced motion.
+     */
+    _scrollToCallbackEnd(recId, optId) {
+        const pane = this.reader?.readPane;
+        const cb = pane?.querySelector?.(`.tri-callback[data-callback="${recId}"]`);
+        if (!pane || !cb || typeof cb.getBoundingClientRect !== 'function') return;
+        const more = !!cb.querySelector('.tri-callback-btn');
+        const next = more ? null : pane.querySelector('.tri-next');
+        const pr = pane.getBoundingClientRect();
+        const cr = cb.getBoundingClientRect();
+        const row = optId == null ? null : [...(cb.querySelectorAll?.('.tri-callback-ring') || [])].find((el) => el.dataset?.option === String(optId));
+        const rowTop = row && typeof row.getBoundingClientRect === 'function' ? row.getBoundingClientRect().top : cr.top;
+        const top = revealScrollTop({
+            scrollTop: pane.scrollTop, paneTop: pr.top, paneHeight: pane.clientHeight,
+            bottom: next ? next.getBoundingClientRect().bottom : cr.bottom, top: rowTop
+        });
+        this._scrollPaneTo(pane, top);
     }
 
     // ── review cards ───────────────────────────────────────────────────────────
@@ -1169,7 +1219,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     _scoreOne(rec) {
         const ans = this.answers.get(rec.id);
         if (!ans) return null;
-        return scoreTriage({ messages: [rec], answers: [ans], profile: this.profile, scoring: this.set?.scoring }).perMessage[0];
+        return scoreTriage({ messages: [rec], answers: [ans], profile: this.profile, scoring: this.set?.scoring, caughtVerdicts: this.set?.outcome?.messageCaughtVerdicts }).perMessage[0];
     }
 
     _verdictLine(rec, verdict) {
@@ -1189,6 +1239,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         } else {
             // E12 C4: a genuine item's own trustLine / deleteLine must also win before the call and
             // push kinds' set override below, or a call set with labels.verdictFeedback never shows them.
+            // E8 m2 (ca08 R1205): a genuine item that is right to report or check (a colleague's data
+            // slip, where the generic "a report costs a little time" line reads as over-caution) may
+            // carry its own reportLine / verifyLine, winning the same way, for every kind.
+            if (verdict === 'report' && isStr(rec.truth.reportLine)) return rec.truth.reportLine;
+            if (verdict === 'verify' && isStr(rec.truth.verifyLine)) return rec.truth.verifyLine;
             if (verdict === 'trust' && isStr(rec.truth.trustLine)) return rec.truth.trustLine;
             if (verdict === 'delete' && isStr(rec.truth.deleteLine)) return rec.truth.deleteLine;
         }
@@ -1545,6 +1600,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             this._cbStopTone();
             this._cbState.set(rec.id, {});
             this._redrawCallback(rec.id);
+            this._scrollToCallbackEnd(rec.id, opt.id);
             if (opt.answer?.speaker) this._cbSpeak(opt.answer.speaker, opt.answer.text);
         };
         const schedule = this._cbDeps().schedule || ((fn, ms) => setTimeout(fn, ms));
@@ -1799,7 +1855,8 @@ export class InboxTriageMinigame extends SocialOverlayScene {
     _score() {
         return scoreTriage({
             messages: this.messages, answers: this._answerList(), profile: this.profile,
-            bands: this.set.bands, passPercent: this.passPercent, scoring: this.set.scoring
+            bands: this.set.bands, passPercent: this.passPercent, scoring: this.set.scoring,
+            caughtVerdicts: this.set.outcome?.messageCaughtVerdicts
         });
     }
 
@@ -1812,6 +1869,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             scoringProfile: this.profile,
             percent: s.percent,
             headline: s.headline,
+            bandKey: s.bandKey,
             pass: s.pass === true,
             passPercent: this.passPercent,
             phishCaught: s.phishCaught,
@@ -1844,8 +1902,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // batch-12 item 3: "Nothing looks wrong" is a graded answer, so the debrief can tell
                 // it apart from a learner who named no flags (the "nothing to grade" case).
                 if (a.none === true) out.none = true;
+                // outcome.messageCaughtVerdicts: a Delete the set does not count as a catch for this message.
+                if (pm.notCaught === true) out.notCaught = true;
                 // D227 A3: a Trust with no sheet, so the debrief names its tells neutrally.
                 if (a.sheetless === true) out.sheetless = true;
+                if (pm.tellsCredited === true) out.tellsCredited = true;
                 if (Array.isArray(a.rang) && a.rang.length) out.rang = [...a.rang];
                 return out;
             })
@@ -1920,7 +1981,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // batch-12 item 16: relabel the split's verbs for a set that renamed its verdicts.
                 const how = caughtHow(result, (id) => kindOf(this.messages.find((m) => m.id === id)),
                     verdictVerbOverride(this.labels));
-                if (how.length) caughtValue += ` (${how.join(', ')})`;
+                const noted = notCaughtText(result, this.set?.scoring, (id) => kindOf(this.messages.find((m) => m.id === id)));
+                const parts = how.length ? how.join(', ') + (noted ? `; ${noted}` : '') : noted;
+                if (parts) caughtValue += ` (${parts})`;
             }
             addNum(isStr(this.labels?.phishCaughtLabel) ? this.labels.phishCaughtLabel : 'Phish caught',
                 caughtValue, 'phishCaught');
@@ -1932,7 +1995,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 ? rc.handledRightLabel.split('{real}').join(info.real) : `${info.real} handled right`;
             addNum(handledRightLabel, `${result.realHandledRight} of ${result.realTotal}`, 'realTrusted');
             if (this.profile === 'analyst') addNum('False alarms', String(result.falseAlarms), 'falseAlarms');
-            if (this.verifyEnabled && result.verifyCount) addNum('Checked by another route', String(result.verifyCount), 'verify');
+            // E11 m4: this row sits beside "reported ... and N more checked by another route", which
+            // counts phish checked (phishVerified). Count the same thing here so the two agree; a
+            // Verify on a genuine item is a "handled right", not a phish caught by another route.
+            if (this.verifyEnabled && result.phishVerified) addNum('Checked by another route', String(result.phishVerified), 'verify');
         }
         if (appendNums) p.appendChild(nums);
 
@@ -2136,10 +2202,64 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                     li.appendChild(el('p', 'tri-item-why', line));
                 }
             }
+            // Card 22: the authored per-sign notes for what this item missed, so the last screen of a
+            // check says which sign each answer overlooked, not only that it was worth another look.
+            const signs = this._itemSigns(m, ans, this._isRight(m, ans.verdict),
+                why ? `${why.why || ''} ${why.cost || ''}` : '', !right);
+            if (signs) li.appendChild(signs);
             ol.appendChild(li);
         }
         box.appendChild(ol);
         return box;
+    }
+
+    /**
+     * Card 22: short per-sign notes under an item the learner got wrong or only partly right, for
+     * the result screen of an end-of-round set (a pre/post check). Only authored text is shown: a
+     * missed sign that has a truth.perFlagNote, and a sign claimed wrongly that has a truth.whyFine
+     * entry of its own. The rows are the review card's own (_flagRow), so the wording is the same
+     * as in a scored round's card. An item with no such text gets no list (null), as does a
+     * choice item (its card has its own wording) and one the learner answered fully right.
+     * R22: when the verdict itself was wrong (`wrong`), the signs the learner did name also show
+     * their note ("Caught:"), because the note carries what to do about it, which a wrong call
+     * got wrong. An item with a right verdict lists only the signs it missed.
+     */
+    _itemSigns(rec, ans, right, shownText = '', wrong = false) {
+        if (!rec?.truth || kindOf(rec) === 'choice') return null;
+        const per = this._scoreOne(rec);
+        if (!per) return null;
+        const truth = rec.truth;
+        const notes = isObj(truth.perFlagNote) ? truth.perFlagNote : {};
+        const why = isObj(truth.whyFine) ? truth.whyFine : {};
+        const softMiss = ans.sheetless === true ? 'gave' : right;
+        const ul = el('ul', 'tri-flags tri-item-signs');
+        ul.setAttribute('aria-label', 'Signs on this item');
+        let gaveHeadingShown = false;
+        if (truth.isPhish) {
+            for (const u of Array.isArray(per.units) ? per.units : []) {
+                if (u.caught) {
+                    const cn = notes[u.shown] || notes[u.note];
+                    if (wrong && isStr(cn) && cn.trim()) ul.appendChild(this._flagRow(rec, u.shown, true, cn));
+                    continue;
+                }
+                if (!isStr(notes[u.note]) || !notes[u.note].trim()) continue;
+                ul.appendChild(this._flagRow(rec, u.note, false, notes[u.note], softMiss, softMiss === 'gave' && gaveHeadingShown));
+                if (softMiss === 'gave') gaveHeadingShown = true;
+            }
+        }
+        for (const id of Array.isArray(per.falseClaims) ? per.falseClaims : []) {
+            if (!isStr(why[id]) || !why[id].trim()) continue;
+            // The item's "what made it safe" line can be this very sentence (no whyFine.default, so
+            // genuineFeedback falls back to the first entry): show it once, as the review card does.
+            if (shownText && shownText.includes(why[id].trim())) continue;
+            const li = el('li', 'tri-false-flag');
+            li.dataset.flag = id;
+            li.append(icon('mark-question'), el('span', 'tri-flag-word', 'Not a flag here:'),
+                el('span', 'tri-flag-label', `${chipLabel(this.set, id)}.`),
+                el('span', 'tri-flag-text', why[id]));
+            ul.appendChild(li);
+        }
+        return ul.children.length ? ul : null;
     }
 
     /** genuineFeedback() for this round, or null (no answered real item, or the set opts out). */

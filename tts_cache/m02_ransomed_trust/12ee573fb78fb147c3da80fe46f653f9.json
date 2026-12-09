@@ -1,0 +1,13 @@
+{
+  "key": "12ee573fb78fb147c3da80fe46f653f9",
+  "npc": "security_guard_patrol",
+  "text": "Panel said fire, and the north doors released on their own. I never touched them. Somebody rang down and said facilities had it in hand.",
+  "voice": "Leda",
+  "style": "Hospital security officer on nights. Consistent Liverpool / Scouse accent throughout. Warm and quick with a joke until the moment she isn't -- then completely immovable. Not stupid, not a jobsworth, genuinely believes the corridor is her responsibility.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T06:04:16Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "2c1de2e316682c351e28907264aca048",
+  "npc": "terry_mott",
+  "text": "And Mr Foster's been sat in his office since this evening. Hasn't come out.",
+  "voice": "Algieba",
+  "style": "Contract security guard in his fifties. Speak with a consistent South London / Estuary English accent throughout -- do not shift to any other accent. Low, slightly gravelly pitch; slow, flat pace. Tired, dry and procedural; not stupid, and not paid enough to be a hero.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T21:00:25Z"
+}

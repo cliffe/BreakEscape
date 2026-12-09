@@ -1,0 +1,13 @@
+{
+  "key": "12111ee6891e9cd3bfd29ee4b8a7e935",
+  "npc": "kit_yusuf_demir",
+  "text": "Sent. Gwen came by, and she never left that note. That address wasn't Payroll's, so the figures went to whoever wrote it. No check, same as Monday. I'll tell Tomasz.",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data_defend",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T10:50:27Z"
+}

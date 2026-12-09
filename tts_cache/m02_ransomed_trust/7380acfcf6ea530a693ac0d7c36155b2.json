@@ -1,0 +1,21 @@
+{
+  "key": "7380acfcf6ea530a693ac0d7c36155b2",
+  "npc": "ghost",
+  "text": "You've less than three minutes and you rang me. Ward 3.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T08:58:49Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/7380acfcf6ea530a693ac0d7c36155b2.mp3",
+    "clean_md5": "737258bb49b73f3cd52ec945f1caaa3e",
+    "baked_md5": "114f3930f883dd6292b76e1405410d59",
+    "baked": "2026-12-06"
+  }
+}

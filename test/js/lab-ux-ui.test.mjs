@@ -19,6 +19,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { JSDOM } from 'jsdom';
 import { inventoryMenuUrl } from './fixtures/inventory-menu-url.mjs';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
 // jsdom's window and the engine's timers keep the loop alive; the exit code is the runner's
@@ -94,7 +95,7 @@ test('announcePickup: one toast for a real add, none for already held, a refusal
     assert.deepEqual(res, { ok: true, reason: 'added' });
     toasts.length = 0;
     assert.equal(inv.announcePickup(sprite, res), true);
-    assert.deepEqual(toasts, [['Picked up Visitor badge', 'info', '', 2500]]);
+    assert.deepEqual(toasts, [['Picked up Visitor badge', 'info', '', 2500, { immediate: true }]]);
     toasts.length = 0;
     assert.equal(inv.announcePickup(sprite, { ok: true, reason: 'already' }), false);
     assert.equal(inv.announcePickup(sprite, { ok: false, reason: 'rejected' }), false);
@@ -151,7 +152,7 @@ globalThis.__calls = calls;
 // Held now: the next interaction (a phone opening a second later) uses it, as the tray copy would
 const addStub = "export function addToInventory(s) { globalThis.__calls.push(['addToInventory', s?.scenarioData?.id]); if (s?.scenarioData) s.scenarioData.takeable = false; return Promise.resolve({ ok: true, reason: 'added' }); }";
 const stubs = {
-    '../utils/constants.js': dataUrl('export const INTERACTION_RANGE = 64, INTERACTION_RANGE_SQ = 4096, INTERACTION_CHECK_INTERVAL = 100, DOOR_INTERACTION_RANGE_SQ = 4096; export const overlayDepth = (d) => d;'),
+    '../utils/constants.js': dataUrl('export const INTERACTION_RANGE = 64, INTERACTION_RANGE_SQ = 4096, INTERACTION_CHECK_INTERVAL = 100, DOOR_INTERACTION_RANGE_SQ = 4096; export const overlayDepth = (d) => d; export const overheadLift = () => 0;'),
     '../core/rooms.js': dataUrl('export const rooms = globalThis.__rooms = {};'),
     '../core/player.js': dataUrl('export function facePlayerToward() {}'),
     './unlock-system.js': dataUrl('export function handleUnlock() {}'),
@@ -533,7 +534,7 @@ test('walkThroughTarget: the far side is the other room, even for a player in th
 });
 
 // ── ui/objectives-panel.js ──────────────────────────────────────────────────────────
-const panelSrc = readFileSync(join(js, 'ui/objectives-panel.js'), 'utf8')
+const panelSrc = shimAim(readFileSync(join(js, 'ui/objectives-panel.js'), 'utf8'))
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'./modal-stack.js'").join(`'${dataUrl('export const openModalCount = () => 0;')}'`)
     .split("'./hud-lanes.js'").join(`'${dataUrl(readFileSync(join(js, 'ui/hud-lanes.js'), 'utf8'))}'`);

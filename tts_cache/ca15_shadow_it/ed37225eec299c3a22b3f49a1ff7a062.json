@@ -1,0 +1,13 @@
+{
+  "key": "ed37225eec299c3a22b3f49a1ff7a062",
+  "npc": "ca15_niamh_doherty",
+  "text": "Not mine, Joanne.",
+  "voice": "Leda",
+  "style": "Tarrowby's operations assistant, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca15_shadow_it",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T21:06:01Z"
+}

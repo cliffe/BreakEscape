@@ -1,0 +1,13 @@
+{
+  "key": "9f0a319b646c55d9f71453c5c52d3594",
+  "npc": "roaming_ward_nurse",
+  "text": "Her pressure's still dropping. Sister, she's not going to hold this.",
+  "voice": "Erinome",
+  "style": "Staff nurse, late twenties, four hours into doing the work of a monitoring system by hand. Consistent West Yorkshire accent -- Bradford, flat and quick. Brisk to the point of curt, not unkind, genuinely has no time for you. Talks while walking.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T06:24:02Z"
+}

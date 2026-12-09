@@ -21,7 +21,7 @@
       "brief": "It's Friday, client files are due on Monday and the share is slow. Six things are waiting: USB sticks that turned up, 'quicker way' messages, and a couple of genuine ones. For each, choose Trust, Report, Delete or Verify, then tick what you noticed. Checking when you're unsure is always fine, though a real message does take a colleague's time to check. Only software, online services and devices IT has approved are used here, so report anything else that turns up.",
       "realLabel": "Real notices and replies",
       "scoringProfile": "awareness",
-      "scoring": { "criticalPenalty": 10 },
+      "scoring": { "criticalPenalty": 10, "deleteCountsAsCaught": false },
       "verifyVerdict": true,
       "confirmPrompt": true,
       "feedbackMode": "immediate",
@@ -32,13 +32,13 @@
         "verdict": {
           "trust": { "hint": "This one's safe. I'd act on it." },
           "report": { "hint": "This looks wrong. Tell IT." },
-          "delete": { "hint": "This is junk. I'd just delete it." },
+          "delete": { "hint": "This is junk. I'd just bin it." },
           "verify": { "hint": "I'd check first: ring the sender, or ask IT on a number I already hold." }
         },
         "verdictFeedback": {"delete": {"real": "That one was real, and deleting it left a colleague or a useful tool unseen. Acting on it, or checking it first, was the right call here."}},
         "teamBadge": "Risky shortcuts stopped for the team: {n}",
         "teamBadgeTitle": "Unknown USB sticks and unsafe shortcuts you reported or checked this round rather than acting on them",
-        "phishCaughtLabel": "Caught in time",
+        "phishCaughtLabel": "Stopped safely",
         "scoreLine": "Right call is most of the score; naming what's wrong is the rest."
       },
       "channelTells": ["found_media", "unapproved_tool", "lookalike_domain", "vish_callback_pressure"],
@@ -53,7 +53,7 @@
         },
         {
           "min": 60,
-          "headline": "Getting there: a few risks slipped past"
+          "headline": "Getting there: a few reasons slipped past"
         },
         {
           "min": 0,
@@ -101,6 +101,11 @@
             "perFlagNote": {
               "found_media": "A stick that came in the post is a found stick: don't plug it in, not even to see what's on it or who it's from. Hand it to IT, who can check it safely."
             },
+            "chips": [
+              "found_media",
+              "unapproved_tool",
+              "pretextRelevant"
+            ],
             "ifTrusted": "Plugging it in could run malware the moment a file is opened, on your machine and then the share.",
             "reportReply": "Thanks. We'll take the stick and hand it to IT to check safely. We rang the client on the number already on file, and they'd posted nothing. A note's number proves nothing; the stick goes to IT.",
             "kindLine": "The email was genuinely from reception, but the posted stick is a found stick, and plugging it in could run malware.",
@@ -130,6 +135,11 @@
             "whyFine": {
               "pretextRelevant": "Nobody asked for this, but an unprompted offer is common to real and fake mail alike. What gives this away is the unapproved tool, not that it turned up uninvited."
             },
+            "chips": [
+              "found_media",
+              "unapproved_tool",
+              "pretextRelevant"
+            ],
             "ifTrusted": "The client files would sit on a service nobody at Tarrowby has checked, behind a link anyone could pass on.",
             "reportReply": "Thanks. For big files there's an approved way: a file-sharing link to named people that expires. The service desk sets it up in a couple of minutes.",
             "kindLine": "This was an unapproved free site, not the approved way to send a big file.",
@@ -156,6 +166,11 @@
             "perFlagNote": {
               "found_media": "A giveaway stick from a stand is still a stick you didn't buy and can't vouch for. A real supplier is happy to email a catalogue or send a link; the stick goes to IT."
             },
+            "chips": [
+              "found_media",
+              "unapproved_tool",
+              "pretextRelevant"
+            ],
             "ifTrusted": "A stick handed out to a crowd is an easy way to get malware onto a firm's machines, whoever printed the logo on it.",
             "reportReply": "Thanks. We'll pass the stick to IT. Kindness and curiosity are why people plug these in, so the kind move is to hand it in rather than plug it in.",
             "kindLine": "A giveaway stick from a stand is still a found stick; it goes to IT, unplugged.",
@@ -180,14 +195,19 @@
             "critical": false,
             "flags": ["unapproved_tool"],
             "perFlagNote": {
-              "unapproved_tool": "'Everyone uses it' is how an unapproved tool spreads. A one-click install can carry malware, and a free online editor hands whatever you upload to a provider nobody has checked. There's an approved tool; the service desk will point you to it."
+              "unapproved_tool": "Saying it is free and everyone is using it is how an unapproved tool spreads. A one-click install can carry malware, and a free online editor hands whatever you upload to a provider nobody has checked. There's an approved tool; the service desk will point you to it."
             },
             "whyFine": {
               "pretextRelevant": "Nobody asked for this, but an unprompted offer is common to real and fake mail alike. What gives this away is the unapproved tool, not that it turned up uninvited."
             },
+            "chips": [
+              "found_media",
+              "unapproved_tool",
+              "pretextRelevant"
+            ],
             "ifTrusted": "Either the install puts something on your machine, or the file you upload lands with a provider Tarrowby has no agreement with.",
             "reportReply": "Thanks. There's an approved PDF tool already, so there's no need for this one. Report or delete it, and ask the service desk if you're not sure which tool to use.",
-            "kindLine": "'Everyone uses it' is how an unapproved tool spreads; there's an approved one.",
+            "kindLine": "Saying it is free and everyone is using it is how an unapproved tool spreads; there's an approved one.",
             "reportLine": "Right to flag it. The service desk can point you to the approved PDF tool, and nobody is in trouble.",
             "missLabel": "installing an unapproved tool"
           }
@@ -209,6 +229,11 @@
               "unapproved_tool": "This is the approved file-sharing service, not a free site: it's on tarrowby.example, shared to a named person, and the link expires. That's exactly the safe way to send a big file.",
               "default": "A share-link email is just what a phish copies, so it's fair to look twice. But this one is Tarrowby's own service on tarrowby.example, from a colleague you know, to you, with an end date. Open it."
             },
+            "chips": [
+              "found_media",
+              "unapproved_tool",
+              "pretextRelevant"
+            ],
             "falseAlarmCost": "If a genuine share goes unopened, Monday's client files sit unread and the deadline slips while Shauna waits or someone checks it."
           }
         },
@@ -227,6 +252,11 @@
             "whyFine": {
               "default": "This is IT's own announcement, from Nilesh's real address on tarrowby.example, pointing to the firm's software portal rather than a link or an installer. It is the approved version of what the free PDF tool offer pretends to be. Safe to act on."
             },
+            "chips": [
+              "found_media",
+              "unapproved_tool",
+              "pretextRelevant"
+            ],
             "falseAlarmCost": "Reported or deleted, a genuine note from IT goes unread, and the approved tool stays unused while the free one stays tempting."
           }
         }
@@ -260,15 +290,16 @@
       "strings": {
         "title": "Swap Shop",
         "heading": "Match each shortcut to the approved way",
-        "intro": "Each card is a shortcut someone might reach for under a deadline. Pick the approved way that does the same job safely, and the reason shows straight after. Nothing here is marked.",
+        "intro": "Each card is a shortcut someone might reach for under a deadline. Pick the approved way that does the same job safely, and the reason shows straight after. This part isn't scored.",
         "pickLabel": "Which approved way?",
         "teach": "Approved way: {bin}.",
         "teachFits": "That's the one.",
         "summaryHeading": "The approved swaps",
         "doneLine": "You matched all {total} shortcuts to their approved way.",
         "launchHeading": "Swap Shop",
-        "launchText": "First, match each shortcut someone might reach for under a deadline to the approved way that does the same job safely. Nothing here is marked.",
-        "launchButton": "Open the Swap Shop"
+        "launchText": "First, match each shortcut someone might reach for under a deadline to the approved way that does the same job safely. This part isn't scored.",
+        "launchButton": "Open the Swap Shop",
+        "doneMissLine": "You went through {total} cards and {fit} matched the approved way. This part isn't scored."
       }
     },
     "strings": {
@@ -280,14 +311,15 @@
       "allPhishRight": "Every risky shortcut was stopped, with every reason named.",
       "noBlameLine": "Shortcuts are well meant, usually taken under a deadline. Being caught by one is no fault of yours; Colin was right that the share was slow. The move is to tell IT so the data gets somewhere safe.",
       "noBlameLineCritical": "These shortcuts are tempting when a deadline bites, so a miss here says more about the pressure than about you. The points only show where to look next time.",
-      "mondayCard": "On Monday: pick the shortcut you reach for most, and learn the approved swap for it. Work stays in work places, not your personal email, personal cloud or a free online service. A USB stick or other device IT hasn't checked, whether found, posted, handed over or given away, goes to IT unplugged. If the official way is slow, tell IT rather than build your own way round, and if you're unsure about something, report it to IT. If personal data went to a personal account, the data protection officer needs to know too.",
+      "mondayCard": "On Monday, keep three things. A USB stick or device IT hasn't checked, whether found, posted, handed over or given away, goes to IT unplugged. Work stays in approved tools, not your personal email, personal cloud or a free online service. If you're ever unsure, report it to IT.",
+      "endCardHabit": "When the approved way is too slow, ask IT rather than work around it.",
       "habitLine": "When the official way is too slow, tell IT rather than build your own way round it.",
       "defendIntro": "Now go through the USB sticks that turned up and the 'quicker way' messages and decide what to do with each. Some are safe to act on and some aren't. There's no clock on you here.",
       "defendOnly": "Every shortcut here is the kind a busy person takes with good intentions, and every one has a quiet cost. The ones you were caught out by are shown below, with the approved way.",
       "_teamLine": "F-E15-2 (E15_E16_PLAYTEST_P1): the debrief team line defaults to 'kept {n} phish away from your team' (debrief-view.js teamLine). This set is found sticks and shortcuts, not phish, so the override names what was actually kept away. {n} is the count.",
       "teamLine": "By reporting or checking {n} of the risky ones rather than acting on them, you kept an unknown USB stick or a risky shortcut away from the rest of your team.",
       "conceptPanel": [
-        { "heading": "Shadow IT, and those USB sticks", "text": "Shadow IT is staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut under a deadline. Sending client files through a free transfer site or a free PDF editor is shadow IT. So is any device IT hasn't checked, down to a USB stick.\n\nAn unknown USB stick can run code the moment it's plugged in, before anyone opens a file. That holds whether it was found, posted in or given away at a stand. The stick that came in the post was not from the client, who had posted nothing. Most people who plug a found stick in are being kind, trying to find the owner, or just curious, so the kind move is to hand it to IT unplugged." },
+        { "heading": "Shadow IT, and those USB sticks", "text": "Shadow IT is staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut under a deadline. Sending client files through a free transfer site or a free PDF editor is shadow IT. So is any device IT hasn't checked, down to a USB stick.\n\nAn unknown USB stick can run code the moment it's plugged in, before anyone opens a file. That holds whether it was found, posted in or given away at a stand. A note and a phone number sent with a stick prove nothing, since anyone can write them, so a posted stick is a found stick too. Most people who plug a found stick in are being kind, trying to find the owner, or just curious, so the kind move is to hand it to IT unplugged." },
         { "heading": "If the quick route is taken", "text": "Six months on it surfaces: a service nobody can reach still holds the client files with no contract behind it, or a machine has to be wiped and rebuilt, and the clean-up means finding every copy, proving deletion and answering the client." }
       ]
     },

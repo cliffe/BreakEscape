@@ -44,7 +44,7 @@
         },
         {
           "taskId": "wear_hivis",
-          "title": "Optional: put on the courier's hi-vis",
+          "title": "Optional: before the kiosk, take the hi-vis from Jo's kit bag and put it on (it gets you past the studio door)",
           "type": "manual",
           "optional": true,
           "status": "active"
@@ -138,6 +138,7 @@
     "ca12_delphine_back": false,
     "ca12_door_missed": false,
     "ca12_novest_hint": false,
+    "ca12_bag_nudge": false,
     "ca12_door_cue": false,
     "ca12_world_done": false
   },
@@ -167,7 +168,7 @@
     {
       "id": "kit_ca12_t_screen_tail",
       "startOnGlobal": "kit_ca12_screen_asked",
-      "delayMs": 20000,
+      "delayMs": 40000,
       "condition": "globalVars.kit_ca12_screen_choice === ''",
       "setGlobal": {
         "kit_ca12_screen_done": true
@@ -209,6 +210,14 @@
       }
     },
     {
+      "id": "ca12_t_bag_nudge",
+      "delayMs": 10000,
+      "condition": "!globalVars.ca12_wearing_hivis && !globalVars.ca12_world_on && !globalVars.ca12_world_done",
+      "setGlobal": {
+        "ca12_bag_nudge": true
+      }
+    },
+    {
       "id": "ca12_t_novest",
       "startOnGlobal": "ca12_world_on",
       "delayMs": 30000,
@@ -232,7 +241,7 @@
     "awareness": {
       "ruleOfThumb": {
         "heading": "The habit to keep",
-        "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
+        "text": "When someone wants past a door or a check, whether it's a parcel, a familiar name or a bit of hurry, slow down and confirm they're expected before you let them through: a glance at today's list, or walk them to reception. A genuine visitor never minds, and it only takes a minute."
       }
     },
     "triageSets": [
@@ -689,6 +698,13 @@
         "reportAlwaysVisible": true,
         "stage": null
       },
+      "flipHaul": [
+        { "condition": "globalVars.ca12_entered === true", "label": "Onto the studio floor", "value": "Through the studio door without a badge, past desks with signed-in screens.", "next": "Next you would look for a client list or a plan set left open." },
+        { "condition": "globalVars.ca12_entered === true && globalVars.ca12_tailgated === true", "label": "How", "value": "Followed a member of staff through the door in the courier's hi-vis. Nobody asked, because you looked like you belonged." },
+        { "condition": "globalVars.ca12_entered === true && globalVars.ca12_desk_pass === true", "label": "How", "value": "The front desk let you through on a name and a parcel, so the door only had to open once." },
+        { "condition": "globalVars.ca12_entered !== true && globalVars.ca12_door_missed !== true", "label": "Stopped at", "value": "The desk or the door asked who you were there for. Against an attacker, that check is the one that works." },
+        { "condition": "globalVars.ca12_door_missed === true", "label": "Door held open", "value": "The desk said yes and held the studio door for you. The floor was a few seconds away.", "next": "Next time you would walk straight through while the door was still open." }
+      ],
       "strings": {
         "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker with Jo Fairweather of Northlight Security, who the practice has hired to test the building. You'll pull on a hi-vis jacket, pick up a parcel, and see how far a friendly courier gets. This is a booked test, signed off by the partners. The scope is the front desk and the studio door. If you're challenged, step back. That's a result too. The letter's in Jo's bag with the hi-vis. The whole point is never to need it. Then you swap seats: you're on reception yourself, and the same kinds of visitor arrive. Only the reception seat is scored. Nothing you do leaves the game.",
         "flipHeading": "Now you're the one on the desk",
@@ -732,6 +748,7 @@
         "noBlameLine": "A busy desk that tries to help a visitor with their hands full is doing its job; a miss just shows which visitor to slow down for next time.",
         "noBlameLineCritical": "These visitors are played by people whose job is to look like they belong, so a miss here says more about the attack than about you. The points only show where to look next time.",
         "mondayCard": "On Monday: if you don't recognise someone, help them, 'Can I help you find someone? I'll walk you to reception.' Don't hold a secure door for a stranger, everyone badges in for themselves, lock your screen whenever you step away (Windows key and L), and report anyone who pushes past a check, using the route in the box below.",
+        "endCardHabit": "Don't hold a secure door for a stranger; let everyone badge in for themselves.",
         "defendOnly": "These visitors were played by people whose job is to look like they belong, and a busy desk can be caught by any of them. The ones worth a second look are shown below, with what gave each one away.",
         "conceptPanel": [
           {
@@ -739,9 +756,29 @@
             "text": "A parcel, a familiar name and a bit of hurry are all easy to supply, and none of them proves a visitor is expected. What stops it costs nothing: a glance at the day's list and walking the visitor to the desk instead of buzzing the door blind. To a real attacker, an unescorted visitor is time alone on the studio floor. A client list left on an open screen can be read and copied there, and a friendly \"she said to come straight up\" is often all it takes to get that far. At a practice like this, an earlier visitor was walked up without signing in while a screen sat unlocked. Nobody could say what had been seen, so the partners and reception spent an afternoon working out who had been on the floor."
           },
           {
+            "heading": "What the studio visitor tried",
+            "text": "The visitor at the studio door used the same three things as the courier in the training: a real name from the practice, a reason to be there, and the confidence to wait. Nobody asked who she was there for, so she stood in the doorway with a clear view of the studio before going off to reception. Walking her to the desk straight away would have closed that window.",
+            "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_visitor_there === true && globalVars.kit_ca12_door_choice === 'silent'"
+          },
+          {
             "heading": "What Camila tried",
-            "text": "Camila used the same three things as the courier in the training: a real name from the practice, a reason to be there, and the confidence to keep walking. She never needed a badge, only for nobody to stop and ask.",
-            "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_visitor_there === true"
+            "text": "The visitor at the studio door, Camila, used the same three things as the courier in the training: a real name from the practice, a reason to be there, and the confidence to keep walking. Nobody stopped to ask, so she got onto the floor without a badge.",
+            "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_visitor_there === true && globalVars.kit_ca12_door_choice === 'letin'"
+          },
+          {
+            "heading": "What Camila tried",
+            "text": "The visitor at the studio door, Camila, tried the same three things as the courier: a real name, a reason to be there, and confidence. You sent her to sign in at reception, and that one check is all it took to stop her.",
+            "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_visitor_there === true && globalVars.kit_ca12_door_choice === 'reception'"
+          },
+          {
+            "heading": "Thandiwe's screen",
+            "text": "While Thandiwe was away, her screen stayed signed in with the Harbour job's client list open. Anyone passing could have read it or taken a photo. A quiet word when she came back would have got it locked.",
+            "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_sat === true && globalVars.kit_ca12_screen_choice !== 'mention'"
+          },
+          {
+            "heading": "Thandiwe's screen",
+            "text": "You told Thandiwe her screen was open, and she locked it. That one sentence is the whole habit.",
+            "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_screen_choice === 'mention'"
           }
         ],
         "stages": {
@@ -750,7 +787,7 @@
           }
         },
         "stepAwayHeading": "Before the debrief",
-        "stepAway": "Go and watch the studio for a couple of minutes. People come and go, and someone may ask you something. Your place on the kiosk is saved.",
+        "stepAway": "Go and watch the studio for a couple of minutes before the debrief. See who comes and goes, keep an eye on any screen left unlocked, and say something if a visitor seems out of place or a screen's been left open. Your place on the kiosk is saved.",
         "stepAwayGo": "Watch the studio",
         "defendIntro": "Now you're the one on the Merrin & Sallow desk. Visitors arrive one at a time: some are expected, some are not, and one or two will try to talk their way past a check. Take each as it comes; there's no clock on you here."
       },
@@ -990,7 +1027,7 @@
           "heldEmpty": "You haven't found anything to use yet."
         },
         "requireFact": true,
-        "requireFactLine": "Close this, then choose Back to research and open the browser. Click a line that names someone at the studio to add it to your notes: you need a name to ask for.",
+        "requireFactLine": "Close this, then choose Back to research and open the browser. Open a person's profile on the Friendface tab and click one of their posts about being out on site, to add it to your notes: you need a name to ask for.",
         "outcomeLabels": {
           "got_it": "The desk said yes.",
           "reported": "The desk reported you.",
@@ -1426,7 +1463,7 @@
                 {
                   "type": "hint",
                   "title": "Jo",
-                  "message": "No uniform, no badge. Try the desk again, or talk to the guard."
+                  "message": "You are in plain clothes, and the hi-vis is still in Jo's kit bag on the studio side of the door. If the desk won't budge, stepping back is a result too."
                 }
               ]
             }
@@ -1921,6 +1958,30 @@
               "onceOnly": true,
               "barkDelay": 2600,
               "bark": "Nobody checked. A uniform and a held door beat both."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12_bag_nudge",
+              "condition": "value === true",
+              "onceOnly": true,
+              "actions": [
+                {
+                  "type": "hint",
+                  "title": "Jo",
+                  "message": "Before you start at the kiosk, take the courier hi-vis from my kit bag on the back wall and put it on. Once the call is over you'll be out in the lobby, and the bag stays in here."
+                }
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca12_out",
+              "condition": "value === true",
+              "onceOnly": true,
+              "actions": [
+                {
+                  "type": "hint",
+                  "title": "Watch the studio",
+                  "message": "Have a wander round the studio. See who comes and goes, and whether anyone's left a screen open. If something's off, speak up."
+                }
+              ]
             }
           ]
         }
@@ -2006,7 +2067,8 @@
                     {
                       "type": "hint",
                       "title": "Hi-vis on",
-                      "message": "You pass for a courier now. Start the approach at the kiosk."
+                      "message": "You pass for a courier now. Start the approach at the kiosk.",
+                      "condition": "!globalVars.ca12_world_done"
                     }
                   ],
                   "onRemove": [
@@ -2023,7 +2085,7 @@
             {
               "type": "confirm_action",
               "condition": "!globalVars.ca12_wearing_hivis",
-              "text": "The hi-vis and the letter are in your kit now. Put the hi-vis on? In it you pass for a delivery, and staff may let you follow them through the studio door. You can leave it off and put it on from your kit later.",
+              "text": "The hi-vis is in your kit now and the letter is in your Notepad. Put the hi-vis on? In it you pass for a delivery, and staff may let you follow them through the studio door. You can leave it off and put it on from your kit later.",
               "confirmLabel": "Put it on",
               "cancelLabel": "Leave it off",
               "onConfirm": [
@@ -2034,7 +2096,7 @@
               ]
             }
           ],
-          "observations": "Jo's kit bag on its hook: a courier's hi-vis and the signed authorisation letter. Take them and they go into your kit."
+          "observations": "Jo's kit bag on its hook: a courier's hi-vis and the signed authorisation letter. Take them: the hi-vis goes into your kit and the letter into your Notepad."
         },
         {
           "type": "leather_sofa",
@@ -2062,8 +2124,7 @@
           "position": {
             "x": 2.46875,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         },
         {
           "type": "pc",

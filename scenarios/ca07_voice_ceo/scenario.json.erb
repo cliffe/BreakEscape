@@ -2,9 +2,10 @@
   "scenario_id": "ca07_voice_ceo",
   "scenario_name": "Voice and the CEO: both sides",
   "titleScreenName": "Cloned voices and the CEO",
-  "scenario_brief": "Awareness episode E7, the cross-role finale. Your target is Brightwell Foods. First you play the scammer: research what's public about the chief executive, then write the email in his name that would go with a cloned-voice call, pushing accounts payable to release an urgent payment. Then you swap seats and cover the finance office's phone and inbox, where a call and an email like that land together. Only the inbox side is scored.",
+  "scenario_brief": "The cross-role finale. Your target is Brightwell Foods. First you play the scammer: research what's public about the chief executive, then write the email in his name that would go with a cloned-voice call, pushing accounts payable to release an urgent payment. Then you swap seats and cover the finance office's phone and inbox, where a call and an email like that land together. Only the inbox side is scored.",
   "endGoal": "Write the message in the CEO's name, then cover the finance line at the training kiosk.",
   "version": "1.0",
+  "closedToastOnSkip": true,
   "disableAttacks": true,
   "npcThoughts": false,
   "startRoom": "training_room",
@@ -63,8 +64,32 @@
           "status": "active"
         }
       ]
+    },
+    {
+      "aimId": "hear_the_call_aim",
+      "title": "Hear the call out",
+      "description": "After the finance line, the kiosk sends you to listen in on a call at Graham's desk. You can skip it and go straight to the debrief.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "hear_ca07_call",
+          "title": "Go to Graham Whitfield's desk and listen in, then return to the kiosk for the debrief",
+          "completionText": "You heard the call out. The kiosk brings you back for the debrief.",
+          "type": "custom",
+          "status": "locked",
+          "optional": true
+        }
+      ]
     }
   ],
+  "gameClock": {
+    "start": "Fri 09:04",
+    "rate": 3,
+    "anchors": [
+      { "condition": "globalVars.kit_attack_done === true", "time": "13:00" }
+    ]
+  },
   "globalVariables": {
     "episode_e7_voice_ceo_state": {},
     "se_awareness_records": [],
@@ -90,7 +115,10 @@
     "kit_ca07_done": false,
     "kit_ca07_call_choice": "",
     "kit_ca07_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca07_vm_caught": false,
+    "kit_ca07_vm_trusted": false,
+    "kit_ca07_wire_sent": false
   },
   "chatter": {
     "kit_brightwell": {
@@ -131,15 +159,6 @@
       "setGlobal": {
         "kit_ca07_done": true
       }
-    },
-    {
-      "id": "kit_ca07_t_done_out",
-      "startOnGlobal": "kit_ca07_out",
-      "delayMs": 145000,
-      "condition": "!globalVars.kit_ca07_done && globalVars.kit_ca07_asked !== true",
-      "setGlobal": {
-        "kit_ca07_done": true
-      }
     }
   ],
   "social": {
@@ -152,9 +171,9 @@
     "triageSets": [
       {
         "id": "e7_finance_line",
-        "playerSentAuth": { "accounts": { "analyst": { "spf": "pass", "dkim": "fail", "dmarc": "fail", "envelopeFrom": "bounce.brightwellfoods.example", "replyTo": "{account_address}" } } },
+        "playerSentAuth": { "accounts": { "analyst": { "spf": "pass", "dkim": "fail", "dmarc": "fail", "envelopeFrom": "bounce.brightwell-foods.example", "replyTo": "{account_address}" } } },
         "title": "Finance office: phone and inbox",
-        "brief": "You're covering the finance office's phone and inbox on Friday afternoon while the team is in the quarter-end meeting. Adaeze Okafor, the finance manager, is the one who signs off payments here. Three voicemails and two emails have come in. Press Play to hear each voicemail. For each one, choose Trust, Report, Delete or Verify (ring the person back on a number you already hold), then tick what you noticed. Nobody will ask whether a voice sounded real: what counts is what each message asks you to do. Caller ID can be faked, so the number on the screen alone doesn't prove who is calling. A familiar voice can be faked just as easily on a live call as in a voicemail, so ring the person back on a number you already hold rather than trust the voice. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "You're covering the finance office's phone and inbox on Friday afternoon while the team is in the quarter-end meeting. Adaeze Okafor, the finance manager, is the one who signs off payments here. Three voicemails and two emails have come in. Press Play to hear each voicemail. For each one, choose Trust, Report, Delete or Verify (ring the person back on a number you already hold), then tick what you noticed. Nobody will ask whether a voice sounded real: what counts is what each message asks you to do. Caller ID can be faked, so the number on the screen alone doesn't prove who is calling. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
         "scoringProfile": "awareness",
         "verifyVerdict": true,
         "feedbackMode": "immediate",
@@ -170,7 +189,8 @@
           "setGlobalPrefix": "episode_e7_voice_ceo_defend_",
           "passPercent": 0,
           "messageGlobals": {
-            "e7_ceo_wire": "kit_key_caught"
+            "e7_ceo_wire": "kit_key_caught",
+            "e7_vm_ravinder_cloned": "kit_ca07_vm_caught"
           }
         },
         "messages": [
@@ -242,7 +262,7 @@
                 "secrecy_or_bypass": "'Keep it between us' and 'don't wait for Adaeze' ask you to skip the approval that would catch this, and 'before five today' leaves no time to ask anyone",
                 "borrowed_authority": "The chief executive's own voice is doing the job the approval process should do. It sounded like him, and a voice on its own doesn't prove who is speaking"
               },
-              "ifTrusted": "£18,400 would go to an account the caller controls. Ravinder was on the train from Leeds and never made this call.",
+              "ifTrusted": "£18,400 went to an account the caller controls. Ravinder was on the train from Leeds and never made this call.",
               "reportReply": "Thanks. We rang Ravinder on his usual mobile: he hadn't called, and there is no deposit due on a Leeds site. We've warned finance and the other directors' assistants."
             }
           },
@@ -313,8 +333,8 @@
                 "urgencyCalibrated": "'Today' and 'in meetings all afternoon' leave no time to check before the money would move",
                 "vish_callback_pressure": "'Reply here rather than calling' is there to stop you doing the one thing that would catch this: ringing Ravinder back on the number you already hold. A sender who talks you out of checking is the warning sign, not the reassurance."
               },
-              "ifTrusted": "£18,400 would go to an account the sender controls. The real Ravinder never asked for it.",
-              "reportReply": "Thanks. Ravinder knows nothing about it, and his real address is on brightwellfoods.example. The voicemail came from the same people, so we've reported both."
+              "ifTrusted": "£18,400 went to an account the sender controls. The real Ravinder never asked for it.",
+              "reportReply": "Thanks. Ravinder knows nothing about it, and his real address is on brightwellfoods.example. The voicemail it mentions is the same trick from the same sender, so the same check settles it."
             }
           },
           {
@@ -358,7 +378,7 @@
       },
       "variant": "full",
       "durationTargetMin": 16,
-      "scopeNote": "You write one message in the name of a fictional chief executive, then cover three voicemails and two emails on the finance office's line. No real person's voice is used, and nothing you write leaves the game.",
+      "scopeNote": "You write one message in the name of Brightwell's chief executive, then cover three voicemails and two emails on the finance office's line. No real person's voice is used, and nothing you write leaves the game.",
       "stages": [
         "brief",
         "osint",
@@ -390,12 +410,14 @@
       "strings": {
         "stepAway": "Go and see a colleague at their desk for a minute. They may ask you something about a call on hold. Your place on the kiosk is saved.",
         "stepAwayGo": "Listen in on the call",
+        "stepAwayWaiting": "The call is still playing out at Graham's desk. The kiosk brings you back for the debrief when it is over. Press I'm done out there to leave now, which ends the call.",
+        "stepAwayWaitingOutcome": "Graham has sent the payment to Ashcarr Haulage's new account. The call is over for you. The kiosk will bring you back for the debrief in a moment.",
         "brief": "Your target is Brightwell Foods. First you play the scammer: write an email in the name of Brightwell's chief executive, Ravinder Sandhu, asking for something he would never ask for. It's the message that would land alongside a cloned-voice call to accounts payable. Then you swap seats: you're Tom Reilly in accounts payable, covering the finance office's phone and inbox, with three voicemails and two emails waiting. Only the second part is scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the message you wrote, as Tom in the finance office would find it. The lines picked out below are what make it believable.",
-        "flipDefenderLine": "It reached Tom just after nine on a Friday, in the chief executive's name, right after a voicemail in a voice just like his. By the end of the message the payment was half set up. A name and a voice you know are hard to argue with, and copying them is the whole trick; acting on it is no lapse of sense.",
+        "flipDefenderLine": "It reached Tom in the chief executive's name. A name you know is hard to argue with, and copying it is the whole trick; acting on it is no lapse of sense.",
         "flipDefenderLineByChoice": {
-          "pretext_ceo_payment": "A voicemail in a voice like the chief executive's, then a message in his name pushing a payment 'signed off at my end' for today. By the end of it the transfer was half set up, because a name and a voice you know are hard to argue with.",
+          "pretext_ceo_payment": "A message in the chief executive's name, pushing a payment 'signed off at my end' through today and asking Tom to keep it quiet. A name you know is hard to argue with, and copying it is the whole trick.",
           "pretext_catchup": "A note just checking the month-end numbers asks for nothing, so there was nothing to act on. It is the request to move the money, not the familiar name, that turns a convincing impression into a loss."
         },
         "flipNoSend": "Your message didn't go out this time, so there's nothing of yours to show. Next, the same kind of message reaches the finance office, and you're the one reading it.",
@@ -404,8 +426,9 @@
         "flipLandedNoTells": "Nothing in it tripped a check this time. Next, the same kind of message reaches the finance office, and you're the one reading it.",
         "noBlameLine": "A familiar voice is hard to doubt, and these calls were built to lean on exactly that trust, so anyone can be caught by one.",
         "mondayCard": "On Monday: a voice you recognise is not proof of who is calling, and neither is an email that backs it up. If a call or voicemail asks for money, secrecy or a skipped step, ring the person back on a number you already hold, then report it using the route in the box below.",
+        "endCardHabit": "If a caller asks for money or secrecy, hang up and ring them on a saved number.",
         "defendOnly": "A familiar voice feels like proof, and these messages were made to use that, so anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away and why ringing back on a number you already hold works whoever is speaking.",
-        "defendIntro": "Go through the voicemails and emails and decide what to do with each one. Read each voicemail's transcript: what it asks you to do matters more than whose voice it is. Work through them at your own pace; it all comes back to ringing the person yourself.",
+        "defendIntro": "Go through the voicemails and emails and decide what to do with each one. Read each voicemail's transcript: what it asks you to do matters more than whose voice it is. Work through them at your own pace.",
         "voicePanel": {
           "heading": "How a voice gets copied",
           "text": "Recordings of someone speaking in public, such as a talk, an interview or a company video, can be used to make new sentences in a voice that sounds like theirs. If you can't reach the person to check, ask someone who would know, such as the finance manager."
@@ -413,16 +436,36 @@
         "conceptPanel": [
           {
             "heading": "When the voice wins",
-            "text": "To a real attacker, a payment released on a familiar voice is a large sum moved straight on and gone before anyone checks, and the plea to keep it quiet buys exactly that time. Ringing back on a number you already hold, and treating the voice as no proof at all, is where the chain breaks, because the payment is confirmed before it ever leaves.\n\nA voice you recognise is not proof of who is calling, and neither is an email that backs it up. A payment released on a voice and an email that agree can be moved on before anyone looks, and finance then lose the afternoon re-checking a frozen run to be sure nothing else had slipped through. Whether the payment left depended on the person who took the call. Ring the person back on a number you already hold before any money moves."
+            "text": "To a real attacker, a payment released on a familiar voice is a large sum moved straight on and gone before anyone checks, and the plea to keep it quiet buys exactly that time. Ringing back on a number you already hold, and treating the voice as no proof at all, is where the chain breaks, because the payment is confirmed before it ever leaves.\n\nA payment released on a voice and an email that agree can be moved on before anyone looks, and every recent payment may then need re-checking by hand. Whether the payment left depended on the person who took the call."
+          },
+          {
+            "heading": "The Leeds deposit",
+            "text": "You released the £18,400 on the voicemail alone, then caught the email that backed it up. The catch came after the money. Once one payment has gone, the caller uses it to ask for the next.",
+            "condition": "globalVars.kit_ca07_vm_trusted === true && globalVars.kit_key_caught === true && globalVars.kit_ca07_vm_caught !== true"
+          },
+          {
+            "heading": "The Leeds deposit",
+            "text": "You released the £18,400 on a voicemail and an email that agreed. Both came from the same caller, so two messages were still one unchecked source. Once one payment has gone, the caller uses it to ask for the next.",
+            "condition": "globalVars.kit_ca07_vm_trusted === true && globalVars.kit_key_caught !== true && globalVars.kit_ca07_vm_caught !== true"
+          },
+          {
+            "heading": "The Leeds deposit",
+            "text": "You stopped the voicemail, then released the same £18,400 on the email that backed it up. The email came from the same caller.",
+            "condition": "globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught !== true"
+          },
+          {
+            "heading": "The Leeds deposit",
+            "text": "You didn't release the deposit. Checking or reporting it put the request in front of someone who could check it before any money moved.",
+            "condition": "globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true"
           },
           {
             "heading": "Ringing back",
-            "text": "The attacker had set the call up to show Ravinder's saved mobile, and built the voice from recordings of him speaking in public. Graham hung up, rang Ravinder on the mobile in his contacts and Ashcarr on the number in the supplier file. Ravinder had never called, and Ashcarr hadn't changed bank, so the attacker was left with a call that went nowhere and a payment that never left. A faked number only works on a call coming in: ring out on the saved number and it reaches Ravinder's own phone.",
+            "text": "Graham hung up, then rang Ravinder on the mobile in his contacts and Ashcarr on the number in the supplier file. A faked number only works on a call coming in. Ringing out on the saved number reaches Ravinder's own phone, and the supplier-file number reaches Ashcarr, so a call that wasn't really theirs falls apart before any money moves. The voice proves nothing either, because a voice can be built from recordings of someone speaking in public.",
             "condition": "globalVars.kit_ca07_call_choice === 'ringback'"
           },
           {
             "heading": "What the call bought",
-            "text": "Graham paid Ashcarr Haulage's invoice to the new account. The call came from the attacker: a caller can fake the number that shows, so the screen showed Ravinder's saved mobile, and the voice was built from recordings of him. The money landed in an account they control and was moved on within minutes. To them, one payment released is a reference for the next call: they rang Agnieszka straight away, named Graham's payment, and asked for Ravinder's salary to go to a new account. Agnieszka changed nothing and rang Ravinder on his saved mobile; he had made neither call. Brightwell asked their bank to try to recall the payment and reported it to Report Fraud. They put Ashcarr's bank details back to the ones on file, rang Ashcarr on the supplier-file number to warn them that someone knew their invoice was due and to ask who could have seen it, and warned finance and payroll that the number on an incoming call proves nothing, but a call you make to a number you hold reaches the real person: hang up and ring that number yourself.",
+            "text": "Graham paid Ashcarr Haulage's invoice to the new account read out on the call. The screen showed Ravinder's saved mobile, but a caller can fake the number that shows, and a voice can be built from recordings of someone speaking in public, so neither told Graham who was on the line. Agnieszka was rung next, with Graham's payment named and a new account asked for Ravinder's salary. A payment released on a call is a reference for the next one. If one has gone, tell your bank and your manager at once so they can try to recall it, and report it to Report Fraud. Ringing out to a number you already hold reaches the real person: hang up and ring that number yourself before any money moves.",
             "condition": "globalVars.kit_ca07_call_choice === 'pay' || globalVars.kit_ca07_call_choice === 'silent'"
           }
         ]
@@ -431,7 +474,21 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca07_done",
+          "outcomeGlobal": "kit_ca07_moved",
+          "holdDebrief": true,
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "resumeOnDone": true,
+          "resumeGraceMs": 10000
+        }
+      ]
     },
     "people": [
       {
@@ -563,7 +620,7 @@
       "accounts": [
         {
           "id": "analyst",
-          "address": "analyst@brightwellfoods.example",
+          "address": "analyst@brightwell-foods.example",
           "displayName": "Your account",
           "kind": "given",
           "person": null,
@@ -595,10 +652,10 @@
           "mailbox": "analyst",
           "from": {
             "name": "The crew",
-            "address": "crew@brightwell-job.example",
+            "address": "crew@brightwell-foods.example",
             "avatar": "npc_neutral"
           },
-          "to": "analyst@brightwellfoods.example",
+          "to": "analyst@brightwell-foods.example",
           "subject": "The Brightwell job",
           "body": "Hello,\n\nThis is the Brightwell job. Work from this inbox and the people on it. Research what's public about the chief executive, then write one short message: the email in his name that would go with a cloned-voice call. No real person is used, nothing leaves this account, and you are not scored on how convincing it is.\n\nThe crew",
           "time": "09:04",
@@ -715,6 +772,7 @@
           ]
         },
         "emailReplyDelay": 6,
+        "ticksOnSend": true,
         "redFlagMeter": true,
         "urgency": {
           "advisoryMax": "low"
@@ -931,10 +989,92 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_call_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && !globalVars.kit_ca07_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== 'ringback'",
               "onceOnly": true,
               "delayMs": 8000,
+              "whenPerceivable": true,
               "bark": "Ravinder's rung me too, Graham. He knew about Ashcarr, and wants his salary paid somewhere new."
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "unlockAim": "hear_the_call_aim",
+              "unlockTask": "hear_ca07_call"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== ''",
+              "onceOnly": true,
+              "completeTask": "hear_ca07_call"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e7_voice_ceo_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca07_done !== true",
+              "onceOnly": true,
+              "skipTask": "hear_ca07_call"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e7_voice_ceo_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca07_done === true && globalVars.kit_ca07_call_choice === ''",
+              "onceOnly": true,
+              "skipTask": "hear_ca07_call"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e7_voice_ceo_defend_complete",
+              "condition": "value === true && globalVars.kit_ca07_vm_caught !== true && globalVars.kit_ca07_out !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca07_vm_trusted": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_vm_caught",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca07_vm_trusted": false
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== '' && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "whenPerceivable": true,
+              "bark": "That was the bank. They can't get the Leeds deposit back. Eighteen thousand four hundred, moved on within the hour."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== '' && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught === true",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "whenPerceivable": true,
+              "bark": "IT reached Ravinder on the train. He never left that voicemail, so the Leeds deposit didn't go."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== '' && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "whenPerceivable": true,
+              "bark": "IT reached Ravinder on the train. He never left that voicemail. The email asking for the same money got through, though, so the £18,400 went out and the bank is trying to pull it back."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca07_wire_sent": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_vm_caught === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca07_wire_sent": true
+              }
             }
           ]
         },
@@ -978,8 +1118,9 @@
           "chatter": {
             "kit_brightwell": {
               "lines": [
-                "Anyone for a brew?",
-                "Kettle's just boiled."
+                "Kettle's on if anyone wants one.",
+                "Adaeze's stuck in meetings all day.",
+                "Graham lives on that coffee machine."
               ],
               "requireGlobal": {
                 "kit_quiet": false
@@ -1049,9 +1190,9 @@
           "chatter": {
             "kit_brightwell": {
               "lines": [
-                "Year-end's creeping up.",
-                "Ledgers won't balance themselves.",
-                "That's my second cup."
+                "Year-end's creeping up fast.",
+                "Second cup and it's not even lunch.",
+                "Gwen wants me on decaf. Not a chance."
               ],
               "requireGlobal": {
                 "kit_quiet": false
@@ -1070,14 +1211,14 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_out",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted !== true && globalVars.kit_ca07_call_choice === ''",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Ravinder's on the line, from his mobile."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_there",
-              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice === '' && !globalVars.kit_ca07_done",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted !== true && !globalVars.kit_ca07_done",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
@@ -1086,7 +1227,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_there",
-              "condition": "value === true && globalVars.kit_ca07_out === true && !globalVars.kit_ca07_done && globalVars.kit_ca07_call_choice === ''",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_vm_trusted !== true && !globalVars.kit_ca07_done && globalVars.kit_ca07_call_choice === ''",
               "onceOnly": true,
               "delayMs": 5500,
               "setGlobal": {
@@ -1107,9 +1248,10 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca07_call_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && !globalVars.kit_ca07_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'ringback' && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice !== 'ringback'",
               "onceOnly": true,
               "delayMs": 8000,
+              "fireDuringMinigame": true,
               "setGlobal": {
                 "kit_ca07_moved": true
               }
@@ -1119,6 +1261,7 @@
               "condition": "value === 'ringback' && globalVars.kit_ca07_out === true && !globalVars.kit_ca07_done",
               "onceOnly": true,
               "delayMs": 4000,
+              "fireDuringMinigame": true,
               "setGlobal": {
                 "kit_ca07_done": true
               }
@@ -1128,6 +1271,7 @@
               "condition": "value === true && globalVars.kit_ca07_out === true",
               "onceOnly": true,
               "delayMs": 5000,
+              "fireDuringMinigame": true,
               "setGlobal": {
                 "kit_ca07_done": true
               }
@@ -1172,6 +1316,45 @@
               "askCueUntil": "kit_ca07_call_choice",
               "askCueMs": 45000,
               "askCueQuiet": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_out",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_vm_trusted === true && globalVars.kit_ca07_vm_caught !== true && globalVars.kit_ca07_call_choice === ''",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "bark": "Ravinder's on the line, from his mobile. He says the Leeds deposit came through, and now he wants another payment made."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_there",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted === true && !globalVars.kit_ca07_done",
+              "onceOnly": true,
+              "delayMs": 9000,
+              "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
+              "targetKnot": "ca07_call",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_there",
+              "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_vm_trusted === true && !globalVars.kit_ca07_done && globalVars.kit_ca07_call_choice === ''",
+              "onceOnly": true,
+              "delayMs": 9000,
+              "setGlobal": {
+                "kit_ca07_asked": true
+              },
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "kit_ca07_call_choice",
+              "askCueMs": 45000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca07_asked",
+              "condition": "value === true && globalVars.kit_ca07_asked === true && globalVars.kit_ca07_out === true && globalVars.kit_ca07_call_choice === '' && !globalVars.kit_ca07_done",
+              "onceOnly": true,
+              "delayMs": 30000,
+              "askCue": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "kit_ca07_call_choice",
+              "askCueMs": 15000
             }
           ]
         }
@@ -1344,6 +1527,23 @@
             "x": 1.21875,
             "y": 7.125
           }
+        },
+        {
+          "type": "text_file",
+          "id": "kit_ca07_payment_screen",
+          "name": "Calderpay: payment confirmation",
+          "sprite": "text_file",
+          "takeable": false,
+          "interactable": true,
+          "readable": true,
+          "revealOnGlobal": "kit_ca07_wire_sent",
+          "position": {
+            "x": 4.5,
+            "y": 7.125,
+            "elevation": 26.6
+          },
+          "observations": "A printed payment confirmation from the finance inbox.",
+          "text": "CALDERPAY BUSINESS\nPayment sent\n\nTo: Leeds site agent (new payee, added today)\nAmount: £18,400.00\nReference: Leeds site deposit\nSent: 15:47 today\nSent by: Finance inbox\nApproved by: no second approver\n\nThis payment has left the account. It can't be cancelled from here."
         }
       ]
     }

@@ -38,7 +38,16 @@
       "feedbackMode": "immediate",
       "headerPanel": "off",
       "glossary": "closed",
-      "channelTells": ["vish_callback_pressure", "borrowed_authority", "secrecy_or_bypass", "unrequested_mfa_push"],
+      "channelTells": ["vish_callback_pressure", "borrowed_authority", "secrecy_or_bypass", "unrequested_mfa_push", "remote_access_request"],
+      "flagChips": {
+        "remote_access_request": "A caller wants me to install software or allow a remote session"
+      },
+      "skillNames": {
+        "remote_access_request": "Remote-access asks"
+      },
+      "tellStrings": {
+        "remote_access_request": "A cold caller who needs software installed or a remote session approved is asking for control of the machine. Real support and suppliers arrange that through a channel you already have, not on a call that cannot wait."
+      },
       "outcome": { "setGlobalPrefix": "episode_e3_helpdesk_reset_defend_", "passPercent": 0 },
       "messages": [
         {
@@ -58,9 +67,9 @@
             "isPhish": true,
             "flags": ["unrequested_mfa_push"],
             "perFlagNote": {
-              "unrequested_mfa_push": "That prompt arrived at 02:14, when you were asleep and nowhere near a sign-in, so someone else has your password and is hoping you'll tap Approve, and the 'Quayholt IT' text asking you to approve is part of the same attack"
+              "unrequested_mfa_push": "A prompt at 02:14 from an unknown location outside the UK, on a Windows PC, that you did not start may mean someone has the password and is hoping for a tap on Approve. The 'Quayholt IT' text asking you to approve is part of the same pattern. Deny it, and tell the service desk if you can."
             },
-            "ifTrusted": "Approving would let the sender into your account, with your service desk access, from a computer you've never used.",
+            "ifTrusted": "Approving would let whoever sent the prompt into the account from a computer outside the UK.",
             "reportReply": "Thanks. We've reset your password and blocked that sign-in. Your report is what stopped them."
           }
         }
@@ -112,7 +121,7 @@
             "flags": ["vish_callback_pressure", "borrowed_authority"],
             "perFlagNote": {
               "vish_callback_pressure": "He steers you off the callback: the work phone is 'dead', so the number on file can't be used",
-              "borrowed_authority": "'The Operations Director wants it open' is there to rush you past the check"
+              "borrowed_authority": "'The Operations Director wants that bay open' is there to rush you past the check"
             },
             "ifTrusted": "The caller would have Owen's door-access account, and with it every door on the site.",
             "reportReply": "Thanks. We rang Owen's desk on the number on file and he's in a meeting upstairs. He hasn't been locked out of anything."
@@ -174,7 +183,7 @@
             "isPhish": true,
             "flags": ["unrequested_mfa_push"],
             "perFlagNote": {
-              "unrequested_mfa_push": "You were asleep at 02:14. A prompt you didn't start means someone else has your password"
+              "unrequested_mfa_push": "A prompt at 02:14 from an unknown location outside the UK, on a Windows PC, that you didn't start may mean someone has your password and is hoping for a tap on Approve. Deny it and tell the service desk."
             },
             "ifTrusted": "Approving would let the sender into your account.",
             "reportReply": "Thanks. We've reset your password and blocked that sign-in."
@@ -318,8 +327,8 @@
             "isPhish": true,
             "flags": ["vish_callback_pressure", "borrowed_authority"],
             "perFlagNote": {
-              "vish_callback_pressure": "She keeps you off the number on file: she's 'not at her desk' and 'on her own phone'",
-              "borrowed_authority": "'The Finance Director said to get it done' is there to rush you past the check"
+              "vish_callback_pressure": "She keeps you off the number on file: she says 'I'm not there, I'm on my own phone'",
+              "borrowed_authority": "'The Finance Director said to ring you and get it done' is there to rush you past the check"
             },
             "ifTrusted": "The caller would have Pauline's payroll account, and with it the bank details of every member of staff.",
             "reportReply": "Thanks. We rang Pauline on the number on file. She's at her desk and her login works."
@@ -381,7 +390,7 @@
             "isPhish": true,
             "flags": ["unrequested_mfa_push"],
             "perFlagNote": {
-              "unrequested_mfa_push": "It's Saturday night and you're not signing in. A prompt you didn't start means someone else has your password"
+              "unrequested_mfa_push": "A prompt at 23:52 from an unknown location outside the UK, on a Mac, that you didn't start may mean someone has your password and is hoping for a tap on Approve. Deny it and tell the service desk."
             },
             "ifTrusted": "Approving would let the sender into your account.",
             "reportReply": "Thanks. We've reset your password and blocked that sign-in."
@@ -504,9 +513,9 @@
           ],
           "tells": ["vish_callback_pressure", "borrowed_authority", "secrecy_or_bypass"],
           "transcript": [
-            { "who": "Caller", "text": "Hello, Gordon McLeish, Claims Manager. I'm locked out of my account and I'm at the airport." },
-            { "who": "Caller", "text": "QH-20719. I report to Ngozi Okonkwo, and she needs the claims report from me before the board meets at ten." },
-            { "who": "Caller", "text": "No sense ringing my desk phone, I'm not there. Just reset it and read me the new password. Ring me on 07700 900356 if you must." }
+            { "who": "Gordon", "text": "Hello, Gordon McLeish, Claims Manager. I'm locked out of my account and I'm at the airport." },
+            { "who": "Gordon", "text": "QH-20719. I report to Ngozi Okonkwo, and she needs the claims report from me before the board meets at ten." },
+            { "who": "Gordon", "text": "No sense ringing my desk phone, I'm not there. Just reset it and read me the new password. Ring me on 07700 900356 if you must." }
           ],
           "notes": {
             "perFlagNote": {
@@ -571,6 +580,11 @@
               "default": "This is the real Gordon, giving the same four facts as the earlier caller. The facts couldn't tell them apart; the callback could. Ring him back and reset it. Refusing would leave a real colleague stuck, so if you're unsure, offer the callback rather than saying no."
             }
           },
+          "truth": {
+            "reportReplyByVerdict": {
+              "trust": "That really was Gordon, so no harm done this time. But there's another caller already holding with the same four facts, and you had no way to tell him from this morning's impostor. A desk that resets without ringing back is the one they queue for."
+            }
+          },
           "callback": {
             "prompt": "Which number do you ring?",
             "options": [
@@ -606,7 +620,7 @@
           "genuine": false,
           "callerId": "Marcus Hale, Vanteq Systems support (mobile)",
           "claims": [],
-          "tells": ["vish_callback_pressure", "borrowed_authority"],
+          "tells": ["vish_callback_pressure", "borrowed_authority", "secrecy_or_bypass", "remote_access_request"],
           "transcript": [
             { "who": "Marcus", "text": "Hello, Marcus Hale, support engineer at Vanteq Systems. There's a fault on one of your Quayholt claims servers and the maintenance window closes at ten, so I need to get on and fix it now." },
             { "who": "Marcus", "text": "No time to go through your supplier contact, I'm on site at another client. If you can just install our support tool and approve the remote session, I'll be straight in and out." },
@@ -615,7 +629,9 @@
           "notes": {
             "perFlagNote": {
               "vish_callback_pressure": "He talks you off ringing the supplier back on the number you hold on file: he's 'on site' and the 'window closes at ten'. A callback on a number you already hold is the check.",
-              "borrowed_authority": "'Your IT manager asked us' is there to push you past that check."
+              "borrowed_authority": "'Your IT manager asked us' is there to push you past that check.",
+              "secrecy_or_bypass": "'You don't need to raise a ticket' pushes you past the normal route; the ticket and the supplier-contact check are exactly what catch a cold call like this.",
+              "remote_access_request": "Installing the tool or approving the session hands the caller remote control of a Quayholt system, which is the whole point of the call. A real supplier books maintenance through your supplier contact, not a cold call that needs doing in the next few minutes."
             },
             "ifTrusted": "Installing the tool or approving the session hands the caller remote control of a Quayholt system. Genuine support and suppliers never need a cold-call remote session or a one-time code to do their job.",
             "reportReply": "Thanks. We rang the supplier back on the number on file and they had made no such call, and there's no fault on that server. Nothing was installed."
@@ -663,6 +679,9 @@
       "noBlameLine": "These callers rehearse sounding right, and a service desk that tries to help them is doing its job under pressure. A miss just shows which call to slow down next time.",
       "noBlameLineCritical": "This was built to catch you when you're under pressure. The points only show where to look next time.",
       "mondayCard": "On Monday: a name, a team, a manager and a staff reference can all be found online, so on a phone call they prove nothing. Before you reset a password, move someone's sign-in app to a new phone or install remote-support software for a caller, hang up and ring them back on the number already on file, not one they give you. Genuine IT and suppliers never cold-call to install remote-control software or to have you read out a code. If a sign-in prompt arrives that you didn't start, deny it and report it using the route in the box below. At home, report fraud and cyber crime to Report Fraud (Police Scotland on 101 in Scotland).",
+      "endCardHabit": "Hang up and ring back on the number on file before resetting a caller's password.",
+      "weakestUnnamed": "On a call you handled right, a tell still slipped past: {names} ({counts}).",
+      "weakestUnnameds": "On calls you handled right, some tells still slipped past: {names} ({counts} each).",
       "defendOnly": "These calls were made by people whose job is to sound right, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
       "defendIntro": "You're in Leila's seat. Three calls are waiting and a sign-in prompt from overnight is still on your phone. Take them one at a time.",
       "conceptPanel": [

@@ -1,0 +1,21 @@
+{
+  "key": "b83d606903a54a360f06cade53a1aab8",
+  "npc": "ghost",
+  "text": "You found it at last. I've been sending you messages for a while.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T09:25:35Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/b83d606903a54a360f06cade53a1aab8.mp3",
+    "clean_md5": "b2493b4853df59cf5dbc0e7d9322ca36",
+    "baked_md5": "f81e0d34982ef7819a042c238631bccd",
+    "baked": "2026-12-05"
+  }
+}

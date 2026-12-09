@@ -1,5 +1,5 @@
 // t11_red_drop_run: beats 1, 7, 8, 9, 10 of the ca15 r3 trailer, one continuous run. After the four everyday picks (off camera) the kiosk shows the
-// "One from the red-team kit" panel; the take presses Look up, Nilesh gives the stick (line 87: "Leave it next door, somewhere people stop. Then watch
+// "One from the red-team kit" panel; the take presses "Drop the stick", Nilesh gives the stick (line 87: "Leave it next door, somewhere people stop. Then watch
 // who picks it up."), the learner picks "On it.", walks through the east door into the Tarrowby open-plan, drops the stick by the kettle where Joanne and
 // Niamh are using it, and watches Joanne find it (hook bark), carry it to her desk, say her line and plug it in. The session note toast arrives; the
 // learner then goes back to the kiosk.
@@ -73,7 +73,7 @@ export default async (page, bridge, mark) => {
   await page.evaluate(() => { const s = document.createElement('style'); s.id = 'be-t11-hide-choices'; s.textContent = '.person-chat-choices-container{visibility:hidden !important}'; document.head.appendChild(s); });
   await sleep(1500);
   mark('lookup'); await pressSel(page, '.epr-look-up');
-  const l87 = await vw.waitForLine(/Leave it next door/i, 60000);
+  const l87 = await vw.waitForLine(/Leave it (in the open-plan office )?next door/i, 60000);
   if (!l87) throw new Error('line 87 never voiced; heard: ' + JSON.stringify(vw.lines.map(x => x.text)));
   mark('line87_start', { text: l87.text }, l87.start); mark('line87_end', { durMs: l87.durMs }, l87.end);
   await sleep(Math.max(0, l87.end + 2000 - Date.now()));

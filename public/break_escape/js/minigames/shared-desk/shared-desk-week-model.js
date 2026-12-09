@@ -23,7 +23,7 @@
 //     finds:  [{ id, ask, shown, near?, test }]
 //               test: { kind: 'oneSlip' } | { kind: 'bothStopped', held: N }
 //                   | { kind: 'visitThrough', visit: id, slips: N }
-//     minRuns?: 2
+//     minRuns?: 1                            Runs before Carry on shows (default 1: any completed Run)
 //     points?: [string]                      the honest points shown after a Run
 //   }
 // Every string is shown with textContent by the scene. Ticks, runs and the strip live in the scene only;
@@ -40,7 +40,7 @@ export const DEFAULT_WEEK_TEXT = Object.freeze({
     runLabel: 'Run the lunchtimes',
     runHint: 'Set all five calls to run.',
     carryLabel: 'Carry on',
-    carryHint: 'Change a call and run again to carry on.',
+    carryHint: 'Both visitors were stopped. Want to see what one slip changes? Change a call and run again, or carry on.',
     repliesLabel: 'At the desk',
     visitsLabel: 'Two lunchtimes',
     findsLabel: 'Three things to find out',
@@ -125,7 +125,7 @@ export function cleanWeekConfig(raw) {
     const text = {};
     for (const k of Object.keys(DEFAULT_WEEK_TEXT)) text[k] = isStr(raw[k]) ? raw[k] : DEFAULT_WEEK_TEXT[k];
     const points = (Array.isArray(raw.points) ? raw.points : []).filter(isStr);
-    const minRuns = Number.isInteger(raw.minRuns) && raw.minRuns >= 1 ? raw.minRuns : 2;
+    const minRuns = Number.isInteger(raw.minRuns) && raw.minRuns >= 1 ? raw.minRuns : 1;
     return { text, week, visits, finds, points, minRuns };
 }
 
@@ -307,10 +307,27 @@ function earliestCall(cfg, layer) {
     return c ? { id: c.id, day: c.day, name: c.name } : null;
 }
 
-/** Carry on shows only after `minRuns` Runs, the latest on a strip whose held calls differ from the first Run's. */
+/**
+ * Carry on shows after `minRuns` Runs (default 1), whatever was held: seeing what a slip does is an
+ * invitation (see `offerComparison`), never a gate. The first Run stays the one the debrief records.
+ */
 export function canCarryOn(state) {
-    if (state.runs.length < state.cfg.minRuns) return false;
-    return state.runs.slice(1).some((r) => r.key !== state.runs[0].key);
+    return state.runs.length >= state.cfg.minRuns;
+}
+
+/** True when the latest Run held all five calls and stopped every visit: the learner is invited to try a slip. */
+export function offerComparison(state) {
+    const last = state.last;
+    return !!last && last.slips === 0 && last.visits.length > 0 && last.visits.every((v) => !v.through);
+}
+
+/** The carry hint, worded for the number of visits ("Both visitors" only fits two). */
+export function carryHintFor(state) {
+    const hint = state.cfg.text.carryHint;
+    const n = state.last ? state.last.visits.length : state.cfg.visits.length;
+    if (n === 2 || !hint.startsWith('Both visitors were')) return hint;
+    const lead = n === 1 ? 'The visitor was' : `All ${n} visitors were`;
+    return lead + hint.slice('Both visitors were'.length);
 }
 
 /** The result a closed week reports: finished only when Carry on was pressed. */

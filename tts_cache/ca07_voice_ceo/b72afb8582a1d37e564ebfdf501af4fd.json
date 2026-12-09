@@ -1,0 +1,13 @@
+{
+  "key": "b72afb8582a1d37e564ebfdf501af4fd",
+  "npc": "agnieszka_duda",
+  "text": "IT reached Ravinder on the train. He never left that voicemail. The email asking for the same money got through, though, so the £18,400 went out and the bank is trying to pull it back.",
+  "voice": "Callirrhoe",
+  "style": "Brightwell's part-time payroll officer, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca07_voice_ceo",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T10:25:56Z"
+}

@@ -27,6 +27,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -35,7 +36,7 @@ const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toStr
 globalThis.window = { gameState: { globalVariables: {} } };
 globalThis.document = { querySelector: () => null };
 
-const { ObjectivesManager } = await import(dataUrl(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8')));
+const { ObjectivesManager } = await import(dataUrl(shimAim(readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8'))));
 
 function dispatcher() {
     const emitted = [];
@@ -96,6 +97,7 @@ function harness(responses, { scn = scenario(), syncReject = false } = {}) {
         return { status: 200, ok: true, json: async () => r };
     };
     const m = new ObjectivesManager(disp);
+    m._retryDelaysMs = []; // no backoff or scene timer outlives a test (objective retry)
     m.initialize(scn);
     const fireOnline = () => Promise.all(onlineListeners.map(fn => fn()));
     return { m, order, alerts, disp, fireOnline };
@@ -152,16 +154,16 @@ test('a forge that stays retryable after one re-post is queued, never hard-block
     // inline re-post). It does not loop on the second retryable result.
     assert.equal(order.filter(e => e.startsWith('post:')).length, 2, 'the client re-posted exactly once, then stopped');
     assert.equal(m.taskIndex['enter_office'].status, 'active', 'the task stays active');
-    assert.ok(m.enterRoomQueue.has('enter_office'), 'the second retryable refusal is enqueued, not surfaced');
+    assert.ok(m.retryQueue.has('enter_office'), 'the second retryable refusal is enqueued, not surfaced');
     assert.equal(alerts.filter(a => a.title === 'Objective Blocked').length, 0,
         'no hard "Room not reached" block is shown; an honest route-room race must never be refused');
 
     // A forge never completes: draining is one more completeTask run (two more POSTs),
     // after which it is simply re-added, so it cannot spin and the server keeps refusing.
-    await m.drainEnterRoomQueue();
+    await m.drainRetryQueue();
     assert.equal(order.filter(e => e.startsWith('post:')).length, 4, 'each drain is one bounded completeTask run, not a loop');
     assert.equal(m.taskIndex['enter_office'].status, 'active', 'the forge still never completes');
-    assert.ok(m.enterRoomQueue.has('enter_office'), 'a still-retryable entry is re-added for the next external drain');
+    assert.ok(m.retryQueue.has('enter_office'), 'a still-retryable entry is re-added for the next external drain');
 });
 
 test('a retryable refusal with a rejecting re-sync still re-posts once', async () => {
@@ -186,7 +188,7 @@ test('a retryable re-post that then drops offline is queued, not surfaced as a h
 
     await m.completeTask('enter_office');
 
-    assert.ok(m.enterRoomQueue.has('enter_office'), 'the transient re-post was enqueued');
+    assert.ok(m.retryQueue.has('enter_office'), 'the transient re-post was enqueued');
     assert.equal(m.taskIndex['enter_office'].status, 'active');
     assert.equal(alerts.filter(a => a.title === 'Objective Blocked').length, 0,
         'no hard "Room not reached" block is shown on a transient re-post');
@@ -197,7 +199,7 @@ test('a genuine non-transient refusal is not queued and surfaces', async () => {
 
     await m.completeTask('enter_office');
 
-    assert.equal(m.enterRoomQueue.size, 0, 'a plain refusal does not enter the queue');
+    assert.equal(m.retryQueue.size, 0, 'a plain refusal does not enter the queue');
     assert.equal(alerts.filter(a => a.title === 'Objective Blocked').length, 1);
     assert.equal(m.taskIndex['enter_office'].status, 'active');
 });
@@ -211,7 +213,7 @@ test('offline feed and reconnect drain: a transient failure queues, the online e
     const { m, fireOnline } = harness(() => (offline ? { __status5xx: true } : { success: true }));
 
     await m.completeTask('enter_office');
-    assert.ok(m.enterRoomQueue.has('enter_office'),
+    assert.ok(m.retryQueue.has('enter_office'),
         'the transient/offline completion entered the queue from the dominant path');
     assert.equal(m.taskIndex['enter_office'].status, 'active');
 
@@ -219,15 +221,15 @@ test('offline feed and reconnect drain: a transient failure queues, the online e
     await fireOnline();
 
     assert.equal(m.taskIndex['enter_office'].status, 'completed', 'the online drain re-posted and completed');
-    assert.equal(m.enterRoomQueue.size, 0, 'the queue drops the entry on success');
+    assert.equal(m.retryQueue.size, 0, 'the queue drops the entry on success');
 });
 
 test('re-queuing the same task id does not grow the queue', async () => {
     const { m } = harness([{ success: true }]);
-    m.enqueueEnterRoom('enter_office');
-    m.enqueueEnterRoom('enter_office');
-    m.enqueueEnterRoom('enter_office');
-    assert.equal(m.enterRoomQueue.size, 1, 'the Set holds at most one entry per task id');
+    m.enqueueRetry('enter_office');
+    m.enqueueRetry('enter_office');
+    m.enqueueRetry('enter_office');
+    assert.equal(m.retryQueue.size, 1, 'the Set holds at most one entry per task id');
 });
 
 test('a thrown error also feeds the queue', async () => {
@@ -238,7 +240,7 @@ test('a thrown error also feeds the queue', async () => {
 
     await m.completeTask('enter_office');
 
-    assert.ok(m.enterRoomQueue.has('enter_office'), 'a thrown completion entered the queue');
+    assert.ok(m.retryQueue.has('enter_office'), 'a thrown completion entered the queue');
     assert.equal(m.taskIndex['enter_office'].status, 'active');
 });
 
@@ -246,11 +248,11 @@ test('a drained entry whose re-post is a genuinely non-retryable refusal is drop
     // Seed the queue directly, then drain against a permanent non-retryable refusal
     // (no `retryable`, no `transient`): this is dropped, unlike a still-retryable one.
     const { m } = harness([{ success: false, error: 'Nope' }]);
-    m.enqueueEnterRoom('enter_office');
+    m.enqueueRetry('enter_office');
 
-    await m.drainEnterRoomQueue();
+    await m.drainRetryQueue();
 
-    assert.equal(m.enterRoomQueue.size, 0, 'the drained entry is dropped on a genuinely non-retryable refusal');
+    assert.equal(m.retryQueue.size, 0, 'the drained entry is dropped on a genuinely non-retryable refusal');
     assert.equal(m.taskIndex['enter_office'].status, 'active');
 });
 
@@ -262,7 +264,7 @@ test('a queued completion that concludes a mission still fires the end screen on
     );
 
     await m.completeTask('enter_vault');
-    assert.ok(m.enterRoomQueue.has('enter_vault'), 'the conclude completion queued while offline');
+    assert.ok(m.retryQueue.has('enter_vault'), 'the conclude completion queued while offline');
 
     offline = false;
     await fireOnline();

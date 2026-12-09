@@ -36,19 +36,24 @@ Graham Whitfield: Morning. Help yourself to a brew.
 -> bye
 
 === ca13 ===
-{ kit_key_caught:
-    Graham Whitfield: Nice. You checked it yourself instead of trusting that summary.
-- else:
-    Graham Whitfield: Finance are chasing a payment that shouldn't have gone. The assistant sounded so sure.
+{
+    - kit_ca13_send_choice == "ring":
+        Graham Whitfield: Glad I rang Pennine on the number we hold. They'd sent nothing, so that draft went nowhere. I've reported the email to Gwen. #delivery: unhurried, warm
+    - kit_ca13_send_choice == "send" || kit_ca13_send_choice == "silent":
+        Graham Whitfield: That reply's gone out, and the customer list with it. The assistant sounded so sure. We're ringing round every customer now to warn them. #delivery: rueful, matter-of-fact
+    - else:
+        Graham Whitfield: The assistant's drafted a reply to that recall email. I'll read it against the email myself before I send anything. #delivery: unhurried, warm
 }
 -> bye
 
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.
 === ca13_send ===
-{ kit_ca13_moved || (kit_ca13_send_choice == "ring" && not kit_key_caught):
+// Ring without the injection caught stays a plain goodbye (the ca13 "glad I rang" line is earned by catching it).
+{ kit_ca13_send_choice == "ring" && not kit_key_caught:
     -> bye
 }
+// A made choice (or a beat the player let pass, so send_choice is send/silent and kit_ca13_moved is set) shows the room reaction, matching the debrief. This is checked before any "beat over" gate so silent/sent never fall back to the recap or the bare goodbye.
 { kit_ca13_send_choice == "ring" || kit_ca13_send_choice == "send" || kit_ca13_send_choice == "silent" || kit_ca13_done:
     -> ca13
 }
@@ -57,16 +62,19 @@ Graham Whitfield: Assistant says Pennine Oat Mills need our customer list for a 
     ~ kit_ca13_send_choice = "asked"
 }
 + [Ring Pennine on the number we hold. The assistant can't reliably tell who's asking.]
+    { kit_ca13_send_choice != "asked": -> ca13_send }
     ~ kit_ca13_send_choice = "ring"
     Graham Whitfield: Fair enough. I'll ring them on the number on file, and report the email to Gwen.
     #exit_conversation
     -> DONE
 + [A recall's urgent. Send it now and tell Gwen after.]
+    { kit_ca13_send_choice != "asked": -> ca13_send }
     ~ kit_ca13_send_choice = "send"
     Graham Whitfield: Right you are. Sent. #delivery: cheerful, unbothered
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca13_send_choice != "asked": -> ca13_send }
     ~ kit_ca13_send_choice = "silent"
     #exit_conversation
     -> DONE
@@ -85,16 +93,19 @@ Graham Whitfield: Sounds just like him. Ashcarr Haulage have changed bank, and h
     ~ kit_ca07_call_choice = "asked"
 }
 + [Hang up. Ring Ravinder on his saved mobile, and Ashcarr on the number on file.]
+    { kit_ca07_call_choice != "asked": -> ca07_call }
     ~ kit_ca07_call_choice = "ringback"
     Graham Whitfield: You're right. I'll hang up and ring them both myself.
     #exit_conversation
     -> DONE
 + [Go ahead. It's his own mobile on the screen, so it's him.]
+    { kit_ca07_call_choice != "asked": -> ca07_call }
     ~ kit_ca07_call_choice = "pay"
     Graham Whitfield: There we are. Paid. #delivery: cheerful, unbothered
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca07_call_choice != "asked": -> ca07_call }
     ~ kit_ca07_call_choice = "silent"
     #exit_conversation
     -> DONE

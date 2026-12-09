@@ -1,0 +1,13 @@
+{
+  "key": "90274209ee1f1a6817ad584306d19db7",
+  "npc": "gary_whitlock",
+  "text": "A contractor put it on the main network in 2011. Moving it has lost out to something more urgent every year since.",
+  "voice": "Charon",
+  "style": "Hospital IT systems administrator, mid-thirties, running on vending machine coffee. Consistent Birmingham / Black Country accent throughout. Flat, tired, self-deprecating -- a man who has been right for six months and got nothing for it. Anger sits under the surface, not on top of it.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T06:00:18Z"
+}

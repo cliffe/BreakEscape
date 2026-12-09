@@ -1,0 +1,6 @@
+{"steps":[
+{"note":"R47 (m03 story fixes, review M1): background first from the opening menu. The brief recap belongs to the objectives-first route only, so the sale, WhiteHat and Phase 2 are not told twice; the objectives still come after the background."},
+{"talk":"briefing","picks":["tell me about Zero Day","exploit marketplace","Which cells","Did Zero Day sell","price on that","That's everything","flexible","I'm ready"]},
+{"said":["Zero Day Syndicate. You heard of them","Three things. One: clone"],"notSaid":["Short version"]},
+{"expect":{"knows_m2_connection":true}}
+]}

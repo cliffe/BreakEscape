@@ -253,3 +253,23 @@ test('a stale or other call id is ignored', () => {
     assert.equal(s.ringer.outgoingConnected('someone', s.w.ringerCallId), false);
     assert.equal(s.ringer.callActive(), true);
 });
+
+test('an own-path end with noReopen drops the displaced thread instead of reopening it (ending "Keep going")', () => {
+    const s = setup();
+    s.ringer.dial('ceo', entry(), {});
+    s.ringer.outgoingConnected('ceo', s.w.ringerCallId);
+    s.w.callOpen = false;
+    endOutgoing(s, { endedByCall: true, noReopen: true });
+    assert.equal(s.count('reopen'), 0, 'the hub thread is not reopened');
+    assert.equal(s.count('dropDisplaced'), 1, 'the descriptor is dropped through the normal path');
+    assert.equal(s.ringer.callActive(), false);
+});
+
+test('an own-path end without noReopen still reopens the displaced thread', () => {
+    const s = setup();
+    s.ringer.dial('ceo', entry(), {});
+    s.ringer.outgoingConnected('ceo', s.w.ringerCallId);
+    s.w.callOpen = false;
+    endOutgoing(s, { endedByCall: true });
+    assert.equal(s.count('reopen'), 1);
+});

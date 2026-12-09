@@ -1,4 +1,6 @@
 require 'test_helper'
+require 'json'
+require 'break_escape/scenario_binding'
 require_relative '../../support/fake_hacktivity_vm'
 
 module BreakEscape
@@ -263,6 +265,72 @@ module BreakEscape
       assert_equal true, body['success'], body.inspect
       assert_includes body['completedTasks'], 'task_flags'
       assert_equal 'completed', status(game)
+    end
+
+    # --- m02 slice 5B: flag 4 is the code for Ghost's lockbox, on the real m02 scenario ---
+
+    M02_FLAG_4 = 'flag{ghost_operational_log}'.freeze
+
+    def m02_game
+      path = BreakEscape::Engine.root.join('scenarios', 'm02_ransomed_trust', 'scenario.json.erb')
+      create_access_game(mission: @mission, player: @owner,
+                         scenario: JSON.parse(BreakEscape::ScenarioBinding.render(path.read, {})),
+                         player_state: { 'currentRoom' => 'server_room', 'unlockedRooms' => %w[server_room] })
+    end
+
+    def m02_task_status(game, task_id)
+      game.reload.player_state.dig('objectivesState', 'tasks', task_id, 'status')
+    end
+
+    def m02_unlock_lockbox(game, flag)
+      post unlock_game_url(game), params: { targetType: 'object', targetId: 'entropy_staging_cache', attempt: flag, method: 'flag' }, as: :json
+    end
+
+    def m02_dropsite(game, flag)
+      post flags_game_url(game), params: { flag: flag, stationId: 'flag_station_dropsite' }, as: :json
+    end
+
+    test 'm02: the lockbox opens with flag 4 and completes the flag-4 task, with flags 1 to 3 not submitted' do
+      game = m02_game
+      assert_empty Array(game.player_state['submitted_flags'])
+
+      m02_unlock_lockbox(game, M02_FLAG_4)
+
+      assert_response :success
+      body = JSON.parse(response.body)
+      assert_equal true, body['success'], body.inspect
+      assert_includes body['completedTasks'], 'submit_ghost_log_flag'
+      assert_equal 'completed', m02_task_status(game, 'submit_ghost_log_flag')
+      assert game.reload.object_unlocked?('entropy_staging_cache')
+    end
+
+    test 'm02: a wrong code does not open the lockbox' do
+      game = m02_game
+
+      m02_unlock_lockbox(game, 'flag{nope}')
+
+      assert_response :unprocessable_entity
+      assert_not_equal 'completed', m02_task_status(game, 'submit_ghost_log_flag')
+    end
+
+    test 'm02: flag 4 at the drop-site is a hint and completes nothing; flags 1 to 3 still complete their tasks' do
+      game = m02_game
+
+      m02_dropsite(game, M02_FLAG_4)
+
+      body = JSON.parse(response.body)
+      assert_equal true, body['hint'], body.inspect
+      assert_not_equal 'completed', m02_task_status(game, 'submit_ghost_log_flag')
+      assert_empty Array(game.reload.player_state['submitted_flags'])
+
+      { 'flag{ssh_access_granted}' => 'submit_ssh_flag',
+        'flag{proftpd_backdoor_exploited}' => 'submit_proftpd_flag',
+        'flag{database_backup_located}' => 'submit_database_flag' }.each do |flag, task|
+        m02_dropsite(game, flag)
+        assert_response :success
+        assert_equal true, JSON.parse(response.body)['success'], "#{flag}: #{response.body}"
+        assert_equal 'completed', m02_task_status(game, task), task
+      end
     end
 
     test 'flag-locked object: a wrong flag completes nothing' do

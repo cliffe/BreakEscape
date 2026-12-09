@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "R12 (slice 5C): HaX's hub points at the spare network port until the field kit is connected, then at the Kali console. Server room entered (scanning_guide_offered), no flag yet."
+  },
+  {
+   "set": {
+    "scanning_guide_offered": true,
+    "field_kit_connected": false
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "general_advice",
+   "picks": []
+  },
+  {
+   "said": [
+    "Plug your field kit into the spare network port"
+   ],
+   "notSaid": [
+    "Map the backup server from the Kali console"
+   ]
+  },
+  {
+   "set": {
+    "field_kit_connected": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "general_advice",
+   "picks": []
+  },
+  {
+   "said": [
+    "Map the backup server from the Kali console"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

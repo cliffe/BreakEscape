@@ -1,0 +1,13 @@
+{
+  "key": "91f88cb788abffd1596cb51bd2f9a828",
+  "npc": "agent_nightshade",
+  "text": "Sterling's will have custom keys. Stay close while it reads, then run Darkside to crack them. About thirty seconds, and you wear the copy.",
+  "voice": "Enceladus",
+  "style": "SAFETYNET's technical analyst. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Calm, precise, technically fluent; a colleague you trust.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T23:28:56Z"
+}

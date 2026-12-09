@@ -1,0 +1,38 @@
+{
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca11",
+    "kit_ca11_out": true,
+    "kit_ca11_done": false,
+    "kit_quiet": false,
+    "kit_key_caught": false
+  },
+  "steps": [
+    {
+      "note": "m2: the debrief has run (kit_quiet false) and Yusuf never reached the tray. The holding branch now requires kit_quiet, so he does not keep saying 'Come over'; he falls through to the reflection line."
+    },
+    {
+      "talk": "yusuf",
+      "picks": [
+        "See you"
+      ]
+    },
+    {
+      "said": [
+        "Next time I won't ask"
+      ],
+      "notSaid": [
+        "Come over",
+        "note in the tray"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca11_done": false
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

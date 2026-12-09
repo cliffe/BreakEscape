@@ -1,0 +1,14 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_defend_done": true, "kit_ep": "ca06" },
+  "steps": [
+    { "note": "Talked before the notice and closed with X at \"See you later.\" (story saved at bye). The notice goes up, then a reopen: the permit question, not the old line (R8 Major, game 17571)." },
+    { "talk": "zainab", "knot": "start" },
+    { "choices": { "has": ["See you later"], "count": 1 } },
+    { "set": { "kit_ca06_out": true } },
+    { "talk": "zainab" },
+    { "said": ["is it one of ours"] },
+    { "choices": { "has": ["Check it with Facilities", "Looks like ours", "Say nothing"], "count": 3 } },
+    { "expect": { "kit_ca06_notice_choice": "asked" } }
+  ]
+}

@@ -15,7 +15,7 @@
 
 import { ICON_ART_PX } from './icon-art.js';
 import { fillString } from '../../systems/deduction-strings.js';
-import { h, txt, icon, radioGroup, popState, teardownPop, popoverFor, headshot, outcomeRow } from './deduction-view.js';
+import { h, txt, icon, radioGroup, popState, teardownPop, popoverFor, headshot, outcomeRow, deducedStamp } from './deduction-view.js';
 
 const DIR = '/break_escape/assets/icons/deduction/';
 const BASE = '/break_escape/assets/icons/';
@@ -265,7 +265,7 @@ function tileEl(t, i, s, model, st, rerender, fitIdx) {
 
 function leafEl(l, row, S) {
     const t = l.term;
-    const cls = `ded-leaf ded-leaf-${l.value}${l.byCount ? ' is-bycount' : ''}`;
+    const cls = `ded-leaf ded-leaf-${l.value}${l.byCount ? ' is-bycount' : ''}${l.deduced ? ' is-deduced' : ''}`;
     const word = l.value === 'T' ? t.clause : `${t.clause}: ${leafWord(S, l.value)}`;
     const box = h('span', { class: cls, 'data-value': l.value, role: 'img', 'aria-label': l.byCount ? `${word}, ${S.byCount}` : word });
     if (l.value === 'U') {
@@ -460,6 +460,7 @@ export function renderIconBoard(root, model, handlers, st) {
     const pop = popState(root);
     const rerender = () => handlers.refresh();
     const msgs = [];
+    st.deducedFresh = [];
     const wrap = h('div', { class: `ded-icons${st.words ? ' ded-words-on' : ''}`, 'data-view': 'icons' });
 
     // column widths: tiles per slot (the widest suspect) against the supply icons the header must show
@@ -532,6 +533,16 @@ export function renderIconBoard(root, model, handlers, st) {
             icon(r.result.stamp.badge === 'tick' ? 'mark-tick' : 'mark-cross'), h('span', { class: 'ded-outcome-word', text: word }), h('span', { class: 'ded-stamp-noun', text: r.result.stamp.noun }));
             stamp.addEventListener('click', () => { if (st.expanded.has(s)) st.expanded.delete(s); else st.expanded.add(s); rerender(); });
             mc.appendChild(stamp);
+            if (r.result.deduced) {
+                // the Deduced stamp (plan 11.8): read from the case view by the model; flashes and reads out once per suspect
+                const first = typeof handlers.deducedSeen === 'function' ? !handlers.deducedSeen(s) : false;
+                const dline = ib.keyLines.find((x) => x.profile === r.result.deduced.profile);
+                mc.appendChild(deducedStamp(S, r.result.deduced.profile, dline ? dline.label : '', first));
+                if (first) {
+                    st.deducedFresh.push(s);
+                    msgs.push(`${sx.name}. ${fillString(S.deducedLive, { stamp: S.deducedStamp || 'Deduced' })}`);
+                }
+            }
             if (r.result.live && !st.announced.has(s)) { st.announced.add(s); msgs.push(liveForResult(sx.name, r.result, S, word)); }
         } else if (r.fits) {
             const line = ib.keyLines.find((x) => x.profile === r.fits.profile);
@@ -599,8 +610,8 @@ export function iconTestState(model, st) {
         tiles: r.tiles.map((t) => ({ slot: t.slot, state: t.state, badges: [...t.badges] })),
         fits: r.fits ? { profile: r.fits.profile, tileIdx: [...r.fits.tileIdx] } : null,
         result: r.result ? {
-            outcome: r.result.outcome, case: r.result.case, text: r.result.text, line: r.result.line ? r.result.line.profile : null, heldNow: r.result.heldNow, stamp: { ...r.result.stamp },
-            leaves: r.result.leaves.map((l) => ({ kind: l.term.kind, value: l.value, byCount: l.byCount })), tide: r.result.tide.map((e) => ({ amount: e.amount, reason: e.reason }))
+            outcome: r.result.outcome, case: r.result.case, text: r.result.text, line: r.result.line ? r.result.line.profile : null, heldNow: r.result.heldNow, stamp: { ...r.result.stamp }, deduced: r.result.deduced ? r.result.deduced.profile : null,
+            leaves: r.result.leaves.map((l) => ({ kind: l.term.kind, value: l.value, byCount: l.byCount, deduced: l.deduced === true })), tide: r.result.tide.map((e) => ({ amount: e.amount, reason: e.reason }))
         } : null
     });
     const rows = ib.rows.map(rowOf);

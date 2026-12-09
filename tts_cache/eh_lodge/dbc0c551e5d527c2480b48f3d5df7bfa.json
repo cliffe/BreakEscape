@@ -1,0 +1,13 @@
+{
+  "key": "dbc0c551e5d527c2480b48f3d5df7bfa",
+  "npc": "ded_l_handler",
+  "text": "Five members are under suspicion. Once you're inside, the case board on the foyer wall lists the signs of a cultist.",
+  "voice": "Charon",
+  "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T20:52:38Z"
+}

@@ -18,7 +18,7 @@ const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'social-episode-runner-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of [
-    'minigames/episode-runner/episode-runner-minigame.js', 'minigames/episode-runner/episode-model.js',
+    'minigames/episode-runner/episode-runner-minigame.js', 'minigames/pretext-prep/pretext-hint.js', 'minigames/episode-runner/episode-model.js',
     'minigames/helpers/step-stepper.js',
     'minigames/episode-runner/step-strip.js', 'minigames/episode-runner/flip-view.js',
     'utils/global-condition.js', 'minigames/episode-runner/debrief-view.js', 'minigames/episode-runner/role-swap.js', 'systems/episode-starter.js',
@@ -445,6 +445,38 @@ test('the measurement dep is called once per finished round', () => {
     assert.equal(calls.measure.length, 2);
 });
 
+test('a Send is recorded at Send time, so a reload with the mail client open keeps it', () => {
+    const ep = fullEpisode();
+    setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['brief', 'osint'] } });
+    open(ep);
+    click('.epr-launch');
+    assert.equal(scene(), 'mail-client');
+    assert.equal(typeof cur().params.onSend, 'function', 'the runner hooks the send');
+    cur().params.onSend({}, null, cur(), { record: { id: 'sent_1' } });
+    // The client is still open (no close): the stored state already holds the send.
+    assert.equal(scene(), 'mail-client');
+    const s = M.readState(ep, stored(ep.id));
+    assert.equal(s.stage, 'flip', 'write is complete once the message has gone');
+    assert.ok(s.done.includes('write'));
+    assert.deepEqual(s.sent, { recordId: 'sent_1', targetId: 'supplier_contact', templateId: 'tpl_bank', blankIds: ['blank_ref'] });
+    // A normal close afterwards finds the stage already complete and changes nothing.
+    const before = JSON.stringify(stored(ep.id));
+    closeChild();
+    assert.equal(scene(), 'episode-runner');
+    assert.equal(epState().stage, 'flip');
+    assert.equal(JSON.stringify(stored(ep.id)), before);
+});
+
+test('a locked-out or record-less Send does not complete write', () => {
+    const ep = fullEpisode();
+    setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['brief', 'osint'] } });
+    open(ep);
+    click('.epr-launch');
+    cur().params.onSend({}, null, cur(), { lockedOut: true, record: { id: 'sent_1' } });
+    cur().params.onSend({}, null, cur(), null);
+    assert.equal(M.readState(ep, stored(ep.id)).stage, 'write');
+});
+
 test('closing the mail client with nothing sent stays on write', () => {
     const ep = fullEpisode();
     setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['brief', 'osint'] } });
@@ -576,6 +608,7 @@ test('with the real views and the real store, a round is recorded once and the d
     // D227 A1: a self-paced debrief opens with the score in large type, not a "Round score" line.
     assert.equal(cur().container.querySelector('.aw-band-score')?.textContent, '80%');
     assert.ok(!cur().container.textContent.includes('Round score'));
+    assert.equal(cur().container.querySelector('.aw-band-score-label')?.textContent, 'How much you read right');
     assert.ok(cur().container.querySelector('.aw-card-score'));
     click('.aw-finish');
 
@@ -1343,6 +1376,12 @@ test('D227 A1: foldedHeadline prefers the live headline, then the set band for t
     assert.equal(foldedHeadline({ percent: 10 }, set), 'Low band');
     assert.equal(foldedHeadline(null, set), null);
     assert.equal(foldedHeadline({}, set), null);
+    // CA20 R3 M1: with no live headline, the band key saved with the round wins when its percent matches
+    const capped = { bands: [{ min: 0, headline: 'Low band' }, { min: 50, headline: 'Mid band' }, { min: 85, headline: 'Top band' }] };
+    assert.equal(foldedHeadline({ percent: 90 }, capped, { p_percent: 90, p_band: '90:50' }, 'p_'), 'Mid band');
+    assert.equal(foldedHeadline({ percent: 90 }, capped, { p_percent: 90, p_band: '93:50' }, 'p_'), 'Top band', 'another percent: ignored');
+    assert.equal(foldedHeadline({ percent: 90 }, capped, {}, 'p_'), 'Top band', 'an older save: the band for the percent');
+    assert.equal(foldedHeadline({ percent: 90, headline: 'Live one' }, capped, { p_band: '90:50' }, 'p_'), 'Live one');
 });
 
 test('D227 A1: the weakest-skill fallback is the set resultCopy line, else the generic next step for its kinds', () => {
@@ -1445,4 +1484,121 @@ test('ca16 r2: the runner hands the debrief a set whose truth follows truthWhen 
     assert.equal(shown[1].truth.ifTrusted, 'B base.', 'a message without truthWhen keeps its own truth');
     assert.equal(set.messages[0].truth.ifTrusted, 'Base.', 'the stored set is not mutated');
     click('.stub-finish');
+});
+
+// ── CA engine 2b: Back to research from an empty Compose ─────────────────────
+test('2b: mail asks to go back to research: the reopened runner opens research on the first site', async () => {
+    const ep = fullEpisode();
+    setup(ep);
+    open(ep);
+    click('.epr-start');
+    click('.epr-launch');
+    closeChild();
+    assert.equal(epState().stage, 'write');
+    stub.mailSend = false;
+    click('.epr-launch');
+    assert.equal(scene(), 'mail-client');
+    assert.equal(typeof cur().params.onBackToResearch, 'function', 'the runner hands mail the callback');
+    cur().params.onBackToResearch();
+    closeChild(); // mail leaves as a normal exit with nothing sent
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(scene(), 'osint-browser');
+    assert.equal(cur().params.start, '@home');
+    closeChild();
+    assert.equal(scene(), 'episode-runner');
+    assert.equal(epState().stage, 'write', 'research closes back to the write stage');
+});
+
+test('2b m6: an episode with no research stage hands mail no Back to research callback', () => {
+    const ep = { ...fullEpisode(), stages: ['brief', 'write', 'flip', 'defend', 'debrief'] };
+    setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['brief'] } });
+    open(ep);
+    assert.equal(epState().stage, 'write');
+    stub.mailSend = false;
+    click('.epr-launch');
+    assert.equal(scene(), 'mail-client');
+    assert.equal(cur().params.onBackToResearch, undefined, 'no research stage: no callback, so no button');
+    closeChild();
+});
+
+test('2b: a plain close of mail does not open research', async () => {
+    const ep = fullEpisode();
+    setup(ep);
+    open(ep);
+    click('.epr-start');
+    click('.epr-launch');
+    closeChild();
+    stub.mailSend = false;
+    click('.epr-launch');
+    closeChild();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(scene(), 'episode-runner');
+});
+
+// ── CA engine 4: the sort drill and privacy panel write fixed-name globals ───
+class StubDrill extends StubOverlay {}
+FW.registerScene('sort-drill', StubDrill);
+FW.registerScene('privacy-panel', StubDrill);
+const drillEpisode = () => ({
+    id: 'e4_fixture', role: 'staff', variant: 'defendOnly', stages: ['brief', 'defend', 'debrief'],
+    brand: { name: 'Fixture', logoText: 'FIX', accent: '#2f6f5e' },
+    defend: { setId: 'fixture_inbox', stage: null }, strings: {},
+    sortDrill: { bins: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], cards: [{ id: 'c1', situation: 's', bin: 'a', reason: 'r' }] },
+    privacyPanel: { settings: [{ id: 's1', label: 'S', closesFacts: ['f1'] }] }
+});
+const g4 = () => window.gameState.globalVariables;
+
+test('4: a finished scored drill writes drill_done and drill_wrong; a part-way close writes nothing', () => {
+    const ep = drillEpisode();
+    setup(ep);
+    open(ep);
+    click('.epr-start');
+    click('.epr-launch');
+    assert.equal(scene(), 'sort-drill');
+    cur().gameResult = { aborted: true };
+    cur().complete(false);
+    assert.equal(g4().episode_e4_fixture_defend_drill_done, undefined);
+    assert.equal(g4().episode_e4_fixture_defend_drill_wrong, undefined);
+    assert.equal(scene() === 'sort-drill', false);
+    // reopen the drill and finish it
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+    open(ep);
+    click('.epr-launch');
+    assert.equal(scene(), 'sort-drill');
+    cur().gameResult = { scored: true, total: 6, placed: 5, correct: 3, percent: 60 };
+    cur().complete(true);
+    assert.equal(g4().episode_e4_fixture_defend_drill_done, true);
+    assert.equal(g4().episode_e4_fixture_defend_drill_wrong, 2);
+});
+
+test('4: an unscored drill writes drill_done only', () => {
+    const ep = drillEpisode();
+    setup(ep);
+    open(ep);
+    click('.epr-start');
+    click('.epr-launch');
+    cur().gameResult = { total: 4, placed: 4 };
+    cur().complete(true);
+    assert.equal(g4().episode_e4_fixture_defend_drill_done, true);
+    assert.equal('episode_e4_fixture_defend_drill_wrong' in g4(), false);
+});
+
+test('4: a finished privacy panel writes privacy_done and privacy_tightened; X writes nothing', () => {
+    const ep = drillEpisode();
+    delete ep.sortDrill;
+    setup(ep);
+    open(ep);
+    click('.epr-start');
+    click('.epr-launch');
+    assert.equal(scene(), 'privacy-panel');
+    cur().gameResult = { aborted: true };
+    cur().complete(false);
+    assert.equal('episode_e4_fixture_defend_privacy_done' in g4(), false);
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+    open(ep);
+    click('.epr-launch');
+    cur().gameResult = { settings: 3, tightened: 2, facts: 4, closed: 3 };
+    cur().complete(true);
+    assert.equal(g4().episode_e4_fixture_defend_privacy_done, true);
+    assert.equal(g4().episode_e4_fixture_defend_privacy_tightened, 2);
 });

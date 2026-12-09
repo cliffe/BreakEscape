@@ -229,6 +229,27 @@ test('no spot is interactable before the kit is held; held makes them so; hide l
     assert.equal(w.p34.interactable, false);
 });
 
+test('a plant flagged inert at creation gets its cursor back as a spot, and loses it again', async () => {
+    const { restoreInteractive, dropHandCursorIfInert } = await import(pathToFileURL(join(js, 'utils/inert-object.js')).href);
+    window.inertObject = { restoreInteractive };
+    const w = world({ held: false });
+    w.p77.input = { cursor: 'pointer' };
+    w.p77.scenarioData = { name: 'plant', type: 'plant', takeable: false, readable: false };
+    dropHandCursorIfInert(w.p77);
+    assert.equal(w.p77.inertDecor, true);
+    w.ph.syncRoom('reception');
+    inventory.items.push({ scenarioData: { id: KIT, name: 'pocket rogue AP' } });
+    w.listeners.inventory_changed({ items: inventory.items });
+    assert.equal(w.p77.interactable, true);
+    assert.equal(w.p77.inertDecor, false);
+    assert.equal(w.p77.input.cursor, 'pointer');
+    inventory.items.pop();
+    w.listeners.inventory_changed({ items: inventory.items });
+    assert.equal(w.p77.interactable, false);
+    assert.equal(w.p77.inertDecor, true, 'back to inert once it is no longer a spot');
+    delete window.inertObject;
+});
+
 test('a kit picked up after the room loaded makes the plants spots with no reload', () => {
     const w = world({ held: false });
     w.ph.syncRoom('reception');
@@ -642,4 +663,18 @@ test('a hideable without retireOnGlobal is untouched by the check', () => {
     globalThis.gameState = { globalVariables: { ca20_cafe_open: true } };
     w.ph.syncRoom('reception');
     assert.equal(w.scene.made.length, 1);
+});
+
+test('retireOnGlobal: the global flips while the confirm is open, so nothing is sent and the retired text shows', async () => {
+    const w = retireWorld({ held: true });
+    w.ph.syncRoom('reception');
+    const calls = stubFetch(() => jsonResp(403, { success: false, reason: 'retired', message: 'That is not here any more.' }));
+    globalThis.gameConfirm = async () => { globalThis.gameState.globalVariables.ca20_cafe_open = true; return true; };
+    const r = await w.ph.interact(w.p77);
+    assert.deepEqual(r, { action: 'refused', reason: 'retired' });
+    assert.equal(calls.length, 0, 'no POST');
+    assert.equal(inventory.items.length, 1, 'the kit stays in the tray');
+    assert.equal(w.toasts.at(-1)[0], 'That is not here any more.');
+    assert.equal(w.toasts.at(-1)[4]?.plainText, true);
+    assert.equal(w.ph._busy, false);
 });

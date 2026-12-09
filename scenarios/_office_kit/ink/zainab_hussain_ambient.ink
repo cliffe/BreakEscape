@@ -5,18 +5,23 @@ VAR kit_ca06_out = false  // Synced scenario global
 VAR kit_ca06_asked = false
 VAR kit_ca06_notice_choice = ""  // Synced scenario global
 VAR kit_ca06_done = false
+VAR kit_ca06_debriefed = false  // Synced scenario global
 VAR kit_ca02_moved = false
 
 === start ===
-// A click before the request bark lands (or the ask flag is set) still opens the request, so an early click never strands it.
-{ kit_ca06_asked || (kit_ca06_out && not kit_ca06_done):
+// Deliver the permit question whenever the beat is live and still unresolved (no final choice yet),
+// so a player who reads the notice and then talks to Zainab always gets it, even after the backstop
+// timer has set kit_ca06_done. A final choice (check/fine/silent) falls through to the ca06 recap.
+// "asked" is the transient marker ca06_notice sets on first entry and still counts as unresolved.
+// Once the debrief has been seen the question is over, whatever the player did.
+{ not kit_ca06_debriefed && (kit_ca06_asked || (kit_ca06_out && (kit_ca06_notice_choice == "" || kit_ca06_notice_choice == "asked"))):
     -> ca06_notice
 }
 { kit_defend_done:
     { kit_ep == "ca02": -> ca02 }
     { kit_ep == "ca06": -> ca06 }
 }
-Zainab Hussain: Hiya. Help yourself to the drinks machine, it's just there.
+Zainab Hussain: Hiya. Your spot's the training kiosk over there when you're ready. Help yourself to the drinks machine too, it's just there.
 -> bye
 
 === ca02 ===
@@ -39,9 +44,15 @@ Zainab Hussain: Hiya. Help yourself to the drinks machine, it's just there.
 -> bye
 
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
-// Once the beat is over a late click gets the stub, so no answer lands after the recap.
+// Once the beat is resolved (a real choice was made) a late click gets the stub, so no answer
+// lands after the recap. The timeout flag kit_ca06_done does not count as resolved here, so a
+// player who only now walks up still gets the question.
 === ca06_notice ===
-{ kit_ca06_notice_choice == "check" || kit_ca06_notice_choice == "fine" || kit_ca06_notice_choice == "silent" || kit_ca06_done:
+// A bark's pending knot can still land here after the debrief: the question is over by then.
+{ kit_ca06_debriefed:
+    -> ca06
+}
+{ kit_ca06_notice_choice == "check" || kit_ca06_notice_choice == "fine" || kit_ca06_notice_choice == "silent":
     -> ca06
 }
 Zainab Hussain: This one says my parking permit needs renewing. Is it one of ours?
@@ -49,16 +60,19 @@ Zainab Hussain: This one says my parking permit needs renewing. Is it one of our
     ~ kit_ca06_notice_choice = "asked"
 }
 + [Check it with Facilities on the number you already have.]
+    { kit_ca06_notice_choice != "asked": -> ca06_notice }
     ~ kit_ca06_notice_choice = "check"
     Zainab Hussain: Good idea. I'll ring Facilities from my desk before I touch it.
     #exit_conversation
     -> DONE
 + [It's got the car park name on. Looks like ours. Go ahead.]
+    { kit_ca06_notice_choice != "asked": -> ca06_notice }
     ~ kit_ca06_notice_choice = "fine"
     Zainab Hussain: Lovely. I'll get it sorted now, then. #delivery: cheerful, breezy
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca06_notice_choice != "asked": -> ca06_notice }
     ~ kit_ca06_notice_choice = "silent"
     #exit_conversation
     -> DONE
@@ -66,7 +80,13 @@ Zainab Hussain: This one says my parking permit needs renewing. Is it one of our
 // Every knot ends on this choice: a knot that prints its line and ends at DONE with no
 // choice is reported as ended on that same continue, and person-chat then shows only
 // "(End of conversation)" (GATE_A.md Diagnosis).
+// A talk closed with X rests on this choice, and a reopen re-enters this knot. If the permit
+// beat has gone live since (notice read, no final choice yet), ask it here. Unlike start's test,
+// kit_ca06_asked alone does not qualify: ca06_notice sends a final choice back here via ca06.
 === bye ===
+{ not kit_ca06_debriefed && (kit_ca06_asked || kit_ca06_out) && (kit_ca06_notice_choice == "" || kit_ca06_notice_choice == "asked"):
+    -> ca06_notice
+}
 + [See you later.]
     #exit_conversation
     -> DONE

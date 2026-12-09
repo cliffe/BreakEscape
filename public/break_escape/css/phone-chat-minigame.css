@@ -642,6 +642,16 @@
     background: #000;
 }
 
+/* Widescreen terminal (16:10, terminal theme only): a console reads better wide than as a
+   portrait handset. The shell is 880 x 550 at most and shrinks to the viewport (width 100%, the
+   same height formula as the handset with a lower cap), so a small screen or a portrait 9:16
+   viewport still fits it with no overflow; the C-PH3 margin-top for the close X still applies. */
+.phone-messages-container.phone-terminal-theme {
+    max-width: min(880px, 100%);
+    height: min(550px, max(60vh, calc(100vh - 125px)));
+    max-height: 550px;
+}
+
 .phone-terminal-theme .phone-screen {
     background: #000;
     color: #00ff41;
@@ -788,6 +798,18 @@
 .phone-terminal-theme .message-bubble.player .message-text::before {
     content: '$ ';
     opacity: 0.5;
+}
+
+/* The one line atop a thread that lost its oldest rows to the 150-row cap */
+.message-pruned-note {
+    align-self: center;
+    max-width: 85%;
+    font-family: 'VT323', monospace;
+    font-size: 18px;
+    line-height: 1.4;
+    color: rgba(0, 0, 0, 0.5);
+    text-align: center;
+    padding: 3px 8px;
 }
 
 /* A call row in a thread: "Missed call", "Incoming call, 1:24" (plan 2.6) */

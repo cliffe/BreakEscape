@@ -291,9 +291,10 @@ export function installPhoneRinger(win = window) {
         clearLayer();
         const npc = nm()?.getNPC?.(view.npcId);
         const name = view.withheld ? 'Caller' : (npc?.displayName || view.npcId);
-        const box = el('div', 'incoming-call incoming-call-hold');
+        const box = el('div', view.waiting ? 'incoming-call incoming-call-hold incoming-call-waiting' : 'incoming-call incoming-call-hold');
         box.dataset.npcId = view.npcId;
-        box.appendChild(el('div', 'incoming-call-status', `${name} · on hold · close this to talk`));
+        box.appendChild(el('div', 'incoming-call-status',
+            view.waiting ? `${name} · call waiting` : `${name} · on hold · close this to talk`));
         if (view.canHangUp) {
             const hang = el('button', 'incoming-call-decline', 'Hang up');
             hang.type = 'button';
@@ -595,6 +596,9 @@ export function installPhoneRinger(win = window) {
                 if (globals[name] !== rec.wrote) continue;
                 globals[name] = rec.prev;
                 win.npcConversationStateManager?.broadcastGlobalVariableChange?.(name, rec.prev, null);
+                // The open chat's story took the latch when the ring was offered (npc-manager writes it there):
+                // put it back too. deferEmit drops the event, so nothing reacts to the undo.
+                win.stateSync?.writeGlobal?.(name, rec.prev, { openChat: true, deferEmit: true });
             }
         },
         // Kept on the NPC; exportPhoneState saves it with the thread (plan 2.7)
@@ -734,6 +738,7 @@ export function installPhoneRinger(win = window) {
                     endedByCall: ending._endedByCall === true,
                     callFinished: ending._callFinished === true,
                     noAnswer: ending._noAnswer === true,
+                    noReopen: ending._noReopen === true,
                 });
             }
             ringer.onMinigameEnded();

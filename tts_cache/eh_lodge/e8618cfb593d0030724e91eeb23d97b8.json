@@ -1,0 +1,13 @@
+{
+  "key": "e8618cfb593d0030724e91eeb23d97b8",
+  "npc": "narrator",
+  "text": "Doing him a favor was not a verdict. Your call on him was still open.",
+  "voice": "Charon",
+  "style": "The handler, recounting it later. A deep, low-octave, deadpan American voice, telling events after the fact: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T20:53:24Z"
+}

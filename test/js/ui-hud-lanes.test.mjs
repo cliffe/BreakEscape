@@ -145,7 +145,7 @@ test('B2 CSS: speech takes no taps; phone text has a green stripe; no radius or 
     const c = css('npc-barks.css');
     assert.match(c, /\.npc-bark--speech \{[^}]*pointer-events: none;/);
     assert.match(c, /\.npc-bark--phone::before \{[^}]*background: #5fcf69;/);
-    const own = c.slice(0, c.indexOf('@keyframes bark-slide-up'));
+    const own = c.slice(0, c.indexOf('@keyframes bark-fade-in'));
     assert.doesNotMatch(own, /border-radius/);
     assert.doesNotMatch(own, /box-shadow: (?!none)/);
     assert.doesNotMatch(own, /-gradient\(/);
@@ -330,12 +330,12 @@ test('R1 M2: a finished task on a phone is a short line with its full text; the 
     window.playUISound = null;
     window.objectivesPanel = { foldToast: () => true };
     ObjectivesManager.prototype.showTaskCompleteNotification.call({}, { title: 'Find the comms room keycard in reception' });
-    assert.deepEqual(calls[0], ['✓ Find the comms room keycard in reception', 'success', '', 5000, { brief: true }]);
+    assert.deepEqual(calls[0], ['✓ Find the comms room keycard in reception', 'success', '', 5000, { brief: true, overEpisode: true }]);
     ObjectivesManager.prototype.showAimCompleteNotification.call({}, { title: 'Get inside' });
     assert.equal(calls[1][4].brief, true, 'a finished aim too');
     window.objectivesPanel = { foldToast: () => false };
     ObjectivesManager.prototype.showTaskCompleteNotification.call({}, { title: 'Look' });
-    assert.deepEqual(calls[2], ['✓ Look', 'success', 'Task Complete'], 'wide screens keep the toast');
+    assert.deepEqual(calls[2], ['✓ Look', 'success', 'Task Complete', 5000, { overEpisode: true }], 'wide screens keep the toast');
     window.objectivesPanel = undefined;
     window.gameAlert = undefined;
     const c = css('notifications.css');

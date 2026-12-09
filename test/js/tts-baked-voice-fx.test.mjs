@@ -92,7 +92,8 @@ test('getTTS marks a blob served with X-Voice-FX-Baked, and only that one', asyn
         blob: async () => new Blob(['mp3'])
     });
     const getTTS = h => lift(apiSrc, '  ', 'getTTS', {
-        fetch: reply(h), getApiBase: () => '/games/1', getCsrfToken: () => 't', console
+        fetch: reply(h), getApiBase: () => '/games/1', getCsrfToken: () => 't', console,
+        TTS_TIMEOUT_MS: 25000, setTimeout, clearTimeout, AbortController
     }, 'static ');
     assert.equal((await getTTS('entropy-comms')('ghost', 'Hi.')).voiceFxBaked, 'entropy-comms');
     assert.equal((await getTTS(null)('ghost', 'Hi.')).voiceFxBaked, undefined);

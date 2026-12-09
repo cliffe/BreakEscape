@@ -286,3 +286,53 @@ test('scoreTriage: a genuine call scores 70 by default, 100 with a per-item or p
     // Default (no scoring arg) is byte-for-byte unchanged against the worked example.
     assert.deepEqual(scores(scoreTriage({ messages, answers })), scores(scoreTriage({ messages, answers, scoring: null })));
 });
+
+test('a band cap from never-named skills alone uses the top band zeroCapHeadline when the set authors one (CA R1209)', () => {
+    const bands = [
+        { min: 85, headline: 'Well done', zeroCapHeadline: 'Every trap caught: now name what gave each one away' },
+        { min: 60, headline: 'Getting there: a few traps slipped past' },
+        { min: 0, headline: 'Worth practising' },
+    ];
+    const r = scoreTriage({ messages, answers, profile: 'awareness', bands });
+    assert.equal(r.percent, 86);
+    assert.equal(r.zeroSkills.length, 2);
+    assert.equal(r.headline, 'Every trap caught: now name what gave each one away');
+    // no zeroCapHeadline authored: the lower band's headline stands, as before
+    const plain = scoreTriage({ messages, answers, profile: 'awareness', bands: bands.map(({ zeroCapHeadline, ...b }) => b) });
+    assert.match(plain.headline, /^Getting there/);
+});
+
+// CA20 R2 M1: the middle band headline is authored true for a round that caught every trap and for one
+// that let one slip, because the end card and the reopened result rebuild it from the percent alone.
+const allBands = [
+    { min: 85, headline: 'Every trap caught: check the tells', zeroCapHeadline: 'Every trap caught: check the tells' },
+    { min: 60, headline: 'Getting there: check the traps again and name what gave each one away' },
+    { min: 0, headline: 'Worth practising' },
+];
+const trio = [
+    { id: 'p1', truth: { isPhish: true, flags: ['senderTrust', 'linkCredible'] } },
+    { id: 'p2', truth: { isPhish: true, flags: ['senderTrust', 'linkCredible'] } },
+    { id: 'p3', truth: { isPhish: true, flags: ['senderTrust', 'linkCredible'] } },
+    { id: 'g1', truth: { isPhish: false, flags: [] } },
+    { id: 'g2', truth: { isPhish: false, flags: [] } },
+    { id: 'g3', truth: { isPhish: false, flags: [] } },
+];
+const trioAnswers = (verdictFor) => trio.map((m) => ({ id: m.id, verdict: verdictFor(m), flags: m.truth.isPhish ? [] : ['none'] }));
+
+test('every trap reported with no tells ticked: the middle band headline is the same text as bandFor gives', () => {
+    const r = scoreTriage({ messages: trio, answers: trioAnswers((m) => (m.truth.isPhish ? 'report' : 'trust')), profile: 'awareness', bands: allBands });
+    assert.equal(r.phishCaught, 3);
+    assert.equal(r.phishTotal, 3);
+    assert.ok(r.percent >= 60 && r.percent < 85, `percent ${r.percent}`);
+    assert.equal(r.headline, bandFor(r.percent, allBands).headline);
+    assert.equal(r.headline, allBands[1].headline);
+});
+test('a band authored with the retired allCaughtHeadline key does not change the headline', () => {
+    const bands = allBands.map((b) => (b.min === 60 ? { ...b, allCaughtHeadline: 'WRONG' } : b));
+    const r = scoreTriage({ messages: trio, answers: trioAnswers((m) => (m.truth.isPhish ? 'report' : 'trust')), profile: 'awareness', bands });
+    assert.equal(r.headline, allBands[1].headline);
+});
+test('zeroCapHeadline still replaces the capped top band when every trap was caught', () => {
+    const r = scoreTriage({ messages, answers, profile: 'awareness', bands: allBands });
+    assert.equal(r.headline, 'Every trap caught: check the tells');
+});

@@ -9,13 +9,15 @@
  * Returns the params the runner was started with, or null.
  */
 
-import { stateKey, readState, stepAwayHeld, worldFor, writeKind, callOutcomeKey, resumeBeatFromState } from '../minigames/episode-runner/episode-model.js';
+import { stateKey, defendPrefix, readState, awarenessSettings, stepAwayHeld, stagesFor, worldFor, writeKind, callOutcomeKey, resumeBeatFromState, stepAwayBeatLive, stepAwayBeats } from '../minigames/episode-runner/episode-model.js';
 import { writeGlobal } from './global-writer.js';
+import { storedHeadline } from '../minigames/inbox-triage/triage-scoring.js';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 
 export const EPISODE_MISSING = 'This kiosk has no training to run.';
 export const STEP_AWAY_HOLD = 'episode-step-away';
+export const CA_END_HOLD = 'episode-ca-end';
 
 /**
  * EC1 (d): the success screen's step-away hold. Read live from the saved episode state on each of
@@ -38,7 +40,113 @@ export function installStepAwayHold(w = win()) {
     w.successScreenHolds.set(STEP_AWAY_HOLD, () => stepAwayHoldNow(w));
 }
 
-if (typeof window !== 'undefined') installStepAwayHold(window);
+/**
+ * X1: the success screen's Cyber Aware hold. A CA episode that runs a debrief keeps the screen
+ * back until the player has read it and chosen "End the episode" (systems/ending-check.js asks
+ * when the debrief closes). Brief-only and check episodes have no debrief, so nothing holds them.
+ * Non-CA games never hold.
+ */
+export function caEndHoldNow(w = win()) {
+    const episode = w.gameScenario?.social?.awarenessEpisode;
+    if (!episode || typeof episode !== 'object' || !episode.id) return false;
+    if (!stagesFor(episode).includes('debrief')) return false;
+    return w.endingCheck?.caHeld?.(w.breakEscapeConfig) === true;
+}
+
+export function installCaEndHold(w = win()) {
+    if (!w || typeof w !== 'object') return;
+    if (!(w.successScreenHolds instanceof Map)) w.successScreenHolds = new Map();
+    w.successScreenHolds.set(CA_END_HOLD, () => caEndHoldNow(w));
+}
+
+if (typeof window !== 'undefined') { installStepAwayHold(window); installCaEndHold(window); }
+
+/** Whether this game's episode runs a debrief stage (null with no episode). The CA end screen reads it through window. */
+export function episodeHasDebriefNow(w = win()) {
+    const episode = w.gameScenario?.social?.awarenessEpisode;
+    if (!episode || typeof episode !== 'object' || !episode.id) return null;
+    return stagesFor(episode).includes('debrief');
+}
+
+/**
+ * Whether a step-away or world beat is live, from saved state alone: the shell's `kit_<ep>_out` /
+ * `_done` pair, or a resumeOnDone beat whose `<pickedKey>Via` is "lookup" and whose done global is
+ * not true. The objectives pill reads it to name the place the player was sent to.
+ */
+export function episodeBeatLiveNow(w = win()) {
+    const globals = w.gameState?.globalVariables;
+    if (stepAwayBeatLive(globals)) return true;
+    const episode = w.gameScenario?.social?.awarenessEpisode;
+    if (!episode || typeof episode !== 'object' || !episode.id) return false;
+    const raw = globals?.[stateKey(episode.id)];
+    if (!raw || typeof raw !== 'object') return false;
+    // Any lookup beat whose done global is not true counts (the first may already be done or resumed).
+    return stepAwayBeats(episode).some((b) => b.resumeOnDone && raw[`${b.pickedKey}Via`] === 'lookup' && globals?.[b.doneGlobal] !== true);
+}
+
+const beatHandlers = new Set();
+let beatSubscribedFor = null;   // the episode object the global subscriptions were made for
+
+/**
+ * Subscribe `fn` to every event that can change episodeBeatLive: the step-away and world beat events,
+ * each beat's done global and the shell's `kit_<ep>_out` / `_done` pair (a kit_ prefix wildcard). The beats come from
+ * gameScenario, so call it once the scenario is loaded; calling it again for the same scenario
+ * adds the handler but no second set of subscriptions. Returns a function that removes the handler
+ * (the shared event subscriptions stay: they only call the handler set); false for a non-function.
+ */
+export function onEpisodeBeatChange(fn, w = win()) {
+    if (typeof fn !== 'function') return false;
+    beatHandlers.add(fn);
+    const unsubscribe = () => { beatHandlers.delete(fn); };
+    const ed = w.eventDispatcher;
+    const episode = w.gameScenario?.social?.awarenessEpisode;
+    if (!ed?.on || !episode || typeof episode !== 'object' || !episode.id || beatSubscribedFor === episode) return unsubscribe;
+    beatSubscribedFor = episode;
+    const fire = () => { for (const h of beatHandlers) { try { h(); } catch (e) { /* a listener fault must not break the game */ } } };
+    const names = new Set(['episode_step_away', 'episode_world_beat', 'global_variable_changed:kit_*']);
+    for (const beat of stepAwayBeats(episode)) {
+        if (beat.event) names.add(beat.event);
+        if (beat.doneGlobal) names.add(`global_variable_changed:${beat.doneGlobal}`);
+    }
+    for (const n of names) ed.on(n, fire);
+    return unsubscribe;
+}
+
+/**
+ * The CA end card's recap for a debrief episode, read from saved state so a reload shows the same
+ * card: { headline, percent, habit }. `headline` is the defend round's saved band (storedHeadline:
+ * the result screen's headline, caps included; the band for the saved percent in an older save); `percent` is that figure, or null when the host hides results
+ * (show_result false) or the run is facilitated; `habit` is strings.endCardHabit, else
+ * strings.habitLine, else ''. Null when there is no saved defend record (nothing to recap), so
+ * the card keeps only its heading. Never throws.
+ */
+export function episodeEndRecap(w = win()) {
+    try {
+        const episode = w.gameScenario?.social?.awarenessEpisode;
+        if (!episode || typeof episode !== 'object' || !episode.id) return null;
+        const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : '');
+        const habit = str(episode.strings?.endCardHabit) || str(episode.strings?.habitLine);
+        const globals = w.gameState?.globalVariables;
+        const defend = readState(episode, globals?.[stateKey(episode.id)]).defend;
+        if (!defend || !Number.isFinite(defend.percent)) return habit ? { headline: '', percent: null, habit } : null;
+        const social = w.gameScenario?.social;
+        const set = (Array.isArray(social?.triageSets) ? social.triageSets : []).find((s) => s && s.id === episode.defend?.setId);
+        // The band saved with the round (<defendPrefix>band), so a capped round (a trusted trap at 90%)
+        // reads as the result screen did; bandFor(percent) for a save from before the key.
+        const headline = storedHeadline(globals, defendPrefix(episode.id), defend.percent, Array.isArray(set?.bands) ? set.bands : undefined);
+        const shown = episode.facilitated !== true && awarenessSettings(social, w.breakEscapeConfig).showResult;
+        return { headline: str(headline), percent: shown ? Math.round(defend.percent) : null, habit };
+    } catch (e) {
+        return null;
+    }
+}
+
+if (typeof window !== 'undefined') {
+    window.episodeHasDebrief = () => episodeHasDebriefNow(window);
+    window.episodeBeatLive = () => episodeBeatLiveNow(window);
+    window.episodeEndRecap = () => episodeEndRecap(window);
+    window.onEpisodeBeatChange = (fn) => onEpisodeBeatChange(fn, window);
+}
 
 /**
  * E2: settle a world hold left open by a reload. The hold's cap clock and watcher live in page

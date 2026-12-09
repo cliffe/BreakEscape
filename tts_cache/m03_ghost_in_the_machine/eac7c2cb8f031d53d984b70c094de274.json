@@ -1,0 +1,13 @@
+{
+  "key": "eac7c2cb8f031d53d984b70c094de274",
+  "npc": "narrator",
+  "text": "Eleven o'clock that night, you're back, in through the staff entrance.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T20:59:52Z"
+}

@@ -19,6 +19,10 @@ VAR deduction_favour_ded_l_menon = false
 VAR deduction_closed = false
 VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
 VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
+VAR menon_tide_noted = false
+VAR menon_print_noted = false
+VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
 VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
 VAR deduction_favour_ded_l_quayle = false // Server-written (I1: the favour line shows on the first favour only)
 VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
@@ -60,6 +64,12 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
     Ravi Menon: My favourite person in the building. Don't tell the projector.
 - ded_l_menon_wary:
     Ravi Menon: Oh. You. I've counted my cables, just so you know. #delivery: wary, trying to joke
+- lodge_vestry_print == "lodge_print_b" and not menon_print_noted:
+    ~ menon_print_noted = true
+    Ravi Menon: Weird. The vestry log has me going in just now. I didn't. Must be the reader. Probably.
+- doom_threshold_stirs and not menon_tide_noted:
+    ~ menon_tide_noted = true
+    Ravi Menon: The projector's humming in a key I don't like. That's no technical term, but it should be.
 - else:
     Ravi Menon: {&Projector's behaving. Touch wood. Touch any wood.|Hey again! Nothing's on fire, so it's a good night.|Back? Great. Talk to me before the projector needs me.}
 }
@@ -74,9 +84,9 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 + {not menon_bag} [What's in the laptop bag?] -> menon_bag
 + {ded_l_menon_questions > 0 and not deduction_favour_ded_l_menon and not menon_asked and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [Need a hand with anything?] -> menon_favour_ask
 + {menon_asked and lodge_got_cable and not menon_given and not deduction_favour_ded_l_menon and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [I've brought your cable.] -> menon_favour_done
-+ {not menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [You keep glancing at the door. Everything okay?] -> menon_worry
++ {ded_l_menon_questions > 0 and not menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [You keep glancing at the door. Everything okay?] -> menon_worry
 + {menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [About the forum login.] -> menon_trust_ask
-+ {deduction_verdict_ded_l_menon == "" and not deduction_closed} [I know what you are.] -> menon_accuse
++ {deduction_verdict_ded_l_menon == "" and not deduction_closed} [I know what you are, Ravi. You're one of the circle.] -> menon_accuse
 + [I'll let you get on.] -> menon_leave
 
 === menon_talk_lecture ===
@@ -104,7 +114,7 @@ Ravi Menon: It logs every door. Which is great until somebody asks me to read th
 { ded_l_menon_wary:
     Ravi Menon: After earlier? Fine. Quick look, and hands off the keyboard. #delivery: reluctant
 }
-Narrator: He tilts the laptop towards you: the forum's admin page, signed in as DeepOne. #grant_fact:lodge_menon_online
+Narrator: He tilted the laptop toward you: the forum's admin page, signed in as DeepOne. #grant_fact:lodge_menon_online
 ~ se_intel_lodge_menon_online = true
 Ravi Menon: That's me, the moderator. Very dramatic name. I didn't pick it. The founder did, in 2009.
 -> hub.topics
@@ -125,27 +135,30 @@ Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. No
 
 === menon_favour_ask ===
 ~ menon_asked = true
-Ravi Menon: Actually, yes. My spare projector cable is in my coat, in the cloakroom. Gwen's hatch hates me.
-Ravi Menon: Grab it before slide nine dies, would you? The speaker will call it an omen.
+{ lodge_got_cable:
+    Ravi Menon: Wait, is that my projector cable? You're a mind-reader. Slide nine thanks you.
+- else:
+    Ravi Menon: Actually, yes. My spare projector cable is in my coat, in the cloakroom. Gwen's hatch hates me.
+    Ravi Menon: Grab it before slide nine dies, would you? The speaker will call it an omen.
+}
 ~ lodge_favour_warned = true
-Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
+Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
 -> hub.topics
 
 === menon_favour_done ===
 // F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: Give Ravi his cable?
+Narrator: That left the question of whether Ravi got his cable back.
 + [Not yet.] -> menon_not_yet
 + [Give it to him.] -> menon_favour_give
 
 === menon_favour_give ===
 ~ menon_given = true
-Narrator: You hand him the cable. #deduction_favour
+Narrator: You handed him the cable. #deduction_favour
 Ravi Menon: Legend. Right, one good turn. Keep this to yourself.
-Narrator: He leans in and tells you, low. It goes in your notes.
 #give_item:cable:lodge_keepsake_menon
 Ravi Menon: Oh, and have my spare charger. Tonight's going to be a long one.
 { deduction_verdict_ded_l_menon == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
-    Narrator: A favour is only a favour. Your call on him is still open.
+    Narrator: Doing him a favor was not a verdict. Your call on him was still open.
 }
 -> hub.topics
 
@@ -160,16 +173,16 @@ Ravi Menon: If anyone asks, could you not mention it? I'll fix it. Next week. Pr
 
 === menon_trust_confirm ===
 { doom_threshold_rite:
-    Narrator: Vouching is your call on Ravi, and it's final. If he's one of the circle, he walks into it, and the circle has one more voice. The water can't rise any higher.
+    Narrator: Vouching for Ravi would be final. Were he one of them, he would walk into the circle and give it one more voice. The tide could rise no higher.
 - else:
-    Narrator: Vouching is your call on Ravi, and it's final. If he's one of the circle, he walks into it, and the tide comes in harder than for a wrong name.
+    Narrator: Vouching for Ravi would be final. Were he one of them, he would walk into the circle, and the tide would come in harder than for a wrong name.
 }
 + [Not yet.] -> menon_not_yet
 + [Vouch for him.] -> menon_trust_go
 
 === menon_trust_go ===
 ~ temp tide_capped = doom_threshold_rite
-Narrator: You tell him his secret's safe with you. #verdict:trust
+Narrator: You told him his secret was safe with you. #verdict:trust
 {
 - deduction_outcome_ded_l_menon == "right_clear":
     Ravi Menon: Thank you. Seriously. I'll change the password tonight. I'll even write it down somewhere sensible.
@@ -180,14 +193,14 @@ Narrator: You tell him his secret's safe with you. #verdict:trust
 }
 {
 - deduction_outcome_ded_l_menon == "right_clear":
-    Narrator: Ravi Menon is not one of the circle. The water draws back a little.
+    Narrator: Ravi Menon was not one of the circle. Somewhere below, the water drew back a little. The fog, for its part, stayed put.
 - deduction_outcome_ded_l_menon == "missed_guilty" and tide_capped:
-    Narrator: Ravi Menon is one of the circle, and you've just vouched for him. The water can't rise any higher, but the circle has one more voice.
+    Narrator: Ravi Menon was one of the circle, and you had just vouched for him. The tide could rise no higher, but the circle had gained a voice.
 - deduction_outcome_ded_l_menon == "missed_guilty":
-    Narrator: Ravi Menon is one of the circle, and you've just vouched for him. The tide jumps a foot and a half.
+    Narrator: Ravi Menon was one of the circle, and you had just vouched for him. The tide jumped a foot and a half.
 }
 { deduction_outcome_ded_l_menon == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: Getting every call right is off the table now. The rest still count.
+    Narrator: From that moment, getting every call right was off the table. The rest still counted. I have lost a perfect night or two myself.
 }
 -> hub.topics
 
@@ -197,9 +210,9 @@ Ravi Menon: Sure. No rush. I'll be here, fighting slide nine.
 
 === menon_accuse ===
 { doom_threshold_rite:
-    Narrator: Name Ravi as one of the circle, to his face? It's final. The water can't rise any higher, but if you're wrong, the circle will hear of it.
+    Narrator: Naming Ravi as one of the circle, to his face, would be final. The tide could rise no higher, but a wrong name would still reach the circle.
 - else:
-    Narrator: Name Ravi as one of the circle, to his face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
+    Narrator: Naming Ravi as one of the circle, to his face, would be final. If you were wrong, the circle would hear, and the tide would come in hard.
 }
 + [Not yet.] -> menon_accuse_off
 + [Say it.] -> menon_accuse_go
@@ -210,7 +223,7 @@ Ravi Menon: Know what I am? Tired, mostly. Was that it? #delivery: uneasy laugh
 
 === menon_accuse_go ===
 ~ temp tide_capped = doom_threshold_rite
-Narrator: You tell him what you've found. #verdict:accuse
+Narrator: You told him what you had found. #verdict:accuse
 {
 - deduction_outcome_ded_l_menon == "right_guilty":
     Ravi Menon: Took you long enough. Doesn't matter now. Nobody turns off what's coming. #delivery: quiet, almost smiling
@@ -221,14 +234,14 @@ Narrator: You tell him what you've found. #verdict:accuse
 }
 {
 - deduction_outcome_ded_l_menon == "right_guilty":
-    Narrator: Ravi Menon is one of the circle. One fewer voice at the rite. He won't help you again.
+    Narrator: Ravi Menon was one of the circle. One fewer voice at the rite. He would not help you again, which, to be fair, was mutual.
 - deduction_outcome_ded_l_menon == "wrong_guilty" and tide_capped:
-    Narrator: Ravi Menon was never one of them. The water can't rise any higher, but the circle has heard. He won't help you again.
+    Narrator: Ravi Menon was never one of them. The tide could rise no higher, but the circle had heard. He never helped you again.
 - deduction_outcome_ded_l_menon == "wrong_guilty":
-    Narrator: Ravi Menon was never one of them. The circle has heard, and the tide jumps over a foot. He won't help you again.
+    Narrator: Ravi Menon was never one of them. The circle heard, and the tide leapt over a foot. He would have nothing more to do with you.
 }
 { deduction_outcome_ded_l_menon == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: Getting every call right is off the table now. The rest still count.
+    Narrator: That ended any hope of a flawless night. The other calls still mattered.
 }
 Ravi Menon: We're done. #exit_conversation
 -> hub.topics

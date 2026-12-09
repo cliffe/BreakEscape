@@ -13,8 +13,8 @@ Throwaway engine test (lodge spike S0a). A porch and a foyer, both unlocked. The
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
-| Rooms | 2 |
-| Puzzle graph nodes / edges | 2 / 1 |
+| Rooms | 3 |
+| Puzzle graph nodes / edges | 3 / 2 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -71,10 +71,12 @@ flowchart TD
 
   porch("Porch")
   foyer("Foyer")
+  cellar("Cellar")
 
   porch --> foyer
+  foyer --> cellar
 
-  class porch,foyer room
+  class porch,foyer,cellar room
   class node_start start
 ```
 
@@ -133,12 +135,14 @@ flowchart TD
 
   porch("Porch")
   foyer("Foyer")
+  cellar("Cellar")
   aim_enter{{"Go inside"}}
 
   porch --> foyer
+  foyer --> cellar
   foyer -.-> aim_enter
 
-  class porch,foyer room
+  class porch,foyer,cellar room
   class aim_enter aim
   class node_start start
 ```
@@ -170,10 +174,12 @@ flowchart TD
 
   porch("Porch")
   foyer("Foyer")
+  cellar("Cellar")
 
   porch --> foyer
+  foyer --> cellar
 
-  class porch,foyer room
+  class porch,foyer,cellar room
   class node_start start
 ```
 
@@ -204,14 +210,16 @@ flowchart TD
 
   porch("Porch")
   foyer("Foyer")
+  cellar("Cellar")
   rc_porch_notice_1{"Notice"}
   rc_foyer_notice_2{"Notice"}
 
   porch --> foyer
+  foyer --> cellar
   porch --> rc_porch_notice_1
   foyer --> rc_foyer_notice_2
 
-  class porch,foyer room
+  class porch,foyer,cellar room
   class rc_porch_notice_1,rc_foyer_notice_2 item
   class node_start start
 ```

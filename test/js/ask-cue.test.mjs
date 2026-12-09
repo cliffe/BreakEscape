@@ -143,16 +143,19 @@ test('every shell with a step-away reply timer: 45 s default window, and the ask
     for (const name of readdirSync(root).filter(d => /^ca\d\d_/.test(d))) {
         let sc;
         try { sc = JSON.parse(readFileSync(join(root, name, 'scenario.json.erb'), 'utf8')); } catch (e) { continue; }
-        const timers = (sc.timers || []).filter(t => /_asked$/.test(t.startOnGlobal || '') && Object.keys(t.setGlobal || {}).some(k => /_choice$/.test(k)));
+        const timers = (sc.timers || []).filter(t => /_t_tail$/.test(t.id || '') && Object.keys(t.setGlobal || {}).some(k => /_choice$/.test(k)));
         for (const t of timers) {
             n++;
             assert.ok(t.delayMs >= DEFAULT_REPLY_MS, `${name} ${t.id}: window ${t.delayMs}`);
             const maps = Object.values(sc.rooms || {}).flatMap(r => (r.npcs || []).flatMap(x => x.eventMappings || []));
-            const ask = maps.filter(m => m.setGlobal && t.startOnGlobal in m.setGlobal);
+            const askGlobal = /_asked$/.test(t.startOnGlobal) ? t.startOnGlobal : t.id.replace(/_t_tail$/, '_asked');
+            // the divert-path mapping (the choice becoming 'asked' sets the asked global) is not an ask: no cue, no wait
+            const ask = maps.filter(m => m.setGlobal && askGlobal in m.setGlobal && !/:\w+_choice$/.test(m.eventPattern));
             assert.ok(ask.length && ask.every(m => m.askCue === true && m.whenPerceivable === true && m.delayMs >= 1), `${name}: ask mapping has the cue`);
         }
     }
-    assert.equal(n, 12, `found ${n} step-away reply timers`);
+    // 14 shells (R1205: ca03 joined with the spare-desk ask): ca06 counts its tail from the question being put (tailFromChoice), so it is found by id.
+    assert.equal(n, 14, `found ${n} step-away reply timers`);
 });
 
 test('the success overlay counts as a panel for bubbles (so a bark under it is handed on and held, not played unseen)', () => {
@@ -244,7 +247,7 @@ test('reload re-arm: the trigger is already true and nobody was asked, so game_l
         t.dispatcher.emit('game_loaded', { restored: true });
         t.run(); t.run();
         assert.equal(t.g.kit_ca05_asked, true, 'asked after the reload');
-        assert.equal(t.cues.length, 1);
+        assert.equal(t.cues.length, 2, 'the ask cue, then its 30 s reminder (the second run)');
         assert.ok(!t.cues[0].quiet, 'a first ask after a reload still toasts');
         assert.ok(t.barks.length >= 1, 'the bark twin of the re-arm ran through the real path');
     } finally { t.restore(); }
@@ -331,6 +334,37 @@ test('marker: lasts the given reply window, stays through an unanswered conversa
     } finally { globalThis.setTimeout = realSet; for (const k of ['npcManager', 'npcBehaviorManager', 'showNotification', 'gameState', 'eventDispatcher']) delete window[k]; }
 });
 
+// Ask mappings of a shell that its kit piece lists in `noRearmKeys`: matched to the kit mapping by trigger, delay,
+// the global it sets and every kit condition clause (bar kit_quiet, which the shell drops from asks).
+const clauses = (c) => String(c || '').split('&&').map(x => x.trim()).filter(x => x && !/kit_quiet/.test(x));
+const kitNoRearm = (() => {
+    const dir = join(here, '../../planning_notes/phishing_and_social_engineering/awareness/office_kits');
+    const out = [];
+    for (const f of readdirSync(dir).filter(x => x.endsWith('.json') && x !== 'episodes.json')) {
+        const kit = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+        for (const piece of Object.values(kit.setPieces || {})) {
+            const keys = new Set(piece.noRearmKeys || []);
+            if (!keys.size) continue;
+            for (const rec of Object.values(piece.staff || {})) for (const m of rec.eventMappings || []) if (keys.has(m._kitKey)) out.push(m);
+        }
+    }
+    return out;
+})();
+function noRearmAsks(maps, askGlobal) {
+    const out = new Set();
+    maps.forEach((m, i) => {
+        if (!(m.setGlobal && askGlobal in m.setGlobal) || m.eventPattern === 'game_loaded') return;
+        for (const k of kitNoRearm) {
+            if (k.eventPattern === m.eventPattern && k.delayMs === m.delayMs && askGlobal in (k.setGlobal || {}) && clauses(k.condition).every(c => clauses(m.condition).includes(c))) out.add(i);
+        }
+    });
+    return out;
+}
+// shells whose set piece has `noBackstop`: an ask held until the colleague can be noticed must not be cut off by a clock from `out`
+const NO_BACKSTOP = new Set(['ca07_voice_ceo']);
+// the condition clauses of an ask that no sibling ask on the same trigger carries
+const distinguishing = (m, sibs) => clauses(m.condition).filter(c => /^globalVars\./.test(c) && sibs.every(x => !clauses(x.condition).includes(c)));
+
 test('every step-away shell: backstop from out, ask free of kit_quiet and gated on not done / not answered, re-arm appended last', () => {
     const root = join(here, '../../scenarios');
     let n = 0;
@@ -338,19 +372,21 @@ test('every step-away shell: backstop from out, ask free of kit_quiet and gated 
         let sc;
         try { sc = JSON.parse(readFileSync(join(root, name, 'scenario.json.erb'), 'utf8')); } catch (e) { continue; }
         const ts = sc.timers || [];
-        const tail = ts.find(t => /_asked$/.test(t.startOnGlobal || '') && Object.keys(t.setGlobal || {}).some(k => /_choice$/.test(k)));
+        const tail = ts.find(t => /_t_tail$/.test(t.id || '') && Object.keys(t.setGlobal || {}).some(k => /_choice$/.test(k)));
+        const askGlobal = tail && (/_asked$/.test(tail.startOnGlobal) ? tail.startOnGlobal : tail.id.replace(/_t_tail$/, '_asked')); // ca06 starts its tail from the choice key
         if (!tail) continue;
         n++;
         const doneT = ts.find(t => /_t_done$/.test(t.id));
         const outT = ts.find(t => t.id === `${doneT.id}_out`);
+        if (NO_BACKSTOP.has(name)) { assert.equal(outT, undefined, `${name}: no backstop (the ask can be held past it); the beat ends from the ask`); continue; }
         assert.ok(outT, `${name}: _t_done_out exists`);
         assert.match(outT.startOnGlobal, /_out$/);
         assert.deepEqual(outT.setGlobal, doneT.setGlobal);
-        assert.ok(outT.condition.includes(`globalVars.${tail.startOnGlobal} !== true`), `${name}: the backstop never cuts an asked beat`);
+        assert.ok(outT.condition.includes(`globalVars.${askGlobal} !== true`), `${name}: the backstop never cuts an asked beat`);
         assert.ok(outT.delayMs >= doneT.delayMs + 60000, `${name}: backstop is later than the ask-based timer`);
         for (const npc of Object.values(sc.rooms).flatMap(r => r.npcs || [])) {
             const maps = npc.eventMappings || [];
-            const asks = maps.filter(m => m.setGlobal && tail.startOnGlobal in m.setGlobal && m.eventPattern !== 'game_loaded');
+            const asks = maps.filter(m => m.setGlobal && askGlobal in m.setGlobal && m.eventPattern !== 'game_loaded' && !/:\w+_choice$/.test(m.eventPattern));
             if (!asks.length) continue;
             const done = Object.keys(doneT.setGlobal)[0], choice = Object.keys(tail.setGlobal)[0];
             for (const a of asks) {
@@ -360,10 +396,29 @@ test('every step-away shell: backstop from out, ask free of kit_quiet and gated 
             const rearm = maps.filter(m => m.eventPattern === 'game_loaded');
             assert.ok(rearm.length >= 2, `${name}: re-arm mappings`);
             assert.ok(rearm.filter(m => m.askCue && m.askCueQuiet === true).length === 1 && rearm.every(m => !m.askCue || m.askCueQuiet === true || m.setGlobal), `${name}: only the marker-only copy is quiet`);
-            assert.ok(maps.slice(maps.length - rearm.length).every(m => m.eventPattern === 'game_loaded'), `${name}: re-arm mappings are last`);
+            // A game_loaded re-arm re-issues an ask that the reload lost, so it must sit after the ask mappings it
+            // re-arms (otherwise it would fire before the ask was set up). Other mappings appended after the re-arm
+            // (a follow-through bark, an objective complete/skip) are fine: new eventMappings stay appended last
+            // because the server keys them by index, so we check order against the asks, not that re-arm is last.
+            const askIdx = maps.map((m, i) => [m, i]).filter(([m]) => m.setGlobal && askGlobal in m.setGlobal && m.eventPattern !== 'game_loaded').map(([, i]) => i);
+            // A piece's `noRearmKeys` (office_kit.py) lists ask mappings added later as a variant of an earlier ask (ca07's
+            // trust-path ask, which waits for a longer bark): they are appended last so no index moves, and get no re-arm of
+            // their own. The order has no runtime effect (a re-arm runs on game_loaded, an ask on its own trigger; the server
+            // keys state by index, which appending preserves), so such an ask is left out of the position check and must
+            // instead be covered on reload by an existing re-arm that does not read what sets the variant apart.
+            const exempt = noRearmAsks(maps, askGlobal);
+            const checked = askIdx.filter(i => !exempt.has(i));
+            const lastAsk = Math.max(...checked);
+            for (const i of exempt) {
+                const rearmAsk = maps.filter(m => m.eventPattern === 'game_loaded' && m.setGlobal && askGlobal in m.setGlobal);
+                const apart = distinguishing(maps[i], maps.filter((m, j) => j !== i && askIdx.includes(j) && m.eventPattern === maps[i].eventPattern));
+                assert.ok(apart.length > 0 && rearmAsk.length >= 1, `${name}: the no-re-arm ask at ${i} has a sibling and an ask re-arm`);
+                for (const r of rearmAsk) for (const c of apart) assert.ok(!r.condition.includes(c.replace(/ [=!]==.*$/, '')), `${name}: the re-arm covers the no-re-arm ask at ${i} (it does not read ${c})`);
+            }
+            maps.forEach((m, i) => { if (m.eventPattern === 'game_loaded') assert.ok(i > lastAsk, `${name}: a game_loaded re-arm at index ${i} must come after the ask mappings it re-arms (last ask at ${lastAsk})`); });
         }
     }
-    assert.equal(n, 12, `checked ${n} shells`);
+    assert.equal(n, 14, `checked ${n} shells`);
 });
 
 test('AskCue.fire quiet: the marker is drawn again but the toast is not shown twice (reload while asked)', () => {
@@ -412,23 +467,27 @@ test('backstop: an ask held for 100+ s after `out` still gets its whole window a
         let sc;
         try { sc = JSON.parse(readFileSync(join(root, name, 'scenario.json.erb'), 'utf8')); } catch (e) { continue; }
         const ts = sc.timers || [];
-        const tail = ts.find(t => /_asked$/.test(t.startOnGlobal || '') && Object.keys(t.setGlobal || {}).some(k => /_choice$/.test(k)));
+        const tail = ts.find(t => /_t_tail$/.test(t.id || '') && Object.keys(t.setGlobal || {}).some(k => /_choice$/.test(k)));
+        const askGlobal = tail && (/_asked$/.test(tail.startOnGlobal) ? tail.startOnGlobal : tail.id.replace(/_t_tail$/, '_asked')); // ca06 starts its tail from the choice key
         if (!tail) continue;
         n++;
         const doneT = ts.find(t => /_t_done$/.test(t.id));
-        const done = Object.keys(doneT.setGlobal)[0], choice = Object.keys(tail.setGlobal)[0], out = ts.find(t => t.id === `${doneT.id}_out`).startOnGlobal;
+        const done = Object.keys(doneT.setGlobal)[0], choice = Object.keys(tail.setGlobal)[0], out = (ts.find(t => t.id === `${doneT.id}_out`) || tail.startOnGlobal === askGlobal && ts.find(t => t.id === `${tail.id.replace(/_t_tail$/, '_t_there')}`) || {}).startOnGlobal;
         // held: out at 0, the ask lands at 100 s (colleague off camera, player in a minigame)
-        const held = runTimers(sc, [[0, out, true], [100, tail.startOnGlobal, true]], 600);
+        const startEvents = [[0, out, true], [100, askGlobal, true]];
+        if (tail.startOnGlobal !== askGlobal) startEvents.push([100, tail.startOnGlobal, 'asked']);
+        const held = runTimers(sc, startEvents, 600);
         const at = (log, k, v) => (log.find(([, key, val]) => key === k && val === v) || [])[0];
         const silentAt = at(held.log, choice, tail.setGlobal[choice]), doneAt = at(held.log, done, true);
         assert.ok(silentAt !== undefined && silentAt >= 100 + tail.delayMs / 1000 - 0.001, `${name}: the full reply window ran (silent at ${silentAt})`);
         assert.ok(doneAt > silentAt, `${name}: done (${doneAt}) lands after silent (${silentAt}), so the follow-through can play`);
         // never asked: done still arrives, from the backstop
         const never = runTimers(sc, [[0, out, true]], 600);
-        assert.ok(at(never.log, done, true) > 0, `${name}: never asked still reaches done`);
+        if (NO_BACKSTOP.has(name)) assert.equal(at(never.log, done, true), undefined, `${name}: no backstop, so a held ask is never cut off`);
+        else assert.ok(at(never.log, done, true) > 0, `${name}: never asked still reaches done`);
         assert.equal(at(never.log, choice, tail.setGlobal[choice]), undefined);
     }
-    assert.equal(n, 12);
+    assert.equal(n, 14);
 });
 
 test('marker hangs just above the top of the asker\'s frame, not half a frame higher', () => {
@@ -456,4 +515,87 @@ test('headRowsFor counts the empty rows above the figure, once per frame, and fa
     assert.equal(calls, first, 'no second scan');
     assert.equal(headRowsFor({ texture: { key: 'npc_b' }, frame: { name: 'f', width: 4, height: 4 } }, () => 0), 0, 'empty frame keeps the frame top');
     assert.equal(headRowsFor(sprite, null), 0, 'no texture manager: frame top');
+});
+
+// ---- Option B (ca05 persona B2): a second ask cue at two thirds of the reply window ----
+const reminderOf = (maps, askGlobal) => maps.filter(m => m.askCue && !m.setGlobal && m.eventPattern === `global_variable_changed:${askGlobal}`);
+
+test('reminder: the ask sets asked, a second cue (no line, no global) follows 30 s later while the choice is still unanswered', () => {
+    const t = realRig(live, { perceivable: () => true });
+    try {
+        t.set('kit_ca05_there', true);
+        t.run();                                    // the ask fires (delay up, perceivable)
+        assert.equal(t.g.kit_ca05_asked, true);
+        assert.equal(t.cues.length, 1, 'the first cue');
+        const rem = t.timers.filter(x => x.live && x.ms === 30000);
+        assert.equal(rem.length, 1, 'one 30 s reminder is waiting');
+        const barksBefore = t.barks.length, keysBefore = JSON.stringify(t.g);
+        t.run();                                    // 30 s later
+        assert.equal(t.cues.length, 2, 'the second cue');
+        assert.equal(t.cues[1].until, 'kit_ca05_prompt_choice');
+        assert.equal(t.cues[1].ms, 15000, 'the marker lasts to the end of the 45 s window');
+        assert.ok(!t.cues[1].quiet, 'it toasts again');
+        assert.equal(t.barks.length, barksBefore, 'no spoken line');
+        assert.equal(JSON.stringify(t.g), keysBefore, 'writes no global');
+    } finally { t.restore(); }
+});
+
+test('reminder: not when the choice was answered or lapsed, not once the beat is done, and not twice', () => {
+    for (const [k, v] of [['kit_ca05_prompt_choice', 'silent'], ['kit_ca05_prompt_choice', 'stop'], ['kit_ca05_prompt_choice', 'asked'], ['kit_ca05_done', true]]) {
+        const t = realRig(live, { perceivable: () => true });
+        try {
+            t.set('kit_ca05_there', true); t.run();
+            assert.equal(t.cues.length, 1);
+            t.set(k, v);
+            t.run();
+            assert.equal(t.cues.length, 1, `${k}=${v}: no second cue`);
+        } finally { t.restore(); }
+    }
+    const t = realRig(live, { perceivable: () => true });
+    try {
+        t.set('kit_ca05_there', true); t.run(); t.run(); t.run(); t.run();
+        assert.equal(t.cues.length, 2, 'once only');
+    } finally { t.restore(); }
+});
+
+test('reminder: shows over an open popup (the case it is for); silent still lapses at 45 s and the backstop is unchanged', () => {
+    const t = realRig(live, { perceivable: () => true });
+    try {
+        t.set('kit_ca05_there', true); t.run();
+        window.MinigameFramework = { currentMinigame: { npcId: 'someone_else' } };
+        t.run();
+        assert.equal(t.cues.length, 2, 'fired with a popup open');
+    } finally { t.restore(); }
+    const tl = Object.fromEntries(ca05.timers.map(x => [x.id, x]));
+    assert.equal(tl.kit_ca05_t_tail.delayMs, 45000);
+    assert.equal(tl.kit_ca05_t_tail.setGlobal.kit_ca05_prompt_choice, 'silent');
+    assert.equal(tl.kit_ca05_t_done_out.delayMs, tl.kit_ca05_t_done.delayMs + 60000);
+});
+
+test('reminder: every step-away shell but ca06 has exactly one per ask, appended last, 2/3 of the reply window, no speech', () => {
+    const root = join(here, '../../scenarios');
+    let n = 0;
+    for (const name of readdirSync(root).filter(d => /^ca\d\d_/.test(d))) {
+        let sc;
+        try { sc = JSON.parse(readFileSync(join(root, name, 'scenario.json.erb'), 'utf8')); } catch (e) { continue; }
+        for (const t of (sc.timers || []).filter(x => /_t_tail$/.test(x.id) && Object.keys(x.setGlobal || {}).some(k => /_choice$/.test(k)))) {
+            const choice = Object.keys(t.setGlobal).find(k => /_choice$/.test(k));
+            const asked = t.id.replace(/_t_tail$/, '_asked');
+            const npc = Object.values(sc.rooms).flatMap(r => r.npcs || []).find(x => (x.eventMappings || []).some(m => m.setGlobal && asked in m.setGlobal && m.askCue));
+            const maps = npc.eventMappings;
+            const rem = reminderOf(maps, asked);
+            if (/ca06_/.test(name)) { assert.equal(rem.length, 0, 'ca06 counts its window from the question being put'); continue; }
+            n++;
+            assert.equal(rem.length, 1, `${name}: one reminder`);
+            const r = rem[0];
+            assert.equal(maps[maps.length - 1], r, `${name}: appended last`);
+            assert.equal(r.delayMs, Math.floor(t.delayMs * 2 / 3), `${name}: 2/3 of the window`);
+            assert.equal(r.askCueMs, t.delayMs - r.delayMs);
+            assert.equal(r.onceOnly, true);
+            assert.equal(r.askCueUntil, choice);
+            assert.ok(!r.bark && !r.message && !r.targetKnot && !r.setGlobal, `${name}: no spoken line`);
+            assert.match(r.condition, new RegExp(`globalVars\\.${choice} === ''`), `${name}: only while unanswered`);
+        }
+    }
+    assert.equal(n, 13, `found ${n}`);
 });

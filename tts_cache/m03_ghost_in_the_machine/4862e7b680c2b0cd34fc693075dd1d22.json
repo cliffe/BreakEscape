@@ -1,0 +1,13 @@
+{
+  "key": "4862e7b680c2b0cd34fc693075dd1d22",
+  "npc": "narrator",
+  "text": "Victoria is standing by the window, coat on, a slim bag over one shoulder, car keys in her hand. She was on her way out.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-07",
+  "recorded_at": "2026-12-07T05:47:42Z"
+}

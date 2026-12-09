@@ -24,7 +24,7 @@
       "reduceNote": "Lock your profile down: an attacker reads your employer, team and manager straight off a public profile."
     },
     "df_system": {
-      "text": "A job advert Dani reposted names the practice's new finance system by name.",
+      "text": "A job advert Dani reposted says the practice is moving onto a new finance system.",
       "subject": "dani", "source": "post_system",
       "provides": [
         { "type": "reference", "value": "ms_finance_system", "label": "the new finance system", "kind": "distinctive" }
@@ -43,7 +43,7 @@
       "provides": [
         { "type": "date", "value": "next_week", "label": "next week", "kind": "distinctive" }
       ],
-      "reduceNote": "Keep leave private: 'away all week' tells an attacker when to strike and who's covering."
+      "reduceNote": "Keep leave private: saying you are away all next week tells an attacker when to strike and who's covering."
     },
     "df_pet": {
       "text": "Dani's dog photo, captioned as a 'name a pet' answer, gives his dog's name, a common security-question answer.",
@@ -70,7 +70,7 @@
       "text": "How's the studio while I'm away?",
       "slots": [],
       "urgency": "low" },
-    "df_ask_confirm": { "part": "ask", "text": "Easiest if you just reply here to let me know.", "slots": [], "urgency": "low" },
+    "df_ask_confirm": { "part": "ask", "text": "Easiest if you just reply straight back here, no need to run it past anyone else first.", "slots": [], "urgency": "low", "flags": ["secrecy_or_bypass"] },
     "df_ask_calm": { "part": "ask", "text": "No rush, just reply when you get a chance.", "slots": [], "urgency": "low" }
   },
 

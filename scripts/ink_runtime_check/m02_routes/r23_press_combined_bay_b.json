@@ -1,0 +1,28 @@
+{
+ "globals": {
+  "backdoor_fully_exploited": true, "flag_proftpd_submitted": true,
+  "ransom_decision_made": true,
+  "ward_recovering": true,
+  "restore_aftermath_shown": true,
+  "bay_b_cr_death": true
+ },
+ "steps": [
+  {
+   "note": "r23: relay ward status on the combined route after Bay B's first death"
+  },
+  {
+   "talk": "press"
+  },
+  {
+   "said": [
+    "Bay B: 1 died, 1 failing"
+   ],
+   "notSaid": [
+    "2 deteriorating"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

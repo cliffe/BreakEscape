@@ -1,0 +1,80 @@
+{
+  "globals": {
+    "kit_defend_done": true
+  },
+  "steps": [
+    {
+      "note": "Anjali visited before the ask, and again after the answer: the restart line alone"
+    },
+    {
+      "set": {
+        "kit_ca19_out": false
+      }
+    },
+    {
+      "talk": "anjali"
+    },
+    {
+      "said": [
+        "Leo's locked screen",
+        "Restart when the machine asks"
+      ]
+    },
+    {
+      "set": {
+        "kit_ca19_out": true,
+        "kit_quiet": true
+      }
+    },
+    {
+      "bark": {
+        "npc": "darren",
+        "event": "global_variable_changed:kit_ca19_there",
+        "data": {
+          "value": true
+        },
+        "has": "quarterly claims"
+      }
+    },
+    {
+      "talk": "darren",
+      "picks": [
+        "Set it for tonight"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca19_restart_choice": "tonight"
+      }
+    },
+    {
+      "set": {
+        "kit_ca19_done": true
+      }
+    },
+    {
+      "talk": "anjali"
+    },
+    {
+      "said": [
+        "You got Darren's restart sorted today"
+      ],
+      "notSaid": [
+        "Leo's locked screen",
+        "Restart when the machine asks"
+      ]
+    },
+    {
+      "talk": "anjali"
+    },
+    {
+      "notSaid": [
+        "You got Darren's restart sorted today",
+        "Leo's locked screen"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

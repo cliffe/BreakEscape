@@ -983,6 +983,18 @@ module OpsUnchangedCases
        container_step('closet_safe_container_open', 'closet_safe_0'),
        unlock('server1_suitcase_biometric', 'object', 'server1_suitcase_2', 'biometric', 'attempt' => 'intruder'),
        unlock('server1_key_missing', 'door', 'server1', 'key'),
+       # S4b R1 m4: the honest route to the suitcase, so its end-goal contents stay pinned. The
+       # biometric step above is refused (server1 not opened); this takes the Server Room Key from
+       # office3 (an unlocked room behind office1), opens server1 with it, then the suitcase.
+       unlock('office3_open_door', 'door', 'office3', 'unlocked'),
+       step('room_office3', 'GET', 'room/office3'),
+       step('take_server_room_key', 'POST', 'inventory',
+            { 'action_type' => 'add',
+              'item' => { 'type' => 'key', 'name' => 'Server Room Key', 'opens_lock' => 'briefcase_key' } }),
+       unlock('server1_key', 'door', 'server1', 'key'),
+       step('room_server1', 'GET', 'room/server1'),
+       unlock('server1_suitcase_biometric_reached', 'object', 'server1_suitcase_2', 'biometric', 'attempt' => 'intruder'),
+       container_step('server1_suitcase_container_open', 'server1_suitcase_2'),
        step('bootstrap_after', 'GET', 'scenario')]
     )
   end

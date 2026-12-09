@@ -2028,6 +2028,128 @@ def clear_white_backgrounds(root, threshold=WHITE_BG_THRESHOLD):
     return frames, pixels
 
 
+def parse_name_pairs(values, stored=None, what="--anim-map"):
+    """NAME=ENGINE pairs (repeatable) merged over the manifest's stored ones; `NAME=` removes one."""
+    pairs = dict(stored or {})
+    for v in values or []:
+        name, sep, target = v.partition("=")
+        name, target = name.strip(), target.strip()
+        if not sep or not name:
+            sys.exit(f"{what} takes NAME=ENGINE_NAME (or NAME= to remove it), got '{v}'")
+        if target:
+            pairs[name] = target
+        else:
+            pairs.pop(name, None)
+    return pairs
+
+
+def apply_anim_map(root, anim_map):
+    """Rename export animation folders to the engine's names (a big creature's 'idle-long' is
+    the engine's breathing-idle). Idempotent: a folder already renamed is skipped, so the
+    cached export can be reconverted offline. Returns the renames made."""
+    anim_root = Path(root) / "animations"
+    done = {}
+    for name, engine in sorted((anim_map or {}).items()):
+        src, dest = anim_root / name, anim_root / engine
+        if not src.is_dir() or src == dest:
+            continue
+        if dest.exists():
+            sys.exit(f"cannot map animation '{name}' to '{engine}': that folder already exists")
+        src.rename(dest)
+        done[name] = engine
+    if done:
+        print(f"renamed animation folders to engine names: {done}")
+    return done
+
+
+def parse_anim_crop(crops, shifts, stored=None):
+    """--anim-crop NAME=CELL and --anim-crop-shift NAME:DIRECTION=DX[,DY] merged over the manifest's
+    stored {"NAME": {"cell": N, "shift": {"direction": [dx, dy]}}}. `NAME=` removes a crop."""
+    out = {k: {"cell": v["cell"], "shift": {d: list(xy) for d, xy in (v.get("shift") or {}).items()}}
+           for k, v in (stored or {}).items()}
+    for v in crops or []:
+        name, sep, cell = v.partition("=")
+        name, cell = name.strip(), cell.strip()
+        if not sep or not name or (cell and not cell.isdigit()):
+            sys.exit(f"--anim-crop takes NAME=CELL_PIXELS (or NAME= to remove it), got '{v}'")
+        if cell:
+            out.setdefault(name, {"cell": 0, "shift": {}})["cell"] = int(cell)
+        else:
+            out.pop(name, None)
+    for v in shifts or []:
+        head, sep, amount = v.partition("=")
+        name, _, direction = head.partition(":")
+        try:
+            xy = [int(n) for n in amount.split(",")]
+            if len(xy) == 1:
+                xy.append(0)
+            if not (sep and name and direction and len(xy) == 2):
+                raise ValueError
+        except ValueError:
+            sys.exit(f"--anim-crop-shift takes NAME:DIRECTION=DX[,DY], got '{v}'")
+        if name not in out:
+            sys.exit(f"--anim-crop-shift {v}: no --anim-crop for '{name}'")
+        if xy == [0, 0]:
+            out[name]["shift"].pop(direction, None)
+        else:
+            out[name]["shift"][direction] = xy
+    return out
+
+
+def crop_oversize_frames(root, crops):
+    """Cut the frames of each listed animation (engine name, so after --anim-map) down to a CELL x CELL
+    window: centred on the frame, plus the stored per-direction shift. Nothing is scaled or padded, and
+    a frame already at the cell size, with no raw copy, is left alone. The first crop keeps the raw
+    frames in <root>/_raw_crop/<name>/<direction>/ and every later run starts again from them, so a changed
+    cell or shift on an offline rebuild takes effect (the crop used to overwrite the cache in place). A
+    window that would cut off any drawn pixel of the direction's frames refuses (shift it, or raise the
+    cell). A v3 idle arrives on 148-180px canvases, which would otherwise grow the whole atlas cell."""
+    import numpy as np
+    from PIL import Image
+    done = 0
+    for name, spec in sorted((crops or {}).items()):
+        cell = int(spec["cell"])
+        for strip in sorted((Path(root) / "animations" / name).glob("*")):
+            if not strip.is_dir():
+                continue
+            frames = sorted(strip.glob("*.png"))
+            raw = Path(root) / "_raw_crop" / name / strip.name
+            if raw.is_dir():
+                for rf in sorted(raw.glob("*.png")):
+                    shutil.copyfile(rf, strip / rf.name)  # back to the raw frame, then crop afresh
+            imgs = [Image.open(f).convert("RGBA") for f in frames]
+            if all(im.size == (cell, cell) for im in imgs):
+                continue
+            if not raw.is_dir():
+                raw.mkdir(parents=True)
+                for f, im in zip(frames, imgs):
+                    if im.size != (cell, cell):
+                        shutil.copyfile(f, raw / f.name)
+            dx, dy = (spec.get("shift") or {}).get(strip.name, [0, 0])
+            union = None
+            for im in imgs:
+                bb = Image.fromarray(np.array(im)[:, :, 3]).getbbox()
+                if bb:
+                    union = bb if union is None else (min(union[0], bb[0]), min(union[1], bb[1]),
+                                                      max(union[2], bb[2]), max(union[3], bb[3]))
+            for f, im in zip(frames, imgs):
+                if im.size == (cell, cell):
+                    continue
+                if im.width < cell or im.height < cell:
+                    sys.exit(f"{f}: {im.size[0]}x{im.size[1]} is smaller than the {cell}px crop cell")
+                ox, oy = (im.width - cell) // 2 + dx, (im.height - cell) // 2 + dy
+                if not (0 <= ox <= im.width - cell and 0 <= oy <= im.height - cell):
+                    sys.exit(f"{f}: the crop window (offset {ox},{oy}) leaves the {im.width}px frame")
+                if union and (union[0] < ox or union[1] < oy or union[2] > ox + cell or union[3] > oy + cell):
+                    sys.exit(f"{name}/{strip.name}: drawn pixels {union} do not fit the {cell}px window at "
+                             f"({ox},{oy}); adjust --anim-crop-shift or raise the cell")
+                im.crop((ox, oy, ox + cell, oy + cell)).save(f)
+                done += 1
+    if done:
+        print(f"cropped {done} oversize frame(s) to their cell (no scaling)")
+    return done
+
+
 def stored_import_key(args, manifest):
     """The manifest key whose stored settings (idle_from, sit_from, poses, white_threshold) a
     re-import keeps: the target when it is a key, else --key when that entry is the same
@@ -2048,12 +2170,27 @@ def apply_stored_import_settings(args, manifest):
         args.key = args.key or stored
         args.idle_from = getattr(args, "idle_from", None) or entry.get("idle_from")
         args.sit_from = getattr(args, "sit_from", None) or entry.get("sit_from")
+        args.idle_from_rotations = getattr(args, "idle_from_rotations", False) or bool(entry.get("idle_from_rotations"))
         args.poses = parse_pose_from(getattr(args, "pose_from", None), entry.get("poses"))
         args.white_threshold = getattr(args, "white_threshold", None) or entry.get("white_threshold")
         args.white_bg = bool(entry.get("white_bg"))
+        args.anim_map = parse_name_pairs(getattr(args, "anim_map", None), entry.get("anim_map"))
+        args.anim_alias = parse_name_pairs(getattr(args, "anim_alias", None), entry.get("anim_alias"), "--anim-alias")
+        args.anim_crop = parse_anim_crop(getattr(args, "anim_crop", None), getattr(args, "anim_crop_shift", None),
+                                         entry.get("anim_crop"))
+        args.canvas = getattr(args, "canvas", None) or entry.get("canvas")
         args.target = entry["character_id"]
     if getattr(args, "poses", None) is None:
         args.poses = parse_pose_from(getattr(args, "pose_from", None))
+    if stored is None:
+        args.anim_map = parse_name_pairs(getattr(args, "anim_map", None))
+        args.anim_alias = parse_name_pairs(getattr(args, "anim_alias", None), None, "--anim-alias")
+        args.anim_crop = parse_anim_crop(getattr(args, "anim_crop", None), getattr(args, "anim_crop_shift", None))
+    # An idle source and a mapped idle folder would overwrite or collide, depending on step order.
+    mapped = set((getattr(args, "anim_map", None) or {}).values())
+    if "breathing-idle" in mapped and (getattr(args, "idle_from", None) or getattr(args, "idle_from_rotations", False)):
+        sys.exit("--anim-map targets breathing-idle and an idle source (--idle-from / --idle-from-rotations) "
+                 "is set too: pick one source for breathing-idle")
 
 
 def cmd_import(args):
@@ -2101,9 +2238,11 @@ def cmd_import(args):
 
     if args.offline:
         # Rebuild from the last download, e.g. after `fix`. Overrides are reapplied.
-        check_drift()
         root = export_root_for(key)
         drop_unlisted_poses(root, getattr(args, "poses", None))
+        apply_anim_map(root, getattr(args, "anim_map", None))
+        crop_oversize_frames(root, getattr(args, "anim_crop", None))
+        check_drift()  # after the map and crop, so a cache holding raw frames is judged as it will be built
         if clear_white_wanted(args):
             clear_white_backgrounds(root, args.white_threshold or WHITE_BG_THRESHOLD)
         apply_overrides(key, root)
@@ -2126,8 +2265,13 @@ def cmd_import(args):
     root = state_folder(export_dir, cid)
     (export_dir / ".state_folder").write_text(root.name)  # read by the converter and `qa`
     canonicalise_animation_folders(root, character, api)
+    apply_anim_map(root, getattr(args, "anim_map", None))
+    crop_oversize_frames(root, getattr(args, "anim_crop", None))
     if idle_char:
         take_idle_from_state(root, state_folder(export_dir, idle_cid, idle_char, api), idle_char, api)
+    elif getattr(args, "idle_from_rotations", False):
+        # No idle generations: the state's own 8 rotations become one-frame breathing-idle.
+        take_frames_from_state(root, root, character, "breathing-idle", "idle")
     if getattr(args, "sit_from", None):
         sit_cid = resolve_character(args.sit_from, args.workdir)
         sit_char = api.get(f"/characters/{sit_cid}")
@@ -2256,7 +2400,7 @@ def drop_unlisted_poses(root, poses):
 
 
 def convert_and_record(args, key, cid, character, export_dir):
-    from convert_pixellab_to_spritesheet import process_character
+    from convert_pixellab_to_spritesheet import process_character, canvas_setting
     assets = Path(args.assets_dir)
     for suffix in (".png", ".json", "_headshot.png"):
         existing = assets / f"{key}{suffix}"
@@ -2266,20 +2410,28 @@ def convert_and_record(args, key, cid, character, export_dir):
             keep = DEFAULT_WORKDIR / "_export" / "replaced" / f"{datetime.now():%Y%m%d-%H%M%S}-{existing.name}"
             keep.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(existing, keep)
-    if not process_character(export_dir, assets, key=key):
+    # A big non-humanoid character: canvas "auto" (cell = largest frame, native size) and the
+    # animation aliases (e.g. falling-back-death -> taking-punch) are kept in the manifest.
+    entry = {"canvas": getattr(args, "canvas", None),
+             "anim_alias": getattr(args, "anim_alias", None) or {}}
+    if not process_character(export_dir, assets, key=key, canvas=canvas_setting(entry),
+                             anim_alias=entry["anim_alias"] or None):
         sys.exit("conversion failed")
 
     manifest = json.loads(IMPORT_MANIFEST.read_text()) if IMPORT_MANIFEST.exists() else {}
     # Fields this function owns are rebuilt from args; anything else recorded by hand or
     # by another tool (e.g. "copied_from") is carried over, not dropped.
-    owned = {"character_id", "name", "size", "imported", "idle_from", "sit_from", "poses",
-             "white_bg", "white_threshold"}
+    owned = {"character_id", "name", "size", "imported", "idle_from", "idle_from_rotations",
+             "sit_from", "poses", "white_bg", "white_threshold", "anim_map", "anim_alias",
+             "anim_crop", "canvas"}
     kept = {f: v for f, v in manifest.get(key, {}).items() if f not in owned}
     manifest[key] = {"character_id": cid, "name": character["name"],
                      "size": character.get("size"),
                      "imported": datetime.now(timezone.utc).date().isoformat()}
     if getattr(args, "idle_from", None):
         manifest[key]["idle_from"] = resolve_character(args.idle_from, args.workdir)
+    if getattr(args, "idle_from_rotations", False):
+        manifest[key]["idle_from_rotations"] = True
     if getattr(args, "sit_from", None):
         manifest[key]["sit_from"] = resolve_character(args.sit_from, args.workdir)
     if getattr(args, "poses", None):
@@ -2288,6 +2440,14 @@ def convert_and_record(args, key, cid, character, export_dir):
         manifest[key]["white_bg"] = True
     if getattr(args, "white_threshold", None):
         manifest[key]["white_threshold"] = args.white_threshold
+    if getattr(args, "anim_map", None):
+        manifest[key]["anim_map"] = dict(sorted(args.anim_map.items()))
+    if getattr(args, "anim_alias", None):
+        manifest[key]["anim_alias"] = dict(sorted(args.anim_alias.items()))
+    if getattr(args, "anim_crop", None):
+        manifest[key]["anim_crop"] = dict(sorted(args.anim_crop.items()))
+    if getattr(args, "canvas", None):
+        manifest[key]["canvas"] = args.canvas
     manifest[key].update(kept)
     IMPORT_MANIFEST.write_text(json.dumps(dict(sorted(manifest.items())), indent=2) + "\n")
     print(f"recorded {key} -> {cid} in {IMPORT_MANIFEST.relative_to(REPO)}")
@@ -2609,6 +2769,9 @@ def main():
     p.add_argument("--allow-incomplete", action="store_true", help="import even if standard animations are missing")
     p.add_argument("--idle-from", help="another state (id or URL) to take breathing-idle from, e.g. a "
                    "'hands in pockets' state; remembered in the manifest for later re-imports")
+    p.add_argument("--idle-from-rotations", action="store_true",
+                   help="no breathing-idle generated: use the state's 8 rotations as one-frame idles "
+                   "(e.g. a carrying state that only has a walk); remembered in the manifest")
     p.add_argument("--sit-from", help="a seated state (id or URL; 'sitting in an invisible chair') whose 8 "
                    "rotations become the 'sit' frames used on chairs; remembered in the manifest")
     p.add_argument("--pose-from", action="append", metavar="NAME=STATE",
@@ -2616,6 +2779,25 @@ def main():
                    "'pose_<NAME>' frames (NAME is drink, use or phone) shown by systems/npc-poses.js "
                    "during office-life uses; flood-filled like every frame, remembered in the manifest "
                    "(a new value for one name replaces only that name; NAME= with no state removes it)")
+    p.add_argument("--anim-map", action="append", metavar="NAME=ENGINE",
+                   help="repeatable: rename an export animation folder to the engine's name, e.g. "
+                   "idle-long=breathing-idle, attack-left=cross-punch; remembered in the manifest "
+                   "(NAME= removes one)")
+    p.add_argument("--anim-alias", action="append", metavar="ENGINE=SOURCE",
+                   help="repeatable: play SOURCE's frames under the engine name ENGINE as well, with no "
+                   "extra pixels on the sheet, e.g. falling-back-death=taking-punch for a character "
+                   "with no death animation; remembered in the manifest (ENGINE= removes one)")
+    p.add_argument("--anim-crop", action="append", metavar="NAME=CELL",
+                   help="repeatable: centre-crop the frames of animation NAME (its engine name) to a CELL x CELL "
+                   "window after --anim-map, no scaling; refuses if drawn pixels would be cut. For a v3 idle "
+                   "that arrives on a canvas bigger than the character's cell. Remembered (NAME= removes)")
+    p.add_argument("--anim-crop-shift", action="append", metavar="NAME:DIRECTION=DX[,DY]",
+                   help="repeatable: move that direction's crop window by DX,DY pixels from centre "
+                   "(e.g. breathing-idle:west=6); remembered in the manifest")
+    p.add_argument("--canvas", choices=["auto"],
+                   help="auto: keep every frame at native size on one cell as large as the biggest frame "
+                   "(a big non-humanoid character); the atlas meta records frameSize and feetY. "
+                   "Remembered in the manifest. Without it frames are padded onto 80x80")
     p.set_defaults(func=cmd_import)
 
     p.add_argument("--offline", action="store_true", help="reconvert the last download (after `fix`) without downloading")

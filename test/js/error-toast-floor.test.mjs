@@ -122,7 +122,7 @@ test('a player-closed password screen shows no toast; a wrong password stays an 
     const start = src.indexOf('export function startPasswordMinigame');
     const block = src.slice(start, src.indexOf('export function', start + 10));
     assert.match(block, /if \(!window\.minigameClosedByDamage\?\.\(\) && !result\?\.closedByPlayer && !result\?\.refused\) \{/);
-    assert.match(block, /window\.gameAlert\(appendLockedHint\(rej\.message, lockable\), 'error', rej\.title, lockedHintDuration\(lockable, 3000, rej\.message\)\);/);
+    assert.match(block, /window\.gameAlert\(rej\.message, 'error', rej\.title, 3000\);/);
     assert.doesNotMatch(block, /result\?\.cancelled/, 'the dead cancel branch is gone');
 });
 

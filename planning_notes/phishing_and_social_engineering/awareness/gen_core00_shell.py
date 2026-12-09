@@ -344,10 +344,12 @@ TASK = 'complete_brief'
 
 META = {
     'display_name': 'Before you start: how this works',
+    'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
     'description': "A short brief shown before your first episode at Quayholt Insurance. It covers how the course works, that nothing real is asked for, what is recorded and who sees it, the habit to keep, and how to report. There is nothing to get wrong.",
     'organiser_note': "place this as the opening mission so a learner meets it before their first episode.",
     'difficulty_level': 1,
     'scoring': 'completion',
+    'endingCheck': False,
     'secgen_scenario': None,
     'collection': 'training',
     'ui_theme': 'general',
@@ -378,7 +380,7 @@ def build(bare=False):
         ('finish_brief_aim', 'Read the brief', 'Read the brief at the kiosk.'),
         (TASK, 'Read the brief'), DONE, globals_, {'awarenessEpisode': EP}, HOST, HOST['id'],
         ('A touch-screen kiosk with a short brief for new learners, ready to read.',
-         'A touch-screen kiosk. The brief has been read.'),
+         "A touch-screen kiosk. The brief is read. Your first episode is waiting back in your episode list whenever you're ready."),
         ("You're set", "Start your first episode whenever you're ready."),
         tier=office_kit.tier_of(row), kit_row=row)
     # scenario() keys the kiosk's "done" variant on episode_<id>_defend_done; a brief has none, so use DONE.
@@ -389,13 +391,17 @@ def build(bare=False):
             v['condition'] = f'globalVars.{DONE}'
     # The host asks for a hello before the kiosk (anjali_rao.ink), so the task list shows that step.
     # It is optional (a learner who goes straight to the kiosk is not held back) and is completed by
-    # the host's own mappings when either seated colleague's conversation closes. Appended after the
+    # the host's own mappings when either seated colleague's conversation closes, or the host's own (00-1). Appended after the
     # existing mapping (the server keys eventMappings by index).
+    tasks = sc['objectives'][0]['tasks']
+    # Brief shows again on resume (key placed straight after 'version' so the output order is stable).
+    sc = {k2: v2 for k, v in sc.items() for k2, v2 in
+          ([(k, v), ('show_scenario_brief', 'on_resume')] if k == 'version' else [(k, v)])}
     tasks = sc['objectives'][0]['tasks']
     tasks.insert(0, {'taskId': 'say_hello', 'title': 'Say hello to a colleague', 'type': 'custom',
                      'status': 'active', 'optional': True})
     host_mappings = next(n for n in sc['rooms']['training_room']['npcs'] if n['id'] == HOST['id'])['eventMappings']
-    for colleague in ('kit_niamh_doherty', 'kit_darren_price'):
+    for colleague in ('kit_niamh_doherty', 'kit_darren_price', HOST['id']):
         host_mappings.append({'eventPattern': f'conversation_closed:{colleague}', 'onceOnly': True,
                               'completeTask': 'say_hello'})
     ink = open(f'{AW}/core00/ink/anjali_rao.ink').read()

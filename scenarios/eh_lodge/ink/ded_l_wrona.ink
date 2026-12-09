@@ -20,6 +20,8 @@ VAR deduction_favour_ded_l_wrona = false
 VAR deduction_closed = false
 VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
 VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
+VAR wrona_tide_noted = false
 VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
 VAR deduction_favour_ded_l_quayle = false // Server-written (I1: the favour line shows on the first favour only)
 VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
@@ -60,7 +62,10 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 - deduction_verdict_ded_l_wrona == "clear":
     Tomasz Wrona: My friend. Sit. The tide can wait for both of us.
 - ded_l_wrona_wary:
-    Tomasz Wrona: You. I keep an eye on my bag now. Pilots notice things. #delivery: gruff, slow
+    Tomasz Wrona: You. I keep an eye on my bag now. You taught me that. #delivery: gruff, slow
+- doom_threshold_stirs and not wrona_tide_noted:
+    ~ wrona_tide_noted = true
+    Tomasz Wrona: The tide is two hours early, and the harbour has not rung me. Both are wrong.
 - else:
     Tomasz Wrona: {&Good to see you. Most people only talk to me when they want a boat moved.|You again. Good. Sit.|Still ashore? So am I, for now.}
 }
@@ -75,9 +80,9 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 + {not wrona_bag} [What's in the duffel?] -> wrona_bag
 + {ded_l_wrona_questions > 0 and not deduction_favour_ded_l_wrona and not wrona_asked and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [Anything I can do for you?] -> wrona_favour_ask
 + {wrona_asked and lodge_got_tin and not wrona_given and not deduction_favour_ded_l_wrona and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [I've brought your tobacco tin.] -> wrona_favour_done
-+ {not wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [You look like a man with something on his mind.] -> wrona_worry
++ {ded_l_wrona_questions > 0 and not wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [You look like a man with something on his mind.] -> wrona_worry
 + {wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [About the harbour office.] -> wrona_trust_ask
-+ {deduction_verdict_ded_l_wrona == "" and not deduction_closed} [I know what you are.] -> wrona_accuse
++ {deduction_verdict_ded_l_wrona == "" and not deduction_closed} [I know what you are, Tomasz. You're one of the circle.] -> wrona_accuse
 + [I'll let you get back to your drink.] -> wrona_leave
 
 === wrona_talk_job ===
@@ -94,7 +99,7 @@ Tomasz Wrona: The sea is strange tonight. Flat as a plate, and the gulls won't s
 
 === wrona_talk_pipe ===
 ~ ded_l_wrona_questions += 1
-Tomasz Wrona: My pipe, yes. Gwen won't have it indoors, so I smoke on the terrace like a criminal.
+Tomasz Wrona: My pipe, yes. Gwen won't have it indoors, so I smoke on the terrace by the old sea steps, like a criminal.
 Tomasz Wrona: My tin is in my coat in the cloakroom, which is the worst place for it. Never mind.
 -> hub.topics
 
@@ -105,7 +110,7 @@ Tomasz Wrona: My tin is in my coat in the cloakroom, which is the worst place fo
 { ded_l_wrona_wary:
     Tomasz Wrona: After you went through my things? Fine. Look, then. #delivery: grudging
 }
-Narrator: He pushes up a sleeve. Among the faded anchors curls a blue wave. #grant_fact:lodge_wrona_have_1
+Narrator: He pushed up a sleeve. Among the faded anchors curled a blue wave. #grant_fact:lodge_wrona_have_1
 ~ se_intel_lodge_wrona_have_1 = true
 Tomasz Wrona: Every pilot on this coast has one. We had them done together, the night we qualified. Stupid and young.
 -> hub.topics
@@ -115,7 +120,7 @@ Tomasz Wrona: No. Not for you, not now. #delivery: cold
 -> hub.topics
 
 === wrona_gossip ===
-Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar. "Prof. H. Quayle", every one. Never a handle. #grant_fact:lodge_quayle_online
+Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar. "Professor H. Quayle", every one. Never a handle. #grant_fact:lodge_quayle_online
 ~ se_intel_lodge_quayle_online = true
 Tomasz Wrona: She signs everything. I respect that. A pilot signs the log.
 -> hub.topics
@@ -126,27 +131,30 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
 
 === wrona_favour_ask ===
 ~ wrona_asked = true
-Tomasz Wrona: Yes. My tobacco tin, in my coat in the cloakroom. My knees are too old for that hatch.
-Tomasz Wrona: A pipe on the terrace before the night tide. That is all I ask of this evening.
+{ lodge_got_tin:
+    Tomasz Wrona: That is my tin in your hand. Good. The terrace is waiting.
+- else:
+    Tomasz Wrona: Yes. {wrona_talk_pipe:That tin I told you about.|My tobacco tin, in my coat in the cloakroom.} My knees are too old for that hatch.
+    Tomasz Wrona: A pipe on the terrace before the night tide. That is all I ask of this evening.
+}
 ~ lodge_favour_warned = true
-Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
+Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
 -> hub.topics
 
 === wrona_favour_done ===
 // F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: Give Tomasz his tobacco tin?
+Narrator: That left the question of whether Tomasz got his tobacco tin back.
 + [Not yet.] -> wrona_not_yet
 + [Give it to him.] -> wrona_favour_give
 
 === wrona_favour_give ===
 ~ wrona_given = true
-Narrator: You hand him the tin. #deduction_favour
-Tomasz Wrona: Good. A pilot pays his debts. Listen.
-Narrator: He leans in and tells you, low. It goes in your notes.
+Narrator: You handed him the tin. #deduction_favour
+Tomasz Wrona: Good. A pilot pays his debts. Mark this down.
 #give_item:lamp:lodge_harbour_lamp
 Tomasz Wrona: And take my old harbour lamp. It has brought in more ships than I have. Keep it.
 { deduction_verdict_ded_l_wrona == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_hargreaves:
-    Narrator: A favour is only a favour. Your call on him is still open.
+    Narrator: Doing him a favor was not a verdict. Your call on him was still open.
 }
 -> hub.topics
 
@@ -161,16 +169,16 @@ Tomasz Wrona: If they ask you, tell them I'm fit to take the night tide.
 
 === wrona_trust_confirm ===
 { doom_threshold_rite:
-    Narrator: Vouching is your call on Tomasz, and it's final. If he's one of the circle, he walks into it, and the circle has one more voice. The water can't rise any higher.
+    Narrator: Vouching for Tomasz would be final. Were he one of them, he would walk into the circle and give it one more voice. The tide could rise no higher.
 - else:
-    Narrator: Vouching is your call on Tomasz, and it's final. If he's one of the circle, he walks into it, and the tide comes in harder than for a wrong name.
+    Narrator: Vouching for Tomasz would be final. Were he one of them, he would walk into the circle, and the tide would come in harder than for a wrong name.
 }
 + [Not yet.] -> wrona_not_yet
 + [Vouch for him.] -> wrona_trust_go
 
 === wrona_trust_go ===
 ~ temp tide_capped = doom_threshold_rite
-Narrator: You tell him you'll vouch for him to the harbour office. #verdict:trust
+Narrator: You told him you would vouch for him to the harbour office. #verdict:trust
 {
 - deduction_outcome_ded_l_wrona == "right_clear":
     Tomasz Wrona: Thank you. I'll bring the ships in straight tonight. You have my word, and my word is good.
@@ -181,14 +189,14 @@ Narrator: You tell him you'll vouch for him to the harbour office. #verdict:trus
 }
 {
 - deduction_outcome_ded_l_wrona == "right_clear":
-    Narrator: Tomasz Wrona is not one of the circle. The water draws back a little.
+    Narrator: Tomasz Wrona was not one of the circle. Somewhere below, the water drew back a little. The fog, for its part, stayed put.
 - deduction_outcome_ded_l_wrona == "missed_guilty" and tide_capped:
-    Narrator: Tomasz Wrona is one of the circle, and you've just vouched for him. The water can't rise any higher, but the circle has one more voice.
+    Narrator: Tomasz Wrona was one of the circle, and you had just vouched for him. The tide could rise no higher, but the circle had gained a voice.
 - deduction_outcome_ded_l_wrona == "missed_guilty":
-    Narrator: Tomasz Wrona is one of the circle, and you've just vouched for him. The tide jumps a foot and a half.
+    Narrator: Tomasz Wrona was one of the circle, and you had just vouched for him. The tide jumped a foot and a half.
 }
 { deduction_outcome_ded_l_wrona == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: Getting every call right is off the table now. The rest still count.
+    Narrator: From that moment, getting every call right was off the table. The rest still counted. I have lost a perfect night or two myself.
 }
 -> hub.topics
 
@@ -198,9 +206,9 @@ Tomasz Wrona: Fine. The tide does not hurry either.
 
 === wrona_accuse ===
 { doom_threshold_rite:
-    Narrator: Name Tomasz as one of the circle, to his face? It's final. The water can't rise any higher, but if you're wrong, the circle will hear of it.
+    Narrator: Naming Tomasz as one of the circle, to his face, would be final. The tide could rise no higher, but a wrong name would still reach the circle.
 - else:
-    Narrator: Name Tomasz as one of the circle, to his face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
+    Narrator: Naming Tomasz as one of the circle, to his face, would be final. If you were wrong, the circle would hear, and the tide would come in hard.
 }
 + [Not yet.] -> wrona_accuse_off
 + [Say it.] -> wrona_accuse_go
@@ -211,7 +219,7 @@ Tomasz Wrona: Say what you mean, or say nothing. The sea teaches that. #delivery
 
 === wrona_accuse_go ===
 ~ temp tide_capped = doom_threshold_rite
-Narrator: You tell him what you've found. #verdict:accuse
+Narrator: You told him what you had found. #verdict:accuse
 {
 - deduction_outcome_ded_l_wrona == "right_guilty":
     Tomasz Wrona: So. You read the water. It is still coming in. #delivery: calm, heavy
@@ -222,14 +230,14 @@ Narrator: You tell him what you've found. #verdict:accuse
 }
 {
 - deduction_outcome_ded_l_wrona == "right_guilty":
-    Narrator: Tomasz Wrona is one of the circle. One fewer voice at the rite. He won't help you again.
+    Narrator: Tomasz Wrona was one of the circle. One fewer voice at the rite. He would not help you again, which, to be fair, was mutual.
 - deduction_outcome_ded_l_wrona == "wrong_guilty" and tide_capped:
-    Narrator: Tomasz Wrona was never one of them. The water can't rise any higher, but the circle has heard. He won't help you again.
+    Narrator: Tomasz Wrona was never one of them. The tide could rise no higher, but the circle had heard. He never helped you again.
 - deduction_outcome_ded_l_wrona == "wrong_guilty":
-    Narrator: Tomasz Wrona was never one of them. The circle has heard, and the tide jumps over a foot. He won't help you again.
+    Narrator: Tomasz Wrona was never one of them. The circle heard, and the tide leapt over a foot. He would have nothing more to do with you.
 }
 { deduction_outcome_ded_l_wrona == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: Getting every call right is off the table now. The rest still count.
+    Narrator: That ended any hope of a flawless night. The other calls still mattered.
 }
 Tomasz Wrona: Goodbye. #exit_conversation
 -> hub.topics

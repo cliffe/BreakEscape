@@ -51,6 +51,20 @@ module BreakEscape
       assert_equal [{ 'item' => 'kit_rogue_ap', 'on' => DECOR_ID }], planted
     end
 
+    test 'a collect task targeting a planted device on a bare row still counts after the plant' do
+      scenario = hiding_scenario
+      scenario['objectives'] = [{ 'aimId' => 'a1', 'title' => 'Plant', 'status' => 'active', 'tasks' => [
+        { 'taskId' => 't_kit', 'type' => 'collect_items', 'targetItemIds' => ['kit_rogue_ap'], 'targetCount' => 1,
+          'status' => 'active' }
+      ] }]
+      build_game(scenario)
+      assert_nil @game.player_state['objectivesState'], 'the row starts bare'
+      assert_equal true, @game.hide_device!('kit_rogue_ap', 'pot_a')[:ok]
+      assert_empty held_ids
+      assert_equal ['kit_rogue_ap'], @game.reload.player_state.dig('objectivesState', 'tasks', 't_kit', 'collected')
+      assert_equal 1, @game.send(:server_collect_count, @game.send(:find_task_in_scenario, 't_kit'))
+    end
+
     test 'the held entry is found by scenarioData.id even when its top-level id differs' do
       build_game(inventory: [kit_entry(top_id: 'inv_7'), { 'id' => 'other', 'type' => 'key', 'scenarioData' => { 'id' => 'other' } }])
       assert_equal true, @game.hide_device!('kit_rogue_ap', 'pot_a')[:ok]

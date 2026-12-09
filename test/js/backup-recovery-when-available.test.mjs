@@ -19,6 +19,7 @@ globalThis.window = { gameState: { globalVariables: {} }, inventory: { items: []
 let src = readFileSync(join(js, 'minigames/backup-recovery/backup-recovery-minigame.js'), 'utf8');
 src = src.split("'../framework/base-minigame.js'").join(`'${dataUrl('export class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } }')}'`);
 src = src.split("'../../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`);
+src = src.split("'../../utils/global-condition.js'").join(`'${dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8'))}'`);
 const { BackupRecoveryMinigame } = await import(dataUrl(src));
 
 const nas = {

@@ -1,0 +1,76 @@
+{"seq":1,"t":"2026-12-04T08:12:36.752Z","dir":"out","ok":true,"event":"session-open","ready":{"ok":true,"label":"ready","value":true,"elapsedMs":5917},"throttle":null,"speed":"fast","url":"http://127.0.0.1:3481/break_escape/games/16270?net_skin=gui","flagsConfigured":0,"logPath":"tmp/handover/ca0/build/ca09_debrief/session2.log","capturePath":null,"pid":1351549}
+{"seq":2,"t":"2026-12-04T08:12:45.276Z","dir":"in","cmd":{"cmd":"eval","fn":"() => window.__test.throttleFps(20)"}}
+{"seq":3,"t":"2026-12-04T08:12:46.479Z","dir":"out","ok":true,"cmd":"eval","result":{"ok":true,"fps":20,"before":58.2,"after":18.3,"rafFps":57.7,"limitRate":50,"fixedStep":true}}
+{"seq":4,"t":"2026-12-04T08:12:47.506Z","dir":"in","cmd":{"cmd":"pressKey","key":"Enter"}}
+{"seq":5,"t":"2026-12-04T08:12:47.518Z","dir":"out","ok":true,"cmd":"pressKey","result":{"ok":true,"key":"Enter","via":"title-screen keyboard"}}
+{"seq":6,"t":"2026-12-04T08:12:49.717Z","dir":"in","cmd":{"cmd":"click","text":"Continue"}}
+{"seq":7,"t":"2026-12-04T08:12:49.844Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":700,"y":953,"text":"Continue","classes":"minigame-button","covered":false}}}
+{"seq":8,"t":"2026-12-04T08:12:50.927Z","dir":"in","cmd":{"cmd":"dismiss","label":"NO, I'LL FIGURE IT OUT"}}
+{"seq":9,"t":"2026-12-04T08:12:50.990Z","dir":"out","ok":true,"cmd":"dismiss","result":{"ok":true,"clicked":"No, I'll figure it out","stillBlocked":false}}
+{"seq":10,"t":"2026-12-04T08:12:52.137Z","dir":"in","cmd":{"cmd":"interact","id":"training_kiosk"}}
+{"seq":11,"t":"2026-12-04T08:12:52.705Z","dir":"out","ok":true,"cmd":"interact","result":{"ok":true,"id":"training_kiosk","mode":"approach-click-acted","entity":{"kind":"object","id":"training_kiosk","name":"Training kiosk","type":"kiosk","room":"training_room","x":238,"y":98,"clickX":251.5,"clickY":119,"distance":74.3,"interactDistance":74.3,"inRange":false,"otherRoom":false,"wallBetween":false,"onScreen":true,"state":{"locked":false,"lockType":null,"requires":null,"minigame":null,"collected":false,"interactable":true}},"confirmed":true,"via":"minigame","opened":{"id":"episode-runner","title":"Training kiosk"},"aim":{"x":252,"y":118,"clean":true,"onPixels":true},"picked":{"kind":"object","id":"training_kiosk","name":"Training kiosk","matches":true}}}
+{"seq":12,"t":"2026-12-04T08:12:54.752Z","dir":"in","cmd":{"cmd":"click","selector":".epr-start"}}
+{"seq":13,"t":"2026-12-04T08:12:54.881Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":388,"y":673,"text":"Start","classes":"epr-button aw-button epr-start","covered":false}}}
+{"seq":14,"t":"2026-12-04T08:12:56.963Z","dir":"in","cmd":{"cmd":"click","selector":".epr-launch"}}
+{"seq":15,"t":"2026-12-04T08:12:57.092Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":424,"y":599,"text":"Open the inbox","classes":"epr-button aw-button epr-launch","covered":false}}}
+{"seq":16,"t":"2026-12-04T08:12:59.174Z","dir":"in","cmd":{"cmd":"click","selector":".tri-start"}}
+{"seq":17,"t":"2026-12-04T08:12:59.301Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":314,"y":647,"text":"Start","classes":"tri-start minigame-button","covered":false}}}
+{"seq":18,"t":"2026-12-04T08:13:00.386Z","dir":"in","cmd":{"cmd":"click","text":"08:12"}}
+{"seq":19,"t":"2026-12-04T08:13:00.514Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":404,"y":206,"text":"Unread. Tarrowby Sign-in08:12Sign-in prompt Tarrowby Sign-in: sign-in request","classes":"mail-row","covered":false}}}
+{"seq":20,"t":"2026-12-04T08:13:01.596Z","dir":"in","cmd":{"cmd":"click","text":"Approve"}}
+{"seq":21,"t":"2026-12-04T08:13:01.730Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":667,"y":444,"text":"ApproveYes, this is me signing in.","classes":"tri-verdict minigame-button verdict-trust","covered":false}}}
+{"seq":22,"t":"2026-12-04T08:13:02.806Z","dir":"in","cmd":{"cmd":"click","text":"Next message"}}
+{"seq":23,"t":"2026-12-04T08:13:02.940Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":651,"y":649,"text":"Next message","classes":"tri-next minigame-button","covered":false}}}
+{"seq":24,"t":"2026-12-04T08:13:04.016Z","dir":"in","cmd":{"cmd":"click","text":"Deny and report"}}
+{"seq":25,"t":"2026-12-04T08:13:04.143Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":1046,"y":444,"text":"Deny and reportBlock it and tell security someone has my password.","classes":"tri-verdict minigame-button verdict-report aw-report-btn","covered":false}}}
+{"seq":26,"t":"2026-12-04T08:13:05.227Z","dir":"in","cmd":{"cmd":"click","text":"Confirm"}}
+{"seq":27,"t":"2026-12-04T08:13:05.352Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":817,"y":596,"text":"Confirm","classes":"tri-confirm minigame-button","covered":false}}}
+{"seq":28,"t":"2026-12-04T08:13:06.436Z","dir":"in","cmd":{"cmd":"click","text":"Confirm"}}
+{"seq":29,"t":"2026-12-04T08:13:06.568Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":817,"y":634,"text":"Confirm","classes":"tri-confirm minigame-button","covered":false}}}
+{"seq":30,"t":"2026-12-04T08:13:07.645Z","dir":"in","cmd":{"cmd":"click","text":"Next message"}}
+{"seq":31,"t":"2026-12-04T08:13:07.775Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":651,"y":763,"text":"Next message","classes":"tri-next minigame-button","covered":false}}}
+{"seq":32,"t":"2026-12-04T08:13:08.856Z","dir":"in","cmd":{"cmd":"click","text":"ReportThis is a phish"}}
+{"seq":33,"t":"2026-12-04T08:13:08.982Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":785,"y":468,"text":"ReportThis is a phish. Send it to security.","classes":"tri-verdict minigame-button verdict-report aw-report-btn","covered":false}}}
+{"seq":34,"t":"2026-12-04T08:13:10.065Z","dir":"in","cmd":{"cmd":"screenshot","path":"/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca09-debrief/tmp/handover/ca0/build/ca09_debrief/proof/04_email_chips.png"}}
+{"seq":35,"t":"2026-12-04T08:13:10.113Z","dir":"out","ok":true,"cmd":"screenshot","result":{"ok":true,"path":"/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca09-debrief/tmp/handover/ca0/build/ca09_debrief/proof/04_email_chips.png"}}
+{"seq":36,"t":"2026-12-04T08:13:10.275Z","dir":"in","cmd":{"cmd":"eval","fn":"() => [...document.querySelectorAll(\"button\")].filter(b=>b.offsetParent).map(b=>b.textContent.trim().slice(0,60)).slice(-14).join(\" | \")"}}
+{"seq":37,"t":"2026-12-04T08:13:10.276Z","dir":"out","ok":true,"cmd":"eval","result":"Tarrowby Sign-in08:12Sign-in prompt Tarrowby Sign-in: sign-i | Tarrowby Sign-in02:40Sign-in prompt Tarrowby Sign-in: sign-i | Tarrowby IT Service Desk02:46We can stop those sign-in promp | Unread. QuestionQuestion Which password is stronger? | Unread. QuestionQuestion A password for the new Fuelr portal | Unread. QuestionQuestion A security question on the Fuelr si | Unread. QuestionQuestion How to sign in to this service | Unread. QuestionQuestion A password on a sticky note | TrustThis is real. I'd open it or act on it. | ReportThis is a phish. Send it to security. | DeleteThis is junk. Bin it. | VerifyI would check this by ringing a number I already hold. | Confirm | Back"}
+{"seq":38,"t":"2026-12-04T08:13:13.763Z","dir":"in","cmd":{"cmd":"eval","fn":"() => [...document.querySelectorAll(\"[class*=chip] , [class*=flag] label, input[type=checkbox]\")].filter(e=>e.offsetParent).map(e=>e.className+\":\"+(e.innerText||e.value||\"\").slice(0,50)).slice(0,14).join(\" | \")"}}
+{"seq":39,"t":"2026-12-04T08:13:13.765Z","dir":"out","ok":true,"cmd":"eval","result":"tri-chips:A message asking you to type or read back a sign-i | tri-chip:A message asking you to type or read back a sign-i | :mfa_number_relay | tri-chip-label:A message asking you to type or read back a sign-i | tri-chip:Asked to keep it secret or to skip the normal proc | :secrecy_or_bypass | tri-chip-label:Asked to keep it secret or to skip the normal proc | tri-chip:The sender's address doesn't match who it says it  | :senderTrust | tri-chip-label:The sender's address doesn't match who it says it  | tri-chip:It doesn't use my name | :addressedTo | tri-chip-label:It doesn't use my name | tri-chip:There's no good reason I'd get this"}
+{"seq":40,"t":"2026-12-04T08:13:20.185Z","dir":"in","cmd":{"cmd":"eval","fn":"() => { const i=[...document.querySelectorAll(\".tri-chip\")].find(e=>/mfa_number_relay/.test(e.outerHTML)||e.value===\"mfa_number_relay\"); const el=document.querySelector(\"input[value=mfa_number_relay]\")||i; el.click(); return el.checked }"}}
+{"seq":41,"t":"2026-12-04T08:13:20.187Z","dir":"out","ok":true,"cmd":"eval","result":true}
+{"seq":42,"t":"2026-12-04T08:13:20.192Z","dir":"in","cmd":{"cmd":"click","text":"Confirm"}}
+{"seq":43,"t":"2026-12-04T08:13:20.323Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":817,"y":761,"text":"Confirm","classes":"tri-confirm minigame-button","covered":false}}}
+{"seq":44,"t":"2026-12-04T08:13:21.404Z","dir":"in","cmd":{"cmd":"click","text":"Next message"}}
+{"seq":45,"t":"2026-12-04T08:13:21.531Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":651,"y":835,"text":"Next message","classes":"tri-next minigame-button","covered":false}}}
+{"seq":46,"t":"2026-12-04T08:13:22.614Z","dir":"in","cmd":{"cmd":"click","text":"Three random words"}}
+{"seq":47,"t":"2026-12-04T08:13:22.743Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":846,"y":470,"text":"Three random words strung together (for example otter-ladder-crimson)","classes":"tri-choice-label","covered":false}}}
+{"seq":48,"t":"2026-12-04T08:13:23.825Z","dir":"in","cmd":{"cmd":"click","text":"Next message"}}
+{"seq":49,"t":"2026-12-04T08:13:23.953Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":651,"y":583,"text":"Next message","classes":"tri-next minigame-button","covered":false}}}
+{"seq":50,"t":"2026-12-04T08:13:25.037Z","dir":"in","cmd":{"cmd":"click","text":"A new password made up by your password manager"}}
+{"seq":51,"t":"2026-12-04T08:13:25.165Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":853,"y":386,"text":"A new password made up by your password manager when you sign up","classes":"tri-choice-label","covered":false}}}
+{"seq":52,"t":"2026-12-04T08:13:26.249Z","dir":"in","cmd":{"cmd":"click","text":"Next message"}}
+{"seq":53,"t":"2026-12-04T08:13:26.375Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":651,"y":573,"text":"Next message","classes":"tri-next minigame-button","covered":false}}}
+{"seq":54,"t":"2026-12-04T08:13:27.461Z","dir":"in","cmd":{"cmd":"click","text":"A made-up answer saved"}}
+{"seq":55,"t":"2026-12-04T08:13:27.592Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":796,"y":466,"text":"A made-up answer saved in your password manager","classes":"tri-choice-label","covered":false}}}
+{"seq":56,"t":"2026-12-04T08:13:28.673Z","dir":"in","cmd":{"cmd":"click","text":"Next message"}}
+{"seq":57,"t":"2026-12-04T08:13:28.801Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":651,"y":597,"text":"Next message","classes":"tri-next minigame-button","covered":false}}}
+{"seq":58,"t":"2026-12-04T08:13:29.884Z","dir":"in","cmd":{"cmd":"click","text":"A passkey"}}
+{"seq":59,"t":"2026-12-04T08:13:30.010Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":816,"y":466,"text":"A passkey (fingerprint, face or PIN, tied to the real site)","classes":"tri-choice-label","covered":false}}}
+{"seq":60,"t":"2026-12-04T08:13:31.095Z","dir":"in","cmd":{"cmd":"click","text":"Next message"}}
+{"seq":61,"t":"2026-12-04T08:13:31.223Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":651,"y":615,"text":"Next message","classes":"tri-next minigame-button","covered":false}}}
+{"seq":62,"t":"2026-12-04T08:13:32.306Z","dir":"in","cmd":{"cmd":"click","text":"Ask the service desk"}}
+{"seq":63,"t":"2026-12-04T08:13:32.434Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":764,"y":522,"text":"Ask the service desk for your own account","classes":"tri-choice-label","covered":false}}}
+{"seq":64,"t":"2026-12-04T08:13:33.518Z","dir":"in","cmd":{"cmd":"click","text":"See result"}}
+{"seq":65,"t":"2026-12-04T08:13:33.644Z","dir":"out","ok":true,"cmd":"click","result":{"ok":true,"clicked":{"found":true,"x":638,"y":629,"text":"See result","classes":"tri-next minigame-button","covered":false}}}
+{"seq":66,"t":"2026-12-04T08:13:35.731Z","dir":"in","cmd":{"cmd":"screenshot","path":"/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca09-debrief/tmp/handover/ca0/build/ca09_debrief/proof/05_result.png"}}
+{"seq":67,"t":"2026-12-04T08:13:35.778Z","dir":"out","ok":true,"cmd":"screenshot","result":{"ok":true,"path":"/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca09-debrief/tmp/handover/ca0/build/ca09_debrief/proof/05_result.png"}}
+{"seq":68,"t":"2026-12-04T08:13:35.942Z","dir":"in","cmd":{"cmd":"click","text":"Finish"}}
+{"seq":69,"t":"2026-12-04T08:13:35.944Z","dir":"out","ok":true,"cmd":"click","result":{"ok":false,"reason":"no-visible-control","wanted":"Finish","have":["×","×","🔊","×"]}}
+{"seq":70,"t":"2026-12-04T08:13:39.153Z","dir":"in","cmd":{"cmd":"eval","fn":"() => { const w=document.querySelector(\".aw-weakest\"); const s=document.querySelector(\".aw-summary\"); return [w&&w.textContent, s&&s.textContent].join(\" || \") }"}}
+{"seq":71,"t":"2026-12-04T08:13:39.155Z","dir":"out","ok":true,"cmd":"eval","result":"Your calls were right, but you did not name these risks: Sign-in approval requests and Sender address (named 0 of 1 each). Look for them in the next messages you get at work, and if you are not sure, ask your IT or security team. || Risks spotted: 2 of 2 (2 reported)"}
+{"seq":72,"t":"2026-12-04T08:13:39.160Z","dir":"in","cmd":{"cmd":"screenshot","path":"/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca09-debrief/tmp/handover/ca0/build/ca09_debrief/proof/06_debrief_fixed.png"}}
+{"seq":73,"t":"2026-12-04T08:13:39.209Z","dir":"out","ok":true,"cmd":"screenshot","result":{"ok":true,"path":"/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca09-debrief/tmp/handover/ca0/build/ca09_debrief/proof/06_debrief_fixed.png"}}
+{"seq":74,"t":"2026-12-04T08:13:45.584Z","dir":"in","cmd":{"cmd":"quit"}}
+{"seq":75,"t":"2026-12-04T08:13:45.585Z","dir":"out","event":"quit","commands":74,"flagsUsed":0}
+{"seq":76,"t":"2026-12-04T08:13:45.705Z","dir":"out","ok":true,"event":"session-closed","commands":75,"flagsUsed":0,"logPath":"tmp/handover/ca0/build/ca09_debrief/session2.log"}

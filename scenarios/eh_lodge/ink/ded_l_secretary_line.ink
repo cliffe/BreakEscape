@@ -43,9 +43,13 @@ VAR code_given = false
 === start ===
 // The desk line is dialled, not messaged. Opening the thread by hand just rests here; the pretext is in
 // the call knot, reached by the Call button.
+Front desk. Call any time.
+-> rest
+
+= rest
 + [(Put the phone down.)]
     #exit_conversation
-    -> start
+    -> rest
 
 === desk_call ===
 // lint: call-knot
@@ -66,7 +70,7 @@ VAR code_given = false
     -> claim_alarm
 + { not lodge_alarm_firm_seen && not eh_called_alarm && not deduction_closed } [I'm calling from your alarm company.]
     -> generic_claim
-+ { eh_called_alarm && not code_given && not deduction_closed } [My engineer's at the panel; he needs the spare card to test the loop.]
++ { eh_called_alarm && not code_given && not deduction_closed } [My engineer's on site. They need the spare card to test the loop.]
     -> give_code
 + { eh_called_alarm && not code_given && not deduction_closed } [Head office wants you to read the key-safe code back to me.]
     -> refuse_pushy
@@ -78,7 +82,7 @@ VAR code_given = false
 === claim_alarm ===
 // lint: call-knot
 ~ eh_called_alarm = true
-Saltgate, aye. We've the contract with you. #delivery: guarded, a little tired
+Saltgate, yes. We've the contract with you. #delivery: guarded, a little tired
 What is it you need, this hour, on a Members' Night?
 -> desk_hub
 
@@ -93,9 +97,9 @@ I don't pass anything to a company I can't name. I'll ring ours and check. #set_
 // lint: call-knot
 ~ code_given = true
 The loop test. They did say someone might come round tonight.
-I shouldn't read codes down the phone, but you're stood at our panel.
+I shouldn't read codes down the phone, but if it's for your engineer's test...
 { eh_called_alarm:
-    The key-safe code is 3917. Have your man change it once he's tested the card. #set_global:lodge_desk_code_given:true
+    The key-safe code is 3-9-1-7. Have them change it once they've tested the card. #set_global:lodge_desk_code_given:true
 }
 -> desk_hub
 
@@ -121,6 +125,6 @@ No bother. Night, now.
 
 === no_answer ===
 // lint: call-knot
-// The line rings out while the desk is wary (lodge_desk_wary: call.when false; a trigger clears the flag when the player changes room). The call entry's `unavailable` names this knot (LODGE_REDRESS_PLAN T0, S0d).
-The line rings and rings. Nobody picks up. #exit_conversation
+// Narration, so TTS leaves it unspoken (dialog R1 F1). The line rings out while the desk is wary (lodge_desk_wary: call.when false; a trigger clears the flag when the player changes room). The call entry's `unavailable` names this knot (LODGE_REDRESS_PLAN T0, S0d).
+Narrator: The line rang on and on into the fog. Nobody picked up. #exit_conversation
 -> DONE

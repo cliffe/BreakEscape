@@ -319,6 +319,7 @@ test('aw6: the report sting plays a sound and the pop; the tally counts phish re
     const tally = () => q('.aw-team-tally');
     assert.ok(tally(), 'tally shown with the skin and immediate feedback');
     assert.equal(tally().textContent, 'Phish stopped for the team: 0');
+    assert.equal(q('.aw-team-tally img, .aw-team-tally svg'), null, '04-3: no tick beside a zero');
     // calls: impostor (phish), real (genuine), on behalf (phish), new starter (genuine); push (phish)
     answer(scene, 'e3_call_gordon_impostor', 'escalate');
     assert.deepEqual(played, ['ui_confirm'], 'the report sting sound');
@@ -327,6 +328,7 @@ test('aw6: the report sting plays a sound and the pop; the tally counts phish re
     assert.ok(q('.tri-card-verdict.aw-report-win'), 'the report pop');
     assert.equal(scene.getTestState().triage.teamTally, 1);
     assert.ok(tally().classList.contains('aw-team-pop'), 'the tally pops when it goes up');
+    assert.ok(q('.aw-team-tally img, .aw-team-tally svg'), '04-3: the tick appears once the tally is above zero');
     answer(scene, 'e3_call_gordon_real', 'escalate'); // a genuine caller escalated: thanked, but no tally
     assert.equal(played.length, 2);
     assert.equal(scene.getTestState().triage.teamTally, 1);
@@ -410,7 +412,7 @@ test('aw9: the chosen avatar wins over the scenario sprite, and the scenario tal
     assert.equal(A.chosenPlayerSprite(undefined, {}), A.FALLBACK_PLAYER_SPRITE);
     const p = A.syncScenarioPlayer(scenario, 'male_spy_v2');
     assert.equal(p.spriteSheet, 'male_spy_v2');
-    assert.equal(p.spriteTalk, 'assets/characters/male_spy_v2_talk.png', 'derived; the renderer falls back to male_spy_talk.png');
+    assert.equal(p.spriteTalk, 'assets/characters/male_spy_talk.png', 'derived: male_spy_v2 has no sheet of its own, so the original is named');
     assert.deepEqual(p.spriteConfig, { idleFrameRate: 6 }, 'other fields kept');
     // the scenario's own character keeps its authored portrait
     const same = A.syncScenarioPlayer({ player: { spriteTalk: 'assets/characters/female_office_worker_talk.png' } }, 'female_office_worker_v2');

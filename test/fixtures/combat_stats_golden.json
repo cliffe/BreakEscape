@@ -736,7 +736,7 @@
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 112,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -754,7 +754,7 @@
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 112,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -772,7 +772,7 @@
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 192,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -790,7 +790,7 @@
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 192,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -808,7 +808,7 @@
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 192,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -826,7 +826,7 @@
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 192,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -840,11 +840,65 @@
      "attackRange": 32,
      "attackCooldown": 2000
     },
+    "ded_l_deep_1": {
+     "chaseSpeed": 100,
+     "fleeSpeed": 180,
+     "aggroDistance": 192,
+     "chaseRange": 700,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 30,
+     "currentHP": 30,
+     "startHP": null,
+     "attackDamage": 2,
+     "attackRange": 32,
+     "attackCooldown": 2000
+    },
+    "ded_l_deep_2": {
+     "chaseSpeed": 100,
+     "fleeSpeed": 180,
+     "aggroDistance": 192,
+     "chaseRange": 700,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 30,
+     "currentHP": 30,
+     "startHP": null,
+     "attackDamage": 2,
+     "attackRange": 32,
+     "attackCooldown": 2000
+    },
+    "ded_l_deep_3": {
+     "chaseSpeed": 100,
+     "fleeSpeed": 180,
+     "aggroDistance": 192,
+     "chaseRange": 700,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 30,
+     "currentHP": 30,
+     "startHP": null,
+     "attackDamage": 2,
+     "attackRange": 32,
+     "attackCooldown": 2000
+    },
     "ded_l_manifest_dim": {
      "chaseSpeed": 110,
      "fleeSpeed": 180,
      "aggroDistance": 96,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -870,7 +924,7 @@
      "chaseSpeed": 110,
      "fleeSpeed": 180,
      "aggroDistance": 96,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -896,7 +950,7 @@
      "chaseSpeed": 110,
      "fleeSpeed": 180,
      "aggroDistance": 96,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -922,7 +976,7 @@
      "chaseSpeed": 110,
      "fleeSpeed": 180,
      "aggroDistance": 96,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -950,6 +1004,7 @@
     "ded_l_barman",
     "ded_l_handler",
     "ded_l_manifest_fed",
+    "ded_l_netmender",
     "ded_l_secretary",
     "ded_l_secretary_line",
     "ded_l_steward"
@@ -1220,6 +1275,7 @@
     "dr_sarah_kim",
     "gary_whitlock",
     "ghost",
+    "hodan_bedpack",
     "night_security_supervisor",
     "opening_briefing_cutscene",
     "patient_bed2",
@@ -3330,6 +3386,12 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test-terminal-voice": {
+   "hostile": {},
+   "defaultNpcs": [
+    "ghost"
+   ]
+  },
   "test-tesseract-probes": {
    "hostile": {},
    "defaultNpcs": [
@@ -3457,6 +3519,16 @@
     "una"
    ]
   },
+  "test_b1_reactions": {
+   "hostile": {},
+   "defaultNpcs": [
+    "b1_remote",
+    "ep_host",
+    "kit_agnieszka_duda",
+    "kit_fatima_begum",
+    "kit_gwen_pritchard"
+   ]
+  },
   "test_bark_bubbles": {
    "hostile": {},
    "defaultNpcs": [
@@ -3488,6 +3560,12 @@
     "kit_julian_sallow",
     "kit_thandiwe_moyo",
     "lorna_easton"
+   ]
+  },
+  "test_ca_end_route": {
+   "hostile": {},
+   "defaultNpcs": [
+    "ep_host"
    ]
   },
   "test_ca_flip_by_global": {
@@ -3564,6 +3642,12 @@
    "defaultNpcs": [
     "clerk",
     "guard"
+   ]
+  },
+  "test_collect_wait": {
+   "hostile": {},
+   "defaultNpcs": [
+    "wait_locksmith"
    ]
   },
   "test_combat_arena": {
@@ -3719,6 +3803,24 @@
      "attackRange": 32,
      "attackCooldown": 2000
     },
+    "standdown_guard": {
+     "chaseSpeed": 60,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 1,
+     "attackRange": 32,
+     "attackCooldown": 2000
+    },
     "reserve_guard": {
      "chaseSpeed": 60,
      "fleeSpeed": 180,
@@ -3776,6 +3878,7 @@
    },
    "defaultNpcs": [
     "clerk",
+    "closer",
     "proof_forced",
     "proof_text",
     "proof_voice"
@@ -3800,6 +3903,76 @@
    "defaultNpcs": [
     "test_director",
     "test_guard"
+   ]
+  },
+  "test_m03_phase2_probe": {
+   "hostile": {
+    "zainab_hussain": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000
+    },
+    "yusuf_demir": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000
+    },
+    "terry_mott": {
+     "chaseSpeed": 100,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 4,
+     "attackRange": 32,
+     "attackCooldown": 2000
+    }
+   },
+   "defaultNpcs": [
+    "agent_0x99",
+    "agent_nightshade",
+    "briefing_cutscene",
+    "closing_debrief",
+    "danny_foster",
+    "director_netherton",
+    "ffion_rees",
+    "night_transition",
+    "probe_ctl",
+    "victoria_sterling"
    ]
   },
   "test_mixed_room_sizes": {
@@ -3878,6 +4051,13 @@
     "amy_walker",
     "rob_router",
     "zed_walker"
+   ]
+  },
+  "test_npc_give_gates": {
+   "hostile": {},
+   "defaultNpcs": [
+    "bea",
+    "gus"
    ]
   },
   "test_npc_needs": {
@@ -4147,6 +4327,12 @@
     "test_rf_mender"
    ]
   },
+  "test_s7_gated_task": {
+   "hostile": {},
+   "defaultNpcs": [
+    "s7_npc"
+   ]
+  },
   "test_seating": {
    "hostile": {},
    "defaultNpcs": [
@@ -4412,6 +4598,7 @@
   "test_timer_system": {
    "hostile": {},
    "defaultNpcs": [
+    "hax_phone",
     "timer_test_npc"
    ]
   },

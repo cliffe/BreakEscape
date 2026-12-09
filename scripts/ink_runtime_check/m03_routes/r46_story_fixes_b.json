@@ -1,0 +1,8 @@
+{"steps":[
+{"note":"R46 (m03 story fixes): briefing, objectives first then the hub background option; a knocked-out Sterling is not placed in the conference room at night."},
+{"talk":"briefing","picks":["What are my objectives","Who is Victoria","Got it","tell me about Zero Day","Remind me what their deal","Which cells","traces back here","Then we take","That's everything","move fast","I'm ready"]},
+{"said":["Three things. One: clone","Short version: Zero Day sold Ghost"]},
+{"set":{"victoria_ko":true}},
+{"talk":"night"},
+{"said":["out cold on the conference room floor"],"notSaid":["moved her laptop"]}
+]}

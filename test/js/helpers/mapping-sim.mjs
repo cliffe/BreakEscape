@@ -2,7 +2,7 @@
 // replay the globals and events a kiosk run writes and read back task states. It covers the
 // mapping features the Look-up routes use: pattern match, onceOnly, conditions made of
 // value / data.* / globalVars.* terms joined by &&, setGlobal (which re-fires
-// global_variable_changed), completeTask and skipTask. Anything else in a condition throws.
+// global_variable_changed), completeTask, skipTask, unlockAim and unlockTask. Anything else in a condition throws.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -44,7 +44,9 @@ function term(t, ctx) {
         for (const p of parts.slice(1)) v = v == null ? undefined : v[p];
         return v;
     };
-    let m = t.match(/^!\s*((?:value|data|globalVars)(?:\.\w+)*)$/);
+    let m = t.match(/^((?:value|data|globalVars)(?:\.\w+)*)\.includes\('([^']*)'\)$/);
+    if (m) { const v = read(m[1]); return Array.isArray(v) || typeof v === 'string' ? v.includes(m[2]) : false; }
+    m = t.match(/^!\s*((?:value|data|globalVars)(?:\.\w+)*)$/);
     if (m) return !read(m[1]);
     m = t.match(/^((?:value|data|globalVars)(?:\.\w+)*)$/);
     if (m) return !!read(m[1]);
@@ -52,6 +54,11 @@ function term(t, ctx) {
     if (m) {
         const rhs = /^(?:data|globalVars)\./.test(m[3].trim()) ? read(m[3].trim()) : lit(m[3]);
         return m[2] === '===' ? read(m[1]) === rhs : read(m[1]) !== rhs;
+    }
+    m = t.match(/^((?:value|data|globalVars)(?:\.\w+)*)\s*(>=|<=|>|<)\s*(-?\d+(?:\.\d+)?)$/);
+    if (m) {
+        const l = Number(read(m[1])), r = Number(m[3]);
+        return m[2] === '>=' ? l >= r : m[2] === '<=' ? l <= r : m[2] === '>' ? l > r : l < r;
     }
     throw new Error(`mapping-sim: unsupported condition term "${t}"`);
 }
@@ -62,10 +69,12 @@ export function holds(cond, ctx) {
     return cond.split('&&').every((t) => term(t, ctx));
 }
 
-export async function makeSim(scenario) {
+// opts.unloaded: NPC ids whose mappings are not listening (their room has not loaded since a reload).
+// opts.delays: a mapping with delayMs waits in sim.pending until sim.tick(), which re-checks its condition (as the engine does).
+export async function makeSim(scenario, opts = {}) {
     const dir = mkdtempSync(join(tmpdir(), 'mapsim-'));
     writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-    for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js', 'systems/objectives-manager.js',
+    for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js', 'utils/desktop-app.js', 'systems/objectives-manager.js',
         'ui/objectives-panel.js', 'ui/hud-lanes.js', 'ui/modal-stack.js', 'utils/room-display-name.js', 'utils/global-condition.js', 'utils/portrait-variants.js',
         'systems/combat-input.js', 'minigames/helpers/chat-helpers.js']) {
         mkdirSync(dirname(join(dir, rel)), { recursive: true });
@@ -84,16 +93,34 @@ export async function makeSim(scenario) {
     const mgr = new ObjectivesManager({ on() {}, emit() {} });
     mgr.initialize(JSON.parse(JSON.stringify(scenario.objectives || [])));
 
-    const lists = npcsOf(scenario).map((n) => (n.eventMappings || []).map((m, i) => ({ npc: n.id, i, m })));
+    const lists = npcsOf(scenario).filter((n) => !(opts.unloaded || []).includes(n.id)).map((n) => (n.eventMappings || []).map((m, i) => ({ npc: n.id, i, m })));
     const used = new Set();
     const sim = {
-        globals, mgr, fired: [],
+        globals, mgr, fired: [], pending: [],
         open: () => E.openOptionalObjectives(mgr).map((o) => o.taskId),
         status: (id) => mgr.taskIndex[id]?.status,
         async set(key, value) {
             const prev = globals[key];
             globals[key] = value;
             if (prev !== value) await sim.fire(`global_variable_changed:${key}`, { value, name: key });
+        },
+        async apply(id, m) {
+            if (m.onceOnly || m.once) used.add(id);
+            sim.fired.push(id);
+            for (const [k, v] of Object.entries(m.setGlobal || {})) await sim.set(k, v);
+            // The engine reveals the task before the aim (npc-manager), so the aim is not announced twice.
+            for (const t of [].concat(m.unlockTask || [])) mgr.unlockTask(t);
+            for (const a of [].concat(m.unlockAim || [])) mgr.unlockAim(a);
+            for (const t of [].concat(m.completeTask || [])) await mgr.completeTask(t);
+            for (const t of [].concat(m.skipTask || [])) await mgr.skipTask(t);
+        },
+        // The delays are up: each waiting mapping checks its condition again, then fires.
+        async tick() {
+            const due = sim.pending.splice(0);
+            for (const p of due) {
+                if ((p.m.onceOnly || p.m.once) && used.has(p.id)) continue;
+                if (holds(p.m.condition, { data: p.data, globals })) await sim.apply(p.id, p.m);
+            }
         },
         async fire(pattern, data = {}) {
             for (const list of lists) {
@@ -102,11 +129,8 @@ export async function makeSim(scenario) {
                     const id = `${npc}#${i}`;
                     if ((m.onceOnly || m.once) && used.has(id)) continue;
                     if (!holds(m.condition, { data, globals })) continue;
-                    if (m.onceOnly || m.once) used.add(id);
-                    sim.fired.push(id);
-                    for (const [k, v] of Object.entries(m.setGlobal || {})) await sim.set(k, v);
-                    for (const t of [].concat(m.completeTask || [])) await mgr.completeTask(t);
-                    for (const t of [].concat(m.skipTask || [])) await mgr.skipTask(t);
+                    if (opts.delays && m.delayMs > 0) { sim.pending.push({ id, npc, i, m, data }); continue; }
+                    await sim.apply(id, m);
                 }
             }
         },

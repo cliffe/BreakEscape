@@ -1,5 +1,6 @@
 {
   "display_name": "Insider Trading",
+  "playtest": "not_ready",
   "description": "Infiltrate Quantum Dynamics Corporation to identify and stop an insider threat. ENTROPY has recruited an employee to exfiltrate quantum-safe key material for the National Emergency-Services Dispatch Network. You have 4 hours to find the insider, gather evidence, and stop the acquisition before the 999 dispatch network's key-rotation window opens.",
   "difficulty_level": 2,
   "secgen_scenario": "break_escape/safetynet/m05_insider_trading.xml",

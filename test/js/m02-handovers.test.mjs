@@ -103,7 +103,7 @@ test('Gary cost_check: Esc then a fresh talk asks again; a wrong answer drops th
     assert.equal(v(wrong, 'gary_influence'), 20, 'a wrong figure drops him to the conditional tier');
     assert.equal(v(wrong, 'cost_failed'), true);
     assert.ok(r.tags.some(t => t.startsWith('give_item:keycard')), 'still gets the card, on conditions');
-    assert.ok(!r.text.some(l => /sticky note/.test(l)), 'no password pointer in the conditional card scene');
+    assert.ok(!r.text.some(l => /password list|sticky note|on that note/.test(l)), 'no password pointer in the conditional card scene');
 });
 
 test('Gary cost_check: once answered, it is not asked again on the same story', () => {
@@ -306,7 +306,19 @@ test('save from before the build: the once-only HaX mappings stay spent, the app
     // the keypad safe and its room for the first-look aim unlock)
     const EVENT = { itemId: 'kim_countersigned_badge', value: true, objectType: 'safe', roomId: 'emergency_equipment_storage' };
     const norm = m._normalizeEventMappings(hax.eventMappings);
-    const wouldFire = i => m._mappingWouldFire(before.npc, norm[i].eventPattern, m._buildMappingConfig(norm[i], i), EVENT).fire;
+    // Globals: empty, except the ones a mapping's condition reads as positive terms
+    // (`globalVars.x` or `globalVars.x === true`), set true for that mapping alone. The rule is
+    // about the old save's once-only spend, not the condition: the S7a bed2_back twin for a
+    // restore chosen before flag 4 needs ransom_decision_made and would otherwise never pass here.
+    const positiveTerms = cond => [...String(cond || '').matchAll(/(!?)globalVars\.(\w+)(?:\s*(===|!==|<=|>=|<|>)\s*([^\s&)]+))?/g)]
+        .filter(mm => !mm[1] && (!mm[3] || (mm[3] === '===' && mm[4] === 'true')))
+        .map(mm => mm[2]);
+    const wouldFire = i => {
+        window.gameState.globalVariables = Object.fromEntries(positiveTerms(norm[i].condition).map(k => [k, true]));
+        try {
+            return m._mappingWouldFire(before.npc, norm[i].eventPattern, m._buildMappingConfig(norm[i], i), EVENT).fire;
+        } finally { window.gameState.globalVariables = {}; }
+    };
     const old = before.mappings.map((b, i) => ({ b, i, pattern: norm[i].eventPattern, fires: wouldFire(i) }));
     const added = norm.slice(before.mappings.length).map((a, k) => ({ a, fires: wouldFire(before.mappings.length + k) }));
     loud();
@@ -316,7 +328,10 @@ test('save from before the build: the once-only HaX mappings stay spent, the app
         if (b.onceOnly) assert.equal(fires, false, `${b.eventPattern} (index ${i}) does not fire again`);
     }
     assert.ok(added.length >= 4);
-    for (const { a, fires } of added) assert.equal(fires, true, `appended mapping ${a.eventPattern} is not blocked by the old save`);
+    // PX fix M5 retired the HaX device pointer with a never-true condition: an appended mapping may be dead, never half-live.
+    // The 135 s fix retired the two old delayed 135 s mappings the same way (a trailing `value !== true`).
+    const retired = a => /!globalVars\.ghost_device_taken && globalVars\.ghost_device_taken === true/.test(a.condition || '') || /&& value !== true$/.test(a.condition || '');
+    for (const { a, fires } of added.filter(x => !retired(x.a))) assert.equal(fires, true, `appended mapping ${a.eventPattern} is not blocked by the old save`);
 });
 
 // ---------------------------------------------------------------- Kim's badge, old and new games
@@ -456,13 +471,13 @@ test('HaX hint_wall_safe: with the cracker it says the answer is already in hand
     const s = open(JSONS.hax, { locals: { pin_cracker_found: true }, path: 'hint_wall_safe' });
     const r = run(s);
     assert.ok(r.text.some(l => /You're already carrying the answer/.test(l)));
-    assert.ok(!r.text.some(l => /Nobody to ask, so don't/.test(l)));
+    assert.ok(!r.text.some(l => /nobody to ask\. There's a sealed case behind the server rack/.test(l)));
 });
 
 test('HaX hint_wall_safe: without the cracker it points at the sealed case', () => {
     const s = open(JSONS.hax, { locals: { pin_cracker_found: false }, path: 'hint_wall_safe' });
     const r = run(s);
-    assert.ok(r.text.some(l => /Nobody to ask, so don't/.test(l)));
+    assert.ok(r.text.some(l => /nobody to ask\. There's a sealed case behind the server rack/.test(l)));
     assert.ok(!r.text.some(l => /You're already carrying the answer/.test(l)));
 });
 

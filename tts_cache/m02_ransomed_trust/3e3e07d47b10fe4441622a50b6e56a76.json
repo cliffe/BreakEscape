@@ -1,0 +1,14 @@
+{
+  "key": "3e3e07d47b10fe4441622a50b6e56a76",
+  "npc": "ward_nurse",
+  "text": "You want a hospital identity from me, when security say you don't exist.",
+  "delivery": "flat, attention elsewhere",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:58:46Z"
+}

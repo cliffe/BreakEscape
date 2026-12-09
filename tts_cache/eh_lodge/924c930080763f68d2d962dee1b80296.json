@@ -1,0 +1,13 @@
+{
+  "key": "924c930080763f68d2d962dee1b80296",
+  "npc": "narrator",
+  "text": "Naming Delphine as one of the circle, to her face, would be final. If you were wrong, the circle would hear, and the tide would come in hard.",
+  "voice": "Charon",
+  "style": "The handler, recounting it later. A deep, low-octave, deadpan American voice, telling events after the fact: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T20:55:34Z"
+}

@@ -32,7 +32,7 @@ VAR hub_quiet = false
             { kit_caught:
                 Nilesh Solanki: You spotted the reused one and shut it down, so there was nothing on that account for anyone to walk into.
             - else:
-                Nilesh Solanki: You moved on the weak password, which is the one habit that quietly blunts most of this.
+                Nilesh Solanki: You picked the stronger passwords and kept each one to a single account, which is the one habit that quietly blunts most of this.
             }
             Nilesh Solanki: To whoever's buying leaked passwords, a reused one is a free way in that looks like you signing in, and you just made it worthless.
         - else:

@@ -47,7 +47,16 @@
       "feedbackMode": "immediate",
       "headerPanel": "off",
       "glossary": "closed",
-      "channelTells": ["unexpected_qr", "smish_shortlink_urgency", "lookalike_domain", "secrecy_or_bypass"],
+      "labels": {
+        "qrWhereNudge": "Not sure a code is genuine? Check where it leads first."
+      },
+      "resultCopy": {
+        "stoppedNotReported": "Of those, {n} you deleted rather than reported. Deleting keeps a phish off your own phone; reporting or checking it is what warns the rest of the team."
+      },
+      "channelTells": ["unexpected_qr", "smish_shortlink_urgency", "lookalike_domain", "secrecy_or_bypass", "new_number_claims_known"],
+      "flagChips": { "new_number_claims_known": "Someone I know is texting from a number I haven't saved" },
+      "skillNames": { "new_number_claims_known": "Spotting a new number" },
+      "tellStrings": { "new_number_claims_known": "A colleague you know is writing from a number you haven't saved, and asking you for something" },
       "outcome": { "setGlobalPrefix": "episode_e6_texts_and_qr_defend_", "passPercent": 0 },
       "messages": [
         {
@@ -58,6 +67,7 @@
           "body": "ASAParcels: we couldn't deliver your parcel. A £1.45 redelivery fee is due by 6pm today or it goes back to the sender: {{link:fee}}",
           "links": [ { "id": "fee", "text": "shrtn.example/Pk3x9", "destination": "https://asaparcels-redelivery.example/fee" } ],
           "truth": {
+            "chipsOmit": ["new_number_claims_known"],
             "isPhish": true,
             "flags": ["smish_shortlink_urgency"],
             "perFlagNote": {
@@ -77,6 +87,7 @@
           ],
           "body": "Hi, Thursday's Halifax run now starts at 6am, not 7. It's updated on the staff app. No need to reply. Shauna",
           "truth": {
+            "chipsOmit": ["new_number_claims_known"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -98,15 +109,16 @@
             "caption": "Tarrowby Facilities"
           },
           "truth": {
+            "chipsOmit": ["new_number_claims_known"],
             "isPhish": true,
             "flags": ["unexpected_qr", "lookalike_domain", "urgencyCalibrated"],
             "perFlagNote": {
-              "unexpected_qr": "A taped-on notice with a code and a payment set-up is exactly where you can't see the address before you scan. Anyone can stick a notice to a barrier",
+              "unexpected_qr": "A taped-on notice with a code and a payment set-up is exactly where you can't see the address before you scan. The genuine permit code is on the staff notice board the depot told everyone about. A code taped to a barrier is one anyone could stick there, and you can't check who did before you scan",
               "lookalike_domain": "The code goes to tarrowby-parking.example. Tarrowby's own pages are on tarrowby.example; the added word makes it a different site",
               "urgencyCalibrated": "'Vehicles not set up may be clamped', from Monday, is there to make you scan now rather than stop to check where the code goes"
             },
             "ifTrusted": "The page would take your card details and your number plate. A change to how you park would not reach you first as a code taped to a barrier.",
-            "reportReply": "Thanks. Facilities didn't put that up, and there's no contactless parking scheme. We've taken the notices down and checked the other gates."
+            "reportReply": "Thanks. Facilities didn't put that up. The YardPass permit is real, and the genuine code is on the staff notice board that the depot told everyone about. You register it free on the staff app, and it never asks for a card. A code taped to the car-park barrier is one anyone could stick there, and you can't check who did before you scan: that's the difference. We've taken the notices down and checked the other gates."
           }
         },
         {
@@ -121,6 +133,7 @@
             "caption": "Put up by Eilidh Strachan, Facilities"
           },
           "truth": {
+            "chipsOmit": ["new_number_claims_known"],
             "isPhish": false,
             "flags": [],
             "whyFine": {
@@ -141,6 +154,7 @@
           "attachments": [ { "label": "scan-to-confirm.png", "kind": "image" } ],
           "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "bounce.tarrowbey.example", "replyTo": "it-servicedesk@tarrowbey.example" },
           "truth": {
+            "chipsOmit": ["new_number_claims_known"],
             "isPhish": true,
             "flags": ["unexpected_qr", "lookalike_domain", "urgencyCalibrated"],
             "flagAlternatives": [["lookalike_domain", "senderTrust"]],
@@ -161,9 +175,10 @@
           "body": "Hi, it's Dermot, lost my old phone so this is my new number. Quick one before the 2pm run: can you sort something for me? Don't mention it to the others just yet.",
           "truth": {
             "isPhish": true,
-            "flags": ["secrecy_or_bypass", "urgencyCalibrated"],
+            "flags": ["secrecy_or_bypass", "urgencyCalibrated", "new_number_claims_known"],
             "perFlagNote": {
-              "secrecy_or_bypass": "'Don't mention it to the others' and an urgent favour are the 'hi, it's me, new number' trick. A new number is a new account, not proof it's the person: Dermot's real number is already saved on your phone, so a text from an unknown number saying 'it's me' is the warning sign, not proof it's him.",
+              "secrecy_or_bypass": "'Don't mention it to the others just yet' is there so nobody who knows Dermot gets the chance to say it isn't him",
+              "new_number_claims_known": "Dermot's real number is already saved on your phone. A text from a number you don't have, saying 'it's me, new number', is the warning sign, not proof: a new number is just a new account, and anyone can claim a name on it",
               "urgencyCalibrated": "The rush 'before the 2pm run' is there to stop you checking Dermot's saved number first."
             },
             "ifTrusted": "The favour that follows is usually gift cards, a payment or staff details, handed to someone who isn't Dermot at all.",
@@ -561,7 +576,7 @@
     "defend": { "setId": "e6_phone_messages", "reportAlwaysVisible": true },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
-      "brief": "You're on a training day at Tarrowby Logistics in West Yorkshire. First you play the attacker: look at what's public about Tarrowby, then write one email to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through what's waiting on a Tarrowby work phone. Only the phone is scored.",
+      "brief": "You're on a training day at Tarrowby Logistics in West Yorkshire. First you play the attacker: look at what's public about Tarrowby, then write one message to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through what's waiting on a Tarrowby work phone. Only the phone is scored.",
       "flipHeading": "Now it lands on you",
       "flipIntro": "This is the message you just wrote, as Kaylee would see it on her phone. The parts picked out below are what make it believable.",
       "flipDefenderLine": "Kaylee was in the yard with a pallet truck when it buzzed. It named the parking permit she'd already been told to register for, so scanning it felt like getting a job off her list. Nobody who scans one of these is being careless: it was built to read as the notice she was waiting for.",
@@ -571,11 +586,15 @@
       "flipLandedNoTells": "It landed clean on the phone, with nothing in it to flag. Next, the same kind of message turns up on a Tarrowby work phone, and you're the one reading it.",
       "noBlameLine": "Being caught by one of these is no fault of yours. These were built to look like Tarrowby's own messages, and they land on a phone you're reading between jobs. Catching them is a habit, not a test of how clever you are.",
       "mondayCard": "On Monday: if a text, a notice or an email wants you to scan a code or tap a short link to pay, sign in or confirm something, stop. Don't reply, not even STOP. A message from a new number saying 'it's me' is a warning sign, not proof: reach the person on the number you already hold. Open the app or site the way you normally would, or ring the sender on a number you already have, then report the message using the route in the box below. At home, forward a scam text to 7726 for free, call 159 for a call that says it's your bank, and report fraud to Report Fraud.",
+      "endCardHabit": "Don't scan codes or tap links to pay or sign in; open the app yourself.",
       "defendOnly": "These landed on a phone between jobs, and they were built to read like Tarrowby's own messages, so anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
-      "conceptPanel": {
-        "heading": "When a code is trusted",
-        "text": "A barrier code trusted on sight can take a colleague's own card details or a work sign-in, and either one turns into an afternoon chasing the bank and a forced reset at work."
-      }
+      "conceptPanel": [
+        {
+          "heading": "When a code is trusted",
+          "text": "A barrier code trusted on sight can take a colleague's own card details or a work sign-in, and either one turns into an afternoon chasing the bank and a forced reset at work.",
+          "condition": "globalVars.kit_key_caught !== true"
+        }
+      ]
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e6_texts_and_qr_defend), which has no OSINT, write or flip stage. The shell copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (the flip strings are never shown).",

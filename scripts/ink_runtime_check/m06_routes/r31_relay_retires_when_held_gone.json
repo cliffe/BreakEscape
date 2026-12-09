@@ -1,0 +1,11 @@
+{"steps":[
+{"note":"S9: Irina is KO'd. The relay asks show only while HaX still holds a keycard / text file, so they retire when the give lands and return when the server refused it."},
+{"set":{"briefing_played":true,"first_contact":false,"irina_ko":true,"has_keycard":false,"has_text_file":false}},
+{"talk":"phone","picks":["I'm good for now"]},
+{"notSaid":["I need her office badge","Send me Volkova's wordlist"]},
+{"set":{"has_keycard":true,"has_text_file":true}},
+{"talk":"phone","picks":["I need her office badge","Thanks"]},
+{"talk":"phone","picks":["Send me Volkova's wordlist","Thanks"]},
+{"said":["I need her office badge","Send me Volkova's wordlist","Sent."]},
+{"maxRun":9}
+]}

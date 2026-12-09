@@ -141,8 +141,8 @@
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
-      <tr><th>Rooms</th><td class="val">2</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">2 / 1</td></tr>
+      <tr><th>Rooms</th><td class="val">3</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">3 / 2</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
     </table>
   </div>
@@ -173,10 +173,12 @@
 
   porch("Porch")
   foyer("Foyer")
+  cellar("Cellar")
 
   porch --> foyer
+  foyer --> cellar
 
-  class porch,foyer room
+  class porch,foyer,cellar room
   class node_start start`,
       story:      `flowchart TD
 
@@ -221,12 +223,14 @@
 
   porch("Porch")
   foyer("Foyer")
+  cellar("Cellar")
   aim_enter{{"Go inside"}}
 
   porch --> foyer
+  foyer --> cellar
   foyer -.-> aim_enter
 
-  class porch,foyer room
+  class porch,foyer,cellar room
   class aim_enter aim
   class node_start start`,
       rooms:      `flowchart TD
@@ -251,10 +255,12 @@
 
   porch("Porch")
   foyer("Foyer")
+  cellar("Cellar")
 
   porch --> foyer
+  foyer --> cellar
 
-  class porch,foyer room
+  class porch,foyer,cellar room
   class node_start start`,
       contents:   `flowchart TD
 
@@ -278,14 +284,16 @@
 
   porch("Porch")
   foyer("Foyer")
+  cellar("Cellar")
   rc_porch_notice_1{"Notice"}
   rc_foyer_notice_2{"Notice"}
 
   porch --> foyer
+  foyer --> cellar
   porch --> rc_porch_notice_1
   foyer --> rc_foyer_notice_2
 
-  class porch,foyer room
+  class porch,foyer,cellar room
   class rc_porch_notice_1,rc_foyer_notice_2 item
   class node_start start`
     };

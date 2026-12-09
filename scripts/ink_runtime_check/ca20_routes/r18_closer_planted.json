@@ -1,0 +1,28 @@
+{
+ "globals": {
+  "kit_defend_done": true,
+  "kit_key_caught": true,
+  "kit_caught": false,
+  "kit_hotel_caught": true,
+  "ca20_wifi_pick": "sign_in_planted"
+ },
+ "steps": [
+  {
+   "talk": "zainab",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "signed in to one"
+   ]
+  },
+  {
+   "notSaid": [
+    "You stopped the one that counted"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -686,7 +686,7 @@ test('submitFinal: refusals send nothing; otherwise reconcileKOs, one close with
     assert.equal(out.ok, true);
     assert.deepEqual(t.log.map((l) => l.route), ['verdict', 'close']);
     assert.deepEqual(t.log[0].body, { suspect: 'ded_y', value: 'guilty', kind: 'ko', source: 'ko' });
-    assert.deepEqual(t.log[1].body, { ko: ['ded_y'], verdicts: [{ suspect: 'ded_x', value: 'guilty' }] });
+    assert.deepEqual(t.log[1].body, { ko: ['ded_y'], verdicts: [{ suspect: 'ded_x', value: 'guilty', profile: 'insider' }] });
     assert.deepEqual(views, ['debrief']);
     // the reveal merged: cells join intelFacts, the rest joins social.deduction.reveal
     assert.ok(window.gameScenario.social.deduction.reveal);
@@ -1357,6 +1357,96 @@ test('icon B3: markTipSeen writes ded_tip:count once, through writeState, and ge
     t.rt.uninstall();
 });
 
+test('Deduced stamp: emptyCaseView carries deduced: {}; an answer\'s case replaces it', async () => {
+    assert.deepEqual(RT.emptyCaseView().deduced, {});
+    const t = setup({ stub: { case: { deduced: { ded_x: 'insider' } } } });
+    assert.deepEqual(t.rt.case.deduced || {}, {}, 'nothing before an answer');
+    t.rt.uninstall();
+});
+
+test('Deduced stamp: the pick (the mark\'s profile) goes with a guilty verdict and with each close entry; never for a clear call or a knockout', async () => {
+    const t = setup();
+    t.rt.setMark('ded_x', 'guilty', { profile: 'insider' });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    assert.deepEqual(t.log[0].body, { suspect: 'ded_x', value: 'guilty', kind: 'accuse', source: 'scenario', profile: 'insider' });
+    t.rt.uninstall();
+    const none = setup();
+    none.rt.setMark('ded_x', 'guilty', {});
+    await none.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    assert.equal('profile' in none.log[0].body, false, 'no pick, no key');
+    await none.rt.recordVerdict('ded_y', 'clear', 'trust');
+    assert.equal('profile' in none.log[1].body, false, 'a clear call sends none');
+    none.rt.uninstall();
+    const ko = setup({ hostile: { isNPCKO: (id) => id === 'ded_y' } });
+    ko.rt.setMark('ded_y', 'guilty', { profile: 'insider' });
+    ko.rt.reconcileKOs();
+    await settle();
+    assert.equal(ko.log.find((l) => l.body.kind === 'ko').body.profile, undefined, 'a knockout sends none');
+    ko.rt.uninstall();
+});
+
+test('Deduced stamp: markDeducedSeen writes ded_dseen:<s> once through writeState, lists it in getState, and a retry that clears the verdict clears it', async () => {
+    const views = [];
+    const board = { mode: 'deduction', showView: (v) => views.push(v) };
+    const fx = FX.D;
+    const [s0] = fx.social.deduction.suspects;
+    const t = setup({ fixture: fx, board, globals: { d_last_stop: true }, stub: { retryDue: true, reveal: revealOf(fx) }, opts: FAST });
+    assert.equal(t.rt.markDeducedSeen('nobody'), false, 'only a suspect');
+    assert.equal(t.rt.markDeducedSeen(s0), true);
+    assert.equal(t.g[`ded_dseen:${s0}`], true);
+    assert.equal(t.rt.markDeducedSeen(s0), false, 'idempotent');
+    assert.equal(t.writes.filter(([k]) => k === `ded_dseen:${s0}`).length, 1);
+    assert.deepEqual(t.rt.getState().state.dseen, [s0]);
+    assert.equal(t.rt.getState().state.seen.includes(s0), false, 'not a ded_seen: fact mark');
+    for (const s of fx.social.deduction.suspects) t.rt.setMark(s, 'clear', { because: [] });
+    await t.rt.submitFinal();
+    assert.equal(t.g[`ded_dseen:${s0}`], true, 'a close keeps it');
+    await t.rt.retryCall();
+    assert.equal(t.g[`ded_dseen:${s0}`], undefined, 'the retry removed the verdict, so the seen mark goes');
+    assert.deepEqual(t.rt.getState().state.dseen, []);
+    t.rt.uninstall();
+});
+
+test('Deduced stamp: a case adopted at bootstrap clears a ded_dseen mark whose verdict is gone, and keeps one whose verdict stands', () => {
+    const fx = FX.D;
+    const [s0, s1] = fx.social.deduction.suspects;
+    const gone = setup({ fixture: fx, globals: { [`ded_dseen:${s0}`]: true }, bootstrap: { deductionCase: { verdicts: {} } } });
+    assert.equal(gone.g[`ded_dseen:${s0}`], undefined, 'a retry done elsewhere left no verdict, so the stale mark goes at install');
+    assert.deepEqual(gone.rt.getState().state.dseen, []);
+    gone.rt.uninstall();
+    const kept = setup({ fixture: fx, globals: { [`ded_dseen:${s0}`]: true }, bootstrap: { deductionCase: { verdicts: { [s0]: { value: 'guilty', kind: 'final' } } } } });
+    assert.equal(kept.g[`ded_dseen:${s0}`], true, 'a standing verdict keeps its mark');
+    assert.equal(s1 !== s0, true);
+    kept.rt.uninstall();
+});
+
+test('Deduced stamp: a case adopted from a refused answer\'s error body clears a ded_dseen mark whose verdict is gone, and keeps one whose verdict stands', async () => {
+    const fx = FX.D;
+    const [s0, s1] = fx.social.deduction.suspects;
+    const refuse = (kase) => (route) => {
+        if (route !== 'retry') return null;
+        const err = new Error('no retry due'); err.status = 422;
+        err.body = { error: 'no retry due', case: kase };
+        throw err;
+    };
+    const t = setup({ fixture: fx, globals: { [`ded_dseen:${s0}`]: true, [`ded_dseen:${s1}`]: true } });
+    t.api.gate = refuse({ verdicts: { [s1]: { value: 'guilty', kind: 'final' } } });
+    await t.rt.retryCall();
+    assert.equal(t.g[`ded_dseen:${s0}`], undefined, 'the error body\'s case has no verdict for s0, so its mark goes');
+    assert.equal(t.g[`ded_dseen:${s1}`], true, 'a standing verdict keeps its mark');
+    assert.deepEqual(t.rt.getState().state.dseen, [s1]);
+    t.rt.uninstall();
+});
+
+test('Deduced stamp: a bootstrap with no deductionCase adopts nothing, so no ded_dseen mark is cleared', () => {
+    const fx = FX.D;
+    const [s0] = fx.social.deduction.suspects;
+    const t = setup({ fixture: fx, globals: { [`ded_dseen:${s0}`]: true } });
+    assert.equal(t.g[`ded_dseen:${s0}`], true);
+    assert.deepEqual(t.rt.getState().state.dseen, [s0]);
+    t.rt.uninstall();
+});
+
 test('icon B3: a granted cell toasts "Noted" with the clue icon under the icon view, none under text', () => {
     const icons = { badge: { icon: 'keypad' }, nobadge: { icon: 'keypad/none' } };
     const t = setup({ deduction: { boardView: 'icons' } });
@@ -1518,4 +1608,75 @@ test('B3b CHAT_SCENES: exported, frozen, and isChat is built from it', () => {
     const src = readFileSync(join(js, 'systems/deduction-runtime.js'), 'utf8');
     assert.match(src, /const isChat = \(m\) => !!m && CHAT_SCENES\.includes\(m\._sceneType\);/);
     assert.doesNotMatch(src, /\['person-chat', 'phone-chat', 'person-chat-minigame'\]\.includes/);
+});
+
+// ---- ending stand-down (REVIEW_R2 M2): the deduction Finish commits and uncommits the ending ----
+/** A recorder with the commit state of window.endingCheck, so the order against the finish request shows. */
+function endingRecorder({ needs = false, confirm = async () => true } = {}) {
+    const rec = { state: null, calls: [], atFinish: 'unset' };
+    rec.endingCheck = {
+        needsAnswer: () => needs,
+        confirm: async (o) => { rec.calls.push(['confirm', o.reason]); const yes = await confirm(o); if (yes) rec.state = 'confirmed'; return yes; },
+        commitIfNoQuestion: (r) => { rec.calls.push(['commitIfNoQuestion', r]); if (needs) return false; rec.state = r; return true; },
+        uncommit: (r) => { rec.calls.push(['uncommit', r]); rec.state = null; return true; }
+    };
+    return rec;
+}
+function watchFinish(t, rec) {
+    const real = t.stub.handle;
+    t.stub.handle = (route, body) => { if (route === 'finish') rec.atFinish = rec.state; return real(route, body); };
+}
+
+test('ending stand-down: Finish with nothing open commits "deduction" before the finish request and keeps it on success', async () => {
+    const rec = endingRecorder();
+    const t = finishSetup('B', { bootstrap: { deductionFinishEnds: true }, win: { endingCheck: rec.endingCheck } });
+    watchFinish(t, rec);
+    assert.equal((await t.rt.finishDebrief()).ok, true);
+    assert.equal(rec.atFinish, 'deduction', 'the commit is in place when the finish request goes out');
+    assert.equal(rec.state, 'deduction');
+    assert.ok(!rec.calls.some((c) => c[0] === 'uncommit'));
+    t.rt.uninstall();
+});
+
+test('ending stand-down: a refused Finish (request fails) clears the commit', async () => {
+    const rec = endingRecorder();
+    const t = finishSetup('B', { bootstrap: { deductionFinishEnds: true }, win: { endingCheck: rec.endingCheck } });
+    t.stub.fail('finish', 503);
+    assert.equal((await t.rt.finishDebrief()).reason, 'request');
+    assert.deepEqual(rec.calls.filter((c) => c[0] !== 'needsAnswer'), [['commitIfNoQuestion', 'deduction'], ['uncommit', 'deduction-refused']]);
+    assert.equal(rec.state, null);
+    t.rt.uninstall();
+});
+
+test('ending stand-down: an unsettled Finish clears the commit', async () => {
+    const rec = endingRecorder();
+    const t = finishSetup('B', { bootstrap: { deductionFinishEnds: true }, win: { endingCheck: rec.endingCheck } });
+    const real = t.stub.handle;
+    t.stub.handle = (route, body) => { const r = real(route, body); if (route === 'finish') { r.body.settled = false; r.body.case.finished = false; } return r; };
+    assert.equal((await t.rt.finishDebrief()).reason, 'unsettled');
+    assert.deepEqual(rec.calls.map((c) => c.join(':')), ['commitIfNoQuestion:deduction', 'uncommit:deduction-unsettled']);
+    assert.equal(rec.state, null);
+    t.rt.uninstall();
+});
+
+test('ending stand-down: finishEnds false and a concluded game never commit; Keep going commits nothing', async () => {
+    const f = endingRecorder();
+    const a = finishSetup('B', { bootstrap: { deductionFinishEnds: false }, win: { endingCheck: f.endingCheck } });
+    assert.equal((await a.rt.finishDebrief()).ok, true);
+    assert.equal(f.state, null, 'finishEnds false: not the ending');
+    assert.ok(!f.calls.some((c) => c[0] === 'commitIfNoQuestion'));
+    a.rt.uninstall();
+
+    const k = endingRecorder({ needs: true, confirm: async () => false });
+    const b = finishSetup('B', { bootstrap: { deductionFinishEnds: true }, win: { endingCheck: k.endingCheck } });
+    assert.equal((await b.rt.finishDebrief()).reason, 'keep going');
+    assert.equal(k.state, null);
+    assert.ok(!k.calls.some((c) => c[0] === 'commitIfNoQuestion' || c[0] === 'uncommit'));
+    b.rt.uninstall();
+
+    const c = endingRecorder();
+    const d = finishSetup('D', { win: { endingCheck: c.endingCheck, breakEscapeConfig: { missionConcludedAt: '2026-12-01' }, BondVisualiser: { isOpen: () => true, isMissionOver: () => true } } });
+    await d.rt.finishDebrief();
+    assert.ok(!c.calls.some((x) => x[0] === 'commitIfNoQuestion'), 'a concluded game is already over');
+    d.rt.uninstall();
 });

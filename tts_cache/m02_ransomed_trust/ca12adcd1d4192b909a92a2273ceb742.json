@@ -1,0 +1,21 @@
+{
+  "key": "ca12adcd1d4192b909a92a2273ceb742",
+  "npc": "ghost",
+  "text": "One more thing.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:18:29Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/ca12adcd1d4192b909a92a2273ceb742.mp3",
+    "clean_md5": "f9571e98aec2307144f73dfd42bfe5c0",
+    "baked_md5": "d22d26821867121dfe647fc48ec914f0",
+    "baked": "2026-12-05"
+  }
+}

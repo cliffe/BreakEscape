@@ -1,0 +1,21 @@
+{
+  "key": "587d3ec55072879cfc254e3e2d0364cf",
+  "npc": "ghost",
+  "text": "Put this in daylight and boards stop gambling with me. They pay, and nobody on their wards dies waiting.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:55:24Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/587d3ec55072879cfc254e3e2d0364cf.mp3",
+    "clean_md5": "6c21986bc66aa31e0e550dbea0161734",
+    "baked_md5": "f60d2b246099fc5cbbfcc1780a6d445a",
+    "baked": "2026-12-06"
+  }
+}

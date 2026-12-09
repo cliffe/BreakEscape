@@ -27,7 +27,7 @@ function renderLodge(replace) {
 const sc = renderLodge();
 const onClose = sc.social.deduction.stakes.onClose;
 const SUSPECTS = sc.social.deduction.suspects;
-const NAMES = { ded_l_quayle: 'Prof. Harriet Quayle', ded_l_menon: 'Ravi Menon', ded_l_oduya: 'Delphine Oduya', ded_l_wrona: 'Tomasz Wrona', ded_l_hargreaves: 'Mei Lin Hargreaves' };
+const NAMES = { ded_l_quayle: 'Professor Harriet Quayle', ded_l_menon: 'Ravi Menon', ded_l_oduya: 'Delphine Oduya', ded_l_wrona: 'Tomasz Wrona', ded_l_hargreaves: 'Mei Lin Hargreaves' };
 const CULTISTS = ['ded_l_quayle', 'ded_l_oduya'];
 const INNOCENTS = ['ded_l_menon', 'ded_l_wrona', 'ded_l_hargreaves'];
 const holds = (c, g) => c === undefined || evaluateActionCondition(c, g);
@@ -129,7 +129,8 @@ test('(e) no lodge item heals (the finale has no consumable top-up)', () => {
 
 test('(f) cp_fed = false renders the pre-penalty data: vouch 27, right_call, backfire 40 HP / 3, no fed rows, stage, timers or LOST ending', () => {
     const old = renderLodge([['<% cp_fed = true %>', '<% cp_fed = false %>']]);
-    const text = JSON.stringify(old);
+    // the lodge_lost_property noticeboard prop (room dressing) is not the LOST-ending global
+    const text = JSON.stringify(old).replace(/lodge_lost_property/g, 'lodge_noticeboard_prop');
     for (const k of ['lodge_fed', 'lodge_lost', 'ded_l_manifest_fed', 'lodge_rite_lost', 'deferToMusic', 'refuseWhenServerGlobal', 'caseClosedLine']) assert.ok(!text.includes(k), k);
     assert.equal(old.timers, undefined);
     assert.equal(old.doom.sources.vouched.amount, 27);
@@ -165,7 +166,8 @@ test('(g) the win and LOST endings are exclusive: their conditions never both ho
     // the LOST screen
     assert.deepEqual([lost.headerText, lost.statusText, lost.outcome, lost.caseClosedLine, lost.fade], ['THE RITE WAS FINISHED', 'LOST', 'active', false, true]);
     assert.deepEqual(lost.closingCard.lines.map((l) => l.text), ['The rite was finished. Father Dagon took the lodge and everything in it.']);
-    assert.ok(lost.credits.some((l) => l.text === 'Dagon fed on every mistake.'));
+    assert.ok(!lost.credits.some((l) => l.text === 'Dagon fed on every mistake.'), 'the member lines are the list (c4r1 m18)');
+    assert.deepEqual(lost.credits.slice(0, 2).map((l) => l.text), ["MEMBERS' NIGHT", 'LOST']);
     assert.ok(!lost.credits.some((l) => /^Your handler/.test(l.text)));
     // the aim defers its own screen to whichever ending fires
     const aim = sc.objectives.find((o) => o.aimId === 'lodge_stop_the_rite');
@@ -192,7 +194,7 @@ test('the fed stage and its scene: not hostile, at dagon_post, revealed once on 
     assert.equal(fed.behavior.hostile, undefined);
     assert.equal(fed.globalVarOnKO, undefined, 'no KO global: the gate stays NOT ARMED');
     assert.deepEqual(fed.position, { x: 10, y: 6 }, 'Dagon\'s post in the middle of the 20x10 undercroft (LODGE_REDRESS_PLAN section 5, T0)');
-    assert.deepEqual([fed.spriteSheet, fed.spriteTalk], ['male_spy_v2', 'assets/characters/male_hacker_hood_v2_talk.png'], 'the tiers\' stand-in until the Dagon art lands');
+    assert.deepEqual([fed.spriteSheet, fed.spriteTalk], ['dagon', 'assets/characters/male_hacker_hood_v2_talk.png'], 'the dagon walk sprite; the talk portrait is still the stand-in');
     assert.deepEqual(fed.eventMappings, [{ eventPattern: 'global_variable_changed:lodge_fed_speaks', condition: 'value === true', onceOnly: true, fireOnlyWhenLoaded: true, conversationMode: 'person-chat', targetKnot: 'fed', disableClose: true, endingCheck: false }]);
     const scene = sc.triggers.find((t) => t.id === 't_lodge_fed_scene');
     assert.equal(scene.on, 'room_entered:lodge_undercroft');
@@ -240,9 +242,9 @@ test('cutscene ink: over every verdict and favour combination the cause lines ar
             if (o[id] === 'wrong_guilty') want.push(`Narrator: ${name}, named for nothing.`);
             if (o[id] === 'missed_guilty') want.push(`Narrator: ${name}, ${vars[`deduction_verdict_ded_l_${id}`] === 'clear' ? 'vouched for' : 'never named'}.`);
         }
-        if (a) want.push("Narrator: Prof. Harriet Quayle's cane, fetched.");
+        if (a) want.push("Narrator: Professor Harriet Quayle's cane, fetched.");
         if (b) want.push("Narrator: Delphine Oduya's umbrella, fetched.");
-        assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', 'Narrator: Dagon has fed on every mistake tonight:', ...want, "Handler: It's done. Get out of there."]);
+        assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', 'Narrator: By then Dagon had fed on every mistake of the night:', ...want, "Handler: It's fed. That's it, then. Get out before the sea comes up those stairs."]);
         // the first line opens the chat (the 45 s fallback stands down); lodge_lost and the exit come on the tags-only step after the last line
         assert.ok(tags.includes('0:set_global:lodge_fed_chat_open:true'), tags.join(' | '));
         assert.deepEqual(tags.filter((t) => /lodge_lost|exit_conversation/.test(t)), ['end:set_global:lodge_lost:true', 'end:exit_conversation']);
@@ -256,12 +258,21 @@ test('cutscene ink: over every verdict and favour combination the cause lines ar
 
 test('suspect parity: the cult penalty\'s shared lines are identical across the five inks apart from names and pronouns', () => {
     const FIRST = { quayle: 'Harriet', menon: 'Ravi', oduya: 'Delphine', wrona: 'Tomasz', hargreaves: 'Mei Lin' };
-    const norm = (s, id) => s.split(NAMES[`ded_l_${id}`]).join('<Name>').split(FIRST[id]).join('<First>').replace(/\b(her|him|she|he|She|He|his)\b/g, '<p>');
-    const lines = (id) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8').split('\n')
-        .filter((l) => /^\s*Narrator: .*(weighs below|harder than for a wrong name|jumps over a foot|a foot and a half)/.test(l)).map((l) => norm(l.trim(), id));
+    const ITEM = { quayle: /\bcane\b/g, menon: /\bcable\b/g, oduya: /\bumbrella\b/g, wrona: /\b(tobacco tin|tin)\b/g, hargreaves: /\bnotebook\b/g };
+    const norm = (s, id) => s.split(NAMES[`ded_l_${id}`]).join('<Name>').split(FIRST[id]).join('<First>').replace(ITEM[id], '<item>').replace(/\b(her|him|she|he|his|She|He|His|Her|Him)\b/g, '<p>');
+    // every shared Narrator line, asides included; only the per-suspect clue and trust-reason lines differ
+    const rawLines = (id) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8').split('\n')
+        .filter((l) => /^\s*Narrator: /.test(l) && !/#grant_fact|#verdict:trust/.test(l)).map((l) => l.trim());
+    const lines = (id) => rawLines(id).map((l) => norm(l, id));
+    // pronouns are the one thing norm() erases: him for Menon and Wrona, her for the other three
+    const MALE = new Set(['menon', 'wrona']);
+    for (const id of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
+        const bad = MALE.has(id) ? /\b(she|her|hers|She|Her)\b/ : /\b(he|him|his|He|Him|His)\b/;
+        assert.ok(!bad.test(rawLines(id).join('\n')), `${id}: wrong-gender pronoun in a shared line`);
+    }
     const base = lines('quayle');
-    assert.equal(base.length, 4);
-    assert.ok(base.includes('Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.'));
+    assert.equal(base.length, 17);
+    assert.ok(base.includes('Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.'));
     for (const id of ['menon', 'oduya', 'wrona', 'hargreaves']) assert.deepEqual(lines(id), base, id);
     // the warning now shows at every ask, not only the first
     for (const id of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
@@ -281,7 +292,7 @@ test('the brief, the gauge and the handler say what the penalty is before the ch
     const sent = sc.triggers.find((t) => t.id === 't_lodge_stage_sent').actions.find((a) => a.type === 'hint');
     assert.equal(sent.message, 'More robes step out of the dark. A favour you did tonight sent them, and each one weighs on the circle like a wrong name.');
     const handler = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
-    assert.equal(handler.split('Three marks on your gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite\'s begun.').length - 1, 2, 'in the call and the text brief');
+    assert.equal(handler.split('Three warnings on your tide gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite\'s begun.').length - 1, 2, 'in the call and the text brief');
     assert.match(handler, /Make too many mistakes tonight and there'll be nothing left to stop\./);
 });
 
@@ -411,8 +422,10 @@ test('fed clocks: a reload before the chat opened (10 s in) ends LOST at the 45 
 
 test('fed scene: the handler brief call stops ringing once lodge_fed is true, and the Mission Brief popup is off once lodge_fed_below is', () => {
     const tc = sc.rooms.lodge_foyer.npcs.concat(Object.values(sc.rooms).flatMap((r) => r.npcs || [])).find((n) => n.id === 'ded_l_handler').timedConversation;
-    assert.equal(tc.ring.ringWhile, '!globalVars.lodge_fed');
+    // Blind R1 5b: also stops once the briefing has been given as texts (opening the thread first), so it never plays twice
+    assert.equal(tc.ring.ringWhile, '!globalVars.eh_briefing_done && !globalVars.lodge_fed');
     assert.equal(sc.skip_brief_popup_if_global, 'lodge_fed_below');
-    assert.ok(evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: false }), 'non-fed: the call still rings');
-    assert.ok(!evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: true }));
+    assert.ok(evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: false, eh_briefing_done: false }), 'non-fed: the call still rings');
+    assert.ok(!evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: true, eh_briefing_done: false }));
+    assert.ok(!evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: false, eh_briefing_done: true }), 'briefed by texts: no second briefing');
 });

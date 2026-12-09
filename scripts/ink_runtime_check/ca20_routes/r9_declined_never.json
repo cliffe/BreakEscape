@@ -1,6 +1,6 @@
 {
  "globals": {
-  "ca20_call_pick": "call_back",
+  "ca20_call_pick": "unfinished",
   "ca20_call_owed": true,
   "ca20_in_cafe": true
  },
@@ -18,7 +18,7 @@
    "expect": {
     "ca20_call_ended": false,
     "ca20_call_code_given": false,
-    "ca20_call_pick": "call_back"
+    "ca20_call_pick": "unfinished"
    }
   },
   {

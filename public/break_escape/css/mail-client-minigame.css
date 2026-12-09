@@ -288,10 +288,20 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 16px;
+    --mail-composer-pad-y: 16px;
+    padding: var(--mail-composer-pad-y) 16px;
     overflow: auto;
     box-sizing: border-box;
     border: 2px solid var(--ui-line, #4c5b80);
+}
+/* Composer-only scrollbar colours: the shared .pixel-scroll thumb (#2d3a44) is near the panel
+   background, so the "more below" cue was faint. A light thumb with a bright edge, still square
+   2px pixel art, reads at a glance. Other .pixel-scroll users keep the shared look. */
+.mail-composer.pixel-scroll {
+    --pixel-scroll-track: #0a0f14;
+    --pixel-scroll-thumb: #5f7f98;
+    --pixel-scroll-edge: #d6ecfa;
+    --pixel-scroll-hover: #ffffff;
 }
 /* The composer scrolls; its rows keep their height instead of shrinking into each other
    when the form is taller than the window (lab R15 N2: the blank's gate line and pointer
@@ -342,8 +352,8 @@
     border: 2px solid var(--ui-line, #4c5b80);
 }
 .mail-compose-blanks { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 94px; }
-/* line-height set here: dusting.css has a global [data-slot] { line-height: 0 } that reached
-   these fields and stacked the gate line and the Stuck? pointer on one line (R15 N2/N5). */
+/* Explicit line-height keeps the gate line and the Stuck? pointer on separate lines (R15 N2/N5; the
+   dusting.css [data-slot] rule that once reached these fields is now scoped to .dusting-root). */
 .mail-blank-field { display: flex; flex-direction: column; gap: 2px; line-height: 24px; }
 .mail-blank { font-family: var(--se-font-readable); font-size: 16px; min-height: 44px; line-height: 24px; }
 .mail-blank[data-empty="true"] { opacity: 0.7; }
@@ -363,7 +373,7 @@
     gap: 10px;
     margin-top: auto;
     position: sticky;
-    bottom: -16px;
+    bottom: calc(var(--mail-composer-pad-y, 16px) * -1);
     padding: 8px 0 0;
     /* The surface token is slightly translucent, so a single layer let the rows scrolling
        under the bar show through it (R15 N2). A solid colour under a solid layer makes it
@@ -378,9 +388,9 @@
    inside itself if a draft raises many flags, so Send never leaves the screen. */
 .mail-compose-foot {
     position: sticky;
-    bottom: -16px;
+    bottom: calc(var(--mail-composer-pad-y, 16px) * -1);
     z-index: 1;
-    margin: auto -16px -16px;
+    margin: auto -16px calc(var(--mail-composer-pad-y, 16px) * -1);
     padding: 8px 16px 12px;
     display: flex;
     flex-direction: column;
@@ -433,10 +443,26 @@
 .mail-redflag-mark { width: 16px; height: 16px; flex: none; margin-top: 2px; image-rendering: pixelated; }
 .mail-redflag-text { min-width: 0; }
 /* Advice (E6/E7 F1): the forged From, shown as a note, not a counted fault. */
+.mail-redflag-advice-head { margin: 4px 0 0; font-size: 16px; line-height: 24px; color: var(--ui-warning, #f2c14e); }
 .mail-redflag-advice { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: 16px; line-height: 24px; color: var(--ui-warning, #f2c14e); }
 /* With advice present and no faults, the meter must not read as all-clear green. */
 .mail-redflag-meter[data-count="0"]:not([data-advice="0"]) { border-left-color: var(--ui-warning, #f2c14e); background: color-mix(in srgb, var(--ui-warning, #f2c14e) 8%, transparent); }
 .mail-redflag-meter[data-count="0"]:not([data-advice="0"]) .mail-redflag-count { background: var(--ui-warning, #f2c14e); }
+
+/* E3: one-option blanks are fixed text, with a small neutral tag when the value was found. */
+.mail-blank-fixed { margin: 0; font-family: var(--se-font-readable); font-size: 16px; line-height: 24px; }
+.mail-blank-fixed-label { color: var(--ui-text-dim, #a8b2c8); }
+.mail-blank-found { display: inline-block; margin-left: 8px; padding: 0 6px; border: 2px solid var(--ui-line, #4c5b80); font-family: var(--se-font-readable); font-size: 16px; line-height: 20px; color: var(--ui-text-dim, #a8b2c8); }
+/* E2c step 3: with the awareness option on, the meter collapses to a one-line disclosure at
+   narrow widths and in the phone frame. The look follows the "Stuck?" disclosure (2px border,
+   marker in the text, no button bevel). The attacker-seat hint stays visible when collapsed. */
+.mail-redflag-toggle { display: none; width: 100%; min-height: 44px; padding: 4px 10px; box-sizing: border-box; text-align: left; font-family: var(--se-font-readable); font-size: 16px; color: var(--ui-text, #eef1f8); background: transparent; border: 2px solid var(--ui-line, #4c5b80); border-radius: 0; cursor: pointer; }
+@media (max-width: 600px) {
+    .mail-redflag-meter--collapsible .mail-redflag-toggle { display: block; }
+    .mail-redflag-meter--collapsible[data-open="false"] > :not(.mail-redflag-toggle):not(.mail-redflag-sub) { display: none; }
+}
+.mail-client--phone .mail-redflag-meter--collapsible .mail-redflag-toggle { display: block; }
+.mail-client--phone .mail-redflag-meter--collapsible[data-open="false"] > :not(.mail-redflag-toggle):not(.mail-redflag-sub) { display: none; }
 
 .mail-picker {
     position: absolute;
@@ -520,6 +546,17 @@
     /* Blanks become full-width; the picker is a bottom sheet (01 "Narrow screens") */
     .mail-composer { inset: 8px; }
     .mail-compose-blanks { margin-left: 0; }
+    /* X4: at phone width the pinned flag meter covered the Pretext and Ask fields (about 320 of
+       700px) and scrolled inside itself above Send. Here the meter sits in the form's flow, after
+       the fields, and only the Send bar stays pinned. */
+    .mail-compose-foot { display: contents; }
+    .mail-compose-foot > .mail-redflag-meter { max-height: none; overflow: visible; margin-top: 8px; }
+    .mail-compose-foot > .mail-compose-send-bar {
+        position: sticky; bottom: calc(var(--mail-composer-pad-y, 16px) * -1); margin-top: auto; padding: 8px 0 0;
+        background-color: #10152a;
+        background-image: linear-gradient(var(--ui-surface, rgba(24, 30, 48, 1)), var(--ui-surface, rgba(24, 30, 48, 1)));
+        border-top: 2px solid var(--ui-line, #4c5b80);
+    }
     .mail-blank-field { width: 100%; }
     .mail-blank { width: 100%; }
     .mail-picker { align-items: flex-end; }
@@ -547,10 +584,10 @@
 /* A short window with a pointer: a tighter composer so the form down to Ask fits above the pinned
    meter and Send (E8 F2). Touch screens keep the 44 px controls. */
 @media (min-width: 768px) and (max-height: 820px) and (hover: hover) {
-    .mail-composer { gap: 4px; padding: 10px 14px; }
+    .mail-composer { gap: 4px; --mail-composer-pad-y: 10px; padding: 10px 14px; }
     .mail-composer select { min-height: 34px; padding: 3px 6px; }
     .mail-composer .mail-blank { min-height: 34px; }
-    .mail-compose-foot { bottom: -10px; margin: auto -14px -10px; padding: 6px 14px 8px; }
+    .mail-compose-foot { bottom: calc(var(--mail-composer-pad-y, 16px) * -1); margin: auto -14px calc(var(--mail-composer-pad-y, 16px) * -1); padding: 6px 14px 8px; }
     .mail-compose-foot > .mail-redflag-meter { max-height: 24vh; }
     .mail-compose-send-bar .minigame-button { min-height: 38px; }
 }
@@ -664,6 +701,16 @@
 .mail-client--phone .mail-picker-list { width: 100%; min-width: 0; max-height: 60%; }
 .mail-client--phone .mail-account-select { width: 100%; }
 .mail-client--phone .mail-create-panel { inset: 8px; }
+/* X4: the phone frame narrows the composer at any viewport width, so the pinned flag meter covered
+   the Pretext and Ask fields as it does below 768px. Same rules as the max-width block above. */
+.mail-client--phone .mail-compose-foot { display: contents; }
+.mail-client--phone .mail-compose-foot > .mail-redflag-meter { max-height: none; overflow: visible; margin-top: 8px; }
+.mail-client--phone .mail-compose-foot > .mail-compose-send-bar {
+    position: sticky; bottom: calc(var(--mail-composer-pad-y, 16px) * -1); margin-top: auto; padding: 8px 0 0;
+    background-color: #10152a;
+    background-image: linear-gradient(var(--ui-surface, rgba(24, 30, 48, 1)), var(--ui-surface, rgba(24, 30, 48, 1)));
+    border-top: 2px solid var(--ui-line, #4c5b80);
+}
 
 /* Addresses keep Source Sans 3 so look-alike letters read as a real mail client shows them. */
 .mail-reader .mail-from-address,

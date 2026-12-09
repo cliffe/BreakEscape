@@ -35,3 +35,115 @@ test('ending_check without the module: not kept going', async () => {
 test('both display paths call the gate before typing', () => {
     assert.equal((src.match(/await this\._endingKeptGoing\?\.\(/g) || []).length, 2);
 });
+
+// The in-brackets path (a choice tagged #ending_check): "Keep going" on a ringer call hangs up.
+const ask = src.match(/\n    async _askEndingBeforeChoice\(([^)]*)\) \{\n([\s\S]*?)\n    \}\n/);
+assert.ok(ask, '_askEndingBeforeChoice found');
+function makeAsk(confirmResult) {
+    const fn = new Function('choiceAsksEnding', 'confirmEndingBeforeChoice',
+        `return async function (${ask[1]}) {\n${ask[2]}\n};`);
+    return fn(() => true, async () => confirmResult);
+}
+function ctx() {
+    const conversation = { engine: { story: { currentChoices: [{ tags: ['ending_check'] }] } } };
+    return { conversation, isConversationActive: true, _endingAsking: false };
+}
+globalThis.window = {};
+test('in-brackets check: End takes the choice (true)', async () => {
+    assert.equal(await makeAsk(true).call(ctx(), 0), true);
+});
+test('in-brackets check: Keep going resolves "kept"', async () => {
+    assert.equal(await makeAsk(false).call(ctx(), 0), 'kept');
+});
+test('in-brackets check: phone closed meanwhile is false, not kept', async () => {
+    const c = ctx();
+    const fn = new Function('choiceAsksEnding', 'confirmEndingBeforeChoice',
+        `return async function (${ask[1]}) {\n${ask[2]}\n};`)(() => true, async () => { c.isConversationActive = false; return false; });
+    assert.equal(await fn.call(c, 0), false);
+});
+test('in-brackets check: the nudge branch is false, not kept', async () => {
+    const c = ctx();
+    c._endingAsking = true;
+    globalThis.window = { endingCheck: { isAsking: () => true, nudge() {} } };
+    assert.equal(await makeAsk(false).call(c, 0), false);
+    globalThis.window = {};
+});
+// handleChoice itself, run on a stub: lift the method body and drive the 'kept' branch.
+function liftHandleChoice() {
+    const start = src.indexOf('\n    async handleChoice(choiceIndex) {\n') + '\n    async handleChoice(choiceIndex) {\n'.length;
+    let depth = 1, i = start;
+    for (; i < src.length && depth > 0; i++) {
+        if (src[i] === '{') depth++; else if (src[i] === '}') depth--;
+    }
+    const body = src.slice(start, i - 1);
+    return new Function(`return async function (choiceIndex) {\n${body}\n};`)();
+}
+function choiceCtx({ taken, ringerCall = { id: 'c1' } }) {
+    const calls = { exit: [], make: 0, ask: 0, sent: 0 };
+    const container = {
+        innerHTML: '<button class="choice-button">Keep</button>',
+        querySelectorAll: () => [{ dataset: { text: 'On my way.' }, textContent: 'On my way.' }],
+    };
+    const self = {
+        conversation: { makeChoice() { calls.make++; return { text: '', tags: [], canContinue: false, choices: [] }; } },
+        isConversationActive: true,
+        params: { ringerCall },
+        _pace: () => Promise.resolve(), _resetSkip() {},
+        ui: { fastForwardOpening: () => false, elements: { choicesContainer: container }, addMessage() { calls.sent++; } },
+        playMessageSent() { calls.sent++; },
+        _askEndingBeforeChoice: async () => { calls.ask++; return taken; },
+        _exitRingerCall(opts) { calls.exit.push(opts); },
+    };
+    return { self, calls, container };
+}
+test('handleChoice, ringer call, Keep going: hangs up with the phone closing, clears the buttons, takes nothing', async () => {
+    const handle = liftHandleChoice();
+    const { self, calls, container } = choiceCtx({ taken: 'kept' });
+    await handle.call(self, 0);
+    assert.deepEqual(calls.exit, [{ closePhone: true }], 'one hang-up that closes the phone');
+    assert.equal(calls.make, 0, 'the ink choice is not consumed');
+    assert.equal(calls.sent, 0, 'no sent bubble');
+    assert.equal(container.innerHTML, '', 'stale buttons cleared before the read beat');
+    assert.equal(self.isConversationActive, false);
+});
+test('handleChoice, ringer call, a second Keep going on a fresh call behaves the same', async () => {
+    const handle = liftHandleChoice();
+    for (let n = 0; n < 2; n++) {
+        const { self, calls } = choiceCtx({ taken: 'kept' });
+        await handle.call(self, 0);
+        assert.equal(calls.exit.length, 1);
+        assert.equal(calls.make, 0);
+    }
+});
+test('handleChoice, text thread (no ringerCall), Keep going: stays open with the choices', async () => {
+    const handle = liftHandleChoice();
+    const { self, calls, container } = choiceCtx({ taken: 'kept', ringerCall: null });
+    await handle.call(self, 0);
+    assert.equal(calls.exit.length, 0);
+    assert.equal(calls.make, 0);
+    assert.notEqual(container.innerHTML, '');
+    assert.equal(self.isConversationActive, true);
+});
+test('handleChoice, taken false (overlay gone): neither hangs up nor takes the choice', async () => {
+    const handle = liftHandleChoice();
+    const { self, calls } = choiceCtx({ taken: false });
+    await handle.call(self, 0);
+    assert.equal(calls.exit.length, 0);
+    assert.equal(calls.make, 0);
+});
+test('_exitRingerCall({closePhone}) marks _noReopen, and the ringer adapter reports it', () => {
+    const ex = src.match(/\n    _exitRingerCall\(([^)]*)\) \{\n([\s\S]*?)\n    \}\n/);
+    assert.ok(ex);
+    const calls = [];
+    const self = { saveStoryState() { calls.push('save'); }, _resetAfterRingerCall() { calls.push('reset'); },
+        _completeRingerCallWithBeat(v) { calls.push(['beat', v]); } };
+    new Function(`return function (${ex[1]}) {\n${ex[2]}\n};`)().call(self, { closePhone: true });
+    assert.equal(self._noReopen, true);
+    assert.equal(self._endedByCall, true);
+    assert.deepEqual(calls, ['save', 'reset', ['beat', true]]);
+    const other = { saveStoryState() {}, _resetAfterRingerCall() {}, _completeRingerCallWithBeat() {} };
+    new Function(`return function (${ex[1]}) {\n${ex[2]}\n};`)().call(other);
+    assert.equal(other._noReopen, undefined, 'any other end leaves the reopen alone');
+    const dom = readFileSync(join(here, '../../public/break_escape/js/minigames/phone-chat/phone-ringer-dom.js'), 'utf8');
+    assert.match(dom, /noReopen: ending\._noReopen === true/);
+});

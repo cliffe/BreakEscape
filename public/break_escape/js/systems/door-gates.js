@@ -183,6 +183,9 @@ export function normaliseGate(raw) {
                 ? Number(raw.heldUpCapMs) : HELD_UP_CAP_MS),
         // The live window: a condition string, or null for a gate that is always live
         activeIf: typeof raw.activeIf === 'string' && raw.activeIf.trim() ? raw.activeIf : null,
+        // The gate's own refusal sentence in place of the staff-only default (plain text, shown
+        // by doors.js refuseAtGate through the toast's textContent path); null for the default
+        deniedText: typeof raw.deniedText === 'string' && raw.deniedText.trim() ? raw.deniedText.trim() : null,
         // The open sound: undefined plays the door release when the door has an RFID lock,
         // a string plays that sound key, false silences the gate
         sound: raw.sound === false ? false : (typeof raw.sound === 'string' && raw.sound ? raw.sound : undefined)

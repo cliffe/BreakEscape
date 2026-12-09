@@ -1,0 +1,21 @@
+{
+  "key": "499e113996885d833fb0d90a40c07bdf",
+  "npc": "ghost",
+  "text": "Someone on the staff here is on my side, and they know who you are.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:54:37Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/499e113996885d833fb0d90a40c07bdf.mp3",
+    "clean_md5": "5bb1506b68d752153557fd1a617fa365",
+    "baked_md5": "f85b7d9d6953136c02ac08fd9e30ef72",
+    "baked": "2026-12-06"
+  }
+}

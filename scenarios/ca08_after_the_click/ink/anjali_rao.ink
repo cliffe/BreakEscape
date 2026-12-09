@@ -14,6 +14,7 @@
 
 VAR kit_ca08_response = ""
 VAR kit_ca08_reported = false
+VAR ca08_said = false
 VAR episode_e8_after_the_click_defend_complete = false
 VAR kit_defend_done = false
 VAR kit_caught = false
@@ -31,13 +32,13 @@ VAR hub_quiet = false
     { kit_defend_done && not kit_ca08_host_said:
         { kit_key_caught:
             { kit_caught:
-                Anjali Rao: You reported it while it was still just a bad feeling, and that is exactly the call that keeps a quiet morning quiet.
+                Anjali Rao: You reported it, and that is exactly the call that keeps a quiet morning quiet.
             - else:
                 Anjali Rao: The faster someone says this looks wrong, the less there is for anyone to clean up, and you did say it.
             }
             Anjali Rao: To whoever was inside that account, every unreported minute is another message colleagues trust and another password reset, and you took those minutes away.
         - else:
-            Anjali Rao: Left to run, an account like that costs a colleague his week, and the drive has to be rebuilt from backup before the team can work.
+            Anjali Rao: Left to run, an account like that keeps sending in a colleague's name, and the team has to clean up after it.
             Anjali Rao: To whoever's inside, a trusted account is one its own colleagues won't question, and the quiet between the click and the report is when they spend it.
         }
         ~ kit_ca08_host_said = true
@@ -90,6 +91,7 @@ Anjali Rao: And since then, what have you done?
     Anjali Rao: Your first move as Hana wasn't to ring, and for most people it isn't. Nobody's in trouble for that. Ringing at the first sign is what ends the hour early.
 }
 Anjali Rao: A good report says what you saw, when, and what you've done since. Now back to the kiosk. Ayaan's account is next.
+~ ca08_said = true
 ~ kit_ca08_reported = true
 ~ hub_quiet = true
 #exit_conversation

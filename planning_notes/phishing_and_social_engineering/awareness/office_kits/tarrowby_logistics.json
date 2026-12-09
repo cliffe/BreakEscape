@@ -29,7 +29,7 @@
       "needsSpeed": 90,
       "chatterCooldownMin": 5,
       "needs": { "thirst": { "decayPerMin": 30, "urgentAt": 50, "initial": 65 } },
-      "chatterLines": ["CVs stacking up again.", "Need some water."]
+      "chatterLines": ["CVs stacking up again.", "Need some water.", "Three interviews already today.", "Panel's running late again.", "Machine tea again, then."]
     },
     "chidi_okeke": {
       "displayName": "Chidi Okeke",
@@ -40,7 +40,7 @@
       "needsSpeed": 90,
       "chatterCooldownMin": 5,
       "needs": { "thirst": { "decayPerMin": 30, "urgentAt": 50, "initial": 60 } },
-      "chatterLines": ["Fleet's all out today.", "Parched after that yard run."]
+      "chatterLines": ["Fleet's all out today.", "Parched after that yard run.", "Two drivers short on the Leeds run.", "Rota's a nightmare this week.", "Every van's accounted for, near enough."]
     },
     "zainab_hussain": {
       "displayName": "Zainab Hussain",
@@ -51,7 +51,7 @@
       "needsSpeed": 90,
       "chatterCooldownMin": 5,
       "needs": { "thirst": { "decayPerMin": 30, "urgentAt": 50, "initial": 55 } },
-      "chatterLines": ["Back off the road at last.", "Could murder a cold drink."]
+      "chatterLines": ["Back off the road at last.", "Could murder a cold drink.", "Signal was dreadful on the train in.", "Left my charger in the van again.", "Three callouts done already."]
     }
   },
   "setPieces": {
@@ -140,6 +140,11 @@
         }
       }
     },
+    "ca20_host_hotel": {
+      "_note": "ca20 full shell, regate 2: the sort's hotel look-alike network (e20_wifi_eviltwin) writes kit_hotel_caught, so Zainab's closer can add one line when the player trusted it. Nothing else: no staff, mappings or timers.",
+      "globals": { "kit_hotel_caught": false },
+      "messageGlobals": { "e20_wifi_eviltwin": "kit_hotel_caught" }
+    },
     "ca20_defend_react": {
       "_note": "D280: the ca20 defend twin's after-sort colleague beat (pattern of ca05_defend_react). The speaker says one line aloud when the defend set finishes (kit_defend_done -> true); delayMs lets the delayed-mapping runner wait for the kiosk to close. targetKnot (no literal bark) makes the engine speak ca20_react's first line via TTS; the knot branches on kit_key_caught and is true on every path. The twin has no host bark, so nothing overlaps. Twin only; the full shell is untouched.",
       "staff": {
@@ -158,12 +163,66 @@
       }
     },
     "ca06_notice": {
+      "heldAskAware": true,
+      "rearmGuard": "globalVars.kit_ca06_debriefed !== true",
+      "leadInNoDone": true,
+      "tailFromChoice": true,
       "globals": {
         "kit_ca06_there": false,
         "kit_ca06_asked": false,
         "kit_ca06_done": false,
-        "kit_ca06_notice_choice": ""
+        "kit_ca06_notice_choice": "",
+        "kit_ca06_debriefed": false
       },
+      "mappings": [
+        {
+          "_kitKey": "ca06_notice_unlock",
+          "eventPattern": "episode_step_away",
+          "condition": "globalVars.kit_defend_done === true",
+          "onceOnly": true,
+          "unlockAim": "parking_notice_aim",
+          "unlockTask": "read_parking_notice"
+        },
+        {
+          "_kitKey": "ca06_notice_complete",
+          "eventPattern": "global_variable_changed:kit_ca06_done",
+          "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_debriefed !== true",
+          "onceOnly": true,
+          "completeTask": "read_parking_notice"
+        },
+        {
+          "_kitKey": "ca06_notice_skip",
+          "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca06_done !== true && globalVars.kit_ca06_out === true",
+          "onceOnly": true,
+          "skipTask": "read_parking_notice"
+        },
+        {
+          "_kitKey": "ca06_notice_debriefed",
+          "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca06_out === true",
+          "onceOnly": true,
+          "setGlobal": {
+            "kit_ca06_debriefed": true
+          }
+        },
+        {
+          "_kitKey": "ca06_notice_debriefed_done",
+          "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+          "condition": "data.value.done.includes('debrief') && globalVars.kit_ca06_out === true",
+          "onceOnly": true,
+          "setGlobal": {
+            "kit_ca06_debriefed": true
+          }
+        },
+        {
+          "_kitKey": "ca06_notice_skip_done",
+          "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+          "condition": "data.value.done.includes('debrief') && globalVars.kit_ca06_out === true && globalVars.kit_ca06_done !== true",
+          "onceOnly": true,
+          "skipTask": "read_parking_notice"
+        }
+      ],
       "objects": [
         {
           "type": "aw_notice_qr_parking",
@@ -284,7 +343,7 @@
             {
               "_kitKey": "chg_ca06_there_knot_ca06_notice",
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_quiet === true && globalVars.kit_ca06_notice_choice === ''",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_quiet === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "This one says my parking permit needs renewing. Is it one of ours?",
@@ -293,7 +352,7 @@
             {
               "_kitKey": "chg_ca06_there_sets_ca06_asked",
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_debriefed !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "setGlobal": {
@@ -332,7 +391,7 @@
             {
               "_kitKey": "chg_ca06_done_sets_ca06_notice_choice",
               "eventPattern": "global_variable_changed:kit_ca06_done",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === 'asked'",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_asked === true && globalVars.kit_ca06_notice_choice !== 'check' && globalVars.kit_ca06_notice_choice !== 'fine' && globalVars.kit_ca06_notice_choice !== 'silent'",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca06_notice_choice": "silent"
@@ -350,6 +409,7 @@
       }
     },
     "ca09_note_on_screen": {
+      "heldAskAware": "kit_ca09_note_up",
       "globals": {
         "kit_ca09_note_up": false,
         "kit_ca09_note_seen": false,
@@ -467,7 +527,7 @@
         {
           "id": "kit_ca09_t_unseen",
           "startOnGlobal": "kit_ca09_closed_unseen",
-          "delayMs": 12000,
+          "delayMs": 30000,
           "condition": "globalVars.kit_ca09_note_choice === 'asked' && globalVars.kit_ca09_note_seen !== true",
           "setGlobal": {
             "kit_ca09_note_choice": "silent"
@@ -505,7 +565,7 @@
         {
           "_kitKey": "chg_ca09_at_host",
           "eventPattern": "global_variable_changed:kit_ca09_at_host",
-          "condition": "value === true && globalVars.kit_ca09_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca09_done",
+          "condition": "value === true && globalVars.kit_ca09_out === true && globalVars.kit_quiet === true && globalVars.kit_ca09_note_choice === 'mention'",
           "onceOnly": true,
           "delayMs": 1000,
           "bark": "Right, Chidi. A password manager remembers it for you, so nothing goes on the screen."
@@ -519,6 +579,41 @@
           "setGlobal": {
             "kit_ca09_done": true
           }
+        },
+        {
+          "_kitKey": "ca09_screen_unlock",
+          "eventPattern": "episode_step_away",
+          "condition": "globalVars.kit_defend_done === true",
+          "onceOnly": true,
+          "unlockAim": "chidi_screen_aim"
+        },
+        {
+          "_kitKey": "ca09_screen_complete",
+          "eventPattern": "global_variable_changed:kit_ca09_done",
+          "condition": "value === true && globalVars.kit_ca09_out === true",
+          "onceOnly": true,
+          "completeTask": "read_chidis_screen"
+        },
+        {
+          "_kitKey": "ca09_screen_skip",
+          "eventPattern": "global_variable_changed:episode_e9_passwords_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca09_done !== true && globalVars.kit_ca09_out === true",
+          "onceOnly": true,
+          "skipTask": "read_chidis_screen"
+        },
+        {
+          "_kitKey": "ca09_back_to_kiosk_unlock",
+          "eventPattern": "global_variable_changed:kit_ca09_done",
+          "condition": "value === true && globalVars.kit_ca09_out === true",
+          "onceOnly": true,
+          "unlockTask": "back_to_kiosk"
+        },
+        {
+          "_kitKey": "ca09_back_to_kiosk_complete",
+          "eventPattern": "global_variable_changed:episode_e9_passwords_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca09_done === true",
+          "onceOnly": true,
+          "completeTask": "back_to_kiosk"
         }
       ],
       "staff": {
@@ -705,6 +800,9 @@
       }
     },
     "ca15_found_stick": {
+      "heldAskAware": true,
+      "leadInNoDone": true,
+      "replyMs": 90000,
       "globals": {
         "kit_ca15_there": false,
         "kit_ca15_asked": false,
@@ -762,6 +860,10 @@
             {
               "condition": "globalVars.kit_ca15_at_tray === true",
               "value": "Lost property. A USB stick has gone in with the rest, waiting for its owner."
+            },
+            {
+              "condition": "globalVars.ca15_drop_given === true && globalVars.ca15_drop_done !== true",
+              "value": "A box for lost property. Nilesh's stick doesn't go in here. Take it next door to the open-plan office, near the kettle or the water cooler: open your bag, pick the stick and choose Drop here."
             }
           ]
         }
@@ -817,7 +919,7 @@
         {
           "_kitKey": "chg_ca15_at_host",
           "eventPattern": "global_variable_changed:kit_ca15_at_host",
-          "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca15_done",
+          "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && globalVars.kit_ca15_stick_choice === 'handin'",
           "onceOnly": true,
           "delayMs": 1000,
           "bark": "Thanks, Fatima. I'll check it on a spare machine that isn't connected to anything."
@@ -855,7 +957,7 @@
         {
           "_kitKey": "chg_ca15_chidi_at_host",
           "eventPattern": "global_variable_changed:kit_ca15_chidi_at_host",
-          "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca15_done",
+          "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && globalVars.kit_ca15_stick_choice === 'leave'",
           "onceOnly": true,
           "delayMs": 2000,
           "bark": "Ta, Chidi. That's sat on the floor all afternoon. Anyone could've pocketed it first."
@@ -1121,6 +1223,8 @@
       }
     },
     "ca02_enable_editing": {
+      "heldAskAware": true,
+      "leadInNoDone": true,
       "_note": "ca02 colleague request (WAVE5_BUILD.md s7). Chidi, the fleet coordinator, has opened a CV for the driver job. The page is blank except for a box telling him to enable editing, then content. Word's yellow bar shows on any file from email, so the lure is the document's own text. Wrong or no answer: Fatima, the host, says IT have cut Chidi's machine off (row 8, a host mapping), and the PC shows the isolated look (moved). Right answer (report): done after 4 s. Chidi is frozen on needs and never suspended. Zainab is suspended on out and resumed on done, with no lines and no walk, so she cannot talk over Chidi. D290: Trusting Liam's look-alike careers link (e2_portfolio_lookalike) leaves kit_ca02_portal_caught false (the engine writes the caught side only: Report, Delete or Verify sets it); 9 s after Chidi's ask Fatima says the password line, once, whenPerceivable, and only if Chidi's choice has not already started the enable reaction (enable or silent), so her two lines can never overlap.",
       "globals": {
         "kit_ca02_there": false,
@@ -1234,7 +1338,7 @@
         {
           "_kitKey": "chg_ca02_cv_choice",
           "eventPattern": "global_variable_changed:kit_ca02_cv_choice",
-          "condition": "value !== '' && value !== 'asked' && value !== 'report' && globalVars.kit_ca02_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca02_done",
+          "condition": "value !== '' && value !== 'asked' && value !== 'report' && globalVars.kit_ca02_out === true && globalVars.kit_quiet === true && globalVars.kit_ca02_cv_choice !== 'report'",
           "onceOnly": true,
           "delayMs": 8000,
           "bark": "Chidi, IT have just cut your machine off. The driver applications are all on there."
@@ -1247,6 +1351,34 @@
           "delayMs": 9000,
           "whenPerceivable": true,
           "bark": "IT have asked anyone who opened that careers link to change their password today."
+        },
+        {
+          "_kitKey": "ca02_cv_aim_skip_unseen",
+          "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_ca02_out === true",
+          "onceOnly": true,
+          "skipTask": "see_chidis_cv"
+        },
+        {
+          "_kitKey": "ca02_cv_aim_skip_asked",
+          "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca02_cv_choice === 'asked' && globalVars.kit_ca02_out === true",
+          "onceOnly": true,
+          "skipTask": "see_chidis_cv"
+        },
+        {
+          "_kitKey": "ca02_debrief_aim_unlock",
+          "eventPattern": "global_variable_changed:episode_e2_cv_lures_defend_complete",
+          "condition": "value === true && globalVars.kit_ca02_out !== true",
+          "onceOnly": true,
+          "unlockAim": "debrief_aim"
+        },
+        {
+          "_kitKey": "ca02_debrief_aim_complete",
+          "eventPattern": "global_variable_changed:episode_e2_cv_lures_state",
+          "condition": "data.value.done.includes('debrief') && globalVars.kit_ep === 'ca02'",
+          "onceOnly": true,
+          "completeTask": "go_through_debrief"
         }
       ],
       "staff": {
@@ -1265,7 +1397,21 @@
               "condition": "value === true && globalVars.kit_ca02_out === true",
               "onceOnly": true,
               "needs": "resume"
-            }
+            },
+              {
+                "_kitKey": "ca02_cv_aim_unlock",
+                "eventPattern": "global_variable_changed:kit_ca02_there",
+                "condition": "value === true && globalVars.kit_ca02_out === true",
+                "onceOnly": true,
+                "unlockAim": "colleague_cv_aim"
+              },
+              {
+                "_kitKey": "ca02_cv_aim_complete",
+                "eventPattern": "global_variable_changed:kit_ca02_cv_choice",
+                "condition": "value !== '' && value !== 'asked'",
+                "onceOnly": true,
+                "completeTask": "see_chidis_cv"
+              }
           ]
         },
         "chidi_okeke": {
@@ -1306,7 +1452,7 @@
               "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_quiet === true && globalVars.kit_ca02_cv_choice === ''",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Microsoft's blocked it. He's sent steps to get round it. Do I?",
+              "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
               "targetKnot": "ca02_cv"
             },
             {
@@ -1331,7 +1477,7 @@
             {
               "_kitKey": "chg_ca02_cv_choice_sets_ca02_moved",
               "eventPattern": "global_variable_changed:kit_ca02_cv_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'report' && globalVars.kit_ca02_out === true && !globalVars.kit_ca02_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'report' && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice !== 'report'",
               "onceOnly": true,
               "delayMs": 8000,
               "setGlobal": {

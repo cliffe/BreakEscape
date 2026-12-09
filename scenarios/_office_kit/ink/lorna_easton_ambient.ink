@@ -1,6 +1,8 @@
 VAR kit_defend_done = false
 VAR kit_ep = ""
 VAR kit_key_caught = false
+VAR kit_caught = false
+VAR kit_ca04_vm_caught = false
 VAR kit_ca14_out = false  // Synced scenario global
 VAR kit_ca14_asked = false
 VAR kit_ca14_photo_choice = ""  // Synced scenario global
@@ -31,7 +33,15 @@ Lorna Easton: Hiya. Grab five on the sofa if you need it.
 
 === ca04 ===
 { kit_key_caught:
-    Lorna Easton: Nice one. When it's urgent and hush-hush, that's the tell.
+    { kit_caught:
+        Lorna Easton: Nice one. When it's urgent and hush-hush, that's the tell.
+    - else:
+        { kit_ca04_vm_caught:
+            Lorna Easton: You stopped the big one. Something else in that inbox still got past you, so it's worth a second look in the debrief.
+        - else:
+            Lorna Easton: You stopped the big one. A voicemail still slipped past, though, so it's worth a second look in the debrief.
+        }
+    }
 - else:
     Lorna Easton: The partner came back knowing nothing about any payment. Awful moment.
 }
@@ -68,11 +78,13 @@ Lorna Easton: It's all of us at our desks. Fine to post?
     ~ kit_ca14_photo_choice = "asked"
 }
 + {kit_ca14_seen} [Crop the board out first. Anyone could zoom in on that.]
+    { kit_ca14_photo_choice != "asked": -> ca14_photo }
     ~ kit_ca14_photo_choice = "crop"
     Lorna Easton: Well spotted. I'll crop it to just us.
     #exit_conversation
     -> DONE
 + [Post it. It's only the team at their desks.]
+    { kit_ca14_photo_choice != "asked": -> ca14_photo }
     ~ kit_ca14_photo_choice = "post"
     Lorna Easton: Brilliant. It's up. #delivery: cheerful, unbothered
     #exit_conversation
@@ -81,6 +93,7 @@ Lorna Easton: It's all of us at our desks. Fine to post?
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca14_photo_choice != "asked": -> ca14_photo }
     ~ kit_ca14_photo_choice = "silent"
     #exit_conversation
     -> DONE
@@ -89,7 +102,7 @@ Lorna Easton: It's all of us at our desks. Fine to post?
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.
 === ca18_reset ===
 { kit_ca18_moved:
-    -> bye
+    -> ca18_after_reset
 }
 { kit_ca18_reset_choice == "words" || kit_ca18_reset_choice == "save" || kit_ca18_reset_choice == "silent" || kit_ca18_done:
     -> ca18
@@ -98,20 +111,29 @@ Lorna Easton: Kept my old one, changed the season. One less thing to remember. T
 { kit_ca18_reset_choice == "":
     ~ kit_ca18_reset_choice = "asked"
 }
-+ [Start again with three random words, then press Save.]
++ [Make it three words you've not used before, saved in the manager so you needn't remember it.]
+    { kit_ca18_reset_choice != "asked": -> ca18_reset }
     ~ kit_ca18_reset_choice = "words"
-    Lorna Easton: Ah, makes sense. Three random words it is.
+    Lorna Easton: Right you are. Three fresh words, in the manager. Nothing off the old one.
     #exit_conversation
     -> DONE
-+ [Save it. The reset page accepted it, so it's fine.]
++ [Add this year and a symbol on the end, that'll make it strong.]
+    { kit_ca18_reset_choice != "asked": -> ca18_reset }
     ~ kit_ca18_reset_choice = "save"
-    Lorna Easton: Lovely. That's saved. #delivery: cheerful, unbothered
+    Lorna Easton: Easy enough. Year and a symbol on the end, saved. #delivery: cheerful, unbothered
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca18_reset_choice != "asked": -> ca18_reset }
     ~ kit_ca18_reset_choice = "silent"
     #exit_conversation
     -> DONE
+
+// After the wrong reset advice played out (moved): Lorna reports the consequence and that she has
+// put it right, so a second visit lands a clear outcome line, not a bare goodbye (persona R1205 m3).
+=== ca18_after_reset ===
+Lorna Easton: Fenlow locked me out. Whatever I tacked on the old password, this morning's lot had already tried it. I'm redoing it properly now: three words I've never used, saved in the manager.
+-> bye
 
 // Every knot ends on this choice: a knot that prints its line and ends at DONE with no
 // choice is reported as ended on that same continue, and person-chat then shows only

@@ -1,0 +1,13 @@
+{
+  "key": "663832e4ae9232a9cc69bf8012b3ba9c",
+  "npc": "narrator",
+  "text": "Vouching for Mei Lin would be final. Were she one of them, she would walk into the circle, and the tide would come in harder than for a wrong name.",
+  "voice": "Charon",
+  "style": "The handler, recounting it later. A deep, low-octave, deadpan American voice, telling events after the fact: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-08",
+  "recorded_at": "2026-12-08T20:58:34Z"
+}

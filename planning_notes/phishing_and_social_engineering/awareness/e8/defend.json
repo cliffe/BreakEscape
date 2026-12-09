@@ -104,10 +104,10 @@
               "unrequested_mfa_push"
             ],
             "perFlagNote": {
-              "unrequested_mfa_push": "A sign-in prompt you did not start, from a Windows PC outside the UK that is not yours, means someone has your password and is hoping you will tap Approve. Deny it and report it"
+              "unrequested_mfa_push": "A sign-in prompt you did not start, from an unknown location outside the UK on a Windows PC, may mean someone has the password and is hoping for a tap on Approve. Deny it and report it"
             },
-            "ifTrusted": "Approving would let the sender into your account, with your Quayholt access, from a computer you've never used.",
-            "reportReply": "Thanks. We've blocked that sign-in and reset your password, and we're checking what else was done from your account.",
+            "ifTrusted": "Approving would let whoever sent the prompt into the account from a computer outside the UK.",
+            "reportReply": "Thanks. We've blocked that sign-in and reset the password, and we're checking what else was done from the account.",
             "critical": true
           }
         },
@@ -217,6 +217,7 @@
           "truth": {
             "isPhish": false,
             "flags": [],
+            "reportLine": "Reported, and that is a fair call here. A claims file sent to the wrong client is a data incident, so passing it to security costs a colleague only a minute and puts the right people on it.",
             "whyFine": {
               "default": "Reuben's real address, and a colleague owning up to a mistake and asking for help. A claims file sent to the wrong client is a data incident, so helping him and reporting it both fit. Security or the data protection officer (DPO) should hear about it, so the client can be asked to delete the file and the DPO can decide whether the ICO, the UK's data protection regulator, must be told. Checking with Reuben on a number you hold also scores in full."
             }
@@ -236,7 +237,7 @@
           },
           "factorStrings": {
             "ransomware_note": {
-              "redFlag": "A message or on-screen note claiming your files are locked and demanding payment"
+              "redFlag": "A message or on-screen note claiming your files are locked and telling you to follow its instructions to get them back"
             }
           },
           "truth": {
@@ -246,7 +247,7 @@
               "ransomware_note"
             ],
             "perFlagNote": {
-              "ransomware_note": "Files that will not open and a note demanding payment is a sign to report at once and leave the device as it is: do not restart it, do not delete the note, do not try to open the files again"
+              "ransomware_note": "Files that will not open and a note telling you to follow its instructions to get them back is a sign to report at once and leave the device as it is: do not restart it, do not delete the note, do not try to open the files again"
             },
             "ifTrusted": "Acting on the note, or trying to fix it yourself, could destroy the evidence the team needs.",
             "reportReply": "Thanks. We've isolated the device and the shared drive. Leaving it as it was is exactly what helps."
@@ -615,11 +616,12 @@
       "allRight": "You read every sign the right way. They all trace back to one email built to look like the service desk, and the real desk never asks you to sign in by email.",
       "noBlameLine": "Everyone clicks something eventually, and a colleague who reports their own slip is doing exactly the right thing. A miss here just shows where to look next time; nobody is in trouble for reporting.",
       "mondayCard": "On Monday: if you think you have clicked, signed in or spotted something odd on your account or a colleague's, report it straight away, change your password on the real site, and leave the device and the email as they are. Reporting fast, even your own slip, is what limits the damage, and report it using the route in the box below.",
+      "endCardHabit": "Think you clicked? Report it straight away and change your password on the real site.",
       "defendOnly": "These signs were set off by an email built to look right, and anyone can be caught by one. Anything worth another look is shown below, with what gave each one away.",
       "conceptPanel": [
         {
           "heading": "The five questions a report answers",
-          "text": "A useful report answers five questions, as far as you know: what you noticed, when, where (which account, device or system), who is affected, and what you have done so far. Be honest about the last one: 'I clicked the link', 'I signed in', 'I restarted it'. A rough report now beats a perfect one later; the team will ask for the rest."
+          "text": "A useful report answers five questions, as far as you know: what you noticed, when, where (which account, device or system), who is affected, and what you have done so far. Be honest about the last one, for example that you clicked the link, signed in or restarted it. A rough report now beats a perfect one later; the team will ask for the rest."
         },
         {
           "heading": "First steps and recovery",

@@ -40,6 +40,8 @@ const rebuild = (w, npcs, extra = {}) => {
     w2.win.showNotification = (...a) => w2.toasts.push(a[0]);
     return w2;
 };
+// The ringing banner only: a call held in a fight now shows the waiting pill, which is not a ring.
+const ringBanner = (w) => w.win.document.querySelector('#phone-ring-layer .incoming-call:not(.incoming-call-waiting)');
 const register = (w, npcId, mappings) => {
     const npc = w.nm.npcs.get(npcId);
     npc.eventMappings = mappings;
@@ -55,14 +57,14 @@ test('voiced call met in a fight: no banner, saved as a pending call, one toast;
         register(w, 'caller', [m]);
         w.dispatcher.emit('room_entered', {});
         await w.advance(2000);
-        assert.equal(w.banner(), null, 'no banner mid-fight');
+        assert.equal(ringBanner(w), null, 'no banner mid-fight');
         assert.equal(w.calls.started.length, 0);
         assert.ok(saveOf(w).caller?.pendingCall, 'saved as a pending call');
         assert.equal(w.toasts.filter((t) => /is calling/.test(t)).length, 1, 'one toast');
         assert.ok(w.nm.exportTriggeredEvents()['caller:room_entered:0'] > 0, 'trigger persisted like a ring');
         w.fight.on = false;
         await w.advance(2000);
-        assert.ok(w.banner(), 'rings once the fight is over');
+        assert.ok(ringBanner(w), 'rings once the fight is over');
     } finally { w.restore(); }
 });
 
@@ -72,7 +74,7 @@ test('voiced call met with no fight rings straight away', async () => {
         register(w, 'caller', [mapping({ voiced: true, ring: true })]);
         w.dispatcher.emit('room_entered', {});
         await w.advance(1000);
-        assert.ok(w.banner());
+        assert.ok(ringBanner(w));
     } finally { w.restore(); }
 });
 
@@ -84,7 +86,7 @@ test('voiced call held in a fight, then a reload: the call arrives after the rel
         w.dispatcher.emit('room_entered', {});
         await w.advance(1500);
         saved = saveOf(w);
-        assert.equal(w.banner(), null);
+        assert.equal(ringBanner(w), null);
     } finally { w.restore(); }
     const w2 = rebuild(w, [phoneNpc]);
     try {
@@ -92,10 +94,10 @@ test('voiced call held in a fight, then a reload: the call arrives after the rel
         w2.nm.restorePhoneState(saved);
         register(w2, 'caller', [mapping({ voiced: true, setGlobal: { gallery_call_deferred: false }, disableClose: true })]);
         await loaded(w2, 3000);
-        assert.equal(w2.banner(), null, 'a fight still on after the reload holds it again');
+        assert.equal(ringBanner(w2), null, 'a fight still on after the reload holds it again');
         w2.fight.on = false;
         await w2.advance(3000);
-        assert.ok(w2.banner(), 'the forced call comes back after the reload');
+        assert.ok(ringBanner(w2), 'the forced call comes back after the reload');
     } finally { w2.restore(); }
 });
 

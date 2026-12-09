@@ -1,0 +1,21 @@
+{
+  "key": "7a786a5adbc8079b2eda91b28242b4c0",
+  "npc": "ghost",
+  "text": "You've had my voice all night. For this, you can look at me.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-06",
+  "recorded_at": "2026-12-06T05:54:41Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/7a786a5adbc8079b2eda91b28242b4c0.mp3",
+    "clean_md5": "32ccc2b1ede10b1731b63336094fb304",
+    "baked_md5": "7382798dbadcb3f3356db6da7e982d30",
+    "baked": "2026-12-06"
+  }
+}

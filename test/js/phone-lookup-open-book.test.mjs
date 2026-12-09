@@ -171,7 +171,7 @@ const dir = mkdtempSync(join(tmpdir(), 'phone-lookup-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 const files = readdirSync(join(js, 'minigames/osint-browser')).filter((f) => f.endsWith('.js')).map((f) => `minigames/osint-browser/${f}`);
 for (const rel of [...files, 'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
-    'minigames/pretext-prep/pretext-card.js', 'minigames/mail-client/mail-composer.js', 'systems/phish-rules.js',
+    'minigames/pretext-prep/pretext-card.js', 'minigames/pretext-prep/pretext-hint.js', 'minigames/mail-client/mail-composer.js', 'systems/phish-rules.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/global-writer.js', 'systems/social-intel.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
@@ -189,12 +189,13 @@ window.MinigameFramework = { currentMinigame: null, endMinigame(success, result)
 const { OsintBrowserMinigame } = await import(pathToFileURL(join(dir, 'minigames/osint-browser/osint-browser-minigame.js')));
 
 let current = null;
-function open(params = {}) {
+function open(params = {}, { held = [], extraFacts = null } = {}) {
     globalThis.window = domWindow;
     current?.cleanup();
     const social = clone(fixture);
     social.pretextNpcs = [{ callId: 'c1', character: 'x', knows: { team: { value: 'finance' } } }];
-    window.gameState = { globalVariables: {} };
+    if (extraFacts) Object.assign(social.intelFacts, extraFacts);
+    window.gameState = { globalVariables: Object.fromEntries(held.map((f) => [`se_intel_${f}`, true])) };
     window.gameScenario = { social };
     ended.length = 0;
     document.body.innerHTML = '';
@@ -237,6 +238,18 @@ test('answer mode: a fact for another slot says so, stays open, writes nothing',
     assert.equal(s._answered, undefined);
     assert.equal(s._liveText, 'That doesn\'t answer her question.');
     assert.equal(s._last.answer, 'wrong');
+});
+
+test('answer mode: the wrong-answer line carries the cross marker, not the green tick', async () => {
+    const s = open({ answer: { blank: 'team', question: 'Which team?', callId: 'c1' }, returnTo: ret() });
+    await settle();
+    s.selectBlock({ id: 'row_baker', fact: 'hampshire_careers' });
+    await settle();
+    const fb = s.container.querySelector('.ob-feedback[data-for="row_baker"]');
+    assert.ok(fb, 'the feedback line is drawn under the block');
+    assert.match(fb.textContent, /doesn't answer her question/);
+    assert.ok(fb.classList.contains('is-wrong'));
+    assert.match(fb.querySelector('img.ob-icon').getAttribute('src'), /mark-cross\.png$/);
 });
 
 test('answer mode: a block with no fact, or Close with nothing picked, writes nothing', async () => {
@@ -300,4 +313,40 @@ test('_emitConversationClosed: a look-up suspension emits nothing; the final clo
     reopened.conversation = null; // closeConversation clears it, so cleanup cannot double-emit
     emit.call(reopened, 'leila');
     assert.deepEqual(emitted, ['conversation_closed:leila']);
+});
+
+// ── notes carry across questions ──────────────────────────────────────
+test('carry notes: exactly one held note that fills the blank is used when the question opens', async () => {
+    const returnTo = ret();
+    const s = open({ answer: { blank: 'team', question: 'Which team?', callId: 'c1' }, returnTo }, { held: ['pierce_role'] });
+    await settle();
+    assert.equal(s._carrying, true);
+    assert.match(document.body.textContent, /Already in your notes: Finance/);
+    await new Promise((r) => setTimeout(r, 1000));
+    assert.deepEqual(returnTo.params.blanks, { team: { value: 'finance', label: 'Finance' } });
+    assert.equal(s._answered, true);
+});
+
+test('carry notes: two different held values for the blank are left to the player', async () => {
+    const returnTo = ret();
+    const extra = { ops_role: { text: 'Sam is in Operations.', subject: 'pierce', provides: [{ type: 'team', value: 'ops', label: 'Operations', kind: 'generic' }], source: 'row_pierce' } };
+    const s = open({ answer: { blank: 'team', question: 'Which team?', callId: 'c1' }, returnTo }, { held: ['pierce_role', 'ops_role'], extraFacts: extra });
+    await settle();
+    await new Promise((r) => setTimeout(r, 1000));
+    assert.notEqual(s._carrying, true);
+    assert.equal(s._answered, undefined);
+    assert.deepEqual(returnTo.params.blanks, {});
+});
+
+test('carry notes: nothing held keeps the existing behaviour (stays open until a fact is picked)', async () => {
+    const returnTo = ret();
+    const s = open({ answer: { blank: 'team', question: 'Which team?', callId: 'c1' }, returnTo });
+    await settle();
+    await new Promise((r) => setTimeout(r, 1000));
+    assert.notEqual(s._carrying, true);
+    assert.equal(s._answered, undefined);
+    assert.deepEqual(returnTo.params.blanks, {});
+    click(s, 'row_pierce');
+    await settle();
+    assert.deepEqual(returnTo.params.blanks, { team: { value: 'finance', label: 'Finance' } });
 });

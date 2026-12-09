@@ -144,14 +144,17 @@
           },
           "verdict": {
             "trust": {
+              "label": "Carry on",
               "hint": "This page is genuine. Carry on with what I came to do.",
               "past": "Carried on"
             },
             "report": {
+              "label": "Close and report",
               "hint": "This is a trap. Close it and tell security.",
               "past": "Reported"
             },
             "delete": {
+              "label": "Go the trusted way",
               "hint": "Skip this page and reach what I came for the trusted way: Quayholt Apps, a bookmark, or an address I typed myself.",
               "past": "Went the trusted way"
             }
@@ -212,12 +215,12 @@
               "isPhish": true,
               "critical": true,
               "missLabel": "running a command a page told you to paste",
-              "kindLine": "That was a fake check that had already copied a command for you to run.",
+              "kindLine": "That was a fake check telling you to paste and run a command.",
               "flags": [
                 "fake_check_paste"
               ],
               "perFlagNote": {
-                "fake_check_paste": "A real check happens on the page: you tick a box or pick pictures. No genuine check ever tells you to press keys or paste something into your computer, and this one has quietly copied a command for you to run. The site is Fernside's own, but a familiar site is not a reason to do what it suddenly tells you; it has been broken into."
+                "fake_check_paste": "A real check happens on the page: you tick a box or pick pictures. No genuine check ever tells you to press keys or paste something into your computer. The site is Fernside's own, but a familiar site is not a reason to do what it suddenly tells you; it has been broken into."
               },
               "ifTrusted": "Following the steps would have run a hidden program, with nothing showing on screen. If you did it, report it straight away, do not restart, and do not clear anything.",
               "reportReply": "Thanks. We've blocked that page, warned Fernside their site had been broken into, and reported it. Fernside is a genuine supplier; attackers got into their site, it is not a fake."
@@ -404,7 +407,7 @@
                 "dangerous_download"
               ],
               "perFlagNote": {
-                "dangerous_download": "You asked for a price list, which is a PDF or a spreadsheet, not a program. A name ending .pdf.exe is a program dressed up as a document."
+                "dangerous_download": "A price list would be a document, a PDF or a spreadsheet, not a program. This one started downloading from a link you didn't ask for, and a name ending .pdf.exe is a program dressed up as a document."
               },
               "whyFine": {
                 "lookalike_domain": "The address is downloads.example, which is not Fernside's, but it is not copying Fernside's address either. What gives this away is the file name, which ends .pdf.exe.",
@@ -453,6 +456,7 @@
         "allPhishRight": "Every fake page was caught, with every tell named.",
         "noBlameLine": "These pages are built to look ordinary, and a familiar site that has been hacked is the hardest of all. A miss here just shows what to look for; reporting fast, even after you've clicked or pasted, is what limits the damage, and nobody is in trouble for it.",
         "mondayCard": "On Monday: get software from Quayholt Apps, not from adverts or search results; read the address before you sign in; and if a page ever tells you to paste, run, install, update, call or allow, close it. If you did any of those, report it straight away using the route in the box below, and don't restart or clear anything.",
+        "endCardHabit": "Close and report any web page that tells you to paste, run, install or call.",
         "defendOnly": "These pages are built to look like an ordinary morning's browsing, and anyone can be caught by one, a familiar site that has been hacked most of all. Any you were caught out by are shown below, with what gave each one away and the safe way through.",
         "defendIntro": "Go through the morning's web pages and decide what to do with each one: carry on, close and report, or go the trusted way. The rule holds as you go: no honest web page ever needs you to paste, run, install or call. Take them at your own pace.",
         "conceptPanel": [
@@ -470,7 +474,7 @@
           },
           {
             "heading": "If you slipped",
-            "text": "If a page talked you into pasting, running, installing, calling or allowing, report it straight away: the browser Report button, the 'Report an incident' form, or the security team on extension 4444. Don't restart the computer, don't clear anything, and don't run tools from the web. If you're asked to, unplug the network cable or turn off Wi-Fi and leave the machine on."
+            "text": "If a page talked you into pasting, running, installing, calling or allowing, report it straight away: the Report button, your organisation's incident form, or the security team on extension 4444. Don't restart the computer, don't clear anything, and don't run tools from the web. If you're asked to, unplug the network cable or turn off Wi-Fi and leave the machine on."
           },
           {
             "heading": "The one rule",
@@ -478,7 +482,7 @@
           },
           {
             "heading": "When a page drives the machine",
-            "text": "An extension picked up from a fake check reaches the finance system and the intranet, and the machine is out of use for the afternoon while IT rebuild it and work out what it could have seen."
+            "text": "A rogue extension or download that a page talked you into reaches the finance system and the intranet, and the machine is out of use for the afternoon while IT rebuild it and work out what it could have seen."
           }
         ]
       },
@@ -490,7 +494,7 @@
     "awareness": {
       "ruleOfThumb": {
         "heading": "The habit to keep",
-        "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
+        "text": "No honest web page ever needs you to paste, run, install or call. Start software and sites from a place you trust (Quayholt Apps, a bookmark, an address you typed), and if a page tells you to act on your own computer, close it and report it."
       }
     }
   },

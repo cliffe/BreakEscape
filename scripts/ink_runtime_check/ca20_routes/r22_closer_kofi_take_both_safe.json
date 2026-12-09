@@ -1,0 +1,16 @@
+{
+ "globals": {
+  "kit_defend_done": true,
+  "kit_key_caught": true,
+  "kit_caught": false,
+  "kit_hotel_caught": true,
+  "ca20_wifi_pick": "venue_or_hotspot", "ca20_laptop_pick": "take_it", "ca20_call_pick": "call_back"
+ },
+ "steps": [
+  {"talk": "zainab", "knot": "start"},
+  {"said": ["And in the café you locked up and kept the code to yourself"]},
+  {"notSaid": ["In the café, a code read out loud or a screen left lit"]},
+  {"expect": {"kit_ca20_host_said": true}},
+  {"maxRun": 9}
+ ]
+}

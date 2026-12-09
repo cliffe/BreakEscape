@@ -159,8 +159,11 @@
       }
     },
     "ca03_people_locked_out": {
+      "heldAskAware": true,
       "globals": {
         "kit_ca03_there": false,
+        "kit_ca03_asked": false,
+        "kit_ca03_choice": "",
         "kit_ca03_done": false
       },
       "objects": [
@@ -186,6 +189,15 @@
         }
       ],
       "timers": [
+        {
+          "id": "kit_ca03_t_tail",
+          "startOnGlobal": "kit_ca03_asked",
+          "delayMs": 20000,
+          "condition": "globalVars.kit_ca03_choice === ''",
+          "setGlobal": {
+            "kit_ca03_choice": "silent"
+          }
+        },
         {
           "id": "kit_ca03_t_done",
           "startOnGlobal": "kit_ca03_out",
@@ -230,7 +242,7 @@
             {
               "_kitKey": "npc_arrived_anjali_rao_sets_ca03_there",
               "eventPattern": "npc_arrived:kit_anjali_rao",
-              "condition": "data.owner !== 'needs' && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca03_choice",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca03_there": true
@@ -240,10 +252,11 @@
             {
               "_kitKey": "chg_ca03_there",
               "eventPattern": "global_variable_changed:kit_ca03_there",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true",
               "onceOnly": true,
-              "needs": "resume",
-              "delayMs": 3000
+              "delayMs": 4000,
+              "bark": "There's a caller saying he's from IT. He wants me to read him the number on this sign-in prompt, to clear the error. Should I?",
+              "targetKnot": "ca03_ask"
             },
             {
               "_kitKey": "chg_ca03_done",
@@ -251,6 +264,25 @@
               "condition": "value === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "_kitKey": "chg_ca03_there_sets_asked",
+              "eventPattern": "global_variable_changed:kit_ca03_there",
+              "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "setGlobal": {
+                "kit_ca03_asked": true
+              }
+            },
+            {
+              "_kitKey": "conversation_closed_anjali_rao_sets_ca03_choice",
+              "eventPattern": "conversation_closed:kit_anjali_rao",
+              "condition": "globalVars.kit_ca03_choice === 'asked' && globalVars.kit_ca03_out === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca03_choice": "silent"
+              }
             }
           ]
         },
@@ -277,13 +309,53 @@
         {
           "_kitKey": "chg_ca03_there_sets_ca03_done",
           "eventPattern": "global_variable_changed:kit_ca03_there",
-          "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true",
+          "condition": "value === true && globalVars.kit_ca03_out === false",
           "onceOnly": true,
           "delayMs": 4500,
           "setGlobal": {
             "kit_ca03_done": true
           },
           "bark": "Someone's password got out, and whoever had it wanted to walk in as a name we'd all trust. That's why IT is signing everyone out."
+        },
+        {
+          "_kitKey": "chg_ca03_choice_stop_sets_ca03_done",
+          "eventPattern": "global_variable_changed:kit_ca03_choice",
+          "condition": "value === 'stop' && globalVars.kit_ca03_out === true",
+          "onceOnly": true,
+          "delayMs": 1500,
+          "setGlobal": {
+            "kit_ca03_done": true
+          },
+          "bark": "Good. She hung up and kept that number to herself."
+        },
+        {
+          "_kitKey": "chg_ca03_choice_cost_sets_ca03_done",
+          "eventPattern": "global_variable_changed:kit_ca03_choice",
+          "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca03_out === true",
+          "onceOnly": true,
+          "delayMs": 1500,
+          "setGlobal": {
+            "kit_ca03_done": true
+          },
+          "bark": "That number's gone down the line. IT are signing everyone out."
+        },
+        {
+          "_kitKey": "chg_ca03_done_sets_ca03_choice",
+          "eventPattern": "global_variable_changed:kit_ca03_done",
+          "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_ca03_choice === 'asked'",
+          "onceOnly": true,
+          "setGlobal": {
+            "kit_ca03_choice": "silent"
+          }
+        },
+        {
+          "_kitKey": "chg_ca03_choice_asked_sets_asked",
+          "eventPattern": "global_variable_changed:kit_ca03_choice",
+          "condition": "value === 'asked' && globalVars.kit_ca03_out === true && globalVars.kit_ca03_asked !== true",
+          "onceOnly": true,
+          "setGlobal": {
+            "kit_ca03_asked": true
+          }
         }
       ]
     },
@@ -326,8 +398,7 @@
           "position": {
             "x": 1.125,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         }
       ],
       "timers": [
@@ -380,7 +451,7 @@
               "setGlobal": {
                 "kit_ca08_there": true
               },
-              "bark": "My screen's locked me out and a shared folder won't open. If someone's in my account, they'll be sending as me. Reporting it now."
+              "bark": "My screen's locked me out. If someone's in my account, I'm reporting it now."
             },
             {
               "_kitKey": "chg_ca08_there",
@@ -433,8 +504,36 @@
       ]
     },
     "ca19_isolated_beside_running": {
+      "heldAskAware": true,
+      "mappings": [
+        {
+          "_kitKey": "chg_ca19_done_restart_waiting_monday",
+          "eventPattern": "global_variable_changed:kit_ca19_done",
+          "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_ca19_restart_choice === 'monday'",
+          "onceOnly": true,
+          "delayMs": 2500,
+          "setGlobal": {
+            "kit_ca19_restart_said": true
+          },
+          "bark": "Darren's still waiting on his restart, and a laptop left waiting is what attackers look for. I'll have a word with him."
+        },
+        {
+          "_kitKey": "chg_ca19_done_restart_waiting_silent",
+          "eventPattern": "global_variable_changed:kit_ca19_done",
+          "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_ca19_restart_choice === 'silent'",
+          "onceOnly": true,
+          "delayMs": 2500,
+          "setGlobal": {
+            "kit_ca19_restart_said": true
+          },
+          "bark": "Darren's still waiting on his restart, and a laptop left waiting is what attackers look for. I'll have a word with him."
+        }
+      ],
       "globals": {
         "kit_ca19_there": false,
+        "kit_ca19_asked": false,
+        "kit_ca19_restart_choice": "",
+        "kit_ca19_restart_said": false,
         "kit_ca19_done": false
       },
       "objects": [
@@ -448,8 +547,12 @@
           "observations": "Niamh's workstation.",
           "observationVariants": [
             {
+              "condition": "globalVars.kit_ca19_out === true && globalVars.kit_key_caught !== true",
+              "value": "IT are rebuilding this one: whatever was on Leo's laptop reached Niamh's before anyone reported it, and a morning's work went with it."
+            },
+            {
               "condition": "globalVars.kit_ca19_out === true",
-              "value": "IT have isolated this PC. The post-it with a big X on it says it's not to be used."
+              "value": "IT are checking every laptop on the floor, so this one is off until they're done."
             }
           ],
           "position": {
@@ -470,8 +573,30 @@
           "name": "Darren's workstation",
           "sprite": "pc1",
           "takeable": false,
-          "interactable": false,
-          "observations": "Darren's workstation, still running.",
+          "interactable": true,
+          "observations": "Darren's workstation.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.kit_ca19_restart_choice === 'now' && globalVars.kit_ca19_done === true",
+              "value": "Darren's workstation, back at the sign-in screen, updates installed."
+            },
+            {
+              "condition": "globalVars.kit_ca19_restart_choice === 'now'",
+              "value": "Darren's workstation, restarting to install its updates."
+            },
+            {
+              "condition": "globalVars.kit_ca19_restart_choice === 'tonight'",
+              "value": "Darren's workstation, switched on, with a note on the keyboard: \"Restart set for tonight. Leave on.\""
+            },
+            {
+              "condition": "globalVars.kit_ca19_restart_choice === 'monday'",
+              "value": "Darren's workstation, still running. \"Restart pending\" in the corner."
+            },
+            {
+              "condition": "globalVars.kit_ca19_restart_choice === 'silent'",
+              "value": "Darren's workstation, still running. \"Restart pending\" in the corner."
+            }
+          ],
           "position": {
             "x": 2.6875,
             "y": 6.96875,
@@ -488,8 +613,7 @@
           "position": {
             "x": 6.47,
             "y": 7.75
-          },
-          "observations": "Box files, moved over to clear the desk."
+          }
         },
         {
           "type": "journal_stack",
@@ -501,8 +625,7 @@
           "position": {
             "x": 1.125,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         },
         {
           "type": "notes",
@@ -516,10 +639,34 @@
             "elevation": 40
           },
           "revealOnGlobal": "kit_ca19_out",
-          "observations": "Pen and paper, till IT rebuild her machine."
+          "observations": "Pen and paper while IT check her laptop.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.kit_key_caught !== true",
+              "value": "Pen and paper while IT rebuild her laptop."
+            }
+          ]
         }
       ],
       "timers": [
+        {
+          "id": "kit_ca19_t_there",
+          "startOnGlobal": "kit_ca19_out",
+          "delayMs": 12000,
+          "condition": "!globalVars.kit_ca19_there",
+          "setGlobal": {
+            "kit_ca19_there": true
+          }
+        },
+        {
+          "id": "kit_ca19_t_tail",
+          "startOnGlobal": "kit_ca19_asked",
+          "delayMs": 20000,
+          "condition": "globalVars.kit_ca19_restart_choice === ''",
+          "setGlobal": {
+            "kit_ca19_restart_choice": "silent"
+          }
+        },
         {
           "id": "kit_ca19_t_done",
           "startOnGlobal": "kit_ca19_out",
@@ -564,12 +711,12 @@
             {
               "_kitKey": "npc_arrived_niamh_doherty_sets_ca19_there",
               "eventPattern": "npc_arrived:kit_niamh_doherty",
-              "condition": "data.owner !== 'needs' && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca19_there": true
               },
-              "bark": "IT have taken mine offline while they rebuild it, so I'm on pen and paper for the afternoon."
+              "bark": "On pen and paper while IT check every laptop."
             },
             {
               "_kitKey": "chg_ca19_there",
@@ -585,6 +732,16 @@
               "condition": "value === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "_kitKey": "npc_arrived_niamh_doherty_sets_ca19_there_rebuild",
+              "eventPattern": "npc_arrived:kit_niamh_doherty",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca19_there": true
+              },
+              "bark": "On pen and paper while IT rebuild mine."
             }
           ]
         },
@@ -613,14 +770,10 @@
             },
             {
               "_kitKey": "chg_ca19_there_sets_ca19_done",
+              "_comment": "Retired 2026-12-04: Darren's second line no longer ends the beat; the restart answer does. Kept inert so later once-only records keep their index.",
               "eventPattern": "global_variable_changed:kit_ca19_there",
-              "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true",
-              "onceOnly": true,
-              "delayMs": 4500,
-              "setGlobal": {
-                "kit_ca19_done": true
-              },
-              "bark": "Mine's still running. Whoever's behind this locks whatever it can reach, then waits for someone to pay. IT got to hers first."
+              "condition": "data.retired_2026_12_04 === true && value === true && globalVars.kit_ca19_out === true",
+              "onceOnly": true
             },
             {
               "_kitKey": "chg_ca19_done",
@@ -628,17 +781,66 @@
               "condition": "value === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "_kitKey": "chg_ca19_there_knot_ca19_restart",
+              "eventPattern": "global_variable_changed:kit_ca19_there",
+              "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true && globalVars.kit_ca19_restart_choice === ''",
+              "onceOnly": true,
+              "delayMs": 4500,
+              "bark": "Got a minute? It's this restart again.",
+              "targetKnot": "ca19_restart"
+            },
+            {
+              "_kitKey": "chg_ca19_there_sets_ca19_asked",
+              "eventPattern": "global_variable_changed:kit_ca19_there",
+              "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true",
+              "onceOnly": true,
+              "delayMs": 4500,
+              "setGlobal": {
+                "kit_ca19_asked": true
+              }
+            },
+            {
+              "_kitKey": "conversation_closed_darren_price_sets_ca19_restart_choice",
+              "eventPattern": "conversation_closed:kit_darren_price",
+              "condition": "globalVars.kit_ca19_restart_choice === 'asked' && globalVars.kit_ca19_out === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca19_restart_choice": "silent"
+              }
+            },
+            {
+              "_kitKey": "chg_ca19_restart_choice_sets_ca19_done",
+              "eventPattern": "global_variable_changed:kit_ca19_restart_choice",
+              "condition": "value !== '' && value !== 'asked' && globalVars.kit_ca19_out === true && !globalVars.kit_ca19_done",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "setGlobal": {
+                "kit_ca19_done": true
+              }
+            },
+            {
+              "_kitKey": "chg_ca19_done_sets_ca19_restart_choice",
+              "eventPattern": "global_variable_changed:kit_ca19_done",
+              "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_ca19_restart_choice === 'asked'",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca19_restart_choice": "silent"
+              }
             }
           ]
         }
       }
     },
     "ca16_borrowed_login": {
+      "heldAskAware": true,
       "globals": {
         "kit_ca16_signin_failed": false,
         "kit_ca16_there": false,
         "kit_ca16_asked": false,
         "kit_ca16_done": false,
+        "kit_ca16_desk_visited": false,
         "kit_ca16_signin_choice": ""
       },
       "objects": [
@@ -701,8 +903,7 @@
           "position": {
             "x": 6.47,
             "y": 7.75
-          },
-          "observations": "Box files, moved over to clear the desk."
+          }
         }
       ],
       "resources": {
@@ -921,10 +1122,66 @@
             }
           ]
         }
-      }
+      },
+      "mappings": [
+        {
+          "_kitKey": "step_away_unlock_see_colleague",
+          "eventPattern": "episode_step_away",
+          "condition": "globalVars.kit_defend_done === true",
+          "onceOnly": true,
+          "unlockAim": "colleague_visit_aim"
+        },
+        {
+          "_kitKey": "chg_ca16_done_complete_see_colleague",
+          "eventPattern": "global_variable_changed:kit_ca16_done",
+          "condition": "value === true && globalVars.{out} === true",
+          "onceOnly": true,
+          "completeTask": "see_colleague"
+        },
+        {
+          "_kitKey": "state_debrief_skip_see_colleague",
+          "eventPattern": "global_variable_changed:episode_e16_insider_risk_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca16_done !== true && globalVars.kit_ca16_out === true",
+          "onceOnly": true,
+          "skipTask": "see_colleague"
+        },
+        {
+          "_kitKey": "chg_ca16_done_sets_desk_visited",
+          "eventPattern": "global_variable_changed:kit_ca16_done",
+          "condition": "value === true && globalVars.{out} === true",
+          "onceOnly": true,
+          "setGlobal": {
+            "kit_ca16_desk_visited": true
+          }
+        }
+      ]
     },
     "ca05_signin_prompt": {
-      "_note": "ca05 colleague request (WAVE5_BUILD.md s6). Darren, the service desk lead, has typed his password into a lookalike voicemail page, which now shows a number to enter in the approval prompt on his phone. The prompt is genuine and the number matches, so the address is the only tell. Wrong or no answer: Anjali says a sign-in link has gone from Darren's account to the whole claims team (row 8), and the PC shows his inbox as normal (moved). Right answer (stop): done after 4 s. Darren is frozen on needs and never suspended; Anjali is suspended and walked to her post (7.4, 8.3), her kit needsHome. No mapping reads her arrival.",
+      "heldAskAware": true,
+      "_note": "ca05 colleague request (WAVE5_BUILD.md s6). Darren, the service desk lead, has typed his password into a lookalike voicemail page, which now shows a number to enter in the approval prompt on his phone. The prompt is genuine and the number matches, so the address is the only tell. Wrong or no answer: Anjali says a sign-in link has gone from Darren's account to the whole claims team (row 8), and the PC shows his inbox as normal (moved). Right answer (stop): done after 4 s. Darren is frozen on needs and never suspended; Anjali is suspended and walked to her post (7.4, 8.3), her kit needsHome. No mapping reads her arrival. The three see_darren_desk host mappings (CA0 R5 C3): the step-away names Darren as the colleague to visit (unlockTask), kit_ca05_done ticks it, and a debrief reached without the beat skips it so it never dangles.",
+      "mappings": [
+        {
+          "_kitKey": "step_away_unlock_see_darren",
+          "eventPattern": "episode_step_away",
+          "condition": "globalVars.kit_defend_done === true",
+          "onceOnly": true,
+          "unlockTask": "see_darren_desk"
+        },
+        {
+          "_kitKey": "chg_ca05_done_complete_see_darren",
+          "eventPattern": "global_variable_changed:kit_ca05_done",
+          "condition": "value === true && globalVars.{out} === true",
+          "onceOnly": true,
+          "completeTask": "see_darren_desk"
+        },
+        {
+          "_kitKey": "state_debrief_skip_see_darren",
+          "eventPattern": "global_variable_changed:episode_e5_signin_pages_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca05_done !== true && globalVars.kit_ca05_out === true",
+          "onceOnly": true,
+          "skipTask": "see_darren_desk"
+        }
+      ],
       "globals": {
         "kit_ca05_there": false,
         "kit_ca05_asked": false,
@@ -997,8 +1254,7 @@
           "position": {
             "x": 1.125,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         }
       ],
       "timers": [
@@ -1057,10 +1313,10 @@
             {
               "_kitKey": "chg_ca05_prompt_choice",
               "eventPattern": "global_variable_changed:kit_ca05_prompt_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca05_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice !== 'stop' && globalVars.kit_quiet === true",
               "onceOnly": true,
               "delayMs": 8000,
-              "bark": "Darren, have you just sent me a sign-in link? It's gone to the whole claims team."
+              "bark": "Darren, that sign-in you just approved? A link's gone out from your account to the whole claims team."
             },
             {
               "_kitKey": "chg_ca05_done",
@@ -1134,7 +1390,7 @@
             {
               "_kitKey": "chg_ca05_prompt_choice_sets_ca05_moved",
               "eventPattern": "global_variable_changed:kit_ca05_prompt_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice !== 'stop'",
               "onceOnly": true,
               "delayMs": 8000,
               "setGlobal": {
@@ -1175,7 +1431,31 @@
       }
     },
     "ca10_paste_check": {
-      "_note": "ca10 colleague request (WAVE6_BUILD.md s4). Darren, the service desk lead, has opened the Fernside supplier portal from his bookmarks and it shows a 'Verify you are human' box that wants Windows and R, a paste and Enter. The line would fetch a stealer that copies the browser's saved passwords and signed-in sessions. Wrong or no answer: Anjali says Darren's account is being used from somewhere nobody has seen (row 8), and the PC shows nothing wrong (moved). Right answer (close): done after 4 s. Darren is frozen on needs and never suspended; Anjali is suspended and walked to her post (7.4, 8.3), her kit needsHome. No mapping reads her arrival.",
+      "heldAskAware": true,
+      "_note": "ca10 colleague request (WAVE6_BUILD.md s4). Darren, the service desk lead, has opened the Fernside supplier portal from his bookmarks and it shows a 'Verify you are human' box that wants Windows and R, a paste and Enter. The line would fetch a stealer that copies the browser's saved passwords and signed-in sessions. Wrong or no answer: Anjali says Darren's account is being used from somewhere nobody has seen (row 8), and the PC shows nothing wrong (moved). Right answer (close): done after 4 s. Darren is frozen on needs and never suspended; Anjali is suspended and walked to her post (7.4, 8.3), her kit needsHome. No mapping reads her arrival. The three see_darren_desk host mappings (CA0 R5 C5): the step-away names Darren as the colleague to visit (unlockTask), kit_ca10_done ticks it, and a debrief reached without the beat skips it so it never dangles.",
+      "mappings": [
+        {
+          "_kitKey": "step_away_unlock_see_darren",
+          "eventPattern": "episode_step_away",
+          "condition": "globalVars.kit_defend_done === true",
+          "onceOnly": true,
+          "unlockTask": "see_darren_desk"
+        },
+        {
+          "_kitKey": "chg_ca10_done_complete_see_darren",
+          "eventPattern": "global_variable_changed:kit_ca10_done",
+          "condition": "value === true && globalVars.{out} === true",
+          "onceOnly": true,
+          "completeTask": "see_darren_desk"
+        },
+        {
+          "_kitKey": "state_debrief_skip_see_darren",
+          "eventPattern": "global_variable_changed:episode_e10_downloads_and_fake_checks_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca10_done !== true && globalVars.kit_ca10_out === true",
+          "onceOnly": true,
+          "skipTask": "see_darren_desk"
+        }
+      ],
       "globals": {
         "kit_ca10_there": false,
         "kit_ca10_asked": false,
@@ -1248,8 +1528,7 @@
           "position": {
             "x": 1.125,
             "y": 6.84375
-          },
-          "observations": "A stack of trade journals, moved over to make room for the workstation."
+          }
         }
       ],
       "timers": [
@@ -1308,7 +1587,7 @@
             {
               "_kitKey": "chg_ca10_check_choice",
               "eventPattern": "global_variable_changed:kit_ca10_check_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'close' && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca10_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'close' && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true && globalVars.kit_ca10_check_choice !== 'close'",
               "onceOnly": true,
               "delayMs": 8000,
               "bark": "Your account's being used from somewhere we've never seen, Darren. That's not you, is it?"
@@ -1385,7 +1664,7 @@
             {
               "_kitKey": "chg_ca10_check_choice_sets_ca10_moved",
               "eventPattern": "global_variable_changed:kit_ca10_check_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'close' && globalVars.kit_ca10_out === true && !globalVars.kit_ca10_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'close' && globalVars.kit_ca10_out === true && globalVars.kit_ca10_check_choice !== 'close'",
               "onceOnly": true,
               "delayMs": 8000,
               "setGlobal": {
@@ -1426,6 +1705,7 @@
       }
     },
     "ca16_defend_signin": {
+      "heldAskAware": true,
       "_note": "ca16 defend twin: Niamh's in-room login ask after the sort (a copy of ca16_borrowed_login with the ca16_defend_react Darren mapping FIRST so the twin's existing Darren mapping stays index 0). The chain starts on episode_step_away (stepAway: true on the twin row).",
       "globals": {
         "kit_ca16_signin_failed": false,
@@ -1494,8 +1774,7 @@
           "position": {
             "x": 6.47,
             "y": 7.75
-          },
-          "observations": "Box files, moved over to clear the desk."
+          }
         }
       ],
       "resources": {
