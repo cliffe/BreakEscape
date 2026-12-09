@@ -233,9 +233,20 @@ def _rearm_mappings(ask, twins, out_key, asked_key, done_key, choice_key, twins_
     return out
 
 
-def reminder_delay(piece):
-    """When the second ask cue fires, counted from the ask: two thirds of the reply window (30 s of 45 s)."""
-    return piece.get('replyMs', REPLY_MS) * 2 // 3
+def _window_ms(piece, done_key=None):
+    """The window the ask cue reminds about. Normally the reply window. A `tailFromChoice` piece (ca06) has no
+    reply window until the question is put in the chat, but its beat still closes at `_t_done` after the ask,
+    so the window is that timer's delay."""
+    if piece.get('tailFromChoice'):
+        for t in piece.get('timers', []):
+            if str(t.get('id', '')).endswith('_t_done') and done_key in (t.get('setGlobal') or {}):
+                return t['delayMs']
+    return piece.get('replyMs', REPLY_MS)
+
+
+def reminder_delay(piece, done_key=None):
+    """When the second ask cue fires, counted from the ask: two thirds of the window (30 s of 45 s)."""
+    return _window_ms(piece, done_key) * 2 // 3
 
 
 def _reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key):
@@ -244,11 +255,15 @@ def _reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key):
     starts on the asked global, so it counts from the moment the ask was made; the engine re-checks the condition
     when it is due, so it never fires once the choice has left '' (answered, or lapsed to silent), after the beat
     is done, when the colleague is no longer out (every chain mapping reads the out global), or if the colleague had already been talked to (the choice is then 'asked'). `fireDuringMinigame`
-    lets the toast show over an open popup, which is the case it is for. `tailFromChoice` pieces (ca06) have no
-    window until the question is put in the chat, so there is nothing to remind. Returns [] without a choice."""
-    if not choice_key or piece.get('tailFromChoice'):
+    lets the toast show over an open popup, which is the case it is for, and `whenInView` keeps it from toasting
+    when the colleague is neither on camera nor in the player's room (it waits, and the condition stops it
+    once the choice has lapsed). `tailFromChoice` pieces (ca06) have no reply window until the question is put
+    in the chat, but the beat still ends at `_t_done`, so the reminder is two thirds of that delay and also
+    carries the piece's `rearmGuard` (not after the debrief). Returns [] without a choice."""
+    if not choice_key:
         return []
-    delay = reminder_delay(piece)
+    window = _window_ms(piece, done_key)
+    delay = reminder_delay(piece, done_key)
     out, seen = [], set()
     for m in maps:
         hit = sorted(asked & set((m.get('setGlobal') or {}).keys()))
@@ -263,9 +278,11 @@ def _reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key):
             cond = cond.replace(f" && globalVars.{choice_key}", f" && globalVars.{out_key} === true && globalVars.{choice_key}")   # same out gate as the chain and the re-arms
         if done_key:
             cond += f' && !globalVars.{done_key}'
+        if piece.get('rearmGuard'):
+            cond += f" && {piece['rearmGuard']}"
         out.append({'eventPattern': f'global_variable_changed:{key}', 'condition': cond, 'onceOnly': True,
-                    'delayMs': delay, 'askCue': True, 'fireDuringMinigame': True, 'askCueUntil': choice_key,
-                    'askCueMs': piece.get('replyMs', REPLY_MS) - delay, KEY: f"{m[KEY]}~reminder"})
+                    'delayMs': delay, 'askCue': True, 'fireDuringMinigame': True, 'whenInView': True,
+                    'askCueUntil': choice_key, 'askCueMs': window - delay, KEY: f"{m[KEY]}~reminder"})
     return out
 
 

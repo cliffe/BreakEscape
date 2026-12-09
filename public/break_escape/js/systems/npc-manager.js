@@ -1095,6 +1095,11 @@ export default class NPCManager {
         pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
         return;
       }
+      // whenInView: the second ask cue ignores an open panel but still needs the colleague in view or in the room
+      if (config.whenInView && window.askCue && !window.askCue.inView(npcId)) {
+        pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
+        return;
+      }
       pending.delete(check.eventKey);
       const token = this._removeDueMark(npcId, check.eventKey) ? this._makeReactionToken(npcId) : null;
       try {
@@ -1669,6 +1674,7 @@ export default class NPCManager {
         delayMs: Number(mapping.delayMs) > 0 ? Number(mapping.delayMs) : 0,  // fire this long after the event, re-checking then
         fireDuringMinigame: mapping.fireDuringMinigame === true,   // with delayMs: fire at the delay even with a minigame open (only for a mapping that opens nothing)
         whenPerceivable: mapping.whenPerceivable === true,   // with delayMs: also wait until the player could notice it (ask-cue.js)
+        whenInView: mapping.whenInView === true,             // with delayMs: wait until the NPC is on camera or in the player's room, ignoring an open minigame (ask-cue.js inView)
         askCue: mapping.askCue === true,                     // show the colleague-is-asking cue (marker and toast) when it fires
         askCueMs: Number(mapping.askCueMs) > 0 ? Number(mapping.askCueMs) : 0,   // how long the marker stays: the reply window (0: the default)
         askCueQuiet: mapping.askCueQuiet === true,           // marker only, no toast (a reload restoring an ask already announced)

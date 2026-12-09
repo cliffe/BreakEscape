@@ -6484,6 +6484,10 @@
           "type": "boolean",
           "description": "With delayMs: when the delay is up, also wait until the player could notice the NPC (systems/ask-cue.js perceivable) before the mapping runs."
         },
+        "whenInView": {
+          "type": "boolean",
+          "description": "With delayMs: when the delay is up, wait until the NPC is on camera or in the player's room (systems/ask-cue.js inView) before the mapping runs. Unlike whenPerceivable it ignores an open minigame, so use it with fireDuringMinigame (the second ask cue)."
+        },
         "askCue": {
           "type": "boolean",
           "description": "Show the colleague-is-asking cue (a marker over the NPC and a toast) when the mapping fires."

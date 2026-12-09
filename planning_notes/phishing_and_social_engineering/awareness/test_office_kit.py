@@ -1306,6 +1306,8 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertEqual(rem['askCueUntil'], 'kit_x_choice')
         self.assertIs(rem['onceOnly'], True)
         self.assertIs(rem['fireDuringMinigame'], True)
+        self.assertIs(rem['whenInView'], True)   # over a popup, but not when the colleague is out of the room
+        self.assertNotIn('whenPerceivable', rem)
         self.assertEqual(rem['condition'], "value === true && globalVars.kit_x_asked === true && globalVars.kit_x_choice === ''")
         for k in ('bark', 'message', 'targetKnot', 'setGlobal', 'whenPerceivable'):
             self.assertNotIn(k, rem)
@@ -1319,9 +1321,20 @@ class StepAwayDefaults(unittest.TestCase):
         self.assertIn('!globalVars.kit_x_done', cond)
         self.assertIn("globalVars.kit_x_asked === true && globalVars.{out} === true && globalVars.kit_x_choice === ''", cond)   # the out gate, as the chain and the re-arms have
 
-    def test_no_reminder_for_a_window_that_starts_at_the_question_or_without_a_choice(self):
-        out = ok.step_away_defaults(self._z_piece(tailFromChoice=True))
-        self.assertFalse(any(str(m.get(ok.KEY, '')).endswith('~reminder') for m in out['staff']['p']['eventMappings']))
+    def test_tail_from_choice_reminds_at_two_thirds_of_the_done_delay_with_the_rearm_guard(self):
+        """ca06 (m1): the reply window starts at the question, but the beat still closes at `_t_done` after the ask."""
+        out = ok.step_away_defaults(self._z_piece(tailFromChoice=True, rearmGuard='globalVars.kit_z_debriefed !== true'))
+        done = next(t for t in out['timers'] if t['id'] == 'kit_z_t_done')
+        rem = out['staff']['p']['eventMappings'][-1]
+        self.assertTrue(rem[ok.KEY].endswith('~reminder') if ok.KEY in rem else True)
+        self.assertEqual(rem['delayMs'], done['delayMs'] * 2 // 3)
+        self.assertEqual(rem['askCueMs'], done['delayMs'] - rem['delayMs'])
+        self.assertIn("globalVars.kit_z_choice === ''", rem['condition'])
+        self.assertIn('!globalVars.kit_z_done', rem['condition'])
+        self.assertTrue(rem['condition'].endswith('&& globalVars.kit_z_debriefed !== true'))
+        self.assertIs(rem['whenInView'], True)
+
+    def test_no_reminder_without_a_choice(self):
         q = {'staff': {'p': {'eventMappings': [{'eventPattern': 'e', 'delayMs': 5, 'setGlobal': {'kit_y_asked': True}}]}}}
         self.assertEqual(len(ok.step_away_defaults(q)['staff']['p']['eventMappings']), 1)
 
