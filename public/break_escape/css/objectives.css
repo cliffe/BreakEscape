@@ -485,16 +485,21 @@
     margin: 0 8px;
     font-family: 'GNF', monospace;
     font-size: 16px;
-    white-space: nowrap;
+    white-space: normal;
   }
   .objectives-panel.collapsed .objectives-pill-count {
     flex: 0 0 auto;
   }
+  /* A long task title (the ca20 plant task is 110 characters) wraps and the pill grows to hold it,
+     rather than cutting it off at the right edge. The folded pill's 40px cap gives way on desktop. */
   .objectives-panel.collapsed .objectives-pill-text {
     flex: 1 1 auto;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+  .objectives-panel.collapsed {
+    max-height: none;
   }
   /* Folded, it is wide enough to name the next task (a 16 character cut said nothing) */
   .objectives-panel.collapsed {
