@@ -824,6 +824,8 @@ export class DeductionBoard {
      */
     leaving() {
         if (this.view === 'debrief') this.runFinish();
+        // Esc, a forced close or a harness dismiss also count as having looked (casebook "new" badge).
+        if (this.view === 'board') this.markSeen();
     }
 
     /** × and Esc (when no layer is open) reach here through the scene's requestClose(). */
