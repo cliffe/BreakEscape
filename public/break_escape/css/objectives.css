@@ -491,12 +491,18 @@
     flex: 0 0 auto;
   }
   /* A long task title (the ca20 plant task is 110 characters) wraps and the pill grows to hold it,
-     rather than cutting it off at the right edge. The folded pill's 40px cap gives way on desktop. */
+     rather than cutting it off at the right edge. The folded pill's 40px cap gives way on desktop,
+     but the text stops at four lines (the header's title carries the whole line). */
   .objectives-panel.collapsed .objectives-pill-text {
     flex: 1 1 auto;
     min-width: 0;
     overflow-wrap: anywhere;
     line-height: 1.25;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
   }
   .objectives-panel.collapsed {
     max-height: none;

@@ -162,7 +162,7 @@ test('H1: phones show one toast at a time; wide screens keep two', () => {
     assert.equal(N.maxShownToasts(), 1);
     document.body.classList.remove('hud-compact');
     const c = css('notifications.css');
-    assert.match(c, /body\.hud-compact \.notification:not\(\.verbatim\) \.notification-message \{[^}]*-webkit-line-clamp: 4;/);
+    assert.match(c, /body\.hud-compact \.notification:not\(\.verbatim\) \.notification-message \{[^}]*-webkit-line-clamp: 2;/);
 });
 
 test('H1: objectives pill summary is the first open aim and its count', () => {
