@@ -188,3 +188,27 @@ test('a sign note that repeats the item\'s "what made it safe" line is shown onc
     assert.equal(text.split('supplier’s own').length - 1, 1, text);
     assert.equal(signsOf(s, 'real_mail'), null);
 });
+
+// R22 (owner pick b): a wrong call also shows the notes for the signs the learner did name, since
+// the note says what to do about them; a right call lists only the missed ones.
+test('R22: a wrong verdict with every sign named still shows each sign\'s note, as caught', () => {
+    const s = open(checkSet([phishMail]));
+    click($(s, '.tri-start'));
+    act(s, 'phish_mail', 'trust', ['lookalike_domain', 'urgencyCalibrated']);
+    click($(s, '.tri-review .tri-next'));
+    const rows = [...signsOf(s, 'phish_mail').querySelectorAll('.tri-flag')];
+    assert.deepEqual(rows.map((r) => r.dataset.flag), ['lookalike_domain', 'urgencyCalibrated']);
+    assert.ok(rows.every((r) => r.classList.contains('caught')));
+    assert.match(rows[0].textContent, /tarrowbey, with an extra e/);
+    assert.match(rows[1].textContent, /midnight tonight/);
+});
+
+test('R22: a run with nothing wrong has no sign notes block anywhere', () => {
+    const s = open(checkSet([phishMail, realMail]));
+    click($(s, '.tri-start'));
+    act(s, 'phish_mail', 'report', ['lookalike_domain', 'urgencyCalibrated']);
+    act(s, 'real_mail', 'trust');
+    click($(s, '.tri-review .tri-next'));
+    assert.equal($$(s, '.tri-item-signs').length, 0);
+    assert.equal($$(s, '.tri-item').length, 2);
+});

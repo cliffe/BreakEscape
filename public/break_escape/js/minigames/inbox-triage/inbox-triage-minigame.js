@@ -2204,7 +2204,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // Card 22: the authored per-sign notes for what this item missed, so the last screen of a
             // check says which sign each answer overlooked, not only that it was worth another look.
             const signs = this._itemSigns(m, ans, this._isRight(m, ans.verdict),
-                why ? `${why.why || ''} ${why.cost || ''}` : '');
+                why ? `${why.why || ''} ${why.cost || ''}` : '', !right);
             if (signs) li.appendChild(signs);
             ol.appendChild(li);
         }
@@ -2219,8 +2219,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      * entry of its own. The rows are the review card's own (_flagRow), so the wording is the same
      * as in a scored round's card. An item with no such text gets no list (null), as does a
      * choice item (its card has its own wording) and one the learner answered fully right.
+     * R22: when the verdict itself was wrong (`wrong`), the signs the learner did name also show
+     * their note ("Caught:"), because the note carries what to do about it, which a wrong call
+     * got wrong. An item with a right verdict lists only the signs it missed.
      */
-    _itemSigns(rec, ans, right, shownText = '') {
+    _itemSigns(rec, ans, right, shownText = '', wrong = false) {
         if (!rec?.truth || kindOf(rec) === 'choice') return null;
         const per = this._scoreOne(rec);
         if (!per) return null;
@@ -2233,7 +2236,12 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         let gaveHeadingShown = false;
         if (truth.isPhish) {
             for (const u of Array.isArray(per.units) ? per.units : []) {
-                if (u.caught || !isStr(notes[u.note]) || !notes[u.note].trim()) continue;
+                if (u.caught) {
+                    const cn = notes[u.shown] || notes[u.note];
+                    if (wrong && isStr(cn) && cn.trim()) ul.appendChild(this._flagRow(rec, u.shown, true, cn));
+                    continue;
+                }
+                if (!isStr(notes[u.note]) || !notes[u.note].trim()) continue;
                 ul.appendChild(this._flagRow(rec, u.note, false, notes[u.note], softMiss, softMiss === 'gave' && gaveHeadingShown));
                 if (softMiss === 'gave') gaveHeadingShown = true;
             }
