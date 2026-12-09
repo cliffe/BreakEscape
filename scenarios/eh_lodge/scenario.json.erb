@@ -3223,7 +3223,7 @@
           The player arrives at about tile (1, 2.5) from the vestry stair (the door row); every hostile stands at least 4 tiles from that spot (the doormen 3.8, just outside their own wake; L7 follow-ups S2: with fb_sea_hold they hold the south-west stair foot, 4 or more tiles from the tide gate and the Dreamer fight, so a sea-door player never wakes them; S3: the circle's figures and the backfire figures stand 3 or more tiles from where the player is when they are revealed, and 3.5 or more from the Dreamer), and all of them are leashed to this room (a player who steps out is not followed or hit, live run 2). The finale is staged (fb_staged, plan 10.2 "Worst-case fallbacks"): the doormen (aggro 3.5 tiles) hold the stair foot and are met first; the circle's figures and then the backfire figures are revealed by the t_lodge_stage_* triggers and come for the player (aggro 6 tiles, chaseSpeed fb_crowd_speed, slower than the player); the Dreamer stands at the room's centre, dagon_post (10, 6), on the font (every tier's tier_post), at least 7 tiles from the hooks and the gate (live run 3: reading hook B woke it, in the old 10x10 room), and wakes only within fb_dreamer_aggro (3 tiles). Doormen stand west of the circle, robed figures in it; two backfire
           figures for the favours that went wrong (eh_end_a, eh_end_b). The Dreamer is four pre-placed variants (dim, waking, risen, stands), one revealed
           per run; EP3's numbers are plan G21's table (radius 3, wind-up 1500, at most 15 a ring, cooldown at least 6000). Stand-in sprites: the hood_down hacker sheets for the doormen and figures (A3), and
-          male_spy_v2 for the Dreamer (A1), tinted and made see-through by spriteStyle, until the art lands. blockedBy is lodge_ward_up, a client-writable mirror
+          the dagon sprite for the Dreamer (A1), tinted and made see-through by spriteStyle. blockedBy is lodge_ward_up, a client-writable mirror
           of eh_player_warded (AA2: a favour reward is server-written, so the ward's clear would not hold across a reload). The dim tier's wave is the
           solved case's one wave (plan 21 O1): flip `solved_wave` at the top of this file to cut it. Positions are a first draft for the live look. %>
       "npcs": [
@@ -3296,7 +3296,7 @@
           "displayName": "The shadow of Dagon",
           "npcType": "person",
           "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
-          "spriteSheet": "male_spy_v2",
+          "spriteSheet": "dagon",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "dim",
@@ -3315,7 +3315,7 @@
           "displayName": "Dagon",
           "npcType": "person",
           "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
-          "spriteSheet": "male_spy_v2",
+          "spriteSheet": "dagon",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "waking",
@@ -3334,7 +3334,7 @@
           "displayName": "Dagon of the Deep",
           "npcType": "person",
           "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
-          "spriteSheet": "male_spy_v2",
+          "spriteSheet": "dagon",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "risen",
@@ -3353,7 +3353,7 @@
           "displayName": "Father Dagon",
           "npcType": "person",
           "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
-          "spriteSheet": "male_spy_v2",
+          "spriteSheet": "dagon",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "stands",
@@ -3368,14 +3368,14 @@
           }
         }<% if cp_fed %>,
         <%# The cult penalty's fifth stage (CULT_PENALTY §3, route a): not hostile, no KO global, so the tide gate stays "NOT ARMED". Shown only by
-            t_lodge_fed_scene; its one mapping opens the cutscene (knot fed) when lodge_fed_speaks is set. Stand-in art until the Dagon sprite lands
-            (CP-A swaps spriteSheet and spriteTalk). %>
+            t_lodge_fed_scene; its one mapping opens the cutscene (knot fed) when lodge_fed_speaks is set. Dagon sprite (assets/characters/dagon, 176px cell)
+            (spriteTalk is still the stand-in portrait). %>
         {
           "id": "ded_l_manifest_fed",
           "displayName": "<%= fed_name %>",
           "npcType": "person",
           "position": { "x": <%= dagon_post['x'] %>, "y": <%= dagon_post['y'] %> },
-          "spriteSheet": "male_spy_v2",
+          "spriteSheet": "dagon",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "fed",
