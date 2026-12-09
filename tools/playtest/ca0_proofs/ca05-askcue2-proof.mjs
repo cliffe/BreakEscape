@@ -14,7 +14,7 @@ const G = () => L.page.evaluate(() => { const g = window.gameState?.globalVariab
 const mini = () => L.page.evaluate(() => window.__test.getState?.()?.activeMinigame ?? null).catch(() => null);
 try {
   if (mode === 'mail') {
-    await L.page.evaluate(() => window.__test.interact('ep_kiosk')); await sleep(1500);
+    await L.page.evaluate(() => window.__test.interact('training_kiosk')); await sleep(1500);
     const s = await L.page.waitForSelector('.epr-start', { timeout: 15000 }); await s.click(); await sleep(900);
     await L.page.evaluate(() => {
       const g = window.gameState.globalVariables;
