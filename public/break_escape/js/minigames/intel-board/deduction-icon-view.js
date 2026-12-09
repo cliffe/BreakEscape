@@ -379,7 +379,9 @@ function markCell(model, s, sx, row, handlers, pop, st) {
         }
         if (held.length) extra.appendChild(fs);
     }
-    if (extra) { vrow.appendChild(extra); cell.dataset.pop = '1'; }
+    // The icon board does not put the popover in the narrow mark cell: the card places it as a full-width row under
+    // the card's own content (in the flow), so the rows below move down instead of being covered.
+    if (extra) { cell.popoverEl = extra; cell.dataset.pop = '1'; }
     cell.appendChild(vrow);
     return cell;
 }
@@ -552,7 +554,7 @@ export function renderIconBoard(root, model, handlers, st) {
         }
         card.appendChild(mc);
         if (sx.verdictLine && !r.result) card.appendChild(h('p', { class: 'ded-verdict', text: sx.verdictLine }));
-        if (mc.dataset.pop) card.classList.add('ded-card-pop');
+        if (mc.dataset.pop) { card.classList.add('ded-card-pop'); if (mc.popoverEl) card.appendChild(mc.popoverEl); }
         if (r.result) {
             const strip = stripEl(r, r.result, ib, S, sx.name);
             strip.id = `ded-strip-${s}`;

@@ -302,3 +302,31 @@
 @media (max-width: 700px) {
     .ded-root .ded-cards { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* The "more below" cue: a pixel-art chevron in a 2px-bordered tab over the bottom edge of the scroll area, shown while
+   the area is not scrolled to its end. Hard edges only: no gradient, shadow or radius. */
+.ded-root .ded-more-cue {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    margin-left: -24px;
+    width: 48px;
+    height: 28px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fffaf0;
+    color: #2a2118;
+    border: 2px solid #5a4632;
+    pointer-events: none;
+    z-index: 30;
+}
+
+.ded-root .ded-more-cue[hidden] { display: none; }
+
+.ded-root .ded-more-cue .ded-more-chevron {
+    width: 27px;
+    height: 15px;
+    image-rendering: pixelated;
+}

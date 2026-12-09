@@ -206,7 +206,9 @@ export function settlePopover(root) {
     // only when there is no usable room below and the whole box fits above (otherwise capped, below).
     const clearBox = box.dataset.kind === 'clear';
     const flip = clearBox ? (below < 88 && above >= need) : above > below;
-    if (bottom > top && need > below && flip) {
+    // On the icon board the popover is a full-width row in the card's flow: nothing to flip or cap, the scroll area carries it.
+    const inFlow = row.classList.contains('ded-card');
+    if (inFlow) { /* in the flow */ } else if (bottom > top && need > below && flip) {
         box.classList.add('ded-popover-up');
         if (need > above) box.style.maxHeight = `${Math.max(88, Math.floor(above - 4))}px`;
     } else if (bottom > top && need > below) {
@@ -259,6 +261,8 @@ export function settlePopover(root) {
         const first = box.querySelector('.ded-radio.is-on, .ded-radio, input');
         if (first) first.focus();
     }
+    // Bring the popover (Done included) into view: it opens, and grows (the chosen profile's line), inside a scroll area.
+    if (typeof box.scrollIntoView === 'function') box.scrollIntoView({ block: 'nearest' });
 }
 
 /** Close an open popover (the board's Esc reaches here first). True when one was open. */
@@ -412,6 +416,33 @@ export function renderDeductionBoard(root, model, handlers) {
     }
     if (foot.childNodes.length) root.appendChild(foot);
     return { destroy: () => { teardownPop(root); pop.suspect = null; root.textContent = ''; }, getState: () => ({ view: 'board' }) };
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/**
+ * The "more below" cue: a pixel-art down chevron in a 2px-bordered tab, laid over the bottom edge of the scroll area.
+ * Hidden until updateMoreCue() shows it. Not a control (pointer-events none, out of the tab order and the reading order).
+ */
+export function moreBelowCue() {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 9 5');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('class', 'ded-more-chevron');
+    svg.setAttribute('aria-hidden', 'true');
+    // a chevron drawn in whole pixels: 9 wide, 5 tall, two cells thick
+    for (const [x, y, w] of [[0, 0, 2], [7, 0, 2], [1, 1, 2], [6, 1, 2], [2, 2, 2], [5, 2, 2], [3, 3, 3], [4, 4, 1]]) {
+        const r = document.createElementNS(SVG_NS, 'rect');
+        r.setAttribute('x', String(x)); r.setAttribute('y', String(y)); r.setAttribute('width', String(w)); r.setAttribute('height', '1');
+        r.setAttribute('fill', 'currentColor');
+        svg.appendChild(r);
+    }
+    const tab = document.createElement('div');
+    tab.className = 'ded-more-cue';
+    tab.setAttribute('data-control', 'more-below');
+    tab.setAttribute('aria-hidden', 'true');
+    tab.hidden = true;
+    tab.appendChild(svg);
+    return tab;
 }
 
 /** The final call's confirm: a modal panel in the shared confirm look, focus on "Go back". */
@@ -600,8 +631,10 @@ export class DeductionBoard {
         this.live = h('div', { class: 'ib-live ded-live', role: 'status', 'aria-live': 'polite' });
         this.body = h('div', { class: 'ib-scroll ded-body pixel-scroll', tabindex: '0', role: 'region' });
         const head = h('header', { class: 'ib-head ded-head' }, this.title, this.progress, sc.buildCloseControl());
-        sc.root = h('div', { class: `ib-root ${DEDUCTION_ROOT_CLASS}`, tabindex: '-1', 'data-mode': 'deduction' }, head, this.live, this.body);
+        this.moreCue = moreBelowCue();
+        sc.root = h('div', { class: `ib-root ${DEDUCTION_ROOT_CLASS}`, tabindex: '-1', 'data-mode': 'deduction' }, head, this.live, this.body, this.moreCue);
         sc.gameContainer.appendChild(sc.root);
+        this._watchMore();
         this.showView(this.pickView(sc.params.view));
     }
 
@@ -696,6 +729,7 @@ export class DeductionBoard {
         this._restoreFocus(key);
         this.body.scrollTop = scrollTop;
         if (this.view === 'board') settlePopover(this.body);
+        this.updateMoreCue();
         // The one-time count tip is marked seen last, after the baseline is kept (the runtime's write may re-render)
         if (tipFire) { try { this.runtime?.markTipSeen?.('count'); } catch (e) { /* the tip shows again next time */ } }
     }
@@ -885,7 +919,30 @@ export class DeductionBoard {
         };
     }
 
+    /** Show the "more below" tab while the scroll area has more under the fold; hide it at the end (or with no overflow). */
+    updateMoreCue() {
+        const b = this.body;
+        if (!b || !this.moreCue) return;
+        this.moreCue.hidden = !(b.scrollHeight - b.scrollTop - b.clientHeight > 2);
+    }
+
+    _watchMore() {
+        const b = this.body;
+        const update = () => this.updateMoreCue();
+        b.addEventListener('scroll', update);
+        const stops = [() => b.removeEventListener('scroll', update)];
+        if (typeof window !== 'undefined') { window.addEventListener('resize', update); stops.push(() => window.removeEventListener('resize', update)); }
+        if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(update);
+            ro.observe(b);
+            stops.push(() => ro.disconnect());
+        }
+        this._moreOff = () => { for (const f of stops) f(); this._moreOff = null; };
+        this.updateMoreCue();
+    }
+
     destroy() {
+        if (this._moreOff) this._moreOff();
         teardownPop(this.body);
         stopWatch(this.body); // the icon board's re-fit observers (ResizeObserver, body class, fonts)
         if (this._icon?.offTile) { this._icon.offTile(); this._icon.offTile = null; }
