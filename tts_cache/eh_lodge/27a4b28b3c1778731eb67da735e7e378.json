@@ -1,13 +1,13 @@
 {
-  "key": "4418cf79dd56507d80c2cce639839017",
+  "key": "27a4b28b3c1778731eb67da735e7e378",
   "npc": "narrator",
-  "text": "That left the question of whether Mei Lin got her notebook back.",
+  "text": "You were holding Harriet's cane. You could give it back now, or keep it a while longer.",
   "voice": "Charon",
   "style": "The handler, recounting it later. A deep, low-octave, deadpan American voice, telling events after the fact: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
   "language": "en-US",
   "model": "gemini-3.8-flash-tts",
   "scenario": "eh_lodge",
   "source": "generate",
-  "generated": "2026-12-08",
-  "recorded_at": "2026-12-08T20:58:20Z"
+  "generated": "2026-12-09",
+  "recorded_at": "2026-12-09T13:14:37Z"
 }

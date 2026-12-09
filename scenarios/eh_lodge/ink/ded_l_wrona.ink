@@ -143,7 +143,7 @@ Narrator: A warning, before you handed it over. Down below, a favor for one of t
 
 === wrona_favour_done ===
 // F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: That left the question of whether Tomasz got his tobacco tin back.
+Narrator: You were holding Tomasz's tobacco tin. You could give it back now, or keep it a while longer.
 + [Not yet.] -> wrona_not_yet
 + [Give it to him.] -> wrona_favour_give
 

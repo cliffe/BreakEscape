@@ -143,7 +143,7 @@ Narrator: A warning, before you handed it over. Down below, a favor for one of t
 
 === oduya_favour_done ===
 // F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: That left the question of whether Delphine got her umbrella back.
+Narrator: You were holding Delphine's umbrella. You could give it back now, or keep it a while longer.
 + [Not yet.] -> oduya_not_yet
 + [Give it to her.] -> oduya_favour_give
 

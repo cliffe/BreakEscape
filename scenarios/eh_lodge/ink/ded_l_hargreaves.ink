@@ -148,7 +148,7 @@ Narrator: A warning, before you handed it over. Down below, a favor for one of t
 
 === hargreaves_favour_done ===
 // F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: That left the question of whether Mei Lin got her notebook back.
+Narrator: You were holding Mei Lin's notebook. You could give it back now, or keep it a while longer.
 + [Not yet.] -> hargreaves_not_yet
 + [Give it to her.] -> hargreaves_favour_give
 
