@@ -456,6 +456,21 @@ test('red-flag meter: a forged trusted sender shows as advice, not a counted fau
         'a trusted forged From raises no senderTrust fault');
 });
 
+test('red-flag meter: advice sits under its own "not counted" label so the badge matches the listed flags (ca05 B3)', () => {
+    const { composer, host } = composerFor('pierce', 'Mel Pierce', forgeable(), { meterDefault: true, accounts: [GUEST] });
+    composer.setSlot('sender_name', 'baker_full');
+    composer.setSlot('sender_address', 'baker_address');
+    const m = composer.getState().redFlagMeter;
+    assert.ok(m.flags.length >= 1 && m.advice.length === 1, 'fixture has a counted flag and an advice line');
+    const panel = host.querySelector('.mail-redflag-meter');
+    const head = panel.querySelector('.mail-redflag-advice-head');
+    assert.ok(head, 'the advice block has a label');
+    assert.match(head.textContent, /not counted/i);
+    const kids = [...panel.children];
+    assert.ok(kids.indexOf(head) < kids.indexOf(panel.querySelector('.mail-redflag-advice')), 'label comes before the note');
+    assert.equal(panel.querySelectorAll('.mail-redflag-item').length, Number(panel.dataset.count), 'listed flags match the badge');
+});
+
 test('a defaulted part takes the calmest wording, never a pre-selected urgent line (E6 F3)', () => {
     const fx = fixture();
     // Put the urgent ask first in the set; the calm one second.

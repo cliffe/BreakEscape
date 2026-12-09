@@ -1562,6 +1562,8 @@ export class MailComposer {
         }
         // Advice (E6/E7 F1): the forged From is what makes the message land, shown as a note
         // rather than a counted fault, so the meter agrees with the flip and debrief.
+        // Labelled, so the badge (flags only) does not look like it undercounts the lines below it.
+        if (arr(data.advice).length) panel.appendChild(el('p', 'mail-redflag-advice-head', 'Note, not counted above:'));
         for (const line of arr(data.advice)) {
             const item = el('p', 'mail-redflag-advice');
             item.append(mark('mail-redflag-mark mail-redflag-advice-mark', '/break_escape/assets/icons/mark-exclamation.png'),
