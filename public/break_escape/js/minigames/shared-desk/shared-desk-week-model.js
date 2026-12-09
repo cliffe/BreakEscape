@@ -13,14 +13,17 @@
 //     week:   [{ id, day, name?, prompt, layer?, options: [{ id, label, holds, reply? }] }]
 //               `layer` defaults to the call id and is what visits name. `holds` true = the call was held
 //               (the safe habit). `reply` is the desk's one line shown at Run when that option is set;
-//               only on an option that holds.
+//               only on an option that holds. `result?` is a line for the results' day-by-day list, on any
+//               option (what that pick did, including what a slip cost); the list shows `result` then `reply`.
 //     visits: [{ id, title, intro?, through, needs: [layer | [layer, ...]],
 //                lines: [{ layer, open, stopped, passed?, still?: [{ layer, text }] }] }]
 //               `needs` is the layers a visit requires slipped, with at most one nested either-or group.
 //               Open = the layer was slipped. Stopped = held, and the visit ends. Passed = a group layer
 //               that was held while another in the group was slipped. `still` lists what was open behind a
 //               stopped line (shown for the listed layers that were slipped).
-//     finds:  [{ id, ask, shown, near?, test }]
+//     finds:  [{ id, ask, shown, near?, none?, test }]
+//               `near` is the line when the run came close, `none` when it did not reach the find at all; both may
+//               use {held} and {slips} (this run's counts), so a line says plainly what the run showed.
 //               test: { kind: 'oneSlip' } | { kind: 'bothStopped', held: N }
 //                   | { kind: 'visitThrough', visit: id, slips: N }
 //     minRuns?: 1                            Runs before Carry on shows (default 1: any completed Run)
@@ -40,6 +43,9 @@ export const DEFAULT_WEEK_TEXT = Object.freeze({
     runLabel: 'Run the lunchtimes',
     runHint: 'Set all five calls to run.',
     carryLabel: 'Carry on',
+    rerunLabel: 'Change my answers and run again',
+    findShownLabel: 'Shown',
+    findNotShownLabel: 'Not shown',
     carryHint: 'Both visitors were stopped. Want to see what one slip changes? Change a call and run again, or carry on.',
     repliesLabel: 'At the desk',
     visitsLabel: 'Two lunchtimes',
@@ -88,6 +94,7 @@ export function cleanWeekConfig(raw) {
             oseen.add(o.id);
             const opt = { id: o.id, label: o.label, holds: o.holds };
             if (o.holds && isStr(o.reply)) opt.reply = o.reply;
+            if (isStr(o.result)) opt.result = o.result;
             options.push(opt);
         }
         if (options.length < 2) continue;
@@ -120,7 +127,7 @@ export function cleanWeekConfig(raw) {
         const test = cleanTest(f.test);
         if (!test || (test.kind === 'visitThrough' && !vseen.has(test.visit))) continue;
         fseen.add(f.id);
-        finds.push({ id: f.id, ask: f.ask, shown: f.shown, near: isStr(f.near) ? f.near : null, test });
+        finds.push({ id: f.id, ask: f.ask, shown: f.shown, near: isStr(f.near) ? f.near : null, none: isStr(f.none) ? f.none : null, test });
     }
     const text = {};
     for (const k of Object.keys(DEFAULT_WEEK_TEXT)) text[k] = isStr(raw[k]) ? raw[k] : DEFAULT_WEEK_TEXT[k];
@@ -284,7 +291,9 @@ export function runWeek(state) {
     const replies = [];
     for (const c of cfg.week) {
         const o = optionOf(state, c.id);
-        if (o?.holds && o.reply) replies.push({ day: c.day, text: o.reply });
+        // one line per day for every pick: what it did (`result`) and, for a held call, the desk's reply
+        const text = [o?.result, o?.holds ? o.reply : null].filter(Boolean).join(' ');
+        if (text) replies.push({ day: c.day, text, held: !!o.holds });
     }
     const visits = play.visits.map((v) => ({ ...v, earliest: v.earliestLayer ? earliestCall(cfg, v.earliestLayer) : null }));
     const key = heldKey(state);

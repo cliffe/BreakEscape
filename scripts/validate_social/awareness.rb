@@ -1327,7 +1327,7 @@ module ValidateSocial
 
     SD_FIND_KINDS = %w[oneSlip bothStopped visitThrough].freeze
     SD_TEXT_KEYS = %w[heading intro unsetLabel stripLabel runLabel runHint carryLabel carryHint repliesLabel visitsLabel findsLabel
-                      pointsLabel stillLabel earliestLabel stateOpen stateStopped statePassed].freeze
+                      pointsLabel stillLabel earliestLabel stateOpen stateStopped statePassed rerunLabel findShownLabel findNotShownLabel].freeze
     SD_WEEK_KEYS = (%w[mode week visits finds minRuns points pickGlobals] + SD_TEXT_KEYS).freeze
     SD_MAX_CALLS = 10
 
@@ -1459,7 +1459,7 @@ module ValidateSocial
     end
 
     def self.sd_options_checks(options, label, issues)
-      return sd_bad(issues, "#{label}.options must be an array of { id, label, holds, reply? }") unless options.is_a?(Array)
+      return sd_bad(issues, "#{label}.options must be an array of { id, label, holds, reply?, result? }") unless options.is_a?(Array)
 
       ok = true
       options.each_with_index do |o, j|
@@ -1468,6 +1468,7 @@ module ValidateSocial
 
         %w[id label].each { |k| ok = sd_bad(issues, "#{ol}.#{k} is empty or missing") unless sd_str?(o[k]) }
         ok = sd_bad(issues, "#{ol}.holds must be true or false") unless [true, false].include?(o['holds'])
+        ok = sd_bad(issues, "#{ol}.result is empty or not a plain string") if o.key?('result') && !sd_str?(o['result'])
         next unless o.key?('reply')
 
         ok = sd_bad(issues, "#{ol}.reply is empty or not a plain string") unless sd_str?(o['reply'])
@@ -1576,6 +1577,7 @@ module ValidateSocial
 
         %w[id ask shown].each { |k| issues << err("#{label}.#{k} is empty or missing") unless sd_str?(f[k]) }
         issues << err("#{label}.near is empty or not a string") if f.key?('near') && !sd_str?(f['near'])
+        issues << err("#{label}.none is empty or not a string") if f.key?('none') && !sd_str?(f['none'])
         test = f['test']
         next issues << err("#{label}.test must be one of { kind: #{SD_FIND_KINDS.join(' | ')} }") unless test.is_a?(Hash) && SD_FIND_KINDS.include?(test['kind'])
         next issues << err("#{label}.test.visit #{test['visit'].inspect} is not a visit id (#{visit_ids.join(', ')})") if test['kind'] == 'visitThrough' && !visit_ids.include?(test['visit'])

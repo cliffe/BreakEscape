@@ -73,6 +73,7 @@ const RULE_OVERRIDES = {
   ca15_shadow_it_defend: /IT hasn't approved/,
   ca19_malware_and_updates: /restart the same day/,
   ca19_malware_and_updates_defend: /restart the same day/,
+  ca17_acceptable_use_defend: /ask the service desk first/,
   ca12_visitor_tailgater: /confirm they're expected/,
   ca12_visitor_tailgater_defend: /confirm they're expected/,
 };

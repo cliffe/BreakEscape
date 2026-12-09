@@ -1,8 +1,8 @@
 // Shared-desk WEEK scene (caepfix ca17 `defend.practice`): "Your week at that desk".
 // Same PC-monitor frame as the look-round. Five calls, set in any order; nothing is marked until
 // "Run the lunchtimes". A Run plays two visits against the strip, shows the desk's replies and the three
-// finds. "Carry on" shows only after a second Run on a changed strip (by held calls) and returns
-// { finished: true }. X part-way returns { finished: false }, and the next open starts from Monday.
+// finds. "Carry on" shows after any completed Run and returns { finished: true }; "Change my answers and run
+// again" takes the player back up to the calls (their picks are kept) to change some and Run again. X part-way returns { finished: false }, and the next open starts from Monday.
 //
 // Launched by SharedDeskMinigame when params.mode === 'week' (the practice slot gets params, variant,
 // playLanded and unsafeBeats; only { finished } leaves). Strip, runs and ticks live here only.
@@ -58,12 +58,14 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
         this.cardEl.setAttribute('aria-live', 'polite');
         root.appendChild(this.cardEl);
         const strip = el('div', 'shd-stripwrap');
-        strip.appendChild(el('span', 'shd-tracker-count', this.cfg.text.stripLabel));
+        // the strip is one short row of day chips; its label is for screen readers only, to keep the dock low
         this.stripEl = el('ul', 'shd-strip');
+        this.stripEl.setAttribute('aria-label', this.cfg.text.stripLabel);
         strip.appendChild(this.stripEl);
         // the strip and Run sit in a dock stuck to the bottom of the screen, so they stay in reach
         // however tall the call card or the results are (CA0 R3 17-2)
         const dock = el('div', 'shd-dock');
+        this.dockEl = dock;
         dock.appendChild(strip);
         root.appendChild(dock);
         this.actionsEl = el('div', 'shd-actions shd-runrow');
@@ -78,6 +80,25 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
         this.resultsEl.hidden = true;
         root.appendChild(this.resultsEl);
         this.renderCall();
+        // bring the first call's answers above the dock on first view (a frame too short for intro + card + dock)
+        this._afterLayout(() => this._showCard());
+    }
+
+    _afterLayout(fn) {
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { if (!this.finished) fn(); });
+        else fn();
+    }
+
+    /**
+     * M1: the call card's answer buttons must never sit under the sticky dock. Scroll the card into view with
+     * the least movement, leaving the dock's height clear below it (scrollIntoView ignores a sticky overlay,
+     * so the card carries a scroll margin as tall as the dock). Test DOMs without scrollIntoView skip it.
+     */
+    _showCard() {
+        const card = this.cardEl;
+        if (!card || typeof card.scrollIntoView !== 'function') return;
+        card.style.scrollMarginBottom = `${(this.dockEl?.offsetHeight || 0) + 8}px`;
+        try { card.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* nothing to scroll */ }
     }
 
     /** Select a call's card (a tile press). */
@@ -85,6 +106,7 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
         if (!this.week || this.finished || !this.cfg.week.some((c) => c.id === callId)) return;
         this.selected = callId;
         this.renderCall();
+        this._showCard();
     }
 
     /** Set a call. The card then moves on to the next call not yet set, in day order. Nothing is marked. */
@@ -95,6 +117,21 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
         const next = [...calls.slice(from + 1), ...calls.slice(0, from)].find((c) => !optionOf(this.week, c.id));
         this.selected = next ? next.id : callId;
         this.renderCall();
+        this._showCard();
+    }
+
+    /**
+     * M2: after a Run, the player can go back to the calls and change some. Their picks stay as they were;
+     * the card goes to the first call and the page to the top. Nothing is written: picks and runs live here only.
+     */
+    changeAnswers() {
+        if (!this.week || this.finished || !this.week.runs.length) return;
+        this.selected = this.cfg.week[0].id;
+        this.renderCall();
+        const top = this.root?.querySelector?.('.shd-intro');
+        if (top && typeof top.scrollIntoView === 'function') { try { top.scrollIntoView({ block: 'start', inline: 'nearest' }); } catch (e) { /* nothing to scroll */ } }
+        this._showCard();
+        this.cardEl.querySelector?.('.shd-opt')?.focus?.({ preventScroll: true });
     }
 
     run() {
@@ -111,28 +148,13 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
      * CA0 R2 17-1: the results sit below the strip, which can be a scroll area's height or more away
      * from the Run button, so a click appeared to do nothing. Bring the results to the top of the
      * scroll area (scrollIntoView moves every scrolling ancestor, the monitor frame included).
-     * Reduced motion and test DOMs without scrollIntoView just skip it.
+     * Reduced motion and test DOMs without scrollIntoView just skip it. The results stay at the top (m1, R1209:
+     * scrolling on to Carry on hid the lines the player had just asked for); Carry on is at the end of the list.
      */
     _showResults() {
         const el = this.resultsEl;
         if (!el || el.hidden || typeof el.scrollIntoView !== 'function') return;
         try { el.scrollIntoView({ block: 'start', inline: 'nearest' }); } catch (e) { /* nothing to scroll */ }
-        this._keepCarryInView();
-    }
-
-    /**
-     * CA0 R6 minor: when the results are taller than the screen, scrolling them to the top left
-     * Carry on cut off at the frame's bottom edge. Scroll on until the button is whole in view
-     * (the top of the results may lose a line, which is the cheaper loss).
-     */
-    _keepCarryInView() {
-        const btn = this.resultsEl?.querySelector?.('.shd-carry');
-        if (!btn) return;
-        let sc = btn.parentElement;
-        while (sc && !(sc.scrollHeight > sc.clientHeight && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
-        if (!sc) return;
-        const over = btn.getBoundingClientRect().bottom - sc.getBoundingClientRect().bottom + 8;
-        if (over > 0) sc.scrollTop += over;
     }
 
     /** Carry on: once the model says the minimum Runs have happened (any strip, clean or not). */
@@ -192,8 +214,11 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
             b.type = 'button';
             b.dataset.callId = c.id;
             if (c.id === this.selected) b.setAttribute('aria-current', 'true');
-            b.appendChild(el('span', 'shd-tileday', c.day));
-            b.appendChild(el('span', 'shd-tilecall', opt ? opt.label : this.cfg.text.unsetLabel));
+            // a chip: the day and whether it is set; the pick itself is on the call card and in the tooltip
+            b.title = `${c.day}: ${opt ? opt.label : this.cfg.text.unsetLabel}`;
+            b.setAttribute('aria-label', b.title);
+            b.appendChild(el('span', 'shd-tileday', c.day.slice(0, 3)));
+            b.appendChild(el('span', 'shd-tilecall', opt ? 'Set' : '?'));
             this.addEventListener(b, 'click', (e) => { e.preventDefault?.(); this.select(c.id); });
             li.appendChild(b);
             this.stripEl.appendChild(li);
@@ -215,7 +240,7 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
             const box = el('div', 'shd-replies');
             box.appendChild(el('p', 'shd-sub', t.repliesLabel));
             for (const rep of r.replies) {
-                const line = el('p', 'shd-line shd-reply');
+                const line = el('p', `shd-line shd-reply ${rep.held ? 'shd-replyheld' : 'shd-replyslip'}`);
                 line.append(el('span', 'shd-replyday', `${rep.day}: `), document.createTextNode(rep.text));
                 box.appendChild(line);
             }
@@ -249,10 +274,13 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
             const fr = r.finds.find((x) => x.id === f.id);
             const li = el('li', `shd-find${fr?.ticked ? ' shd-ticked' : ''}`);
             li.dataset.findId = f.id;
-            li.appendChild(el('span', 'shd-tick', fr?.ticked ? '[x]' : '[ ]'));
+            // plain words, not [x] / [ ]: each line says whether this was shown and what the run did show (R1209 M2)
+            li.appendChild(el('span', 'shd-tick', `${fr?.ticked ? t.findShownLabel : t.findNotShownLabel}:`));
             li.appendChild(el('span', 'shd-ask', ` ${f.ask}`));
+            const fill = (text) => text.replace(/\{held\}/g, String(r.held)).replace(/\{slips\}/g, String(r.slips));
             if (fr?.ticked) li.appendChild(el('p', 'shd-line shd-shown', f.shown));
-            else if (fr?.outcome === 'near' && f.near) li.appendChild(el('p', 'shd-line shd-near', f.near));
+            else if (fr?.outcome === 'near' && f.near) li.appendChild(el('p', 'shd-line shd-near', fill(f.near)));
+            else if (f.none) li.appendChild(el('p', 'shd-line shd-near', fill(f.none)));
             list.appendChild(li);
         }
         p.appendChild(list);
@@ -261,6 +289,10 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
             for (const pt of cfg.points) p.appendChild(el('p', 'shd-line shd-point', pt));
         }
         const row = el('div', 'shd-actions');
+        const again = el('button', 'aw-button shd-rerun', t.rerunLabel);
+        again.type = 'button';
+        this.addEventListener(again, 'click', (e) => { e.preventDefault?.(); this.changeAnswers(); });
+        row.appendChild(again);
         if (canCarryOn(this.week)) {
             const b = el('button', 'aw-button shd-carry', t.carryLabel);
             b.type = 'button';

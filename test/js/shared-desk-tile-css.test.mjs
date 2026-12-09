@@ -23,11 +23,15 @@ test('.shd-tileday never wraps inside a word', () => {
     assert.deepEqual(decl('.shd-tileday', 'overflow-wrap'), ['normal']);
 });
 
-test('.shd-tilecell is wide enough for "Wednesday" and still shrinks no further', () => {
+test('.shd-tilecell is a short chip: a day abbreviation fits, and the dock stays one low row', () => {
     const minW = decl('.shd-tilecell', 'min-width');
     assert.equal(minW.length, 1);
-    assert.ok(parseInt(minW[0], 10) >= 112, `min-width ${minW[0]}`);
+    assert.ok(parseInt(minW[0], 10) >= 56, `min-width ${minW[0]}`);
     assert.ok(/^1 1 \d+px$/.test(decl('.shd-tilecell', 'flex')[0]));
+    assert.ok(parseInt(decl('.shd-tile', 'min-height')[0], 10) <= 36, 'chips are one line high');
+});
+test('the desk look and summary action rows stick to the bottom of the frame', () => {
+    for (const sel of ['.shd-look .shd-actions', '.shd-summary .shd-actions']) assert.deepEqual(decl(sel, 'position'), ['sticky']);
 });
 
 test('pixel rules still hold on the tile: 2px border, no radius', () => {

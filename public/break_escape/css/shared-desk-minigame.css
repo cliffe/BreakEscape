@@ -98,14 +98,18 @@
 .shd-opt:hover, .shd-opt:focus-visible { border-color: var(--shd-accent); outline: none; }
 .shd-opt.shd-chosen { border-color: var(--shd-accent); background: var(--shd-surface); }
 .shd-stripwrap { display: flex; flex-direction: column; gap: 4px; padding: 4px 8px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
+/* one short row of day chips (R1209 M1): the dock stays low so the call card's answers are not under it */
 .shd-strip { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.shd-tilecell { flex: 1 1 112px; min-width: 112px; max-width: 100%; }
+.shd-tilecell { flex: 1 1 64px; min-width: 64px; max-width: 100%; }
 .shd-tile {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
     width: 100%;
-    min-height: 52px;
-    padding: 2px 6px;
+    min-height: 32px;
+    padding: 0 6px;
     border: 2px solid var(--shd-line);
     background: var(--shd-raised);
     color: var(--shd-ink);
@@ -117,7 +121,9 @@
 .shd-tile:hover, .shd-tile:focus-visible, .shd-tile.shd-selected { border-color: var(--shd-accent); outline: none; }
 .shd-tile:not(.shd-set) .shd-tilecall { color: var(--shd-dim); }
 .shd-tileday { color: var(--shd-accent); white-space: nowrap; overflow-wrap: normal; }
-.shd-dock { position: sticky; bottom: 0; z-index: 1; display: flex; flex-direction: column; gap: 6px; padding: 4px 0; background: var(--shd-surface); }
+.shd-dock { position: sticky; bottom: 0; z-index: 1; display: flex; flex-direction: column; gap: 4px; padding: 2px 0; background: var(--shd-surface); }
+/* the desk look's Send / Log off row stays in reach at the bottom of the frame (R1209 M1) */
+.shd-look .shd-actions, .shd-summary .shd-actions { position: sticky; bottom: 0; z-index: 1; padding: 4px 0; background: var(--shd-surface); }
 .shd-runrow { align-items: center; }
 .shd-week .shd-runhint { margin: 0; padding: 4px 8px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
 .shd-run:disabled { opacity: 0.5; cursor: default; border-color: var(--shd-line); }

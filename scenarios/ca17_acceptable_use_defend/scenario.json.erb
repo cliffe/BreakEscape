@@ -464,6 +464,7 @@
           "params": {
             "mode": "week",
             "heading": "Your week at that desk",
+            "repliesLabel": "Your week, day by day",
             "intro": "Rewind to Monday. This is your desk and your shift. Five calls come up this week, each one yours. Set each the way you would have, in any order. Nothing is marked until you run the lunchtimes.",
             "week": [
               {
@@ -476,12 +477,14 @@
                   {
                     "id": "pause",
                     "label": "Pause it",
-                    "holds": false
+                    "holds": false,
+                    "result": "You paused the antivirus. The route planner sped up, and nothing was watching for a bad file after that."
                   },
                   {
                     "id": "keep",
                     "label": "Leave it on and tell the service desk",
                     "holds": true,
+                    "result": "You left the antivirus on and told the service desk.",
                     "reply": "Desk: Leave it on. We'll look at the route planner."
                   }
                 ]
@@ -496,18 +499,21 @@
                   {
                     "id": "install",
                     "label": "Install the free converter",
-                    "holds": false
+                    "holds": false,
+                    "result": "You installed the free converter. Nothing checked where it came from, and it ran on your sign-in."
                   },
                   {
                     "id": "portal",
                     "label": "Get it from the software portal",
                     "holds": true,
+                    "result": "You got the price-list reader from the software portal.",
                     "reply": "Portal: Price-list reader installed, ten minutes."
                   },
                   {
                     "id": "deskmsg",
                     "label": "Message the service desk",
                     "holds": true,
+                    "result": "You asked the service desk for a reader.",
                     "reply": "Desk: Portal version installed for you, ten minutes."
                   }
                 ]
@@ -522,12 +528,14 @@
                   {
                     "id": "hers",
                     "label": "Sign in as her and stay signed in",
-                    "holds": false
+                    "holds": false,
+                    "result": "You signed in as her and stayed signed in. Everything done at that desk after that went under her name, with her access."
                   },
                   {
                     "id": "mine",
                     "label": "Ask the service desk for access in your own name",
                     "holds": true,
+                    "result": "You asked for access in your own name.",
                     "reply": "Desk: Access in your own name, ten minutes."
                   }
                 ]
@@ -542,12 +550,14 @@
                   {
                     "id": "desktop",
                     "label": "Leave it on the desktop for her",
-                    "holds": false
+                    "holds": false,
+                    "result": "You left the customer export on the desktop, where anyone at that PC could open it."
                   },
                   {
                     "id": "drive",
                     "label": "Put it in the Accounts shared drive",
-                    "holds": true
+                    "holds": true,
+                    "result": "You put the customer export in the Accounts shared drive, where only an Accounts sign-in opens it."
                   }
                 ]
               },
@@ -561,12 +571,14 @@
                   {
                     "id": "leave",
                     "label": "Leave it as it is",
-                    "holds": false
+                    "holds": false,
+                    "result": "You left the screen open. Anyone who sat down at the desk could use it."
                   },
                   {
                     "id": "lock",
                     "label": "Lock it",
-                    "holds": true
+                    "holds": true,
+                    "result": "You locked the screen, so nobody could sit down and use it."
                   }
                 ]
               }
@@ -678,6 +690,7 @@
                 "id": "oneslip",
                 "ask": "Let one call slip, and only one. Does anyone get in?",
                 "shown": "Found: with just one slip, the next thing they needed wasn't there.",
+                "none": "This run had {slips} slips. Let exactly one slip.",
                 "test": {
                   "kind": "oneSlip"
                 }
@@ -686,7 +699,8 @@
                 "id": "twoheld",
                 "ask": "Slip three, hold two, and still stop both visitors.",
                 "shown": "Found: holding just two calls can stop both visitors. Three different pairs do it, and a third visitor would come a way none of them covers. That's why all five calls matter.",
-                "near": "Both stopped. You held more than two.",
+                "near": "Both visitors were stopped, but you held {held} calls. Hold just two to show it.",
+                "none": "At least one visitor got through this time.",
                 "test": {
                   "kind": "bothStopped",
                   "held": 2
@@ -696,7 +710,8 @@
                 "id": "fewslips",
                 "ask": "What does the converter need? Let it through with as few slips as you can.",
                 "shown": "Found: the converter needs three slips to line up. The caller needs only two.",
-                "near": "It got through. It didn't need all of those.",
+                "near": "The converter got through, but with {slips} slips. It needed fewer.",
+                "none": "The converter did not get through this time.",
                 "test": {
                   "kind": "visitThrough",
                   "visit": "converter",
@@ -1285,7 +1300,7 @@
     "awareness": {
       "ruleOfThumb": {
         "heading": "The habit to keep",
-        "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
+        "text": "When you want to install something, pause a safety tool, or use someone else's sign-in or a file store you weren't given, stop and ask the service desk first. Asking takes a minute, and it is always a fair thing to do."
       }
     }
   },
