@@ -1478,6 +1478,63 @@ class StepAwayDefaults(unittest.TestCase):
         done = [t for t in out if t['id'].endswith('_t_done')][0]
         self.assertTrue(done['startOnGlobal'].endswith('_asked'))
 
+    HELD_ASK_SHELLS = ['ca02_cv_lures', 'ca03_helpdesk_reset', 'ca05_signin_pages', 'ca06_texts_and_qr', 'ca09_passwords',
+                       'ca10_downloads_and_fake_checks', 'ca13_ai_assistant', 'ca14_social_media', 'ca15_shadow_it',
+                       'ca16_insider_risk', 'ca16_insider_risk_defend', 'ca18_credential_attacks_at_scale',
+                       'ca19_malware_and_updates']
+
+    def test_held_ask_aware_piece_adds_there_gate_and_late_fallback(self):
+        """`heldAskAware`: the backstop waits while the ask is armed but not made; `_t_done_late` always ends the beat."""
+        p = self.full_piece()
+        plain = {t['id']: t for t in ok.step_away_defaults(copy.deepcopy(p))['timers']}
+        self.assertFalse(any(i.endswith('_t_done_late') for i in plain))
+        p['heldAskAware'] = True
+        timers = ok.step_away_defaults(p)['timers']
+        ids = [t['id'] for t in timers]
+        self.assertTrue(ids[-1].endswith('_t_done_late'), ids)           # appended last
+        self.assertTrue(ids[-2].endswith('_t_done_out'), ids)
+        out_t, late = timers[-2], timers[-1]
+        self.assertEqual(late['delayMs'], 300000)
+        self.assertEqual(late['startOnGlobal'], out_t['startOnGlobal'])
+        self.assertNotIn('asked', late['condition'])                     # unconditional apart from "not done yet"
+        for t in (out_t, late):
+            self.assertNotIn('||', t['condition'])
+            self.assertNotIn('(', t['condition'])
+        if any(x['id'].endswith('_t_there') for x in timers):
+            self.assertIn('_there !== true', out_t['condition'])
+        p2 = self.full_piece()
+        p2['heldAskAware'] = 'kit_x_armed'
+        self.assertIn('globalVars.kit_x_armed !== true', ok.step_away_defaults(p2)['timers'][-2]['condition'])
+        # noBackstop wins: no backstop and no fallback
+        p3 = self.full_piece()
+        p3.update(heldAskAware=True, noBackstop=True)
+        self.assertFalse(any(t['id'].endswith(('_t_done_out', '_t_done_late')) for t in ok.step_away_defaults(p3)['timers']))
+
+    def test_held_ask_aware_shells_in_the_generated_scenarios(self):
+        """The 13 step-away shells carry the gated backstop and the 300 s fallback, so a held ask is not cut off
+        and the success screen still never hangs."""
+        import re
+        for name in self.HELD_ASK_SHELLS:
+            f = os.path.join(REPO, 'scenarios', name, 'scenario.json.erb')
+            ts = json.load(open(f))['timers']
+            ids = [t['id'] for t in ts]
+            done_t = [t for t in ts if t['id'].endswith('_t_done')][0]
+            done = next(iter(done_t['setGlobal']))
+            back = [t for t in ts if t['id'] == done_t['id'] + '_out'][0]
+            late = [t for t in ts if t['id'] == done_t['id'] + '_late'][0]
+            # a new timer, merged after the existing ones (the backstop is edited in place)
+            self.assertGreater(ids.index(late['id']), ids.index(back['id']), name)
+            self.assertEqual(late['delayMs'], 300000, name)
+            self.assertGreater(late['delayMs'], back['delayMs'], name)
+            self.assertEqual(late['startOnGlobal'], back['startOnGlobal'], name)
+            self.assertEqual(late['condition'], f'!globalVars.{done}', name)
+            self.assertRegex(back['condition'], r'globalVars\.kit_\w+_(there|note_up) !== true$', name)
+            for t in (back, late):
+                self.assertNotIn('||', t['condition'])
+                self.assertNotIn('(', t['condition'])
+            out = done[:-len('_done')] + '_out'
+            self.assertIn(done, self.closure(ts, {out}), name)           # done always comes from out alone
+
     def test_other_pieces_untouched(self):
         p = {'timers': [{'id': 't', 'startOnGlobal': 'kit_x_done', 'delayMs': 60000, 'setGlobal': {'kit_x_done': True}}]}
         self.assertEqual(ok.step_away_defaults(p), p)

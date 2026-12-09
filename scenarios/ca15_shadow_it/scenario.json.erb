@@ -188,7 +188,7 @@
       "id": "kit_ca15_t_done_out",
       "startOnGlobal": "kit_ca15_out",
       "delayMs": 220000,
-      "condition": "!globalVars.kit_ca15_done && globalVars.kit_ca15_asked !== true",
+      "condition": "!globalVars.kit_ca15_done && globalVars.kit_ca15_asked !== true && globalVars.kit_ca15_there !== true",
       "setGlobal": {
         "kit_ca15_done": true
       }
@@ -306,6 +306,15 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit_ca15_t_done_late",
+      "startOnGlobal": "kit_ca15_out",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca15_done",
+      "setGlobal": {
+        "kit_ca15_done": true
+      }
     }
   ],
   "social": {

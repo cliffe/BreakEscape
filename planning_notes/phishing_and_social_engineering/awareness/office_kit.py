@@ -186,6 +186,7 @@ def _set_piece(kit, row):
 
 
 REPLY_MS = 45000   # the step-away reply window; a set piece may override it with `replyMs`
+HELD_ASK_FALLBACK_MS = 300000   # `heldAskAware`: `_t_done_late` sets done this long after `out`, whatever the ask did
 BACKSTOP_MS = 60000   # `_t_done_out` ends the beat this long after the ask-based `_t_done` would have
 
 
@@ -240,7 +241,7 @@ def step_away_defaults(piece):
     `whenPerceivable` (it waits until no minigame is open and the colleague is on camera or in the
     player's room, so the clock starts when the ask can be noticed); the colleague's ask bark
     mapping on the same event waits with it. Both need a delayMs to wait on, so at least 1 ms.
-    Optional piece keys: `noBackstop` (no `_t_done_out`: the beat ends only from the ask), `tailKeys` (keys of mappings kept after the re-arms), `noRearmKeys` (ask mappings that get no game_loaded re-arm: ca07's trust-path copy, whose reload ask is the plain one's), `leadInNoDone`, `tailFromChoice`, and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
+    Optional piece keys: `heldAskAware` (true, or the name of the global that arms the ask; the backstop also needs `there` not true, and an unconditional `_t_done_late` follows HELD_ASK_FALLBACK_MS after out), `noBackstop` (no `_t_done_out`: the beat ends only from the ask), `tailKeys` (keys of mappings kept after the re-arms), `noRearmKeys` (ask mappings that get no game_loaded re-arm: ca07's trust-path copy, whose reload ask is the plain one's), `leadInNoDone`, `tailFromChoice`, and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
     stop re-asking after the debrief). It must be one `&&`-safe term: the engine's condition evaluator rejects
     parentheses and `||`, so the guard is appended bare."""
     piece = copy.deepcopy(piece)
@@ -293,7 +294,30 @@ def step_away_defaults(piece):
                 # backstop counted from `out` would end the beat before Graham ever asks. The beat then waits
                 # for the ask (a reload re-arms it); `_t_done` runs from the ask as usual.
                 if not piece.get('noBackstop'):
+                    if piece.get('heldAskAware'):
+                        # `heldAskAware`: the backstop must not end a beat whose ask is armed (`_there`) but still held
+                        # (a minigame open, or the colleague off camera). The ask has not set `asked`, so the plain
+                        # backstop would set done first and the colleague would never ask. `there` is true from 4 s after
+                        # out, so this lets the backstop fire only when the ask was never armed. The engine's condition
+                        # evaluator has no `||` or parentheses, so `!there || asked` is `there !== true` ANDed onto the
+                        # existing `asked !== true`.
+                        # A string value names the armed global (ca09: its ask waits on `note_up`, there is no `there`).
+                        # Otherwise the `_t_there` timer's global, else the piece's own `*_there` global (set on arrival).
+                        there_key = piece['heldAskAware'] if isinstance(piece['heldAskAware'], str) else next(
+                            (next(iter(x.get('setGlobal') or {}), None) for x in piece.get('timers', [])
+                             if str(x.get('id', '')).endswith('_t_there')),
+                            next((g for g in piece.get('globals', {}) if str(g).endswith('_there')), None))
+                        if there_key:
+                            backstop['condition'] = f"{backstop['condition']} && globalVars.{there_key} !== true"
                     extra.append(backstop)
+                if piece.get('heldAskAware') and not piece.get('noBackstop'):
+                    # a later fallback that sets done regardless of the ask, so the success screen can never hang
+                    late = copy.deepcopy(t)
+                    late['id'] = t['id'] + '_late'
+                    late['startOnGlobal'] = out_start
+                    late['delayMs'] = max(HELD_ASK_FALLBACK_MS, backstop['delayMs'] + BACKSTOP_MS)
+                    late['condition'] = bc
+                    extra.append(late)
                 done_key = next(iter(t.get('setGlobal') or {}), None)
                 out_key = out_start
         piece['timers'] = [t for t in piece.get('timers', []) if t['id'] not in {e['id'] for e in extra}] + extra
