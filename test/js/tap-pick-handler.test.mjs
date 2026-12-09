@@ -1483,6 +1483,19 @@ test('npc talk reach 1c: a desk on the line to her: the retry aims at the neares
     assert.ok(w.win.__npcTalkRetried && w.win.__npcTalkRetried.to.x === 120);
 });
 
+test('npc talk reach 1c: the only cell in reach is within 8px of the feet: the target is aimed 8px past it so the walk moves (nook)', () => {
+    const player = { x: 133, y: 100 };
+    const graham = npc('graham', 100, 100, { depth: 50 });
+    const w = world({ player, npcs: [graham], findStand: () => ({ x: 130, y: 96 }) });
+    w.win.pathfindingManager = { hasPlayerLineOfSight: (fx, fy, tx, ty) => !(Math.abs(tx - 110) < 1 && Math.abs(ty - 100) < 1) };
+    w.ovr.out.add('graham');
+    w.pendingNpcTalk.arm(graham, Date.now());
+    w.state.moving = false;
+    w.pendingNpcTalk.update(Date.now() + 400);
+    // feet (133,100) to cell (130,96) is 5px: (130,96) + 8px along that direction = (125.2, 89.6)
+    assert.deepEqual(w.log.filter(l => l.startsWith('walk:')), ['walk:125,90'], w.log.join());
+});
+
 test('npc talk reach 1c: with a desk in the way and no cell with a clear line, no retry step is taken', () => {
     const player = { x: 133, y: 100 };
     const graham = npc('graham', 100, 100, { depth: 50 });
