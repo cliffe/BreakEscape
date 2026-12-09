@@ -443,6 +443,7 @@
 .mail-redflag-mark { width: 16px; height: 16px; flex: none; margin-top: 2px; image-rendering: pixelated; }
 .mail-redflag-text { min-width: 0; }
 /* Advice (E6/E7 F1): the forged From, shown as a note, not a counted fault. */
+.mail-redflag-advice-head { margin: 4px 0 0; font-size: 16px; line-height: 24px; color: var(--ui-warning, #f2c14e); }
 .mail-redflag-advice { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: 16px; line-height: 24px; color: var(--ui-warning, #f2c14e); }
 /* With advice present and no faults, the meter must not read as all-clear green. */
 .mail-redflag-meter[data-count="0"]:not([data-advice="0"]) { border-left-color: var(--ui-warning, #f2c14e); background: color-mix(in srgb, var(--ui-warning, #f2c14e) 8%, transparent); }
