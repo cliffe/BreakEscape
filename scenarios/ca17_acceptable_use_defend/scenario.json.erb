@@ -2,7 +2,7 @@
   "scenario_id": "ca17_acceptable_use_defend",
   "scenario_name": "Acceptable use: can I?",
   "titleScreenName": "Acceptable use",
-  "scenario_brief": "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.",
+  "scenario_brief": "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week and make five everyday calls: pause the antivirus or not, install the free converter or not, sign in as a colleague or not, where to keep the customer export, and whether to lock the screen. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.",
   "endGoal": "Look round the dispatch desk, set your week there, then sort the 'can I?' cards and handle the inbox at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -741,7 +741,7 @@
         },
         "weakestTells": "The reasons most often missed: {names} ({counts} each).",
         "weakestTell": "The reason most often missed: {names} ({counts}).",
-        "brief": "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.",
+        "brief": "Four short parts at the kiosk: the dispatch desk, your week there, the 'can I?' cards and a short inbox. Each answer has its reason on screen, and reporting when you're unsure is never marked down.",
         "conceptPanel": [
           {
             "heading": "Three answers, five responsibilities",
@@ -1051,7 +1051,7 @@
             "id": "S11",
             "situation": "Plug in a USB stick a supplier handed you at a fair",
             "answer": "not_allowed",
-            "reason": "Hand it to IT to check first.",
+            "reason": "Don't plug it in, whoever handed it over: an unknown stick can carry malware. Give it to the service desk, who will handle it safely.",
             "confirmed": true
           },
           {
@@ -1131,9 +1131,9 @@
           },
           {
             "id": "S22",
-            "situation": "Tell a colleague your password to watch your inbox while you're off",
+            "situation": "Keep your password on a sticky note under your keyboard",
             "answer": "not_allowed",
-            "reason": "Ask the service desk for shared access; your password is yours alone.",
+            "reason": "Anyone who passes your desk can read it; if you keep forgetting it, ask the service desk for a reset.",
             "locked": true,
             "confirmed": true
           }

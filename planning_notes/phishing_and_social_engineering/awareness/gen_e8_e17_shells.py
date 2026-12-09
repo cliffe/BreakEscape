@@ -806,7 +806,7 @@ EPISODES = {
         },
         'defend': {
             'name': 'Acceptable use: can I?',
-            'brief': "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.",
+            'brief': "You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week and make five everyday calls: pause the antivirus or not, install the free converter or not, sign in as a colleague or not, where to keep the customer export, and whether to lock the screen. Then sort 'can I?' moments into Allowed, Not allowed or Ask first, with the firm's rules in short on screen, and handle a short inbox.",
             'endGoal': "Look round the dispatch desk, set your week there, then sort the 'can I?' cards and handle the inbox at the training kiosk.",
             'aim': ('acceptable_use_aim', 'Sort the everyday moments', 'Sort the "can I?" cards and handle the inbox at the training kiosk.'),
             'task': ('sort_can_i', 'Sort the everyday moments'),

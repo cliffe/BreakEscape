@@ -14,6 +14,11 @@ VAR kit_ca03_out = false  // Synced scenario global: the sign-out is under way (
 { kit_ca03_there && kit_ca03_out && !kit_ca03_done && kit_ca03_choice == "":
     -> ca03_ask
 }
+// The sign-out has started but she is not at the spare desk yet (no question to answer): say where to find her.
+{ kit_ca03_out && !kit_ca03_there && !kit_ca03_done && kit_ca03_choice == "":
+    Anjali Rao: I'm just going over to the spare desk. Come and find me there in a minute.
+    -> bye
+}
 { kit_defend_done:
     { kit_ep == "ca03": -> ca03 }
     { kit_ep == "ca05": -> ca05 }

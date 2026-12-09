@@ -64,7 +64,7 @@ if (mode === 'path2') {
   await sleep(1500); await snap('porch');
   R.afterPorchEnter = await GV(); R.tPorch = (Date.now() - tCafe) / 1000;
   await ringBack('porch');
-  await talk('Read out the alarm code', 'porchRead');
+  await talk('Go on then', 'porchRead');
   R.afterPorch = await GV(); R.tEnd = (Date.now() - tCafe) / 1000;
   save();
 } else {
