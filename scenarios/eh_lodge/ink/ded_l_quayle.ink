@@ -157,7 +157,7 @@ Narrator: A warning, before you handed it over. Down below, a favor for one of t
 
 === quayle_favour_done ===
 // F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: That left the question of whether Harriet got her cane back.
+Narrator: You were holding Harriet's cane. You could give it back now, or keep it a while longer.
 + [Not yet.] -> quayle_not_yet
 + [Give it to her.] -> quayle_favour_give
 

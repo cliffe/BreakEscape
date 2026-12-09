@@ -147,7 +147,7 @@ Narrator: A warning, before you handed it over. Down below, a favor for one of t
 
 === menon_favour_done ===
 // F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: That left the question of whether Ravi got his cable back.
+Narrator: You were holding Ravi's cable. You could give it back now, or keep it a while longer.
 + [Not yet.] -> menon_not_yet
 + [Give it to him.] -> menon_favour_give
 
