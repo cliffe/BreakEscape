@@ -8,7 +8,7 @@ import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
 import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet } from '../systems/interaction-walls.js';
-import { aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap } from '../systems/interaction-reach.js';
+import { aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
 import { shouldShowTutorialPrompt, removeCreditsLoadingCover } from '../ui/load-gates.js';
@@ -3233,46 +3233,94 @@ const pendingTapUse = createPendingTapUse({
 // reach does (the walk used to stop beside her with her talk icon up and nothing opened until a second
 // tap, ca13 m6). A far hostile is armed too, but alive() drops it on the next update, so it is never
 // struck on arrival.
+// The walk stops up to ARRIVAL_THRESHOLD short of its target, so the stand is aimed this far inside the talk
+// range and cannot end past it (npcStandPoint, interaction-reach.js)
+const NPC_STAND_OFFSET = INTERACTION_RANGE - ARRIVAL_THRESHOLD - 2;
+// The retry's target is aimed past the stand the first walk used, so a body held 24 to 38px out by furniture
+// takes one more step towards her
+const NPC_RETRY_OFFSET = 10;
+// One retry per tap: reset by walkTowardNpc (every tap on a person goes through it) and, with the pending
+// use, by the scene's pointerdown, so a second tap on the same person retries again
+let npcRetry = { used: false, stepAt: 0, sawMove: false };
+function npcWalkingOut(npc) {
+    return !!(npc?.npcId && window.npcBehaviorManager?.isWalkingOut?.(npc.npcId));
+}
+// The one more step: a direct walk to a point past the first stand, or null when there is none to take
+// (not stopped near her, already spent, the feet already at it, or no clear straight line)
+function npcRetryNext(npc) {
+    const p = window.player;
+    if (!p || !npc || npcRetry.used) return null;
+    const feet = playerFeet(p);
+    if (!feet || !sameRoomFrom(feet, npc)) return null;
+    if (!inReachFrom(feet, npc, -ARRIVAL_THRESHOLD)) return null;   // further than range + 8px: not this fix's case
+    const to = npcStandPoint({ playerSprite: { x: p.x, y: p.y }, playerFootD: playerFootD(p), npcCentre: { x: npc.x, y: npc.y },
+        bodyRect: npc._staticNpc ? npc.body : null, maxOffset: NPC_RETRY_OFFSET });
+    if (Math.hypot(to.x - feet.x, to.y - feet.y) <= ARRIVAL_THRESHOLD) return null;   // the walk would end at once
+    return lineClearFromFeet(to) ? to : null;   // direct route only: a pathed walk snaps a blocked target back
+}
+function playerFootD(p) {
+    return { x: p?.body ? p.body.center.x - p.x : 0, y: p?.body ? p.body.center.y - p.y : 0 };
+}
+// A person tapped from out of reach: talked to once the walk there ends in reach, as a tap on her in
+// reach does (the walk used to stop beside her with her talk icon up and nothing opened until a second
+// tap, ca13 m6). A far hostile is armed too, but alive() drops it on the next update, so it is never
+// struck on arrival. She is also talked to as soon as she is in reach while the walk still moves
+// (inReachWhileMoving), and a walk that stops out of reach takes one more step (onPartial).
 const pendingNpcTalk = createPendingTapUse({
     inReach: (npc) => isObjectInInteractionRange(npc),
-    isMoving: () => playerIsMoving,
-    use: (npc) => {
+    // Read-only proof hooks: how the walk ended (stopped | moving | retried) and the retry step
+    inReachWhileMoving: (npc) => isObjectInInteractionRange(npc) && sameRoomFrom(playerFeet(window.player), npc),
+    stopWalk: () => stopClickToMove(),
+    isMoving: () => { if (playerIsMoving && npcRetry.stepAt) npcRetry.sawMove = true; return playerIsMoving; },
+    use: (npc, how) => {
+        window.__npcTalkVia = how?.via || null;
         facePlayerToward(npc.x, npc.y);
         if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
         if (window.tryInteractWithNPC) window.tryInteractWithNPC(npc);
     },
+    onPartial: (npc, now = Date.now()) => {
+        // The retry's path is found a frame or two after it starts: not moving yet is not "stopped"
+        if (npcRetry.stepAt && !playerIsMoving && !npcRetry.sawMove && now - npcRetry.stepAt < RETRY_GRACE_MS) return true;
+        // Not moving yet at the first stop either: wait RETRY_GRACE_MS after the last progress
+        const pend = pendingNpcTalk.get();
+        if (pend && now - pend.progressAt < RETRY_GRACE_MS) return false;
+        const t = npcRetryNext(npc);
+        if (!t) return false;
+        npcRetry.used = true; npcRetry.stepAt = now; npcRetry.sawMove = false;
+        window.__npcTalkRetried = { from: playerFeet(window.player), to: t };
+        movePlayerToPoint(t.x, t.y, { avoidNpcs: true });   // re-arms the direct-walk stall watch
+        return true;
+    },
     alive: (npc) => !!npc && !npc.destroyed && npc.active !== false && npc.visible !== false
+        && !npcWalkingOut(npc)
         && !(npc.npcId && window.npcHostileSystem && (window.npcHostileSystem.isNPCHostile(npc.npcId) || window.npcHostileSystem.isNPCKO(npc.npcId))),
     feet: () => (window.player ? playerFeet(window.player) : null),
     onBlocked: (npc) => npcWalkBlocked(npc),
     onStoppedShort: (npc) => npcWalkStoppedShort(npc),
     busy: () => tapWalkBusy()
 });
-// A far NPC: walk towards her, stopping just short (also the overlap walk's hand-over, which is
-// walk only: its next click decides, review R3 m1)
+// A far NPC: walk towards her to a stand point that cannot fall short of talk range (also the overlap
+// walk's hand-over, which is walk only: its next click decides, review R3 m1)
 function walkTowardNpc(npc, { walkOnly = false } = {}) {
-    // NPC is out of range - move toward them, stopping just short.
-    const spriteCenterToBottom = npc.height * (1 - (npc.originY || 0.5));
-    const paddingOffset = Number.isFinite(npc._paddingBottom) ? npc._paddingBottom : (npc.isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : SPRITE_PADDING_BOTTOM_LEGACY);
-    const npcBottomY = npc.y + spriteCenterToBottom - paddingOffset;
-    const dx = npc.x - player.x;
-    const dy = npcBottomY - player.y;
-    const distance = Math.sqrt(dx * dx + dy * dy);
-    if (distance > 0) {
-        const stopShortOffset = TILE_SIZE * 0.75;
-        const normalizedDx = dx / distance;
-        const normalizedDy = dy / distance;
-        let stand = { x: npc.x - normalizedDx * stopShortOffset,
-                      y: npcBottomY - normalizedDy * stopShortOffset };
-        // Through a wall, "stop short on my side" lands behind the wall:
-        // walk round to a spot on the NPC's side instead (interaction-walls.js)
-        if (!wallClearFrom(stand, npc)) {
-            stand = findClearStandPoint(npc, player, window.pathfindingManager, INTERACTION_RANGE) || stand;
-        }
-        movePlayerToPoint(stand.x, stand.y);
-        // Talk on arrival: her own room only (a far person of another room is only walked towards)
-        if (!walkOnly && sameRoomFrom(playerFeet(player), npc)) pendingNpcTalk.arm(npc, Date.now());
+    npcRetry = { used: false, stepAt: 0, sawMove: false };
+    window.__npcTalkVia = null; window.__npcTalkRetried = null;   // the live proofs read these per tap
+    const p = window.player;
+    if (!p) return;
+    const feet = playerFeet(p);
+    // npcStandPoint works in her reach frame (sprite centre to sprite centre), so a tall or legacy sprite needs
+    // no feet-offset term of its own. The old 24px stop-short of a point 3px below her feet ended 27 to 35px out.
+    let stand = npcStandPoint({ playerSprite: { x: p.x, y: p.y }, playerFootD: playerFootD(p), npcCentre: { x: npc.x, y: npc.y },
+        bodyRect: npc._staticNpc ? npc.body : null, maxOffset: NPC_STAND_OFFSET });
+    // Through a wall, "stop short on my side" lands behind the wall:
+    // walk round to a spot on the NPC's side instead (interaction-walls.js). The same 22px cap, and the
+    // reach the talk will use (a static or seated NPC counts her body or seat).
+    if (!wallClearFrom(stand, npc)) {
+        stand = findClearStandPoint(npc, p, window.pathfindingManager, INTERACTION_RANGE,
+            { maxReach: NPC_STAND_OFFSET, reachOf: (c) => (inReachFrom(c, npc, ARRIVAL_THRESHOLD + 2) ? 0 : Infinity) }) || stand;
     }
+    movePlayerToPoint(stand.x, stand.y);
+    // Talk on arrival: her own room only (a far person of another room is only walked towards)
+    if (!walkOnly && sameRoomFrom(feet, npc)) pendingNpcTalk.arm(npc, Date.now());
 }
 
 // The span a hit's reach is measured to, in the player sprite's coordinates (tap-pick.js m1): a scenario

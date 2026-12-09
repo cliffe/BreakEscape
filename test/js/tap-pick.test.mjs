@@ -997,3 +997,93 @@ test('overlap 15: createPendingTapUse with alive keeps a list target while one h
     q.arm({ interactable: true, visible: false }, 0); q.update(100);
     assert.equal(q.get(), null);
 });
+
+// ── NPC talk reach: inReachWhileMoving, stopWalk and the `via` argument (plan npc-talk-reach, 1a) ──
+function npcTalkRig(over = {}) {
+    const log = [];
+    const st = { moving: true, whileMoving: false, inReach: false, alive: true, partial: false };
+    const p = createPendingTapUse({
+        inReach: () => st.inReach, isMoving: () => st.moving,
+        inReachWhileMoving: () => st.whileMoving, stopWalk: () => { log.push('stop'); st.moving = false; },
+        use: (o, how) => log.push(`use:${how && how.via}`),
+        alive: () => st.alive, feet: () => ({ x: 0, y: 0 }),
+        onPartial: () => { if (!st.partial) return false; st.partial = false; st.moving = true; log.push('retry'); return true; },
+        onStoppedShort: () => log.push('short'),
+        ...over
+    });
+    return { p, st, log };
+}
+const person = { npcId: 'gwen' };
+
+test('inReachWhileMoving: in reach while the walk moves stops the walk once and uses with via moving', () => {
+    const { p, st, log } = npcTalkRig();
+    p.arm(person, 0);
+    p.update(100);
+    assert.deepEqual(log, [], 'out of reach while moving: nothing yet');
+    st.whileMoving = true; p.update(200);
+    assert.deepEqual(log, ['stop', 'use:moving']);
+    p.update(300);
+    assert.deepEqual(log, ['stop', 'use:moving'], 'once only');
+    assert.equal(p.get(), null);
+});
+
+test('inReachWhileMoving: without the option a moving walk is never used early (objects keep stop-then-test)', () => {
+    const log = [];
+    const p = createPendingTapUse({ inReach: () => true, isMoving: () => true, use: () => log.push('use'), feet: () => ({ x: 0, y: 0 }) });
+    p.arm({ id: 'o', active: true, visible: true, interactable: true }, 0);
+    p.update(100); p.update(300);
+    assert.deepEqual(log, []);
+    assert.ok(p.get(), 'still pending: the walk has not stopped');
+});
+
+test('inReachWhileMoving: a hostile, KO\'d, walking-out or destroyed target (alive false) is dropped without a use', () => {
+    const { p, st, log } = npcTalkRig();
+    st.whileMoving = true; st.alive = false;
+    p.arm(person, 0); p.update(100);
+    assert.deepEqual(log, []);
+    assert.equal(p.get(), null);
+});
+
+test('inReachWhileMoving: a busy game (a minigame opened on the way) drops it without a stop or a use', () => {
+    const { p, st, log } = npcTalkRig({ busy: () => true });
+    st.whileMoving = true;
+    p.arm(person, 0); p.update(100);
+    assert.deepEqual(log, []);
+});
+
+test('via: a walk that ends in reach says stopped; one retry step then ends in reach with via retried', () => {
+    const a = npcTalkRig();
+    a.st.moving = false; a.st.inReach = true;
+    a.p.arm(person, 0); a.p.update(100);
+    assert.deepEqual(a.log, ['use:stopped']);
+    const b = npcTalkRig();
+    b.st.moving = false; b.st.partial = true;
+    b.p.arm(person, 0); b.p.update(100);
+    assert.deepEqual(b.log, ['retry']);
+    assert.ok(b.p.get(), 'the retry keeps the use alive');
+    b.st.moving = false; b.st.inReach = true; b.p.update(200);
+    assert.deepEqual(b.log, ['retry', 'use:retried']);
+    const c = npcTalkRig();
+    c.st.moving = false; c.st.partial = true;
+    c.p.arm(person, 0); c.p.update(100);
+    c.st.whileMoving = true; c.p.update(200);
+    assert.deepEqual(c.log, ['retry', 'stop', 'use:retried'], 'in reach during the retry walk: the same single outcome, retried');
+});
+
+test('a second tap during the retry drops it (the scene pointerdown clears the pending use)', () => {
+    const { p, st, log } = npcTalkRig();
+    st.moving = false; st.partial = true;
+    p.arm(person, 0); p.update(100);
+    p.clear();
+    st.moving = false; st.inReach = true; p.update(200);
+    assert.deepEqual(log, ['retry'], 'no use after the clear');
+});
+
+test('a re-armed use starts fresh: the retried mark does not carry to the next tap', () => {
+    const { p, st, log } = npcTalkRig();
+    st.moving = false; st.partial = true;
+    p.arm(person, 0); p.update(100);
+    p.arm(person, 1000);
+    st.moving = false; st.inReach = true; p.update(1100);
+    assert.deepEqual(log, ['retry', 'use:stopped']);
+});

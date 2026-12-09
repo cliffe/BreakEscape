@@ -587,7 +587,9 @@ const PROGRESS_PX = 2;          // feet movement that counts as progress
  * @param {object} deps
  * @param {function(object): boolean} deps.inReach - isObjectInInteractionRange
  * @param {function(): boolean} deps.isMoving - the player is on a click-to-move path
- * @param {function(object): void} deps.use - face the object and interact with it
+ * @param {function(object, {via: string}): void} deps.use - face the object and interact with it. `via` says
+ *   what ended the walk: 'stopped' (it ended in reach), 'moving' (in reach while it still moved, with
+ *   deps.inReachWhileMoving) or 'retried' (after one onPartial step, whichever of the two ended it)
  * @param {function(): boolean} [deps.busy] - a minigame, menu or dialog is open
  * @param {function(): boolean} [deps.minigameOpen] - older name for busy
  * @param {function(): ?{x:number,y:number}} [deps.feet] - the player's feet, for progress
@@ -595,6 +597,10 @@ const PROGRESS_PX = 2;          // feet movement that counts as progress
  * @param {function(object): void} [deps.onStoppedShort] - the walk ended out of reach: say so (R3 m1)
  * @param {function(object): boolean} [deps.onPartial] - inReach was false: return true after starting one
  *   more step, which keeps the walk pending (the overlap walk's retry, review R5 n3)
+ * @param {function(object): boolean} [deps.inReachWhileMoving] - the target is already in reach while the walk
+ *   still moves: use it now, stopping the walk first (the NPC talk watcher only; every other use waits for
+ *   the stop). Runs after the alive and busy tests, before the blocked test
+ * @param {function(): void} [deps.stopWalk] - stops the click-to-move walk (with inReachWhileMoving)
  * @param {function(object): boolean} [deps.alive] - the target is still there; replaces the object
  *   check, so the target can be a list (the overlap walk's hits, overlap plan D2)
  */
@@ -624,18 +630,26 @@ export function createPendingTapUse(deps) {
             if (still > PENDING_TAP_USE_MS || !o || !alive(o)) { pending = null; return; }
             if (busy()) { pending = null; return; }
             if (deps.isMoving()) {
+                let early = false;
+                try { early = !!deps.inReachWhileMoving?.(o); } catch (e) { early = false; }
+                if (early) {
+                    pending = null;
+                    try { deps.stopWalk?.(); } catch (e) { /* the use still runs */ }
+                    deps.use(o, { via: p.retried ? 'retried' : 'moving' });
+                    return;
+                }
                 if (deps.feet && still > BLOCKED_MS) {
                     pending = null;
                     try { deps.onBlocked?.(o); } catch (e) { /* the message only */ }
                 }
                 return;
             }
-            if (deps.inReach(o, now)) { pending = null; deps.use(o); return; }
+            if (deps.inReach(o, now)) { pending = null; deps.use(o, { via: p.retried ? 'retried' : 'stopped' }); return; }
             // Stopped with part of the target in reach: one more step may be started (overlap walk)
             if (deps.onPartial) {
                 let more = false;
                 try { more = !!deps.onPartial(o, now); } catch (e) { more = false; }
-                if (more) { p.progressAt = now; p.feet = feetNow(); return; }
+                if (more) { p.progressAt = now; p.feet = feetNow(); p.retried = true; return; }
             }
             if (still > STOPPED_SHORT_MS) {
                 pending = null;
