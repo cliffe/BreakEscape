@@ -221,7 +221,7 @@ export function settlePopover(root) {
         if (!t || !t.nodeType) return false;
         if (box.contains(t)) return true;
         if (!inFlow) return row.contains(t);
-        const mc = row.querySelector(':scope > .ded-markcell');
+        const mc = row.querySelector(':scope > [data-pop]');
         return !!(mc && mc.contains(t));
     };
     const mark = row.querySelector('.ded-marks .ded-radio.is-on');
@@ -954,7 +954,7 @@ export class DeductionBoard {
         const b = this.body;
         if (!b || !this.moreCue) return;
         // Not while a modal layer sits over the board: the final-call confirm, or the phone key sheet.
-        const covered = !!(this.scene.root && this.scene.root.querySelector('.ded-confirm-wrap, .ded-key.is-open'));
+        const covered = !!(this.scene.root && this.scene.root.querySelector('.ded-confirm-wrap, [data-control="key-sheet"][aria-expanded="true"]'));
         this.moreCue.hidden = covered || !(b.scrollHeight - b.scrollTop - b.clientHeight > 2);
     }
 
@@ -962,7 +962,7 @@ export class DeductionBoard {
     _observeContent() {
         const ro = this._moreRo;
         if (!ro) return;
-        if (this._moreContent) ro.unobserve(this._moreContent);
+        if (this._moreContent && typeof ro.unobserve === 'function') ro.unobserve(this._moreContent);
         this._moreContent = this.body.firstElementChild || null;
         if (this._moreContent) ro.observe(this._moreContent);
     }

@@ -270,8 +270,9 @@ test('(m3) the cue hides under the final-call confirm and the open key sheet', a
     wrap.remove();
     body.dispatchEvent(new window.Event('scroll'));
     assert.equal(cue.hidden, false);
-    const key = document.createElement('section');
-    key.className = 'ded-key is-open';
+    const key = document.createElement('button');
+    key.setAttribute('data-control', 'key-sheet');
+    key.setAttribute('aria-expanded', 'true');
     scene.root.appendChild(key);
     body.dispatchEvent(new window.Event('scroll'));
     assert.equal(cue.hidden, true, 'hidden while the phone key sheet is open');
