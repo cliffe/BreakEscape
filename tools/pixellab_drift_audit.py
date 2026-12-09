@@ -31,7 +31,7 @@ from PIL import Image, ImageChops
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "tools"))
-from convert_pixellab_to_spritesheet import process_character  # noqa: E402
+from convert_pixellab_to_spritesheet import canvas_setting, process_character  # noqa: E402
 
 ASSETS = REPO / "public/break_escape/assets/characters"
 EXPORTS = REPO / "tmp/pixellab/_export"
@@ -44,6 +44,11 @@ def export_root(export_dir):
     if sf.exists():
         return export_dir / sf.read_text().strip()
     return next(p for p in [export_dir, *sorted(export_dir.iterdir())] if (p / "animations").is_dir())
+
+
+def manifest_entry(key):
+    path = REPO / "tools/pixellab_characters.json"
+    return (json.loads(path.read_text()) if path.exists() else {}).get(key, {})
 
 
 def frames(png, js):
@@ -84,7 +89,9 @@ def audit(key, export_dir=None):
     out = WORK / "atlas" / key
     out.mkdir(parents=True, exist_ok=True)
     with contextlib.redirect_stdout(io.StringIO()):
-        if not process_character(work, out, key=key):
+        entry = manifest_entry(key)
+        if not process_character(work, out, key=key, canvas=canvas_setting(entry),
+                                 anim_alias=entry.get("anim_alias") or None):
             return "rebuild failed", {}, None
     committed = frames(ASSETS / f"{key}.png", ASSETS / f"{key}.json")
     rebuilt = frames(out / f"{key}.png", out / f"{key}.json")

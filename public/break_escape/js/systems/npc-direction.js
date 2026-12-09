@@ -34,3 +34,14 @@ export function koPoseAnimKey(npcId, direction, exists) {
 // The live death animation lowers the body by shifting originY down by this much over
 // its frames (npc-hostile.js playNPCDeathAnimation); a restored body gets the same shift.
 export const KO_ORIGIN_SHIFT = 0.5;
+
+/**
+ * originY shift for a KO'd sprite, as a share of its displayed height. The stock death fall
+ * lowers a body by 40px (half an 80px frame). A large atlas whose "death" is its hit reaction
+ * (dagon) sets sprite._koDropPx from its atlas meta (koDrop) and is lowered by that much.
+ */
+export function koOriginShiftFor(sprite) {
+  const drop = sprite?._koDropPx, h = sprite?.displayHeight;
+  if (Number.isFinite(drop) && h > 0) return drop / h;
+  return KO_ORIGIN_SHIFT;
+}

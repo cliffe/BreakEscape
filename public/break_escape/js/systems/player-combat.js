@@ -4,6 +4,7 @@
  */
 
 import { COMBAT_CONFIG } from '../config/combat-config.js';
+import { overheadLift } from '../utils/constants.js';
 import { applyKnockback, punchKnockbackFor } from '../utils/knockback.js';
 import { wallClearFrom, playerFeet } from './interaction-walls.js';
 import { nextComboStep, PUNCH_COMBO, directionToward, blockedDamage } from './fight-styles.js';
@@ -46,7 +47,7 @@ export function landPunch(combat, npcId, damage, wasHostile, npcSprite) {
   const hostile = window.npcHostileSystem;
   if (!hostile) return;
   if (wasHostile === undefined) {
-    if (hostile.isNPCKO(npcId) || hostile.isNPCKOImmune?.(npcId)) return;
+    if (hostile.isNPCKO(npcId) || hostile.isNPCKOImmune?.(npcId) || hostile.isNPCWakeHeld?.(npcId)) return;
     wasHostile = hostile.isNPCHostile(npcId);
   }
   // If NPC is not hostile, convert them to hostile, unless it is a static prop sprite (a patient
@@ -227,7 +228,7 @@ export class PlayerCombat {
         if (!sprite?.npcId || !sprite.visible || sprite.destroyed) continue;
         if (!window.npcHostileSystem.isNPCHostile(sprite.npcId)) continue;
         if (window.npcHostileSystem.isNPCKO(sprite.npcId)) continue;
-        const d = Math.hypot(sprite.x - player.x, sprite.y - player.y);
+        const d = Math.hypot(sprite.x - player.x, sprite.y + (sprite._reachDy || 0) - player.y);
         if (d <= bestDist) {
           // Don't turn to face a hostile through a wall, or in another room
           if (!wallClearFrom(playerFeet(player), sprite, { combat: true })) continue;
@@ -498,6 +499,11 @@ export class PlayerCombat {
           // "koImmune": true NPCs can't be fought: the punch passes over them
           // without turning them hostile or emitting npc_attacked
           if (window.npcHostileSystem.isNPCKOImmune?.(npcId)) {
+            return;
+          }
+
+          // A boss held asleep (hostile.wakeHoldGlobal) is the same: nothing to hit until the hold ends
+          if (window.npcHostileSystem.isNPCWakeHeld?.(npcId)) {
             return;
           }
 
@@ -848,7 +854,7 @@ export class PlayerCombat {
 
     // Damage numbers
     if (npcSprite && window.damageNumbers) {
-      window.damageNumbers.show(npcSprite.x, npcSprite.y - 30, damage, 'damage');
+      window.damageNumbers.show(npcSprite.x, npcSprite.y - 30 - overheadLift(npcSprite), damage, 'damage');
     }
 
     // Knockback (only if NPC is not KO, nor armoured in its windup)
@@ -876,7 +882,7 @@ export class PlayerCombat {
   showBlockedHit(sprite, damage) {
     if (window.soundManager) window.soundManager.play('hit_impact', { volume: 0.3 });
     if (sprite && window.spriteEffects) window.spriteEffects.flashTint(sprite, 0xbbbbbb, 120);
-    if (sprite && window.damageNumbers) window.damageNumbers.show(sprite.x, sprite.y - 30, damage, 'blocked');
+    if (sprite && window.damageNumbers) window.damageNumbers.show(sprite.x, sprite.y - 30 - overheadLift(sprite), damage, 'blocked');
     if (window.screenEffects) window.screenEffects.shake?.(1, 80);
   }
 

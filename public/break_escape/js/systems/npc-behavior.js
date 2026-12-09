@@ -451,6 +451,11 @@ export class NPCBehaviorManager {
         }
     }
 
+    /** True while the NPC's hostile.wakeHoldGlobal is on: it is dormant and cannot be hurt (player-combat, npc-hostile). */
+    isWakeHeld(npcId) {
+        return this.behaviors.get(npcId)?._wakeHeld?.() === true;
+    }
+
     /** Stop an in-flight goToAndStay without an arrival (npc-needs.js aborts). */
     cancelMove(npcId) {
         this.behaviors.get(npcId)?.cancelMove();
@@ -1108,6 +1113,9 @@ export class NPCBehavior {
             this.checkAndHandleHomePush();
 
             // Main behavior update logic
+            // The wake hold turning on: drop any wind-up and walk home (M1)
+            this._syncWakeHold();
+
             // 1. Determine highest priority state
             const state = this.determineState(playerPos);
 
@@ -1202,7 +1210,7 @@ export class NPCBehavior {
         // its patrol; an unleashed one follows the player anywhere
         // A static NPC (a patient in a bed) never enters chase, so it neither walks nor swings
         // at the player; a punch still damages it, plays its hit reaction and can knock it out.
-        if (isHostile && !this._isStaticSprite() && distanceSq < this.config.hostile.aggroDistanceSq) {
+        if (isHostile && !this._isStaticSprite() && !this._wakeHeld() && distanceSq < this.config.hostile.aggroDistanceSq) {
             if (!this._chaseAnchor) this._chaseAnchor = this._chasePost();
             if (!this.config.hostile.leash || hostileMayChase({
                 playerPos,
@@ -3000,6 +3008,33 @@ export class NPCBehavior {
         return true; // Personal space behavior active
     }
 
+    /** True while hostile.wakeHoldGlobal names a global that is true: the NPC stays dormant past its aggroDistance. */
+    _wakeHeld() {
+        const g = this.config?.hostile?.wakeHoldGlobal;
+        return !!g && window.gameState?.globalVariables?.[g] === true;
+    }
+
+    /**
+     * The frame wakeHoldGlobal turns on: a held NPC is dormant, so call off a ring wind-up that has
+     * started (it would still land on its own timer) and send it back to its post, rather than
+     * freezing wherever the chase left it. Returns true on that frame.
+     */
+    _syncWakeHold() {
+        const held = this._wakeHeld();
+        const began = held && !this._wasWakeHeld;
+        this._wasWakeHeld = held;
+        if (!began) return false;
+        if (window.npcAreaAttacks?.isWindingUp?.(this.npcId)) window.npcAreaAttacks.cancel(this.npcId, this.sprite);
+        this._chaseAnchor = null;
+        this._gaveUpChase = false;
+        this.chasePath = [];
+        this.chasePathIndex = 0;
+        this._beginReturnHome();
+        // the walk home does not pause to face a player standing close by (the player is by the font)
+        if (this.returningHome) this.config.patrol.pauseForPlayer = false;
+        return true;
+    }
+
     updateHostileBehavior(playerPos, delta) {
         if (!playerPos) return false;
 
@@ -3470,7 +3505,10 @@ export class NPCBehavior {
         if (!this.sprite || !this.sprite.body) return;
 
         // Calculate depth based on bottom Y position (same as player)
-        const spriteBottomY = this.sprite.y + (this.sprite.displayHeight / 2);
+        // A large atlas (dagon) has a deeper empty strip under its feet: take that off, so the depth
+        // line sits the same distance below the feet as for an 80px sprite (extra is 0 for those).
+        const extraPadding = Number.isFinite(this.sprite._paddingBottom) ? this.sprite._paddingBottom - 6 /* 6 = the 80px atlas padding */ : 0; // unclamped: a snug atlas (deep_one, padding -1) sits 7px nearer its feet than the 80px cast
+        const spriteBottomY = this.sprite.y + (this.sprite.displayHeight / 2) - extraPadding;
         const depth = spriteBottomY + 0.5; // World Y + sprite layer offset
 
         // Always update depth - no caching
@@ -3590,6 +3628,32 @@ export class NPCBehavior {
         }
     }
 
+    /** Walk back to the home spot as a one-waypoint patrol (checkAndHandleHomePush ends it on arrival). */
+    _beginReturnHome() {
+        if (this._isStaticSprite() || !this.homePosition || this.returningHome) return;
+        const { x: hx, y: hy } = this.npcBodyPos();
+        if (Math.hypot(hx - this.homePosition.x, hy - this.homePosition.y) < 12) return;
+        this.returningHome = true;
+        this.config.patrol.enabled = true;
+
+        // Set home as a single waypoint
+        this.config.patrol.waypoints = [{
+            tileX: Math.floor(this.homePosition.x / TILE_SIZE),
+            tileY: Math.floor(this.homePosition.y / TILE_SIZE),
+            worldX: this.homePosition.x,
+            worldY: this.homePosition.y,
+            dwellTime: 0
+        }];
+        this.config.patrol.waypointMode = 'sequential';
+        this.config.patrol.waypointIndex = 0;
+
+        // Clear any existing patrol state to force re-pathing
+        this.patrolTarget = null;
+        this.currentPath = [];
+        this.pathIndex = 0;
+        this.lastPatrolChange = 0;
+    }
+
     /**
      * Check if NPC has been pushed away from home and trigger return if needed
      * For stationary NPCs (no patrol configured), automatically return home if pushed
@@ -3630,26 +3694,8 @@ export class NPCBehavior {
         if (distanceFromHome > this.homeReturnThreshold) {
             // NPC has been pushed away! Enable temporary patrol mode to return home
             console.log(`🔄 [${this.npcId}] Pushed ${distanceFromHome.toFixed(0)}px from home, returning...`);
-            this.returningHome = true;
-            this.config.patrol.enabled = true;
-            
-            // Set home as a single waypoint
-            this.config.patrol.waypoints = [{
-                tileX: Math.floor(this.homePosition.x / TILE_SIZE),
-                tileY: Math.floor(this.homePosition.y / TILE_SIZE),
-                worldX: this.homePosition.x,
-                worldY: this.homePosition.y,
-                dwellTime: 0
-            }];
-            this.config.patrol.waypointMode = 'sequential';
-            this.config.patrol.waypointIndex = 0;
-            
-            // Clear any existing patrol state to force re-pathing
-            this.patrolTarget = null;
-            this.currentPath = [];
-            this.pathIndex = 0;
-            this.lastPatrolChange = 0;
-            
+            this._beginReturnHome();
+
             return true;
         }
 

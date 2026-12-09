@@ -1,5 +1,5 @@
 // Object interaction system
-import { INTERACTION_RANGE, INTERACTION_RANGE_SQ, INTERACTION_CHECK_INTERVAL, DOOR_INTERACTION_RANGE_SQ, overlayDepth } from '../utils/constants.js';
+import { INTERACTION_RANGE, INTERACTION_RANGE_SQ, INTERACTION_CHECK_INTERVAL, DOOR_INTERACTION_RANGE_SQ, overlayDepth, overheadLift } from '../utils/constants.js';
 // IMPORTANT: version must match all other imports of rooms.js — mismatched ?v= strings
 // create separate module instances with separate rooms objects, causing state to diverge.
 import { rooms } from '../core/rooms.js';
@@ -173,7 +173,7 @@ function updateNPCTalkIcons() {
         if (room.npcSprites) {
             room.npcSprites.forEach(sprite => {
                 const iconX = Math.round(sprite.x + 5);
-                const iconY = Math.round(sprite.y - 38);
+                const iconY = Math.round(sprite.y - 38 - overheadLift(sprite)); // taller than 80px: icon rides the head
 
                 if (sprite.interactionIndicator && sprite.interactionIndicator.visible) {
                     sprite.interactionIndicator.setPosition(iconX, iconY);
@@ -427,7 +427,7 @@ export function checkObjectInteractions() {
                     } else if (sprite.interactionIndicator && !sprite.talkIconVisible && !isNPCHostile) {
                         // Update position of talk icon to stay pixel-perfect on NPC
                         const iconX = Math.round(sprite.x + 5);
-                        const iconY = Math.round(sprite.y - 38);
+                        const iconY = Math.round(sprite.y - 38 - overheadLift(sprite)); // taller than 80px: icon rides the head
                         sprite.interactionIndicator.setPosition(iconX, iconY);
                         sprite.interactionIndicator.setVisible(true);
                         sprite.talkIconVisible = true;
@@ -447,7 +447,7 @@ export function checkObjectInteractions() {
                 } else if (sprite.interactionIndicator && sprite.talkIconVisible) {
                     // Update position every frame when icon is visible (smooth following)
                     const iconX = Math.round(sprite.x + 5);
-                    const iconY = Math.round(sprite.y - 38);
+                    const iconY = Math.round(sprite.y - 38 - overheadLift(sprite)); // taller than 80px: icon rides the head
                     sprite.interactionIndicator.setPosition(iconX, iconY);
                 }
             });
@@ -600,7 +600,7 @@ function addInteractionIndicator(obj) {
         try {
             // Talk icon positioned above NPC with pixel-perfect coordinates
             const talkIconX = Math.round(obj.x + 5); // Centered above
-            const talkIconY = Math.round(obj.y - 38); // 32 pixels above
+            const talkIconY = Math.round(obj.y - 38 - overheadLift(obj)); // 32 pixels above
             
             const indicator = obj.scene.add.image(talkIconX, talkIconY, 'talk');
             indicator.setDepth(overlayDepth(obj.depth + 1));

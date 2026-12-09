@@ -3252,7 +3252,7 @@ const pendingNpcTalk = createPendingTapUse({
 function walkTowardNpc(npc, { walkOnly = false } = {}) {
     // NPC is out of range - move toward them, stopping just short.
     const spriteCenterToBottom = npc.height * (1 - (npc.originY || 0.5));
-    const paddingOffset = npc.isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : SPRITE_PADDING_BOTTOM_LEGACY;
+    const paddingOffset = Number.isFinite(npc._paddingBottom) ? npc._paddingBottom : (npc.isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : SPRITE_PADDING_BOTTOM_LEGACY);
     const npcBottomY = npc.y + spriteCenterToBottom - paddingOffset;
     const dx = npc.x - player.x;
     const dy = npcBottomY - player.y;

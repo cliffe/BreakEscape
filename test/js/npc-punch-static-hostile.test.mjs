@@ -38,7 +38,8 @@ const combatSrc = read('systems/player-combat.js')
     .split("'../config/combat-config.js'").join(`'${dataUrl(read('config/combat-config.js'))}'`)
     .split("'../utils/knockback.js'").join(`'${knockbackUrl}'`)
     .split("'./fight-styles.js'").join(`'${dataUrl(read('systems/fight-styles.js'))}'`)
-    .split("'./interaction-walls.js'").join(`'${dataUrl(read('systems/interaction-walls.js'))}'`);
+    .split("'./interaction-walls.js'").join(`'${dataUrl(read('systems/interaction-walls.js'))}'`)
+    .split("'../utils/constants.js'").join(`'${dataUrl('export const overheadLift = () => 0;')}'`);
 const { landPunch } = await silently(() => import(dataUrl(combatSrc)));
 const { applyKnockback } = await import(knockbackUrl);
 
