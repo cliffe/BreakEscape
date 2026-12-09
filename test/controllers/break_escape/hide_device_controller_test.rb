@@ -168,9 +168,18 @@ module BreakEscape
       setup_game(data)
       @game.player_state['globalVariables'] = { 'day_two' => true }
       @game.save!
-      body = hide('pot_a')
+      logged = StringIO.new
+      logger = ActiveSupport::Logger.new(logged)
+      old_logger = Rails.logger
+      Rails.logger = logger
+      begin
+        body = hide('pot_a')
+      ensure
+        Rails.logger = old_logger
+      end
       assert_response :forbidden
       assert_equal 'retired', body['reason']
+      assert_includes logged.string, 'inventory hide refused: "retired" (item "kit_rogue_ap")'
       assert_includes held_ids, 'kit_rogue_ap'
       @game.player_state['globalVariables'] = { 'day_two' => false }
       @game.save!
