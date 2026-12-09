@@ -306,7 +306,8 @@ const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOn
 // shell with the done backstop: reopening and closing the debrief sets kit_quiet false, which would drop the ask.
 // It reads !done and an empty choice instead. A follow-through bark on the answer reads !done and may keep or drop
 // kit_quiet (nothing that sets done reads it). Every other chain bark keeps kit_quiet === true.
-const hasBackstop = (sc) => (sc.timers || []).some((t) => /^kit_ca\d+_t_done_out$/.test(t.id));
+// "has an ask": the out-based backstop timer, or (ca07, whose set piece asks for no backstop) the ask-based done timer
+const hasBackstop = (sc) => (sc.timers || []).some((t) => /^kit_ca\d+_t_done_out$/.test(t.id) || /^kit_ca\d+_asked$/.test(t.startOnGlobal || ''));
 // Tarrowby lost-bark fix: the lead-in (ask) bark of these three drops !done and reads only the live choice (the kit set piece's
 // `leadInNoDone`), so a done timer that flips while the player is in a minigame cannot drop it. The ask mapping beside it keeps !done.
 const LEAD_IN_NO_DONE = new Set(['ca02', 'ca06', 'ca15']);
@@ -1605,7 +1606,9 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     assert.ok(fb && fb.startOnGlobal === asked && fb.setGlobal[done] === true && fb.condition === `!globalVars.${done}` && fb.delayMs === (ep === 'ca15' ? 160000 : 85000), `${name}: done fallback`);
     // backstop: done is also set 60 s after the ask's own tail, started from out alone (reload / reopened-debrief cannot strand it)
     const fbo = (sc.timers || []).find((t) => t.id === `kit_${ep}_t_done_out`);
-    assert.ok(fbo && fbo.startOnGlobal === `kit_${ep}_out` && fbo.setGlobal[done] === true && fbo.condition === `!globalVars.${done} && globalVars.${asked} !== true` && fbo.delayMs === fb.delayMs + 60000, `${name}: done backstop from out`);
+    // ca07 (noBackstop, 2026-12-09): a held ask (waits until perceivable) must not be cut off by a clock from out, so its shell has none
+    if (ep === 'ca07') assert.equal(fbo, undefined, `${name}: no out-based backstop (noBackstop)`);
+    else assert.ok(fbo && fbo.startOnGlobal === `kit_${ep}_out` && fbo.setGlobal[done] === true && fbo.condition === `!globalVars.${done} && globalVars.${asked} !== true` && fbo.delayMs === fb.delayMs + 60000, `${name}: done backstop from out`);
     // the ask is gated on not answered and not done; the re-arm copies the same and add asked !== true / === true
     assert.ok(ask.condition.includes(`!globalVars.${done}`) && ask.condition.includes(`globalVars.${ch} === ''`) && !/kit_quiet/.test(ask.condition) && ask.askCue === true && ask.askCueUntil === ch && ask.askCueMs === (ep === 'ca15' ? 90000 : 45000), `${name}: ask gated on !done and empty choice, no kit_quiet, marker lasts the reply window`);
     const rearm = cm.filter((m) => m.eventPattern === 'game_loaded');
@@ -1976,7 +1979,8 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
       ep === 'ca06' ? [ch, 45000, `globalVars.${ch} === 'asked'`, { [ch]: w.silent }] : [`kit_${ep}_asked`, 45000, `globalVars.${ch} === ''`, { [ch]: w.silent }], `${name}: t_tail`);
     assert.deepEqual([T('done').startOnGlobal, T('done').delayMs, T('done').condition, T('done').setGlobal], [`kit_${ep}_asked`, 85000, c.nD, { [`kit_${ep}_done`]: true }], `${name}: t_done`);
     // the backstop: started from out alone, 60 s after t_done would have fired
-    assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [`kit_${ep}_out`, 85000 + 60000, `${c.nD} && globalVars.kit_${ep}_asked !== true`, { [`kit_${ep}_done`]: true }], `${name}: t_done_out backstop`);
+    if (ep === 'ca07') assert.equal(T('done_out'), undefined, `${name}: ca07 has no t_done_out (noBackstop)`);
+    else assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [`kit_${ep}_out`, 85000 + 60000, `${c.nD} && globalVars.kit_${ep}_asked !== true`, { [`kit_${ep}_done`]: true }], `${name}: t_done_out backstop`);
   });
 });
 
@@ -2040,7 +2044,7 @@ test('wave 5: replacement for the fallback-timer case: no mapping reads npc_arri
     const mappings = [...sc.rooms.training_room.npcs.filter((n) => n.id.startsWith('kit_')).flatMap((n) => w3Maps(n)), ...w3Maps(hostOf(sc))];
     assert.ok(!mappings.some((m) => /^npc_arrived/.test(m.eventPattern)), `${name}: no mapping reads npc_arrived`);
     const ids = (sc.timers || []).filter((t) => t.id.startsWith(`kit_${w.ep}_t_`)).map((t) => t.id.split('_t_')[1]).sort();
-    assert.deepEqual(ids, (w.ep === 'ca14' ? ['done', 'done_out', 'tail', 'there', 'unseen'] : ['done', 'done_out', 'tail', 'there']), `${name}: the timers`);
+    assert.deepEqual(ids, (w.ep === 'ca14' ? ['done', 'done_out', 'tail', 'there', 'unseen'] : w.ep === 'ca07' ? ['done', 'tail', 'there'] : ['done', 'done_out', 'tail', 'there']), `${name}: the timers`);
   });
 });
 
