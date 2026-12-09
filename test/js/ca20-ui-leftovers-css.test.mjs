@@ -38,7 +38,7 @@ test('desktop folded pill: the text stops at four lines (a long m09 or lab title
   assert.match(text, /display: -webkit-box;/);
   assert.match(text, /-webkit-box-orient: vertical;/);
   assert.match(text, /-webkit-line-clamp: 4;/);
-  assert.match(text, /\bline-clamp: 4;/);
+  assert.match(text, /(?<!-webkit-)line-clamp: 4;/);
   assert.match(text, /overflow: hidden;/);
 });
 
