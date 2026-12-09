@@ -3255,20 +3255,17 @@ function npcRetryNext(npc) {
     if (Math.hypot(to.x - feet.x, to.y - feet.y) <= ARRIVAL_THRESHOLD) return null;   // the walk would end at once
     if (lineClearFromFeet(to)) return to;   // direct route only: a pathed walk snaps a blocked target back
     // Something (a desk) lies on the line to her: aim at the nearest walkable cell in reach that does have a clear
-    // line from the feet, found by the same ring search the first walk uses. First a cell the walk cannot end out of reach at (22px, as the first stand); failing that, one inside 30px:
-    // the walk stops up to 8px short of its target, so it is aimed 8px past that cell along the line from the feet
+    // line from the feet, found by the same ring search the first walk uses. First a cell the walk cannot end out of
+    // reach at (22px, as the first stand); failing that, one inside 30px, walked to with a tight arrival (2px) so the
+    // 8px slack does not end the step where the feet already are
     const search = (margin) => findClearStandPoint(npc, p, window.pathfindingManager, INTERACTION_RANGE, {
         maxReach: NPC_STAND_OFFSET, reachOf: (c) => (inReachFrom(c, npc, margin) ? 0 : Infinity), accept: lineClearFromFeet });
     const sure = search(ARRIVAL_THRESHOLD + 2);
     if (sure && Math.hypot(sure.x - feet.x, sure.y - feet.y) > ARRIVAL_THRESHOLD) return sure;
     const near = sure || search(2);
-    if (!near) return null;
-    const len = Math.hypot(near.x - feet.x, near.y - feet.y);
-    // Already at the cell (within 8px) with the talk still out of reach: no step can help
-    if (!(len > 0.5)) return null;
-    const ux = (near.x - feet.x) / len;
-    const uy = (near.y - feet.y) / len;
-    return { x: near.x + ux * ARRIVAL_THRESHOLD, y: near.y + uy * ARRIVAL_THRESHOLD };
+    // No such cell, or the feet already at it (within 2px) with the talk still out of reach: no step can help
+    if (!near || !(Math.hypot(near.x - feet.x, near.y - feet.y) > 2)) return null;
+    return { x: near.x, y: near.y, arrival: 2 };
 }
 // Her reach centre: sprite centre for 80px and legacy sprites, the body-anchored centre for a tall atlas
 // (_reachDy, npc-reach.js), so the stand and the talk reach measure to the same point
@@ -3305,7 +3302,7 @@ const pendingNpcTalk = createPendingTapUse({
         if (!t) return false;
         npcRetry.used = true; npcRetry.stepAt = now; npcRetry.sawMove = false;
         window.__npcTalkRetried = { from: playerFeet(window.player), to: t };
-        movePlayerToPoint(t.x, t.y, { avoidNpcs: true });   // re-arms the direct-walk stall watch
+        movePlayerToPoint(t.x, t.y, t.arrival ? { avoidNpcs: true, arrival: t.arrival } : { avoidNpcs: true });   // re-arms the direct-walk stall watch
         return true;
     },
     alive: (npc) => !!npc && !npc.destroyed && npc.active !== false && npc.visible !== false

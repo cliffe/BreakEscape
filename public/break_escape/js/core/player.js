@@ -83,6 +83,8 @@ let playerFinalGoal = null;    // Original click destination (world coords); cle
 let playerLosOpts = null;
 // A direct walk's stall watch (directWalkStall): armed only on movePlayerToPoint's straight walk
 let directWalk = { armed: false, hist: [], replanned: false };
+// How close the feet must get to end a walk: ARRIVAL_THRESHOLD, or a tighter opts.arrival for a short last step
+let walkArrival = ARRIVAL_THRESHOLD;
 let waypointApproach = { target: null, distSq: Infinity }; // last frame's distance to targetPoint
 let pathDebugGraphics = null;  // Phaser Graphics object used to draw the path overlay
 
@@ -786,6 +788,7 @@ export function movePlayerToPoint(x, y, opts = null) {
     if (!replan) window.seating?.onMoveIntent(); // a static chair: hop off first
     playerLosOpts = opts?.avoidNpcs ? { avoidNpcs: true } : null;
     directWalk = { armed: false, hist: [], replanned: replan };
+    walkArrival = opts?.arrival > 0 ? Math.min(opts.arrival, ARRIVAL_THRESHOLD) : ARRIVAL_THRESHOLD;
     const worldBounds = gameRef.physics.world.bounds;
 
     // Ensure coordinates are within bounds
@@ -1385,7 +1388,7 @@ function updatePlayerMouseMovement() {
     // pinned (doorway) waypoints must be reached within WAYPOINT_TIGHT, and any
     // other waypoint is left early only if the next one is clear from here.
     const WAYPOINT_TIGHT = 3;
-    let arrived = distanceSq < ARRIVAL_THRESHOLD * ARRIVAL_THRESHOLD;
+    let arrived = distanceSq < walkArrival * walkArrival;
     // Only hold out for the tight radius while still closing in. Once the
     // player stops getting closer (a big frame step overshooting it, or the
     // body touching something) move on as before, so it can never jitter
