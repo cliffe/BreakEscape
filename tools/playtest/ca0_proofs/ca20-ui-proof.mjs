@@ -53,21 +53,35 @@ R.resultHeadline = await ev(() => [...document.querySelectorAll('[class*=headlin
 console.log('RH', JSON.stringify(R.resultHeadline));
 R.toasts1 = await ev(() => [...document.querySelectorAll('#notification-container .notification')].map(n => n.innerText));
 save();
-// close the sort and look for toasts / the next stage
-for (let i = 0; i < 3 && (await ev(() => window.__test.minigame.which?.())); i++) { await press('Done|Close|Continue|Back to the kiosk'); await ev(() => window.__test.minigame.close?.()); await sleep(1200); }
-await sleep(2000);
-await L.shot('after_close');
-R.toasts2 = await ev(() => [...document.querySelectorAll('#notification-container .notification')].map(n => ({ t: n.innerText, w: n.getBoundingClientRect().width, h: n.getBoundingClientRect().height, sh: n.scrollHeight })));
+// Finish on the debrief (the result screen), read the end card, then the recap, then keep looking around and reopen the kiosk
+R.finish = await press('^\\s*Finish\\s*$'); await sleep(1800);
+await L.shot('end_card');
+R.endCard = (await txt()).slice(0, 1500); console.log('ENDCARD', R.endCard);
+R.endCardHeadline = await ev(() => document.querySelector('.ca-end-recap-headline')?.innerText ?? null);
 R.recap = await ev(() => { try { return JSON.stringify(window.episodeEndRecap?.()); } catch (e) { return 'ERR ' + e; } });
 R.state = await ev(() => Object.fromEntries(Object.entries(window.gameState.globalVariables).filter(([k]) => /e20.*(defend|band)/.test(k))));
-console.log('TOASTS', JSON.stringify(R.toasts1), JSON.stringify(R.toasts2)); console.log('RECAP', R.recap); console.log('STATE', JSON.stringify(R.state));
+console.log('ENDCARDHEAD', R.endCardHeadline); console.log('RECAP', R.recap); console.log('STATE', JSON.stringify(R.state));
 save();
-// debrief via the kiosk
+await ev(() => window.__test.minigame.close?.()); await sleep(1500);
+await L.shot('warning');
+R.warning = (await txt()).slice(0, 600); console.log('WARNING', R.warning);
+await ev(() => document.getElementById('ending-check-keep')?.click()); await sleep(1500);
+R.toasts2 = await ev(() => [...document.querySelectorAll('#notification-container .notification')].map(n => ({ t: n.innerText, w: n.getBoundingClientRect().width, h: n.getBoundingClientRect().height })));
+await L.shot('looking_around'); console.log('TOASTS', JSON.stringify(R.toasts1), JSON.stringify(R.toasts2));
 await ev(() => window.__test.interact('training_kiosk')); await sleep(2500);
 await L.shot('kiosk_reopen');
-R.reopenText = (await txt()).slice(0, 2000); console.log('REOPEN', R.reopenText);
-for (let i = 0; i < 4; i++) { if (!(await press('^\\s*(Next|Continue|Open the debrief|Debrief)'))) break; }
-await L.shot('debrief');
-R.debriefText = (await txt()).slice(0, 2500); console.log('DEBRIEF', R.debriefText);
+R.reopenText = (await txt()).slice(0, 1800); console.log('REOPEN', R.reopenText);
+R.reopenHeadline = await ev(() => [...document.querySelectorAll('[class*=headline]')].map(e => e.className + ':' + e.innerText.trim()));
+console.log('REOPENHEAD', JSON.stringify(R.reopenHeadline));
+R.again = await press('Read the debrief again'); await sleep(2000);
+await L.shot('folded_debrief');
+R.foldedHeadline = await ev(() => [...document.querySelectorAll('[class*=headline],[class*=aw-band]')].map(e => e.className + ':' + e.innerText.trim().slice(0, 120)));
+console.log('FOLDED', JSON.stringify(R.foldedHeadline));
+save();
+await ev(() => window.__test.minigame.close?.()); await sleep(1500);
+R.endClick = await ev(() => { const b = document.querySelector('.objectives-end-button'); if (!b) return false; b.click(); return b.innerText; }); await sleep(2500);
+await L.shot('end_recap_card');
+R.recapCard = await ev(() => document.querySelector('.ca-end-recap')?.innerText ?? null);
+console.log('RECAPCARD', JSON.stringify(R.recapCard), R.endClick);
 save();
 await L.browser.close();
