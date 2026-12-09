@@ -3822,15 +3822,69 @@ def check_npc_walk(json_data, repo_root = nil)
                   issues << "❌ ERROR: '#{fa}' goes through the gate to '#{far_room}', whose openFor does not list '#{npc['id']}'. " \
                             "The walk would wait at the gate until it times out."
                 end
-              elsif rooms[far_room].is_a?(Hash) && rooms[far_room]['locked']
-                issues << "⚠️ WARNING: '#{fa}' names '#{far_room}', which is locked and not a gate. " \
-                          "The NPC will fade at the doorway instead of walking through."
               end
             end
           end
         end
       end
     end
+  end
+  issues
+end
+
+# Rooms named as the far end of a walkIn (`from`) or walkOut (`to`), as {room, path, npc} entries.
+# Scans every walkIn/walkOut hash in the scenario, so a mapping outside rooms/*/npcs is covered
+# too. The far end is a room id or {room, x, y}; "offscreen" and an absent end name no room.
+def walk_target_rooms(json_data)
+  found = []
+  scan = lambda do |node, path, npc_id|
+    case node
+    when Hash
+      npc_id = node['id'] if node['id'].is_a?(String) && node.key?('eventMappings')
+      [['walkIn', 'from'], ['walkOut', 'to']].each do |field, far_key|
+        cfg = node[field]
+        next unless cfg.is_a?(Hash)
+
+        far = cfg[far_key]
+        room = far.is_a?(Hash) ? far['room'] : far
+        next unless room.is_a?(String) && !room.empty? && room != 'offscreen'
+
+        found << { room: room, path: "#{path}/#{field}/#{far_key}", npc: npc_id }
+      end
+      node.each { |k, v| scan.call(v, "#{path}/#{k}", npc_id) }
+    when Array
+      node.each_with_index { |v, i| scan.call(v, "#{path}[#{i}]", npc_id) }
+    end
+  end
+  scan.call(json_data['rooms'], 'rooms', nil)
+  found
+end
+
+# A walk to or from a room the player has not opened cannot load it. The engine opens a lockless
+# room through the NPC door handshake (commit 28a49f942f), but a locked one stays shut until its
+# lock is solved, so the NPC only fades in or out at the doorway. Exempt: the start room (open
+# from the first frame) and the awareness world room (social.awarenessEpisode.world.room).
+# A room is behind a lock when it is locked and no door into it is a gate that lists the NPC.
+def check_walk_target_rooms_reachable(json_data)
+  issues = []
+  rooms = json_data['rooms']
+  return issues unless rooms.is_a?(Hash)
+
+  exempt = [json_data['startRoom'], json_data.dig('social', 'awarenessEpisode', 'world', 'room')].compact.map(&:to_s)
+  walk_target_rooms(json_data).each do |t|
+    room = rooms[t[:room]]
+    next unless room.is_a?(Hash) && room['locked'] && !exempt.include?(t[:room])
+
+    gated_for_npc = rooms.any? do |_id, r|
+      r.is_a?(Hash) && Array(r['doors']).any? do |d|
+        d.is_a?(Hash) && d['connectedRoom'].to_s == t[:room] && d['gate'].is_a?(Hash) &&
+          Array(d['gate']['openFor']).map(&:to_s).include?(t[:npc].to_s)
+      end
+    end
+    next if gated_for_npc
+
+    issues << "⚠️ WARNING: '#{t[:path]}' names '#{t[:room]}', which is locked. The walk cannot load that room " \
+              "until its lock is solved, so the NPC will only fade in at the doorway instead of walking through."
   end
   issues
 end
@@ -10587,6 +10641,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run = ->(name, &blk) { common_issues.concat(report.run_check('common', name, &blk)) }
   run.call('check_common_issues') { check_common_issues(json_data, valid_item_types) }
   run.call('check_npc_walk') { check_npc_walk(json_data, repo_root) }
+  run.call('check_walk_target_rooms_reachable') { check_walk_target_rooms_reachable(json_data) }
   run.call('check_fire_during_minigame') { check_fire_during_minigame(json_data) }
   run.call('check_npc_pop') { check_npc_pop(json_data) }
   run.call('check_references') { check_references(json_data, repo_root) }
