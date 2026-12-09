@@ -74,7 +74,7 @@
  * Disable for one player: ?lighting=off, or localStorage breakEscapeLighting=off.
  */
 
-import { TILE_SIZE, LIGHT_DEPTH, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY } from '../utils/constants.js';
+import { TILE_SIZE, LIGHT_DEPTH, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, spritePaddingBottom } from '../utils/constants.js';
 import { evaluateGlobalCondition } from '../utils/conditional-text.js';
 import { spriteStyleLight } from './npc-sprite-style.js';
 import { hearingLevel } from './room-hearing.js';
@@ -1225,7 +1225,7 @@ export class LightingSystem {
     add(window.player, SPRITE_PADDING_BOTTOM_ATLAS);
     for (const npc of window.npcManager?.npcs?.values() || []) {
       const sp = npc._sprite;
-      add(sp, sp?.isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : SPRITE_PADDING_BOTTOM_LEGACY);
+      add(sp, spritePaddingBottom(sp));
     }
     return out;
   }

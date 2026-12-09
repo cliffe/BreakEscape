@@ -173,7 +173,7 @@ function updateNPCTalkIcons() {
         if (room.npcSprites) {
             room.npcSprites.forEach(sprite => {
                 const iconX = Math.round(sprite.x + 5);
-                const iconY = Math.round(sprite.y - 38);
+                const iconY = Math.round(sprite.y - 38 - Math.max(0, (sprite.displayHeight || 80) - 80) / 2); // taller than 80px: icon rides the head
 
                 if (sprite.interactionIndicator && sprite.interactionIndicator.visible) {
                     sprite.interactionIndicator.setPosition(iconX, iconY);
@@ -427,7 +427,7 @@ export function checkObjectInteractions() {
                     } else if (sprite.interactionIndicator && !sprite.talkIconVisible && !isNPCHostile) {
                         // Update position of talk icon to stay pixel-perfect on NPC
                         const iconX = Math.round(sprite.x + 5);
-                        const iconY = Math.round(sprite.y - 38);
+                        const iconY = Math.round(sprite.y - 38 - Math.max(0, (sprite.displayHeight || 80) - 80) / 2); // taller than 80px: icon rides the head
                         sprite.interactionIndicator.setPosition(iconX, iconY);
                         sprite.interactionIndicator.setVisible(true);
                         sprite.talkIconVisible = true;
@@ -447,7 +447,7 @@ export function checkObjectInteractions() {
                 } else if (sprite.interactionIndicator && sprite.talkIconVisible) {
                     // Update position every frame when icon is visible (smooth following)
                     const iconX = Math.round(sprite.x + 5);
-                    const iconY = Math.round(sprite.y - 38);
+                    const iconY = Math.round(sprite.y - 38 - Math.max(0, (sprite.displayHeight || 80) - 80) / 2); // taller than 80px: icon rides the head
                     sprite.interactionIndicator.setPosition(iconX, iconY);
                 }
             });

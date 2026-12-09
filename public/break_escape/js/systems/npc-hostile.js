@@ -540,7 +540,8 @@ function playNPCDeathAnimation(npcId, sprite) {
         // Shift sprite's visual display downward by adjusting origin
         // This moves the texture down without changing sprite.y (keeps depth constant)
         // Decrease originY by ~0.5 to shift texture down by half sprite height (~40px for 80px sprite)
-        const originOffset = progress * 0.5;
+        const originOffset = progress * (Number.isFinite(sprite._koDropPx) && sprite.displayHeight > 0 ? sprite._koDropPx / sprite.displayHeight : 0.5);
+        // (same rule as koOriginShiftFor in npc-direction.js; inlined to keep this module's imports unchanged)
         sprite.setOrigin(sprite.originX, originalOriginY - originOffset);
       }
     });

@@ -38,7 +38,7 @@ export class AttackTelegraphSystem {
     this.hide(npcId);
 
     // Create visual indicator - exclamation mark above NPC
-    const indicator = pixelText(this.scene, npcSprite.x, npcSprite.y - 50, '!', {
+    const indicator = pixelText(this.scene, npcSprite.x, npcSprite.y - 50 - Math.max(0, (npcSprite.displayHeight || 80) - 80) / 2, '!', {
       scale: MARK_SCALE, outline: true, color: PULSE_COLOURS[0], origin: [0.5, 0.5], depth: 900
     });
 
@@ -115,7 +115,7 @@ export class AttackTelegraphSystem {
       if (telegraph.indicator) {
         // Stepped colour pulse, same size and place
         setPixelColour(telegraph.indicator, telegraphColour(Date.now() - telegraph.startTime));
-        placePixelText(telegraph.indicator, telegraph.npcSprite.x, telegraph.npcSprite.y - 50);
+        placePixelText(telegraph.indicator, telegraph.npcSprite.x, telegraph.npcSprite.y - 50 - Math.max(0, (telegraph.npcSprite.displayHeight || 80) - 80) / 2);
       }
       if (telegraph.dangerCircle) {
         telegraph.dangerCircle.setPosition(

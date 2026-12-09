@@ -270,6 +270,26 @@
     "imported": "2026-12-03",
     "sit_from": "5fbc5b17-5462-47bb-8f29-e1070926d79f"
   },
+  "dagon": {
+    "character_id": "db98ddde-0870-4d77-875b-0a822785b5c4",
+    "name": "Dagon, lovecraftian deep one, fish man. ",
+    "size": {
+      "width": 128,
+      "height": 128
+    },
+    "imported": "2026-12-09",
+    "anim_map": {
+      "attack-left": "cross-punch",
+      "custom-flinching back from a heavy bl": "taking-punch",
+      "idle-long": "breathing-idle",
+      "jump-attack": "lead-jab",
+      "walk-6-frames": "walk"
+    },
+    "anim_alias": {
+      "falling-back-death": "taking-punch"
+    },
+    "canvas": "auto"
+  },
   "dani_okonkwo": {
     "character_id": "767f499f-074f-4067-bdb4-6f2b84789e48",
     "name": "Make portrait for Dani Okonkwo\nA lean British-Nige...",

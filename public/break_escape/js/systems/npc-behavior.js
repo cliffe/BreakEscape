@@ -21,7 +21,7 @@
  * @module npc-behavior
  */
 
-import { TILE_SIZE } from '../utils/constants.js';
+import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, spritePaddingBottom } from '../utils/constants.js';
 import { NPCPathfindingManager } from './npc-pathfinding.js';
 import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { parseHostileConfig } from './hostile-config.js';
@@ -3470,7 +3470,10 @@ export class NPCBehavior {
         if (!this.sprite || !this.sprite.body) return;
 
         // Calculate depth based on bottom Y position (same as player)
-        const spriteBottomY = this.sprite.y + (this.sprite.displayHeight / 2);
+        // A large atlas (dagon) has a deeper empty strip under its feet: take that off, so the depth
+        // line sits the same distance below the feet as for an 80px sprite (extra is 0 for those).
+        const extraPadding = Math.max(0, spritePaddingBottom(this.sprite) - SPRITE_PADDING_BOTTOM_ATLAS);
+        const spriteBottomY = this.sprite.y + (this.sprite.displayHeight / 2) - extraPadding;
         const depth = spriteBottomY + 0.5; // World Y + sprite layer offset
 
         // Always update depth - no caching

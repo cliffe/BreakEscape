@@ -848,7 +848,7 @@ export class PlayerCombat {
 
     // Damage numbers
     if (npcSprite && window.damageNumbers) {
-      window.damageNumbers.show(npcSprite.x, npcSprite.y - 30, damage, 'damage');
+      window.damageNumbers.show(npcSprite.x, npcSprite.y - 30 - Math.max(0, (npcSprite.displayHeight || 80) - 80) / 2, damage, 'damage');
     }
 
     // Knockback (only if NPC is not KO, nor armoured in its windup)
@@ -876,7 +876,7 @@ export class PlayerCombat {
   showBlockedHit(sprite, damage) {
     if (window.soundManager) window.soundManager.play('hit_impact', { volume: 0.3 });
     if (sprite && window.spriteEffects) window.spriteEffects.flashTint(sprite, 0xbbbbbb, 120);
-    if (sprite && window.damageNumbers) window.damageNumbers.show(sprite.x, sprite.y - 30, damage, 'blocked');
+    if (sprite && window.damageNumbers) window.damageNumbers.show(sprite.x, sprite.y - 30 - Math.max(0, (sprite.displayHeight || 80) - 80) / 2, damage, 'blocked');
     if (window.screenEffects) window.screenEffects.shake?.(1, 80);
   }
 

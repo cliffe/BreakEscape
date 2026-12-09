@@ -2028,6 +2028,40 @@ def clear_white_backgrounds(root, threshold=WHITE_BG_THRESHOLD):
     return frames, pixels
 
 
+def parse_name_pairs(values, stored=None, what="--anim-map"):
+    """NAME=ENGINE pairs (repeatable) merged over the manifest's stored ones; `NAME=` removes one."""
+    pairs = dict(stored or {})
+    for v in values or []:
+        name, sep, target = v.partition("=")
+        name, target = name.strip(), target.strip()
+        if not sep or not name:
+            sys.exit(f"{what} takes NAME=ENGINE_NAME (or NAME= to remove it), got '{v}'")
+        if target:
+            pairs[name] = target
+        else:
+            pairs.pop(name, None)
+    return pairs
+
+
+def apply_anim_map(root, anim_map):
+    """Rename export animation folders to the engine's names (a big creature's 'idle-long' is
+    the engine's breathing-idle). Idempotent: a folder already renamed is skipped, so the
+    cached export can be reconverted offline. Returns the renames made."""
+    anim_root = Path(root) / "animations"
+    done = {}
+    for name, engine in sorted((anim_map or {}).items()):
+        src, dest = anim_root / name, anim_root / engine
+        if not src.is_dir() or src == dest:
+            continue
+        if dest.exists():
+            sys.exit(f"cannot map animation '{name}' to '{engine}': that folder already exists")
+        src.rename(dest)
+        done[name] = engine
+    if done:
+        print(f"renamed animation folders to engine names: {done}")
+    return done
+
+
 def stored_import_key(args, manifest):
     """The manifest key whose stored settings (idle_from, sit_from, poses, white_threshold) a
     re-import keeps: the target when it is a key, else --key when that entry is the same
@@ -2051,9 +2085,15 @@ def apply_stored_import_settings(args, manifest):
         args.poses = parse_pose_from(getattr(args, "pose_from", None), entry.get("poses"))
         args.white_threshold = getattr(args, "white_threshold", None) or entry.get("white_threshold")
         args.white_bg = bool(entry.get("white_bg"))
+        args.anim_map = parse_name_pairs(getattr(args, "anim_map", None), entry.get("anim_map"))
+        args.anim_alias = parse_name_pairs(getattr(args, "anim_alias", None), entry.get("anim_alias"), "--anim-alias")
+        args.canvas = getattr(args, "canvas", None) or entry.get("canvas")
         args.target = entry["character_id"]
     if getattr(args, "poses", None) is None:
         args.poses = parse_pose_from(getattr(args, "pose_from", None))
+    if stored is None:
+        args.anim_map = parse_name_pairs(getattr(args, "anim_map", None))
+        args.anim_alias = parse_name_pairs(getattr(args, "anim_alias", None), None, "--anim-alias")
 
 
 def cmd_import(args):
@@ -2104,6 +2144,7 @@ def cmd_import(args):
         check_drift()
         root = export_root_for(key)
         drop_unlisted_poses(root, getattr(args, "poses", None))
+        apply_anim_map(root, getattr(args, "anim_map", None))
         if clear_white_wanted(args):
             clear_white_backgrounds(root, args.white_threshold or WHITE_BG_THRESHOLD)
         apply_overrides(key, root)
@@ -2126,6 +2167,7 @@ def cmd_import(args):
     root = state_folder(export_dir, cid)
     (export_dir / ".state_folder").write_text(root.name)  # read by the converter and `qa`
     canonicalise_animation_folders(root, character, api)
+    apply_anim_map(root, getattr(args, "anim_map", None))
     if idle_char:
         take_idle_from_state(root, state_folder(export_dir, idle_cid, idle_char, api), idle_char, api)
     if getattr(args, "sit_from", None):
@@ -2256,7 +2298,7 @@ def drop_unlisted_poses(root, poses):
 
 
 def convert_and_record(args, key, cid, character, export_dir):
-    from convert_pixellab_to_spritesheet import process_character
+    from convert_pixellab_to_spritesheet import process_character, canvas_setting
     assets = Path(args.assets_dir)
     for suffix in (".png", ".json", "_headshot.png"):
         existing = assets / f"{key}{suffix}"
@@ -2266,14 +2308,19 @@ def convert_and_record(args, key, cid, character, export_dir):
             keep = DEFAULT_WORKDIR / "_export" / "replaced" / f"{datetime.now():%Y%m%d-%H%M%S}-{existing.name}"
             keep.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(existing, keep)
-    if not process_character(export_dir, assets, key=key):
+    # A big non-humanoid character: canvas "auto" (cell = largest frame, native size) and the
+    # animation aliases (e.g. falling-back-death -> taking-punch) are kept in the manifest.
+    entry = {"canvas": getattr(args, "canvas", None),
+             "anim_alias": getattr(args, "anim_alias", None) or {}}
+    if not process_character(export_dir, assets, key=key, canvas=canvas_setting(entry),
+                             anim_alias=entry["anim_alias"] or None):
         sys.exit("conversion failed")
 
     manifest = json.loads(IMPORT_MANIFEST.read_text()) if IMPORT_MANIFEST.exists() else {}
     # Fields this function owns are rebuilt from args; anything else recorded by hand or
     # by another tool (e.g. "copied_from") is carried over, not dropped.
     owned = {"character_id", "name", "size", "imported", "idle_from", "sit_from", "poses",
-             "white_bg", "white_threshold"}
+             "white_bg", "white_threshold", "anim_map", "anim_alias", "canvas"}
     kept = {f: v for f, v in manifest.get(key, {}).items() if f not in owned}
     manifest[key] = {"character_id": cid, "name": character["name"],
                      "size": character.get("size"),
@@ -2288,6 +2335,12 @@ def convert_and_record(args, key, cid, character, export_dir):
         manifest[key]["white_bg"] = True
     if getattr(args, "white_threshold", None):
         manifest[key]["white_threshold"] = args.white_threshold
+    if getattr(args, "anim_map", None):
+        manifest[key]["anim_map"] = dict(sorted(args.anim_map.items()))
+    if getattr(args, "anim_alias", None):
+        manifest[key]["anim_alias"] = dict(sorted(args.anim_alias.items()))
+    if getattr(args, "canvas", None):
+        manifest[key]["canvas"] = args.canvas
     manifest[key].update(kept)
     IMPORT_MANIFEST.write_text(json.dumps(dict(sorted(manifest.items())), indent=2) + "\n")
     print(f"recorded {key} -> {cid} in {IMPORT_MANIFEST.relative_to(REPO)}")
@@ -2616,6 +2669,18 @@ def main():
                    "'pose_<NAME>' frames (NAME is drink, use or phone) shown by systems/npc-poses.js "
                    "during office-life uses; flood-filled like every frame, remembered in the manifest "
                    "(a new value for one name replaces only that name; NAME= with no state removes it)")
+    p.add_argument("--anim-map", action="append", metavar="NAME=ENGINE",
+                   help="repeatable: rename an export animation folder to the engine's name, e.g. "
+                   "idle-long=breathing-idle, attack-left=cross-punch; remembered in the manifest "
+                   "(NAME= removes one)")
+    p.add_argument("--anim-alias", action="append", metavar="ENGINE=SOURCE",
+                   help="repeatable: play SOURCE's frames under the engine name ENGINE as well, with no "
+                   "extra pixels on the sheet, e.g. falling-back-death=taking-punch for a character "
+                   "with no death animation; remembered in the manifest (ENGINE= removes one)")
+    p.add_argument("--canvas", choices=["auto"],
+                   help="auto: keep every frame at native size on one cell as large as the biggest frame "
+                   "(a big non-humanoid character); the atlas meta records frameSize and feetY. "
+                   "Remembered in the manifest. Without it frames are padded onto 80x80")
     p.set_defaults(func=cmd_import)
 
     p.add_argument("--offline", action="store_true", help="reconvert the last download (after `fix`) without downloading")

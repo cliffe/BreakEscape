@@ -7,8 +7,8 @@
  * @module npc-sprites
  */
 
-import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY } from '../utils/constants.js';
-import { directionFromAnimKey, koPoseAnimKey, KO_ORIGIN_SHIFT } from './npc-direction.js';
+import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, atlasBodyMetrics, spritePaddingBottom } from '../utils/constants.js';
+import { directionFromAnimKey, koPoseAnimKey, koOriginShiftFor } from './npc-direction.js';
 import { applySpriteStyle } from './npc-sprite-style.js';
 
 /**
@@ -106,9 +106,13 @@ export function createNPCSprite(scene, npc, roomData) {
                 sprite.body.setOffset(0, 0);
             }
         } else if (isAtlas) {
-            // 80x80 sprite - collision box at feet
-            sprite.body.setSize(20, 10); // Slightly wider for better collision
-            sprite.body.setOffset(30, 66); // Center horizontally (80-20)/2=30, feet at bottom 80-14=66
+            // Collision box at the feet. An 80x80 atlas gets 20x10 at (30, 66); a larger one
+            // (atlas meta frameSize/feetY, e.g. dagon at 176x176) a 40x14 body on its feet row.
+            const m = atlasMetricsFor(texture, initialFrame);
+            sprite.body.setSize(m.bodyW, m.bodyH);
+            sprite.body.setOffset(m.offsetX, m.offsetY);
+            sprite._paddingBottom = m.paddingBottom; // depth sorting (spritePaddingBottom)
+            if (m.koDrop !== 40) sprite._koDropPx = m.koDrop;
         } else {
             // 64x64 sprite - legacy collision box
             sprite.body.setSize(18, 10);
@@ -217,7 +221,7 @@ export function createNPCSprite(scene, npc, roomData) {
                     sprite.anims.setProgress(1); // Jump to final frame
                 }
                 // Lie where the live animation leaves the body (npc-hostile.js lowers it)
-                sprite.setOrigin(sprite.originX, sprite.originY - KO_ORIGIN_SHIFT);
+                sprite.setOrigin(sprite.originX, sprite.originY - koOriginShiftFor(sprite));
                 console.log(`💀 NPC ${npc.id} rendered with death animation final frame`);
             } else {
                 // No death animation - just hide the sprite
@@ -623,6 +627,19 @@ export function setupNPCAnimations(scene, sprite, spriteSheet, config, npcId) {
 }
 
 /**
+ * Body, offset, depth padding and KO drop for an atlas texture, from its frame size and the
+ * atlas JSON meta (feetY, koDrop; Phaser keeps the JSON's meta on texture.customData.meta).
+ * An atlas with no such meta (every 80x80 one) gets the stock numbers.
+ */
+export function atlasMetricsFor(texture, frameName) {
+    const frame = texture?.get?.(frameName);
+    const w = frame?.realWidth ?? frame?.width, h = frame?.realHeight ?? frame?.height;
+    const meta = texture?.customData?.meta || {};
+    const size = meta.frameSize || {};
+    return atlasBodyMetrics(size.w || w, size.h || h, meta.feetY, meta.koDrop);
+}
+
+/**
  * Update NPC sprite depth based on Y position
  * 
  * Uses same system as player (feetY + 0.5) to ensure correct
@@ -637,7 +654,7 @@ export function updateNPCDepth(sprite) {
     // Atlas sprites (80x80) have 16px padding at bottom, legacy sprites (64x64) have minimal padding
     // Use actual sprite.y so depth follows visual position (including during death animations)
     const spriteCenterToBottom = sprite.displayHeight / 2;
-    const paddingOffset = sprite.isAtlas ? SPRITE_PADDING_BOTTOM_ATLAS : SPRITE_PADDING_BOTTOM_LEGACY;
+    const paddingOffset = spritePaddingBottom(sprite);
     const spriteBottomY = sprite.y + spriteCenterToBottom - paddingOffset;
     
     // Set depth using standard formula

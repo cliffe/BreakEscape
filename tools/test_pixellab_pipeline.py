@@ -608,3 +608,71 @@ class OverridePlacementTest(unittest.TestCase):
                 pixellab_pipeline.apply_overrides("k", root)
             self.assertEqual(dest.with_name(dest.name + ".orig").read_bytes(), orig_bytes)
             self.assertNotEqual(dest.read_bytes(), orig_bytes)
+
+
+class BigCharacterImportTest(unittest.TestCase):
+    """Large non-humanoid characters (Dagon): canvas "auto", animation name map and aliases."""
+
+    def test_canvas_setting_defaults_to_80(self):
+        from convert_pixellab_to_spritesheet import canvas_setting, AUTO_CANVAS
+        self.assertEqual(canvas_setting(None), 80)
+        self.assertEqual(canvas_setting({}), 80)
+        self.assertEqual(canvas_setting({"canvas": "auto"}), AUTO_CANVAS)
+
+    def test_auto_layout_one_cell_with_one_feet_row(self):
+        from convert_pixellab_to_spritesheet import auto_layout
+        # (x0, y0, x1, y1) boxes: base 128px frames with feet at row 100, a 176px frame with
+        # feet at row 150 and a 152px frame with feet at row 120.
+        samples = {(128, 128): [(10, 10, 100, 100)] * 5,
+                   (176, 176): [(10, 10, 100, 150)],
+                   (152, 152): [(10, 10, 100, 120)]}
+        offsets, cell, feet_y = auto_layout(samples, {})
+        self.assertEqual(cell, 176)
+        self.assertEqual(offsets[(128, 128)], (24, 24))
+        self.assertEqual(feet_y, 124)
+        for size, (ox, oy) in offsets.items():
+            self.assertEqual(ox, (cell - size[0]) // 2)
+            self.assertTrue(0 <= oy <= cell - size[1])
+        # the 176px frame cannot move down any further than 0, so it is clamped, never cropped
+        self.assertEqual(offsets[(176, 176)][1], 0)
+        # the 152px frame's feet land on the shared row
+        self.assertEqual(offsets[(152, 152)][1] + 120, feet_y)
+
+    def test_80px_path_is_not_auto(self):
+        from convert_pixellab_to_spritesheet import frame_offsets
+        import inspect
+        self.assertIn("info", inspect.signature(frame_offsets).parameters)
+
+    def test_parse_name_pairs_merges_and_removes(self):
+        from pixellab_pipeline import parse_name_pairs
+        stored = {"idle-long": "breathing-idle", "walk-6-frames": "walk"}
+        self.assertEqual(parse_name_pairs(None, stored), stored)
+        out = parse_name_pairs(["attack-left=cross-punch", "walk-6-frames="], stored)
+        self.assertEqual(out, {"idle-long": "breathing-idle", "attack-left": "cross-punch"})
+        self.assertEqual(stored["walk-6-frames"], "walk")  # input not mutated
+        with self.assertRaises(SystemExit):
+            parse_name_pairs(["nonsense"], None)
+
+    def test_apply_anim_map_renames_once_and_refuses_clashes(self):
+        from pixellab_pipeline import apply_anim_map
+        with tempfile.TemporaryDirectory() as d:
+            anims = Path(d) / "animations"
+            (anims / "idle-long").mkdir(parents=True)
+            self.assertEqual(apply_anim_map(d, {"idle-long": "breathing-idle"}), {"idle-long": "breathing-idle"})
+            self.assertTrue((anims / "breathing-idle").is_dir())
+            self.assertEqual(apply_anim_map(d, {"idle-long": "breathing-idle"}), {})  # idempotent
+            (anims / "idle-long").mkdir()
+            with self.assertRaises(SystemExit):
+                apply_anim_map(d, {"idle-long": "breathing-idle"})
+
+    def test_stored_settings_fill_the_map_alias_and_canvas(self):
+        manifest = {"dagon": {"character_id": "abc", "canvas": "auto",
+                              "anim_map": {"idle-long": "breathing-idle"},
+                              "anim_alias": {"falling-back-death": "taking-punch"}}}
+        args = argparse.Namespace(target="dagon", key=None, idle_from=None, sit_from=None,
+                                  pose_from=None, white_threshold=None, white_bg=False,
+                                  keep_white=False, anim_map=None, anim_alias=None, canvas=None)
+        apply_stored_import_settings(args, manifest)
+        self.assertEqual(args.anim_map, {"idle-long": "breathing-idle"})
+        self.assertEqual(args.anim_alias, {"falling-back-death": "taking-punch"})
+        self.assertEqual(args.canvas, "auto")
