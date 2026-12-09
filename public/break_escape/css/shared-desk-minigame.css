@@ -97,7 +97,7 @@
 }
 .shd-opt:hover, .shd-opt:focus-visible { border-color: var(--shd-accent); outline: none; }
 .shd-opt.shd-chosen { border-color: var(--shd-accent); background: var(--shd-surface); }
-.shd-stripwrap { display: flex; flex-direction: column; gap: 4px; padding: 4px 8px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
+.shd-stripwrap { display: flex; flex-direction: column; gap: 4px; padding: 4px; border: 2px solid var(--shd-line); background: var(--shd-surface); }
 /* one short row of day chips (R1209 M1): the dock stays low so the call card's answers are not under it */
 .shd-strip { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .shd-tilecell { flex: 1 1 52px; min-width: 52px; max-width: 100%; }
@@ -109,7 +109,7 @@
     gap: 0;
     width: 100%;
     min-height: 44px;
-    padding: 0 3px;
+    padding: 0 2px;
     border: 2px solid var(--shd-line);
     background: var(--shd-raised);
     color: var(--shd-ink);
