@@ -156,6 +156,21 @@ test('DL20/DL24: a carried casebook (start item) is a board; allowSubmit true on
   expectOnly(r[3], 20, "case-file item 'b_casebook' is a deduction board but the scenario has no social.deduction");
 });
 
+test('DL20/DL24: a board an NPC holds (itemsHeld) counts as a carried board too', { skip }, () => {
+  const held = (md) => (j) => {
+    j.rooms.b_office.objects = j.rooms.b_office.objects.filter((o) => o.id !== 'b_board');
+    j.rooms.b_office.npcs.find((n) => n.id === 'ded_b_okoro').itemsHeld = [{ type: 'case-file', id: 'b_held_casebook', name: 'Casebook', takeable: true, minigameData: { mode: 'deduction', ...md } }];
+  };
+  const r = lintAll([
+    { json: mut(held({})) },
+    { json: mut(held({ allowSubmit: true })) },
+    { json: mut((j) => { held({})(j); delete j.social.deduction; }) },
+  ]);
+  assert.deepEqual(r[0].filter((s) => /DL20|DL24/.test(s)), [], 'a held casebook with no allowSubmit is clean');
+  assert.ok(r[1].some((s) => s.includes('DL24') && s.includes("'b_held_casebook'")), 'allowSubmit on a held board is DL24');
+  assert.ok(r[2].some((s) => s.includes('DL20') && s.includes("'b_held_casebook'")), 'a held board with no social.deduction is DL20');
+});
+
 // ---- DL1 to DL4 ---------------------------------------------------------------------------------------------
 
 test('DL1: shape, suspects and names', { skip }, () => {

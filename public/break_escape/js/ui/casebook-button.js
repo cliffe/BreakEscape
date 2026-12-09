@@ -30,6 +30,7 @@ function labelFor(count) {
 }
 
 export function startCasebookButton(doc = document, w = window) {
+    if (w.__casebookButtonStarted) return w.__casebookButtonStarted;
     let btn = null;
     let badge = null;
     let scheduled = false;
@@ -54,6 +55,9 @@ export function startCasebookButton(doc = document, w = window) {
             const held = heldCasebook(w);
             if (held) w.handleObjectInteraction?.(held);
         };
+        // A pointer click must not leave focus here: the minigame manager hands focus back to the opener on
+        // close, and a focused button would turn the next Space or Enter (the jump key) into a reopen.
+        el.addEventListener('mousedown', (e) => e.preventDefault());
         el.addEventListener('click', open);
         el.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(e); }
@@ -98,5 +102,6 @@ export function startCasebookButton(doc = document, w = window) {
     }
     refresh();
     try { w.deductionRuntime?.loadSettled?.().then(refresh, () => {}); } catch (e) { /* the next event refreshes */ }
-    return { refresh, schedule };
+    w.__casebookButtonStarted = { refresh, schedule };
+    return w.__casebookButtonStarted;
 }

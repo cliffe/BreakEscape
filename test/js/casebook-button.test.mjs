@@ -143,3 +143,29 @@ test('a missing anchor is not an error; a later refresh mounts the button', asyn
     assert.ok(btn(d));
     assert.equal(heldCasebook(w), CASEBOOK);
 });
+
+test('a pointer press does not take focus, so Space after the board closes does not reopen it (M1)', () => {
+    const { d, w, state } = setup({ count: 1 });
+    startCasebookButton(d, w);
+    const down = new w.MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    btn(d).dispatchEvent(down);
+    assert.equal(down.defaultPrevented, true, 'mousedown default (focus) is prevented');
+    btn(d).click();
+    assert.equal(state.opened.length, 1);
+    // The board closes and the manager restores focus to document.activeElement (nothing here): a Space on the body opens nothing.
+    d.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    d.body.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    assert.notEqual(d.activeElement, btn(d));
+    assert.equal(state.opened.length, 1, 'no reopen');
+    // Keyboard use still works once the button is focused on purpose.
+    btn(d).dispatchEvent(new w.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+    assert.equal(state.opened.length, 2);
+});
+
+test('started twice: one button, the same handle (m2)', () => {
+    const { d, w } = setup({ count: 1 });
+    const a = startCasebookButton(d, w);
+    const b = startCasebookButton(d, w);
+    assert.equal(a, b);
+    assert.equal(d.querySelectorAll('#hud-casebook-button').length, 1);
+});
