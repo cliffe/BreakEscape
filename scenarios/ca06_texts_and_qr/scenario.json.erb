@@ -1355,6 +1355,17 @@
               "askCueUntil": "kit_ca06_notice_choice",
               "askCueMs": 45000,
               "askCueQuiet": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca06_asked",
+              "condition": "value === true && globalVars.kit_ca06_asked === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && !globalVars.kit_ca06_done && globalVars.kit_ca06_debriefed !== true",
+              "onceOnly": true,
+              "delayMs": 56666,
+              "askCue": true,
+              "fireDuringMinigame": true,
+              "whenInView": true,
+              "askCueUntil": "kit_ca06_notice_choice",
+              "askCueMs": 28334
             }
           ]
         }

@@ -38,7 +38,8 @@
    {"k": "chg_ca06_done", "h": "8a03ea33"},
    {"k": "chg_ca06_there_knot_ca06_notice~rearm", "h": "a40e1468"},
    {"k": "chg_ca06_there_sets_ca06_asked~rearm", "h": "c6b62f05"},
-   {"k": "chg_ca06_there_sets_ca06_asked~rearm_cue", "h": "a9667d56"}
+   {"k": "chg_ca06_there_sets_ca06_asked~rearm_cue", "h": "a9667d56"},
+   {"k": "chg_ca06_there_sets_ca06_asked~reminder", "h": "ffcde6d5"}
   ]
  }
 }

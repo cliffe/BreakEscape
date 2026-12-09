@@ -78,6 +78,17 @@ export function askPerceivable(facts) {
     return facts.onCamera === true || (!!facts.npcRoom && facts.npcRoom === facts.playerRoom);
 }
 
+/**
+ * Pure: is the colleague in the player's view or room, ignoring an open panel or minigame? The second ask
+ * cue uses this: it must still show over a PC popup (the slow reader it is for), but not when the colleague
+ * is in another room. No facts counts as in view.
+ */
+export function askInView(facts) {
+    if (!facts) return true;
+    if (!facts.hasSprite) return false;
+    return facts.onCamera === true || (!!facts.npcRoom && facts.npcRoom === facts.playerRoom);
+}
+
 /** Pure: the toast text for a colleague's ask. */
 export function askToastText(name) {
     const n = (typeof name === 'string' && name.trim()) || 'Someone';
@@ -98,6 +109,13 @@ export class AskCue {
         try { facts = win().npcWorldBubbles?.viewFacts?.(npcId) || null; } catch (e) { facts = null; }
         if (!facts) return !win().MinigameFramework?.currentMinigame;
         return askPerceivable(facts);
+    }
+
+    /** Is the colleague in view (on camera or in the player's room), whatever panel is open? */
+    inView(npcId) {
+        let facts = null;
+        try { facts = win().npcWorldBubbles?.viewFacts?.(npcId) || null; } catch (e) { facts = null; }
+        return askInView(facts);
     }
 
     /**
