@@ -16,6 +16,7 @@ globalThis.window = {};
 const configUrl = dataUrl(readFileSync(join(js, 'config/combat-config.js'), 'utf8'));
 const src = readFileSync(join(js, 'systems/player-combat.js'), 'utf8')
     .split("'../config/combat-config.js'").join(`'${configUrl}'`)
+    .split("'../utils/constants.js'").join(`'${dataUrl('export const overheadLift = () => 0;')}'`)
     .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {} export function punchKnockbackFor() { return null; }')}'`)
     .split("'./fight-styles.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/fight-styles.js'), 'utf8'))}'`)
     .split("'./interaction-walls.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/interaction-walls.js'), 'utf8'))}'`);

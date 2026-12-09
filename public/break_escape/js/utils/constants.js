@@ -91,6 +91,16 @@ export function atlasBodyMetrics(frameW = SPRITE_SIZE_ATLAS, frameH = SPRITE_SIZ
     };
 }
 
+/**
+ * How far an overhead marker (talk icon, health bar, influence pips, damage number, "!") sits
+ * higher for a sprite taller than the stock 80px cell: half the extra height, because the
+ * sprite's origin is its centre. 0 for every 80px (and legacy 64px) sprite, so the stock
+ * offsets (-40 bars, -38 icons, -30 numbers) are unchanged for the existing cast.
+ */
+export function overheadLift(sprite) {
+    return Math.max(0, (sprite?.displayHeight || SPRITE_SIZE_ATLAS) - SPRITE_SIZE_ATLAS) / 2;
+}
+
 /** Bottom padding of a sprite's frame for depth sorting: its atlas metrics, else the stock value. */
 export function spritePaddingBottom(sprite) {
     if (Number.isFinite(sprite?._paddingBottom)) return sprite._paddingBottom;

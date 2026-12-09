@@ -281,6 +281,17 @@
     "anim_map": {
       "v3:idle breathing": "breathing-idle"
     },
+    "anim_crop": {
+      "breathing-idle": {
+        "cell": 128,
+        "shift": {
+          "west": [
+            6,
+            0
+          ]
+        }
+      }
+    },
     "canvas": "auto"
   },
   "dani_okonkwo": {

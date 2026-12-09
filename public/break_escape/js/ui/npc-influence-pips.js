@@ -11,7 +11,7 @@
 // beside that class, so the pip follows the sprite every frame.
 
 import { COMBAT_CONFIG } from '../config/combat-config.js';
-import { overlayDepth } from '../utils/constants.js';
+import { overlayDepth, overheadLift } from '../utils/constants.js';
 import { healthBarColours } from './theme-colours.js';
 import { readBarConfig } from './influence-bar.js';
 import { resolveInfluenceDisplay } from '../systems/social-influence.js';
@@ -126,7 +126,7 @@ export class NPCInfluencePips {
             }
             pip.sprite = sprite;
             pip.plan = plan;
-            pip.graphics.setPosition?.(Math.round(sprite.x), Math.round(sprite.y + offset));
+            pip.graphics.setPosition?.(Math.round(sprite.x), Math.round(sprite.y + offset - overheadLift(sprite)));
             if (pip.drawn !== plan.value) {
                 pip.drawn = plan.value;
                 NPCInfluencePips.drawGauge(pip.graphics, plan, this.colours);

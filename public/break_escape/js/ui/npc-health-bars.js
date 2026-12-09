@@ -4,7 +4,7 @@
  */
 
 import { COMBAT_CONFIG } from '../config/combat-config.js';
-import { overlayDepth } from '../utils/constants.js';
+import { overlayDepth, overheadLift } from '../utils/constants.js';
 import { CombatEvents } from '../events/combat-events.js';
 import { healthBarColours } from './theme-colours.js';
 
@@ -82,7 +82,7 @@ export class NPCHealthBars {
     // One pixel-art gauge in game pixels, drawn around (0, 0) and moved with the NPC
     const graphics = this.scene.add.graphics();
     graphics.setDepth(overlayDepth(850));
-    graphics.setPosition(Math.round(npcSprite.x), Math.round(npcSprite.y + offsetY));
+    graphics.setPosition(Math.round(npcSprite.x), Math.round(npcSprite.y + offsetY - overheadLift(npcSprite)));
     // A hidden NPC (initiallyHidden, hidden by a mapping) shows no bar (m10 R3 G2)
     graphics.setVisible(npcSprite.visible !== false);
 
@@ -209,7 +209,7 @@ export class NPCHealthBars {
       // Follow the NPC, on whole game pixels so the gauge stays crisp
       healthBar.graphics.setPosition(
         Math.round(healthBar.npcSprite.x),
-        Math.round(healthBar.npcSprite.y + offsetY)
+        Math.round(healthBar.npcSprite.y + offsetY - overheadLift(healthBar.npcSprite))
       );
       // Follow the NPC's visibility too: an initiallyHidden hostile's bar drew over the
       // room while the NPC itself was hidden, giving the ambush away (m10 R3 G2)
