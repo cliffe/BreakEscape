@@ -4094,6 +4094,39 @@
     "sam"
    ]
   },
+  "test_npc_tap_reach": {
+   "hostile": {
+    "hostile_guard": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 8,
+     "chaseRange": 4,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000
+    }
+   },
+   "defaultNpcs": [
+    "control_guard",
+    "counter_sarah",
+    "nook_woman",
+    "open_office",
+    "open_ruth",
+    "open_tomasz",
+    "seat_fairbairn",
+    "seat_hacker",
+    "tall_dagon"
+   ]
+  },
   "test_npc_thoughts_off": {
    "hostile": {},
    "defaultNpcs": [
