@@ -163,8 +163,16 @@ test('(a, m2) opening the profile picker scrolls only .ded-body, with Done in vi
         const shellTop = bodyScrollTop(shell, 0);
         const rootTop = bodyScrollTop(scene.container.querySelector('.ded-root'), 0);
         sc.calls.length = 0;
-        click(lastCard(scene).querySelector('[data-control="mark-guilty"]'));
-        await tick(); await tick();
+        const focusCalls = [];
+        const origFocus = window.HTMLElement.prototype.focus;
+        window.HTMLElement.prototype.focus = function (o) { focusCalls.push({ el: this, o }); return origFocus.call(this, o); };
+        try {
+            click(lastCard(scene).querySelector('[data-control="mark-guilty"]'));
+            await tick(); await tick();
+        } finally { window.HTMLElement.prototype.focus = origFocus; }
+        const inPicker = focusCalls.filter((c) => lastCard(scene).querySelector('.ded-popover')?.contains(c.el));
+        assert.ok(inPicker.length >= 1, 'focus moved into the picker');
+        assert.ok(inPicker.every((c) => c.o && c.o.preventScroll === true), 'the focus call passes { preventScroll: true }, so the browser does not scroll the shell');
         assert.ok(lastCard(scene).querySelector('.ded-popover'), 'the picker is open on the last row');
         assert.equal(bst.get(), 120, 'the body scrolled by the picker\'s overhang (620 - 500) so its bottom, Done, is in view');
         assert.equal(shellTop.get(), 0, 'the minigame shell did not move');
@@ -226,8 +234,11 @@ test('(M1) a tile tap in the same card closes the in-flow picker, and the next p
     assert.equal(card(scene, 'okafor').querySelector('.ded-popover'), null, 'the picker closed on the tile tap');
     click(tile);
     await tick(); await tick();
-    // reopen and pick: the profile button is not replaced under the tap by a stale tile popover
-    pointerdown(card(scene, 'okafor').querySelector('[data-control="mark-guilty"]')); // closes the tile label (its own outside tap)
+    assert.ok(card(scene, 'okafor').querySelector('.ded-tilepop'), 'the tile label is open');
+    assert.equal(card(scene, 'okafor').querySelector('.ded-popover'), null, 'the tile tap\'s re-render did not bring the picker back');
+    assert.equal(scene._deduction.body._dedPop.suspect, null, 'the picker state was cleared, not just hidden');
+    // the tile label's own outside-tap rule: the first tap on the mark only dismisses the label (existing behaviour), then it reopens and picks
+    pointerdown(card(scene, 'okafor').querySelector('[data-control="mark-guilty"]'));
     click(card(scene, 'okafor').querySelector('[data-control="mark-guilty"]'));
     await tick(); await tick();
     const prof = card(scene, 'okafor').querySelector('.ded-popover [data-control^="profile-"]');
@@ -308,7 +319,8 @@ test('(m5) the cue watches the board content and follows it when only the conten
         scene._deduction.render();
         await tick();
         assert.ok(body.firstElementChild && watching.targets.has(body.firstElementChild), 'the new content is watched');
-        if (body.firstElementChild !== old) assert.ok(!watching.targets.has(old), 'the old one is released');
+        assert.notEqual(body.firstElementChild, old, 'a render builds a new content element');
+        assert.ok(!watching.targets.has(old), 'the old one is released');
     } finally { ro.restore(); }
 });
 
@@ -403,7 +415,9 @@ test('(b) the more-below cue shows while the board is not at the end, hides at t
     Object.defineProperty(body, 'clientHeight', { configurable: true, get: () => 400 });
     click(card(scene, 'okafor').querySelector('[data-control="mark-clear"]'));
     await tick(); await tick();
-    assert.equal(cue.hidden, false, 'updated after a render');
+    assert.ok(card(scene, 'okafor').querySelector('.ded-popover'), 'the clear reasons picker opened');
+    esc();
+    assert.equal(cue.hidden, false, 'updated after a render, once the picker is closed');
     // it is not a control and not read out
     assert.equal(cue.getAttribute('aria-hidden'), 'true');
     assert.ok(!cue.matches('button, a, [tabindex]'));
@@ -423,4 +437,95 @@ test('(b) the cue is pixel art: a crisp-edged chevron in a 2px border, no gradie
     assert.match(rule[1], /border: 2px solid/);
     assert.doesNotMatch(rule[1], /gradient|radius|shadow|font-family|blur/);
     assert.match(css, /\.ded-root \.ded-more-cue\[hidden\] \{ display: none; \}/);
+});
+
+test('(R2 m1) a picker that a render dropped (guilty, undecided) scrolls again when it reopens by the arrow keys', async () => {
+    const lay = stubLayout({ bodyRect: { top: 0, bottom: 400 }, popRect: { top: 100, bottom: 460 }, popH: 360 });
+    try {
+        const { social, globals } = pub(['a_okafor_pass', 'a_okafor_want']);
+        const { scene } = await open({ social, globals });
+        const body = scene.container.querySelector('.ded-body');
+        const bst = bodyScrollTop(body, 0);
+        click(card(scene, 'okafor').querySelector('[data-control="mark-guilty"]'));
+        await tick(); await tick();
+        assert.equal(bst.get(), 60, 'scrolled on open');
+        click(card(scene, 'okafor').querySelector('[data-control="mark-undecided"]'));
+        await tick(); await tick();
+        assert.equal(card(scene, 'okafor').querySelector('.ded-popover'), null, 'the picker is gone');
+        body.scrollTop = 0;
+        key(card(scene, 'okafor').querySelector('[data-control="mark-undecided"]'), 'ArrowRight');
+        await tick(); await tick();
+        assert.ok(card(scene, 'okafor').querySelector('.ded-popover'), 'the arrow key reopened the picker');
+        assert.equal(bst.get(), 60, 'it scrolled again, so Done is in view (same suspect, same height as before)');
+    } finally { lay.restore(); }
+});
+
+test('(R2 m2) a picker taller than the area that shrinks while its bottom is in view does not scroll Done back out', async () => {
+    const lay = stubLayout({ bodyRect: { top: 100, bottom: 500 }, popRect: { top: 150, bottom: 700 }, popH: 550 });
+    try {
+        const { social, globals } = pub(['a_okafor_pass', 'a_okafor_want']);
+        const { scene } = await open({ social, globals });
+        const body = scene.container.querySelector('.ded-body');
+        const bst = bodyScrollTop(body, 0);
+        click(lastCard(scene).querySelector('[data-control="mark-guilty"]'));
+        await tick(); await tick();
+        assert.equal(bst.get(), 200, 'bottom-aligned');
+        // after that scroll the box sits at 100 - 50 .. 500 (top above the area, bottom at the edge); a pick shrinks it a little
+        lay.state.popRect = { top: 60, bottom: 500 }; lay.state.popH = 440; // still taller than the 400 px area
+        click(lastCard(scene).querySelector('.ded-popover [data-control^="profile-"]'));
+        await tick(); await tick();
+        assert.equal(bst.get(), 200, 'left alone: Done stays in view');
+        // a box that fits and sits above the area still scrolls up to it
+        lay.state.popRect = { top: 40, bottom: 300 }; lay.state.popH = 260;
+        const { scrollBoxIntoView } = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-view.js')));
+        const box = lastCard(scene).querySelector('.ded-popover');
+        scrollBoxIntoView(body, box);
+        assert.equal(bst.get(), 140, 'a box that fits and sits above the area is scrolled up to (100 - 40 = 60)');
+    } finally { lay.restore(); }
+});
+
+test('(R2 m3) a key sheet left open is closed when the board widens, so the cue is not held off', async () => {
+    document.body.classList.add('hud-compact');
+    try {
+        const { social, globals } = pub(['a_okafor_pass']);
+        const { scene } = await open({ social, globals });
+        const body = scene.container.querySelector('.ded-body');
+        const cue = scene.container.querySelector('.ded-more-cue');
+        fakeScroll(body, { scrollHeight: 1000, clientHeight: 400, scrollTop: 0 });
+        assert.ok(body.querySelector('.ded-icons').classList.contains('ded-narrow'), 'the phone layout');
+        click(scene.container.querySelector('[data-control="key-sheet"]'));
+        await tick(); await tick();
+        const bar = () => scene.container.querySelector('[data-control="key-sheet"]');
+        assert.equal(bar().getAttribute('aria-expanded'), 'true', 'the key sheet is open');
+        assert.equal(cue.hidden, true, 'the cue is under the sheet');
+        // the board widens (the compact class goes): the refit closes the sheet
+        document.body.classList.remove('hud-compact');
+        await tick(); await tick();
+        assert.ok(!body.querySelector('.ded-icons').classList.contains('ded-narrow'), 'refit to the wide layout');
+        assert.equal(bar().getAttribute('aria-expanded'), 'false', 'the sheet is closed');
+        assert.equal(cue.hidden, false, 'the cue is back');
+        assert.equal(scene._deduction._icon.keyOpen, false, 'and the state says so');
+    } finally { document.body.classList.remove('hud-compact'); }
+});
+
+test('(R2 extra) the cue hides while a verdict picker is open, and comes back when it closes', async () => {
+    const { social, globals } = pub(['a_okafor_pass', 'a_okafor_want']);
+    const { scene } = await open({ social, globals });
+    const body = scene.container.querySelector('.ded-body');
+    const cue = scene.container.querySelector('.ded-more-cue');
+    fakeScroll(body, { scrollHeight: 1000, clientHeight: 400, scrollTop: 0 });
+    body.dispatchEvent(new window.Event('scroll'));
+    assert.equal(cue.hidden, false, 'shown with more below');
+    click(card(scene, 'okafor').querySelector('[data-control="mark-guilty"]'));
+    await tick(); await tick();
+    assert.ok(card(scene, 'okafor').querySelector('.ded-popover'));
+    assert.equal(cue.hidden, true, 'hidden while the picker is open');
+    click(card(scene, 'okafor').querySelector('[data-control="popover-done"]'));
+    assert.equal(card(scene, 'okafor').querySelector('.ded-popover'), null);
+    assert.equal(cue.hidden, false, 'back after Done');
+    click(card(scene, 'okafor').querySelector('[data-control="mark-guilty"]'));
+    await tick(); await tick();
+    assert.equal(cue.hidden, true);
+    esc();
+    assert.equal(cue.hidden, false, 'back after Esc');
 });

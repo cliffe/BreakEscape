@@ -189,7 +189,8 @@ export function settlePopover(root) {
     const pop = popState(root);
     teardownPop(root);
     const box = pop.suspect ? root.querySelector(`.ded-popover[data-suspect="${pop.suspect}"]`) : null;
-    if (!box) { pop.suspect = null; return; }
+    // No picker now (a re-render dropped it): forget the last one too, so reopening it scrolls again.
+    if (!box) { pop.suspect = null; pop.lastSuspect = null; pop.lastH = null; return; }
     const row = box.parentNode;
     // On the icon board the picker is a row in the card's flow: nothing to flip or cap, the scroll area carries it.
     const inFlow = row.classList.contains('ded-card');
@@ -232,6 +233,7 @@ export function settlePopover(root) {
         box.remove();
         if (card) card.classList.remove('ded-card-pop');
         if (refocus && mark && mark.isConnected) mark.focus();
+        pingBody(root);
     };
     const onKey = (e) => {
         if (e.key !== 'Escape') return;
@@ -289,7 +291,13 @@ export function scrollBoxIntoView(body, box) {
     const br = body.getBoundingClientRect();
     const xr = box.getBoundingClientRect();
     if (xr.bottom > br.bottom) body.scrollTop += xr.bottom - br.bottom;
-    else if (xr.top < br.top) body.scrollTop -= br.top - xr.top;
+    else if (xr.top < br.top && xr.height <= br.height) body.scrollTop -= br.top - xr.top;
+}
+
+/** Tell the view the picker closed (it was hiding the more-below cue); a scroll event on the body refreshes the cue. */
+function pingBody(root) {
+    const view = root.ownerDocument && root.ownerDocument.defaultView;
+    if (view && view.Event) root.dispatchEvent(new view.Event('scroll'));
 }
 
 /** Close an open popover (the board's Esc reaches here first). True when one was open. */
@@ -305,6 +313,7 @@ export function closePopover(root) {
         box.remove();
         if (card) card.classList.remove('ded-card-pop');
         if (mark) mark.focus();
+        pingBody(root);
     }
     return true;
 }
@@ -953,8 +962,10 @@ export class DeductionBoard {
     updateMoreCue() {
         const b = this.body;
         if (!b || !this.moreCue) return;
-        // Not while a modal layer sits over the board: the final-call confirm, or the phone key sheet.
-        const covered = !!(this.scene.root && this.scene.root.querySelector('.ded-confirm-wrap, [data-control="key-sheet"][aria-expanded="true"]'));
+        // Not while a modal layer sits over the board (the final-call confirm, the phone key sheet) or the verdict picker is open
+        // (the cue would sit on the picker's lower edge, by Done).
+        const covered = !!(this.scene.root && this.scene.root.querySelector('.ded-confirm-wrap, [data-control="key-sheet"][aria-expanded="true"]'))
+            || !!b.querySelector('.ded-popover');
         this.moreCue.hidden = covered || !(b.scrollHeight - b.scrollTop - b.clientHeight > 2);
     }
 
