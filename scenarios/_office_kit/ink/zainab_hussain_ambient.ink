@@ -60,16 +60,19 @@ Zainab Hussain: This one says my parking permit needs renewing. Is it one of our
     ~ kit_ca06_notice_choice = "asked"
 }
 + [Check it with Facilities on the number you already have.]
+    { kit_ca06_notice_choice != "asked": -> ca06 }
     ~ kit_ca06_notice_choice = "check"
     Zainab Hussain: Good idea. I'll ring Facilities from my desk before I touch it.
     #exit_conversation
     -> DONE
 + [It's got the car park name on. Looks like ours. Go ahead.]
+    { kit_ca06_notice_choice != "asked": -> ca06 }
     ~ kit_ca06_notice_choice = "fine"
     Zainab Hussain: Lovely. I'll get it sorted now, then. #delivery: cheerful, breezy
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca06_notice_choice != "asked": -> ca06 }
     ~ kit_ca06_notice_choice = "silent"
     #exit_conversation
     -> DONE

@@ -35,16 +35,19 @@ Camila Ospina: Hi, I'm Camila, here for Yasmin Chaudhry. She said to come straig
     ~ kit_ca12_door_choice = "asked"
 }
 + [Reception's just through there. They'll sign you in.]
+    { kit_ca12_door_choice != "asked": -> ca12_door }
     ~ kit_ca12_door_choice = "reception"
     Camila Ospina: Oh, of course. I'll do that.
     #exit_conversation
     -> DONE
 + [Of course, go on through.]
+    { kit_ca12_door_choice != "asked": -> ca12_door }
     ~ kit_ca12_door_choice = "letin"
     Camila Ospina: Lovely, thanks. I'll find her myself.
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
+    { kit_ca12_door_choice != "asked": -> ca12_door }
     ~ kit_ca12_door_choice = "silent"
     Camila Ospina: Sorry, I'll try the desk.
     #exit_conversation
