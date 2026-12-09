@@ -279,7 +279,7 @@
 }
 .ded-root .ded-fits.just-fit { animation: ded-flash 700ms steps(3) 1; }
 
-/* ---- the Deduced stamp (plan 11.8): the board row's mark cell, and the debrief card (below, in the 699/700 split) ---- */
+/* ---- the Deduced stamp (plan 11.8): the board row's mark cell, and the debrief card (48 px; 96 px on a wide debrief, below) ---- */
 .ded-root .ded-icons .ded-deduced,
 .ded-root .ded-debrief .ded-deduced {
     display: inline-flex;
@@ -435,10 +435,12 @@
 }
 
 /* The Deduced stamp's debrief art at 2x (96 px) on wide screens; 1x (48 px) below, and never smaller than 1x. The debrief is not
-   a board, so this stays a viewport rule; the board's own phone layout is .ded-narrow, below. */
+   a board, so this stays a viewport rule; the board's own phone layout is .ded-narrow, below. The compact HUD keeps 1x at any width
+   (:where adds no specificity, so this later rule wins over the 2x one). */
 @media (min-width: 700px) {
     .ded-root .ded-debrief .ded-deduced-img { width: calc(var(--ded-art-px) * 2); height: calc(var(--ded-art-px) * 2); }
 }
+.ded-root:where(body.hud-compact *) .ded-debrief .ded-deduced-img { width: var(--ded-art-px); height: var(--ded-art-px); }
 
 /* ---- phone or narrow board (.ded-narrow: body.hud-compact, or the 1x columns measured not to fit): the key is a sticky bar of badges (tap opens the sheet); rows are cards ---- */
 .ded-root .ded-body:has(> .ded-icons.ded-narrow) { padding: 8px 16px 16px; }

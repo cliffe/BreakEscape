@@ -62,15 +62,14 @@ export function outcomeRow(word, good) {
     return h('p', { class: `ded-outcome ${good ? 'ded-good' : 'ded-bad'}` }, icon(good ? 'mark-tick' : 'mark-cross'), h('span', { class: 'ded-outcome-word', text: word }));
 }
 
-// The Deduced stamp's art (plan 11.8). Until the 48 px deduced.png lands (the A3 art batch) the mark-tick stands in,
-// drawn at 3x (48 px; 6x on a wide debrief) so the stamp already has its final size. Swap the one path to ship the art.
+// The Deduced stamp's art (plan 11.8): one ICON_PX square PNG, drawn at 1x (2x on a wide debrief, set in the stylesheet).
 export const DEDUCED_ART = '/break_escape/assets/icons/deduced.png';
 
 /** The Deduced stamp: one element for the board row and the debrief card. `first` flashes it once (the first show). */
 export function deducedStamp(S, profile, label, first) {
     const stamp = S.deducedStamp || 'Deduced';
     return h('span', { class: `ded-deduced${first ? ' just-deduced' : ''}`, 'data-control': 'deduced-stamp', 'data-profile': profile },
-        h('img', { class: 'ded-deduced-img', src: DEDUCED_ART, alt: '', 'aria-hidden': 'true', width: 48, height: 48 }),
+        h('img', { class: 'ded-deduced-img', src: DEDUCED_ART, alt: '', 'aria-hidden': 'true', width: ICON_PX, height: ICON_PX }),
         h('span', { class: 'ded-deduced-word', text: stamp }),
         h('span', { class: 'ded-sr ded-deduced-for', text: fillString(S.deducedFor, { stamp, 'profile label': label || '' }) }));
 }

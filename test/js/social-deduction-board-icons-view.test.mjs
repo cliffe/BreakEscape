@@ -601,6 +601,7 @@ test('one art size: icon-art.js is the source; the CSS variable, ICON_PX, ICON_A
     const nt = readFileSync(join(js, 'systems/notifications.js'), 'utf8');
     assert.match(view, /import \{ ICON_ART_PX \} from '\.\/icon-art\.js'/);
     assert.match(view, /export const ICON_PX = ICON_ART_PX;/, 'ICON_PX (the mark radio img attributes) is the source, not a copy');
+    assert.match(view, /class: 'ded-deduced-img', src: DEDUCED_ART, alt: '', 'aria-hidden': 'true', width: ICON_PX, height: ICON_PX \}/, 'the Deduced stamp img takes its size from ICON_PX, not a literal');
     assert.match(iv, /import \{ ICON_ART_PX \} from '\.\/icon-art\.js'/);
     assert.match(iv, /export \{ ICON_ART_PX \}/);
     assert.equal(Number(nt.match(/const ICON_ART_PX = (\d+)/)[1]), art, 'the toast mirror (notifications.js cannot import)');
@@ -944,7 +945,7 @@ test('Deduced view: the debrief card draws one stamp from the reveal slice, 48 p
     assert.ok(!stamps(scene)[0].classList.contains('just-deduced'));
 });
 
-test('Deduced view: the stylesheet scopes the stamp under .ded-root, pixelates, honours reduced motion, and splits 48 px / 96 px at 699/700', () => {
+test('Deduced view: the stylesheet scopes the stamp under .ded-root, pixelates, honours reduced motion, and draws 48 px, 96 px on a wide debrief, 48 px under the compact HUD', () => {
     const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
     assert.match(css, /\.ded-root \.ded-icons \.ded-deduced,\s*\.ded-root \.ded-debrief \.ded-deduced \{/);
     assert.match(css, /\.ded-root \.ded-debrief \.ded-deduced img \{ image-rendering: pixelated; \}/);
@@ -954,6 +955,9 @@ test('Deduced view: the stylesheet scopes the stamp under .ded-root, pixelates, 
     assert.match(reduced, /\.ded-root \.ded-debrief \.ded-deduced\.just-deduced/);
     assert.match(css, /\.ded-deduced-img,\s*\.ded-root \.ded-debrief \.ded-deduced-img \{ width: var\(--ded-art-px\); height: var\(--ded-art-px\);/);
     assert.match(css, /@media \(min-width: 700px\) \{\s*\.ded-root \.ded-debrief \.ded-deduced-img \{ width: calc\(var\(--ded-art-px\) \* 2\); height: calc\(var\(--ded-art-px\) \* 2\); \}/);
+    // the compact HUD keeps the debrief stamp at 1x at any width, after the 2x rule so it wins
+    const compact = css.search(/\.ded-root:where\(body\.hud-compact \*\) \.ded-debrief \.ded-deduced-img \{ width: var\(--ded-art-px\); height: var\(--ded-art-px\); \}/);
+    assert.ok(compact > css.indexOf('@media (min-width: 700px)'), 'the compact-HUD 1x rule follows the 2x media rule');
     // (the phone rules key on .ded-narrow, not a 699 px media query: the stylesheet test above asserts that)
     // every rule for the stamp is under .ded-root
     for (const m of css.matchAll(/^([^\n{}@]*ded-deduced[^\n{]*)\{/gm)) assert.ok(m[1].split(',').every((sel) => sel.trim().startsWith('.ded-root')), m[1]);
