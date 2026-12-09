@@ -9,9 +9,9 @@
  * Returns the params the runner was started with, or null.
  */
 
-import { stateKey, readState, awarenessSettings, stepAwayHeld, stagesFor, worldFor, writeKind, callOutcomeKey, resumeBeatFromState, stepAwayBeatLive, stepAwayBeats } from '../minigames/episode-runner/episode-model.js';
+import { stateKey, defendPrefix, readState, awarenessSettings, stepAwayHeld, stagesFor, worldFor, writeKind, callOutcomeKey, resumeBeatFromState, stepAwayBeatLive, stepAwayBeats } from '../minigames/episode-runner/episode-model.js';
 import { writeGlobal } from './global-writer.js';
-import { bandFor } from '../minigames/inbox-triage/triage-scoring.js';
+import { storedHeadline } from '../minigames/inbox-triage/triage-scoring.js';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 
@@ -114,8 +114,8 @@ export function onEpisodeBeatChange(fn, w = win()) {
 
 /**
  * The CA end card's recap for a debrief episode, read from saved state so a reload shows the same
- * card: { headline, percent, habit }. `headline` is the defend set's band for the saved percent
- * (the debrief's own rule); `percent` is that figure, or null when the host hides results
+ * card: { headline, percent, habit }. `headline` is the defend round's saved band (storedHeadline:
+ * the result screen's headline, caps included; the band for the saved percent in an older save); `percent` is that figure, or null when the host hides results
  * (show_result false) or the run is facilitated; `habit` is strings.endCardHabit, else
  * strings.habitLine, else ''. Null when there is no saved defend record (nothing to recap), so
  * the card keeps only its heading. Never throws.
@@ -126,13 +126,16 @@ export function episodeEndRecap(w = win()) {
         if (!episode || typeof episode !== 'object' || !episode.id) return null;
         const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : '');
         const habit = str(episode.strings?.endCardHabit) || str(episode.strings?.habitLine);
-        const defend = readState(episode, w.gameState?.globalVariables?.[stateKey(episode.id)]).defend;
+        const globals = w.gameState?.globalVariables;
+        const defend = readState(episode, globals?.[stateKey(episode.id)]).defend;
         if (!defend || !Number.isFinite(defend.percent)) return habit ? { headline: '', percent: null, habit } : null;
         const social = w.gameScenario?.social;
         const set = (Array.isArray(social?.triageSets) ? social.triageSets : []).find((s) => s && s.id === episode.defend?.setId);
-        const band = bandFor(defend.percent, Array.isArray(set?.bands) ? set.bands : undefined);
+        // The band saved with the round (<defendPrefix>band), so a capped round (a trusted trap at 90%)
+        // reads as the result screen did; bandFor(percent) for a save from before the key.
+        const headline = storedHeadline(globals, defendPrefix(episode.id), defend.percent, Array.isArray(set?.bands) ? set.bands : undefined);
         const shown = episode.facilitated !== true && awarenessSettings(social, w.breakEscapeConfig).showResult;
-        return { headline: str(band?.headline), percent: shown ? Math.round(defend.percent) : null, habit };
+        return { headline: str(headline), percent: shown ? Math.round(defend.percent) : null, habit };
     } catch (e) {
         return null;
     }

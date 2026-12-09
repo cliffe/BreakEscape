@@ -43,7 +43,7 @@
       "tasks": [
         {
           "taskId": "plant_the_box",
-          "title": "Plant the box in the big leafy plant in the corner, past the tables, and copy its Wi-Fi",
+          "title": "Plant the box in the big leafy plant in the far corner of the café (not the fig by the door), then copy its Wi-Fi",
           "type": "custom",
           "optional": true,
           "status": "active"
@@ -214,11 +214,12 @@
         "bands": [
           {
             "min": 85,
-            "headline": "Well done: you spotted the traps and knew why"
+            "headline": "Every trap caught: well done",
+            "zeroCapHeadline": "Every trap caught: check you can name what gave each one away"
           },
           {
             "min": 60,
-            "headline": "Getting there: a few traps slipped past"
+            "headline": "Getting there: check the traps again and name what gave each one away"
           },
           {
             "min": 0,
@@ -1255,7 +1256,7 @@
             },
             {
               "eventPattern": "workstation_owner_left:player_laptop",
-              "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === '' && !globalVars.ca20_call_due",
+              "condition": "data.screenLocked === false && globalVars.ca20_cafe_open === true && !globalVars.ca20_cafe_done && globalVars.ca20_laptop_pick === '' && !globalVars.ca20_laptop_offered && !globalVars.ca20_call_due",
               "setGlobal": { "ca20_laptop_offered": true },
               "onceOnly": true,
               "conversationMode": "person-chat",

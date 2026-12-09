@@ -12,7 +12,12 @@ test('ca20: Kofi asks for the order after the laptop talk (not ordered), and jus
     const ink = readFileSync(`${root}/scenarios/ca20_remote_and_mobile_working/ink/cafe_barista.ink`, 'utf8');
     const knot = (n) => ink.split(new RegExp(`^=== ${n} ===`, 'm'))[1].split(/^=== /m)[0];
     const lap = knot('laptop_open');
-    assert.equal((lap.match(/-> order_prompt/g) || []).length, 2, 'both answers lead on to the order prompt');
+    // Three jumps: the asked-once guard at the top (a pick already set skips the question), then one per answer.
+    assert.match(lap, /\{ ca20_laptop_pick != "":\s*\n\s*-> order_prompt\s*\n\}/, 'a second entry skips the question and goes to the order prompt');
+    const answersOnly = lap.split(/^\+ \[/m).slice(1);
+    assert.equal(answersOnly.length, 2, 'two answers');
+    for (const a of answersOnly) assert.match(a, /-> order_prompt/, 'each answer leads on to the order prompt');
+    assert.equal((lap.match(/-> order_prompt/g) || []).length, 3, 'guard plus both answers');
     assert.doesNotMatch(lap, /#exit_conversation/, 'neither answer ends the talk before the counter has asked');
     const op = knot('order_prompt');
     assert.match(op, /\{ not ca20_ordered:\s*\n\s*Kofi Mensah: Right, what can I get you\?/);

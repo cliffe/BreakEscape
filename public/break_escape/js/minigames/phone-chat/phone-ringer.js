@@ -344,11 +344,20 @@ export function createPhoneRinger({ adapter, clock } = {}) {
         };
     }
 
-    /** The queue head is a ring that was sent back by row 23 or 24 and is still blocked. */
+    /**
+     * The queue head is a ring that is due and still blocked: sent back by row 23 or 24, or one that
+     * fell due while a conversation was already open (it never rang, so `waiting` was never set and
+     * the player saw nothing until the chat closed). A ring still inside its own delay is not owed yet.
+     */
     function waitingBehindBlock() {
         const head = queue[0];
-        return !!head && head.waiting === true && !closed && !suspended
-            && !!call('ringBlocked', head.npcId);
+        if (!head || closed || suspended || now() < head.notBefore || !call('ringBlocked', head.npcId)) return false;
+        // A ring whose ringWhile condition has gone false (or a forced recheckOnStart one) is about to be
+        // dropped quietly: the pill must not promise a call that will not ring. Read-only here.
+        if (ringStale(head)) return false;
+        if (head.disableClose && head.recheckOnStart && head.ringCondition
+            && call('ringConditionHolds', head.ringCondition) === false) return false;
+        return true;
     }
 
     function render() {

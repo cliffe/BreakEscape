@@ -212,3 +212,32 @@ test('cap hit while the call is still pending and the hold is set: the day close
     assert.equal(chatFired(sim).length, 0, 'the day closed first, so Kofi stays quiet');
     assert.equal(sim.pending.length, 0, 'nothing left waiting');
 });
+
+// R1209 persona run: after "That's all, thanks" the laptop question came up again with live choices.
+// The question is now asked once: the first mapping stands down once offered, and a second entry into
+// laptop_open (a stale jump) skips the question.
+test('Kofi asks the laptop question once: first mapping gated on offered, and laptop_open skips it when answered', { skip }, async () => {
+    const first = laptopLeft().find((m) => m.targetKnot === 'laptop_open');
+    assert.ok(first.condition.includes('!globalVars.ca20_laptop_offered'), 'the pre-call mapping stands down once offered');
+    const { createRequire } = await import('node:module');
+    const { readFileSync } = await import('node:fs');
+    const { fileURLToPath } = await import('node:url');
+    const root = fileURLToPath(new URL('../..', import.meta.url));
+    const inkjs = createRequire(import.meta.url)(`${root}public/break_escape/assets/vendor/ink.js`);
+    const src = readFileSync(`${root}scenarios/ca20_remote_and_mobile_working/ink/cafe_barista.json`, 'utf8').replace(/^﻿/, '');
+    const run = (pick) => {
+        const s = new inkjs.Story(src);
+        s.variablesState.ca20_cafe_open = true; s.variablesState.ca20_ordered = true; s.variablesState.ca20_laptop_pick = pick;
+        s.ChoosePathString('laptop_open');
+        let text = ''; let tags = [];
+        while (s.canContinue) { text += s.Continue(); tags = tags.concat(s.currentTags || []); }
+        return { text, choices: s.currentChoices.map((c) => c.text), tags };
+    };
+    const fresh = run('');
+    assert.match(fresh.text, /your laptop/, 'first time: the question is asked');
+    assert.equal(fresh.choices.length, 2);
+    const again = run('leave_it');
+    assert.doesNotMatch(again.text, /your laptop/, 'second time: no question');
+    assert.equal(again.choices.length, 0, 'and no clickable choices');
+    assert.ok(again.tags.some((t) => /exit_conversation/.test(t)), 'it just closes (already ordered)');
+});

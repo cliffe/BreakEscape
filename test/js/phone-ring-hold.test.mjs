@@ -37,6 +37,7 @@ test('row 12: a call rings over a keypad with the "put them on hold" status; Ans
         const p = pill(w);
         assert.ok(p, 'pill shows');
         assert.match(p.textContent, /Caller One · on hold · close this to talk/);
+        assert.ok(!p.classList.contains('incoming-call-waiting'), 'the on-hold pill keeps the small look');
         assert.ok(p.querySelector('.incoming-call-decline'), 'Hang up on a non-forced call');
         assert.equal(w.calls.started.length, 1, 'only the keypad');
         assert.equal(w.fw.currentMinigame, keypad, 'the keypad is untouched');
@@ -382,7 +383,7 @@ test('R1 M2: what blocks ringing. Voiced, forced and video calls (and a person-c
         const w = await ringOver(type, params);
         try {
             assert.equal(w.ringer.stateOf('caller'), 'queued', `${label} blocks the ring`);
-            assert.equal(w.banner(), null, `${label}: no banner`);
+            assert.equal(w.win.document.querySelector('#phone-ring-layer .incoming-call-answer'), null, `${label}: no banner (only the waiting pill)`);
         } finally { w.restore(); }
     }
     const rings = [
@@ -445,6 +446,7 @@ test('waiting pill: a ring requeued behind a conversation shows "call waiting", 
         const p = waitingPill(w);
         assert.ok(p, 'the waiting pill shows');
         assert.match(p.textContent, /Caller One · call waiting/);
+        assert.ok(p.classList.contains('incoming-call-waiting'), 'the waiting pill carries its own class (24px look)');
         assert.ok(p.querySelector('button') === null, 'no buttons on the waiting pill');
         assert.equal(w.win.document.querySelector('#phone-ring-layer .incoming-call-answer'), null, 'no Answer while blocked');
         await w.advance(5000);
@@ -467,14 +469,20 @@ test('waiting pill: a ring that was never requeued shows no waiting pill', async
     } finally { w.restore(); }
 });
 
-test('waiting pill: a call queued behind an open conversation before it ever rang shows nothing new', async () => {
+test('waiting pill: a call that falls due behind an open conversation shows the pill at once, with no banner', async () => {
     const w = makeWorld({ npcs: [npc] });
     try {
         w.fw.startMinigame('person-chat', null, { npcId: 'x' });
         w.nm._handleEventMapping('caller', 'door_unlock_attempt', ringConfig({ untilAnswered: true }), {});
         await w.advance(1000);
-        assert.equal(waitingPill(w), null);
-        assert.equal(w.banner(), null);
+        const p = waitingPill(w);
+        assert.ok(p, 'the waiting pill shows although the call never rang');
+        assert.match(p.textContent, /Caller One · call waiting/);
+        assert.equal(w.win.document.querySelector('#phone-ring-layer .incoming-call-answer'), null, 'no Answer while blocked');
+        w.fw.endMinigame(true);
+        await w.advance(900);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        assert.equal(waitingPill(w), null, 'the pill is gone once it rings');
     } finally { w.restore(); }
 });
 
@@ -516,5 +524,37 @@ test('waiting pill: clears when ringWhile turns false during the block', async (
         assert.equal(waitingPill(w), null, 'pill gone when the ring ends');
         assert.equal(w.ringer.stateOf('caller'), null);
         assert.equal(w.banner(), null);
+    } finally { w.restore(); }
+});
+
+// CA20 R1 m1/m2: the pill promises a call only while the call can still ring.
+test('waiting pill: a forced recheckOnStart call behind a chat loses its pill when its condition goes false, and never rings', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        w.win.gameState.globalVariables.pending = true;
+        w.fw.startMinigame('person-chat', null, { npcId: 'x' });
+        w.ringer.offer({ npcId: 'caller', knot: 'ring_call', ring: { ringWhile: 'globalVars.pending === true' },
+            disableClose: true, recheckOnStart: true, conversationMode: 'phone-chat' });
+        await w.advance(1000);
+        assert.ok(waitingPill(w), 'pill while the condition holds');
+        w.win.gameState.globalVariables.pending = false;
+        await w.advance(1500);
+        assert.equal(waitingPill(w), null, 'pill gone as soon as the condition fails, still inside the chat');
+        w.fw.endMinigame(true);
+        await w.advance(1500);
+        assert.equal(w.banner(), null, 'it never rings');
+        assert.equal(w.ringer.stateOf('caller'), null);
+    } finally { w.restore(); }
+});
+
+test('waiting pill: a restored call inside its post-load delay shows no pill until the delay has passed', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        w.fw.startMinigame('person-chat', null, { npcId: 'x' });
+        w.ringer.restore('caller', { forced: [{ knot: 'ring_call', state: 'queued' }] });
+        await w.advance(1000);
+        assert.equal(waitingPill(w), null, 'no pill inside notBefore');
+        await w.advance(3000);
+        assert.ok(waitingPill(w), 'pill once the delay has passed and the chat still blocks');
     } finally { w.restore(); }
 });

@@ -142,3 +142,9 @@ test('M1 cap: a call that never became due lets the cap end the day', { skip }, 
     await sim.set('ca20_cap_hit', true);
     assert.equal(sim.globals.ca20_cafe_done, true, 'no call owed, so the cap ends the day');
 });
+
+test('the plant task title names the corner plant and warns off the fig by the door', { skip }, () => {
+    const t = scenario.objectives.find((a) => a.tasks?.some((k) => k.taskId === 'plant_the_box')).tasks.find((k) => k.taskId === 'plant_the_box').title;
+    assert.match(t, /big leafy plant in the far corner/);
+    assert.match(t, /not the fig by the door/);
+});

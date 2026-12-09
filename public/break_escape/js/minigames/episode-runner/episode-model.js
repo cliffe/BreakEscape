@@ -1117,6 +1117,23 @@ function worldMontageBeats(episode, globals, evaluate, takenIds = []) {
 }
 
 /**
+ * A montage card shows what happened, not the question the learner already answered: the beat's
+ * situation without its closing question sentence(s) ("... Where do you work on it?" -> "..."). A
+ * situation that is only a question, or has no question, stays as authored.
+ */
+export function montageSituation(situation) {
+    if (!isStr(situation)) return '';
+    const sentences = situation.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g) || [situation];
+    let end = sentences.length;
+    while (end > 0 && /\?\s*$/.test(sentences[end - 1])) end--;
+    if (end === 0 || end === sentences.length) return situation;
+    // The split skips what it cannot match (a stop inside "3.5 GB" or "www.example.com", a quote
+    // after a "?"), so the pieces must rejoin to the whole text or the situation is left as authored.
+    if (sentences.join('') !== situation) return situation;
+    return sentences.slice(0, end).join('').trim();
+}
+
+/**
  * What the montage flip shows (ENG-04). One entry per beat, in the authored order, with the line
  * from strings.flipMontageByChoice[beatId][optionId] for the option the learner took; when that
  * option has no line (or the beat was not taken) the beat's unsafe option's line stands in, so a
@@ -1145,7 +1162,7 @@ export function montageProps(episode, choices = null, third = null) {
             return { id: beat.id, situation: '', optionId: shown?.id ?? null, taken: false, safe: false, unplayed: true, line: unplayedLine };
         }
         return {
-            id: beat.id, situation: beat.situation,
+            id: beat.id, situation: montageSituation(beat.situation),
             optionId: shown?.id ?? null, taken: !!own && shown?.id === own.id, safe: shown?.safe === true,
             line: shown && isStr(lines[shown.id]) ? lines[shown.id] : ''
         };
