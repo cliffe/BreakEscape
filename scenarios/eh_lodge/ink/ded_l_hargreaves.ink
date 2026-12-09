@@ -34,7 +34,7 @@ VAR ded_l_hargreaves_named = false
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
 VAR se_intel_lodge_menon_online = false // Synced scenario global
 VAR lodge_got_notebook = false
-VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning itself now shows at every ask, alike in all five (CULT_PENALTY §5)
+VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning shows at the first ask of the evening only, alike in all five (F2)
 VAR hargreaves_asked = false
 VAR lodge_vestry_print = "" // Synced scenario global: set once the player has been in the vestry (m8)
 VAR hargreaves_vestry_noted = false
@@ -142,8 +142,10 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
     Mei Lin Hargreaves: Actually, yes. Siobhan took my notebook of transcriptions and left it with Gwen in the cloakroom.
     Mei Lin Hargreaves: Could you get it back for me? Three weeks of work, and I'm too embarrassed to ask Gwen.
 }
+{ not lodge_favour_warned:
+    Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
+}
 ~ lodge_favour_warned = true
-Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
 -> hub.topics
 
 === hargreaves_favour_done ===

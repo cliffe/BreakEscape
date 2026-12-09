@@ -35,7 +35,7 @@ VAR ded_l_menon_named = false
 VAR se_intel_lodge_menon_online = false // Synced scenario global
 VAR se_intel_lodge_wrona_have_2 = false
 VAR lodge_got_cable = false
-VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning itself now shows at every ask, alike in all five (CULT_PENALTY §5)
+VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning shows at the first ask of the evening only, alike in all five (F2)
 VAR menon_asked = false
 VAR menon_given = false
 VAR menon_met = false
@@ -141,8 +141,10 @@ Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. No
     Ravi Menon: Actually, yes. My spare projector cable is in my coat, in the cloakroom. Gwen's hatch hates me.
     Ravi Menon: Grab it before slide nine dies, would you? The speaker will call it an omen.
 }
+{ not lodge_favour_warned:
+    Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
+}
 ~ lodge_favour_warned = true
-Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.
 -> hub.topics
 
 === menon_favour_done ===

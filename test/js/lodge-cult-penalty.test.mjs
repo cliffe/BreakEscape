@@ -274,10 +274,10 @@ test('suspect parity: the cult penalty\'s shared lines are identical across the 
     assert.equal(base.length, 17);
     assert.ok(base.includes('Narrator: A warning, before you handed it over. Down below, a favor for one of the circle weighed as much as a wrong name.'));
     for (const id of ['menon', 'oduya', 'wrona', 'hargreaves']) assert.deepEqual(lines(id), base, id);
-    // the warning now shows at every ask, not only the first
+    // F2: the warning shows at the first favour ask of the evening only (lodge-favour-warning-once.test.mjs plays it)
     for (const id of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
         const src = readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8');
-        assert.ok(!/\{ not lodge_favour_warned:/.test(src), id);
+        assert.ok(/\{ not lodge_favour_warned:/.test(src), id);
     }
 });
 
