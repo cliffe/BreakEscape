@@ -163,6 +163,18 @@ for (const { name, set, episode } of SOURCES) {
         assert.equal(card.percent, 91);
     });
 
+    test(`${name}: best round 91 capped, then a 90 retry: the folded debrief headline keeps the stored band`, async () => {
+        const best = score(set, answersFor(set, { untold: [['e20_wifi_eviltwin', 'lookalike_network'], ['e20_lost_device_fake', 'found_device_lure']] }));
+        const retry = score(set, answersFor(set, { trusted: TRAPS[1] }));
+        const { globals } = await saveRound(set, episode, best);
+        await saveRound(set, episode, retry, globals);
+        const prefix = M.defendPrefix(episode.id);
+        assert.notEqual(bandFor(90, set.bands).headline, best.headline);
+        assert.equal(foldedHeadline({ percent: 90 }, set, globals, prefix), best.headline, 'the latest round percent, the kept band');
+        assert.equal(foldedHeadline({ percent: 91 }, set, globals, prefix), best.headline);
+        assert.equal(foldedHeadline({ percent: 90 }, set, {}, prefix), top.headline, 'no saved percent: the result percent');
+    });
+
     test(`${name}: an older save with no band key falls back to the band for the percent`, () => {
         const prefix = M.defendPrefix(episode.id);
         for (const percent of [100, 90, 72, 30]) {
