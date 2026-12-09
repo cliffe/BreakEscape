@@ -3259,7 +3259,7 @@ function npcRetryNext(npc) {
     // reach at (22px, as the first stand); failing that, one inside 30px, walked to with a tight arrival (2px) so the
     // 8px slack does not end the step where the feet already are
     const search = (margin) => findClearStandPoint(npc, p, window.pathfindingManager, INTERACTION_RANGE, {
-        maxReach: NPC_STAND_OFFSET, reachOf: (c) => (inReachFrom(c, npc, margin) ? 0 : Infinity), accept: lineClearFromFeet });
+        maxReach: NPC_STAND_OFFSET, centre: npcReachCentre(npc), reachOf: (c) => (inReachFrom(c, npc, margin) ? 0 : Infinity), accept: lineClearFromFeet });
     const sure = search(ARRIVAL_THRESHOLD + 2);
     if (sure && Math.hypot(sure.x - feet.x, sure.y - feet.y) > ARRIVAL_THRESHOLD) return sure;
     const near = sure || search(2);
@@ -3330,7 +3330,7 @@ function walkTowardNpc(npc, { walkOnly = false } = {}) {
     // reach the talk will use (a static or seated NPC counts her body or seat).
     if (!wallClearFrom(stand, npc)) {
         stand = findClearStandPoint(npc, p, window.pathfindingManager, INTERACTION_RANGE,
-            { maxReach: NPC_STAND_OFFSET, reachOf: (c) => (inReachFrom(c, npc, ARRIVAL_THRESHOLD + 2) ? 0 : Infinity) }) || stand;
+            { maxReach: NPC_STAND_OFFSET, centre: npcReachCentre(npc), reachOf: (c) => (inReachFrom(c, npc, ARRIVAL_THRESHOLD + 2) ? 0 : Infinity) }) || stand;
     }
     movePlayerToPoint(stand.x, stand.y);
     // Talk on arrival: her own room only (a far person of another room is only walked towards)
