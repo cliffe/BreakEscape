@@ -278,3 +278,5 @@ reachability.
 
 B1, then M1 with M2 (one change: lure → mailbox fact), M3 and M4 (ink and one global), M5 and M6 (onClose and
 credits data), M7 (objectives), then M8 as an owner question through BE0. Minors with L8.
+
+> Note (9 Dec 2026): `lodge_board` is now `lodge_casebook`, a carried start item (see the casebook plan); it is no longer a foyer wall object.

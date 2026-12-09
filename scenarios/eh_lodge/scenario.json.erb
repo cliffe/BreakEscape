@@ -170,6 +170,18 @@
       "observations": "Your handler is on speed dial."
     },
     {
+      "type": "case-file",
+      "id": "lodge_casebook",
+      "name": "Casebook",
+      "sprite": "casebook",
+      "takeable": true,
+      "puzzle_graph_unlocks": "lodge_undercroft",
+      "observations": "Your notes on the five members: the signs of a cultist, and what you've found on each.",
+      "minigameData": {
+        "mode": "deduction"
+      }
+    },
+    {
       "type": "entropy_drive_case1",
       "id": "lodge_keylogger_a",
       "name": "Hardware keylogger",
@@ -668,22 +680,6 @@
         }
       ],
       "objects": [
-        {
-          "type": "case-file",
-          "id": "lodge_board",
-          "name": "Case board",
-          "takeable": false,
-          "puzzle_graph_unlocks": "lodge_undercroft",
-          "position": {
-            "x": 2.2,
-            "y": 0.8
-          },
-          "observations": "Your notes on the five members.",
-          "sprite": "lw_baize_board1",
-          "minigameData": {
-            "mode": "deduction"
-          }
-        },
         {
           "type": "mail_terminal",
           "id": "lodge_guest_pc",
@@ -5703,7 +5699,7 @@ CREDITS
         },
         {
           "taskId": "lodge_read_profiles",
-          "title": "Read the profiles on the case board",
+          "title": "Read the profiles in your casebook",
           "type": "manual",
           "status": "active"
         },
@@ -6591,6 +6587,7 @@ CREDITS
       "id": "t_lodge_board_read",
       "on": "object_interacted",
       "where": { "objectType": "case-file" },
+      "condition": "globalVars.eh_briefing_done",
       "once": true,
       "actions": [ { "type": "complete_task", "taskId": "lodge_read_profiles" } ]
     },
