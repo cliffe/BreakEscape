@@ -28,7 +28,7 @@ Camila Ospina: Hi. Just waiting for someone, thanks.
     Camila Ospina: Lovely, thanks. I'll find her myself.
     -> bye
 }
-{ kit_ca12_door_choice == "silent" || (kit_ca12_done && kit_ca12_door_choice == "asked"):
+{ kit_ca12_door_choice == "silent" || (kit_ca12_done && (kit_ca12_door_choice == "asked" || kit_ca12_door_choice == "")):
     Camila Ospina: Sorry, I'll try the desk.
     -> bye
 }

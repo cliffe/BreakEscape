@@ -113,7 +113,8 @@
    {"k": "chg_ca16_done_2", "h": "d678f211"},
    {"k": "chg_ca16_there_knot_ca16_signin~rearm", "h": "ec526857"},
    {"k": "chg_ca16_there_sets_ca16_asked~rearm", "h": "f015ec94"},
-   {"k": "chg_ca16_there_sets_ca16_asked~rearm_cue", "h": "343a42cf"}
+   {"k": "chg_ca16_there_sets_ca16_asked~rearm_cue", "h": "343a42cf"},
+   {"k": "chg_ca16_there_sets_ca16_asked~reminder", "h": "4e4f3d89"}
   ]
  }
 }

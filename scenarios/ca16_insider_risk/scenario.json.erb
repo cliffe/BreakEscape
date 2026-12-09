@@ -2565,6 +2565,16 @@
               "askCueUntil": "kit_ca16_signin_choice",
               "askCueMs": 45000,
               "askCueQuiet": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_asked",
+              "condition": "value === true && globalVars.kit_ca16_asked === true && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_choice === '' && !globalVars.kit_ca16_done",
+              "onceOnly": true,
+              "delayMs": 30000,
+              "askCue": true,
+              "fireDuringMinigame": true,
+              "askCueUntil": "kit_ca16_signin_choice",
+              "askCueMs": 15000
             }
           ]
         },

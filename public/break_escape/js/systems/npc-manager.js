@@ -1992,7 +1992,8 @@ export default class NPCManager {
         // event came from that same story's own ink: inkjs reports its assignments after Continue(), and a
         // write back here would beat a later assignment to this name in the same passage (R1 m2).
         const openMg = window.MinigameFramework?.currentMinigame;
-        const fromOpenChat = !!eventData?.source && eventData.source === (openMg?.npcId ?? openMg?.currentNPCId ?? null);
+        const fromOpenChat = !!eventData?.source && eventData.source === (openMg?.npcId ?? openMg?.currentNPCId ?? null)
+          && eventData.name === varName;   // only the very variable the ink set (a mapping's write of another one still lands, LATECLICK R2 m1)
         if (!fromOpenChat) window.stateSync?.writeGlobal?.(varName, value, { openChat: true });
         if (window.npcConversationStateManager) {
           window.npcConversationStateManager.broadcastGlobalVariableChange(varName, value, null);

@@ -134,3 +134,18 @@ test('m3: a write with deferEmit (the dropped-ring undo) reaches the open story 
     const ringer = readFileSync(join(js, 'minigames/phone-chat/phone-ringer-dom.js'), 'utf8');
     assert.match(ringer, /restoreGlobals[\s\S]*?writeGlobal\?\.\(name, rec\.prev, \{ openChat: true, deferEmit: true \}\)/);
 });
+
+test('R2 m2: ca12 Camila with the beat done and the door choice still "" says the stub line, offers no dead question and writes nothing', () => {
+    emits.length = 0;
+    Object.assign(window.gameState.globalVariables, { kit_ca12_door_choice: '', kit_ca12_done: true });
+    const story = new Story(inkJson('camila_ospina_ca12.json'));
+    story.variablesState.kit_ca12_door_choice = '';
+    story.variablesState.kit_ca12_done = true;
+    story.ChoosePathString('ca12_door');
+    let text = '';
+    while (story.canContinue) text += story.Continue();
+    assert.match(text, /Sorry, I'll try the desk\./);
+    assert.doesNotMatch(text, /Hi, I'm Camila/, 'the question is not asked');
+    assert.deepEqual(story.currentChoices.map(c => c.text), ['See you later.'], 'only the goodbye, no buttons that do nothing');
+    assert.equal(story.variablesState.kit_ca12_door_choice, '', 'the choice is not marked asked');
+});

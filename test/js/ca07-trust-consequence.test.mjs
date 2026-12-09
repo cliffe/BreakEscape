@@ -82,7 +82,9 @@ test('Graham: the Trust bark and the plain bark are mutually exclusive, and unre
     }
     const both = fires(graham, 'global_variable_changed:kit_ca07_out', { ...base, kit_ca07_vm_caught: true, kit_ca07_vm_trusted: true }).filter((m) => m.bark);
     assert.equal(both.filter((m) => TRUST_BARK.test(m.bark)).length, 0, 'both flags true: no Trust bark');
-    assert.match(graham.eventMappings.at(-3).bark, TRUST_BARK, 'the Trust bark and its two follow-up copies are appended last (server keys by index)');
+    // the second ask cue (reminder) goes after them, so no landed index moves
+    assert.match(graham.eventMappings.at(-4).bark, TRUST_BARK, 'the Trust bark and its two follow-up copies are appended last (server keys by index)');
+    assert.ok(graham.eventMappings.at(-1).askCue && !graham.eventMappings.at(-1).bark, 'the reminder is the very last');
 });
 
 test('Agnieszka: Trust line, caught line, neither when unrecorded, neither when the call was skipped', () => {
@@ -174,7 +176,7 @@ test('fragment and kit carry the same text and conditions as the scenarios', () 
     const fragWire = JSON.stringify(frag).match(/£18,400 (went|would go) to an account the sender controls/);
     assert.equal(fragWire[1], 'went');
     const kitGraham = kit.setPieces.ca07_call_on_hold.staff.graham_whitfield.eventMappings.at(-3);
-    const scGraham = npc(sc, 'kit_graham_whitfield').eventMappings.at(-3);
+    const scGraham = npc(sc, 'kit_graham_whitfield').eventMappings.at(-4);   // the reminder is last
     assert.equal(kitGraham.bark, scGraham.bark);
     assert.equal(kitGraham.condition, scGraham.condition);
     assert.match(scGraham.condition, /kit_ca07_vm_caught !== true/);

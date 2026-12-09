@@ -247,7 +247,7 @@ test('reload re-arm: the trigger is already true and nobody was asked, so game_l
         t.dispatcher.emit('game_loaded', { restored: true });
         t.run(); t.run();
         assert.equal(t.g.kit_ca05_asked, true, 'asked after the reload');
-        assert.equal(t.cues.length, 1);
+        assert.equal(t.cues.length, 2, 'the ask cue, then its 30 s reminder (the second run)');
         assert.ok(!t.cues[0].quiet, 'a first ask after a reload still toasts');
         assert.ok(t.barks.length >= 1, 'the bark twin of the re-arm ran through the real path');
     } finally { t.restore(); }
@@ -515,4 +515,87 @@ test('headRowsFor counts the empty rows above the figure, once per frame, and fa
     assert.equal(calls, first, 'no second scan');
     assert.equal(headRowsFor({ texture: { key: 'npc_b' }, frame: { name: 'f', width: 4, height: 4 } }, () => 0), 0, 'empty frame keeps the frame top');
     assert.equal(headRowsFor(sprite, null), 0, 'no texture manager: frame top');
+});
+
+// ---- Option B (ca05 persona B2): a second ask cue at two thirds of the reply window ----
+const reminderOf = (maps, askGlobal) => maps.filter(m => m.askCue && !m.setGlobal && m.eventPattern === `global_variable_changed:${askGlobal}`);
+
+test('reminder: the ask sets asked, a second cue (no line, no global) follows 30 s later while the choice is still unanswered', () => {
+    const t = realRig(live, { perceivable: () => true });
+    try {
+        t.set('kit_ca05_there', true);
+        t.run();                                    // the ask fires (delay up, perceivable)
+        assert.equal(t.g.kit_ca05_asked, true);
+        assert.equal(t.cues.length, 1, 'the first cue');
+        const rem = t.timers.filter(x => x.live && x.ms === 30000);
+        assert.equal(rem.length, 1, 'one 30 s reminder is waiting');
+        const barksBefore = t.barks.length, keysBefore = JSON.stringify(t.g);
+        t.run();                                    // 30 s later
+        assert.equal(t.cues.length, 2, 'the second cue');
+        assert.equal(t.cues[1].until, 'kit_ca05_prompt_choice');
+        assert.equal(t.cues[1].ms, 15000, 'the marker lasts to the end of the 45 s window');
+        assert.ok(!t.cues[1].quiet, 'it toasts again');
+        assert.equal(t.barks.length, barksBefore, 'no spoken line');
+        assert.equal(JSON.stringify(t.g), keysBefore, 'writes no global');
+    } finally { t.restore(); }
+});
+
+test('reminder: not when the choice was answered or lapsed, not once the beat is done, and not twice', () => {
+    for (const [k, v] of [['kit_ca05_prompt_choice', 'silent'], ['kit_ca05_prompt_choice', 'stop'], ['kit_ca05_prompt_choice', 'asked'], ['kit_ca05_done', true]]) {
+        const t = realRig(live, { perceivable: () => true });
+        try {
+            t.set('kit_ca05_there', true); t.run();
+            assert.equal(t.cues.length, 1);
+            t.set(k, v);
+            t.run();
+            assert.equal(t.cues.length, 1, `${k}=${v}: no second cue`);
+        } finally { t.restore(); }
+    }
+    const t = realRig(live, { perceivable: () => true });
+    try {
+        t.set('kit_ca05_there', true); t.run(); t.run(); t.run(); t.run();
+        assert.equal(t.cues.length, 2, 'once only');
+    } finally { t.restore(); }
+});
+
+test('reminder: shows over an open popup (the case it is for); silent still lapses at 45 s and the backstop is unchanged', () => {
+    const t = realRig(live, { perceivable: () => true });
+    try {
+        t.set('kit_ca05_there', true); t.run();
+        window.MinigameFramework = { currentMinigame: { npcId: 'someone_else' } };
+        t.run();
+        assert.equal(t.cues.length, 2, 'fired with a popup open');
+    } finally { t.restore(); }
+    const tl = Object.fromEntries(ca05.timers.map(x => [x.id, x]));
+    assert.equal(tl.kit_ca05_t_tail.delayMs, 45000);
+    assert.equal(tl.kit_ca05_t_tail.setGlobal.kit_ca05_prompt_choice, 'silent');
+    assert.equal(tl.kit_ca05_t_done_out.delayMs, tl.kit_ca05_t_done.delayMs + 60000);
+});
+
+test('reminder: every step-away shell but ca06 has exactly one per ask, appended last, 2/3 of the reply window, no speech', () => {
+    const root = join(here, '../../scenarios');
+    let n = 0;
+    for (const name of readdirSync(root).filter(d => /^ca\d\d_/.test(d))) {
+        let sc;
+        try { sc = JSON.parse(readFileSync(join(root, name, 'scenario.json.erb'), 'utf8')); } catch (e) { continue; }
+        for (const t of (sc.timers || []).filter(x => /_t_tail$/.test(x.id) && Object.keys(x.setGlobal || {}).some(k => /_choice$/.test(k)))) {
+            const choice = Object.keys(t.setGlobal).find(k => /_choice$/.test(k));
+            const asked = t.id.replace(/_t_tail$/, '_asked');
+            const npc = Object.values(sc.rooms).flatMap(r => r.npcs || []).find(x => (x.eventMappings || []).some(m => m.setGlobal && asked in m.setGlobal && m.askCue));
+            const maps = npc.eventMappings;
+            const rem = reminderOf(maps, asked);
+            if (/ca06_/.test(name)) { assert.equal(rem.length, 0, 'ca06 counts its window from the question being put'); continue; }
+            n++;
+            assert.equal(rem.length, 1, `${name}: one reminder`);
+            const r = rem[0];
+            assert.equal(maps[maps.length - 1], r, `${name}: appended last`);
+            assert.equal(r.delayMs, Math.floor(t.delayMs * 2 / 3), `${name}: 2/3 of the window`);
+            assert.equal(r.askCueMs, t.delayMs - r.delayMs);
+            assert.equal(r.onceOnly, true);
+            assert.equal(r.askCueUntil, choice);
+            assert.ok(!r.bark && !r.message && !r.targetKnot && !r.setGlobal, `${name}: no spoken line`);
+            assert.match(r.condition, new RegExp(`globalVars\\.${choice} === ''`), `${name}: only while unanswered`);
+        }
+    }
+    assert.equal(n, 13, `found ${n}`);
 });
