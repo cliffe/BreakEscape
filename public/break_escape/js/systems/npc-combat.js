@@ -500,6 +500,8 @@ export class NPCCombat {
     const now = this.sceneNow();
     if (this.isStaggered(npcId)) return false;
     if (!opts.counter && now < (this.restUntil.get(npcId) || 0)) return false;
+    // A raised reactive guard holds the NPC's ordinary swing back until it drops, so a guard ends in its counter-jab and not in a swing that cancels it
+    if (!opts.counter && this.reactiveGuardActive(npcId)) return false;
     return true;
   }
 

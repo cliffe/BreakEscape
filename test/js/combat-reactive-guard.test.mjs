@@ -188,6 +188,18 @@ test('the guard drops after 700 ms, or once the player stops punching, or when t
   assert.equal(combat.counterDueAt.has('n'), false, 'and owes no counter');
 });
 
+test('a raised guard holds the ordinary swing back, so it ends in the counter-jab', () => {
+  setup();
+  hit('jab'); hit('jab');
+  assert.equal(combat.reactiveGuardActive('n'), true);
+  assert.equal(combat.canAttack('n'), false, 'rested and in reach, but the guard is up');
+  assert.equal(combat.canAttack('n', { counter: true }), true, 'the counter is not held');
+  scene.tick(800);
+  assert.equal(combat.reactiveGuardActive('n'), false);
+  assert.equal(combat.attemptAttack('n', sprite), true);
+  assert.equal(combat.attackRecord('n').kind, 'counter');
+});
+
 test('after the guard drops the NPC counter-jabs: 400 ms wind-up, jab animation, 0.6 of its damage, skipping the rest', () => {
   setup();
   state.attackDamage = 10;
