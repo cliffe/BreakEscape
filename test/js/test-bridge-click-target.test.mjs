@@ -63,7 +63,7 @@ writeFileSync(join(sysBridge, 'door-reason.js'), readFileSync(join(bridgeSrc, 'd
 writeFileSync(join(sysBridge, 'throttle.js'), 'export const throttleFps = async () => ({}); export const unthrottleFps = async () => ({});\n');
 writeFileSync(join(dir, 'utils/constants.js'), 'export const INTERACTION_RANGE = 32;\nexport const DOOR_INTERACTION_RANGE = 64;\n');
 writeFileSync(join(dir, 'utils/overlay-open.js'), 'export const workstationPopupOpen = () => false;\n');
-writeFileSync(join(dir, 'systems/interaction-reach.js'), 'export const reachX = (s) => s.x;\nexport const reachY = (s) => s.y;\n');
+writeFileSync(join(dir, 'systems/interaction-reach.js'), 'export const reachX = (s) => s.x;\nexport const reachY = (s) => s.y;\nexport const npcStandPointAllSides = () => null;\n');
 writeFileSync(join(dir, 'systems/interaction-walls.js'), 'export const wallClearFrom = () => true;\nexport const sameRoomFrom = () => true;\n');
 writeFileSync(join(dir, 'systems/tap-pick.js'), 'export const opaqueAt = () => true;\n');
 writeFileSync(join(dir, 'core/player.js'), `export const movePlayerToPoint = (x, y) => { ${G}.__moves.push([x, y]); };\n`);
