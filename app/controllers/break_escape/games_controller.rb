@@ -1387,7 +1387,11 @@ module BreakEscape
       # recorded as a route room), judged before this call writes. The needs client stays quiet on a
       # repeat after a reload from this, so it survives a second device and Start over (which wipes
       # player_state). Read from state the game already keeps; nothing new is stored.
-      npc_repeat_unlock = method == 'npc' && target_type == 'door' && target_id.is_a?(String) &&
+      # Asked for, never volunteered: only the needs client sends reportRepeat, so every other NPC
+      # door unlock (event mappings, lock-step gates, the ops goldens) answers exactly as before.
+      report_repeat = method == 'npc' && target_type == 'door' && target_id.is_a?(String) &&
+                      ActiveModel::Type::Boolean.new.cast(params[:reportRepeat]) == true
+      npc_repeat_unlock = report_repeat &&
                           (@game.room_unlocked?(target_id) || @game.in_npc_route_room?(target_id))
 
       # Use transaction to ensure atomic update
@@ -1430,7 +1434,7 @@ module BreakEscape
           door_answer[:routeRoom] = true if route_room_unpromoted # K1: served, not earned
           # Open before this request: say so, and name no card (R2 m2)
           door_answer[:alreadyOpen] = true if already_open
-          door_answer[:alreadyUnlocked] = npc_repeat_unlock if method == 'npc'
+          door_answer[:alreadyUnlocked] = npc_repeat_unlock if report_repeat
           # Globals and tasks a viaCredential credit wrote during this unlock
           @game.add_server_writes_to_answer!(door_answer)
           render json: door_answer

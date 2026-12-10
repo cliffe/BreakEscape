@@ -109,7 +109,7 @@ module BreakEscape
     # client stays quiet on a repeat (reload, second device) and speaks again after Start over.
     test 'an NPC door unlock answers alreadyUnlocked false first, true on a repeat, false after reset' do
       game = build
-      npc_unlock = -> { post unlock_game_url(game), params: { targetType: 'door', targetId: 'secure_area', attempt: 'len', method: 'npc' }, as: :json }
+      npc_unlock = -> { post unlock_game_url(game), params: { targetType: 'door', targetId: 'secure_area', attempt: 'len', method: 'npc', reportRepeat: true }, as: :json }
 
       npc_unlock.call
       assert_response :success
@@ -132,9 +132,15 @@ module BreakEscape
 
     test 'an NPC door unlock of an already promoted room answers alreadyUnlocked true' do
       game = build('unlockedRooms' => %w[lobby secure_area])
-      post unlock_game_url(game), params: { targetType: 'door', targetId: 'secure_area', attempt: 'len', method: 'npc' }, as: :json
+      post unlock_game_url(game), params: { targetType: 'door', targetId: 'secure_area', attempt: 'len', method: 'npc', reportRepeat: true }, as: :json
       assert_response :success
       assert_equal true, response.parsed_body['alreadyUnlocked']
+    end
+
+    test 'an NPC door unlock that does not ask carries no alreadyUnlocked field' do
+      game = build('unlockedRooms' => %w[lobby secure_area])
+      post unlock_game_url(game), params: { targetType: 'door', targetId: 'secure_area', attempt: 'len', method: 'npc' }, as: :json
+      refute response.parsed_body.key?('alreadyUnlocked')
     end
 
     test 'a non-NPC door unlock carries no alreadyUnlocked field' do

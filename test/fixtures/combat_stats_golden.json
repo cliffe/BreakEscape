@@ -4523,6 +4523,22 @@
     "gil"
    ]
   },
+  "test_needs_gate": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "owen",
+    "priya"
+   ]
+  },
+  "test_needs_gate_refused": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "owen",
+    "priya"
+   ]
+  },
   "test_needs_leash": {
    "fightDifficulty": "story",
    "hostile": {},

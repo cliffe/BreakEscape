@@ -155,7 +155,11 @@ export class NPCGameBridge {
             const unlockKey = `${npcId}|${roomId}`;
             const sentBefore = this._npcUnlockSent.has(unlockKey);
             this._npcUnlockSent.add(unlockKey);
-            const response = await apiClient.unlock('door', roomId, npcId, 'npc');
+            // reportRepeat asks the server for alreadyUnlocked; only the repeat-quiet caller sends it, so
+            // every other NPC door unlock keeps the answer it always had.
+            const response = opts?.quietIfRepeat
+                ? await apiClient.unlock('door', roomId, npcId, 'npc', { reportRepeat: true })
+                : await apiClient.unlock('door', roomId, npcId, 'npc');
 
             if (response.success) {
                 console.log(`✅ Server validated NPC unlock: ${npcId} can unlock ${roomId}`);
