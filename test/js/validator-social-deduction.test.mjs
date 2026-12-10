@@ -1705,6 +1705,21 @@ test('DL8 walk (MCI H m1): a via mail route in an opening room is not open on it
   assert.ok(dl8Guilty(opened).length >= 1, opened.filter((x) => rule(x) === 8).join('\n'));
 });
 
+test('DL8 walk (MCI H R2 m3): a via mail route on an ungated given mailbox in an opening room still counts as open', { skip }, () => {
+  // Same cells and routes as the gated case above, but the account is `given` (no unlockedBy) and its terminal sits in
+  // the opening room b_office, so nobody has to open it: the walk must count the cells.
+  const mailRoutes = (j) => {
+    j.social.mailClient = { accounts: [{ id: 'b_okoro_mail', address: 'o@x.example', displayName: 'Okoro', kind: 'given', person: null, mailbox: 'b_okoro_box', spoofsFrom: false }],
+      mailboxes: [{ id: 'b_okoro_box' }],
+      seededMessages: [{ id: 'm1', mailbox: 'b_okoro_box', from: { name: 'A', address: 'a@x.example' }, to: 'o@x.example', subject: 's', body: 'one two', time: '09:00', unread: true, folder: 'inbox',
+        highlights: [{ id: 'h1', text: 'one', grants: 'b_okoro_access' }, { id: 'h2', text: 'two', grants: 'b_okoro_device' }] }] };
+    j.rooms.b_office.objects.push({ type: 'mail_terminal', id: 'b_okoro_pc', name: 'Office PC', takeable: false, observations: 'A terminal.', minigameData: { accountIds: ['b_okoro_mail'] } });
+    for (const k of ['b_okoro_access', 'b_okoro_device']) j.social.intelFacts[k].deduction.routes = [{ via: 'mail', room: 'b_office', place: 'Okoro\'s mailbox on the office PC' }];
+  };
+  const [r] = lintAll([{ json: mut(mailRoutes, B) }]);
+  assert.ok(dl8Guilty(r).length >= 1, r.filter((x) => rule(x) === 8).join('\n'));
+});
+
 test('trust/ DL10: a markedAtLeast profile whose text the brief never explains', { skip }, () => {
   // personal_device marked, and a second profile that reads the mark. The variant changes the truth: Haddad (a personal
   // device, no other match) now matches 'carrier', so the solution says so (DL5 stays quiet), and the opening rooms make

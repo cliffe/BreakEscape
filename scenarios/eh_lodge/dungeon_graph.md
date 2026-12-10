@@ -558,7 +558,7 @@ flowchart TD
   rc_lodge_item_38_98{"Loan slip"}
   rc_lodge_hargreaves_phone_99[["Hargreaves's phone"]]
   rc_lodge_item_18_100{"Photo"}
-  rc_lodge_item_46_101{"Earlier photo"}
+  rc_lodge_item_46_101{"Photo, zoomed"}
   rc_lodge_item_16_102{"Picture"}
   rc_lodge_copier_103{"Copier"}
   rc_lodge_library_drawer_104[["Library cabinet"]]
