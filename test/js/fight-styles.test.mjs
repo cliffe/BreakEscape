@@ -119,7 +119,7 @@ test('wiring: no mode toggle; right-click, F and the HUD buttons punch; Q and Bl
 
     const player = readFileSync(join(js, 'core/player.js'), 'utf8');
     assert.match(player, /key === 'f'[\s\S]{0,120}playerCombat\.attack\(\)/);
-    assert.match(player, /key === 'q'[\s\S]{0,120}playerCombat\.startBlock\(\)/);
+    assert.match(player, /key === 'q'[\s\S]{0,120}playerCombat\.startBlock\('key'\)/);
     assert.match(player, /=== 'q'\) \{\s*window\.playerCombat\?\.endBlock\(\)/);
     assert.match(player, /playerCombat\?\.isBlocking\) \{\s*player\.body\.setVelocity\(0, 0\)/, 'no walking in guard');
 

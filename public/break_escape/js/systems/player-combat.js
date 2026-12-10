@@ -8,8 +8,9 @@ import { overheadLift } from '../utils/constants.js';
 import { applyKnockback, punchKnockbackFor } from '../utils/knockback.js';
 import { wallClearFrom, playerFeet } from './interaction-walls.js';
 import { nextComboStep, PUNCH_COMBO, directionToward, blockedDamage } from './fight-styles.js';
-import { hitStop, poiseBreak, guardBreak } from './combat-feedback.js';
+import { hitStop, poiseBreak, guardBreak, frozenMsSince } from './combat-feedback.js';
 import { attacksPausedByUI } from './npc-attack-guard.js';
+import { parryWindowFor, inParryWindow, classifyPress, registerMiss, topLockFloor, isLocked, strainGain, strainDrained } from './parry.js';
 
 /**
  * True when the scenario turns player attacks off (top-level
@@ -105,6 +106,13 @@ export class PlayerCombat {
     this.lastPunchEndedAt = 0;
     this.queuedPress = false;
     this.isBlocking = false;
+    // Parry (slice 4): the last fresh block press, the miss lock, and the guard strain meter
+    this.blockPress = null;       // { at, source, canParry, used } (scene time); latched whether or not Q is still held
+    this.lastPressAt = null;
+    this.earlyRecId = null;
+    this.parryLock = null;        // { level, lastMissAt, until }
+    this.strain = { value: 0, from: 0, lastBlockedAt: null };
+    this.stunUntil = 0;
 
     console.log('✅ Player combat system initialized');
   }
@@ -164,6 +172,7 @@ export class PlayerCombat {
    */
   attack(toward = null) {
     if (attacksDisabled() || this.isBlocking || !window.player) return false;
+    if (this.isStunned()) return false;
     if (this.fightingPaused()) return false;
     window.seating?.standUp(); // punching gets the player off a chair
 
@@ -256,10 +265,12 @@ export class PlayerCombat {
    * guard, turned to the nearest hostile, and can't walk or punch until
    * endBlock(). Hits from the front do a fifth of their damage (npc-combat.js).
    */
-  startBlock() {
+  startBlock(source = 'key') {
     if (attacksDisabled() || this.isBlocking || !window.player) return false;
     if (this.fightingPaused()) return false;
+    if (this.isStunned()) return false;
     window.seating?.standUp(); // so does blocking
+    this.settleStrain();
     this.isBlocking = true;
     this.queuedPress = false;
     window.cancelClickToMove?.();
@@ -267,12 +278,119 @@ export class PlayerCombat {
     window.player.isMoving = false;
     this.faceNearestHostile(COMBAT_CONFIG.block.autoFaceRange);
     this.showGuardPose();
+    this.registerPress(source);
     window.getTutorialManager?.()?.notifyBlocked?.();
     return true;
   }
 
+  /** Is the parry locked out right now? (the HUD greys the block button) */
+  parryLocked() { return isLocked(this.parryLock, this.now()); }
+
+  /** Scene time in ms (the clock the NPC side uses). */
+  now() { return this.scene?.time?.now ?? Date.now(); }
+
+  /** The dial's row (story, standard, hard) from COMBAT_CONFIG.fightDifficulty. */
+  dialRow() {
+    const name = window.npcHostileSystem?.fightDifficulty?.() || 'standard';
+    return COMBAT_CONFIG.fightDifficulty[name] || COMBAT_CONFIG.fightDifficulty.standard;
+  }
+
+  /** Parry window in ms for a press source, with the dial. */
+  parryWindow(source = this.blockPress?.source || 'key') {
+    return parryWindowFor(source, COMBAT_CONFIG.block, this.dialRow().parryWindow);
+  }
+
+  /** The window the white step of the "!" uses: the touch window whenever the touch HUD buttons are shown, else the last press's source. */
+  cueWindowMs() {
+    const touchHud = window.playerHUD?.touchButtonsShown?.() === true;
+    return this.parryWindow(touchHud ? 'touch' : (this.blockPress?.source || 'key'));
+  }
+
+  /**
+   * A fresh block press: a parry candidate, an isolated early guess (never locks), or a miss (locks parry for a while).
+   * A locked press still blocks, but cannot parry.
+   */
+  registerPress(source) {
+    const now = this.now();
+    const cfg = COMBAT_CONFIG.block;
+    // The cue is the contract: judge the press on the larger of its own window and the cue's, as they stand now (R1 M2: a hybrid
+    // laptop shows the 450 ms cue while a key press was judged on 350)
+    const windowMs = Math.max(this.parryWindow(source), this.cueWindowMs());
+    const pending = window.npcCombat?.pendingAttack?.() ?? null;
+    const kind = classifyPress({ now, lastPressAt: this.lastPressAt, pending, windowMs, earlyRecId: this.earlyRecId, quietMs: cfg.parryEarlyQuietMs });
+    const locked = isLocked(this.parryLock, now);
+    this.lastPressAt = now;
+    if (kind === 'early') this.earlyRecId = pending.recId;
+    // Only a true miss counts (and extends the lock). A locked press at the cue just cannot parry: renewing the lock for it trapped an
+    // honest reader whose lock outlasted the swing cycle (R2 M1)
+    if (kind === 'miss') {
+      this.parryLock = registerMiss(this.parryLock, now, this.dialRow().parryLockoutMs, cfg.parryLockoutResetMs, topLockFloor(windowMs, cfg.parryTopLockMult));
+    }
+    this.blockPress = { at: now, source, windowMs, recId: pending?.recId ?? null, canParry: !locked && kind !== 'miss', used: false, kind };
+  }
+
+  /**
+   * Called by the NPC side at a real landing: was the press made in the window and is it unspent? Spends it.
+   * `landing` is { recId, sprite } of the swing that lands: a press the cue called a candidate for that swing is credited the
+   * time the swing's sprite was frozen by hit-stops since the press (the freeze delays the landing without moving the cue).
+   */
+  consumeParry(landAt, landing = {}) {
+    const bp = this.blockPress;
+    if (!bp || bp.used || !bp.canParry || this.isStunned()) return false;
+    const win = bp.windowMs ?? this.parryWindow(bp.source);
+    const frozen = bp.kind === 'candidate' && landing.recId != null && landing.recId === bp.recId && landing.sprite
+      ? frozenMsSince(landing.sprite, bp.at, landAt) : 0;
+    if (!inParryWindow(bp.at, landAt, win + frozen)) return false;
+    bp.used = true;
+    return true;
+  }
+
+  /** The strain at which the guard breaks (the HUD's pips are quarters of it). */
+  strainMax() { return COMBAT_CONFIG.block.strainMax; }
+
+  /** Guard strain now (drains while the block is not held). */
+  strainValue() { this.settleStrain(); return this.strain.value; }
+
+  settleStrain() {
+    const now = this.now();
+    const st = this.strain;
+    st.value = strainDrained({ value: st.value, from: st.from, now, lastBlockedAt: st.lastBlockedAt, blocking: this.isBlocking, cfg: COMBAT_CONFIG.block });
+    st.from = now;
+    return st.value;
+  }
+
+  /** A blocked hit of `rawDamage` (after the dial) adds strain. Returns true when it broke the guard. */
+  addStrain(rawDamage) {
+    this.settleStrain();
+    const cfg = COMBAT_CONFIG.block;
+    const st = this.strain;
+    st.value += strainGain(rawDamage, cfg, this.dialRow().playerStrain);
+    st.lastBlockedAt = this.now();
+    if (st.value < cfg.strainMax) return false;
+    st.value = 0;
+    this.breakPlayerGuard();
+    return true;
+  }
+
+  isStunned() { return this.now() < this.stunUntil; }
+
+  /** The guard breaks: block drops, no block or punch for guardBreakStunMs, a grey tint, a sound. */
+  breakPlayerGuard() {
+    const ms = COMBAT_CONFIG.block.guardBreakStunMs;
+    this.stunUntil = this.now() + ms;
+    this.endBlock();
+    this.queuedPress = false;
+    const sprite = window.player;
+    sprite?.setTint?.(0x888888);
+    this.scene?.time?.delayedCall?.(ms, () => { if (window.player && this.now() >= this.stunUntil) window.player.clearTint?.(); });
+    window.soundManager?.play?.(window.soundManager?.sounds?.combat_guard_break ? 'combat_guard_break' : 'hit_impact');
+    window.damageNumbers?.show?.(sprite?.x ?? 0, (sprite?.y ?? 0) - 40, 'BREAK', 'blocked');
+    console.log(`💥 Player guard broken, stunned for ${ms} ms`);
+  }
+
   endBlock() {
     if (!this.isBlocking) return false;
+    this.settleStrain(); // what was held until now does not drain
     this.isBlocking = false;
     const player = window.player;
     if (player?.anims && !window.playerHealth?.isKO?.()) {
@@ -819,8 +937,11 @@ export class PlayerCombat {
     // punch on its guard and isn't pushed back; one that is armoured in its windup takes the full punch but
     // carries on with its swing. Punches into a guard add strain, and enough of it breaks the guard.
     const authored = window.npcHostileSystem?.getState?.(npcId)?.bystander === false && !!npcCombat;
-    // The punch after a guard break does double damage
-    if (authored && npcCombat.takeDoublePunch?.(npcId)) damage *= 2;
+    // The riposte after a parry (any fight, bystanders too): its multiplier once, inside the stagger
+    const riposte = npcCombat?.takeRiposte?.(npcId) === true;
+    // The punch after a guard break does double damage. A riposte replaces it and the double stays unspent for the next punch (R1 m3)
+    const doubled = authored && !riposte && npcCombat.takeDoublePunch?.(npcId);
+    if (doubled || riposte) damage *= (riposte ? COMBAT_CONFIG.block.parryRiposteMult : 2);
     let guarded = false;
     let guardBroke = false;
     if (authored && npcCombat.guardIntake) {

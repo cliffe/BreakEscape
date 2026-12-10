@@ -9,7 +9,7 @@ import { pixelText, setPixelText, placePixelText, setPixelColour } from '../util
 // GNF at x2 (q105): the 14 px figures the bold Arial drew, on whole pixels, with a black shadow
 // sheet under a tinted fill: one outline round the whole number (2 px at x2), drawn once
 const DAMAGE_SCALE = 2;
-export const DAMAGE_COLOURS = { damage: 0xff4444, heal: 0x44ff44, blocked: 0xd8d8d8, poise: 0xffc233 };
+export const DAMAGE_COLOURS = { damage: 0xff4444, heal: 0x44ff44, blocked: 0xd8d8d8, poise: 0xffc233, parry: 0xffffff };
 export const DAMAGE_MS = 1000;
 export const RISE_PX = 50;
 
@@ -60,7 +60,7 @@ export class DamageNumbersSystem {
 
     // Configure text: red for damage, green for heal, grey for what got through a guard or block
     const colour = DAMAGE_COLOURS[type] ?? DAMAGE_COLOURS.damage;
-    setPixelText(text, `${Math.round(amount)}`, { x, y });
+    setPixelText(text, typeof amount === 'string' ? amount : `${Math.round(amount)}`, { x, y });
     setPixelColour(text, colour);
     text.setVisible(true);
 

@@ -356,7 +356,7 @@ function setupKeyboardInput() {
             return;
         }
         if (key === 'q') {
-            if (!event.repeat && window.playerCombat) window.playerCombat.startBlock();
+            if (!event.repeat && window.playerCombat) window.playerCombat.startBlock('key');
             event.preventDefault();
             return;
         }
