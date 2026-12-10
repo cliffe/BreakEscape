@@ -3238,6 +3238,43 @@ export class NPCBehavior {
         // chasing, so the path takes it round to the player instead of freezing it in place
         const reachable = window.npcCombat?.canReachPlayer ? window.npcCombat.canReachPlayer(this.sprite) : true;
 
+        // Attack tokens (slice 5): with every token held by others, a fighter waits at attackRange + 32 px facing the
+        // player (never in a door gap) instead of crowding in
+        const hold = distance > 0 && !style.flees && window.npcCombat?.holdPlan
+            ? window.npcCombat.holdPlan(this.npcId, { x: hnx, y: hny }, playerPos, attackRange, this.roomId,
+                (x, y) => pathfindingManager?.hasWorldPhysicsLineOfSight ? !pathfindingManager.hasWorldPhysicsLineOfSight(hnx, hny, x, y) : false)
+            : null;
+        if (hold && (hold.atSpot || hold.spot)) {
+            this.chasePath = [];
+            this.chasePathIndex = 0;
+            // It waits facing the player, and steps back facing the player too (a back-pedal), so its guard covers him
+            this.direction = this.calculateDirection(dx, dy);
+            const guarding = () => window.npcCombat?.isGuarding?.(this.npcId);
+            // A back-pedal in the hold is not "moving" for guard purposes: a guarded style keeps its guard and the
+            // reactive guard can still rise
+            this.isMoving = false;
+            let sx = 0, sy = 0, sd = 0;
+            if (!hold.atSpot) {
+                sx = hold.spot.x - hnx; sy = hold.spot.y - hny;
+                sd = Math.hypot(sx, sy);
+            }
+            if (hold.atSpot || sd < 6) {
+                this.sprite.body.setVelocity(0, 0);
+            } else {
+                this.sprite.body.setVelocity((sx / sd) * chaseSpeed, (sy / sd) * chaseSpeed);
+            }
+            // Still in reach: the guard clock and any counter owed run as in range. A counter takes no token, so only
+            // a counter can start from here
+            if (distance <= attackRange && reachable && window.npcCombat) {
+                window.npcCombat.attemptAttack(this.npcId, this.sprite);
+                if (window.npcCombat.npcAttacking?.has(this.npcId)) this.sprite.body.setVelocity(0, 0);
+            }
+            if (guarding()) this.showGuardPose();
+            else if (hold.atSpot || sd < 6) this.playAnimation('idle', this.direction);
+            else this.playAnimation('walk', this.direction);
+            return true;
+        }
+
         // If in attack range, try to attack
         if (distance <= attackRange && reachable) {
             // Stop moving and clear chase path

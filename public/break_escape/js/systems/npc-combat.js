@@ -7,11 +7,16 @@ import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { applyKnockback } from '../utils/knockback.js';
 import { getNPCDirection } from './npc-sprites.js';
 import { playerCanBeAttacked, attacksPausedByUI, minigameBlocksAttacks, ATTACK_RESUME_GRACE_MS } from './npc-attack-guard.js';
-import { feetClear, playerFeet } from './interaction-walls.js';
+import { feetClear, playerFeet, doorGapRects } from './interaction-walls.js';
 import { overheadLift } from '../utils/constants.js';
 import { animRemainingMs } from './parry.js';
+import { AttackTokens, resolveMaxAttackers, holdDistance, holdSpot, inAnyRect } from './attack-tokens.js';
 import { hitStop, parryFeedback } from './combat-feedback.js';
 import { resolveFightStyle, npcIsGuarding, blockedDamage, facingCovers, resolvePoise, resolveStaggerMs, restAfterSwing, restJitterFactor, resolveGuardReactivity, resolveGuardBreakAt, seededUnit, shouldReactGuard, strainAfter } from './fight-styles.js';
+
+const HOLD_FRESH_MS = 400;   // a waiter or a spot claim not renewed for this long is forgotten
+const HOLD_LET_IN_MS = 1500; // a waiter let in that has not swung by now stops holding the queue
+const HOLD_SPACING_PX = 26;  // waiters keep this far from each other's hold spots
 
 const HIT_COMPASS = {
   'down': 'south', 'up': 'north', 'left': 'west', 'right': 'east',
@@ -103,6 +108,23 @@ export class NPCCombat {
     // early goes through cancelAttack, so no timer or listener of a dead attack can land damage.
     this.attacks = new Map();
     this.attackSeq = 0;
+    // The token-less hold (slice 5): who is waiting since when, who is mid step-back, and the spot each waiter claims
+    this.waitSince = new Map();   // npcId -> { since, seenAt } scene ms; stale after HOLD_FRESH_MS without a holdPlan call
+    this.holdStepping = new Set(); // npcId -> stepping back to the ring (hysteresis: it keeps going until it reaches it)
+    this.holdClaims = new Map();  // npcId -> { x, y, seenAt }
+    // Attack tokens (slice 5): at most maxAttackers authored fighters hold a melee wind-up at once. The count is read
+    // every time, so the Story toggle applies at once; a scenario's combat.maxAttackers wins over the dial.
+    this.attackTokens = new AttackTokens({
+      getMax: () => resolveMaxAttackers({
+        storyToggle: window.beStoryMode === true,
+        dialName: window.npcHostileSystem?.fightDifficulty?.() || 'standard',
+        scenarioValue: window.gameScenario?.combat?.maxAttackers,
+        dialValue: COMBAT_CONFIG.fightDifficulty?.[window.npcHostileSystem?.fightDifficulty?.() || 'standard']?.maxAttackers
+      }),
+      hasOpenRecord: (id) => this.attacks.has(id),
+      listOpenMelee: () => [...this.attacks].filter(([id, r]) => r.kind === 'melee' && this.needsToken(id)).map(([id]) => id),
+      now: () => this.sceneNow()
+    });
     // Debug counters: npcId -> one fixed shape, each attack counted once when its record closes.
     this.outcomes = new Map();
 
@@ -155,6 +177,7 @@ export class NPCCombat {
     const rec = this.attacks.get(npcId);
     if (!rec) return null;
     this.attacks.delete(npcId);
+    this.attackTokens.release(npcId); // every way a record closes comes through here
     rec.windupTimer?.remove?.();
     rec.safetyTimer?.remove?.();
     rec.landTimer?.remove?.();
@@ -432,6 +455,45 @@ export class NPCCombat {
     this.counterDueAt.delete(npcId);
     this.hitHistory.delete(npcId);
     this.strain.delete(npcId);
+    this.attackTokens.release(npcId);
+    this.clearHold(npcId);
+  }
+
+  /** Forget everything the token-less hold knows about this NPC. */
+  clearHold(npcId) {
+    this.waitSince.delete(npcId);
+    this.holdStepping.delete(npcId);
+    this.holdClaims.delete(npcId);
+  }
+
+  /** NPCs that are waiting now (called holdPlan within the last HOLD_FRESH_MS), other than `npcId`. */
+  freshWaiters(npcId) {
+    const now = this.sceneNow();
+    const out = [];
+    for (const [id, w] of this.waitSince) {
+      if (id !== npcId && now - w.seenAt <= HOLD_FRESH_MS && !(w.freeAt !== undefined && now - w.freeAt > HOLD_LET_IN_MS)) out.push([id, w]);
+    }
+    return out;
+  }
+
+  /**
+   * Is this NPC next in line for a free token? Waiters go in the order they began to wait, so when a token frees
+   * only as many leave the ring as there are free tokens, not all of them at once. One that is not waiting yet
+   * queues behind every fresh waiter. (This is not a reserved token: the token is still taken at the wind-up.)
+   */
+  queueAllows(npcId) {
+    const free = this.attackTokens.getMax() - this.attackTokens.count();
+    const mine = this.waitSince.get(npcId);
+    let ahead = 0;
+    for (const [id, w] of this.freshWaiters(npcId)) {
+      if (!mine || w.since < mine.since || (w.since === mine.since && id < npcId)) ahead += 1;
+    }
+    return ahead < free;
+  }
+
+  /** May this authored NPC start a melee wind-up now: a token is free and the queue lets it go first. */
+  tokenFree(npcId) {
+    return this.attackTokens.canAcquire(npcId) && (this.attackTokens.holds(npcId) || this.queueAllows(npcId));
   }
 
   /**
@@ -451,6 +513,66 @@ export class NPCCombat {
   /** An NPC with no authored behavior.hostile block (every ca* episode person): it keeps the pre-rework timing. */
   isBystander(npcId) {
     return window.npcHostileSystem?.getState?.(npcId)?.bystander !== false;
+  }
+
+  /** Does this NPC's melee wind-up take an attack token? Authored fighters only. */
+  needsToken(npcId) {
+    return !this.isBystander(npcId);
+  }
+
+  /**
+   * The token-less hold (slice 5). Null when the NPC may carry on as it was (bystander, holds or can take a token,
+   * or is still far off). Otherwise { spot, atSpot }: the NPC waits at attackRange + 32 px from the player, never in
+   * a door gap. `spot` is null when no spot could be found (it carries on); `atSpot` means it is already there and
+   * only needs to stand, facing the player.
+   * @param {string} npcId
+   * @param {{x:number,y:number}} pos body centre of the NPC
+   * @param {{x:number,y:number}} playerPos
+   * @param {number} attackRange
+   * @param {string} roomId the NPC's room (for its door gaps)
+   * @param {(x:number,y:number)=>boolean} [blocked] extra rejection of a candidate spot (a wall)
+   */
+  holdPlan(npcId, pos, playerPos, attackRange, roomId, blocked) {
+    if (!this.needsToken(npcId)) return null;
+    if (this.tokenFree(npcId)) {
+      // Let in: it leaves the ring but stays at the head of the queue until it takes the token (performAttack clears it),
+      // so the next waiter does not follow it out. A head that cannot swing for HOLD_LET_IN_MS drops out of the queue.
+      const w = this.waitSince.get(npcId);
+      if (w) { w.seenAt = this.sceneNow(); w.freeAt = w.freeAt ?? w.seenAt; }
+      this.holdStepping.delete(npcId); this.holdClaims.delete(npcId);
+      return null;
+    }
+    const dist = Math.hypot(playerPos.x - pos.x, playerPos.y - pos.y);
+    const holdD = holdDistance(attackRange);
+    if (dist > holdD + 6) { this.clearHold(npcId); return null; } // still on its way in: it keeps chasing until it reaches the ring
+    const now = this.sceneNow();
+    const w = this.waitSince.get(npcId);
+    this.waitSince.set(npcId, { since: w && now - w.seenAt <= HOLD_FRESH_MS ? w.since : now, seenAt: now });
+    // (a waiter put back on the ring has not been let in)
+    const gaps = doorGapRects(roomId, 8);
+    const inGap = inAnyRect(pos.x, pos.y, gaps);
+    // Another waiter's spot (or body) within HOLD_SPACING_PX is taken: the lower id keeps it, so two waiters never share one
+    const others = [];
+    for (const [id, c] of this.holdClaims) {
+      if (id !== npcId && now - c.seenAt <= HOLD_FRESH_MS) others.push([id, c]);
+    }
+    const crowded = others.some(([id, c]) => id < npcId && Math.hypot(c.x - pos.x, c.y - pos.y) < HOLD_SPACING_PX);
+    // Hysteresis: it starts a step back below holdD - 8 and keeps going until it is on the ring (holdD), so it settles
+    // at the margin and does not flip between walking and standing at the edge
+    const stepping = this.holdStepping.has(npcId);
+    if (!inGap && !crowded && (stepping ? dist >= holdD - 2 : dist >= holdD - 8)) {
+      this.holdStepping.delete(npcId);
+      this.holdClaims.set(npcId, { x: pos.x, y: pos.y, seenAt: now });
+      return { spot: null, atSpot: true };
+    }
+    const taken = (x, y) => others.some(([, c]) => Math.hypot(c.x - x, c.y - y) < HOLD_SPACING_PX) ||
+      (typeof blocked === 'function' && blocked(x, y));
+    const spot = holdSpot(pos, playerPos, attackRange, { gapRects: gaps, blocked: taken });
+    if (spot) {
+      this.holdStepping.add(npcId);
+      this.holdClaims.set(npcId, { x: spot.x, y: spot.y, seenAt: now });
+    }
+    return { spot, atSpot: false };
   }
 
   /** The rest after this NPC's swing, with the seeded jitter for its attack count. */
@@ -581,6 +703,8 @@ export class NPCCombat {
     if (!opts.counter && now < (this.restUntil.get(npcId) || 0)) return false;
     // A raised reactive guard holds the NPC's ordinary swing back until it drops, so a guard ends in its counter-jab and not in a swing that cancels it
     if (!opts.counter && this.reactiveGuardActive(npcId)) return false;
+    // A melee wind-up by an authored NPC needs a token (slice 5); bystanders and counter-jabs take none
+    if (!opts.counter && this.needsToken(npcId) && !this.tokenFree(npcId)) return false;
     return true;
   }
 
@@ -679,6 +803,9 @@ export class NPCCombat {
     const id = ++this.attackSeq;
     const rec = { id, kind, phase: 'windup', windupTimer: null, safetyTimer: null, landTimer: null,
       onComplete: null, animSprite: null, startedAt: this.sceneNow(), landAt: null, windupMs: windup, swingStartedAt: null };
+    // The token is taken just before the record opens, in the same step: acquire may run the audit, which must not see an
+    // open record that is still waiting for its token
+    if (kind === 'melee' && this.needsToken(npcId)) { this.attackTokens.acquire(npcId); this.clearHold(npcId); }
     this.attacks.set(npcId, rec);
     this.countOutcome(npcId, 'started');
 
