@@ -101,7 +101,7 @@ class GeneratorTests(unittest.TestCase):
         return subprocess.run([sys.executable, os.path.join(HERE, script), *args],
                               capture_output=True, text=True, cwd=tempfile.gettempdir())
 
-    def test_e8_e17_skips_hand_authored_ca13(self):
+    def test_e8_e17_skips_hand_authored_ca12_ca13(self):
         with tempfile.TemporaryDirectory() as out:
             r = self.run_gen('gen_e8_e17_shells.py', '--repo', atr.REPO, out)
             self.assertEqual(r.returncode, 0, r.stderr)
@@ -109,8 +109,11 @@ class GeneratorTests(unittest.TestCase):
             made = set(os.listdir(out))
             self.assertNotIn('ca13_ai_assistant_defend', made)
             self.assertIn('skipped (hand-authored) ca13_ai_assistant_defend', r.stdout)
+            # ca12 defend is hand-authored from walk-in slice 2
+            self.assertNotIn('ca12_visitor_tailgater_defend', made)
+            self.assertIn('skipped (hand-authored) ca12_visitor_tailgater_defend', r.stdout)
             self.assertIn('ca08_after_the_click_defend', made)
-            self.assertEqual(len(made), 12, made)
+            self.assertEqual(len(made), 11, made)
 
     def test_missing_or_unreadable_episodes_json_stops_the_run(self):
         dep = atr.awareness_deploy

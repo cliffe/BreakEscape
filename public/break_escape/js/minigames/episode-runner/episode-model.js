@@ -599,6 +599,26 @@ export function concernRecap(episode, record) {
     };
 }
 
+// ── the reception desk (ca12 walk-in, E1c) ──────────────────────────────────────
+// `episode.defend.deskMode` { startGlobal, items: { <messageId>: { verdict, flags, done } } } turns
+// the defend stage of a defendOnly episode into a status panel: the learner's calls happen in the
+// scenario's own conversations, which write each item's verdict and tell picks to the named globals.
+// When every item's `done` global is true the runner scores the answers and saves the round itself
+// (episode-runner-minigame.js _finishDesk). A config that is not usable gives null and the defend
+// stage is the normal round.
+
+/** The desk config cleaned, or null (not a defendOnly episode, no start global, no items, or an item missing a global name). */
+export function deskModeOf(episode) {
+    const d = episode?.defend?.deskMode;
+    if (variantOf(episode) !== 'defendOnly' || !isObj(d) || !isStr(d.startGlobal) || !isObj(d.items)) return null;
+    const items = {};
+    for (const [id, it] of Object.entries(d.items)) {
+        if (!isStr(id) || !isObj(it) || !isStr(it.verdict) || !isStr(it.flags) || !isStr(it.done)) return null;
+        items[id] = { verdict: it.verdict, flags: it.flags, done: it.done };
+    }
+    return Object.keys(items).length ? { startGlobal: d.startGlobal, items } : null;
+}
+
 // ── the privacy panel (ENG-13) ───────────────────────────────────────────────────
 // `episode.privacyPanel` runs in the defend stage after the sort drill (if any) and before the
 // inbox (the 'privacy-panel' scene). The state keeps counts only, so a reopen skips it. An episode

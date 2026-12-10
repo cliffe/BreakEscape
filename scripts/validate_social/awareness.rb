@@ -113,6 +113,7 @@ module ValidateSocial
         done = done_global(ep, set)
         issues.concat(result_global_checks(ctx, ep, set))
         issues.concat(player_sent_auth_checks(ctx, ep, set)) if full?(ep)
+        issues.concat(desk_mode_checks(ctx, ep, set))
       end
       issues.concat(conclusion_checks(ctx, ep, done)) if done
       issues.concat(state_global_checks(ctx, id))
@@ -3537,6 +3538,76 @@ module ValidateSocial
 
     PRIVACY_STATES = %w[open tight].freeze
     PRIVACY_SECRET_KEY = /pass(word)?|secret|credential|token/i.freeze
+
+    # ---- the reception desk (ca12 walk-in, E1c) ------------------------------------
+
+    DESK_ITEM_KEYS = %w[verdict flags done].freeze
+    DESK_COMPANIONS = %w[practice sortDrill concernForm privacyPanel].freeze
+
+    # `defend.deskMode` { startGlobal, items: { <messageId>: { verdict, flags, done } } } makes the defend
+    # stage a status panel: the learner's calls happen in the scenario's own conversations, which write
+    # the named globals. The runner scores and saves the round when every `done` global is true. It
+    # means nothing outside a defendOnly episode, and every name it reads must be a declared global
+    # (an undeclared name is not saved, so the round would never finish).
+    def self.desk_mode_checks(ctx, ep, set)
+      desk = ep.dig('defend', 'deskMode')
+      return [] if desk.nil?
+      return [err('defend.deskMode must be an object { startGlobal, items }')] unless desk.is_a?(Hash)
+
+      issues = []
+      issues << err("defend.deskMode needs a defendOnly episode (variant 'defendOnly'); the full episode's defend stage opens the triage round") unless ep['variant'] == 'defendOnly'
+      desk_start = desk['startGlobal']
+      if Mail.blank?(desk_start)
+        issues << err('defend.deskMode.startGlobal is empty or missing; it is the global the runner writes when the desk opens (it starts the first visitor)')
+      elsif !ctx.all_globals.key?(desk_start)
+        issues << err("defend.deskMode.startGlobal '#{desk_start}' is not declared in globalVariables; an undeclared name is not saved (declare it false)")
+      end
+      items = desk['items']
+      unless items.is_a?(Hash) && !items.empty?
+        issues << err('defend.deskMode.items must be an object { <messageId>: { verdict, flags, done } } with at least one item')
+        return issues
+      end
+
+      ids = Array(set['messages']).filter_map { |m| m['id'] if m.is_a?(Hash) } +
+            Array(ep.dig('defend', 'calls')).filter_map { |c| c['id'] if c.is_a?(Hash) }
+      seen = {}
+      items.each do |mid, item|
+        at = "defend.deskMode.items.#{mid}"
+        issues << err("#{at} is not a message id of the defend set (#{ids.join(', ')})") unless ids.include?(mid)
+        unless item.is_a?(Hash)
+          issues << err("#{at} must be an object { verdict, flags, done }")
+          next
+        end
+        DESK_ITEM_KEYS.each do |key|
+          name = item[key]
+          if Mail.blank?(name)
+            issues << err("#{at}.#{key} is empty or missing; name the global the desk writes (#{key})")
+            next
+          end
+          issues << err("#{at}.#{key} '#{name}' is not declared in globalVariables; an undeclared name is not saved") unless ctx.all_globals.key?(name)
+          issues << err("#{at}.#{key} '#{name}' is also used by #{seen[name]}; each desk global belongs to one item and one role") if seen.key?(name)
+          seen[name] = "#{at}.#{key}"
+          default = ctx.all_globals[name]
+          if key == 'done' && ctx.all_globals.key?(name) && default != false
+            issues << warn_("#{at}.done '#{name}' is declared #{default.inspect}; the desk counts an item done when it is true, so declare it false")
+          elsif key != 'done' && ctx.all_globals.key?(name) && default != ''
+            issues << warn_("#{at}.#{key} '#{name}' is declared #{default.inspect}; the desk reads text here, so declare it \"\"")
+          end
+        end
+      end
+      issues << err("defend.deskMode.startGlobal '#{desk_start}' is also a desk item global (#{seen[desk_start]})") if seen.key?(desk_start)
+      missing = ids - items.keys
+      issues << warn_("defend.deskMode has no item for #{missing.join(', ')}; the desk never answers #{missing.length == 1 ? 'it' : 'them'}, so the round scores #{missing.length == 1 ? 'it' : 'them'} as unanswered") unless missing.empty?
+      DESK_COMPANIONS.each do |key|
+        has = key == 'practice' ? ep.dig('defend', 'practice') : ep[key]
+        issues << warn_("defend.deskMode is set with #{key}; a desk-mode episode opens no triage round, so #{key} never runs") unless has.nil?
+      end
+      issues << warn_('defend.deskMode is set with facilitated: true; the desk finish does not pause for the group, so the facilitator pause never shows') if ep['facilitated'] == true
+      post_defend = ep['stepAway'] == true ||
+                    (ep['stepAways'].is_a?(Array) && ep['stepAways'].any? { |b| b.is_a?(Hash) && b['after'] == 'defend' })
+      issues << warn_('defend.deskMode is set with a step-away beat after defend; the desk finish does not open it, so the beat panel never shows') if post_defend
+      issues
+    end
 
     # `privacyPanel` runs in the defend stage and closes found facts in its own view (unscored,
     # view-only). Each setting must name facts the scenario declares, so it can never close a fact
