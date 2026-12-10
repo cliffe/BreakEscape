@@ -169,6 +169,8 @@ test('M1: a repeat Cool greeting after a failed push does not talk about the bag
         const push = play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: -20 });
         assert.ok(!/hands where the committee|tote on my lap/.test(push.text), `${s}: neutral line after a push: ${push.text}`);
         assert.ok(/make it quick|going to be quick/i.test(push.text), `${s}: ${push.text}`);
+        const later = play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: -15 });
+        assert.ok(/make it quick|going to be quick/i.test(later.text), `${s}: neutral line after a push and one small talk: ${later.text}`);
         const catchy = play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: 0 });
         assert.ok(/hands where the committee|tote on my lap/.test(catchy.text), `${s}: catch line kept`);
     }
