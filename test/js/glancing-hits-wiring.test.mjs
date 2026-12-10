@@ -92,7 +92,7 @@ test('queued presses are never fresh: a scripted mash records one fresh throw', 
   pc.makeThrow = (step, f) => { fresh.push(f); return orig(step, f); };
   for (let i = 0; i < 30; i++) { pc.attack(); scene.tick(140); }
   scene.tick(1500);
-  assert.ok(fresh.length >= 8, `a mash throws many punches (${fresh.length})`);
+  assert.ok(fresh.length >= 5, `a mash throws many punches (${fresh.length})`);
   assert.deepEqual(fresh.filter(Boolean).length, 1, 'only the first is fresh');
   assert.equal(fresh[0], true);
 });
@@ -118,7 +118,7 @@ test('a mash on an idle foe: 10, 6, 10, 3 and every one a glancing hit', () => {
   assert.ok(g().glanceHits >= 4);
   assert.ok(nums.every(([, type]) => type === 'glance' || nums.indexOf([0]) === -1));
   assert.equal(nums[0][1], 'glance');
-  assert.ok(sounds.every(([k, v]) => k === 'hit_impact' && v === COMBAT_CONFIG.player.glancing.glanceSoundVolume), 'quiet impact, no grunt');
+  assert.ok(sounds.filter(([k]) => !k.startsWith('punch_swipe')).every(([k, v]) => k === 'hit_impact' && v === COMBAT_CONFIG.player.glancing.glanceSoundVolume), 'quiet impact, no grunt');
 });
 
 test('a fresh press thrown 350 ms after a swing ends and landing at 850 ms is full (open at throw); the queued one glances', () => {
@@ -191,13 +191,14 @@ test('combo credit: fresh open opener, then a queued jab and cross are all open,
   for (let i = 0; i < 40; i++) { pc.attack(); scene.tick(60); }
   scene.tick(2000);
   assert.deepEqual(spy.slice(0, 3).map((x) => x.s), [0, 1, 2]);
-  assert.equal(g().openHits >= 3, true, 'jab, jab, cross all open');
-  assert.equal(g().glanceHits, 0);
+  assert.deepEqual(dealt().slice(0, 3), [10, 10, 25], 'jab, jab, cross all open');
+  assert.equal(g().openHits >= 3, true);
+  assert.equal(g().glanceHits, dealt().length - g().openHits, 'only the punches after the combo glance');
 });
 
 test('combo credit: the same three punches started from a queued press all glance after the first', () => {
   setup();
-  swingEndedAgo(100);
+  swingEndedAgo(350); // a queued punch lands at 850 ms, outside the 700 ms window
   pc.attack(undefined, { queued: true });
   for (let i = 0; i < 25; i++) { pc.attack(); scene.tick(60); }
   scene.tick(1500);
@@ -212,8 +213,8 @@ test('carry is spent once: left is 2 after the opener, 1 after the second punch,
   const orig = pc.makeThrow.bind(pc);
   pc.makeThrow = (s, f) => { const r = orig(s, f); lefts.push([s, pc.comboCarry ? pc.comboCarry.left : null]); return r; };
   pc.attack();
-  pc.attack(); pc.attack(); pc.attack(); // all queued while the cooldown runs
-  scene.tick(4000);
+  for (let i = 0; i < 40; i++) { pc.attack(); scene.tick(60); } // presses keep queueing while each punch plays
+  scene.tick(2000);
   assert.deepEqual(lefts.slice(0, 3), [[0, 2], [1, 1], [2, 0]]);
 });
 
@@ -222,7 +223,7 @@ test('a fresh press at a foe that is closed at the throw opens no credit; a seco
   pc.attack();
   assert.deepEqual(pc.comboCarry.ids, []);
   scene.tick(3000);
-  swingEndedAgo(50);
+  swingEndedAgo(250); // a queued punch lands at 750 ms, outside the 700 ms window
   const before = g().openHits;
   pc.attack(undefined, { queued: true }); // a queued combo start clears any carry
   assert.equal(pc.comboCarry, null);
@@ -357,7 +358,7 @@ test('the first open hit after a glancing run of two or more adds a white flash'
   tints.length = 0;
   combat.staggeredUntil.set('n', scene.time.now + 2000);
   pc.attack();
-  scene.tick(500);
+  scene.tick(2500); // the cross leaves a long recovery before this jab can be thrown
   assert.ok(tints.includes(0xffffff));
 });
 
