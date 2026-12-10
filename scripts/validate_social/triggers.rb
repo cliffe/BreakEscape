@@ -93,6 +93,12 @@ module ValidateSocial
       issues
     end
 
+    # The matcher forms scenario-triggers.js matchesWhere reads besides plain equality
+    def self.where_matcher?(value)
+      value.is_a?(Hash) && value.size == 1 &&
+        ((value['prefix'].is_a?(String) && !value['prefix'].empty?) || [true, false].include?(value['present']))
+    end
+
     def self.where_checks(trig, label)
       return [] unless trig.key?('where')
 
@@ -101,8 +107,10 @@ module ValidateSocial
 
       where.filter_map do |k, v|
         next if SCALARS.any? { |c| v.is_a?(c) }
+        next if where_matcher?(v)
 
-        err("DL16: #{label} `where.#{k}` must be a string, number, true, false or null (equality on one payload field)")
+        err("DL16: #{label} `where.#{k}` must be a string, number, true, false or null (equality on one payload field), " \
+            'or a matcher { "prefix": "text" } / { "present": true|false }')
       end
     end
 

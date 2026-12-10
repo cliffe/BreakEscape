@@ -1614,7 +1614,7 @@
         "revealsOutcome": {"type": "boolean", "description": "doom_add: the author accepts that this rise's timing gives away a hidden outcome (turns DB10's error into a warning). The server and browser ignore it."},
         "type": {
           "type": "string",
-          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "open_wifi_panel", "lock_screen", "doom_add", "start_patrol", "resume_patrol"]
+          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "influence", "open_wifi_panel", "lock_screen", "doom_add", "start_patrol", "resume_patrol"]
         },
         "pc": { "type": "string", "description": "grant_foothold (slice 9.3b I): the sign-in PC whose own network the implant foothold reaches. Never the sign-in PC's own actions (it sits on a separate prop or a timer)." },
         "needsDropped": { "type": "string", "description": "grant_foothold dropped shape: the item id the player must have dropped (an NPC then uses it). One of needsDropped or needsSession, never both." },
@@ -1661,7 +1661,13 @@
         "npc": { "type": "string", "description": "lose_ally: the NPC who turns away." },
         "global": { "type": "string", "description": "lose_ally: an optional global set true as they go." },
         "leave": { "type": "boolean", "description": "lose_ally: false keeps the NPC in place (default true)." },
-        "reason": { "type": "string", "description": "fail_mission: written to mission_failed." },
+        "reason": { "type": "string", "description": "fail_mission: written to mission_failed. influence: the log reason." },
+        "delta": { "type": "number", "description": "influence: the change (one of delta and set)." },
+        "set": { "type": "number", "description": "influence: the new value (one of delta and set)." },
+        "once": { "type": ["string", "boolean"], "description": "influence: a bool global that guards it (set true after the first run), or true for a derived one." },
+        "window": { "type": "number", "minimum": 1, "description": "influence: seconds; a counted change within this of the stored <base>_caught_at (Date.now()/1000) moves nothing." },
+        "cap": { "type": "integer", "minimum": 1, "description": "influence: at most this many counted changes (stored <base>_caught_n)." },
+        "oneStage": { "type": "boolean", "description": "influence: a drop passes at most one stage boundary." },
         "roomId": { "type": "string", "x-ref": "room" },
         "roomIds": { "type": "array", "items": { "type": "string", "x-ref": "room" }, "description": "remove_world_item: the rooms to take the dropped item back from (roomId for one)." },
         "textureKey": { "type": "string" },
@@ -1701,7 +1707,9 @@
       "description": "A threshold effect (social-influence.js _runEffect). setGlobal: global, value, clearOnRearm; toast: text; lockout: until, scope, recoverTo, alternativeRoute",
       "required": ["type"],
       "properties": {
-        "type": {"type": "string", "enum": ["setGlobal", "endConversation", "lockout", "combatHostile", "toast"]},
+        "type": {"type": "string", "enum": ["setGlobal", "endConversation", "lockout", "combatHostile", "toast", "cascade"]},
+        "friend": {"type": "string", "description": "cascade: the character that hears (default the character's own `friend`)."},
+        "delta": {"type": "number", "description": "cascade: the change (default -20)."},
         "global": {"type": "string"},
         "value": {"x-free-data": true},
         "clearOnRearm": {"type": "boolean"},
@@ -1764,6 +1772,7 @@
           "additionalProperties": false
         },
         "thresholds": {"type": "array", "items": {"$ref": "#/definitions/socialThreshold"}},
+        "friend": {"type": "string", "description": "The character that hears when this one turns Burned (the cascade effect, MCI plan 4.6). A character with no friend is never a cascade target."},
         "mirrorToBehavior": {
           "type": "boolean",
           "description": "true copies the influence to the person NPC's behaviour state (social-influence.js _mirror). Linted by validate_social/options.rb"
@@ -1842,7 +1851,7 @@
               "via": {"type": "string", "enum": ["npc", "object", "trigger", "timer", "osint", "mail", "ops", "favour"]},
               "id": {"type": "string"},
               "place": {"type": "string"},
-              "closedBy": {"type": "string"},
+              "closedBy": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 2}]},
               "room": {"type": "string", "x-ref": "room"}
             },
             "patternProperties": {"^_": {}},

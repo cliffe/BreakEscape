@@ -36,6 +36,12 @@ module BreakEscape
       d.is_a?(Hash) ? d : nil
     end
 
+    # The case's `stakes` block, or {} when it is absent or not a Hash (a malformed scenario must not raise here).
+    def deduction_stakes
+      st = deduction_config.is_a?(Hash) ? deduction_config['stakes'] : nil
+      st.is_a?(Hash) ? st : {}
+    end
+
     def deduction_case?
       !deduction_config.nil?
     end
@@ -344,7 +350,7 @@ module BreakEscape
         return [] unless config.is_a?(Hash)
 
         ids = deduction_actions_of_type(config, 'complete_task').map { |a| a['taskId'].to_s }
-        solved = config.dig('stakes', 'solvedTask')
+        solved = config['stakes'].is_a?(Hash) ? config['stakes']['solvedTask'] : nil
         ids << solved.to_s if solved.present?
         ids.reject(&:empty?).uniq.sort
       end
@@ -803,7 +809,7 @@ module BreakEscape
     def run_escalation!(timing)
       rec = deduction_record!
       effects = []
-      Array(deduction_config.dig('stakes', 'escalation')).each_with_index do |step, n|
+      Array(deduction_stakes['escalation']).each_with_index do |step, n|
         next unless step.is_a?(Hash) && rec['wrongCount'].to_i >= step['wrongCount'].to_i
 
         token = "e:#{n}:#{timing == 'verdict' ? 'v' : 'c'}"
@@ -817,7 +823,7 @@ module BreakEscape
 
     def deduction_retry_due?
       rec = deduction_record
-      return false unless deduction_config.dig('stakes', 'retry') == 1 && (rec['retry'] || 'none') == 'none'
+      return false unless deduction_stakes['retry'] == 1 && (rec['retry'] || 'none') == 'none'
 
       wrong = rec['verdicts'].values.select { |v| v.is_a?(Hash) && WRONG_OUTCOMES.include?(v['outcome']) }
       wrong.any? && wrong.all? { |v| v['kind'] == 'final' }
@@ -866,7 +872,7 @@ module BreakEscape
       end
       return true if closes_aim
 
-      sets = Array(deduction_config.dig('stakes', 'onClose')).select { |a| a.is_a?(Hash) && a['type'] == 'set_global' }
+      sets = Array(deduction_stakes['onClose']).select { |a| a.is_a?(Hash) && a['type'] == 'set_global' }
       sets.any? { |a| music_ending_keys_on?(a['key'].to_s) }
     end
 
@@ -1091,7 +1097,7 @@ module BreakEscape
         r.is_a?(Hash) && r['via'] == via && (%w[osint mail].include?(via) || r['id'] == id)
       end
       return false unless route
-      return false if route['closedBy'].is_a?(String) && global_true?(route['closedBy'])
+      return false if Array(route['closedBy']).any? { |g| g.is_a?(String) && global_true?(g) }
 
       case via
       when 'npc' then npc_encountered?(id) && !npc_claim_closed?(id)
@@ -1117,7 +1123,7 @@ module BreakEscape
     end
 
     def wrong_name_closes_talk?
-      deduction_config.dig('stakes', 'wrongNameClosesTalk') == true
+      deduction_stakes['wrongNameClosesTalk'] == true
     end
 
     def npc_wrongly_named?(npc_id)

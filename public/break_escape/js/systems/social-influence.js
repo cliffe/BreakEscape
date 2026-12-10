@@ -73,6 +73,24 @@
  *       'reports' threshold: { reported: false }. Already latched: effects are
  *       not run again.
  *
+ * Service: the mistakes-cost model (MCI plan section 4, 9)
+ *   applyAction(action, ctx?) -> { applied, skipped?, result? } | null
+ *       The `influence` scenario action: { npc, delta | set, reason?, once?, window?, cap?, oneStage? }.
+ *       `npc` is a character id or a channel NPC id. `once` is a bool global name (or true): when it
+ *       is already true nothing runs; otherwise it is set true once the change is made. `cap` and
+ *       `window` read the stored catch state <base>_caught_n (a count) and <base>_caught_at
+ *       (wall-clock seconds, Date.now()/1000, so a reload or a game-clock rewind cannot reopen
+ *       it), where <base> is the influence global without its `_influence` suffix: the action does
+ *       nothing once `cap` counted catches are held, or inside `window` seconds of the last one.
+ *       A counted change writes both. `oneStage` stops a drop at the stage below the current one.
+ *       Any rise (`set` above, or a positive delta) is refused from Burned (the `burned` latch).
+ *   The `cascade` threshold effect: { type: 'cascade' } on the Burned threshold. The character's
+ *       `friend` takes -20 once (<friend base>_cascade_heard), clamped to one stage and never into
+ *       Burned; a cascade never fires from a cascade; a friend with no `friend` of its own (Kwame's
+ *       model) is never a target. A cascade runs no endConversation effect.
+ *   Every negative change syncs at once: _commit queues stateSync.sync() as a microtask, so it
+ *       runs after the current Continue() has finished (an ink write reached gameState first).
+ *
  * Service: lockout (S10)
  *   getLockoutState(id) -> { active, until, channel, remainingMs }   (lifts first if due)
  *   isLockedOut(id, channel?) -> boolean. The S10 channel check the entry points
@@ -163,7 +181,9 @@ function thresholdRank(t) {
     switch (t.id) {
         case 'wary': return 1;
         case 'refuses': return 2;
+        case 'cold': return 2;
         case 'reports': return 3;
+        case 'burned': return 3;
         case 'lockout': return 4;
         default:
             return t.effects.some(e => e?.type === 'lockout') ? 4 : 0;
@@ -207,6 +227,8 @@ function normaliseCharacter(id, raw, scenario) {
         rearmMargin: num(influence.rearmMargin, 10),
         thresholds,
         mirrorToBehavior: raw.mirrorToBehavior === true,
+        friend: typeof raw.friend === 'string' && raw.friend ? raw.friend : null,
+        base: global.replace(/_influence$/, ''),
         latchedGlobal: `${id}_latched`,
         lockoutUntilGlobal: `${id}_lockout_until`,
         lockoutChannelGlobal: `${id}_lockout_channel`,
@@ -233,6 +255,7 @@ class SocialInfluenceService {
         this.runs = new Map();
         this.listeners = [];
         this.pendingEvents = [];
+        this.deferred = [];
 
         for (const [id, raw] of Object.entries(scenario.social.characters)) {
             if (!isObject(raw)) continue;
@@ -490,7 +513,26 @@ class SocialInfluenceService {
                 silent
             });
         }
+        if (!silent && value < previous) this._syncAtOnce();
+        // Cascades wait until this change is fully settled and announced
+        const jobs = this.deferred.splice(0);
+        for (const job of jobs) {
+            try { job(); } catch (e) { console.warn('⚠️ [socialInfluence] deferred effect failed:', e.message); }
+        }
         return { value, previous, delta: value - previous, band, crossed, rearmed };
+    }
+
+    /**
+     * A negative change must not be undone by a reload inside the 750 ms requestSoon window (a
+     * failed push would reveal its roll for free). The sync runs as a microtask: after the current
+     * Continue() has ended, so an ink write has reached gameState (global-writer.js).
+     */
+    _syncAtOnce() {
+        const run = () => {
+            try { if (typeof window !== 'undefined') window.stateSync?.sync?.(); } catch (e) { /* the periodic sync carries it */ }
+        };
+        if (typeof queueMicrotask === 'function') queueMicrotask(run);
+        else Promise.resolve().then(run);
     }
 
     _clamp(config, v) {
@@ -559,6 +601,94 @@ class SocialInfluenceService {
         else engine?.BindExternalFunction?.('se_influence', fn);
     }
 
+    // -------------------------------------------------------------- mistakes-cost model
+
+    _wallSeconds() {
+        if (typeof this.hooks.wallSeconds === 'function') return Math.floor(this.hooks.wallSeconds());
+        return Math.floor(Date.now() / 1000);
+    }
+
+    /** The below-going thresholds, highest `at` first: stage n is "past the first n of these". */
+    _stageLine(config) {
+        return config.thresholds.filter(t => t.when === 'below').sort((a, b) => b.at - a.at);
+    }
+
+    _stageOf(config, v) {
+        return this._stageLine(config).filter(t => past(t, v)).length;
+    }
+
+    /** A drop to `target` may pass at most one stage boundary from `previous`. */
+    _clampOneStage(config, previous, target) {
+        if (target >= previous) return target;
+        const line = this._stageLine(config);
+        const limit = line[this._stageOf(config, previous) + 1];
+        return limit ? Math.max(target, limit.at + 1) : target;
+    }
+
+    _isBurned(config) {
+        return this.getLatched(config.id).includes('burned') || this._globals()?.[`${config.base}_burned`] === true;
+    }
+
+    /** The `influence` action (see the header). */
+    applyAction(action, ctx = {}) {
+        const config = this.getCharacterConfig(action?.npc);
+        const g = this._globals();
+        if (!config || !g) return null;
+        const hasDelta = Number.isFinite(Number(action.delta)) && action.delta !== null && action.delta !== undefined && action.delta !== '';
+        const hasSet = Number.isFinite(Number(action.set)) && action.set !== null && action.set !== undefined && action.set !== '';
+        if (hasDelta === hasSet) return null; // exactly one of delta and set
+        const reason = typeof action.reason === 'string' ? action.reason : 'action';
+        const onceKey = action.once === true ? `${config.base}_once_${reason}` : (typeof action.once === 'string' && action.once ? action.once : null);
+        if (onceKey && g[onceKey] === true) return { applied: false, skipped: 'once' };
+
+        const windowSecs = Number(action.window) > 0 ? Number(action.window) : 0;
+        const cap = Number(action.cap) > 0 ? Number(action.cap) : 0;
+        const nKey = `${config.base}_caught_n`;
+        const atKey = `${config.base}_caught_at`;
+        const now = this._wallSeconds();
+        if (cap && (Number(g[nKey]) || 0) >= cap) return { applied: false, skipped: 'cap' };
+        if (windowSecs) {
+            const last = Number(g[atKey]) || 0;
+            // A last catch "in the future" (the wall clock was set back) still counts as inside the window
+            if (last > 0 && now - last < windowSecs) return { applied: false, skipped: 'window' };
+        }
+
+        const current = this.getInfluence(config.id);
+        let target = hasSet ? Number(action.set) : current + Number(action.delta);
+        if (target > current && this._isBurned(config)) return { applied: false, skipped: 'burned' };
+        if (action.oneStage === true) target = this._clampOneStage(config, current, target);
+
+        const runCtx = { ...ctx };
+        delete runCtx.engine;
+        if (cap) this._write(nKey, (Number(g[nKey]) || 0) + 1, runCtx);
+        if (windowSecs) this._write(atKey, now, runCtx);
+        if (onceKey) this._write(onceKey, true, runCtx);
+        const result = this.setInfluence(config.id, target, reason, runCtx);
+        if ((cap || windowSecs) && target < current) this._syncAtOnce();
+        return { applied: true, result };
+    }
+
+    /** The cascade effect: the friend of a character that has just turned Burned. */
+    _cascade(config, effect, ctx) {
+        if (ctx?.cascade) return; // never from a cascade
+        const friend = this.characters.get(effect?.friend || config.friend);
+        const g = this._globals();
+        // A character with no `friend` of its own is not in the pair model (Kwame): never a target
+        if (!friend || !g || friend.id === config.id || !friend.friend) return;
+        if (this._isBurned(friend)) return;
+        const heardKey = `${friend.base}_cascade_heard`;
+        if (g[heardKey] === true) return;
+        const delta = Number.isFinite(Number(effect?.delta)) ? Number(effect.delta) : -20;
+        const current = this.getInfluence(friend.id);
+        const line = this._stageLine(friend);
+        const burnedAt = (line.find(t => t.id === 'burned') || line[line.length - 1])?.at;
+        let target = this._clampOneStage(friend, current, current + delta);
+        if (Number.isFinite(burnedAt)) target = Math.max(target, burnedAt + 1);
+        this._write(heardKey, true, null);
+        this._flush();
+        if (target < current) this.setInfluence(friend.id, target, 'cascade', { cascade: true });
+    }
+
     // -------------------------------------------------------------- effects
 
     _runEffects(config, threshold, ctx) {
@@ -577,7 +707,11 @@ class SocialInfluenceService {
                 if (typeof effect.global === 'string' && effect.global) this._write(effect.global, effect.value, ctx);
                 break;
             case 'endConversation':
+                if (ctx?.cascade) break; // a cascade must never end another chat
                 this._endConversation(config, ctx);
+                break;
+            case 'cascade':
+                this.deferred.push(() => this._cascade(config, effect, ctx));
                 break;
             case 'lockout':
                 this._startLockout(config, effect, ctx);
