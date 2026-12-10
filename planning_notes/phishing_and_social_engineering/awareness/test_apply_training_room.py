@@ -109,8 +109,11 @@ class GeneratorTests(unittest.TestCase):
             made = set(os.listdir(out))
             self.assertNotIn('ca13_ai_assistant_defend', made)
             self.assertIn('skipped (hand-authored) ca13_ai_assistant_defend', r.stdout)
+            # ca12 defend is hand-authored from walk-in slice 2
+            self.assertNotIn('ca12_visitor_tailgater_defend', made)
+            self.assertIn('skipped (hand-authored) ca12_visitor_tailgater_defend', r.stdout)
             self.assertIn('ca08_after_the_click_defend', made)
-            self.assertEqual(len(made), 12, made)
+            self.assertEqual(len(made), 11, made)
 
     def test_missing_or_unreadable_episodes_json_stops_the_run(self):
         dep = atr.awareness_deploy
