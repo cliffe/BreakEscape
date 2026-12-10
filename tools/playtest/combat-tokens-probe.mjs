@@ -48,7 +48,7 @@ if (makeHostile.length) {
     const out = {};
     for (const id of ids) {
       let sp = null;
-      for (const r of Object.values(window.rooms || {})) for (const s of (r.npcSprites || [])) if (s && !s.destroyed && s.npcId === id) sp = s;
+      for (const r of Object.values(window.rooms || {})) for (const s of (r.npcSprites || [])) if (s && (s.active && s.scene) && s.npcId === id) sp = s;
       const beh = window.npcBehaviorManager?.getBehavior?.(id);
       if (!sp || !beh) { out[id] = 'missing'; continue; }
       sp.setVisible(true); sp.setActive?.(true); if (sp.body && !sp.body.enable) sp.body.enable = true;
@@ -78,7 +78,7 @@ await page.evaluate(() => {
   const S = window.__tok = { rows: 0, maxWindups: 0, maxRecords: 0, maxHolders: 0, ticksOver: 0, windupPairMs: 0, windupSingleMs: 0, holdDist: [], holdNear: 0, holdTicks: 0, inGapTicks: 0,
     started: {}, landed: {}, seen: new Set(), samples: [], waiterPairMin: [], spotOverlapTicks: 0, pairTicks: 0, inOut: {}, wasWaiting: {}, guardUpTicks: 0, waiterTicks: 0, counterWhileWaiting: 0, counterIds: new Set(), maxWaiters: 0, counterAny: 0, counterAnyIds: new Set() };
   let last = performance.now();
-  const sprites = () => { const out = []; for (const r of Object.values(window.rooms || {})) for (const s of (r.npcSprites || [])) if (s && !s.destroyed && s.npcId) out.push(s); return out; };
+  const sprites = () => { const out = []; for (const r of Object.values(window.rooms || {})) for (const s of (r.npcSprites || [])) if (s && (s.active && s.scene) && s.npcId) out.push(s); return out; };
   setInterval(() => {
     const now = performance.now(), dt = now - last; last = now;
     const nc = window.npcCombat, tk = nc?.attackTokens; if (!nc || !tk) return;
@@ -129,7 +129,7 @@ async function pressF() { if (fDown) return; fDown = true; await page.keyboard.d
 const look = () => page.evaluate((want) => {
   const p = window.player; let best = null; const nc = window.npcCombat;
   for (const r of Object.values(window.rooms || {})) for (const s of (r.npcSprites || [])) {
-    if (!s || s.destroyed || !s.npcId || s.visible === false) continue;
+    if (!s || !s.active || !s.scene || !s.npcId || s.visible === false) continue;
     const st = window.npcHostileSystem?.getState?.(s.npcId); if (!st || !st.isHostile || st.isKO || st.bystander !== false) continue;
     const d = Math.hypot(s.x - p.x, s.y - p.y); if (!best || (want && s.npcId === want && best.id !== want) || ((!want || best.id !== want) && d < best.d)) best = { id: s.npcId, x: s.x, y: s.y, d };
   }

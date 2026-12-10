@@ -430,7 +430,7 @@ export class NpcOfficeVisuals {
             box, state: first,
             destroy: () => { timers.forEach(t => t.remove?.()); if (!isGone(box)) box.destroy(); this.glyphs.delete(objectId); }
         };
-        later(GLYPH_SWAP_MS, () => { if (!isGone(box) && box.scene) { draw(end); handle.state = end; } });
+        later(GLYPH_SWAP_MS, () => { if (!isGone(box)) { draw(end); handle.state = end; } });
         later(GLYPH_MS, () => { if (this.glyphs.get(objectId) === handle) handle.destroy(); });
         this.glyphs.set(objectId, handle);
         return true;
@@ -505,7 +505,7 @@ export class NpcOfficeVisuals {
             delay: RATTLE_STEP_MS, repeat: steps - 1,
             callback: () => {
                 n++;
-                if (isGone(sprite) || !sprite.scene) return;
+                if (isGone(sprite)) return;
                 sprite.x = n >= steps ? baseX : baseX + (n % 2 ? 1 : -1);
                 if (n >= steps) sprite._rattle = null;
             }

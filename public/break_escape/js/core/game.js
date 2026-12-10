@@ -3660,7 +3660,7 @@ const pendingDoorUse = createPendingTapUse({
         if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
         if (window.handleDoorInteraction) window.handleDoorInteraction(door);
     },
-    alive: (door) => !!door && !isGone(door) && door.active !== false && door.scene !== null && !!door.doorProperties && !door.doorProperties.open,
+    alive: (door) => !!door && !isGone(door) && door.active !== false && !!door.doorProperties && !door.doorProperties.open,
     feet: () => (window.player ? playerFeet(window.player) : null),
     onBlocked: () => tapWalkBlocked(),
     onStoppedShort: () => tapWalkStoppedShort(),

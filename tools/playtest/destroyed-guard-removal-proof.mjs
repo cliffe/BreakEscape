@@ -82,7 +82,7 @@ try {
           const room = window.npcManager.getNPC(nid).roomId;
           const p = window.npcRemoveFromScene(nid); // the real entry point
           window.__proof.removed = { before, room, spot: { x: before.x, y: before.y }, after: { active: sprite.active, hasScene: !!sprite.scene, inList: (window.rooms[room].npcSprites || []).includes(sprite), hp: window.playerHealth.getHP() } };
-          window.__proof.p = p; return;
+          window.__proof.p = p; window.__proof.sprite = sprite; return;
         }
       }
     }, 5);
@@ -137,12 +137,37 @@ try {
   R.steps.tap.pass = R.steps.tap.talkCalls === 0 && !R.steps.tap.minigame && R.steps.tap.guardDir === g.away;
   await shot(page, '5-tapped-old-spot');
 
+  // 4b. a destroyed sprite left in the room list on purpose (the bridge's splice undone), with visible forced true so the
+  // old `!sprite.visible` filter cannot hide it: only the isGone guards stand between it and the tap list, nearestHostile and Q.
+  const ghostBefore = await page.evaluate(() => {
+    const s = window.__proof.sprite; const list = window.rooms.back_room.npcSprites;
+    s.visible = true;                          // destroy() cleared it; the guards must not rely on that
+    list.push(s);
+    window.__proof.talk0 = window.__proof.talk;
+    return { inList: list.includes(s), active: s.active, hasScene: !!s.scene, visible: s.visible, hostile: window.npcHostileSystem.isNPCHostile('cal') };
+  });
+  const ghostTap = await page.evaluate(async (spot) => {
+    const r = await window.__test.clickAt(spot.x, spot.y);
+    await new Promise((res) => setTimeout(res, 1500));
+    return { r, talkCalls: window.__proof.talk - window.__proof.talk0, minigame: window.__test.minigame?.which?.()?.id ?? null };
+  }, R.steps.removal.spot);
+  await page.waitForFunction(() => !window.player.isMoving, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(500);
+  const ghostAway = await page.evaluate((spot) => { const p = window.player; const away = spot.x > p.x ? 'left' : 'right'; p.lastDirection = away; p.direction = away; return away; }, R.steps.removal.spot);
+  await page.keyboard.down('q'); await page.waitForTimeout(500);
+  const ghostGuard = await page.evaluate(() => ({ dir: window.player.lastDirection, nearest: window.playerCombat.nearestHostile(2000)?.npcId ?? null }));
+  await page.keyboard.up('q');
+  const ghostAfter = await page.evaluate(() => { const s = window.__proof.sprite; const list = window.rooms.back_room.npcSprites; const i = list.indexOf(s); if (i >= 0) list.splice(i, 1); return { cleaned: !list.includes(s), hp: window.playerHealth.getHP() }; });
+  R.steps.ghost = { before: ghostBefore, tap: ghostTap, away: ghostAway, guard: ghostGuard, after: ghostAfter };
+  R.steps.ghost.pass = ghostBefore.inList && ghostBefore.visible && !ghostBefore.hasScene && ghostTap.talkCalls === 0 && !ghostTap.minigame && ghostGuard.dir === ghostAway && ghostGuard.nearest === null && ghostAfter.hp === R.steps.removal.after.hp;
+  await shot(page, '5b-ghost-in-list');
+
   // 5. the door back still opens after the removal
   R.steps.doorBack = await page.evaluate(async () => { const r = await window.__test.enterRoom('office'); return { ok: r?.ok, room: window.currentPlayerRoom }; });
   R.steps.doorBack.pass = R.steps.doorBack.room === 'office';
   await shot(page, '6-door-back');
 
-  R.pass = !!R.steps.doorBack.pass && !!R.steps.pickup.pass && !!R.steps.door.pass && !!R.steps.removal && R.steps.removal.noDamage && R.steps.removal.after.inList === false && R.steps.tap.pass && R.steps.afterSwing.persistCalls.length === 1;
+  R.pass = !!R.steps.doorBack.pass && !!R.steps.pickup.pass && !!R.steps.door.pass && !!R.steps.removal && R.steps.removal.noDamage && R.steps.removal.after.inList === false && R.steps.tap.pass && R.steps.ghost.pass && R.steps.afterSwing.persistCalls.length === 1;
   writeFileSync(join(outDir, 'result.json'), JSON.stringify(R, null, 1));
   console.log(JSON.stringify(R));
 } finally { await browser.close(); }
