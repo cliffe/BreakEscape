@@ -1,6 +1,9 @@
 VAR kit_defend_done = false
 VAR kit_ep = ""
 VAR kit_key_caught = false
+// Default true on purpose: a save made before this global existed never declares it, so the story keeps the
+// default and the let-in lines stay off. A new game declares it false, and the round save sets it.
+VAR kit_ca12_hivis_caught = true
 VAR kit_caught = false
 VAR kit_ca04_vm_caught = false
 
@@ -13,7 +16,13 @@ Julian Sallow: Mind the model on the table.
 -> bye
 
 === ca12 ===
-Julian Sallow: {kit_key_caught: Glad the gate held. Most of what's on my desk is client work.|Kettle's calling. Time for a brew, I think.}
+// The hi-vis "inspector" (kit_ca12_hivis_caught, written when the round is saved): let in, the cost shows here.
+// The let-in lines play only once the round is saved (kit_defend_done); before that the answer is unset, not "let in".
+{ kit_defend_done && not kit_ca12_hivis_caught:
+    Julian Sallow: Someone was in the comms room earlier. That's where the building's network lives.
+- else:
+    Julian Sallow: {kit_key_caught: Glad the gate held. Most of what's on my desk is client work.|Kettle's calling. Time for a brew, I think.}
+}
 -> bye
 
 === ca04 ===

@@ -541,6 +541,8 @@ def kit_globals(kit, row, prefix=None):
         g.setdefault(f"kit_{row['ep']}_host_said", False)
     if row.get('keyMessage'):
         g[KEY_GLOBAL] = False
+    for name in row_message_globals(row).values():
+        g.setdefault(name, False)
     return g
 
 
@@ -563,6 +565,19 @@ def piece_message_globals(kit, row):
     bad = [v for v in mg.values() if not str(v).startswith('kit_')]
     if bad:
         raise ValueError(f"{row['id']}: set piece messageGlobals names must start kit_, not {bad!r}")
+    return mg
+
+
+def row_message_globals(row):
+    """The row's own `messageGlobals` (message id -> a kit_ global): the same write as a set piece's, for a
+    row with no set piece (the ca12 defend twin reads its hi-vis answer this way). Declared False in
+    kit_globals. Empty for tier none or a convention row."""
+    if not active(row) or is_convention(row):
+        return {}
+    mg = copy.deepcopy(row.get('messageGlobals', {}))
+    bad = [v for v in mg.values() if not str(v).startswith('kit_')]
+    if bad:
+        raise ValueError(f"{row['id']}: row messageGlobals names must start kit_, not {bad!r}")
     return mg
 
 
@@ -754,7 +769,7 @@ def _build(kit, row, prefix, state_global):
         'scenario': scenario_fields(kit, row),
         'stepAway': bool(active(row) and row.get('stepAway')),
     }
-    mg = {**message_globals(row), **piece_message_globals(kit, row)}
+    mg = {**message_globals(row), **row_message_globals(row), **piece_message_globals(kit, row)}
     if mg:
         out['messageGlobals'] = mg
     mcv = {**message_caught_verdicts(row), **piece_message_caught_verdicts(kit, row)}
