@@ -1,0 +1,42 @@
+{
+  "scenario": "test_needs_gate",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "door_print_room",
+      "label": "Print Room<br/>RFID lock<br/>gated: credential or server pass",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "print_room",
+      "label": "Print Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "grant_visitor_lanyard_worn",
+      "label": "Visitor lanyard<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Open-Plan Office",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_print_room",
+      "to": "print_room",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "grant_visitor_lanyard_worn",
+      "soft": true
+    }
+  ]
+}
