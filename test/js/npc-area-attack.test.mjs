@@ -340,7 +340,7 @@ test('the wave is also emitted per NPC (hostile_area_wave:<npcId>)', () => {
 test('isGone (as the area attack uses it): inactive or off its scene', () => {
     assert.equal(spriteGone(null), true);
     assert.equal(spriteGone({ active: true, scene: {} }), false);
-    assert.equal(spriteGone({ active: false, scene: {} }), true);
+    assert.equal(spriteGone({ active: false, scene: {} }), false, 'isGone means destroyed only; npc-area-attack tests active === false itself');
     assert.equal(spriteGone({ active: true, scene: undefined }), true);
     assert.equal(spriteGone({ destroyed: true }), false, 'Phaser never sets destroyed, so it is not a signal');
 });
