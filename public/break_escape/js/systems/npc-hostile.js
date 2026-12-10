@@ -195,7 +195,8 @@ export function resetHostilesForRespawn() {
     if (!state.isHostile || state.isKO) continue;
     const behavior = window.npcBehaviorManager?.getBehavior?.(npcId);
     state.isHostile = behavior?.config?.hostile?.startHostile === true;
-    window.npcCombat?.attackTokens?.release?.(npcId);
+    window.npcCombat?.cancelAttack?.(npcId, 'phase'); // closes any open record and gives the token back
+    window.npcCombat?.clearHold?.(npcId);
     state.currentHP = startingHP(state.maxHP, state.startHP);
     if (behavior) behavior.hostile = state.isHostile;
     if (!state.isHostile) {
@@ -351,7 +352,10 @@ function setNPCHostile(npcId, isHostile, config) {
 
   const wasHostile = state.isHostile;
   state.isHostile = isHostile;
-  if (!isHostile) window.npcCombat?.attackTokens?.release?.(npcId); // calm: its attack token goes back (slice 5)
+  if (!isHostile) { // calm: an open wind-up is called off, which gives its attack token back (slice 5)
+    window.npcCombat?.cancelAttack?.(npcId, 'phase');
+    window.npcCombat?.clearHold?.(npcId);
+  }
   if (wasHostile !== isHostile) recordHostility(npcId, state);
 
   // A hostile turn while the NPC is still hidden (a mapping hid it, or its sprite is hidden)

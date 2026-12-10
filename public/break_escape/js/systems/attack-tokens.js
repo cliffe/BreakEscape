@@ -13,9 +13,12 @@ export const AUDIT_MS = 2000;
 /** A token-less NPC waits this far beyond its attack range, facing the player. */
 export const HOLD_MARGIN_PX = 32;
 
-/** The count in force: the Story toggle gives 1, else the scenario's own value, else the dial's. */
-export function resolveMaxAttackers({ storyToggle, scenarioValue, dialValue } = {}) {
-  if (storyToggle === true) return 1;
+/**
+ * The count in force: story means story, so the Story toggle and a scenario whose fightDifficulty is "story"
+ * both give 1; otherwise (standard, hard) the scenario's own value wins, then the dial's.
+ */
+export function resolveMaxAttackers({ storyToggle, dialName, scenarioValue, dialValue } = {}) {
+  if (storyToggle === true || dialName === 'story') return 1;
   if (Number.isInteger(scenarioValue) && scenarioValue >= 1) return scenarioValue;
   if (Number.isInteger(dialValue) && dialValue >= 1) return dialValue;
   return 2;
@@ -65,9 +68,13 @@ export class AttackTokens {
    * @param {object} deps
    * @param {() => number} deps.getMax        the count in force now (read every call, so a toggle applies at once)
    * @param {(npcId: string) => boolean} deps.hasOpenRecord  whether the NPC has an attack record open
+   * @param {() => string[]} deps.listOpenMelee  ids of authored NPCs with an open melee record (for the audit)
    * @param {() => number} deps.now           scene time in ms
    */
-  constructor({ getMax, hasOpenRecord, now } = {}) {
+  constructor({ getMax, hasOpenRecord, listOpenMelee, now } = {}) {
+    this.listOpenMelee = typeof listOpenMelee === 'function' ? listOpenMelee : () => [];
+    this.unheldOpen = 0; // debug: open token-needing wind-ups seen with no token at an audit (should stay 0)
+    this.unheldNow = [];
     this.getMax = typeof getMax === 'function' ? getMax : () => 2;
     this.hasOpenRecord = typeof hasOpenRecord === 'function' ? hasOpenRecord : () => false;
     this.now = typeof now === 'function' ? now : () => Date.now();
@@ -79,12 +86,25 @@ export class AttackTokens {
   holds(npcId) { return this.holders.has(npcId); }
   count() { return this.holders.size; }
 
-  /** Give back every token whose holder has no open record. Runs at most once per AUDIT_MS when called through `canAcquire`. */
+  /**
+   * Give back every token whose holder has no open record. Runs at most once per AUDIT_MS when called through `canAcquire`.
+   * The other fault, an open melee wind-up that holds no token, is counted in `unheldOpen` (a running total of the
+   * ids seen at an audit) and `unheldNow` (the ids at the last audit); it should stay 0.
+   */
   audit() {
     this.lastAuditAt = this.now();
     for (const id of [...this.holders]) {
       if (!this.hasOpenRecord(id)) { this.holders.delete(id); this.reclaimed += 1; }
     }
+    const open = this.openTokenless();
+    this.unheldNow = open;
+    this.unheldOpen += open.length;
+    return open;
+  }
+
+  /** Ids with an open melee wind-up from an authored NPC that hold no token. */
+  openTokenless() {
+    return this.listOpenMelee().filter((id) => !this.holders.has(id));
   }
 
   auditIfDue() {

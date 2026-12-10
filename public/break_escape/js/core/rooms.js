@@ -3544,6 +3544,8 @@ export function unloadNPCSprites(roomId) {
         
         roomData.npcSprites.forEach(sprite => {
             if (sprite && !sprite.destroyed) {
+                // A swing on a destroyed sprite never completes: close its record and give back its attack token now
+                if (sprite.npcId) { window.npcCombat?.cancelAttack?.(sprite.npcId, 'phase'); window.npcCombat?.clearHold?.(sprite.npcId); }
                 NPCSpriteManager.destroyNPCSprite(sprite);
             }
         });

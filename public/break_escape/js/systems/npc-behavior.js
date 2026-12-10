@@ -3247,26 +3247,31 @@ export class NPCBehavior {
         if (hold && (hold.atSpot || hold.spot)) {
             this.chasePath = [];
             this.chasePathIndex = 0;
+            // It waits facing the player, and steps back facing the player too (a back-pedal), so its guard covers him
             this.direction = this.calculateDirection(dx, dy);
-            if (hold.atSpot) {
-                this.sprite.body.setVelocity(0, 0);
-                this.isMoving = false;
-                if (window.npcCombat?.isGuarding?.(this.npcId)) this.showGuardPose();
-                else this.playAnimation('idle', this.direction);
-            } else {
-                const sx = hold.spot.x - hnx, sy = hold.spot.y - hny;
-                const sd = Math.hypot(sx, sy);
-                if (sd < 6) {
-                    this.sprite.body.setVelocity(0, 0);
-                    this.isMoving = false;
-                    this.playAnimation('idle', this.direction);
-                } else {
-                    this.sprite.body.setVelocity((sx / sd) * chaseSpeed, (sy / sd) * chaseSpeed);
-                    this.direction = this.calculateDirection(sx, sy);
-                    this.playAnimation('walk', this.direction);
-                    this.isMoving = true;
-                }
+            const guarding = () => window.npcCombat?.isGuarding?.(this.npcId);
+            // A back-pedal in the hold is not "moving" for guard purposes: a guarded style keeps its guard and the
+            // reactive guard can still rise
+            this.isMoving = false;
+            let sx = 0, sy = 0, sd = 0;
+            if (!hold.atSpot) {
+                sx = hold.spot.x - hnx; sy = hold.spot.y - hny;
+                sd = Math.hypot(sx, sy);
             }
+            if (hold.atSpot || sd < 6) {
+                this.sprite.body.setVelocity(0, 0);
+            } else {
+                this.sprite.body.setVelocity((sx / sd) * chaseSpeed, (sy / sd) * chaseSpeed);
+            }
+            // Still in reach: the guard clock and any counter owed run as in range. A counter takes no token, so only
+            // a counter can start from here
+            if (distance <= attackRange && reachable && window.npcCombat) {
+                window.npcCombat.attemptAttack(this.npcId, this.sprite);
+                if (window.npcCombat.npcAttacking?.has(this.npcId)) this.sprite.body.setVelocity(0, 0);
+            }
+            if (guarding()) this.showGuardPose();
+            else if (hold.atSpot || sd < 6) this.playAnimation('idle', this.direction);
+            else this.playAnimation('walk', this.direction);
             return true;
         }
 

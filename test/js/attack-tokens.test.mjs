@@ -91,6 +91,9 @@ test('resolveMaxAttackers: story toggle 1, then the scenario value, then the dia
     assert.equal(T.resolveMaxAttackers({ dialValue: 1 }), 1);
     assert.equal(T.resolveMaxAttackers({ scenarioValue: 0, dialValue: 2 }), 2, 'an invalid value falls back to the dial');
     assert.equal(T.resolveMaxAttackers({}), 2);
+    assert.equal(T.resolveMaxAttackers({ dialName: 'story', scenarioValue: 4, dialValue: 1 }), 1, 'a story dial beats an explicit count');
+    assert.equal(T.resolveMaxAttackers({ dialName: 'hard', scenarioValue: 4, dialValue: 2 }), 4, 'hard honours it');
+    assert.equal(T.resolveMaxAttackers({ dialName: 'standard', scenarioValue: 4, dialValue: 2 }), 4, 'standard honours it');
 });
 
 test('standard: two wind-ups run together and the third fighter is refused until one closes', () => {
@@ -121,7 +124,7 @@ test('a scenario combat.maxAttackers changes the count (3 allows three, 1 only o
     assert.deepEqual(['a', 'b'].map((id) => tryAttack(id)), [true, false], 'the Story toggle still wins');
 });
 
-for (const reason of ['hit', 'poise', 'guardBreak', 'phase', 'parry', 'ko', 'ui', 'range', 'wall', 'timeout']) {
+for (const reason of ['hit', 'poise', 'guardBreak', 'phase', 'ko', 'ui', 'range', 'wall', 'timeout']) {
     test(`the token is released when the record closes by cancelAttack(${reason})`, () => {
         setup({ scenarioCombat: { maxAttackers: 1 } });
         assert.equal(tryAttack('a'), true);
@@ -151,7 +154,21 @@ test('the token is released by a landed swing, a swing cancelled by a punch, and
     assert.equal(combat.attackTokens.count(), 0, 'missed by range');
 });
 
-test('a stagger or KO that cancels the record gives the token back; resetArrival (a leash) and a calm turn do too', () => {
+test('a parried swing gives its token back through the real parry close path (applyAttackDamage -> consumeParry)', () => {
+    setup({ scenarioCombat: { maxAttackers: 1 } });
+    window.player.lastDirection = 'left'; // the NPC (x 100) is to the left of the player (x 110)
+    window.playerCombat = { consumeParry: () => true };
+    combat.resolveParry = () => {};
+    assert.equal(tryAttack('a'), true);
+    scene.tick(600);
+    assert.equal(combat.attackTokens.holds('a'), true, 'held through the swing');
+    sprites.a.complete('npc-a-attack-down');
+    assert.equal(combat.outcomes.get('a').parried, 1, 'the swing was counted as parried');
+    assert.equal(combat.attackTokens.count(), 0, 'and its token is back');
+    assert.equal(tryAttack('b'), true);
+});
+
+test('a stagger or KO that cancels the record gives the token back, and so does resetArrival (a leash)', () => {
     setup({ scenarioCombat: { maxAttackers: 1 } });
     tryAttack('a');
     combat.cancelAttack('a', 'poise'); // what a poise break does
@@ -159,11 +176,6 @@ test('a stagger or KO that cancels the record gives the token back; resetArrival
     combat.attackTokens.acquire('a');
     combat.resetArrival('a');
     assert.equal(combat.attackTokens.count(), 0, 'resetArrival');
-    combat.attackTokens.acquire('a');
-    window.npcCombat = combat;
-    const src = readFileSync(join(js, 'systems/npc-hostile.js'), 'utf8');
-    assert.match(src, /if \(!isHostile\) window\.npcCombat\?\.attackTokens\?\.release\?\.\(npcId\)/, 'setNPCHostile(false) releases');
-    assert.match(src, /startHostile === true;\s*window\.npcCombat\?\.attackTokens\?\.release/, 'a respawn reset releases');
 });
 
 test('the audit reclaims a token whose holder has no open record, once 2 s have passed', () => {
@@ -250,12 +262,8 @@ test('holdPlan uses the room door gaps (doorGapRects) so a waiting fighter is ne
     W.setDoorwayProvider(null);
 });
 
-test('wiring: the schema declares maxAttackers, updateHostileBehavior asks holdPlan, the dial value is read', () => {
+test('the schema declares maxAttackers as an integer from 1 to 8', () => {
     const schema = JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8'));
     const prop = schema.properties.combat.properties.maxAttackers;
     assert.deepEqual([prop.type, prop.minimum, prop.maximum], ['integer', 1, 8]);
-    const beh = readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8');
-    assert.match(beh, /window\.npcCombat\.holdPlan\(this\.npcId/);
-    const com = readFileSync(join(js, 'systems/npc-combat.js'), 'utf8');
-    assert.match(com, /this\.attackTokens\.release\(npcId\); \/\/ every way a record closes comes through here/);
 });

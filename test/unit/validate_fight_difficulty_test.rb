@@ -81,9 +81,21 @@ class ValidateFightDifficultyTest < ActiveSupport::TestCase
         File.write(path, base.sub('"fightDifficulty": "story"', %("fightDifficulty": "story", "maxAttackers": #{bad})))
         assert_match(/combat\.maxAttackers must be a whole number from 1 to 8/, validator_output(path), bad.to_s)
       end
-      [1, 3, 8].each do |good|
+      [1, 1.0].each do |good|
         File.write(path, base.sub('"fightDifficulty": "story"', %("fightDifficulty": "story", "maxAttackers": #{good})))
         assert_no_match(/maxAttackers/, validator_output(path), good.to_s)
+      end
+      # a whole Float is an integer to the schema and the engine; on a standard dial any count 1 to 8 is clean
+      [2.0, 3, 8].each do |good|
+        File.write(path, base.sub('"fightDifficulty": "story"', %("fightDifficulty": "standard", "maxAttackers": #{good})))
+        assert_no_match(/maxAttackers/, validator_output(path), good.to_s)
+      end
+      # story means story: a count above 1 on a story dial draws a warning, not an error
+      [3, 2.0].each do |dead|
+        File.write(path, base.sub('"fightDifficulty": "story"', %("fightDifficulty": "story", "maxAttackers": #{dead})))
+        out = validator_output(path)
+        assert_match(/WARNING: combat\.maxAttackers .* no effect while combat\.fightDifficulty is "story"/, out, dead.to_s)
+        assert_no_match(/must be a whole number from 1 to 8/, out, dead.to_s)
       end
     end
   end
