@@ -11,16 +11,22 @@
 VAR episode_e12_visitor_tailgater_defend_defend_complete = false
 VAR kit_key_caught = false
 VAR hub_quiet = false
+// Synced scenario global (the M1 fail-safe timer ca12d_t_v1_log writes "-" to it too)
 VAR ca12d_v1_flags = ""
 VAR ca12d_v1_verdict = ""
+// Synced scenario global (the M1 fail-safe timer ca12d_t_v2_log writes "-" to it too)
 VAR ca12d_v2_flags = ""
 VAR ca12d_v2_verdict = ""
+// Synced scenario global (the M1 fail-safe timer ca12d_t_v3_log writes "-" to it too)
 VAR ca12d_v3_flags = ""
 VAR ca12d_v3_verdict = ""
+// Synced scenario global (the M1 fail-safe timer ca12d_t_v4_log writes "-" to it too)
 VAR ca12d_v4_flags = ""
 VAR ca12d_v4_verdict = ""
+// Synced scenario global (the M1 fail-safe timer ca12d_t_v5_log writes "-" to it too)
 VAR ca12d_v5_flags = ""
 VAR ca12d_v5_verdict = ""
+// Synced scenario global (the M1 fail-safe timer ca12d_t_v6_log writes "-" to it too)
 VAR ca12d_v6_flags = ""
 VAR ca12d_v6_verdict = ""
 // Story-local: the tells picked so far in the current log entry (not game globals).
