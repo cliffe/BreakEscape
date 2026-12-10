@@ -249,6 +249,24 @@ test('M3: a walk-owned move held by the player waits, asks for a route, follows 
     assert.equal(n.b._playerPass?.active, true, 'squeezing past after AVOID_PLAYER_PASS_MS');
     window.player = undefined;
 });
+test('m1 (R2): with the player still in the lane of the new route, the walker follows it for 400 ms, then holds', () => {
+    const { b, wp, asks } = walkerAhead('walk');
+    window.player = { body: { center: { x: 125, y: 160 }, enable: true } };
+    quiet(() => b._handleBlockerAhead(0, wp));
+    quiet(() => b._handleBlockerAhead(700, wp));
+    assert.equal(asks.length, 1, 'asked for a route');
+    quiet(() => asks[0].cb([{ x: 100, y: 260 }, { x: 400, y: 160 }]));
+    // the player now steps onto the first leg of the route round them (straight down from x 100)
+    b._dynamicBlockers = () => [{ x: 100, y: 190, id: null, isPlayer: true }];
+    window.player.body.center = { x: 100, y: 190 };
+    assert.equal(b._playerDetour.followUntil, 1100, 'follow window set from the answer time');
+    const leg = b.currentPath[0];
+    assert.equal(quiet(() => b._handleBlockerAhead(750, leg)), false, 'inside the window: follows the new route though the player is in its lane');
+    assert.equal(quiet(() => b._handleBlockerAhead(1090, leg)), false, 'still following at the end of the window');
+    assert.equal(quiet(() => b._handleBlockerAhead(1150, leg)), true, 'after the window the player in the lane holds the walker again');
+    assert.equal(asks.length, 1, 'not asked again at once');
+    window.player = undefined;
+});
 test('M3: a needs-owned move never goes through the player detour hold', () => {
     const { b, wp } = walkerAhead('needs');
     window.player = { body: { center: { x: 125, y: 160 }, enable: true } };

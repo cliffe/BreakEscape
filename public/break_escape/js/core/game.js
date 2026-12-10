@@ -3320,9 +3320,15 @@ const pendingNpcTalk = createPendingTapUse({
 // One search over both tiers by real walk cost: a cell the walk cannot end out of reach at (22px), or one inside
 // 30px walked to with a tight arrival (2px) at a small extra cost, so a cell straight across a counter beats a long
 // walk round to the one behind it.
+// Not for a hostile one (a far tap must not lead her round a counter into melee) nor one in another room (no talk is
+// armed there): null for both, here, so the tap and the bridge's __npcStandFor share the rule. A moving one is not
+// re-checked on arrival (the retry step covers a stand that fell a little short), and one who turns hostile
+// mid-walk needs no retry: alive() drops her talk and the walk-stopped-short retry only runs for a live pending talk
 function npcStandAllSides(npc, stand, feet) {
     const pfm = window.pathfindingManager;
     if (!pfm?.worldGrid || !pfm.worldGridBounds || !feet) return null;
+    if (npc.npcId && window.npcHostileSystem?.isNPCHostile(npc.npcId)) return null;
+    if (!sameRoomFrom(feet, npc)) return null;
     const seatedKeys = pfm.seatedCellKeys?.();
     return npcStandPointAllSides({
         stand, standLineClear: lineClearFromFeet(stand), feet, start: pfm.findNearestWalkableStartCell?.(feet.x, feet.y),
@@ -3332,8 +3338,6 @@ function npcStandAllSides(npc, stand, feet) {
         berth: pfm._npcBerthBoxes?.() || [],
         seated: seatedKeys?.size ? (cx, cy) => seatedKeys.has(`${cx},${cy}`) : null });
 }
-// Proof surface for the test bridge: the stand a real tap on her would walk to now ({x, y, arrival?}), or null
-window.__npcStandFor = (npc) => (window.player && npc ? npcStandAllSides(npc, npcLineStand(npc), playerFeet(window.player)) : null);
 // The line-based stand for a tap on her: npcStandPoint works in her reach frame (sprite centre to sprite centre), so a
 // tall or legacy sprite needs no feet-offset term of its own. The old 24px stop-short of a point 3px below her feet
 // ended 27 to 35px out. Through a wall, "stop short on my side" lands behind the wall: walk round to a spot on the
@@ -3348,6 +3352,8 @@ function npcLineStand(npc) {
     }
     return stand;
 }
+// Proof surface for the test bridge: the stand a real tap on her would walk to now ({x, y, arrival?}), or null
+window.__npcStandFor = (npc) => (window.player && npc ? npcStandAllSides(npc, npcLineStand(npc), playerFeet(window.player)) : null);
 // A far NPC: walk towards her to a stand point that cannot fall short of talk range (also the overlap
 // walk's hand-over, which is walk only: its next click decides, review R3 m1)
 function walkTowardNpc(npc, { walkOnly = false } = {}) {
@@ -3359,11 +3365,8 @@ function walkTowardNpc(npc, { walkOnly = false } = {}) {
     let stand = npcLineStand(npc);
     // A table between her and the player puts the line-based point inside it, and the walk would end out of range
     // on the near side: search every side for the cell with the shortest real walk that is in talk range
-    // Not for a hostile one (a far tap must not lead her round a counter into melee) nor one in another room (no talk
-    // is armed there). A moving one is not re-checked on arrival: the existing retry step (npcRetryNext) covers a stand
-    // that fell a little short, and a longer chase after her is not wanted.
-    const hostile = !!(npc.npcId && window.npcHostileSystem?.isNPCHostile(npc.npcId));
-    const alt = !hostile && sameRoomFrom(feet, npc) ? npcStandAllSides(npc, stand, feet) : null;
+    // (hostile and other-room skips live in npcStandAllSides)
+    const alt = npcStandAllSides(npc, stand, feet);
     let arrival = null;
     window.__npcStandAllSides = { line: { x: stand.x, y: stand.y }, alt: alt ? { x: alt.x, y: alt.y } : null };   // read-only proof hook
     if (alt) { stand = alt; arrival = alt.arrival || null; }
