@@ -46,9 +46,10 @@ export const COMBAT_CONFIG = {
     parryWindowMs: 350,
     parryWindowTouchMs: 450,
     parryStaggerMs: 1200,         // the parried attacker is staggered this long (ignores poise and armour)
-    parryRiposteMult: 3,          // the player's next punch inside that stagger
+    parryRiposteMult: 2,          // the player's next punch inside that stagger
     parryEarlyQuietMs: 1500,      // an early guess needs this long with no press before it
     parryLockoutResetMs: 4000,    // the lock level is forgotten after this long without a miss
+    parryTopLockMult: 5,          // the top lock step is at least this many windows: a steady tapper then parries about window/period, 20% at most (4 measured 25.7%, over the cap)
     parryHitStopMs: 110,
     // Player guard strain: held blocks wear the guard out, parries never do
     strainPerBlock: 10,

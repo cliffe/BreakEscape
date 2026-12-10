@@ -31,11 +31,17 @@ export function classifyPress({ now, lastPressAt, pending, windowMs, earlyRecId,
  * Register a miss: the new lock level and the end of the lock. `lock` is { level, lastMissAt, until }; the level is forgotten
  * after resetMs without a miss. The lock runs from the press, and a miss while locked extends it.
  */
-export function registerMiss(lock, now, ladder, resetMs = 4000) {
+export function registerMiss(lock, now, ladder, resetMs = 4000, topFloorMs = 0) {
   const level = lock && lock.lastMissAt != null && now - lock.lastMissAt <= resetMs ? Math.min(lock.level + 1, ladder.length - 1) : 0;
-  const until = Math.max(lock?.until || 0, now + ladder[level]);
+  // The top step is at least topFloorMs (a multiple of the window in force): a steady tapper slower than the top step would
+  // otherwise never be locked at a press and would parry about window / period of the swings (R1 M1)
+  const ms = level === ladder.length - 1 ? Math.max(ladder[level], topFloorMs) : ladder[level];
+  const until = Math.max(lock?.until || 0, now + ms);
   return { level, lastMissAt: now, until };
 }
+
+/** The least the top lock step may be for a window of `windowMs`: window x mult (4 keeps a steady tapper at 25% or less). */
+export const topLockFloor = (windowMs, mult) => Math.round(windowMs * (mult || 0));
 
 export const isLocked = (lock, now) => !!lock && now < lock.until;
 

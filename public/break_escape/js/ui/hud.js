@@ -270,7 +270,7 @@ export class PlayerHUD {
   updateStrain() {
     if (!this.strainStrip) return;
     const value = window.playerCombat?.strainValue?.() ?? 0;
-    const max = 100;
+    const max = window.playerCombat?.strainMax?.() ?? 100;
     const lit = value > 0 ? Math.max(1, Math.ceil((value / max) * this.strainPips.length)) : 0;
     if (this._strainLit === lit) return;
     this._strainLit = lit;
@@ -303,7 +303,9 @@ export class PlayerHUD {
     if (!this.combatButtons || this._combatHidden) return false;
     const mm = typeof window !== 'undefined' ? window.matchMedia : null;
     if (typeof mm !== 'function') return false;
-    return !!(mm.call(window, '(pointer: coarse)').matches || mm.call(window, '(any-pointer: coarse)').matches);
+    // The two queries are made once (per matchMedia function): a telegraph asks every frame
+    if (this._mq?.fn !== mm) this._mq = { fn: mm, pointer: mm.call(window, '(pointer: coarse)'), any: mm.call(window, '(any-pointer: coarse)') };
+    return !!(this._mq.pointer?.matches || this._mq.any?.matches);
   }
 
   /**

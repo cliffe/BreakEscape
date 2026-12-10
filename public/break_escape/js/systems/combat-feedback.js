@@ -5,6 +5,20 @@
  */
 
 const held = new WeakMap(); // sprite -> { prev, timer }
+const frozenLog = new WeakMap(); // sprite -> [{ from, to }] (to null while held): what a parry check reads to credit a freeze
+
+const clockNow = (timeApi) => (typeof timeApi?.now === 'number' ? timeApi.now : Date.now());
+
+/** Ms of hit-stop on `sprite` that fell between `since` and `now` (scene ms), counting a hold still running. */
+export function frozenMsSince(sprite, since, now) {
+  let total = 0;
+  for (const f of frozenLog.get(sprite) || []) {
+    const from = Math.max(f.from, since);
+    const to = Math.min(f.to ?? now, now);
+    if (to > from) total += to - from;
+  }
+  return total;
+}
 
 /**
  * Hold the animations of `sprites` for `ms`, then restore them and call `onEnd` once.
@@ -18,9 +32,17 @@ export function hitStop(sprites, ms, onEnd, { timeApi, paused = false } = {}) {
     if (typeof onEnd === 'function') onEnd();
     return null;
   }
+  const startedAt = clockNow(timeApi);
+  const entries = new Map();
   for (const s of list) {
     held.set(s, { prev: s.anims.timeScale });
     s.anims.timeScale = 0;
+    const log = frozenLog.get(s) || [];
+    const entry = { from: startedAt, to: null };
+    log.push(entry);
+    if (log.length > 8) log.shift();
+    frozenLog.set(s, log);
+    entries.set(s, entry);
   }
   let done = false;
   const end = () => {
@@ -30,6 +52,8 @@ export function hitStop(sprites, ms, onEnd, { timeApi, paused = false } = {}) {
       const h = held.get(s);
       held.delete(s);
       if (s.anims && h) s.anims.timeScale = h.prev ?? 1;
+      const entry = entries.get(s);
+      if (entry) entry.to = clockNow(timeApi);
     }
     if (typeof onEnd === 'function') onEnd();
   };

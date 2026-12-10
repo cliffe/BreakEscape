@@ -8,9 +8,9 @@ import { overheadLift } from '../utils/constants.js';
 import { applyKnockback, punchKnockbackFor } from '../utils/knockback.js';
 import { wallClearFrom, playerFeet } from './interaction-walls.js';
 import { nextComboStep, PUNCH_COMBO, directionToward, blockedDamage } from './fight-styles.js';
-import { hitStop, poiseBreak, guardBreak } from './combat-feedback.js';
+import { hitStop, poiseBreak, guardBreak, frozenMsSince } from './combat-feedback.js';
 import { attacksPausedByUI } from './npc-attack-guard.js';
-import { parryWindowFor, inParryWindow, classifyPress, registerMiss, isLocked, strainGain, strainDrained } from './parry.js';
+import { parryWindowFor, inParryWindow, classifyPress, registerMiss, topLockFloor, isLocked, strainGain, strainDrained } from './parry.js';
 
 /**
  * True when the scenario turns player attacks off (top-level
@@ -310,29 +310,38 @@ export class PlayerCombat {
   registerPress(source) {
     const now = this.now();
     const cfg = COMBAT_CONFIG.block;
+    // The cue is the contract: judge the press on the larger of its own window and the cue's, as they stand now (R1 M2: a hybrid
+    // laptop shows the 450 ms cue while a key press was judged on 350)
+    const windowMs = Math.max(this.parryWindow(source), this.cueWindowMs());
     const pending = window.npcCombat?.pendingAttack?.() ?? null;
-    const kind = classifyPress({ now, lastPressAt: this.lastPressAt, pending, windowMs: this.parryWindow(source), earlyRecId: this.earlyRecId, quietMs: cfg.parryEarlyQuietMs });
+    const kind = classifyPress({ now, lastPressAt: this.lastPressAt, pending, windowMs, earlyRecId: this.earlyRecId, quietMs: cfg.parryEarlyQuietMs });
     const locked = isLocked(this.parryLock, now);
     this.lastPressAt = now;
     if (kind === 'early') this.earlyRecId = pending.recId;
     if (kind === 'miss' || (locked && kind === 'candidate')) {
-      this.parryLock = registerMiss(this.parryLock, now, this.dialRow().parryLockoutMs, cfg.parryLockoutResetMs);
+      this.parryLock = registerMiss(this.parryLock, now, this.dialRow().parryLockoutMs, cfg.parryLockoutResetMs, topLockFloor(windowMs, cfg.parryTopLockMult));
     }
-    this.blockPress = { at: now, source, canParry: !locked && kind !== 'miss', used: false, kind };
+    this.blockPress = { at: now, source, windowMs, recId: pending?.recId ?? null, canParry: !locked && kind !== 'miss', used: false, kind };
   }
 
-  /** Called by the NPC side at a real landing: was the press made in the window and is it unspent? Spends it. */
-  consumeParry(landAt) {
+  /**
+   * Called by the NPC side at a real landing: was the press made in the window and is it unspent? Spends it.
+   * `landing` is { recId, sprite } of the swing that lands: a press the cue called a candidate for that swing is credited the
+   * time the swing's sprite was frozen by hit-stops since the press (the freeze delays the landing without moving the cue).
+   */
+  consumeParry(landAt, landing = {}) {
     const bp = this.blockPress;
     if (!bp || bp.used || !bp.canParry || this.isStunned()) return false;
-    const win = this.parryWindow(bp.source);
-    // A press the cue called a candidate (time to landing already inside the window) keeps that call through a hit-stop: the freeze
-    // delays the landing without moving the cue, so the real lead may exceed the window by the frozen time (probe cue trace, 10 Dec)
-    const slack = bp.kind === 'candidate' ? 2 * COMBAT_CONFIG.block.parryHitStopMs : 0;
-    if (!inParryWindow(bp.at, landAt, win + slack)) return false;
+    const win = bp.windowMs ?? this.parryWindow(bp.source);
+    const frozen = bp.kind === 'candidate' && landing.recId != null && landing.recId === bp.recId && landing.sprite
+      ? frozenMsSince(landing.sprite, bp.at, landAt) : 0;
+    if (!inParryWindow(bp.at, landAt, win + frozen)) return false;
     bp.used = true;
     return true;
   }
+
+  /** The strain at which the guard breaks (the HUD's pips are quarters of it). */
+  strainMax() { return COMBAT_CONFIG.block.strainMax; }
 
   /** Guard strain now (drains while the block is not held). */
   strainValue() { this.settleStrain(); return this.strain.value; }
@@ -923,10 +932,10 @@ export class PlayerCombat {
     // punch on its guard and isn't pushed back; one that is armoured in its windup takes the full punch but
     // carries on with its swing. Punches into a guard add strain, and enough of it breaks the guard.
     const authored = window.npcHostileSystem?.getState?.(npcId)?.bystander === false && !!npcCombat;
-    // The punch after a guard break does double damage
-    const doubled = authored && npcCombat.takeDoublePunch?.(npcId);
-    // The riposte after a parry (any fight, bystanders too): double damage once, inside the stagger
+    // The riposte after a parry (any fight, bystanders too): its multiplier once, inside the stagger
     const riposte = npcCombat?.takeRiposte?.(npcId) === true;
+    // The punch after a guard break does double damage. A riposte replaces it and the double stays unspent for the next punch (R1 m3)
+    const doubled = authored && !riposte && npcCombat.takeDoublePunch?.(npcId);
     if (doubled || riposte) damage *= (riposte ? COMBAT_CONFIG.block.parryRiposteMult : 2);
     let guarded = false;
     let guardBroke = false;

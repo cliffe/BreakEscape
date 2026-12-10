@@ -391,7 +391,14 @@ export class NPCCombat {
     const ms = COMBAT_CONFIG.block.parryStaggerMs;
     const now = this.sceneNow();
     this.staggeredUntil.set(npcId, Math.max(this.staggeredUntil.get(npcId) || 0, now + ms));
-    this.restUntil.set(npcId, Math.max(this.restUntil.get(npcId) ?? 0, now) + ms);
+    if (this.isBystander(npcId)) {
+      // A bystander's rest stays on its own path, stamped from the swing start: the stagger only holds it back (R1 m2)
+      this.restUntil.set(npcId, Math.max(this.restUntil.get(npcId) ?? 0, now + ms));
+    } else {
+      this.restUntil.set(npcId, Math.max(this.restUntil.get(npcId) ?? 0, now) + ms);
+      // A guarded style's open window (its recovery) runs after the stagger, not from the landing (R1 M3)
+      this.npcOpenUntil.set(npcId, Math.max(this.npcOpenUntil.get(npcId) || 0, now + ms + this.styleFor(npcId).recoveryMs));
+    }
     this.riposteUntil.set(npcId, now + ms);
     this.reactiveGuardUntil.delete(npcId);
     window.playerCombat?.playHitAnimation?.(npcSprite, npcId);
@@ -766,14 +773,14 @@ export class NPCCombat {
       // A counter-jab hits for counterDamageScale (2.0) times the NPC's damage
       const dmg = rec?.kind === 'counter'
         ? Math.max(1, Math.round(state.attackDamage * COMBAT_CONFIG.npc.counterDamageScale)) : state.attackDamage;
-      this.resolveAttackDamage(npcId, npcSprite, state, (key) => { outcome = key; }, dmg);
+      this.resolveAttackDamage(npcId, npcSprite, state, (key) => { outcome = key; }, dmg, rec);
     } finally {
       if (had) this.countOutcome(npcId, outcome);
     }
   }
 
   /** The body of applyAttackDamage: sets the outcome through `setOutcome` as it learns it. */
-  resolveAttackDamage(npcId, npcSprite, state, setOutcome, damageToDeal = state.attackDamage) {
+  resolveAttackDamage(npcId, npcSprite, state, setOutcome, damageToDeal = state.attackDamage, rec = null) {
     console.log(`🥊 ${npcId} applying attack damage, cleared attacking flag`);
     
     if (!window.player || !window.playerHealth) {
@@ -825,7 +832,7 @@ export class NPCCombat {
     const player = window.player;
     const covers = facingCovers(player.lastDirection || 'down', npcSprite.x - player.x, npcSprite.y - player.y,
                                 COMBAT_CONFIG.block.coverHalfAngle);
-    if (covers && window.playerCombat?.consumeParry?.(this.sceneNow())) {
+    if (covers && window.playerCombat?.consumeParry?.(this.sceneNow(), { recId: rec?.id, sprite: npcSprite })) {
       this.resolveParry(npcId, npcSprite);
       setOutcome('parried');
       return;
