@@ -69,11 +69,8 @@ export function carveSideDoorCorridor(grid, bounds, worldX, worldY, direction) {
     return { cx1, cy1, cx2, cy2 };
 }
 
-/**
- * Re-block the outermost cell on each side of the south edge of an opened N/S door in `grid`
- * (see NPCPathfindingManager._applyNSDoorCornerBlocks). Returns the cells blocked.
- */
-export function applyNSDoorCornerBlocks(grid, bounds, doorWorldX, doorWorldY) {
+/** The corner indices { cx1, cx2, cy2 } applyNSDoorCornerBlocks blocks: pure, no grid read or copy. */
+export function nsDoorCornerCells(bounds, doorWorldX, doorWorldY) {
     const { minX, minY, cols, rows, step } = bounds;
 
     const doorW = TILE_SIZE * 2;
@@ -82,7 +79,15 @@ export function applyNSDoorCornerBlocks(grid, bounds, doorWorldX, doorWorldY) {
     const cx1 = Math.max(0,        Math.floor((doorWorldX          - minX) / step));
     const cx2 = Math.min(cols - 1, Math.ceil( (doorWorldX + doorW  - minX) / step));
     const cy2 = Math.min(rows - 1, Math.ceil( (doorWorldY + doorH  - minY) / step));
+    return { cx1, cx2, cy2 };
+}
 
+/**
+ * Re-block the outermost cell on each side of the south edge of an opened N/S door in `grid`
+ * (see NPCPathfindingManager._applyNSDoorCornerBlocks). Returns the cells blocked.
+ */
+export function applyNSDoorCornerBlocks(grid, bounds, doorWorldX, doorWorldY) {
+    const { cx1, cx2, cy2 } = nsDoorCornerCells(bounds, doorWorldX, doorWorldY);
     if (grid[cy2]) {
         grid[cy2][cx1] = 1;
         grid[cy2][cx2] = 1;
@@ -685,7 +690,7 @@ export class NPCPathfindingManager {
         // in-place edit is seen without a setGrid(); the finally restores every cell's prior value.
         // The carve itself happens inside the try (just before findPath), so nothing between here
         // and the search can throw with the cells left carved (E-Gate R1 m1).
-        let passed = null;
+        const passed = [];   // owned here, filled by the carve before each write (R2 m3)
         // Seated chairs are out of the grid (rebuildWorldGrid), so every search avoids them while
         // seated. A search that then finds nothing runs again without them (opts.ignoreSeated), so
         // no home or seat becomes unreachable; in sync mode the callback runs inside calculate(),
@@ -724,7 +729,7 @@ export class NPCPathfindingManager {
         const again = () => this.findWorldPath(startX, startY, endX, endY, callback, avoidNPCs, { ...(opts || {}), ignoreSeated: true });
         this._calcDepth = (this._calcDepth || 0) + 1;
         try {
-            if (opts?.passGatesFor) passed = this._carveGatesForPass(opts.passGatesFor);
+            if (opts?.passGatesFor) this._carveGatesForPass(opts.passGatesFor, passed);
             this.worldPathfinder.findPath(sx, sy, toCX(endX), toCY(endY), (tilePath) => {
                 if (avoidNPCs || avoidDyn) this.worldPathfinder.stopAvoidingAllAdditionalPoints();
                 if (!(tilePath?.length > 0) && seatCells.length && probe.touched) { if (this._calcDepth > 0) retry = true; else again(); return; }
@@ -734,7 +739,7 @@ export class NPCPathfindingManager {
         } finally {
             this._calcDepth--;
             if (ringed) for (const { cx, cy } of ringed) this.worldPathfinder.stopAvoidingAdditionalPoint(cx, cy);
-            if (passed) for (const { cx, cy, prev } of passed) { const row = this.worldGrid[cy]; if (row) row[cx] = prev; }
+            for (const { cx, cy, prev } of passed) { const row = this.worldGrid[cy]; if (row) row[cx] = prev; }
             if (byCondition) this.worldPathfinder.removeAllDirectionalConditions();
             for (const { cx, cy, pad } of seatCells) if (pad || !byCondition) this.worldPathfinder.stopAvoidingAdditionalPoint(cx, cy);
             if (costed || padCosted) this.worldPathfinder.removeAllAdditionalPointCosts();
@@ -750,17 +755,16 @@ export class NPCPathfindingManager {
      */
     /**
      * Carve the doorway cells of every shut gate `npcId` may pass (door-gates shutGatesFor) to
-     * walkable in the world grid, saving each cell's prior value. Returns the saved list (or null)
-     * for findWorldPath's finally to restore. The grid is edited in place; EasyStar reads it by
+     * walkable in the world grid, saving each cell's prior value into `saved` (owned by findWorldPath)
+     * BEFORE each write, so a throw part-way still leaves findWorldPath's finally able to restore. The grid is edited in place; EasyStar reads it by
      * reference during calculate(), so no setGrid() is needed.
      */
-    _carveGatesForPass(npcId) {
-        if (!this.worldGrid || !this.worldGridBounds) return null;
+    _carveGatesForPass(npcId, saved = []) {
+        if (!this.worldGrid || !this.worldGridBounds) return saved;
         const W = (typeof window !== 'undefined') ? window : {};
         const gates = W.doorGates?.shutGatesFor?.(npcId);
-        if (!gates || !gates.length) return null;
+        if (!gates || !gates.length) return saved;
         const seen = new Set();
-        const saved = [];
         for (const gate of gates) {
             for (const { cx, cy } of this._gateOpeningCells(gate)) {
                 const key = cx + ',' + cy;
@@ -791,13 +795,12 @@ export class NPCPathfindingManager {
                 }
             }
         }
-        return saved.length ? saved : null;
+        return saved;
     }
 
     /** The two corner cells applyNSDoorCornerBlocks blocks for a N/S doorway at this door origin. */
     _nsCornerCells(doorWorldX, doorWorldY) {
-        const scratch = this.worldGrid.map(r => r.slice());
-        const c = applyNSDoorCornerBlocks(scratch, this.worldGridBounds, doorWorldX, doorWorldY);
+        const c = nsDoorCornerCells(this.worldGridBounds, doorWorldX, doorWorldY);
         return [{ cx: c.cx1, cy: c.cy2 }, { cx: c.cx2, cy: c.cy2 }];
     }
 
