@@ -1797,8 +1797,13 @@ module ValidateNpcNeeds
           issues << "❌ ERROR: #{tag} has a gate naming the NPC on its openFor but the room is not locked with an unlock permission (unlockable or an unlockDoor mapping naming the room); the gate route needs both halves, and a gate alone fails the room load."
         else
           owned = scenario_server_owned_globals(json)
-          unless BreakEscape::ServerEvidence.split_gate_into?(json, room, ->(n) { owned.include?(n.to_s) })
+          if !BreakEscape::ServerEvidence.split_gate_into?(json, room, ->(n) { owned.include?(n.to_s) })
             issues << "❌ ERROR: #{tag} has a gate that does not split the rooms: its playerMayPassIf must be a server-owned global (or the scenario needs a room rfid_cloner), and every NPC that can open the room must be on the gate's openFor; otherwise her unlock opens the room for the player for good."
+          elsif gates.none? { |d| d.dig('gate', 'playerMayPassIf').is_a?(String) && !d.dig('gate', 'playerMayPassIf').empty? }
+            # The page's bootstrap strips room objects, so the client cannot see a cloner; it plans
+            # the trip only from the gate's own playerMayPassIf (E-Gate R2 m1). The server would split
+            # on the cloner alone, but the NPC would then park with no message.
+            issues << "❌ ERROR: #{tag} has a gate that splits only through a room rfid_cloner; the client reads only the gate's own playerMayPassIf, so set a non-empty playerMayPassIf on the gate (a server-owned global, or any global name the cloner path credits) or the NPC never plans the trip."
           end
         end
       end

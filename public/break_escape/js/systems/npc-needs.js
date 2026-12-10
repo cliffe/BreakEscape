@@ -2235,7 +2235,7 @@ export class NPCNeedsSystem {
             if (meta && h.state === 'refused' && h.why === 'timeout') this._lateMeta.set(h, meta);
             // a trip that ended before its handle opened (timeout, abort) announces the open here, once;
             // a running trip announces it in its own finish
-            if (h.state === 'opened' && h.why === 'opened' && meta && !h.announced && ![...this.states.values()].some(o => o.job?.openHandle === h)) {
+            if (h.state === 'opened' && h.why === 'opened' && meta && !h.announced && !h.repeat && ![...this.states.values()].some(o => o.job?.openHandle === h)) {
                 h.announced = true;
                 this._emit(`npc_opened_room:${meta.npcId}`, { npcId: meta.npcId, roomId: meta.roomId, need: meta.need, why: 'opened' });
             }
@@ -2261,7 +2261,7 @@ export class NPCNeedsSystem {
         const late = h?.lateOpen;
         if (!meta || !late) return;
         this._lateMeta.delete(h);
-        if (late.why === 'opened' && !h.announced) {
+        if (late.why === 'opened' && !h.announced && !h.repeat) {
             h.announced = true;
             this._emit(`npc_opened_room:${meta.npcId}`, { npcId: meta.npcId, roomId: meta.roomId, need: meta.need, why: 'opened' });
         }
@@ -4503,7 +4503,7 @@ export class NPCNeedsSystem {
         else if (job.carrying) { this.world.dropHeld(s.npcId, job.itemId); this._worldChanged(); }
         // an open_room trip aborted after its handle opened (e.g. in the grid wait) still announces the open, once
         const oh = job.openHandle;
-        if (oh && oh.state === 'opened' && oh.why === 'opened' && !oh.announced && this._isOpenRoomJob(job) && reason !== 'reset') {
+        if (oh && oh.state === 'opened' && oh.why === 'opened' && !oh.announced && !oh.repeat && this._isOpenRoomJob(job) && reason !== 'reset') {
             oh.announced = true;
             this._emit(`npc_opened_room:${s.npcId}`, { npcId: s.npcId, roomId: job.visit.at.room, need: job.need, why: 'opened' });
         }
@@ -5650,25 +5650,6 @@ const conversationOpenIn = conversationOpen;
  */
 /** Cap on an engine-world open handle (doors.js has unbounded waits); longer than the core's door hold. */
 const OPEN_ROOM_HANDLE_CAP_MS = 25000;
-// Rooms an NPC's bridged open has announced (door_unlocked_by_npc, npc_opened_room), kept per game
-// in localStorage so a reload does not announce them again (E-Gate R1 m3); the Set is the fallback
-// where there is no storage.
-const _openedRooms = new Set();
-function _openedKey() { return `be_npc_opened:${(typeof window !== 'undefined' && window.breakEscapeConfig?.gameId) || ''}`; }
-function openedBefore(roomId) {
-    if (_openedRooms.has(`${_openedKey()}:${roomId}`)) return true;
-    try { return JSON.parse(globalThis.localStorage?.getItem(_openedKey()) || '[]').includes(roomId); } catch (e) { return false; }
-}
-function rememberOpened(roomId) {
-    _openedRooms.add(`${_openedKey()}:${roomId}`);
-    try {
-        const ls = globalThis.localStorage;
-        if (!ls) return;
-        const list = JSON.parse(ls.getItem(_openedKey()) || '[]');
-        if (!list.includes(roomId)) { list.push(roomId); ls.setItem(_openedKey(), JSON.stringify(list)); }
-    } catch (e) { /* storage full or blocked: the Set still dedupes this session */ }
-}
-
 export function createEngineWorld() {
     const W = () => (typeof window !== 'undefined' ? window : {});
     // R1 m4: is a person-chat or phone-chat open? One shared rule, exported above (R3 m3)
@@ -6135,14 +6116,12 @@ export function createEngineWorld() {
             return h;
         },
         // Does this gate split the rooms (so an NPC's unlock never opens the room for the player)?
-        // Mirrors the server's gate_splits?: a playerMayPassIf global (the validator checks it is
-        // server-owned) or an rfid_cloner among the scenario's room objects. Best effort: the server
-        // makes the real call; this only stops the client planning a trip it would refuse.
+        // The client can only see the gate config, which the bootstrap sends (room objects are
+        // stripped, so a cloner cannot be seen here): a non-empty playerMayPassIf. The validator
+        // requires that string on every known-room gate (a cloner alone is an error there), and the
+        // server makes the real split call; this only stops the client planning a trip it would refuse.
         gateSplits(cfg) {
-            if (typeof cfg?.playerMayPassIf === 'string' && cfg.playerMayPassIf) return true;
-            const hasCloner = o => !!o && typeof o === 'object'
-                && (o.type === 'rfid_cloner' || (Array.isArray(o.contents) && o.contents.some(hasCloner)));
-            return Object.values(W().gameScenario?.rooms || {}).some(r => Array.isArray(r?.objects) && r.objects.some(hasCloner));
+            return typeof cfg?.playerMayPassIf === 'string' && cfg.playerMayPassIf !== '';
         },
         // Does the NPC have scenario permission to unlock `roomId`? True when the record's
         // `unlockable` names it, or an `unlockDoor` eventMapping does. The record carries both
@@ -6188,24 +6167,27 @@ export function createEngineWorld() {
             arm(OPEN_ROOM_HANDLE_CAP_MS);
             (async () => {
                 const locked = !!W().gameScenario?.rooms?.[roomId]?.locked;
+                // The room is already open (no unlock to make): nothing to announce.
+                let repeat = !locked;
                 if (locked) {
                     // After a reload her trip starts over and the server write repeats harmlessly; the
-                    // events must not (E-Gate R1 m3): a room announced before is unlocked quietly.
-                    const repeat = openedBefore(roomId);
-                    const res = await W().NPCGameBridge?.unlockDoor?.(roomId, id, repeat ? { quiet: true } : null);
+                    // events must not. The server answers alreadyUnlocked when this run already held the
+                    // room before the call (survives a second device; Start over wipes it, so a new run
+                    // announces again), and the bridge then stays quiet (E-Gate R2 M2).
+                    const res = await W().NPCGameBridge?.unlockDoor?.(roomId, id, { quietIfRepeat: true });
                     if (!res?.success) {
                         const ns = W().npcNeedsSystem;
                         if (ns && typeof ns._warnUnlockRefusedOnce === 'function') ns._warnUnlockRefusedOnce(id, roomId);
                         else if (typeof console !== 'undefined') console.warn(`[needs] unlock refused for ${id} → ${roomId}`);
                         return settle(false, 'open_refused');
                     }
+                    repeat = res.alreadyUnlocked === true;
                 }
                 if (typeof W().loadRoom !== 'function') return settle(false, 'no_door');
                 await W().loadRoom(roomId);
                 if (!W().rooms?.[roomId]) return settle(false, 'open_refused');
                 await new Promise(r => setTimeout(r, 300));
-                if (openedBefore(roomId)) h.repeat = true;
-                else rememberOpened(roomId);
+                if (repeat) h.repeat = true;
                 settle(true, 'opened');
             })().catch(() => settle(false, 'open_refused'));
             return h;

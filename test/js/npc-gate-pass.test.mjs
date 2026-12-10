@@ -12,7 +12,7 @@ const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_esc
 globalThis.window = globalThis.window || {};
 const dataUrl = src => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 const { DoorGates } = await import(dataUrl(readFileSync(join(js, 'systems/door-gates.js'), 'utf8')));
-const { NPCPathfindingManager } = await import('../../public/break_escape/js/systems/npc-pathfinding.js');
+const { NPCPathfindingManager, nsDoorCornerCells, applyNSDoorCornerBlocks } = await import('../../public/break_escape/js/systems/npc-pathfinding.js');
 const { createEngineWorld } = await import('../../public/break_escape/js/systems/npc-needs.js');
 
 // ---- door-gates.shutGatesFor ------------------------------------------------------------------
@@ -189,9 +189,14 @@ test('knownRoomDoor: refused halves. Gate only (unlocked room), lock only (no ga
     assert.equal(door(fakeWindow({ ...BOTH, gate: ['intern'] }).win, 'clerk'), null, 'locked + permitted but the gate is for someone else');
 });
 
-test('knownRoomDoor: a scenario rfid_cloner makes a gate without playerMayPassIf split', () => {
+test('knownRoomDoor (R2 m1): a gate with no playerMayPassIf does not split on the client, even with a cloner in the scenario', () => {
+    // The live bootstrap strips room objects, so the client cannot see a cloner; the validator
+    // requires playerMayPassIf on every known-room gate instead. Even a fixture that still carries
+    // room objects (which a live page never has) must not change the client's answer.
     const rooms = { lobby: { objects: [{ type: 'desk', contents: [{ type: 'rfid_cloner' }] }] } };
-    assert.ok(door(fakeWindow({ ...BOTH, gateCfg: {}, scenarioRooms: rooms }).win, 'clerk'));
+    assert.equal(door(fakeWindow({ ...BOTH, gateCfg: {}, scenarioRooms: rooms }).win, 'clerk'), null);
+    assert.equal(door(fakeWindow({ ...BOTH, gateCfg: { playerMayPassIf: '' } }).win, 'clerk'), null, 'an empty string');
+    assert.equal(door(fakeWindow({ ...BOTH, gateCfg: { playerMayPassIf: true } }).win, 'clerk'), null, 'not a string');
 });
 
 test('knownRoomDoor: the route search carries passGatesFor: the NPC id', () => {
@@ -334,24 +339,92 @@ test('findWorldPath (m2): the N/S carve keeps the south-edge outer corners block
     assert.equal(carved[cy2 - 1][cx1], 0, 'upper rows open');
 });
 
-test('unlockRoomForNpc (m3): a room announced before is unlocked quietly and the handle is a repeat', async () => {
-    const calls = [];
+test('unlockRoomForNpc (R2 M2): the server answer decides the repeat, so restart and a second device announce correctly', async () => {
+    // The run's own record (server-side) is the only memory: no localStorage in the client.
+    const store = {};
+    globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
+    try {
+        const calls = [];
+        // a stand-in server: the answer is alreadyUnlocked once the run holds the room
+        const held = new Set();
+        const serverUnlock = room => { const already = held.has(room); held.add(room); return { success: true, alreadyUnlocked: already }; };
+        const mk = () => fakeWindow({
+            scenarioRooms: { annex: { locked: true } },
+            bridge: async (room, npc, o) => { calls.push(o?.quietIfRepeat === true); return serverUnlock(room); },
+            loadRoom: async room => { win.rooms[room] = {}; }
+        });
+        let { win } = mk();
+        win.breakEscapeConfig = { gameId: 'm3-game' };
+        const trip = async () => {
+            let h;
+            await withWindow(win, async () => {
+                h = createEngineWorld().unlockRoomForNpc({ roomId: 'annex' }, 'clerk');
+                await new Promise(r => setTimeout(r, 450));
+            });
+            return h;
+        };
+        const h1 = await trip();
+        assert.equal(h1.repeat, undefined, 'first time: announced');
+        delete win.rooms.annex; win.gameScenario.rooms.annex.locked = true;   // a reload: shut again
+        const h2 = await trip();
+        assert.equal(h2.repeat, true, 'after a reload the server says it already holds the room: quiet');
+        // Start over: the server wiped the run; the client memory (none) cannot say otherwise
+        held.clear();
+        delete win.rooms.annex; win.gameScenario.rooms.annex.locked = true;
+        const h3 = await trip();
+        assert.equal(h3.repeat, undefined, 'a restarted run announces again');
+        // a second device: its own fresh client, same server record
+        ({ win } = mk()); win.breakEscapeConfig = { gameId: 'm3-game' };
+        const h4 = await trip();
+        assert.equal(h4.repeat, true, 'a second device on the same run stays quiet');
+        assert.ok(calls.every(Boolean), 'every unlock asks the bridge to stay quiet only on a repeat');
+        assert.deepEqual(Object.keys(store), [], 'nothing is written to localStorage');
+    } finally { delete globalThis.localStorage; }
+});
+
+test('unlockRoomForNpc (R2 M2): a room already unlocked on the client (no unlock to make) is a repeat', async () => {
     const { win } = fakeWindow({
-        scenarioRooms: { annex: { locked: true } },
-        bridge: async (room, npc, o) => { calls.push(o?.quiet === true); return { success: true }; },
+        scenarioRooms: { annex: { locked: false } },
+        bridge: async () => { throw new Error('no unlock expected'); },
         loadRoom: async room => { win.rooms[room] = {}; }
     });
-    win.breakEscapeConfig = { gameId: 'm3-game' };
+    let h;
     await withWindow(win, async () => {
-        const w = createEngineWorld();
-        const h1 = w.unlockRoomForNpc({ roomId: 'annex' }, 'clerk');
+        h = createEngineWorld().unlockRoomForNpc({ roomId: 'annex' }, 'clerk');
         await new Promise(r => setTimeout(r, 450));
-        assert.equal(h1.repeat, undefined, 'first time: announced');
-        delete win.rooms.annex;   // a reload: the room is shut again, the memory stays
-        win.gameScenario.rooms.annex.locked = true;
-        const h2 = w.unlockRoomForNpc({ roomId: 'annex' }, 'clerk');
-        await new Promise(r => setTimeout(r, 450));
-        assert.equal(h2.repeat, true, 'second time: a repeat');
-        assert.deepEqual(calls, [false, true], 'the repeat unlock asks the bridge to stay quiet');
     });
+    assert.equal(h.repeat, true);
+});
+
+// ---- R2 m3, m4 ----------------------------------------------------------------------------------
+
+test('findWorldPath (R2 m3): a throw in the middle of the carve itself still restores every cell written', () => {
+    const pm = wallManager();
+    window.doorGates = { shutGatesFor: () => [GATE] };
+    const before = JSON.stringify(pm.worldGrid);
+    // the opening cells are written first; the corner loop then throws
+    let seenCarved = false;
+    pm._nsCornerCells = () => {
+        seenCarved = pm._gateOpeningCells(GATE).some(({ cx, cy }) => pm.worldGrid[cy][cx] === 0);
+        throw new Error('corner boom');
+    };
+    assert.throws(() => search(pm, { passGatesFor: 'clerk' }), /corner boom/);
+    assert.ok(seenCarved, 'the carve had already written cells when it threw');
+    assert.equal(JSON.stringify(pm.worldGrid), before, 'restored although the carve threw part-way');
+});
+
+test('_nsCornerCells (R2 m4): reads the corner indices without copying the grid', () => {
+    const pm = wallManager();
+    let copied = 0;
+    const grid = pm.worldGrid;
+    pm.worldGrid = new Proxy(grid, { get(t, k) { if (k === 'map' || k === 'slice') copied++; return t[k]; } });
+    const c = pm._nsCornerCells(96, 160);
+    assert.equal(copied, 0, 'no map/slice on the world grid');
+    assert.equal(c.length, 2);
+    const ref = nsDoorCornerCells(pm.worldGridBounds, 96, 160);
+    assert.deepEqual(c, [{ cx: ref.cx1, cy: ref.cy2 }, { cx: ref.cx2, cy: ref.cy2 }]);
+    assert.deepEqual(nsDoorCornerCells({ minX: 0, minY: 0, cols: 40, rows: 40, step: 8 }, 96, 160), { cx1: 12, cx2: 20, cy2: 24 });
+    const stub = [[], [], []];
+    applyNSDoorCornerBlocks(stub, { minX: 0, minY: 0, cols: 40, rows: 3, step: 8 }, 0, 0);
+    assert.deepEqual(stub[2].filter(v => v === 1).length, 2, 'applyNSDoorCornerBlocks still blocks the two corners');
 });

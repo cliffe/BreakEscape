@@ -109,8 +109,10 @@ export class NPCGameBridge {
      * @param {string} roomId - The ID of the room to unlock
      * @param {string|null} [npcIdOverride] - the NPC to unlock as, when no conversation
      *   is open (an eventMapping's unlockDoor); defaults to the conversation's NPC
-     * @param {{quiet?: boolean}} [opts] - quiet: the door_unlocked_by_npc event is not emitted
-     *   (a repeat unlock of a room the needs system already announced, after a reload)
+     * @param {{quiet?: boolean, quietIfRepeat?: boolean}} [opts] - quiet: the door_unlocked_by_npc
+     *   event is not emitted. quietIfRepeat: not emitted when the server answers alreadyUnlocked
+     *   (the run already held the room: a reload's repeat trip; E-Gate R2 M2). The result carries
+     *   alreadyUnlocked either way.
      * @returns {Promise<Object>} Result object with success status
      */
     async unlockDoor(roomId, npcIdOverride = null, opts = null) {
@@ -174,7 +176,8 @@ export class NPCGameBridge {
                 // apiClient.unlock above already cleared the room's load-refusal memo
 
                 // Emit event
-                if (window.eventDispatcher && !opts?.quiet) {
+                const quietNow = opts?.quiet || (opts?.quietIfRepeat && response.alreadyUnlocked === true);
+                if (window.eventDispatcher && !quietNow) {
                     window.eventDispatcher.emit('door_unlocked_by_npc', { 
                         roomId,
                         npcId,
@@ -187,6 +190,7 @@ export class NPCGameBridge {
                     roomId,
                     npcId,
                     doorSpritesUpdated: doorSprites.length,
+                    alreadyUnlocked: response.alreadyUnlocked === true,
                     message: `Door to ${roomId} unlocked by ${npcId}`
                 };
                 this._logAction('unlockDoor', { roomId, npcId }, result);

@@ -85,6 +85,32 @@ test('the bridge unlocks as the given NPC with no conversation open, and emits d
     }
 });
 
+test('the bridge: quietIfRepeat stays quiet only when the server says alreadyUnlocked (E-Gate R2 M2)', async () => {
+    const dispatcher = makeDispatcher();
+    let answer = { success: true, alreadyUnlocked: false };
+    window.ApiClient = { unlock: async () => answer };
+    window.breakEscapeConfig = { gameId: 7 };
+    window.eventDispatcher = dispatcher;
+    window.gameScenario = { rooms: { vault: { locked: true } } };
+    const fired = () => dispatcher.emitted.filter(([n]) => n === 'door_unlocked_by_npc').length;
+    try {
+        const bridge = new NPCGameBridge();
+        let r = await bridge.unlockDoor('vault', 'handler', { quietIfRepeat: true });
+        assert.equal(fired(), 1, 'first unlock fires');
+        assert.equal(r.alreadyUnlocked, false);
+        answer = { success: true, alreadyUnlocked: true };
+        r = await bridge.unlockDoor('vault', 'handler', { quietIfRepeat: true });
+        assert.equal(fired(), 1, 'a repeat the server reports stays quiet');
+        assert.equal(r.alreadyUnlocked, true);
+        r = await bridge.unlockDoor('vault', 'handler');
+        assert.equal(fired(), 2, 'an ordinary caller (a mapping) is not silenced by a repeat');
+        r = await bridge.unlockDoor('vault', 'handler', { quiet: true });
+        assert.equal(fired(), 2, 'quiet still means quiet');
+    } finally {
+        delete window.ApiClient; delete window.breakEscapeConfig; delete window.eventDispatcher; delete window.gameScenario;
+    }
+});
+
 const ruby = spawnSync('ruby', ['--version']);
 test('validator: unlockDoor is a known mapping field and its rooms must exist',
     { skip: ruby.status !== 0 && 'ruby not found' }, () => {
