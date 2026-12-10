@@ -4,7 +4,7 @@
  "theme": "cc",
  "title": "Critical Cases: Conference Cut",
  "fps": 30,
- "length": 95.4,
+ "length": 94.1,
  "cc": {
   "case1": "Northgate General: Code Black",
   "case2": "Albion Battery Hall: Code Red"
@@ -12,7 +12,7 @@
  "music": {
   "track": "CutScene/Shadow Code 0.mp3",
   "start": 0,
-  "length": 95.4,
+  "length": 94.1,
   "gain_db": -12,
   "fade_in": 1.0,
   "fade_out": 2.0,
@@ -1035,69 +1035,6 @@
     {
      "kind": "label",
      "text": "Backup console",
-     "accent": "teal"
-    }
-   ]
-  },
-  {
-   "id": "g_drug",
-   "type": "gameplay",
-   "duration": 1.3,
-   "snap": false,
-   "join": {
-    "type": "cut"
-   },
-   "source": {
-    "file": "sis01_t10_drug_scan.trimmed.mkv",
-    "in": 2.6,
-    "out": 3.95
-   },
-   "audio": {
-    "gain_db": -120
-   },
-   "spoiler": {
-    "reviewed": true,
-    "shows_code": false,
-    "shows_identity": false,
-    "shows_ending": false,
-    "keypad_partial": null,
-    "note": "drug library checker rows 1 to 5 only, rest masked"
-   },
-   "framing": {
-    "16:9": {
-     "cx": 0.42,
-     "cy": 0.25,
-     "zoom": 2
-    },
-    "9:16": {
-     "cx": 0.42,
-     "cy": 0.25,
-     "zoom": 1.125
-    },
-    "1:1": {
-     "cx": 0.42,
-     "cy": 0.25,
-     "zoom": 2
-    }
-   },
-   "masks": [
-    {
-     "x": 0,
-     "y": 478,
-     "w": 1920,
-     "h": 602,
-     "color": "#000000",
-     "aspects": [
-      "16:9",
-      "9:16",
-      "1:1"
-     ]
-    }
-   ],
-   "cc_tags": [
-    {
-     "kind": "label",
-     "text": "Drug library check",
      "accent": "teal"
     }
    ]

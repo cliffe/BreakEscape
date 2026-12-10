@@ -74,7 +74,7 @@ S.append(shot('g_siem', A1('t06_it_tools'), 5.0, 36, fr(2, .43, .435), join='dis
 S.append(shot('g_iso', A1('t25_network_isolation'), 5.6, 120, fr(1), tags=lab('Network isolation', TEAL), note='segmentation map, WARD 5 and FLEET paths inspected, SEVER never pressed'))
 S.append(shot('g_phone', A1('t12c_phone_voicemail'), 4.2, 100, fr(1), tags=lab('Phone', TEAL), note='phone voicemail panel'))
 S.append(shot('g_backup', A1('t26_backup_console'), 4.8, 105, fr(1), tags=lab('Backup console', TEAL), note='backup console, Cloud and Tape restore sources, never confirmed'))
-S.append(shot('g_drug', A1('t10_drug_scan'), 2.6, 39, fr(2, .42, .25), tags=lab('Drug library check', TEAL), masks=[{"x": 0, "y": 478, "w": 1920, "h": 602, "color": "#000000", "aspects": ["16:9", "9:16", "1:1"]}], note='drug library checker rows 1 to 5 only, rest masked'))
+# DROPPED (dose columns legible at 16:9): S.append(shot('g_drug', A1('t10_drug_scan'), 2.6, 39, fr(2, .42, .25), tags=lab('Drug library check', TEAL), masks=[{"x": 0, "y": 478, "w": 1920, "h": 602, "color": "#000000", "aspects": ["16:9", "9:16", "1:1"]}], note='drug library checker rows 1 to 5 only, rest masked'))
 S.append(shot('g_board', A1('t09_incident_room'), 2.9, 63, fr(1), tags=lab('Command board', TEAL), note='command board'))
 S.append(shot('g_alarm', A2('t06_control_room'), 2.4, 60, fr(2, .5, .4676), tags=lab('Alarm panel', AMBER), note='alarm panel at rest'))
 S.append(shot('g_map', A2('t06_control_room'), 10.5, 66, fr(1), tags=lab('Network map', AMBER), note='network diagram levels'))

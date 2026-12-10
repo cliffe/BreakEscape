@@ -1,0 +1,39 @@
+1
+00:00:00,020 --> 00:00:03,560
+Northgate General Hospital. Tuesday, half past seven in the morning.
+
+2
+00:00:04,100 --> 00:00:08,510
+The night shift should be going home by now. Nobody is. Two ambulances wait under the A&E canopy.
+
+3
+00:00:08,540 --> 00:00:12,960
+Ransomware went through the Trust's network at quarter past ten last night. Up on Ward 7, the charge nurse is waiting for you.
+
+4
+00:00:13,000 --> 00:00:17,330
+You're the incident response team? Sarah Mitchell, charge nurse. Ravi Anand in IT security sent for you.
+
+5
+00:00:17,380 --> 00:00:21,720
+That screen behind me's been showing a ransom note since half ten last night. It should be showing six patients' hearts.
+
+6
+00:00:24,733 --> 00:00:26,333
+The SIEM, our security alert log, is on my laptop. Only clean machine in here.
+
+7
+00:00:26,400 --> 00:00:30,800
+1. Tell me what you know. 2. What's stopping you isolating? 3. Why not cut the link now? It's still spreading.
+
+8
+00:00:30,833 --> 00:00:36,933
+I can't sign that alone. Cut the wrong link and we take down systems the wards are still using.
+
+9
+00:01:01,067 --> 00:01:03,567
+Every reading on that screen's normal.
+
+10
+00:01:03,567 --> 00:01:05,767
+Too normal for a night on charge.
