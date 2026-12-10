@@ -163,13 +163,17 @@ test('B2: the cost lands before the outcome line is output, for both branches an
     }
 });
 
-test('M1: a repeat Cool greeting after a failed push does not talk about the bag; the catch line still plays at influence 0', () => {
+test('M1: a repeat Cool greeting after a failed push does not talk about the bag; the catch line still plays at Cool when nothing was refused', () => {
     for (const s of DONE) {
         const common = { [`ded_l_${s}_wary`]: true, [`${s}_cool_noted`]: true };
-        const push = play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: -20 });
+        const push = play(s, 'hub', { ...common, [`ded_l_${s}_show_refused`]: true, [`ded_l_${s}_influence`]: -20 });
         assert.ok(!/hands where the committee|tote on my lap/.test(push.text), `${s}: neutral line after a push: ${push.text}`);
         assert.ok(/make it quick|going to be quick/i.test(push.text), `${s}: ${push.text}`);
-        const catchy = play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: 0 });
+        const later = play(s, 'hub', { ...common, [`ded_l_${s}_gossip_refused`]: true, [`ded_l_${s}_influence`]: -5 });
+        assert.ok(/make it quick|going to be quick/i.test(later.text), `${s}: neutral line after a push and one small talk: ${later.text}`);
+        const cascade = play(s, 'hub', { ...common, [`ded_l_${s}_cascade_heard`]: true, [`${s}_cascade_noted`]: true, [`ded_l_${s}_influence`]: -20 });
+        assert.ok(/make it quick|going to be quick/i.test(cascade.text), `${s}: neutral line after a cascade: ${cascade.text}`);
+        const catchy = play(s, 'hub', { ...common, [`ded_l_${s}_influence`]: -20 });
         assert.ok(/hands where the committee|tote on my lap/.test(catchy.text), `${s}: catch line kept`);
     }
 });
@@ -191,4 +195,15 @@ test('thaw triggers need the Cool state: the _cool conditions check _wary', () =
     const conds = [...sc.matchAll(/"id": "t_lodge_thaw_(quayle|hargreaves)_\d_cool"[^\n]*\n[^\n]*\n\s*"condition": "([^"]*)"/g)];
     assert.equal(conds.length, 8);
     for (const m of conds) assert.ok(m[2].includes(`ded_l_${m[1]}_wary === true`), `${m[1]}: ${m[2]}`);
+});
+
+test('T805: wary is not band-owned (a catch-set wary survives a reload) and a Cool thaw clears it explicitly', () => {
+    const sc = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
+    for (const s of DONE) {
+        const band = sc.match(new RegExp(`"global": "ded_l_${s}_wary", "value": true[^}]*}`));
+        assert.ok(band && !band[0].includes('clearOnRearm'), `${s}: wary band effect must not own the flag`);
+    }
+    const thaws = [...sc.matchAll(/"id": "t_lodge_thaw_(\w+?)_\d_cool"[^\n]*\n[^\n]*\n[^\n]*\n\s*"actions": (\[[^\n]*\])/g)];
+    assert.equal(thaws.length, 8);
+    for (const m of thaws) assert.ok(m[2].includes(`"key": "ded_l_${m[1]}_wary", "value": false`), `${m[1]}: ${m[2]}`);
 });

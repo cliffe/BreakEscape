@@ -121,6 +121,7 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 
 === hub ===
 ~ hargreaves_went_cold = false
+~ hargreaves_push_owed = false
 {
 - ded_l_hargreaves_named:
     { deduction_outcome_ded_l_hargreaves == "right_guilty":
@@ -178,7 +179,8 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
         }
         Mei Lin Hargreaves: Could you maybe give me a bit of space? Please? #delivery: nervous, polite
     - else:
-        { ded_l_hargreaves_influence <= -20:
+        // A push loss sets a _refused flag and a friend's cascade sets _cascade_heard; a catch sets neither (T805).
+        { ded_l_hargreaves_show_refused or ded_l_hargreaves_gossip_refused or ded_l_hargreaves_cascade_heard:
             Mei Lin Hargreaves: Oh. Hi. Is this going to be quick? #delivery: nervous, polite
         - else:
             Mei Lin Hargreaves: Um. Hi. I'm keeping my tote on my lap now, if that's okay. #delivery: nervous, polite
@@ -315,8 +317,8 @@ Mei Lin Hargreaves: No, sorry. Please don't ask me again. #set_global:ded_l_harg
 Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_gossip_grant
 
-// What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left (the
-// global syncs back only after this line, so it is worked out here).
+// What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out
+// from the value held before se_influence ran (MCI F1 B1).
 === hargreaves_push_close ===
 // After a granted push has given its information: the cost note and stage beat, once per evening.
 { hargreaves_push_owed:

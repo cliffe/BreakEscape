@@ -126,6 +126,7 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 
 === hub ===
 ~ quayle_went_cold = false
+~ quayle_push_owed = false
 {
 - ded_l_quayle_named:
     { deduction_outcome_ded_l_quayle == "right_guilty":
@@ -185,7 +186,8 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
         }
         Prof. Harriet Quayle: I'd prefer a little less attention, if it's all the same to you. #delivery: cool and clipped
     - else:
-        { ded_l_quayle_influence <= -20:
+        // A push loss sets a _refused flag and a friend's cascade sets _cascade_heard; a catch sets neither (T805).
+        { ded_l_quayle_show_refused or ded_l_quayle_gossip_refused or ded_l_quayle_cascade_heard:
             Prof. Harriet Quayle: You again. Make it quick. #delivery: cool and clipped
         - else:
             Prof. Harriet Quayle: You again. Keep your hands where the committee can see them. #delivery: cool and clipped
@@ -321,8 +323,8 @@ Prof. Harriet Quayle: No. And I'd rather you didn't ask again. #set_global:ded_l
 Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 -> quayle_gossip_grant
 
-// What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left (the
-// global syncs back only after this line, so it is worked out here).
+// What a push changed: one narrator beat per stage, once per evening. `new` is the influence it left, worked out
+// from the value held before se_influence ran (MCI F1 B1).
 === quayle_push_close ===
 // After a granted push has given its information: the cost note and stage beat, once per evening.
 { quayle_push_owed:
